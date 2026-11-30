@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import { Given, Then, When } from "@cucumber/cucumber";
 import type { UserDetailTabLabel } from "../../pages/user/users.page";
-import { loginAsSuperAdmin, loginAsUser } from "../../support/auth";
+import {
+  ensureParokiTenantMember,
+  loginAsSuperAdmin,
+  loginAsUser,
+} from "../../support/auth";
 import { TestClient } from "../../support/test-client";
 import type { DomusWorld } from "../../support/world";
 
@@ -11,11 +15,13 @@ async function ensureMemberAndUmatAdmin(
   name: string,
   grantUmatAdmin: boolean,
 ) {
+  assert.ok(world.activeParokiId, "Expected activeParokiId");
   const sa = await loginAsSuperAdmin();
   const saClient = new TestClient();
   saClient.setToken(sa.rawToken);
-  const res = await saClient.post(
-    `/ref/paroki/${world.activeParokiId}/members`,
+  const status = await ensureParokiTenantMember(
+    saClient,
+    world.activeParokiId,
     {
       email,
       name,
@@ -24,8 +30,8 @@ async function ensureMemberAndUmatAdmin(
     },
   );
   assert.ok(
-    res.status === 201 || res.status === 409,
-    `Expected 201 or 409 adding member ${email}, got ${res.status}`,
+    status === 201 || status === 409,
+    `Expected 201 or 409 adding member ${email}, got ${status}`,
   );
 }
 

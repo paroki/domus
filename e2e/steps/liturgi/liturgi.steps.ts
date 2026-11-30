@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { Given, Then, When } from "@cucumber/cucumber";
-import { loginAsSuperAdmin, loginAsUser } from "../../support/auth";
+import {
+  ensureParokiTenantMember,
+  loginAsSuperAdmin,
+  loginAsUser,
+} from "../../support/auth";
 import { TestClient } from "../../support/test-client";
 import type { DomusWorld } from "../../support/world";
 
@@ -14,15 +18,15 @@ async function ensureParokiMember(
   const saClient = new TestClient();
   saClient.setToken(sa.rawToken);
 
-  const res = await saClient.post(`/ref/paroki/${parokiId}/members`, {
+  const status = await ensureParokiTenantMember(saClient, parokiId, {
     email,
     name,
     role: "member",
     ...extra,
   });
   assert.ok(
-    res.status === 201 || res.status === 409,
-    `Expected 201 or 409 adding member ${email}, got ${res.status}`,
+    status === 201 || status === 409,
+    `Expected 201 or 409 adding member ${email}, got ${status}`,
   );
 
   const searchRes = await saClient.post("/users/search", { q: email });

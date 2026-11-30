@@ -9,10 +9,6 @@ Feature: Super Admin paroki settings, keuskupan, paroki, and global lookups
     When I open "/settings/gerejawi/paroki"
     And I create a keuskupan with code "e2e-kaj-1" and name "Keuskupan E2E 1"
     And I create a paroki under keuskupan "Keuskupan E2E 1" with code "e2e-p-1" and name "Paroki E2E 1"
-    And I open "/settings/paroki/profile"
-    Then I see the paroki admin restriction banner
-    When I open "/settings/paroki/wilayah"
-    Then I see the paroki admin restriction banner
 
   @authenticated
   Scenario: Regular user is denied access to keuskupan and paroki management

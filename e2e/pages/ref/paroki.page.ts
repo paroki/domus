@@ -90,7 +90,6 @@ export class ParokiPage extends BasePage {
     kevikepanName?: string;
     code: string;
     name: string;
-    timezone?: string;
   }): Promise<void> {
     await this.goto("/settings/gerejawi/paroki/new");
     if (input.keuskupanName) {
@@ -101,19 +100,13 @@ export class ParokiPage extends BasePage {
     if (input.kevikepanName) {
       await this.page
         .locator("#wiz-kevikepan")
-        .selectOption({ label: input.kevikepanName });
+        .selectOption({ label: input.keuskupanName });
     }
     await this.page.locator("#wiz-nama").fill(input.name);
     await this.page.locator("#wiz-kode").fill(input.code);
     await this.page
       .getByRole("button", { name: "Lanjut ke Identitas →" })
       .click();
-    if (input.timezone) {
-      await this.page
-        .getByRole("button", { name: "Lanjut ke Domisili →" })
-        .click();
-      await this.page.locator("#wiz-timezone").selectOption(input.timezone);
-    }
     await this.page
       .getByRole("button", { name: "Simpan & Buat Paroki" })
       .click();

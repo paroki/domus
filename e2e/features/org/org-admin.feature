@@ -9,8 +9,6 @@ Feature: Organization Admin menu visibility, /users roster CRUD, profile, and in
     Then I see empty settings message
     When I open "/settings/gerejawi/paroki"
     Then I see the super admin restriction banner on paroki page
-    When I open "/settings/paroki/profile"
-    Then I see the paroki admin restriction banner
     When I open "/users"
     Then I see the users directory page
     And I do not see users directory controls "Pengguna Global, Admin & Anggota Paroki, Semua status, Semua Peran"

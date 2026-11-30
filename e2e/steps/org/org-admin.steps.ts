@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { Given, Then, When } from "@cucumber/cucumber";
-import { loginAsSuperAdmin, loginAsUser } from "../../support/auth";
+import {
+  ensureParokiTenantMember,
+  loginAsSuperAdmin,
+  loginAsUser,
+} from "../../support/auth";
 import { TestClient } from "../../support/test-client";
 import type { DomusWorld } from "../../support/world";
 
@@ -335,8 +339,9 @@ Given(
     const saClient = new TestClient();
     saClient.setToken(sa.rawToken);
     const umatAdminEmail = "umatadmin.e2e@domus.test";
-    const addRes = await saClient.post(
-      `/ref/paroki/${this.activeParokiId}/members`,
+    const status = await ensureParokiTenantMember(
+      saClient,
+      this.activeParokiId,
       {
         email: umatAdminEmail,
         name: "Umat Admin E2E",
@@ -345,8 +350,8 @@ Given(
       },
     );
     assert.ok(
-      addRes.status === 201 || addRes.status === 409,
-      `Expected 201 or 409 adding umat admin, got ${addRes.status}`,
+      status === 201 || status === 409,
+      `Expected 201 or 409 adding umat admin, got ${status}`,
     );
 
     const uaSession = await loginAsUser({

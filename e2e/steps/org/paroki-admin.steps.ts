@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { Given, Then, When } from "@cucumber/cucumber";
+import { ensureParokiTenantMember } from "../../support/auth";
 import type { DomusWorld } from "../../support/world";
 
 function splitCsv(raw: string): string[] {
@@ -34,8 +35,9 @@ Given(
   "a paroki member with email {string} name {string} exists in the active paroki",
   async function (this: DomusWorld, email: string, name: string) {
     assert.ok(this.activeParokiId, "Expected activeParokiId");
-    const res = await this.client.post(
-      `/ref/paroki/${this.activeParokiId}/members`,
+    const status = await ensureParokiTenantMember(
+      this.client,
+      this.activeParokiId,
       {
         email,
         name,
@@ -43,8 +45,8 @@ Given(
       },
     );
     assert.ok(
-      res.status === 201 || res.status === 409,
-      `Expected 201 or 409 creating paroki member, got ${res.status}`,
+      status === 201 || status === 409,
+      `Expected 201 or 409 creating paroki member, got ${status}`,
     );
   },
 );
@@ -100,7 +102,7 @@ Then(
 Given(
   "a wilayah with code {string} and name {string} exists in the active paroki",
   async function (this: DomusWorld, code: string, name: string) {
-    const res = await this.client.post("/ref/wilayah", {
+    const res = await this.client.post("/tenant/wilayah", {
       jenis: "wilayah",
       kode: code,
       nama: name,

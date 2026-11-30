@@ -124,6 +124,15 @@ Given(
       },
     );
     assert.equal(parokiRes.status, 201);
+    const parokiId = parokiRes.data?.data?.id;
+    assert.ok(parokiId, "Expected created paroki ID");
+
+    const tenantRes = await this.client.post("/tenant/tenants", {
+      scopeType: "paroki",
+      keuskupanId,
+      parokiId,
+    });
+    assert.equal(tenantRes.status, 201);
   },
 );
 

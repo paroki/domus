@@ -161,9 +161,24 @@ export async function bootstrapParokiAdminSession(
   }
   const parokiId = parokiRes.data.data.id;
 
+  const tenantRes = await client.post<{ data?: { id?: string } }>(
+    "/tenant/tenants",
+    {
+      scopeType: "paroki",
+      keuskupanId,
+      parokiId,
+    },
+  );
+  if (tenantRes.status !== 201 || !tenantRes.data?.data?.id) {
+    throw new Error(
+      `Failed to onboard paroki tenant: ${tenantRes.status} ${JSON.stringify(tenantRes.data)}`,
+    );
+  }
+  const tenantId = tenantRes.data.data.id;
+
   const email = options?.email ?? "parokiadmin.e2e@domus.test";
   const name = options?.name ?? "Admin Paroki E2E";
-  const memberRes = await client.post(`/ref/paroki/${parokiId}/members`, {
+  const memberRes = await client.post(`/tenant/tenants/${tenantId}/members`, {
     email,
     name,
     role: "admin",
@@ -187,6 +202,38 @@ export async function bootstrapParokiAdminSession(
     keuskupan: { id: keuskupanId, kode: keuskupanKode, nama: keuskupanNama },
     paroki: { id: parokiId, kode: parokiKode, nama: parokiNama },
   };
+}
+
+export async function ensureParokiTenantMember(
+  client: TestClient,
+  parokiId: string,
+  body: {
+    email: string;
+    name: string;
+    role?: "admin" | "member";
+    umatAdmin?: boolean;
+    liturgiAdmin?: boolean;
+  },
+): Promise<number> {
+  const searchRes = await client.post<{
+    data?: Array<{ id?: string; parokiId?: string }>;
+  }>("/tenant/tenants/search", {
+    filter: { scopeType: "paroki" },
+    limit: 100,
+  });
+  const tenantId = searchRes.data?.data?.find(
+    (t) => t.parokiId === parokiId,
+  )?.id;
+  if (!tenantId) {
+    throw new Error(
+      `No active paroki tenant found for parokiId=${parokiId}: ${searchRes.status} ${JSON.stringify(searchRes.data)}`,
+    );
+  }
+  const res = await client.post(`/tenant/tenants/${tenantId}/members`, {
+    role: "member",
+    ...body,
+  });
+  return res.status;
 }
 
 export async function bootstrapOrgAdminSession(

@@ -16,7 +16,7 @@ export class WilayahPage extends BasePage {
     coordinatorPhone?: string;
     expectedAutoCode?: string;
   }): Promise<void> {
-    await this.goto("/settings/paroki/wilayah/new");
+    await this.goto("/tenant/wilayah/new");
     if (input.jenis) {
       await this.page.locator("#wilayah-jenis").selectOption(input.jenis);
     }
@@ -38,23 +38,23 @@ export class WilayahPage extends BasePage {
     if (input.coordinatorPhone) {
       await this.page.locator("#wilayah-telp").fill(input.coordinatorPhone);
     }
-    await this.page.getByRole("button", { name: "Simpan Wilayah" }).click();
-    await this.page.waitForURL(/\/settings\/paroki\/wilayah$/, {
+    await this.page.getByRole("button", { name: "Simpan" }).click();
+    await this.page.waitForURL(/\/tenant\/wilayah$/, {
       timeout: 10_000,
     });
   }
 
   async filterWilayahStatus(status: "" | "true" | "false"): Promise<void> {
-    await this.page.locator("#wilayah-status-filter").selectOption(status);
+    await this.page.getByLabel("Filter status aktif").selectOption(status);
   }
 
   async deleteWilayah(name: string): Promise<void> {
-    await this.goto("/settings/paroki/wilayah");
-    const card = this.page
-      .locator("div.rounded-xl")
+    await this.goto("/tenant/wilayah");
+    await this.page
+      .locator("a.rounded-xl")
       .filter({ hasText: name })
-      .first();
-    await card.getByRole("link", { name: "Ubah" }).click();
+      .first()
+      .click();
     await this.page.getByRole("button", { name: "Hapus Wilayah" }).click();
     await this.page
       .getByRole("dialog")
@@ -63,9 +63,9 @@ export class WilayahPage extends BasePage {
   }
 
   async expectWilayahVisible(name: string, code: string): Promise<void> {
-    await this.goto("/settings/paroki/wilayah");
+    await this.goto("/tenant/wilayah");
     await this.page
-      .locator("div.rounded-xl")
+      .locator("a.rounded-xl")
       .filter({ hasText: name })
       .filter({ hasText: code })
       .first()
@@ -73,7 +73,7 @@ export class WilayahPage extends BasePage {
   }
 
   async expectWilayahNotVisible(name: string): Promise<void> {
-    await this.page.waitForURL(/\/settings\/paroki\/wilayah$/, {
+    await this.page.waitForURL(/\/tenant\/wilayah$/, {
       timeout: 10_000,
     });
     await this.page
@@ -90,7 +90,7 @@ export class WilayahPage extends BasePage {
     headPhone?: string;
     expectedAutoCode?: string;
   }): Promise<void> {
-    await this.goto("/settings/paroki/lingkungan/new");
+    await this.goto("/tenant/lingkungan/new");
     if (input.wilayahName) {
       const select = this.page.locator("#lingkungan-wilayah");
       await select
@@ -117,37 +117,37 @@ export class WilayahPage extends BasePage {
     if (input.headPhone) {
       await this.page.locator("#lingkungan-telp").fill(input.headPhone);
     }
-    await this.page.getByRole("button", { name: "Simpan Lingkungan" }).click();
-    await this.page.waitForURL(/\/settings\/paroki\/lingkungan/, {
+    await this.page.getByRole("button", { name: "Simpan" }).click();
+    await this.page.waitForURL(/\/tenant\/lingkungan/, {
       timeout: 10_000,
     });
   }
 
   async filterLingkunganStatus(status: "" | "true" | "false"): Promise<void> {
-    await this.page.locator("#lingkungan-status-filter").selectOption(status);
+    await this.page.getByLabel("Filter status aktif").selectOption(status);
   }
 
   async deleteLingkungan(name: string): Promise<void> {
-    await this.goto("/settings/paroki/lingkungan");
-    const card = this.page
-      .locator("div.rounded-xl")
+    await this.goto("/tenant/lingkungan");
+    await this.page
+      .locator("a.rounded-xl")
       .filter({ hasText: name })
-      .first();
-    await card.getByRole("link", { name: "Ubah" }).click();
+      .first()
+      .click();
     await this.page.getByRole("button", { name: "Hapus Lingkungan" }).click();
     await this.page
       .getByRole("dialog")
       .getByRole("button", { name: "Ya, Hapus" })
       .click();
-    await this.page.waitForURL(/\/settings\/paroki\/lingkungan$/, {
+    await this.page.waitForURL(/\/tenant\/lingkungan$/, {
       timeout: 10_000,
     });
   }
 
   async expectLingkunganVisible(name: string, code: string): Promise<void> {
-    await this.goto("/settings/paroki/lingkungan");
+    await this.goto("/tenant/lingkungan");
     await this.page
-      .locator("div.rounded-xl")
+      .locator("a.rounded-xl")
       .filter({ hasText: name })
       .filter({ hasText: code })
       .first()

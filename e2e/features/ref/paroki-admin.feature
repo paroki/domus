@@ -4,41 +4,29 @@ Feature: Paroki Admin settings, profile, wilayah, and lookups
   Scenario: Paroki Admin sees paroki settings tiles and is denied super-admin paroki route
     When I open "/settings"
     Then I see the settings page
-    And I see settings tiles "Administrasi Paroki, Kamus Referensi"
-    And I do not see settings tiles "Struktur Gerejawi, Wilayah Sipil, Sistem & Integrasi"
+    And I see settings tiles "Kamus Referensi"
+    And I do not see settings tiles "Struktur Gerejawi, Wilayah Sipil, Administrasi Paroki, Sistem & Integrasi"
     When I open "/settings/gerejawi/paroki"
     Then I see the super admin restriction banner on paroki page
 
   @paroki-admin
-  Scenario: Paroki Admin updates paroki profile and changes persist across reload
-    When I open "/settings/paroki/profile"
+  Scenario: Paroki Admin updates tenant operational profile and changes persist across reload
+    When I open "/tenant/profile"
     Then I see the paroki profile page
     When I update the paroki profile with:
-      | name        | Paroki St. Yohanes E2E |
-      | patronSaint | St. Yohanes Rasul      |
-      | pastorName  | RD. Antonius E2E       |
-      | phone       | +6281234567899         |
-      | email       | sekretariat@e2e.org    |
-      | website     | https://e2e.paroki.org |
-      | address     | Jl. Gereja No. 1       |
-      | timezone    | Asia/Jakarta           |
-      | latitude    | -6.1695                |
-      | longitude   | 106.8331               |
+      | timezone | Asia/Jakarta                              |
+      | logoUrl  | https://e2e.paroki.org/logo.png           |
+      | kopSurat | Paroki St. Yohanes Rasul - Jakarta Pusat  |
     Then I see the profile saved banner
-    When I open "/settings/paroki/profile"
+    When I open "/tenant/profile"
     Then I see the paroki profile fields match:
-      | name        | Paroki St. Yohanes E2E |
-      | patronSaint | St. Yohanes Rasul      |
-      | pastorName  | RD. Antonius E2E       |
-      | phone       | +6281234567899         |
-      | email       | sekretariat@e2e.org    |
-      | website     | https://e2e.paroki.org |
-      | address     | Jl. Gereja No. 1       |
-      | timezone    | Asia/Jakarta           |
+      | timezone | Asia/Jakarta                              |
+      | logoUrl  | https://e2e.paroki.org/logo.png           |
+      | kopSurat | Paroki St. Yohanes Rasul - Jakarta Pusat  |
 
   @paroki-admin
-  Scenario: Paroki Admin manages wilayah and lingkungan with REF_IN_USE delete guard
-    When I open "/settings/paroki/wilayah"
+  Scenario: Paroki Admin manages wilayah and lingkungan with TENANT_IN_USE delete guard
+    When I open "/tenant/wilayah"
     Then I see the wilayah page
     When I create a wilayah named "Wilayah Auto E2E" expecting auto code "wilayah-auto-e2e"
     Then I see wilayah "Wilayah Auto E2E" with code "wilayah-auto-e2e"
