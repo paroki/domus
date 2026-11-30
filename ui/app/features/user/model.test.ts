@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
+import { userKeys } from "./api/keys";
 import type { User } from "./api/types";
 import { AccountList } from "./components/AccountList";
 import { TokenList } from "./components/TokenList";
@@ -32,12 +33,15 @@ import {
   ROLE_SUPER_ADMIN,
   ROLE_UMAT_ADMIN,
   ROLE_USER,
+  resolveDefaultOtpChannel,
+  resolveLoginOtpChannels,
   resolveOnboardingStep,
   sanitizeRedirect,
   shouldRedirectToOnboarding,
   USER_GENDERS,
   USER_ROUTES,
 } from "./model";
+import LoginPage from "./pages/LoginPage";
 import MePage from "./pages/MePage";
 import TelegramLinkPage from "./pages/TelegramLinkPage";
 import TokenCreatePage from "./pages/TokenCreatePage";
@@ -379,4 +383,78 @@ test("USER_ROUTES and user sub-pages SSR render InductivePageHeader without inli
     "/users/u1/org/new",
   );
   assert.ok(orgAddHtml.includes("Tambahkan ke Organisasi"));
+});
+
+test("resolveLoginOtpChannels & resolveDefaultOtpChannel enforce email -> whatsapp -> telegram priority", () => {
+  assert.deepEqual(resolveLoginOtpChannels(undefined), []);
+  assert.deepEqual(resolveLoginOtpChannels(null), []);
+  assert.deepEqual(resolveLoginOtpChannels([]), []);
+  assert.deepEqual(resolveLoginOtpChannels(["unknown"]), []);
+  assert.deepEqual(
+    resolveLoginOtpChannels(["telegram", "whatsapp", "email", "whatsapp"]),
+    ["email", "whatsapp", "telegram"],
+  );
+  assert.deepEqual(resolveLoginOtpChannels(["telegram", "whatsapp"]), [
+    "whatsapp",
+    "telegram",
+  ]);
+  assert.deepEqual(resolveLoginOtpChannels(["telegram"]), ["telegram"]);
+
+  assert.equal(resolveDefaultOtpChannel([]), null);
+  assert.equal(resolveDefaultOtpChannel(["whatsapp", "telegram"]), "whatsapp");
+  assert.equal(resolveDefaultOtpChannel(["telegram"]), "telegram");
+  assert.equal(
+    resolveDefaultOtpChannel(["email", "whatsapp", "telegram"]),
+    "email",
+  );
+});
+
+test("LoginPage renders empty-state, single-channel, and 2-channel tablist based on configured providers", () => {
+  const renderLogin = (providers: string[], otpChannels: string[]) => {
+    const qc = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    qc.setQueryData(userKeys.providers(), { providers, otpChannels });
+    return renderToStaticMarkup(
+      createElement(
+        QueryClientProvider,
+        { client: qc },
+        createElement(
+          MemoryRouter,
+          { initialEntries: ["/login"] },
+          createElement(LoginPage, {
+            loaderData: undefined,
+            params: {},
+            matches: [] as never,
+          }),
+        ),
+      ),
+    );
+  };
+
+  // 0 providers + 0 otpChannels -> empty notice banner, no OTP form
+  const emptyHtml = renderLogin([], []);
+  assert.ok(emptyHtml.includes('role="status"'));
+  assert.ok(emptyHtml.includes("Belum ada metode login yang dikonfigurasi"));
+  assert.ok(!emptyHtml.includes('role="tablist"'));
+  assert.ok(!emptyHtml.includes('type="submit"'));
+
+  // OAuth only, 0 otpChannels -> no divider and no OTP form
+  const oauthOnlyHtml = renderLogin(["google"], []);
+  assert.ok(oauthOnlyHtml.includes("Google"));
+  assert.ok(!oauthOnlyHtml.includes("atau masuk dengan"));
+  assert.ok(!oauthOnlyHtml.includes('role="status"'));
+  assert.ok(!oauthOnlyHtml.includes('type="submit"'));
+
+  // 1 channel (whatsapp) -> renders WhatsApp form directly without tablist
+  const waOnlyHtml = renderLogin([], ["whatsapp"]);
+  assert.ok(!waOnlyHtml.includes('role="tablist"'));
+  assert.ok(waOnlyHtml.includes('type="tel"'));
+
+  // 2 channels (telegram, whatsapp) -> renders grid-cols-2 tablist ordered whatsapp -> telegram
+  const twoChHtml = renderLogin([], ["telegram", "whatsapp"]);
+  assert.ok(twoChHtml.includes('role="tablist"'));
+  assert.ok(twoChHtml.includes("grid-cols-2"));
+  assert.ok(twoChHtml.includes('type="tel"'));
+  assert.ok(twoChHtml.indexOf("WhatsApp") < twoChHtml.indexOf("Telegram"));
 });

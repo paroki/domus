@@ -33,7 +33,7 @@ export function authProvidersQueryOptions() {
       const res = await unwrap(api.GET("/auth/providers"), USER_ERRORS);
       return {
         providers: res.providers ?? [],
-        otpChannels: res.otpChannels ?? ["email"],
+        otpChannels: res.otpChannels ?? [],
       };
     },
     staleTime: 5 * 60_000,

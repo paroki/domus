@@ -262,6 +262,26 @@ export function providerLabel(provider: string): string {
   }
 }
 
+export type OtpChannel = "email" | "whatsapp" | "telegram";
+
+const OTP_CHANNEL_PRIORITY: readonly OtpChannel[] = [
+  "email",
+  "whatsapp",
+  "telegram",
+];
+
+export function resolveLoginOtpChannels(raw?: string[] | null): OtpChannel[] {
+  if (!raw?.length) return [];
+  const enabled = new Set(raw.map((ch) => ch.trim().toLowerCase()));
+  return OTP_CHANNEL_PRIORITY.filter((ch) => enabled.has(ch));
+}
+
+export function resolveDefaultOtpChannel(
+  channels: OtpChannel[],
+): OtpChannel | null {
+  return channels[0] ?? null;
+}
+
 export function sanitizeRedirect(raw: string | null): string {
   if (!raw?.startsWith("/") || raw.startsWith("//")) {
     return "/";

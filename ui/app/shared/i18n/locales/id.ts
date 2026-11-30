@@ -114,6 +114,8 @@ const id = {
     resendOtp: "Kirim ulang kode",
     changeEmail: "Ganti tujuan",
     genericError: "Terjadi kesalahan. Silakan coba lagi.",
+    noProvidersConfigured:
+      "Belum ada metode login yang dikonfigurasi. Hubungi administrator paroki.",
   },
   me: {
     homeBreadcrumb: "Beranda",
