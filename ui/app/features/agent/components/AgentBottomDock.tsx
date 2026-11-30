@@ -22,6 +22,25 @@ import {
   type LiveTransfer,
 } from "./ChatTimeline";
 
+const PAGE_LABELS: [string, string][] = [
+  ["/org", "apps.org.name"],
+  ["/event", "apps.event.name"],
+  ["/liturgi", "apps.liturgi.name"],
+  ["/cantus", "apps.cantus.name"],
+  ["/umat", "apps.umat.name"],
+  ["/users", "apps.user.name"],
+  ["/settings", "apps.settings.name"],
+  ["/me", "header.profileSecurity"],
+];
+
+function formatPageLabel(pathname: string, t: (key: string) => string): string {
+  if (pathname === "/") return t("header.homeLink");
+  const match = PAGE_LABELS.find(
+    ([prefix]) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  );
+  return match ? t(match[1]) : t("header.homeLink");
+}
+
 function readStoredDockSession(parokiId: string): string | undefined {
   if (typeof window === "undefined" || !parokiId) return undefined;
   return window.localStorage.getItem(getDockSessionKey(parokiId)) || undefined;
@@ -56,6 +75,18 @@ export function AgentBottomDock() {
 
   const abortRef = useRef<AbortController | null>(null);
   const activeStreamSessionRef = useRef<string | undefined>(sessionId);
+  const expandBtnRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!expanded) return;
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key !== "Escape") return;
+      setExpanded(false);
+      requestAnimationFrame(() => expandBtnRef.current?.focus());
+    }
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [expanded]);
 
   useEffect(() => {
     const stored = readStoredDockSession(parokiId);
@@ -233,18 +264,21 @@ export function AgentBottomDock() {
     abortRef.current?.abort();
   }
 
+  const pageLabel = formatPageLabel(location.pathname, t);
+
   if (!expanded) {
     return (
       <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:px-4">
         <div className="pointer-events-auto flex w-full items-center gap-2 rounded-2xl border border-line bg-surface/95 px-2.5 py-1.5 shadow-lg backdrop-blur-md sm:max-w-2xl">
           <AgentAvatar agent="gabriel" />
-          <span className="hidden max-w-36 truncate rounded-full border border-line bg-canvas px-2.5 py-0.5 font-mono text-[11px] text-muted sm:inline-flex">
-            {location.pathname}
+          <span className="hidden max-w-36 truncate rounded-full border border-line bg-canvas px-2.5 py-0.5 text-[11px] font-medium text-muted sm:inline-flex">
+            {pageLabel}
           </span>
           <button
+            ref={expandBtnRef}
             type="button"
             onClick={() => setExpanded(true)}
-            className="flex min-h-11 min-w-0 flex-1 items-center rounded-xl border border-line bg-bg px-3 text-left text-base text-muted/80 transition-colors hover:border-primary/40 hover:text-fg sm:text-sm"
+            className="flex min-h-11 min-w-0 flex-1 items-center rounded-xl border border-line bg-canvas px-3 text-left text-base text-muted transition-colors hover:border-primary/40 hover:text-fg sm:text-sm"
           >
             <span className="truncate">{t("agent.dockQuickPlaceholder")}</span>
           </button>
@@ -265,8 +299,8 @@ export function AgentBottomDock() {
             <h2 className="truncate text-sm font-semibold text-fg">
               {sessionDetail?.title || t("agent.title")}
             </h2>
-            <span className="hidden max-w-36 truncate rounded-full border border-line bg-canvas px-2 py-0.5 font-mono text-[11px] text-muted sm:inline-flex">
-              {location.pathname}
+            <span className="hidden max-w-36 truncate rounded-full border border-line bg-canvas px-2 py-0.5 text-[11px] font-medium text-muted sm:inline-flex">
+              {pageLabel}
             </span>
           </div>
 
@@ -276,14 +310,14 @@ export function AgentBottomDock() {
               onClick={handleNewSession}
               aria-label={t("agent.newSession")}
               title={t("agent.newSession")}
-              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-line bg-bg px-2.5 text-xs font-medium text-fg transition-colors hover:bg-fg/6"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-line bg-canvas px-2.5 text-xs font-medium text-fg transition-colors hover:bg-fg/6"
             >
               <Plus aria-hidden className="size-4" />
             </button>
             <Link
               to={sessionId ? `/agent/sessions/${sessionId}` : "/agent"}
               onClick={() => setExpanded(false)}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-bg px-3 text-xs font-medium text-fg transition-colors hover:bg-fg/6"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-canvas px-3 text-xs font-medium text-fg transition-colors hover:bg-fg/6"
             >
               <Maximize2 aria-hidden className="size-3.5 text-primary" />
               <span>{t("agent.dockOpenFull")}</span>
@@ -293,7 +327,7 @@ export function AgentBottomDock() {
               onClick={() => setExpanded(false)}
               aria-label={t("agent.dockMinimize")}
               title={t("agent.dockMinimize")}
-              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-line bg-bg text-muted transition-colors hover:bg-fg/6 hover:text-fg"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-line bg-canvas text-muted transition-colors hover:bg-fg/6 hover:text-fg"
             >
               <ChevronDown aria-hidden className="size-4" />
             </button>
@@ -303,14 +337,14 @@ export function AgentBottomDock() {
         {errorMsg ? (
           <div
             role="alert"
-            className="mx-3 mt-2 flex items-center justify-between gap-2 rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-700 dark:text-red-300"
+            className="mx-3 mt-2 flex items-center justify-between gap-2 rounded-xl border border-danger/30 bg-danger-bg px-3 py-2 text-xs text-danger-fg"
           >
             <span className="min-w-0 flex-1">{errorMsg}</span>
             {lastFailedMsg && !streaming ? (
               <button
                 type="button"
                 onClick={() => void handleSend(lastFailedMsg, true)}
-                className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-lg border border-red-500/30 bg-red-500/15 px-2.5 py-1 font-medium text-red-700 hover:bg-red-500/25 dark:text-red-200"
+                className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg border border-danger/30 bg-danger/10 px-2.5 py-1 font-medium text-danger-fg hover:bg-danger/20"
               >
                 <RotateCcw aria-hidden className="size-3" />
                 {t("agent.retry")}

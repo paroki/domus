@@ -88,7 +88,7 @@ export function ChatComposer({
       <div className="mx-auto flex max-w-3xl flex-col gap-1.5">
         {err ? <p className="text-xs text-danger">{err}</p> : null}
 
-        <div className="flex flex-col rounded-2xl border border-line bg-bg shadow-2xs transition-colors focus-within:border-primary/60 focus-within:ring-2 focus-within:ring-primary/15">
+        <div className="flex flex-col rounded-2xl border border-line bg-canvas shadow-2xs transition-colors focus-within:border-primary/60 focus-within:ring-2 focus-within:ring-primary/15">
           <textarea
             ref={textareaRef}
             rows={1}

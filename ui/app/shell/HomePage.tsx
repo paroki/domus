@@ -1,13 +1,19 @@
+import { Church, Info, Loader2, RotateCcw } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { Link, useSearchParams } from "react-router";
+import { Link } from "react-router";
 
 import { apps } from "~/apps";
-import { useMe } from "~/features/user/api/queries";
+import { useMe, useSessionParoki, useSwitchParoki } from "~/shared/api/session";
+import type { AppDef } from "~/shared/app-def";
 import i18n from "~/shared/i18n";
 import { PwaInstallBanner } from "~/shared/pwa/PwaInstallBanner";
+import { Card } from "~/shared/ui/Card";
 import { plateBg } from "~/shared/ui/plate";
 
 import type { Route } from "./+types/HomePage";
+
+const ADMIN_APP_IDS = new Set(["umat", "user", "settings"]);
+const GLOBAL_APP_IDS = new Set(["ref", "user", "settings"]);
 
 export function meta({}: Route.MetaArgs) {
   return [
@@ -16,56 +22,237 @@ export function meta({}: Route.MetaArgs) {
   ];
 }
 
-export default function HomePage() {
+function AppGrid({
+  items,
+  label,
+  needsParish,
+}: {
+  items: AppDef[];
+  label: string;
+  needsParish: boolean;
+}) {
   const { t } = useTranslation();
-  const [params] = useSearchParams();
-  const { data: me } = useMe();
-
-  const q = (params.get("q") ?? "").trim();
-  const userRoles = me?.roles ?? [];
-
-  const visible = apps.filter((app) => {
-    if (app.roles?.length && !app.roles.some((r) => userRoles.includes(r))) {
-      return false;
-    }
-    return t(`apps.${app.id}.name`).toLowerCase().includes(q.toLowerCase());
-  });
 
   return (
-    <div className="flex flex-1 flex-col items-center gap-12 px-6 pt-16 pb-12 sm:pt-[72px]">
-      <div className="flex flex-col gap-2 text-center">
-        <h1 className="text-[28px] font-bold">{t("home.title")}</h1>
-        <p className="text-[15px] text-muted">{t("home.subtitle")}</p>
+    <section aria-label={label} className="flex flex-col gap-3">
+      <h2 className="text-xs font-semibold uppercase tracking-wider text-muted">
+        {label}
+      </h2>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {items.map((app) => {
+          const Icon = app.icon;
+          const gated = needsParish && !GLOBAL_APP_IDS.has(app.id);
+          const content = (
+            <>
+              <span
+                className={`flex size-12 shrink-0 items-center justify-center rounded-[14px] text-white ${plateBg[app.plate]}`}
+              >
+                <Icon aria-hidden className="size-6" strokeWidth={1.75} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="flex items-center justify-between gap-2">
+                  <span className="block text-sm font-semibold text-fg">
+                    {t(`apps.${app.id}.name`)}
+                  </span>
+                  {gated ? (
+                    <span className="shrink-0 rounded-full border border-line bg-canvas px-2 py-0.5 text-[11px] font-medium text-muted">
+                      {t("home.needsParishBadge")}
+                    </span>
+                  ) : null}
+                </span>
+                <span className="mt-0.5 line-clamp-2 block text-xs leading-relaxed text-muted">
+                  {t(`apps.${app.id}.description`)}
+                </span>
+              </span>
+            </>
+          );
+
+          if (gated) {
+            return (
+              <div
+                key={app.id}
+                aria-disabled="true"
+                className="flex min-h-11 cursor-not-allowed items-start gap-3.5 rounded-2xl border border-line bg-surface p-4 text-fg opacity-60"
+              >
+                {content}
+              </div>
+            );
+          }
+
+          return (
+            <Link
+              key={app.id}
+              to={app.path}
+              className="flex min-h-11 items-start gap-3.5 rounded-2xl border border-line bg-surface p-4 text-fg no-underline transition-colors hover:border-primary/40 hover:bg-fg/4"
+            >
+              {content}
+            </Link>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+export default function HomePage() {
+  const { t } = useTranslation();
+  const {
+    data: me,
+    isLoading: meLoading,
+    isError: meError,
+    refetch: refetchMe,
+  } = useMe();
+  const switchParoki = useSwitchParoki();
+  const isSuperAdmin = Boolean(me?.roles?.includes("user:super-admin"));
+  const parokiQuery = useSessionParoki(
+    {
+      filter: isSuperAdmin
+        ? { active: true }
+        : { active: true, memberOnly: true },
+    },
+    Boolean(me),
+  );
+  const parokiList =
+    parokiQuery.data?.pages.flatMap((page) => page.data ?? []) ?? [];
+  const activeParoki = parokiList.find((p) => p.id === me?.activeParokiId);
+
+  const userRoles = me?.roles ?? [];
+  const visible = apps.filter(
+    (app) => !app.roles?.length || app.roles.some((r) => userRoles.includes(r)),
+  );
+  const parishApps = visible.filter(
+    (app) => !ADMIN_APP_IDS.has(app.id) && app.id !== "agent",
+  );
+  const adminApps = visible.filter((app) => ADMIN_APP_IDS.has(app.id));
+  const needsParish = Boolean(me && !me.activeParokiId);
+
+  return (
+    <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-8 px-4 pt-8 pb-12 sm:px-6 sm:pt-12">
+      <div className="flex flex-col gap-1.5">
+        <h1 className="text-[26px] font-bold tracking-tight text-fg sm:text-[28px]">
+          {me?.name ? t("home.greeting", { name: me.name }) : t("home.title")}
+        </h1>
+        <p className="text-[15px] text-muted">
+          {activeParoki?.nama ?? t("home.subtitle")}
+        </p>
       </div>
 
-      {visible.length === 0 ? (
-        <p className="text-[15px] text-muted">{t("home.empty", { q })}</p>
-      ) : (
-        <nav
-          aria-label={t("home.menuLabel")}
-          className="flex max-w-190 flex-wrap justify-center gap-4"
+      {meError || parokiQuery.isError ? (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-danger/30 bg-danger-bg px-4 py-3 text-sm text-danger-fg"
         >
-          {visible.map((app) => {
-            const Icon = app.icon;
-            return (
-              <Link
-                key={app.id}
-                to={app.path}
-                className="flex w-34 flex-col items-center gap-3 rounded-[18px] px-2 py-4 text-fg no-underline hover:bg-fg/8"
-              >
-                <span
-                  className={`flex size-18 items-center justify-center rounded-[20px] text-white ${plateBg[app.plate]}`}
+          <span>{t("home.loadError")}</span>
+          <button
+            type="button"
+            onClick={() => {
+              if (meError) void refetchMe();
+              if (parokiQuery.isError) void parokiQuery.refetch();
+            }}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-danger/30 bg-danger/10 px-3 text-xs font-semibold text-danger-fg hover:bg-danger/20"
+          >
+            <RotateCcw aria-hidden className="size-3.5" />
+            {t("home.retry")}
+          </button>
+        </div>
+      ) : null}
+
+      {needsParish ? (
+        <Card className="flex flex-col gap-3 border-primary/25 bg-surface p-4">
+          <div className="flex items-start gap-3">
+            <Info aria-hidden className="mt-0.5 size-5 shrink-0 text-primary" />
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-fg">
+                {t("home.noParishTitle")}
+              </p>
+              <p className="mt-0.5 text-sm text-muted">
+                {t("home.noParishHint")}
+              </p>
+            </div>
+          </div>
+          {parokiQuery.isLoading ? (
+            <div className="flex items-center gap-2 text-xs text-muted">
+              <Loader2
+                aria-hidden
+                className="size-4 animate-spin text-primary"
+              />
+              <span>{t("header.loadingParish")}</span>
+            </div>
+          ) : parokiList.length === 0 ? (
+            <p className="text-xs text-muted">
+              {t("home.noParishesAvailable")}
+            </p>
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              {parokiList.slice(0, 6).map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  disabled={switchParoki.isPending}
+                  onClick={() => {
+                    if (p.id) switchParoki.mutate({ activeParokiId: p.id });
+                  }}
+                  className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-canvas px-3 py-2 text-sm font-medium text-fg transition-colors hover:border-primary/40 hover:bg-fg/6 disabled:opacity-50"
                 >
-                  <Icon aria-hidden className="size-8" strokeWidth={1.75} />
-                </span>
-                <span className="text-sm font-semibold">
-                  {t(`apps.${app.id}.name`)}
-                </span>
-              </Link>
-            );
-          })}
+                  <Church
+                    aria-hidden
+                    className="size-4 shrink-0 text-primary"
+                  />
+                  <span>{p.nama}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </Card>
+      ) : null}
+
+      {meLoading ? (
+        <div
+          role="status"
+          aria-busy="true"
+          aria-label={t("home.loading")}
+          className="flex flex-col gap-8"
+        >
+          <div className="flex flex-col gap-3">
+            <div className="h-4 w-40 animate-pulse rounded bg-surface" />
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {[1, 2, 3, 4].map((n) => (
+                <div
+                  key={n}
+                  className="h-20 animate-pulse rounded-2xl border border-line bg-surface"
+                />
+              ))}
+            </div>
+          </div>
+          <div className="flex flex-col gap-3">
+            <div className="h-4 w-44 animate-pulse rounded bg-surface" />
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {[1, 2, 3].map((n) => (
+                <div
+                  key={n}
+                  className="h-20 animate-pulse rounded-2xl border border-line bg-surface"
+                />
+              ))}
+            </div>
+          </div>
+        </div>
+      ) : (
+        <nav aria-label={t("home.menuLabel")} className="flex flex-col gap-8">
+          <AppGrid
+            items={parishApps}
+            label={t("home.groupParish")}
+            needsParish={needsParish}
+          />
+          {adminApps.length > 0 ? (
+            <AppGrid
+              items={adminApps}
+              label={t("home.groupAdmin")}
+              needsParish={needsParish}
+            />
+          ) : null}
         </nav>
       )}
+
       <PwaInstallBanner />
     </div>
   );
