@@ -41,11 +41,18 @@ export class OrgJoinPage extends BasePage {
     );
   }
 
-  async requestGuestOtp(input: { name: string; email: string }): Promise<void> {
-    await this.page
-      .getByLabel("Nama lengkap (untuk pengguna baru)")
-      .fill(input.name);
-    await this.page.getByLabel("Alamat email").fill(input.email);
+  async requestGuestOtp(input: {
+    channel?: "whatsapp" | "email";
+    target: string;
+  }): Promise<void> {
+    const channel = input.channel ?? "email";
+    const tabName = channel === "whatsapp" ? "WhatsApp" : "Email";
+    const tab = this.page.getByRole("tab", { name: tabName });
+    if ((await tab.count()) > 0) {
+      await tab.click();
+    }
+    const label = channel === "whatsapp" ? "Nomor WhatsApp" : "Alamat email";
+    await this.page.getByLabel(label).fill(input.target);
     await this.page.getByRole("button", { name: "Kirim Kode OTP" }).click();
     await this.page
       .getByLabel("Kode OTP")

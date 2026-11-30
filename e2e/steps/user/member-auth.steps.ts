@@ -145,9 +145,12 @@ Then(
 );
 
 When(
-  "I request guest OTP with name {string} and email {string}",
-  async function (this: DomusWorld, name: string, email: string) {
-    await this.pages.org.join.requestGuestOtp({ name, email });
+  "I request guest OTP with email {string}",
+  async function (this: DomusWorld, email: string) {
+    await this.pages.org.join.requestGuestOtp({
+      channel: "email",
+      target: email,
+    });
   },
 );
 

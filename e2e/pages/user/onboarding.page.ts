@@ -15,6 +15,9 @@ export class OnboardingPage extends BasePage {
     await this.page
       .getByLabel("Nama lengkap")
       .waitFor({ state: "visible", timeout: 10_000 });
+    await this.page
+      .getByLabel("Alamat email")
+      .waitFor({ state: "visible", timeout: 10_000 });
   }
 
   async expectBirthDateBounds(): Promise<void> {
@@ -27,12 +30,16 @@ export class OnboardingPage extends BasePage {
 
   async completeBiodataAndFinish(input: {
     name: string;
+    email?: string;
     phone?: string;
     gender?: "pria" | "wanita";
     birthDate?: string;
     timezone?: string;
   }): Promise<void> {
     await this.page.getByLabel("Nama lengkap").fill(input.name);
+    if (input.email !== undefined) {
+      await this.page.getByLabel("Alamat email").fill(input.email);
+    }
     if (input.phone !== undefined) {
       await this.page.getByLabel("Nomor telepon (opsional)").fill(input.phone);
     }
