@@ -1,0 +1,564 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-30T08:28:00+08:00",
+  "title": "Design System: Domus",
+  "extensions": {
+    "colorMeta": {
+      "primary": {
+        "role": "primary",
+        "displayName": "Deep Sacristy Pine",
+        "canonical": "#1f4d3a",
+        "tonalRamp": [
+          "#0b1f16",
+          "#143527",
+          "#1f4d3a",
+          "#2e6b52",
+          "#4a8e72",
+          "#6fbf9a",
+          "#a8dcc3",
+          "#dcebe2"
+        ]
+      },
+      "on-primary": {
+        "role": "primary",
+        "displayName": "Pure White On-Primary",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#17211c",
+          "#3d4a43",
+          "#55645c",
+          "#83948b",
+          "#b4c0b9",
+          "#d9dfd6",
+          "#f3f5f1",
+          "#ffffff"
+        ]
+      },
+      "accent": {
+        "role": "secondary",
+        "displayName": "Sanctuary Brass",
+        "canonical": "#8a5f12",
+        "tonalRamp": [
+          "#2d1e04",
+          "#4d3408",
+          "#6b4a0b",
+          "#8a5f12",
+          "#b37e1f",
+          "#d9a441",
+          "#ecc97e",
+          "#f6e6c4"
+        ]
+      },
+      "terracotta-primary": {
+        "role": "secondary",
+        "displayName": "Warm Terracotta Clay",
+        "canonical": "#b4492e",
+        "tonalRamp": [
+          "#2a120b",
+          "#542316",
+          "#823420",
+          "#b4492e",
+          "#cf674c",
+          "#e58c6e",
+          "#f2bba7",
+          "#faf5f0"
+        ]
+      },
+      "danger": {
+        "role": "tertiary",
+        "displayName": "Carmine Seal",
+        "canonical": "#a8342a",
+        "tonalRamp": [
+          "#2b0d0a",
+          "#571a15",
+          "#8a2a22",
+          "#a8342a",
+          "#c0463b",
+          "#db7369",
+          "#ebb0aa",
+          "#f3d8d4"
+        ]
+      },
+      "on-danger": {
+        "role": "tertiary",
+        "displayName": "Pure White On-Danger",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#2b0d0a",
+          "#571a15",
+          "#8a2a22",
+          "#a8342a",
+          "#c0463b",
+          "#ebb0aa",
+          "#f3d8d4",
+          "#ffffff"
+        ]
+      },
+      "canvas": {
+        "role": "neutral",
+        "displayName": "Sage Parchment Canvas",
+        "canonical": "#f3f5f1",
+        "tonalRamp": [
+          "#0f1a15",
+          "#172620",
+          "#26382f",
+          "#55645c",
+          "#97a69d",
+          "#d9dfd6",
+          "#e9eee7",
+          "#f3f5f1"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Altar Linen Surface",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#0f1a15",
+          "#172620",
+          "#1e3028",
+          "#3d4a43",
+          "#7b8a82",
+          "#cfd6d1",
+          "#f3f5f1",
+          "#ffffff"
+        ]
+      },
+      "surface-2": {
+        "role": "neutral",
+        "displayName": "Muted Stone Container",
+        "canonical": "#e9eee7",
+        "tonalRamp": [
+          "#0f1a15",
+          "#172620",
+          "#1e3028",
+          "#3d4a43",
+          "#718077",
+          "#b7c2b9",
+          "#d9dfd6",
+          "#e9eee7"
+        ]
+      },
+      "fg": {
+        "role": "neutral",
+        "displayName": "Deep Forest Ink",
+        "canonical": "#17211c",
+        "tonalRamp": [
+          "#0f1a15",
+          "#17211c",
+          "#26382f",
+          "#3d4a43",
+          "#55645c",
+          "#88968e",
+          "#c3d0c8",
+          "#e8f0eb"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Weathered Slate",
+        "canonical": "#55645c",
+        "tonalRamp": [
+          "#17211c",
+          "#26382f",
+          "#3d4a43",
+          "#55645c",
+          "#76857d",
+          "#a3b5ab",
+          "#cfd8d2",
+          "#e9eee7"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Stone Hairline",
+        "canonical": "#d9dfd6",
+        "tonalRamp": [
+          "#17211c",
+          "#26382f",
+          "#3d4a43",
+          "#68756e",
+          "#98a39b",
+          "#bec7bf",
+          "#d9dfd6",
+          "#f3f5f1"
+        ]
+      },
+      "success-bg": {
+        "role": "tertiary",
+        "displayName": "Emerald Sage Surface",
+        "canonical": "#dcebe2",
+        "tonalRamp": [
+          "#0f261a",
+          "#17482f",
+          "#1f6642",
+          "#32885c",
+          "#5cae83",
+          "#9ad9b8",
+          "#dcebe2",
+          "#eff7f2"
+        ]
+      },
+      "success-fg": {
+        "role": "tertiary",
+        "displayName": "Emerald Sage Ink",
+        "canonical": "#17482f",
+        "tonalRamp": [
+          "#0c2418",
+          "#17482f",
+          "#216442",
+          "#33855b",
+          "#57a97f",
+          "#8ccca9",
+          "#bfe3cf",
+          "#dcebe2"
+        ]
+      },
+      "warning-bg": {
+        "role": "tertiary",
+        "displayName": "Candle Amber Surface",
+        "canonical": "#f6e6c4",
+        "tonalRamp": [
+          "#291c04",
+          "#4a3307",
+          "#6b4a0b",
+          "#966914",
+          "#c4902d",
+          "#e2b862",
+          "#f6e6c4",
+          "#fbf3e1"
+        ]
+      },
+      "warning-fg": {
+        "role": "tertiary",
+        "displayName": "Candle Amber Ink",
+        "canonical": "#6b4a0b",
+        "tonalRamp": [
+          "#261a03",
+          "#473107",
+          "#6b4a0b",
+          "#8f6411",
+          "#b88423",
+          "#dead52",
+          "#eed092",
+          "#f6e6c4"
+        ]
+      },
+      "danger-bg": {
+        "role": "tertiary",
+        "displayName": "Carmine Seal Surface",
+        "canonical": "#f3d8d4",
+        "tonalRamp": [
+          "#2b0d0a",
+          "#571a15",
+          "#8a2a22",
+          "#a8342a",
+          "#c95b51",
+          "#e09088",
+          "#f3d8d4",
+          "#faecea"
+        ]
+      },
+      "danger-fg": {
+        "role": "tertiary",
+        "displayName": "Carmine Seal Ink",
+        "canonical": "#8a2a22",
+        "tonalRamp": [
+          "#2b0d0a",
+          "#571a15",
+          "#8a2a22",
+          "#a8342a",
+          "#c45147",
+          "#de837b",
+          "#ebb5b0",
+          "#f3d8d4"
+        ]
+      },
+      "neutral-bg": {
+        "role": "neutral",
+        "displayName": "Pewter Mist Surface",
+        "canonical": "#e3e7e4",
+        "tonalRamp": [
+          "#17211c",
+          "#26382f",
+          "#3d4a43",
+          "#5d6b63",
+          "#87948c",
+          "#b5bfb9",
+          "#e3e7e4",
+          "#f3f5f1"
+        ]
+      },
+      "neutral-fg": {
+        "role": "neutral",
+        "displayName": "Pewter Mist Ink",
+        "canonical": "#3d4a43",
+        "tonalRamp": [
+          "#17211c",
+          "#26382f",
+          "#3d4a43",
+          "#55645c",
+          "#77877e",
+          "#a3b5ab",
+          "#c3d0c8",
+          "#e3e7e4"
+        ]
+      },
+      "plate-1": {
+        "role": "tertiary",
+        "displayName": "Plate 1 — Sacristy Pine",
+        "canonical": "#1f4d3a",
+        "tonalRamp": [
+          "#0c2118",
+          "#153628",
+          "#1f4d3a",
+          "#2e7d5b",
+          "#4a9c78",
+          "#78bd9e",
+          "#aedbc6",
+          "#dcebe2"
+        ]
+      },
+      "plate-2": {
+        "role": "tertiary",
+        "displayName": "Plate 2 — Sanctuary Brass",
+        "canonical": "#8a5f12",
+        "tonalRamp": [
+          "#2e1f05",
+          "#5c3f0b",
+          "#8a5f12",
+          "#9a6c14",
+          "#bd8a28",
+          "#dba94b",
+          "#edd098",
+          "#f6e6c4"
+        ]
+      },
+      "plate-3": {
+        "role": "tertiary",
+        "displayName": "Plate 3 — Marian Slate Blue",
+        "canonical": "#2f6f8f",
+        "tonalRamp": [
+          "#0f2633",
+          "#1e4a60",
+          "#2f6f8f",
+          "#3b7fa0",
+          "#589cbd",
+          "#86bad4",
+          "#b8d7e6",
+          "#e1eff5"
+        ]
+      },
+      "plate-4": {
+        "role": "tertiary",
+        "displayName": "Plate 4 — Penance Amethyst",
+        "canonical": "#7a4a8c",
+        "tonalRamp": [
+          "#28172e",
+          "#502f5c",
+          "#7a4a8c",
+          "#8a58a0",
+          "#a678ba",
+          "#c39fd1",
+          "#dec8e6",
+          "#f2e8f5"
+        ]
+      },
+      "plate-5": {
+        "role": "tertiary",
+        "displayName": "Plate 5 — Stone Pewter",
+        "canonical": "#5b6670",
+        "tonalRamp": [
+          "#1d2124",
+          "#3b4248",
+          "#5b6670",
+          "#66727d",
+          "#84909b",
+          "#a8b2ba",
+          "#ccd2d7",
+          "#eaecee"
+        ]
+      },
+      "plate-6": {
+        "role": "tertiary",
+        "displayName": "Plate 6 — Siena Clay",
+        "canonical": "#a0522d",
+        "tonalRamp": [
+          "#331a0e",
+          "#69351d",
+          "#a0522d",
+          "#b5643f",
+          "#cc815e",
+          "#dfa58a",
+          "#ecc9b9",
+          "#f7e8e1"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "App launcher greeting on HomePage (28px bold)."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Primary page titles in InductivePageHeader and authentication cards (24px bold)."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Section cards, InductiveStepCard titles, and form group headers (16px semibold)."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Primary UI copy, descriptions, and form fields (14px desktop, 16px mobile inputs)."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Status badges (13px), header parish switcher pills (12px), breadcrumbs (12px), and route pills (11px mono)."
+      }
+    },
+    "shadows": [
+      {
+        "name": "shadow-lg",
+        "value": "0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1)",
+        "purpose": "Header dropdown menus (parish switcher, user account) and collapsed Gabriel AI bottom dock."
+      },
+      {
+        "name": "shadow-xl",
+        "value": "0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)",
+        "purpose": "Modal confirmation dialogs (ConfirmDialog) over dimmed backdrop."
+      },
+      {
+        "name": "shadow-2xl",
+        "value": "0 25px 50px -12px rgba(0, 0, 0, 0.25)",
+        "purpose": "Expanded Gabriel AI bottom sheet workspace (AgentBottomDock)."
+      }
+    ],
+    "motion": [
+      {
+        "name": "transition-colors",
+        "value": "color 150ms cubic-bezier(0.4, 0, 0.2, 1), background-color 150ms cubic-bezier(0.4, 0, 0.2, 1), border-color 150ms cubic-bezier(0.4, 0, 0.2, 1)",
+        "purpose": "Tactile hover and active state feedback on buttons, step cards, and dock triggers."
+      },
+      {
+        "name": "transition-opacity",
+        "value": "opacity 150ms cubic-bezier(0.4, 0, 0.2, 1)",
+        "purpose": "Hover feedback on solid primary and danger buttons and avatar triggers."
+      }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "1024px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "44px tactile primary action button in Deep Sacristy Pine.",
+      "html": "<button class=\"ds-btn-primary\" type=\"button\">Simpan Perubahan</button>",
+      "css": ".ds-btn-primary { display: inline-flex; height: 44px; align-items: center; justify-content: center; gap: 8px; border-radius: 8px; border: none; padding: 0 20px; font-family: Inter, system-ui, sans-serif; font-size: 14px; font-weight: 600; background-color: var(--primary, #1f4d3a); color: var(--on-primary, #ffffff); cursor: pointer; transition: opacity 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-btn-primary:hover { opacity: 0.9; } .ds-btn-primary:focus-visible { outline: 2px solid var(--primary, #1f4d3a); outline-offset: 2px; }"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "44px secondary action button with 1px primary border and subtle hover tint.",
+      "html": "<button class=\"ds-btn-outline\" type=\"button\">Batal</button>",
+      "css": ".ds-btn-outline { display: inline-flex; height: 44px; align-items: center; justify-content: center; gap: 8px; border-radius: 8px; border: 1px solid var(--primary, #1f4d3a); padding: 0 20px; font-family: Inter, system-ui, sans-serif; font-size: 14px; font-weight: 600; background-color: transparent; color: var(--primary, #1f4d3a); cursor: pointer; transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-btn-outline:hover { background-color: rgba(31, 77, 58, 0.1); } .ds-btn-outline:focus-visible { outline: 2px solid var(--primary, #1f4d3a); outline-offset: 2px; }"
+    },
+    {
+      "name": "Danger Button",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "44px destructive confirmation button in Carmine Seal.",
+      "html": "<button class=\"ds-btn-danger\" type=\"button\">Hapus Data</button>",
+      "css": ".ds-btn-danger { display: inline-flex; height: 44px; align-items: center; justify-content: center; gap: 8px; border-radius: 8px; border: none; padding: 0 20px; font-family: Inter, system-ui, sans-serif; font-size: 14px; font-weight: 600; background-color: var(--danger, #a8342a); color: var(--on-danger, #ffffff); cursor: pointer; transition: opacity 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-btn-danger:hover { opacity: 0.9; } .ds-btn-danger:focus-visible { outline: 2px solid var(--primary, #1f4d3a); outline-offset: 2px; }"
+    },
+    {
+      "name": "Input Field",
+      "kind": "input",
+      "refersTo": "input-field",
+      "description": "44px recessed form input with anti-zoom mobile sizing and 2px focus ring.",
+      "html": "<label class=\"ds-field-label\">Nama Lengkap Umat<input class=\"ds-input\" type=\"text\" placeholder=\"Masukkan nama sesuai KTP\" /></label>",
+      "css": ".ds-field-label { display: flex; flex-direction: column; gap: 6px; font-family: Inter, system-ui, sans-serif; font-size: 14px; font-weight: 500; color: var(--fg, #17211c); } .ds-input { height: 44px; border-radius: 8px; border: 1px solid var(--line, #d9dfd6); background-color: var(--canvas, #f3f5f1); padding: 0 14px; font-family: Inter, system-ui, sans-serif; font-size: 14px; color: var(--fg, #17211c); } .ds-input::placeholder { color: var(--muted, #55645c); } .ds-input:focus-visible { outline: 2px solid var(--primary, #1f4d3a); outline-offset: 2px; }"
+    },
+    {
+      "name": "Status Badges",
+      "kind": "chip",
+      "refersTo": "badge-success",
+      "description": "Semantic status pills for parish membership, sacrament verification, and duty state.",
+      "html": "<div class=\"ds-badge-row\"><span class=\"ds-badge ds-badge-success\">Terverifikasi</span><span class=\"ds-badge ds-badge-warning\">Menunggu Konfirmasi</span><span class=\"ds-badge ds-badge-danger\">Perlu Perbaikan</span><span class=\"ds-badge ds-badge-neutral\">Draft</span></div>",
+      "css": ".ds-badge-row { display: flex; flex-wrap: wrap; gap: 8px; font-family: Inter, system-ui, sans-serif; } .ds-badge { display: inline-flex; align-items: center; border-radius: 9999px; padding: 4px 12px; font-size: 13px; font-weight: 600; } .ds-badge-success { background-color: var(--success-bg, #dcebe2); color: var(--success-fg, #17482f); } .ds-badge-warning { background-color: var(--warning-bg, #f6e6c4); color: var(--warning-fg, #6b4a0b); } .ds-badge-danger { background-color: var(--danger-bg, #f3d8d4); color: var(--danger-fg, #8a2a22); } .ds-badge-neutral { background-color: var(--neutral-bg, #e3e7e4); color: var(--neutral-fg, #3d4a43); }"
+    },
+    {
+      "name": "Inductive Step Card",
+      "kind": "card",
+      "refersTo": "card-surface",
+      "description": "Signature Inductive UI wayfinding card with 48px coloured icon plate and flat 1px structural border.",
+      "html": "<a class=\"ds-step-card\" href=\"#paroki\"><span class=\"ds-step-plate\"><svg viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M18 22V8l-6-6-6 6v14\"/><path d=\"M2 22h20\"/><path d=\"M12 14v8\"/></svg></span><div class=\"ds-step-body\"><div class=\"ds-step-top\"><span class=\"ds-step-title\">1. Profil & Wilayah Paroki</span><span class=\"ds-step-badge\">Aktif</span></div><p class=\"ds-step-desc\">Kelola data gereja, wilayah, dan lingkungan di bawah naungan paroki.</p></div></a>",
+      "css": ".ds-step-card { display: flex; align-items: flex-start; gap: 16px; border-radius: 12px; border: 1px solid var(--line, #d9dfd6); background-color: var(--surface, #ffffff); padding: 16px 20px; text-decoration: none; color: var(--fg, #17211c); font-family: Inter, system-ui, sans-serif; transition: border-color 150ms cubic-bezier(0.4, 0, 0.2, 1), background-color 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-step-card:hover { border-color: rgba(31, 77, 58, 0.5); background-color: rgba(233, 238, 231, 0.4); } .ds-step-card:hover .ds-step-title { color: var(--primary, #1f4d3a); } .ds-step-plate { display: flex; width: 48px; height: 48px; flex-shrink: 0; align-items: center; justify-content: center; border-radius: 12px; background-color: var(--plate-1, #1f4d3a); color: #ffffff; } .ds-step-body { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 4px; } .ds-step-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; } .ds-step-title { font-size: 16px; font-weight: 600; color: var(--fg, #17211c); transition: color 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-step-badge { border-radius: 9999px; background-color: var(--success-bg, #dcebe2); color: var(--success-fg, #17482f); padding: 2px 10px; font-size: 12px; font-weight: 600; } .ds-step-desc { margin: 0; font-size: 14px; color: var(--muted, #55645c); line-height: 1.5; }"
+    },
+    {
+      "name": "Application Header & Parish Switcher",
+      "kind": "nav",
+      "description": "Top navigation bar with brand identity, active parish switcher pill, and 44px circular avatar trigger.",
+      "html": "<header class=\"ds-header\"><a class=\"ds-brand\" href=\"#\"><span class=\"ds-brand-mark\">D</span>Domus</a><div class=\"ds-header-actions\"><button class=\"ds-parish-pill\" type=\"button\"><svg viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M18 22V8l-6-6-6 6v14\"/><path d=\"M2 22h20\"/></svg><span>Paroki Kristus Raja</span><svg viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"m6 9 6 6 6-6\"/></svg></button><button class=\"ds-avatar-btn\" type=\"button\">AB</button></div></header>",
+      "css": ".ds-header { display: flex; min-height: 60px; align-items: center; justify-content: space-between; gap: 16px; border-bottom: 1px solid var(--line, #d9dfd6); background-color: var(--surface, #ffffff); padding: 8px 20px; font-family: Inter, system-ui, sans-serif; } .ds-brand { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 700; color: var(--fg, #17211c); text-decoration: none; } .ds-brand-mark { display: inline-flex; width: 32px; height: 32px; align-items: center; justify-content: center; border-radius: 8px; background-color: var(--primary, #1f4d3a); color: #ffffff; font-size: 15px; font-weight: 700; } .ds-header-actions { display: flex; align-items: center; gap: 8px; } .ds-parish-pill { display: inline-flex; min-height: 44px; align-items: center; gap: 6px; border-radius: 9999px; border: 1px solid var(--line, #d9dfd6); background-color: var(--canvas, #f3f5f1); padding: 0 12px; font-size: 12px; font-weight: 600; color: var(--fg, #17211c); cursor: pointer; } .ds-parish-pill:hover { background-color: var(--surface-2, #e9eee7); } .ds-avatar-btn { display: flex; width: 44px; height: 44px; align-items: center; justify-content: center; border-radius: 9999px; border: none; background-color: var(--primary, #1f4d3a); color: var(--on-primary, #ffffff); font-size: 14px; font-weight: 700; cursor: pointer; }"
+    },
+    {
+      "name": "Gabriel AI Bottom Dock",
+      "kind": "custom",
+      "description": "Floating contextual AI assistant bar with agent avatar, monospace route badge, and 44px prompt trigger.",
+      "html": "<div class=\"ds-dock\"><span class=\"ds-dock-avatar\">G</span><span class=\"ds-dock-route\">/umat</span><button class=\"ds-dock-trigger\" type=\"button\">Tanya Gabriel tentang halaman ini...</button></div>",
+      "css": ".ds-dock { display: flex; align-items: center; gap: 8px; border-radius: 16px; border: 1px solid var(--line, #d9dfd6); background-color: var(--surface, #ffffff); padding: 6px 10px; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1); font-family: Inter, system-ui, sans-serif; } .ds-dock-avatar { display: inline-flex; width: 32px; height: 32px; flex-shrink: 0; align-items: center; justify-content: center; border-radius: 9999px; background-color: var(--primary, #1f4d3a); color: var(--on-primary, #ffffff); font-size: 13px; font-weight: 700; } .ds-dock-route { border-radius: 9999px; border: 1px solid var(--line, #d9dfd6); background-color: var(--canvas, #f3f5f1); padding: 2px 10px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; color: var(--muted, #55645c); } .ds-dock-trigger { display: flex; min-height: 44px; flex: 1; align-items: center; border-radius: 12px; border: 1px solid var(--line, #d9dfd6); background-color: var(--canvas, #f3f5f1); padding: 0 12px; text-align: left; font-size: 14px; color: var(--muted, #55645c); cursor: pointer; transition: border-color 150ms cubic-bezier(0.4, 0, 0.2, 1), color 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-dock-trigger:hover { border-color: var(--primary, #1f4d3a); color: var(--fg, #17211c); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Digital Sacristy",
+    "overview": "Domus embodies the calm, orderly, and grounded atmosphere of a parish sacristy—a space where liturgical books, vestments, and schedules are prepared with quiet care so the community can worship and serve without friction. Every screen prioritizes clarity and warmth across generations, ensuring both a teenage altar server checking duty on a phone and an elderly lingkungan coordinator reviewing parish records feel immediately at home.\n\nThe aesthetic philosophy is calm, functional, and age-inclusive. It relies on an Inductive UI pattern where each screen answers one clear purpose at a time, guided by explicit breadcrumbs, warm natural surfaces, and generous 44px touch targets. Domus explicitly rejects cold, over-dense corporate ERP dashboards as well as flashy AI neon gradients, glowing glassmorphism, or decorative visual clutter.",
+    "keyCharacteristics": [
+      "Dual Liturgical Palette (data-theme & data-mode): Ships with Deep Sacristy Green as the default theme and Warm Terracotta as an alternative theme, each with full light and dark modes applied before first paint.",
+      "Inductive Task Flow (iui): Complex administrative hierarchies (Keuskupan → Kevikepan → Paroki → Wilayah → Lingkungan) are broken into scannable step cards (InductiveStepCard), hub grids (InductiveHubGrid), and focused form sections (InductiveFormSection).",
+      "Cross-Generational Ergonomics: Strict minimum 44×44px (h-11 / size-11) interactive targets, iOS anti-auto-zoom 16px (text-base) mobile inputs, and native PWA safe-area insets.",
+      "Contextual AI Companion: The Gabriel bottom dock (AgentBottomDock) floats unobtrusively above the bottom safe area, carrying a monospace route badge and expanding into a full conversational workspace only when summoned."
+    ],
+    "rules": [
+      {
+        "name": "The Theme-Tinted Neutral Rule",
+        "body": "Never use raw Tailwind gray utilities (bg-gray-*, text-slate-*, border-zinc-*) for core surfaces or text; always route through semantic CSS variables (bg-canvas, bg-surface, text-fg, text-muted, border-line) so neutrals carry the warmth of the active Green or Terracotta theme.",
+        "section": "colors"
+      },
+      {
+        "name": "The Six-Plate Wayfinding Rule",
+        "body": "Coloured icon plates (bg-plate-1..bg-plate-6) belong exclusively on app launcher tiles (HomePage) and inductive hub step cards (InductiveStepCard) with crisp white icons inside. Never paint full card backgrounds with plate colors.",
+        "section": "colors"
+      },
+      {
+        "name": "The Anti-Zoom Input Rule",
+        "body": "Every <input>, <select>, and <textarea> must render at 16px (text-base) on mobile viewports and step down to 14px (sm:text-sm) on larger screens so iOS Safari never triggers disorienting auto-zoom during form entry.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat-By-Default Rule",
+        "body": "Static cards and form sections at rest use 1px structural borders (border-line) on --surface without drop shadows. Interactive step cards signal focus and hover through border and background tint shifts (hover:border-primary/50 hover:bg-surface-2/40), never by lifting with a shadow.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do use semantic theme tokens (bg-canvas, bg-surface, bg-surface-2, text-fg, text-muted, border-line, bg-primary) for all surfaces, typography, and borders so every screen works automatically across Green/Terracotta and Light/Dark modes.",
+      "Do enforce a minimum 44×44px (h-11, min-h-11, size-11) hit target on every button, icon trigger, dropdown item, and tab control to support elderly parishioners and mobile thumb use.",
+      "Do structure administrative and reference subpages with InductivePageHeader, InductiveHubGrid, InductiveStepCard, and InductiveFormSection from ~/shared/ui/iui.",
+      "Do keep inputs at text-base sm:text-sm with recessed bg-canvas fills inside bg-surface cards.",
+      "Do preserve bottom safe-area and dock clearance (pb-[calc(5.5rem+env(safe-area-inset-bottom))]) on scrollable views so the Gabriel AI dock never blocks actions."
+    ],
+    "donts": [
+      "Don't apply drop shadows to static cards, form sections, or list items at rest; reserve shadow-lg, shadow-xl, and shadow-2xl strictly for dropdown menus, modals, and the floating Gabriel dock.",
+      "Don't hardcode raw Tailwind palette classes (bg-white, text-gray-500, border-slate-200, bg-emerald-600) that break dark mode or clash with the Warm Terracotta theme.",
+      "Don't use the six wayfinding plate colors (plate-1..plate-6) as full card backgrounds or text colors; keep them strictly on size-12 or size-18 icon wells with white icons.",
+      "Don't introduce decorative AI neon gradients, glowing borders, or multi-font pairings that undermine the calm, grounded character of The Digital Sacristy."
+    ]
+  }
+}
