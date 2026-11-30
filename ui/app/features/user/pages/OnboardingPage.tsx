@@ -26,6 +26,7 @@ import { WhatsAppLinkForm } from "../components/WhatsAppLinkForm";
 import {
   buildOnboardingSteps,
   getBirthDateBounds,
+  isPlaceholderEmail,
   type OnboardingStep,
   resolveOnboardingStep,
   sanitizeRedirect,
@@ -38,7 +39,10 @@ export function meta({}: Route.MetaArgs) {
 }
 
 type FieldErrors = Partial<
-  Record<"name" | "phone" | "gender" | "birthDate" | "timezone", string>
+  Record<
+    "name" | "email" | "phone" | "gender" | "birthDate" | "timezone",
+    string
+  >
 >;
 
 export default function OnboardingPage() {
@@ -59,6 +63,7 @@ export default function OnboardingPage() {
 
   const [initialLinked, setInitialLinked] = useState<string[] | null>(null);
   const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [gender, setGender] = useState("");
   const [birthDate, setBirthDate] = useState("");
@@ -77,6 +82,7 @@ export default function OnboardingPage() {
       initializedRef.current = true;
       setInitialLinked(me.linkedProviders ?? []);
       setName(me.name ?? "");
+      setEmail(isPlaceholderEmail(me.email) ? "" : (me.email ?? ""));
       setPhone(me.phone ?? "");
       setGender(me.gender ?? "");
       setBirthDate(me.birthDate ?? "");
@@ -171,6 +177,7 @@ export default function OnboardingPage() {
         detail.field &&
         detail.message &&
         (detail.field === "name" ||
+          detail.field === "email" ||
           detail.field === "phone" ||
           detail.field === "gender" ||
           detail.field === "birthDate" ||
@@ -183,7 +190,7 @@ export default function OnboardingPage() {
       setFieldErrors(nextFieldErrors);
       setErrorMsg(err.details[0]?.message ?? err.message);
       const firstKey = (
-        ["name", "gender", "birthDate", "phone", "timezone"] as const
+        ["name", "email", "gender", "birthDate", "phone", "timezone"] as const
       ).find((k) => Boolean(nextFieldErrors[k]));
       if (firstKey) {
         const inputId =
@@ -204,6 +211,7 @@ export default function OnboardingPage() {
     setFieldErrors({});
     try {
       const payload = {
+        email: email.trim(),
         name: name.trim(),
         phone: phone.trim(),
         gender,
@@ -239,7 +247,10 @@ export default function OnboardingPage() {
 
   const stepLabel = t(`onboarding.stepLabels.${currentStep}`);
   const accountIdentity =
-    me?.email || me?.phone || me?.linkedProviders?.[0] || null;
+    (isPlaceholderEmail(me?.email) ? me?.phone : me?.email) ||
+    me?.phone ||
+    me?.linkedProviders?.[0] ||
+    null;
 
   return (
     <div className="flex min-h-dvh flex-col bg-canvas pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
@@ -407,6 +418,40 @@ export default function OnboardingPage() {
                       {fieldErrors.name && (
                         <p id="ob-name-err" className="text-xs text-danger-fg">
                           {fieldErrors.name}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="flex flex-col gap-1.5">
+                      <label
+                        htmlFor="ob-email"
+                        className="text-sm font-medium text-fg"
+                      >
+                        {t("auth.emailLabel")}{" "}
+                        <span aria-hidden className="text-danger-fg">
+                          *
+                        </span>
+                      </label>
+                      <input
+                        id="ob-email"
+                        type="email"
+                        required
+                        aria-invalid={Boolean(fieldErrors.email)}
+                        aria-describedby={
+                          fieldErrors.email ? "ob-email-err" : undefined
+                        }
+                        autoComplete="email"
+                        value={email}
+                        onChange={(e) => {
+                          setEmail(e.target.value);
+                          setFieldErrors((f) => ({ ...f, email: undefined }));
+                        }}
+                        placeholder={t("auth.emailPlaceholder")}
+                        className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base text-fg placeholder:text-muted focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25 sm:text-sm"
+                      />
+                      {fieldErrors.email && (
+                        <p id="ob-email-err" className="text-xs text-danger-fg">
+                          {fieldErrors.email}
                         </p>
                       )}
                     </div>

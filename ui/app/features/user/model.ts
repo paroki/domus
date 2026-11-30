@@ -262,6 +262,13 @@ export function providerLabel(provider: string): string {
   }
 }
 
+export {
+  INVITE_OTP_CHANNEL_PRIORITY,
+  type InviteOtpChannel,
+  isPlaceholderEmail,
+  resolveInviteOtpChannels,
+} from "~/shared/util/auth";
+
 export type OtpChannel = "email" | "whatsapp" | "telegram";
 
 const OTP_CHANNEL_PRIORITY: readonly OtpChannel[] = [

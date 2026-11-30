@@ -1,4 +1,10 @@
-import { AlertTriangle, Building2, CheckCircle2, Mail } from "lucide-react";
+import {
+  AlertTriangle,
+  Building2,
+  CheckCircle2,
+  Mail,
+  MessageCircle,
+} from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router";
@@ -7,6 +13,11 @@ import i18n from "~/shared/i18n";
 import { Badge } from "~/shared/ui/Badge";
 import { Button, buttonClass } from "~/shared/ui/Button";
 import { Card } from "~/shared/ui/Card";
+import {
+  type InviteOtpChannel,
+  isPlaceholderEmail,
+  resolveInviteOtpChannels,
+} from "~/shared/util/auth";
 import {
   useOrgRequestOTP,
   useOrgVerifyOTP,
@@ -35,15 +46,32 @@ export default function OrgJoinPage() {
   const verifyOTP = useOrgVerifyOTP();
 
   const [entryCode, setEntryCode] = useState("");
-  const [step, setStep] = useState<"email" | "code">("email");
-  const [email, setEmail] = useState("");
-  const [name, setName] = useState("");
+  const [step, setStep] = useState<"target" | "code">("target");
+  const [selectedChannel, setSelectedChannel] =
+    useState<InviteOtpChannel | null>(null);
+  const [target, setTarget] = useState("");
   const [otpCode, setOtpCode] = useState("");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const preview = previewQuery.data;
   const me = meQuery.data;
-  const providers = providersQuery.data ?? [];
+  const providers = providersQuery.data?.providers ?? [];
+  const inviteOtpChannels = resolveInviteOtpChannels(
+    providersQuery.data?.otpChannels,
+  );
+  const activeChannel: InviteOtpChannel | null =
+    selectedChannel && inviteOtpChannels.includes(selectedChannel)
+      ? selectedChannel
+      : (inviteOtpChannels[0] ?? null);
+
+  function handleSelectChannel(ch: InviteOtpChannel) {
+    if (ch === activeChannel) return;
+    setSelectedChannel(ch);
+    setTarget("");
+    setOtpCode("");
+    setStep("target");
+    setErrorMsg(null);
+  }
 
   async function handleRedeemAuthenticated() {
     if (!preview) return;
@@ -58,10 +86,12 @@ export default function OrgJoinPage() {
 
   async function handleRequestOTP(e: FormEvent) {
     e.preventDefault();
+    if (!activeChannel) return;
     setErrorMsg(null);
     try {
       await requestOTP.mutateAsync({
-        email: email.trim(),
+        channel: activeChannel,
+        target: target.trim(),
         inviteCode: code,
       });
       setStep("code");
@@ -72,13 +102,13 @@ export default function OrgJoinPage() {
 
   async function handleVerifyOTP(e: FormEvent) {
     e.preventDefault();
-    if (!preview) return;
+    if (!preview || !activeChannel) return;
     setErrorMsg(null);
     try {
       await verifyOTP.mutateAsync({
-        email: email.trim(),
+        channel: activeChannel,
+        target: target.trim(),
         code: otpCode.trim(),
-        name: name.trim() || undefined,
         inviteCode: code,
       });
       navigate(`/org/${preview.orgId}`, { replace: true });
@@ -220,7 +250,9 @@ export default function OrgJoinPage() {
         ) : me ? (
           <div className="flex flex-col gap-4">
             <div className="rounded-lg border border-line bg-canvas p-3.5 text-sm text-fg">
-              Masuk sebagai <strong>{me.name}</strong> ({me.email})
+              Masuk sebagai <strong>{me.name}</strong> (
+              {isPlaceholderEmail(me.email) ? (me.phone ?? me.email) : me.email}
+              )
             </div>
             <Button
               disabled={redeemInvite.isPending}
@@ -247,81 +279,130 @@ export default function OrgJoinPage() {
                     })}
                   </a>
                 ))}
-                <div className="relative my-1 flex items-center justify-center">
-                  <span className="h-px w-full bg-line" />
-                  <span className="bg-surface px-3 text-xs font-medium text-muted">
-                    {t("auth.orEmail")}
-                  </span>
-                  <span className="h-px w-full bg-line" />
-                </div>
+                {inviteOtpChannels.length > 0 && (
+                  <div className="relative my-1 flex items-center justify-center">
+                    <span className="h-px w-full bg-line" />
+                    <span className="bg-surface px-3 text-xs font-medium text-muted">
+                      {t("auth.orOtp")}
+                    </span>
+                    <span className="h-px w-full bg-line" />
+                  </div>
+                )}
               </div>
             )}
 
-            {step === "email" ? (
-              <form onSubmit={handleRequestOTP} className="flex flex-col gap-3">
-                <label className="flex flex-col gap-1 text-sm font-medium text-fg">
-                  Nama lengkap (untuk pengguna baru)
-                  <input
-                    type="text"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder="Nama lengkap Anda"
-                    className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
-                  />
-                </label>
-                <label className="flex flex-col gap-1 text-sm font-medium text-fg">
-                  {t("auth.emailLabel")}
-                  <input
-                    type="email"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder={t("auth.emailPlaceholder")}
-                    className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
-                  />
-                </label>
-                <Button type="submit" disabled={requestOTP.isPending}>
-                  <Mail aria-hidden className="size-4" />
-                  {requestOTP.isPending
-                    ? t("auth.sendingOtp")
-                    : t("auth.sendOtp")}
-                </Button>
-              </form>
-            ) : (
-              <form onSubmit={handleVerifyOTP} className="flex flex-col gap-3">
-                <p className="text-sm text-muted">
-                  {t("auth.otpSentTo", { email: email.trim() })}
-                </p>
-                <label className="flex flex-col gap-1 text-sm font-medium text-fg">
-                  {t("auth.otpLabel")}
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    pattern="[0-9]{6}"
-                    maxLength={6}
-                    required
-                    value={otpCode}
-                    onChange={(e) => setOtpCode(e.target.value)}
-                    placeholder={t("auth.otpPlaceholder")}
-                    className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm tracking-widest text-fg"
-                  />
-                </label>
-                <Button type="submit" disabled={verifyOTP.isPending}>
-                  {verifyOTP.isPending
-                    ? t("org.joining")
-                    : t("org.joinButton", { orgName: preview.orgName })}
-                </Button>
-                <Button
-                  variant="ghost"
-                  onClick={() => {
-                    setStep("email");
-                    setOtpCode("");
-                  }}
-                >
-                  {t("auth.changeEmail")}
-                </Button>
-              </form>
-            )}
+            {providers.length === 0 && inviteOtpChannels.length === 0 ? (
+              <div
+                role="status"
+                className="rounded-lg border border-line bg-canvas px-4 py-3 text-center text-sm text-muted"
+              >
+                {t("auth.noProvidersConfigured")}
+              </div>
+            ) : activeChannel ? (
+              <div>
+                {inviteOtpChannels.length > 1 && (
+                  <div
+                    role="tablist"
+                    aria-label="OTP Channel"
+                    className="mb-4 grid grid-cols-2 gap-1 rounded-lg border border-line bg-canvas p-1"
+                  >
+                    {inviteOtpChannels.map((ch) => {
+                      const isSelected = ch === activeChannel;
+                      return (
+                        <button
+                          key={ch}
+                          type="button"
+                          role="tab"
+                          aria-selected={isSelected}
+                          onClick={() => handleSelectChannel(ch)}
+                          className={`min-h-11 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
+                            isSelected
+                              ? "bg-primary text-on-primary"
+                              : "text-muted hover:text-fg"
+                          }`}
+                        >
+                          {ch === "whatsapp"
+                            ? t("auth.channelWhatsapp")
+                            : t("auth.channelEmail")}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {step === "target" ? (
+                  <form
+                    onSubmit={handleRequestOTP}
+                    className="flex flex-col gap-3"
+                  >
+                    <label className="flex flex-col gap-1 text-sm font-medium text-fg">
+                      {activeChannel === "whatsapp"
+                        ? t("auth.whatsappLabel")
+                        : t("auth.emailLabel")}
+                      <input
+                        type={activeChannel === "whatsapp" ? "tel" : "email"}
+                        required
+                        value={target}
+                        onChange={(e) => setTarget(e.target.value)}
+                        placeholder={
+                          activeChannel === "whatsapp"
+                            ? t("auth.whatsappPlaceholder")
+                            : t("auth.emailPlaceholder")
+                        }
+                        className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                      />
+                    </label>
+                    <Button type="submit" disabled={requestOTP.isPending}>
+                      {activeChannel === "whatsapp" ? (
+                        <MessageCircle aria-hidden className="size-4" />
+                      ) : (
+                        <Mail aria-hidden className="size-4" />
+                      )}
+                      {requestOTP.isPending
+                        ? t("auth.sendingOtp")
+                        : t("auth.sendOtp")}
+                    </Button>
+                  </form>
+                ) : (
+                  <form
+                    onSubmit={handleVerifyOTP}
+                    className="flex flex-col gap-3"
+                  >
+                    <p className="text-sm text-muted">
+                      {t("auth.otpSentTo", { target: target.trim() })}
+                    </p>
+                    <label className="flex flex-col gap-1 text-sm font-medium text-fg">
+                      {t("auth.otpLabel")}
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        pattern="[0-9]{6}"
+                        maxLength={6}
+                        required
+                        value={otpCode}
+                        onChange={(e) => setOtpCode(e.target.value)}
+                        placeholder={t("auth.otpPlaceholder")}
+                        className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm tracking-widest text-fg"
+                      />
+                    </label>
+                    <Button type="submit" disabled={verifyOTP.isPending}>
+                      {verifyOTP.isPending
+                        ? t("org.joining")
+                        : t("org.joinButton", { orgName: preview.orgName })}
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      onClick={() => {
+                        setStep("target");
+                        setOtpCode("");
+                      }}
+                    >
+                      {t("auth.changeEmail")}
+                    </Button>
+                  </form>
+                )}
+              </div>
+            ) : null}
           </div>
         )}
       </Card>

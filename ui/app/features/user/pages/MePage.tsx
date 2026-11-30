@@ -15,7 +15,7 @@ import { MeUmatCard } from "../components/MeUmatCard";
 import { PwaDeviceCard } from "../components/PwaDeviceCard";
 import { SessionList } from "../components/SessionList";
 import { TokenList } from "../components/TokenList";
-import { getBirthDateBounds, USER_GENDERS } from "../model";
+import { getBirthDateBounds, isPlaceholderEmail, USER_GENDERS } from "../model";
 import type { Route } from "./+types/MePage";
 
 export function meta({}: Route.MetaArgs) {
@@ -171,7 +171,7 @@ export default function MePage() {
               <input
                 type="email"
                 disabled
-                value={me?.email ?? ""}
+                value={isPlaceholderEmail(me?.email) ? "" : (me?.email ?? "")}
                 className="h-11 rounded-lg border border-line bg-neutral-bg px-3.5 text-sm text-muted"
               />
             </label>
@@ -273,7 +273,9 @@ export default function MePage() {
                 data-testid="profile-email"
                 className="mt-0.5 truncate text-sm font-medium text-fg"
               >
-                {me?.email || t("me.notSet")}
+                {isPlaceholderEmail(me?.email)
+                  ? t("me.notSet")
+                  : me?.email || t("me.notSet")}
               </dd>
             </div>
             <div className="min-w-0">

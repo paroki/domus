@@ -4227,6 +4227,7 @@ export interface components {
       avatarUrl?: string;
       birthDate?: string;
       defaultParokiId?: string;
+      email?: string;
       gender?: string;
       name?: string;
       notifyPush?: boolean;

@@ -255,7 +255,10 @@ export function useOrgAuthProviders() {
     queryKey: orgKeys.authProviders(),
     queryFn: async () => {
       const res = await unwrap(api.GET("/auth/providers"));
-      return res.providers ?? [];
+      return {
+        providers: res.providers ?? [],
+        otpChannels: res.otpChannels ?? [],
+      };
     },
   });
 }

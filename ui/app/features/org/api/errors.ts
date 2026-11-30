@@ -23,10 +23,12 @@ export const ORG_ERRORS: Record<string, string> = {
     "Kode undangan organisasi sudah mencapai batas penggunaan.",
   ORG_INVITE_CODE_CONFLICT: "Kode undangan organisasi sudah aktif digunakan.",
   TENANT_REQUIRED: "Pilih paroki aktif terlebih dahulu.",
+  AUTH_CHANNEL_DISABLED: "Kanal masuk ini belum diaktifkan.",
   AUTH_OTP_INVALID: "Kode OTP tidak valid.",
   AUTH_OTP_EXPIRED: "Kode OTP sudah kedaluwarsa.",
   AUTH_OTP_RATE_LIMITED: "Terlalu banyak permintaan. Coba lagi sebentar.",
   USER_DISABLED: "Akun pengguna sedang dinonaktifkan.",
+  USER_EMAIL_CONFLICT: "Alamat email sudah digunakan.",
 };
 
 export function resolveOrgError(err: unknown, fallback?: string): string {

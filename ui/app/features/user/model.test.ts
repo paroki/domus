@@ -458,3 +458,20 @@ test("LoginPage renders empty-state, single-channel, and 2-channel tablist based
   assert.ok(twoChHtml.includes('type="tel"'));
   assert.ok(twoChHtml.indexOf("WhatsApp") < twoChHtml.indexOf("Telegram"));
 });
+
+test("resolveInviteOtpChannels orders whatsapp before email and excludes telegram", () => {
+  const { resolveInviteOtpChannels, isPlaceholderEmail } = require("./model");
+
+  assert.deepEqual(resolveInviteOtpChannels(undefined), []);
+  assert.deepEqual(resolveInviteOtpChannels(["telegram"]), []);
+  assert.deepEqual(
+    resolveInviteOtpChannels(["email", "whatsapp", "telegram"]),
+    ["whatsapp", "email"],
+  );
+  assert.deepEqual(resolveInviteOtpChannels(["email"]), ["email"]);
+
+  assert.equal(isPlaceholderEmail("wa-628123@pending.domus.local"), true);
+  assert.equal(isPlaceholderEmail(" WA-123@PENDING.DOMUS.LOCAL "), true);
+  assert.equal(isPlaceholderEmail("user@paroki.org"), false);
+  assert.equal(isPlaceholderEmail(null), false);
+});
