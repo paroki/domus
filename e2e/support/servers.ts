@@ -71,7 +71,9 @@ async function waitForHttp(
   throw new Error(`Timed out waiting for ${managed.name} at ${url}`);
 }
 
-export async function startServers(): Promise<void> {
+export async function startServers(opts?: {
+  smtpPort?: number;
+}): Promise<void> {
   if (!config.autoStart) return;
 
   mkdirSync(config.logsDir, { recursive: true });
@@ -107,6 +109,12 @@ export async function startServers(): Promise<void> {
       GOCOVERDIR: config.apiRawCoverageDir,
       USER_SUPER_ADMIN_EMAIL: config.superAdminEmail,
       USER_SUPER_ADMIN_NAME: config.superAdminName,
+      ...(opts?.smtpPort
+        ? {
+            APP_SMTP_HOST: "127.0.0.1",
+            APP_SMTP_PORT: String(opts.smtpPort),
+          }
+        : {}),
     },
     path.join(config.logsDir, "api.log"),
   );

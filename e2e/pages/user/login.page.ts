@@ -36,7 +36,14 @@ export class LoginPage extends BasePage {
         .fill(input.name);
     }
     await this.page.getByLabel("Alamat email").fill(input.email);
-    await this.page.getByRole("button", { name: "Kirim Kode OTP" }).click();
+    await Promise.all([
+      this.page.waitForResponse(
+        (res) =>
+          res.url().includes("/api/auth/otp") &&
+          res.request().method() === "POST",
+      ),
+      this.page.getByRole("button", { name: "Kirim Kode OTP" }).click(),
+    ]);
   }
 
   async submitOtpCode(code: string): Promise<void> {

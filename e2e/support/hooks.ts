@@ -21,6 +21,7 @@ import {
 } from "./auth";
 import { config } from "./config";
 import { startMockLLMServer, stopMockLLMServer } from "./mock-llm";
+import { startMockSMTPServer, stopMockSMTPServer } from "./mock-smtp";
 import { startServers, stopServers } from "./servers";
 import type { DomusWorld } from "./world";
 
@@ -32,7 +33,8 @@ const coverageMap = libCoverage.createCoverageMap({});
 
 BeforeAll({ timeout: 90_000 }, async () => {
   mockLlmBaseUrl = await startMockLLMServer();
-  await startServers();
+  const smtpPort = await startMockSMTPServer();
+  await startServers({ smtpPort });
   browser = await chromium.launch();
 });
 
@@ -119,6 +121,7 @@ After(async function (this: DomusWorld) {
 AfterAll(async () => {
   await browser?.close();
   await stopServers();
+  await stopMockSMTPServer();
   await stopMockLLMServer();
 
   if (Object.keys(coverageMap.data).length > 0) {
