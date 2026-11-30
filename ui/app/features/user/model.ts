@@ -271,15 +271,34 @@ export function sanitizeRedirect(raw: string | null): string {
 
 export type OnboardingStep = "biodata" | "whatsapp" | "telegram";
 
-export function buildOnboardingSteps(otpChannels: string[]): OnboardingStep[] {
+export function buildOnboardingSteps(
+  otpChannels: string[],
+  linkedProviders: string[] = [],
+): OnboardingStep[] {
   const steps: OnboardingStep[] = ["biodata"];
-  if (otpChannels.includes("whatsapp")) {
+  if (
+    otpChannels.includes("whatsapp") &&
+    !linkedProviders.includes("whatsapp")
+  ) {
     steps.push("whatsapp");
   }
-  if (otpChannels.includes("telegram")) {
+  if (
+    otpChannels.includes("telegram") &&
+    !linkedProviders.includes("telegram")
+  ) {
     steps.push("telegram");
   }
   return steps;
+}
+
+export function resolveOnboardingStep(
+  rawStep: string | null,
+  steps: OnboardingStep[],
+): OnboardingStep {
+  if (rawStep && steps.includes(rawStep as OnboardingStep)) {
+    return rawStep as OnboardingStep;
+  }
+  return steps[0] ?? "biodata";
 }
 
 export function shouldRedirectToOnboarding(

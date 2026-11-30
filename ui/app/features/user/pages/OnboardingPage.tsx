@@ -1,8 +1,9 @@
-import { ArrowLeft, CheckCircle2, LogOut } from "lucide-react";
+import { ArrowLeft, Bell, CheckCircle2, LogOut } from "lucide-react";
 import {
   type FormEvent,
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -10,6 +11,7 @@ import { useTranslation } from "react-i18next";
 import { Navigate, useNavigate, useSearchParams } from "react-router";
 import { ApiError } from "~/shared/api/client";
 import i18n from "~/shared/i18n";
+import { usePushSubscription } from "~/shared/pwa/usePushSubscription";
 import { Badge } from "~/shared/ui/Badge";
 import { Button } from "~/shared/ui/Button";
 import { Card } from "~/shared/ui/Card";
@@ -18,13 +20,15 @@ import {
   detectBrowserTimezone,
   getTimezoneOptions,
 } from "~/shared/util/timezone";
-import { useLogout, useUpdateMe } from "../api/actions";
-import { useAuthProviders, useMe } from "../api/queries";
+import { useLogout, useSubscribePush, useUpdateMe } from "../api/actions";
+import { useAuthProviders, useMe, useVapidPublicKey } from "../api/queries";
 import { TelegramLinkPanel } from "../components/TelegramLinkPanel";
 import { WhatsAppLinkForm } from "../components/WhatsAppLinkForm";
 import {
   buildOnboardingSteps,
   getBirthDateBounds,
+  type OnboardingStep,
+  resolveOnboardingStep,
   sanitizeRedirect,
   USER_GENDERS,
 } from "../model";
@@ -34,31 +38,48 @@ export function meta({}: Route.MetaArgs) {
   return [{ title: `${i18n.t("onboarding.title")} · Domus` }];
 }
 
+type FieldErrors = Partial<
+  Record<"name" | "phone" | "gender" | "birthDate" | "timezone", string>
+>;
+
 export default function OnboardingPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const [params] = useSearchParams();
+  const [params, setSearchParams] = useSearchParams();
   const nextPath = sanitizeRedirect(params.get("next"));
 
   const { data: me } = useMe();
   const providersQuery = useAuthProviders();
+  const vapidQuery = useVapidPublicKey();
   const updateMe = useUpdateMe();
+  const subscribePush = useSubscribePush();
   const logout = useLogout();
+  const {
+    isSupported: pushSupported,
+    permission: pushPermission,
+    isSubscribed: pushSubscribed,
+    loading: pushLoading,
+    subscribeBrowser,
+  } = usePushSubscription();
 
-  const [stepIndex, setStepIndex] = useState(0);
+  const [initialLinked, setInitialLinked] = useState<string[] | null>(null);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [gender, setGender] = useState("");
   const [birthDate, setBirthDate] = useState("");
   const [timezone, setTimezone] = useState(() => detectBrowserTimezone());
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
 
   const initializedRef = useRef(false);
   const completingRef = useRef(false);
+  const stepHeadingRef = useRef<HTMLHeadingElement>(null);
+  const prevStepRef = useRef<OnboardingStep | null>(null);
 
   useEffect(() => {
     if (me && !initializedRef.current) {
       initializedRef.current = true;
+      setInitialLinked(me.linkedProviders ?? []);
       setName(me.name ?? "");
       setPhone(me.phone ?? "");
       setGender(me.gender ?? "");
@@ -71,14 +92,33 @@ export default function OnboardingPage() {
     }
   }, [me]);
 
-  const birthDateBounds = getBirthDateBounds();
-  const timezoneOptions = getTimezoneOptions(timezone);
+  const birthDateBounds = useMemo(() => getBirthDateBounds(), []);
+  const timezoneOptions = useMemo(
+    () => getTimezoneOptions(timezone),
+    [timezone],
+  );
 
   const otpChannels = providersQuery.data?.otpChannels ?? ["email"];
-  const steps = buildOnboardingSteps(otpChannels);
-  const safeIndex = Math.min(stepIndex, steps.length - 1);
-  const currentStep = steps[safeIndex] ?? "biodata";
+  const steps = useMemo(
+    () => buildOnboardingSteps(otpChannels, initialLinked ?? []),
+    [initialLinked, otpChannels],
+  );
+  const currentStep = resolveOnboardingStep(params.get("step"), steps);
+  const safeIndex = Math.max(0, steps.indexOf(currentStep));
   const isFinalStep = safeIndex >= steps.length - 1;
+
+  const goToStep = useCallback(
+    (step: OnboardingStep) => {
+      setErrorMsg(null);
+      setFieldErrors({});
+      setSearchParams((prev) => {
+        const next = new URLSearchParams(prev);
+        next.set("step", step);
+        return next;
+      });
+    },
+    [setSearchParams],
+  );
 
   const completeOnboarding = useCallback(async () => {
     if (completingRef.current) return;
@@ -89,74 +129,160 @@ export default function OnboardingPage() {
       navigate(nextPath, { replace: true });
     } catch (err) {
       completingRef.current = false;
-      if (err instanceof ApiError) {
-        setErrorMsg(err.details[0]?.message ?? err.message);
-      }
+      setErrorMsg(
+        err instanceof ApiError
+          ? (err.details[0]?.message ?? err.message)
+          : t("auth.genericError"),
+      );
     }
-  }, [navigate, nextPath, updateMe]);
+  }, [navigate, nextPath, t, updateMe]);
 
   const telegramLinked = Boolean(me?.linkedProviders?.includes("telegram"));
   const whatsappLinked = Boolean(me?.linkedProviders?.includes("whatsapp"));
 
   useEffect(() => {
-    if (currentStep === "telegram" && telegramLinked) {
-      void completeOnboarding();
+    if (prevStepRef.current !== null && prevStepRef.current !== currentStep) {
+      stepHeadingRef.current?.focus();
     }
-  }, [completeOnboarding, currentStep, telegramLinked]);
+    prevStepRef.current = currentStep;
+  }, [currentStep]);
 
   if (me?.onboarded === true) {
     return <Navigate to={nextPath} replace />;
   }
 
   async function handleLogout() {
-    await logout.mutateAsync();
-    navigate("/login", { replace: true });
+    setErrorMsg(null);
+    try {
+      await logout.mutateAsync();
+      navigate("/login", { replace: true });
+    } catch (err) {
+      setErrorMsg(
+        err instanceof ApiError ? err.message : t("auth.genericError"),
+      );
+    }
+  }
+
+  function applyApiError(err: unknown) {
+    if (!(err instanceof ApiError)) {
+      setErrorMsg(t("auth.genericError"));
+      return;
+    }
+    const nextFieldErrors: FieldErrors = {};
+    for (const detail of err.details) {
+      if (
+        detail.field &&
+        detail.message &&
+        (detail.field === "name" ||
+          detail.field === "phone" ||
+          detail.field === "gender" ||
+          detail.field === "birthDate" ||
+          detail.field === "timezone")
+      ) {
+        nextFieldErrors[detail.field] = detail.message;
+      }
+    }
+    if (Object.keys(nextFieldErrors).length > 0) {
+      setFieldErrors(nextFieldErrors);
+      setErrorMsg(err.details[0]?.message ?? err.message);
+    } else {
+      setErrorMsg(err.message);
+    }
   }
 
   async function handleBiodataSubmit(e: FormEvent) {
     e.preventDefault();
     setErrorMsg(null);
+    setFieldErrors({});
     try {
+      const payload = {
+        name: name.trim(),
+        phone: phone.trim(),
+        gender,
+        birthDate,
+        timezone,
+      };
       if (steps.length === 1) {
-        await updateMe.mutateAsync({
-          name: name.trim(),
-          phone: phone.trim(),
-          gender,
-          birthDate,
-          timezone,
-          onboarded: true,
-        });
+        await updateMe.mutateAsync({ ...payload, onboarded: true });
         navigate(nextPath, { replace: true });
       } else {
-        await updateMe.mutateAsync({
-          name: name.trim(),
-          phone: phone.trim(),
-          gender,
-          birthDate,
-          timezone,
-        });
-        setStepIndex((i) => i + 1);
+        await updateMe.mutateAsync(payload);
+        const nextStep = steps[safeIndex + 1];
+        if (nextStep) goToStep(nextStep);
       }
     } catch (err) {
-      if (err instanceof ApiError) {
-        setErrorMsg(err.details[0]?.message ?? err.message);
-      }
+      applyApiError(err);
     }
   }
 
   function advanceOrFinish() {
-    if (isFinalStep) {
+    const nextStep = steps[safeIndex + 1];
+    if (isFinalStep || !nextStep) {
       void completeOnboarding();
     } else {
-      setErrorMsg(null);
-      setStepIndex((i) => i + 1);
+      goToStep(nextStep);
     }
   }
 
   function handlePrevious() {
-    setErrorMsg(null);
-    setStepIndex((i) => Math.max(0, i - 1));
+    const prevStep = steps[Math.max(0, safeIndex - 1)];
+    if (prevStep) goToStep(prevStep);
   }
+
+  async function handleEnablePush() {
+    setErrorMsg(null);
+    try {
+      const vapidKey = vapidQuery.data?.publicKey;
+      if (!vapidKey) return;
+      const sub = await subscribeBrowser(vapidKey);
+      await subscribePush.mutateAsync(sub);
+    } catch (err) {
+      setErrorMsg(
+        err instanceof ApiError
+          ? (err.details[0]?.message ?? err.message)
+          : err instanceof Error
+            ? err.message
+            : t("auth.genericError"),
+      );
+    }
+  }
+
+  const showPushOptIn =
+    isFinalStep &&
+    pushSupported &&
+    pushPermission !== "denied" &&
+    Boolean(vapidQuery.data?.publicKey);
+
+  const stepLabel = t(`onboarding.stepLabels.${currentStep}`);
+
+  const pushOptInSection = showPushOptIn ? (
+    <div className="flex flex-col gap-3 rounded-xl border border-line bg-canvas p-4">
+      <div>
+        <p className="text-sm font-semibold text-fg">
+          {t("onboarding.pushOptInTitle")}
+        </p>
+        <p className="mt-0.5 text-xs text-muted">
+          {t("onboarding.pushOptInDescription")}
+        </p>
+      </div>
+      <div>
+        {pushSubscribed ? (
+          <Badge tone="success">{t("onboarding.pushOptInDone")}</Badge>
+        ) : (
+          <Button
+            type="button"
+            variant="outline"
+            disabled={pushLoading || subscribePush.isPending}
+            onClick={() => void handleEnablePush()}
+            className="w-full sm:w-auto"
+          >
+            <Bell aria-hidden className="size-4" />
+            {t("onboarding.pushOptInAction")}
+          </Button>
+        )}
+      </div>
+    </div>
+  ) : null;
 
   return (
     <div className="flex min-h-dvh flex-col bg-canvas pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
@@ -186,7 +312,7 @@ export default function OnboardingPage() {
         </div>
       </header>
 
-      <main className="flex flex-1 items-center justify-center px-4 py-10">
+      <main className="flex flex-1 items-start justify-center px-4 pt-6 pb-10 sm:pt-12">
         <Card className="w-full max-w-lg p-6 sm:p-8">
           {providersQuery.isLoading ? (
             <div
@@ -200,16 +326,29 @@ export default function OnboardingPage() {
             <div className="flex flex-col gap-6">
               <div className="flex flex-col gap-2">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold uppercase tracking-wide text-primary">
+                  <span className="text-xs font-semibold text-primary">
                     {t("onboarding.stepIndicator", {
                       current: safeIndex + 1,
                       total: steps.length,
+                      label: stepLabel,
                     })}
                   </span>
-                  <div className="flex items-center gap-1.5" aria-hidden>
+                  <div
+                    role="progressbar"
+                    aria-valuenow={safeIndex + 1}
+                    aria-valuemin={1}
+                    aria-valuemax={steps.length}
+                    aria-label={t("onboarding.stepIndicator", {
+                      current: safeIndex + 1,
+                      total: steps.length,
+                      label: stepLabel,
+                    })}
+                    className="flex items-center gap-1.5"
+                  >
                     {steps.map((stepKey, idx) => (
                       <span
                         key={stepKey}
+                        aria-hidden
                         className={`h-1.5 w-6 rounded-full transition-colors ${
                           idx <= safeIndex ? "bg-primary" : "bg-line"
                         }`}
@@ -235,10 +374,14 @@ export default function OnboardingPage() {
               {currentStep === "biodata" && (
                 <form
                   onSubmit={handleBiodataSubmit}
-                  className="flex flex-col gap-4"
+                  className="flex flex-col gap-6"
                 >
                   <div>
-                    <h2 className="text-lg font-bold text-fg">
+                    <h2
+                      ref={stepHeadingRef}
+                      tabIndex={-1}
+                      className="text-lg font-bold text-fg focus:outline-none"
+                    >
                       {t("onboarding.biodataTitle")}
                     </h2>
                     <p className="text-sm text-muted">
@@ -246,78 +389,224 @@ export default function OnboardingPage() {
                     </p>
                   </div>
 
-                  <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-                    {t("onboarding.nameLabel")}
-                    <input
-                      type="text"
-                      required
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      placeholder={t("onboarding.namePlaceholder")}
-                      className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg placeholder:text-muted"
-                    />
-                  </label>
+                  <fieldset className="flex flex-col gap-4 border-t border-line pt-4">
+                    <legend className="px-1 text-xs font-semibold uppercase tracking-wide text-muted">
+                      {t("onboarding.biodataIdentityGroup")}
+                    </legend>
 
-                  <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-                    {t("onboarding.phoneLabel")}
-                    <input
-                      type="tel"
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
-                      placeholder={t("onboarding.phonePlaceholder")}
-                      className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg placeholder:text-muted"
-                    />
-                  </label>
+                    <div className="flex flex-col gap-1.5">
+                      <label
+                        htmlFor="ob-name"
+                        className="text-sm font-medium text-fg"
+                      >
+                        {t("onboarding.nameLabel")}{" "}
+                        <span aria-hidden className="text-danger-fg">
+                          *
+                        </span>
+                      </label>
+                      <input
+                        id="ob-name"
+                        type="text"
+                        required
+                        aria-invalid={Boolean(fieldErrors.name)}
+                        aria-describedby={
+                          fieldErrors.name ? "ob-name-err" : undefined
+                        }
+                        autoComplete="name"
+                        value={name}
+                        onChange={(e) => {
+                          setName(e.target.value);
+                          setFieldErrors((f) => ({ ...f, name: undefined }));
+                        }}
+                        placeholder={t("onboarding.namePlaceholder")}
+                        className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-fg placeholder:text-muted"
+                      />
+                      {fieldErrors.name && (
+                        <p id="ob-name-err" className="text-xs text-danger-fg">
+                          {fieldErrors.name}
+                        </p>
+                      )}
+                    </div>
 
-                  <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-                    {t("onboarding.genderLabel")}
-                    <select
-                      required
-                      value={gender}
-                      onChange={(e) => setGender(e.target.value)}
-                      className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
-                    >
-                      <option value="" disabled>
-                        {t("onboarding.genderPlaceholder")}
-                      </option>
-                      {USER_GENDERS.map((g) => (
-                        <option key={g} value={g}>
-                          {g === "pria"
-                            ? t("onboarding.genderPria")
-                            : t("onboarding.genderWanita")}
+                    <div className="flex flex-col gap-1.5">
+                      <label
+                        htmlFor="ob-gender"
+                        className="text-sm font-medium text-fg"
+                      >
+                        {t("onboarding.genderLabel")}{" "}
+                        <span aria-hidden className="text-danger-fg">
+                          *
+                        </span>
+                      </label>
+                      <select
+                        id="ob-gender"
+                        required
+                        aria-invalid={Boolean(fieldErrors.gender)}
+                        aria-describedby={
+                          fieldErrors.gender ? "ob-gender-err" : undefined
+                        }
+                        value={gender}
+                        onChange={(e) => {
+                          setGender(e.target.value);
+                          setFieldErrors((f) => ({ ...f, gender: undefined }));
+                        }}
+                        className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-fg"
+                      >
+                        <option value="" disabled>
+                          {t("onboarding.genderPlaceholder")}
                         </option>
-                      ))}
-                    </select>
-                  </label>
+                        {USER_GENDERS.map((g) => (
+                          <option key={g} value={g}>
+                            {g === "pria"
+                              ? t("onboarding.genderPria")
+                              : t("onboarding.genderWanita")}
+                          </option>
+                        ))}
+                      </select>
+                      {fieldErrors.gender && (
+                        <p
+                          id="ob-gender-err"
+                          className="text-xs text-danger-fg"
+                        >
+                          {fieldErrors.gender}
+                        </p>
+                      )}
+                    </div>
 
-                  <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-                    {t("onboarding.birthDateLabel")}
-                    <input
-                      type="date"
-                      required
-                      min={birthDateBounds.min}
-                      max={birthDateBounds.max}
-                      value={birthDate}
-                      onChange={(e) => setBirthDate(e.target.value)}
-                      className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
-                    />
-                  </label>
+                    <div className="flex flex-col gap-1.5">
+                      <label
+                        htmlFor="ob-birthdate"
+                        className="text-sm font-medium text-fg"
+                      >
+                        {t("onboarding.birthDateLabel")}{" "}
+                        <span aria-hidden className="text-danger-fg">
+                          *
+                        </span>
+                      </label>
+                      <input
+                        id="ob-birthdate"
+                        type="date"
+                        required
+                        aria-invalid={Boolean(fieldErrors.birthDate)}
+                        aria-describedby={
+                          fieldErrors.birthDate
+                            ? "ob-birthdate-err"
+                            : "ob-birthdate-hint"
+                        }
+                        autoComplete="bday"
+                        min={birthDateBounds.min}
+                        max={birthDateBounds.max}
+                        value={birthDate}
+                        onChange={(e) => {
+                          setBirthDate(e.target.value);
+                          setFieldErrors((f) => ({
+                            ...f,
+                            birthDate: undefined,
+                          }));
+                        }}
+                        className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-fg"
+                      />
+                      {fieldErrors.birthDate ? (
+                        <p
+                          id="ob-birthdate-err"
+                          className="text-xs text-danger-fg"
+                        >
+                          {fieldErrors.birthDate}
+                        </p>
+                      ) : (
+                        <p
+                          id="ob-birthdate-hint"
+                          className="text-xs text-muted"
+                        >
+                          {t("onboarding.birthDateHint")}
+                        </p>
+                      )}
+                    </div>
+                  </fieldset>
 
-                  <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-                    {t("onboarding.timezoneLabel")}
-                    <select
-                      required
-                      value={timezone}
-                      onChange={(e) => setTimezone(e.target.value)}
-                      className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
-                    >
-                      {timezoneOptions.map((tz) => (
-                        <option key={tz.value} value={tz.value}>
-                          {tz.label}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                  <fieldset className="flex flex-col gap-4 border-t border-line pt-4">
+                    <legend className="px-1 text-xs font-semibold uppercase tracking-wide text-muted">
+                      {t("onboarding.biodataContactGroup")}
+                    </legend>
+
+                    <div className="flex flex-col gap-1.5">
+                      <label
+                        htmlFor="ob-phone"
+                        className="text-sm font-medium text-fg"
+                      >
+                        {t("onboarding.phoneLabel")}
+                      </label>
+                      <input
+                        id="ob-phone"
+                        type="tel"
+                        autoComplete="tel"
+                        aria-invalid={Boolean(fieldErrors.phone)}
+                        aria-describedby={
+                          fieldErrors.phone ? "ob-phone-err" : "ob-phone-hint"
+                        }
+                        value={phone}
+                        onChange={(e) => {
+                          setPhone(e.target.value);
+                          setFieldErrors((f) => ({ ...f, phone: undefined }));
+                        }}
+                        placeholder={t("onboarding.phonePlaceholder")}
+                        className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-fg placeholder:text-muted"
+                      />
+                      {fieldErrors.phone ? (
+                        <p id="ob-phone-err" className="text-xs text-danger-fg">
+                          {fieldErrors.phone}
+                        </p>
+                      ) : (
+                        <p id="ob-phone-hint" className="text-xs text-muted">
+                          {t("onboarding.phoneHint")}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="flex flex-col gap-1.5">
+                      <label
+                        htmlFor="ob-timezone"
+                        className="text-sm font-medium text-fg"
+                      >
+                        {t("onboarding.timezoneLabel")}{" "}
+                        <span aria-hidden className="text-danger-fg">
+                          *
+                        </span>
+                      </label>
+                      <select
+                        id="ob-timezone"
+                        required
+                        aria-invalid={Boolean(fieldErrors.timezone)}
+                        aria-describedby={
+                          fieldErrors.timezone ? "ob-tz-err" : "ob-tz-hint"
+                        }
+                        value={timezone}
+                        onChange={(e) => {
+                          setTimezone(e.target.value);
+                          setFieldErrors((f) => ({
+                            ...f,
+                            timezone: undefined,
+                          }));
+                        }}
+                        className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-fg"
+                      >
+                        {timezoneOptions.map((tz) => (
+                          <option key={tz.value} value={tz.value}>
+                            {tz.label}
+                          </option>
+                        ))}
+                      </select>
+                      {fieldErrors.timezone ? (
+                        <p id="ob-tz-err" className="text-xs text-danger-fg">
+                          {fieldErrors.timezone}
+                        </p>
+                      ) : (
+                        <p id="ob-tz-hint" className="text-xs text-muted">
+                          {t("onboarding.timezoneHint")}
+                        </p>
+                      )}
+                    </div>
+                  </fieldset>
 
                   <div className="flex justify-end pt-2">
                     <Button
@@ -338,7 +627,11 @@ export default function OnboardingPage() {
               {currentStep === "whatsapp" && (
                 <div className="flex flex-col gap-4">
                   <div>
-                    <h2 className="text-lg font-bold text-fg">
+                    <h2
+                      ref={stepHeadingRef}
+                      tabIndex={-1}
+                      className="text-lg font-bold text-fg focus:outline-none"
+                    >
                       {t("onboarding.whatsappTitle")}
                     </h2>
                     <p className="text-sm text-muted">
@@ -347,7 +640,11 @@ export default function OnboardingPage() {
                   </div>
 
                   {whatsappLinked ? (
-                    <div className="flex flex-col gap-2 rounded-xl border border-line bg-success-bg/50 p-4">
+                    <div
+                      role="status"
+                      aria-live="polite"
+                      className="flex flex-col gap-2 rounded-xl border border-line bg-success-bg p-4"
+                    >
                       <div className="flex items-center gap-2">
                         <CheckCircle2
                           aria-hidden
@@ -358,7 +655,7 @@ export default function OnboardingPage() {
                         </Badge>
                       </div>
                       {me?.phone && (
-                        <p className="text-sm text-fg">
+                        <p className="text-sm text-success-fg">
                           {t("onboarding.whatsappLinkedNumber", {
                             phone: me.phone,
                           })}
@@ -370,15 +667,16 @@ export default function OnboardingPage() {
                       initialPhone={phone || me?.phone || ""}
                       onLinked={(acc) => {
                         if (acc.subject) setPhone(acc.subject);
-                        advanceOrFinish();
                       }}
                     />
                   )}
 
+                  {pushOptInSection}
+
                   <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:items-center sm:justify-between">
                     <Button
                       type="button"
-                      variant="outline"
+                      variant="ghost"
                       onClick={handlePrevious}
                       className="w-full sm:w-auto"
                     >
@@ -398,15 +696,28 @@ export default function OnboardingPage() {
                           : t("onboarding.next")}
                       </Button>
                     ) : (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        disabled={updateMe.isPending}
-                        onClick={advanceOrFinish}
-                        className="w-full sm:w-auto"
-                      >
-                        {t("onboarding.skip")}
-                      </Button>
+                      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                        {!isFinalStep && (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            disabled={updateMe.isPending}
+                            onClick={() => void completeOnboarding()}
+                            className="w-full sm:w-auto"
+                          >
+                            {t("onboarding.skipChannels")}
+                          </Button>
+                        )}
+                        <Button
+                          type="button"
+                          variant="outline"
+                          disabled={updateMe.isPending}
+                          onClick={advanceOrFinish}
+                          className="w-full sm:w-auto"
+                        >
+                          {t("onboarding.skip")}
+                        </Button>
+                      </div>
                     )}
                   </div>
                 </div>
@@ -415,7 +726,11 @@ export default function OnboardingPage() {
               {currentStep === "telegram" && (
                 <div className="flex flex-col gap-4">
                   <div>
-                    <h2 className="text-lg font-bold text-fg">
+                    <h2
+                      ref={stepHeadingRef}
+                      tabIndex={-1}
+                      className="text-lg font-bold text-fg focus:outline-none"
+                    >
                       {t("onboarding.telegramTitle")}
                     </h2>
                     <p className="text-sm text-muted">
@@ -426,26 +741,30 @@ export default function OnboardingPage() {
                   {telegramLinked ? (
                     <div
                       role="status"
-                      className="rounded-xl border border-line bg-success-bg px-4 py-3 text-sm font-medium text-success-fg"
+                      aria-live="polite"
+                      className="flex items-start gap-2.5 rounded-xl border border-line bg-success-bg px-4 py-3 text-sm font-medium text-success-fg"
                     >
-                      <p>{t("onboarding.telegramLinkedSuccess")}</p>
-                      <p className="mt-1 text-xs opacity-90">
-                        {t("onboarding.telegramFinishing")}
-                      </p>
+                      <CheckCircle2
+                        aria-hidden
+                        className="mt-0.5 size-5 shrink-0"
+                      />
+                      <div>
+                        <p>{t("onboarding.telegramLinkedSuccess")}</p>
+                        <p className="mt-1 text-xs opacity-90">
+                          {t("onboarding.telegramReadyHint")}
+                        </p>
+                      </div>
                     </div>
                   ) : (
-                    <TelegramLinkPanel
-                      autoStart
-                      onLinked={() => {
-                        void completeOnboarding();
-                      }}
-                    />
+                    <TelegramLinkPanel autoStart />
                   )}
+
+                  {pushOptInSection}
 
                   <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:items-center sm:justify-between">
                     <Button
                       type="button"
-                      variant="outline"
+                      variant="ghost"
                       onClick={handlePrevious}
                       className="w-full sm:w-auto"
                     >
@@ -455,7 +774,7 @@ export default function OnboardingPage() {
 
                     <Button
                       type="button"
-                      variant={telegramLinked ? "primary" : "ghost"}
+                      variant={telegramLinked ? "primary" : "outline"}
                       disabled={updateMe.isPending}
                       onClick={() => {
                         void completeOnboarding();
@@ -464,7 +783,7 @@ export default function OnboardingPage() {
                     >
                       {telegramLinked
                         ? t("onboarding.finish")
-                        : t("onboarding.skip")}
+                        : t("onboarding.skipChannels")}
                     </Button>
                   </div>
                 </div>

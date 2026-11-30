@@ -32,6 +32,7 @@ import {
   ROLE_SUPER_ADMIN,
   ROLE_UMAT_ADMIN,
   ROLE_USER,
+  resolveOnboardingStep,
   sanitizeRedirect,
   shouldRedirectToOnboarding,
   USER_GENDERS,
@@ -148,6 +149,26 @@ test("buildOnboardingSteps builds dynamic steps from otpChannels", () => {
     "whatsapp",
     "telegram",
   ]);
+  assert.deepEqual(
+    buildOnboardingSteps(["email", "whatsapp", "telegram"], ["whatsapp"]),
+    ["biodata", "telegram"],
+  );
+  assert.deepEqual(
+    buildOnboardingSteps(
+      ["email", "whatsapp", "telegram"],
+      ["whatsapp", "telegram"],
+    ),
+    ["biodata"],
+  );
+  assert.equal(
+    resolveOnboardingStep("telegram", ["biodata", "telegram"]),
+    "telegram",
+  );
+  assert.equal(
+    resolveOnboardingStep("whatsapp", ["biodata", "telegram"]),
+    "biodata",
+  );
+  assert.equal(resolveOnboardingStep(null, ["biodata", "whatsapp"]), "biodata");
 });
 
 test("shouldRedirectToOnboarding avoids /onboarding loop and handles states", () => {

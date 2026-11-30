@@ -1,5 +1,13 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Copy, ExternalLink, RefreshCw, Send } from "lucide-react";
+import {
+  Check,
+  ChevronDown,
+  ChevronUp,
+  Copy,
+  ExternalLink,
+  RefreshCw,
+  Send,
+} from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiError } from "~/shared/api/client";
@@ -35,6 +43,7 @@ export function TelegramLinkPanel({
   const [token, setToken] = useState<TelegramLinkTokenResponse | null>(null);
   const [awaitingLink, setAwaitingLink] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [showAlt, setShowAlt] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const baselineRef = useRef<{
@@ -67,11 +76,13 @@ export function TelegramLinkPanel({
       setAwaitingLink(true);
     } catch (err) {
       setAwaitingLink(false);
-      if (err instanceof ApiError) {
-        setErrorMsg(err.message);
-      }
+      setErrorMsg(
+        err instanceof ApiError
+          ? (err.details[0]?.message ?? err.message)
+          : t("auth.genericError"),
+      );
     }
-  }, [accountsData?.data, createToken, isAlreadyLinked, meQuery.data]);
+  }, [accountsData?.data, createToken, isAlreadyLinked, meQuery.data, t]);
 
   useEffect(() => {
     if (autoStart && !autoStartedRef.current) {
@@ -169,46 +180,74 @@ export function TelegramLinkPanel({
             {t("me.telegramOpenBot")}
           </a>
 
-          <div className="self-center overflow-hidden rounded-xl border border-line bg-white p-2">
-            <QrCodeSvg
-              value={token.deepLinkUrl}
-              size={176}
-              label={t("me.telegramQrAlt")}
-            />
-          </div>
-
-          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-center">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={handleCopy}
-              className="w-full sm:w-auto"
-            >
-              {copied ? (
-                <Check aria-hidden className="size-4" />
-              ) : (
-                <Copy aria-hidden className="size-4" />
-              )}
-              {copied ? t("me.telegramCopied") : t("me.telegramCopyLink")}
-            </Button>
-
-            <Button
-              type="button"
-              variant="ghost"
-              disabled={createToken.isPending}
-              onClick={() => void generateToken()}
-              className="w-full sm:w-auto"
-            >
-              <RefreshCw aria-hidden className="size-4" />
-              {t("me.telegramRegenerate")}
-            </Button>
-          </div>
-
           {awaitingLink && (
-            <p className="text-center text-xs font-medium text-muted">
+            <p
+              role="status"
+              aria-live="polite"
+              className="text-center text-xs font-medium text-muted"
+            >
               {t("me.telegramWaiting")}
             </p>
           )}
+
+          <div className="flex flex-col items-center gap-3 border-t border-line pt-3">
+            <button
+              type="button"
+              aria-expanded={showAlt}
+              onClick={() => setShowAlt((v) => !v)}
+              className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-primary hover:underline"
+            >
+              {showAlt ? t("me.telegramHideAlt") : t("me.telegramShowAlt")}
+              {showAlt ? (
+                <ChevronUp aria-hidden className="size-4" />
+              ) : (
+                <ChevronDown aria-hidden className="size-4" />
+              )}
+            </button>
+
+            {showAlt && (
+              <div className="flex w-full flex-col items-center gap-3">
+                <div className="overflow-hidden rounded-xl border border-line bg-surface p-2">
+                  <QrCodeSvg
+                    value={token.deepLinkUrl}
+                    size={176}
+                    label={t("me.telegramQrAlt")}
+                  />
+                </div>
+
+                <div className="flex w-full flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-center">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={handleCopy}
+                    className="w-full sm:w-auto"
+                  >
+                    {copied ? (
+                      <Check aria-hidden className="size-4" />
+                    ) : (
+                      <Copy aria-hidden className="size-4" />
+                    )}
+                    {copied ? t("me.telegramCopied") : t("me.telegramCopyLink")}
+                  </Button>
+
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    disabled={createToken.isPending}
+                    onClick={() => void generateToken()}
+                    className="w-full sm:w-auto"
+                  >
+                    <RefreshCw aria-hidden className="size-4" />
+                    {t("me.telegramRegenerate")}
+                  </Button>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <span className="sr-only" role="status" aria-live="polite">
+            {copied ? t("me.telegramCopied") : ""}
+          </span>
         </div>
       )}
     </div>

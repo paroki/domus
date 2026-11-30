@@ -44,7 +44,11 @@ export function WhatsAppLinkForm({
       setStep("code");
       setCooldown(60);
     } catch (err) {
-      setErrorMsg(err instanceof ApiError ? err.message : t("auth.sendingOtp"));
+      setErrorMsg(
+        err instanceof ApiError
+          ? (err.details[0]?.message ?? err.message)
+          : t("auth.genericError"),
+      );
     }
   }
 
@@ -59,9 +63,11 @@ export function WhatsAppLinkForm({
       });
       onLinked?.(account);
     } catch (err) {
-      if (err instanceof ApiError) {
-        setErrorMsg(err.message);
-      }
+      setErrorMsg(
+        err instanceof ApiError
+          ? (err.details[0]?.message ?? err.message)
+          : t("auth.genericError"),
+      );
     }
   }
 
@@ -87,7 +93,7 @@ export function WhatsAppLinkForm({
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               placeholder={t("me.whatsappNumberPlaceholder")}
-              className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg placeholder:text-muted"
+              className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-fg placeholder:text-muted"
             />
           </label>
           <div>
