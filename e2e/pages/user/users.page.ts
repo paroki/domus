@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import { BasePage } from "../base.page";
 
-export type UserDetailTabLabel = "Profil" | "Paroki" | "Organisasi";
+export type UserDetailTabLabel =
+  | "Profil"
+  | "Keuskupan"
+  | "Paroki"
+  | "Organisasi";
 
 export class UsersPage extends BasePage {
   private rowFor(nameOrEmail: string) {
@@ -344,6 +348,42 @@ export class UsersPage extends BasePage {
       state: "detached",
       timeout: 10_000,
     });
+  }
+
+  async addToKeuskupan(
+    keuskupanName: string,
+    roleLabel: "Admin Keuskupan" | "Anggota Keuskupan",
+  ): Promise<void> {
+    const panel = this.page.locator("#user-tabpanel-keuskupan");
+    await panel.getByRole("link", { name: "Tambah ke Keuskupan" }).click();
+    await this.page.waitForURL(/\/users\/[^/]+\/keuskupan\/new$/, {
+      timeout: 10_000,
+    });
+    const select = this.page.getByLabel("Pilih Keuskupan");
+    await select
+      .locator("option", { hasText: keuskupanName })
+      .waitFor({ state: "attached", timeout: 10_000 });
+    await select.selectOption({ label: keuskupanName });
+    await this.page
+      .getByLabel("Peran Keuskupan")
+      .selectOption({ label: roleLabel });
+    await this.page
+      .getByRole("button", { name: "Simpan Anggota Keuskupan" })
+      .click();
+    await panel.waitFor({ state: "visible", timeout: 10_000 });
+  }
+
+  async expectKeuskupanMembershipVisible(
+    keuskupanName: string,
+    roleLabel: "Admin Keuskupan" | "Anggota Keuskupan",
+  ): Promise<void> {
+    const row = this.page
+      .locator("#user-tabpanel-keuskupan div.divide-y > div")
+      .filter({ hasText: keuskupanName });
+    await row.waitFor({ state: "visible", timeout: 10_000 });
+    await row
+      .locator("span", { hasText: new RegExp(`^${roleLabel}$`) })
+      .waitFor({ state: "visible", timeout: 10_000 });
   }
 
   async grantUmatAdmin(parokiName: string): Promise<void> {

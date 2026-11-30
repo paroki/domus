@@ -31,6 +31,7 @@ export async function loginAsUser(options: {
   name?: string;
   onboarded?: boolean;
   activeParokiId?: string;
+  activeKeuskupanId?: string;
 }): Promise<AuthSession> {
   const db = openDb();
   try {
@@ -71,8 +72,8 @@ export async function loginAsUser(options: {
 
     const rawToken = randomBytes(32).toString("base64url");
     await db`
-      INSERT INTO user_sessions (id, created_at, updated_at, token_hash, user_agent, ip_address, active_paroki_id, last_active_at, expires_at, user_id)
-      VALUES (${randomUUID()}, ${now}, ${now}, ${sha256Hex(rawToken)}, 'Playwright E2E', '127.0.0.1', ${options.activeParokiId ?? null}, ${now}, ${expiresAt}, ${userId})
+      INSERT INTO user_sessions (id, created_at, updated_at, token_hash, user_agent, ip_address, active_paroki_id, active_keuskupan_id, last_active_at, expires_at, user_id)
+      VALUES (${randomUUID()}, ${now}, ${now}, ${sha256Hex(rawToken)}, 'Playwright E2E', '127.0.0.1', ${options.activeParokiId ?? null}, ${options.activeKeuskupanId ?? null}, ${now}, ${expiresAt}, ${userId})
     `;
 
     return {
