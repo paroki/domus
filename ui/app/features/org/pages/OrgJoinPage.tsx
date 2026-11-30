@@ -34,6 +34,7 @@ export default function OrgJoinPage() {
   const requestOTP = useOrgRequestOTP();
   const verifyOTP = useOrgVerifyOTP();
 
+  const [entryCode, setEntryCode] = useState("");
   const [step, setStep] = useState<"email" | "code">("email");
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
@@ -88,6 +89,56 @@ export default function OrgJoinPage() {
 
   const mainClass =
     "flex min-h-dvh items-center justify-center bg-canvas px-4 py-10 pt-[max(2.5rem,env(safe-area-inset-top))] pb-[max(2.5rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))]";
+
+  function handleCodeEntrySubmit(e: FormEvent) {
+    e.preventDefault();
+    const norm = entryCode.trim().toLowerCase();
+    if (!norm) return;
+    navigate(`/org/join/${encodeURIComponent(norm)}`);
+  }
+
+  if (!code) {
+    return (
+      <main className={mainClass}>
+        <Card className="w-full max-w-md p-4 sm:p-6">
+          <div className="mb-6 flex flex-col items-center gap-2 text-center">
+            <span className="flex size-12 items-center justify-center rounded-xl bg-primary text-on-primary">
+              <Building2 aria-hidden className="size-6" />
+            </span>
+            <h1 className="text-xl font-bold text-fg">{t("org.joinTitle")}</h1>
+            <p className="text-sm text-muted">
+              Masukkan kode undangan organisasi yang Anda terima dari pengurus.
+            </p>
+          </div>
+          <form
+            onSubmit={handleCodeEntrySubmit}
+            className="flex flex-col gap-4"
+          >
+            <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
+              Kode Undangan
+              <input
+                type="text"
+                required
+                value={entryCode}
+                onChange={(e) => setEntryCode(e.target.value.toLowerCase())}
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                placeholder="Contoh: pkrbt1937 atau melayani"
+                className="h-11 rounded-lg border border-line bg-canvas px-3.5 font-mono text-sm text-fg placeholder:font-sans placeholder:text-muted"
+              />
+            </label>
+            <Button type="submit" className="w-full">
+              Cek Kode Undangan
+            </Button>
+            <Link to="/" className={`${buttonClass("outline")} w-full`}>
+              {t("org.backHome")}
+            </Link>
+          </form>
+        </Card>
+      </main>
+    );
+  }
 
   if (previewQuery.isLoading || meQuery.isLoading) {
     return (

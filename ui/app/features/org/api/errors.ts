@@ -16,11 +16,12 @@ export const ORG_ERRORS: Record<string, string> = {
     "Pengguna sudah terdaftar sebagai anggota organisasi ini.",
   ORG_LAST_ADMIN_REQUIRED:
     "Minimal harus ada satu Admin Organisasi aktif yang tersisa.",
-  ORG_INVITE_NOT_FOUND: "Tautan undangan organisasi tidak ditemukan.",
-  ORG_INVITE_EXPIRED: "Tautan undangan organisasi telah kedaluwarsa.",
-  ORG_INVITE_REVOKED: "Tautan undangan organisasi telah dicabut.",
+  ORG_INVITE_NOT_FOUND: "Kode undangan organisasi tidak ditemukan.",
+  ORG_INVITE_EXPIRED: "Kode undangan organisasi telah kedaluwarsa.",
+  ORG_INVITE_REVOKED: "Kode undangan organisasi telah dicabut.",
   ORG_INVITE_MAX_USES_REACHED:
-    "Tautan undangan organisasi sudah mencapai batas penggunaan.",
+    "Kode undangan organisasi sudah mencapai batas penggunaan.",
+  ORG_INVITE_CODE_CONFLICT: "Kode undangan organisasi sudah aktif digunakan.",
   TENANT_REQUIRED: "Pilih paroki aktif terlebih dahulu.",
   AUTH_OTP_INVALID: "Kode OTP tidak valid.",
   AUTH_OTP_EXPIRED: "Kode OTP sudah kedaluwarsa.",

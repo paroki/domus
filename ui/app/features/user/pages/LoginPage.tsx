@@ -27,6 +27,9 @@ export default function LoginPage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const redirectTo = sanitizeRedirect(params.get("redirect"));
+  const initialInviteCode = (params.get("inviteCode") ?? "")
+    .trim()
+    .toLowerCase();
 
   const { data: authConfig } = useAuthProviders();
   const providers = authConfig?.providers ?? [];
@@ -39,8 +42,15 @@ export default function LoginPage() {
   const [step, setStep] = useState<"target" | "code">("target");
   const [target, setTarget] = useState("");
   const [code, setCode] = useState("");
+  const [name, setName] = useState("");
+  const [inviteCode, setInviteCode] = useState(initialInviteCode);
+  const [showInviteField, setShowInviteField] = useState(
+    Boolean(initialInviteCode),
+  );
   const [cooldown, setCooldown] = useState(0);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const normalizedInviteCode = inviteCode.trim().toLowerCase();
 
   useEffect(() => {
     if (otpChannels.length > 0 && !otpChannels.includes(channel)) {
@@ -71,6 +81,7 @@ export default function LoginPage() {
       await requestOTP.mutateAsync({
         channel,
         target: target.trim(),
+        inviteCode: normalizedInviteCode || undefined,
       });
       setStep("code");
       setCooldown(60);
@@ -87,6 +98,8 @@ export default function LoginPage() {
         channel,
         target: target.trim(),
         code: code.trim(),
+        name: name.trim() || undefined,
+        inviteCode: normalizedInviteCode || undefined,
       });
       navigate(redirectTo, { replace: true });
     } catch (err) {
@@ -155,7 +168,7 @@ export default function LoginPage() {
             {providers.map((provider) => (
               <a
                 key={provider}
-                href={`/api/auth/${encodeURIComponent(provider)}?redirect=${encodeURIComponent(redirectTo)}`}
+                href={`/api/auth/${encodeURIComponent(provider)}?redirect=${encodeURIComponent(redirectTo)}${normalizedInviteCode ? `&inviteCode=${encodeURIComponent(normalizedInviteCode)}` : ""}`}
                 className={buttonClass("outline")}
               >
                 {t("auth.continueWith", {
@@ -215,6 +228,46 @@ export default function LoginPage() {
 
         {step === "target" ? (
           <form onSubmit={handleRequestOTP} className="flex flex-col gap-4">
+            <div className="flex flex-col gap-2">
+              {!showInviteField ? (
+                <button
+                  type="button"
+                  onClick={() => setShowInviteField(true)}
+                  className="self-start text-xs font-medium text-primary hover:underline"
+                >
+                  Punya kode undangan organisasi?
+                </button>
+              ) : (
+                <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
+                  Kode Undangan (opsional)
+                  <input
+                    type="text"
+                    value={inviteCode}
+                    onChange={(e) =>
+                      setInviteCode(e.target.value.toLowerCase())
+                    }
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    placeholder="Contoh: pkrbt1937 atau melayani"
+                    className="h-11 rounded-lg border border-line bg-canvas px-3.5 font-mono text-sm text-fg placeholder:font-sans placeholder:text-muted"
+                  />
+                </label>
+              )}
+              {normalizedInviteCode && channel === "email" && (
+                <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
+                  Nama lengkap (untuk pengguna baru)
+                  <input
+                    type="text"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="Nama lengkap Anda"
+                    className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg placeholder:text-muted"
+                  />
+                </label>
+              )}
+            </div>
+
             <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
               {activeMeta.inputLabel}
               <input

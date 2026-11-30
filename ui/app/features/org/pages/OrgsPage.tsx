@@ -1,4 +1,4 @@
-import { Building2, Plus, Search } from "lucide-react";
+import { Building2, KeyRound, Plus, Search } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
@@ -50,6 +50,12 @@ export default function OrgsPage() {
           icon={Building2}
           title={t("org.noParishTitle")}
           description={t("org.noParishDescription")}
+          action={
+            <Link to="/org/join" className={buttonClass("outline")}>
+              <KeyRound aria-hidden className="size-4" />
+              {t("org.joinWithCode")}
+            </Link>
+          }
         />
       </div>
     );
@@ -62,12 +68,18 @@ export default function OrgsPage() {
         title={t("org.title")}
         subtitle={t("org.subtitle")}
         action={
-          parokiAdmin ? (
-            <Link to="/org/new" className={buttonClass("primary")}>
-              <Plus aria-hidden className="size-4" />
-              {t("org.addOrg")}
+          <div className="flex flex-wrap gap-2">
+            <Link to="/org/join" className={buttonClass("outline")}>
+              <KeyRound aria-hidden className="size-4" />
+              {t("org.joinWithCode")}
             </Link>
-          ) : undefined
+            {parokiAdmin && (
+              <Link to="/org/new" className={buttonClass("primary")}>
+                <Plus aria-hidden className="size-4" />
+                {t("org.addOrg")}
+              </Link>
+            )}
+          </div>
         }
       />
 

@@ -2917,6 +2917,7 @@ export interface components {
       content: string;
     };
     "domain.CreateOrgInviteRequest": {
+      code?: string;
       maxUses?: number;
       /** @enum {string} */
       role?: "admin" | "member";
@@ -9536,6 +9537,15 @@ export interface operations {
       };
       /** @description Not Found */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Conflict */
+      409: {
         headers: {
           [name: string]: unknown;
         };

@@ -30,6 +30,7 @@ export default function OrgInviteCreatePage() {
 
   const createInvite = useCreateOrgInvite(orgId);
 
+  const [code, setCode] = useState("");
   const [role, setRole] = useState<"member" | "admin">("member");
   const [ttlSeconds, setTtlSeconds] = useState(86400);
   const [maxUses, setMaxUses] = useState("");
@@ -42,7 +43,9 @@ export default function OrgInviteCreatePage() {
       const parsedMax = maxUses.trim()
         ? Number.parseInt(maxUses.trim(), 10)
         : undefined;
+      const normalizedCode = code.trim().toLowerCase();
       await createInvite.mutateAsync({
+        code: normalizedCode || undefined,
         role,
         ttlSeconds,
         maxUses: parsedMax && parsedMax > 0 ? parsedMax : undefined,
@@ -63,7 +66,7 @@ export default function OrgInviteCreatePage() {
           { label: t("org.createInvite") },
         ]}
         title={t("org.createInvite")}
-        subtitle="Bagikan tautan undangan agar umat atau pengurus dapat bergabung ke organisasi ini."
+        subtitle="Bagikan kode undangan agar umat atau pengurus dapat bergabung ke organisasi ini."
       />
 
       {orgQuery.isLoading ? (
@@ -72,7 +75,7 @@ export default function OrgInviteCreatePage() {
         <InductiveEmptyState
           icon={Link2}
           title="Akses Terbatas"
-          description="Hanya Admin Organisasi yang dapat membuat tautan undangan."
+          description="Hanya Admin Organisasi yang dapat membuat kode undangan."
         />
       ) : (
         <form onSubmit={handleSubmit} className="flex flex-col gap-6">
@@ -86,10 +89,24 @@ export default function OrgInviteCreatePage() {
           )}
 
           <InductiveFormSection
-            title="Pengaturan Tautan Undangan"
-            description="Tentukan peran bawaan, masa berlaku, dan batas pemakaian tautan."
+            title="Pengaturan Kode Undangan"
+            description="Tentukan kode khusus (opsional), peran bawaan, masa berlaku, dan batas pemakaian."
           >
-            <div className="grid gap-4 sm:grid-cols-3">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className="flex flex-col gap-1.5 text-sm font-medium text-fg sm:col-span-2">
+                Kode Undangan (opsional)
+                <input
+                  type="text"
+                  value={code}
+                  onChange={(e) => setCode(e.target.value.toLowerCase())}
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  placeholder="Contoh: pkrbt1937 atau melayani — kosongkan untuk otomatis"
+                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 font-mono text-sm text-fg placeholder:font-sans placeholder:text-muted"
+                />
+              </label>
+
               <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
                 Peran Anggota
                 <select

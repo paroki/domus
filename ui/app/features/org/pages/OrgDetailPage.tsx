@@ -54,7 +54,6 @@ import type {
   OrgPeriodeResponse,
 } from "../api/types";
 import {
-  buildInviteJoinUrl,
   buildJabatanTree,
   computeInviteStatus,
   inviteStatusMeta,
@@ -179,8 +178,7 @@ export default function OrgDetailPage() {
   async function handleCopyInvite(inviteId: string, code: string) {
     setPageError(null);
     try {
-      const url = buildInviteJoinUrl(window.location.origin, code);
-      await navigator.clipboard.writeText(url);
+      await navigator.clipboard.writeText(code);
       setCopiedId(inviteId);
       setTimeout(() => setCopiedId(null), 2000);
     } catch (err) {
@@ -670,10 +668,6 @@ export default function OrgDetailPage() {
                   usedCount: inv.usedCount ?? 0,
                 });
                 const meta = inviteStatusMeta(status);
-                const shareUrl =
-                  typeof window !== "undefined"
-                    ? buildInviteJoinUrl(window.location.origin, invCode)
-                    : `/org/join/${invCode}`;
                 return (
                   <div
                     key={invId}
@@ -681,14 +675,14 @@ export default function OrgDetailPage() {
                   >
                     <div className="flex min-w-0 flex-1 flex-col gap-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono text-sm font-semibold text-fg">
+                        <span className="rounded bg-canvas px-2 py-0.5 font-mono text-base font-bold tracking-wide text-fg">
                           {invCode}
                         </span>
                         <Badge tone={meta.tone}>{meta.label}</Badge>
                         <Badge tone="neutral">{inv.role}</Badge>
                       </div>
                       <p className="min-w-0 break-all text-xs text-muted">
-                        {shareUrl} · Terpakai: {inv.usedCount ?? 0}
+                        Terpakai: {inv.usedCount ?? 0}
                         {inv.maxUses != null ? ` / ${inv.maxUses}` : ""} ·
                         Kedaluwarsa:{" "}
                         {inv.expiresAt
@@ -711,7 +705,7 @@ export default function OrgDetailPage() {
                         ) : (
                           <>
                             <Copy aria-hidden className="size-4" />
-                            {t("org.copyLink")}
+                            {t("org.copyCode")}
                           </>
                         )}
                       </Button>

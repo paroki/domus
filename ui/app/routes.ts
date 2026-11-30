@@ -15,6 +15,9 @@ const featureRoutes = import.meta.glob<RouteConfigEntry[]>(
 
 export default [
   route("login", "./features/user/pages/LoginPage.tsx"),
+  route("org/join", "./features/org/pages/OrgJoinPage.tsx", {
+    id: "org-join-index",
+  }),
   route("org/join/:code", "./features/org/pages/OrgJoinPage.tsx"),
   layout("./features/user/components/RequireAuth.tsx", [
     route("onboarding", "./features/user/pages/OnboardingPage.tsx"),

@@ -58,8 +58,12 @@ test("inviteStatusMeta and computeInviteStatus reflect invite states", () => {
 
 test("buildInviteJoinUrl formats shareable join URL", () => {
   assert.equal(
-    buildInviteJoinUrl("https://domus.example.com/", "Abc123xyz"),
-    "https://domus.example.com/org/join/Abc123xyz",
+    buildInviteJoinUrl("https://domus.example.com/", "pkrbt1937"),
+    "https://domus.example.com/org/join/pkrbt1937",
+  );
+  assert.equal(
+    buildInviteJoinUrl("https://domus.example.com", "melayani"),
+    "https://domus.example.com/org/join/melayani",
   );
 });
 

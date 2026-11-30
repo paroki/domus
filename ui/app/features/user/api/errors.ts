@@ -34,6 +34,12 @@ export const USER_ERRORS: Record<string, string> = {
     "Pengguna sudah terdaftar sebagai anggota organisasi ini.",
   ORG_LAST_ADMIN_REQUIRED:
     "Minimal harus ada satu Admin Organisasi aktif yang tersisa.",
+  ORG_INVITE_NOT_FOUND: "Kode undangan organisasi tidak ditemukan.",
+  ORG_INVITE_EXPIRED: "Kode undangan organisasi telah kedaluwarsa.",
+  ORG_INVITE_REVOKED: "Kode undangan organisasi telah dicabut.",
+  ORG_INVITE_MAX_USES_REACHED:
+    "Kode undangan organisasi sudah mencapai batas penggunaan.",
+  ORG_INVITE_CODE_CONFLICT: "Kode undangan organisasi sudah aktif digunakan.",
   TENANT_REQUIRED: "Pilih paroki aktif terlebih dahulu.",
   UMAT_USER_ALREADY_LINKED:
     "Data umat ini sudah terhubung dengan akun Domus lain. Hubungi admin paroki jika ini keliru.",
