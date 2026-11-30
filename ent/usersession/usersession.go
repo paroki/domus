@@ -27,6 +27,8 @@ const (
 	FieldUserAgent = "user_agent"
 	// FieldIPAddress holds the string denoting the ip_address field in the database.
 	FieldIPAddress = "ip_address"
+	// FieldActiveKeuskupanID holds the string denoting the active_keuskupan_id field in the database.
+	FieldActiveKeuskupanID = "active_keuskupan_id"
 	// FieldActiveParokiID holds the string denoting the active_paroki_id field in the database.
 	FieldActiveParokiID = "active_paroki_id"
 	// FieldLastActiveAt holds the string denoting the last_active_at field in the database.
@@ -55,6 +57,7 @@ var Columns = []string{
 	FieldTokenHash,
 	FieldUserAgent,
 	FieldIPAddress,
+	FieldActiveKeuskupanID,
 	FieldActiveParokiID,
 	FieldLastActiveAt,
 	FieldExpiresAt,
@@ -125,6 +128,11 @@ func ByUserAgent(opts ...sql.OrderTermOption) OrderOption {
 // ByIPAddress orders the results by the ip_address field.
 func ByIPAddress(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldIPAddress, opts...).ToFunc()
+}
+
+// ByActiveKeuskupanID orders the results by the active_keuskupan_id field.
+func ByActiveKeuskupanID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldActiveKeuskupanID, opts...).ToFunc()
 }
 
 // ByActiveParokiID orders the results by the active_paroki_id field.

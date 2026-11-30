@@ -37,19 +37,10 @@ const (
 	FieldTeleponKetua = "telepon_ketua"
 	// FieldActive holds the string denoting the active field in the database.
 	FieldActive = "active"
-	// EdgeParoki holds the string denoting the paroki edge name in mutations.
-	EdgeParoki = "paroki"
 	// EdgeWilayah holds the string denoting the wilayah edge name in mutations.
 	EdgeWilayah = "wilayah"
 	// Table holds the table name of the lingkungan in the database.
 	Table = "lingkungan"
-	// ParokiTable is the table that holds the paroki relation/edge.
-	ParokiTable = "lingkungan"
-	// ParokiInverseTable is the table name for the Paroki entity.
-	// It exists in this package in order to avoid circular dependency with the "paroki" package.
-	ParokiInverseTable = "paroki"
-	// ParokiColumn is the table column denoting the paroki relation/edge.
-	ParokiColumn = "paroki_id"
 	// WilayahTable is the table that holds the wilayah relation/edge.
 	WilayahTable = "lingkungan"
 	// WilayahInverseTable is the table name for the Wilayah entity.
@@ -165,25 +156,11 @@ func ByActive(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldActive, opts...).ToFunc()
 }
 
-// ByParokiField orders the results by paroki field.
-func ByParokiField(field string, opts ...sql.OrderTermOption) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newParokiStep(), sql.OrderByField(field, opts...))
-	}
-}
-
 // ByWilayahField orders the results by wilayah field.
 func ByWilayahField(field string, opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
 		sqlgraph.OrderByNeighborTerms(s, newWilayahStep(), sql.OrderByField(field, opts...))
 	}
-}
-func newParokiStep() *sqlgraph.Step {
-	return sqlgraph.NewStep(
-		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(ParokiInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.M2O, true, ParokiTable, ParokiColumn),
-	)
 }
 func newWilayahStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(

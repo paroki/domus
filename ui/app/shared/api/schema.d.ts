@@ -2313,6 +2313,298 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/tenant/current": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get current tenant
+     * @description Return the active paroki or keuskupan tenant workspace for the authenticated principal
+     */
+    get: operations["getCurrentTenant"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Update current tenant
+     * @description Update operational profile fields for the active paroki or keuskupan tenant
+     */
+    patch: operations["updateCurrentTenant"];
+    trace?: never;
+  };
+  "/tenant/lingkungan": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Create lingkungan
+     * @description Create a new lingkungan within the active paroki
+     */
+    post: operations["tenantCreateLingkungan"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/tenant/lingkungan/search": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Search lingkungan
+     * @description Search lingkungan within the active paroki with cursor pagination
+     */
+    post: operations["tenantSearchLingkungan"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/tenant/lingkungan/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get lingkungan
+     * @description Get a single lingkungan by ID within the active paroki
+     */
+    get: operations["tenantGetLingkungan"];
+    put?: never;
+    post?: never;
+    /**
+     * Delete lingkungan
+     * @description Soft-delete a lingkungan within the active paroki when no domain records depend on it
+     */
+    delete: operations["tenantDeleteLingkungan"];
+    options?: never;
+    head?: never;
+    /**
+     * Update lingkungan
+     * @description Update a lingkungan within the active paroki
+     */
+    patch: operations["tenantUpdateLingkungan"];
+    trace?: never;
+  };
+  "/tenant/tenants": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Create tenant
+     * @description Onboard a new keuskupan or paroki tenant workspace (or reactivate a soft-deleted one)
+     */
+    post: operations["createTenant"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/tenant/tenants/search": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Search tenants
+     * @description Search active and suspended tenant workspaces with optional query, filters, and cursor pagination
+     */
+    post: operations["searchTenants"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/tenant/tenants/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get tenant
+     * @description Get a single tenant workspace by ID
+     */
+    get: operations["getTenant"];
+    put?: never;
+    post?: never;
+    /**
+     * Delete tenant
+     * @description Soft-delete a tenant workspace when no child tenants or domain records depend on it
+     */
+    delete: operations["deleteTenant"];
+    options?: never;
+    head?: never;
+    /**
+     * Update tenant
+     * @description Update a tenant workspace's operational profile or status
+     */
+    patch: operations["updateTenant"];
+    trace?: never;
+  };
+  "/tenant/tenants/{id}/members": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Add tenant member
+     * @description Add an existing or invited user to a tenant workspace and sync Casbin roles
+     */
+    post: operations["addTenantMember"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/tenant/tenants/{id}/members/search": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Search tenant members
+     * @description Search members of a tenant workspace with optional filters and cursor pagination
+     */
+    post: operations["searchTenantMembers"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/tenant/tenants/{id}/members/{userId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Remove tenant member
+     * @description Remove a member from a tenant workspace and revoke Casbin roles
+     */
+    delete: operations["removeTenantMember"];
+    options?: never;
+    head?: never;
+    /**
+     * Update tenant member
+     * @description Update a tenant member's role or specialist admin flags and sync Casbin roles
+     */
+    patch: operations["updateTenantMember"];
+    trace?: never;
+  };
+  "/tenant/wilayah": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Create wilayah
+     * @description Create a new wilayah or stasi within the active paroki
+     */
+    post: operations["tenantCreateWilayah"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/tenant/wilayah/search": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Search wilayah
+     * @description Search wilayah and stasi within the active paroki with cursor pagination
+     */
+    post: operations["tenantSearchWilayah"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/tenant/wilayah/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get wilayah
+     * @description Get a single wilayah or stasi by ID within the active paroki
+     */
+    get: operations["tenantGetWilayah"];
+    put?: never;
+    post?: never;
+    /**
+     * Delete wilayah
+     * @description Soft-delete a wilayah within the active paroki when no lingkungan or domain records depend on it
+     */
+    delete: operations["tenantDeleteWilayah"];
+    options?: never;
+    head?: never;
+    /**
+     * Update wilayah
+     * @description Update a wilayah or stasi within the active paroki
+     */
+    patch: operations["tenantUpdateWilayah"];
+    trace?: never;
+  };
   "/umat": {
     parameters: {
       query?: never;
@@ -2687,7 +2979,7 @@ export interface components {
       scope?: components["schemas"]["authz.RoleScope"];
     };
     /** @enum {string} */
-    "authz.RoleScope": "global" | "paroki" | "org";
+    "authz.RoleScope": "global" | "keuskupan" | "paroki" | "org";
     "domain.AddOrgMemberRequest": {
       email?: string;
       name?: string;
@@ -2699,6 +2991,16 @@ export interface components {
       userId?: string;
     };
     "domain.AddParokiMemberRequest": {
+      email?: string;
+      liturgiAdmin?: boolean;
+      name?: string;
+      phone?: string;
+      /** @enum {string} */
+      role?: "admin" | "member";
+      umatAdmin?: boolean;
+      userId?: string;
+    };
+    "domain.AddTenantMemberRequest": {
       email?: string;
       liturgiAdmin?: boolean;
       name?: string;
@@ -3009,6 +3311,20 @@ export interface components {
       telepon?: string;
       timezone?: string;
       website?: string;
+    };
+    "domain.CreateTenantRequest": {
+      keuskupanId: string;
+      kopSurat?: string;
+      logoUrl?: string;
+      parokiId?: string;
+      /** @enum {string} */
+      scopeType: "keuskupan" | "paroki";
+      settings?: {
+        [key: string]: unknown;
+      };
+      /** @enum {string} */
+      status?: "active" | "suspended";
+      timezone?: string;
     };
     "domain.CreateUmatReferensiRequest": {
       category: string;
@@ -3824,6 +4140,18 @@ export interface components {
       limit?: number;
       q?: string;
     };
+    "domain.SearchTenantMembersRequest": {
+      cursor?: string;
+      filter?: components["schemas"]["domain.TenantMemberSearchFilter"];
+      limit?: number;
+      q?: string;
+    };
+    "domain.SearchTenantsRequest": {
+      cursor?: string;
+      filter?: components["schemas"]["domain.TenantSearchFilter"];
+      limit?: number;
+      q?: string;
+    };
     "domain.SearchTokensRequest": {
       cursor?: string;
       limit?: number;
@@ -3938,6 +4266,136 @@ export interface components {
       botUsername?: string;
       deepLinkUrl?: string;
       expiresInSeconds?: number;
+    };
+    "domain.TenantCreateLingkunganRequest": {
+      ketua?: string;
+      kode: string;
+      nama: string;
+      pelindung?: string;
+      teleponKetua?: string;
+      wilayahId: string;
+    };
+    "domain.TenantCreateWilayahRequest": {
+      /** @enum {string} */
+      jenis?: "wilayah" | "stasi";
+      kode: string;
+      koordinator?: string;
+      nama: string;
+      teleponKoordinator?: string;
+    };
+    "domain.TenantLingkunganResponse": {
+      active?: boolean;
+      createdAt?: string;
+      id?: string;
+      ketua?: string;
+      kode?: string;
+      nama?: string;
+      parokiId?: string;
+      pelindung?: string;
+      teleponKetua?: string;
+      updatedAt?: string;
+      wilayahId?: string;
+    };
+    "domain.TenantLingkunganSearchFilter": {
+      active?: boolean;
+      wilayahId?: string;
+    };
+    "domain.TenantMemberResponse": {
+      createdAt?: string;
+      email?: string;
+      id?: string;
+      liturgiAdmin?: boolean;
+      name?: string;
+      phone?: string;
+      role?: string;
+      tenantId?: string;
+      umatAdmin?: boolean;
+      updatedAt?: string;
+      userId?: string;
+    };
+    "domain.TenantMemberSearchFilter": {
+      liturgiAdmin?: boolean;
+      /** @enum {string} */
+      role?: "admin" | "member";
+      umatAdmin?: boolean;
+    };
+    "domain.TenantResponse": {
+      alamat?: string;
+      canManage?: boolean;
+      createdAt?: string;
+      email?: string;
+      id?: string;
+      keuskupanId?: string;
+      keuskupanNama?: string;
+      kode?: string;
+      kopSurat?: string;
+      logoUrl?: string;
+      nama?: string;
+      parokiId?: string;
+      scopeType?: string;
+      settings?: {
+        [key: string]: unknown;
+      };
+      status?: string;
+      telepon?: string;
+      timezone?: string;
+      updatedAt?: string;
+      website?: string;
+    };
+    "domain.TenantSearchFilter": {
+      keuskupanId?: string;
+      parokiId?: string;
+      /** @enum {string} */
+      scopeType?: "keuskupan" | "paroki";
+      /** @enum {string} */
+      status?: "active" | "suspended";
+    };
+    "domain.TenantSearchLingkunganRequest": {
+      cursor?: string;
+      filter?: components["schemas"]["domain.TenantLingkunganSearchFilter"];
+      limit?: number;
+      q?: string;
+    };
+    "domain.TenantSearchWilayahRequest": {
+      cursor?: string;
+      filter?: components["schemas"]["domain.TenantWilayahSearchFilter"];
+      limit?: number;
+      q?: string;
+    };
+    "domain.TenantUpdateLingkunganRequest": {
+      active?: boolean;
+      ketua?: string;
+      kode?: string;
+      nama?: string;
+      pelindung?: string;
+      teleponKetua?: string;
+      wilayahId?: string;
+    };
+    "domain.TenantUpdateWilayahRequest": {
+      active?: boolean;
+      /** @enum {string} */
+      jenis?: "wilayah" | "stasi";
+      kode?: string;
+      koordinator?: string;
+      nama?: string;
+      teleponKoordinator?: string;
+    };
+    "domain.TenantWilayahResponse": {
+      active?: boolean;
+      createdAt?: string;
+      id?: string;
+      jenis?: string;
+      kode?: string;
+      koordinator?: string;
+      nama?: string;
+      parokiId?: string;
+      teleponKoordinator?: string;
+      updatedAt?: string;
+    };
+    "domain.TenantWilayahSearchFilter": {
+      active?: boolean;
+      /** @enum {string} */
+      jenis?: "wilayah" | "stasi";
     };
     "domain.ToolCallRecord": {
       arguments?: string;
@@ -4368,6 +4826,22 @@ export interface components {
       providerId?: string;
       title?: string;
     };
+    "domain.UpdateTenantMemberRequest": {
+      liturgiAdmin?: boolean;
+      /** @enum {string} */
+      role?: "admin" | "member";
+      umatAdmin?: boolean;
+    };
+    "domain.UpdateTenantRequest": {
+      kopSurat?: string;
+      logoUrl?: string;
+      settings?: {
+        [key: string]: unknown;
+      };
+      /** @enum {string} */
+      status?: "active" | "suspended";
+      timezone?: string;
+    };
     "domain.UpdateUmatReferensiRequest": {
       active?: boolean;
       category?: string;
@@ -4724,6 +5198,26 @@ export interface components {
       error?: components["schemas"]["httpx.ErrorPayload"];
       meta?: components["schemas"]["httpx.Meta"];
     };
+    "httpx.Envelope-array_domain_TenantLingkunganResponse": {
+      data?: components["schemas"]["domain.TenantLingkunganResponse"][];
+      error?: components["schemas"]["httpx.ErrorPayload"];
+      meta?: components["schemas"]["httpx.Meta"];
+    };
+    "httpx.Envelope-array_domain_TenantMemberResponse": {
+      data?: components["schemas"]["domain.TenantMemberResponse"][];
+      error?: components["schemas"]["httpx.ErrorPayload"];
+      meta?: components["schemas"]["httpx.Meta"];
+    };
+    "httpx.Envelope-array_domain_TenantResponse": {
+      data?: components["schemas"]["domain.TenantResponse"][];
+      error?: components["schemas"]["httpx.ErrorPayload"];
+      meta?: components["schemas"]["httpx.Meta"];
+    };
+    "httpx.Envelope-array_domain_TenantWilayahResponse": {
+      data?: components["schemas"]["domain.TenantWilayahResponse"][];
+      error?: components["schemas"]["httpx.ErrorPayload"];
+      meta?: components["schemas"]["httpx.Meta"];
+    };
     "httpx.Envelope-array_domain_UmatListItemResponse": {
       data?: components["schemas"]["domain.UmatListItemResponse"][];
       error?: components["schemas"]["httpx.ErrorPayload"];
@@ -4946,6 +5440,26 @@ export interface components {
     };
     "httpx.Envelope-domain_TelegramLinkTokenResponse": {
       data?: components["schemas"]["domain.TelegramLinkTokenResponse"];
+      error?: components["schemas"]["httpx.ErrorPayload"];
+      meta?: components["schemas"]["httpx.Meta"];
+    };
+    "httpx.Envelope-domain_TenantLingkunganResponse": {
+      data?: components["schemas"]["domain.TenantLingkunganResponse"];
+      error?: components["schemas"]["httpx.ErrorPayload"];
+      meta?: components["schemas"]["httpx.Meta"];
+    };
+    "httpx.Envelope-domain_TenantMemberResponse": {
+      data?: components["schemas"]["domain.TenantMemberResponse"];
+      error?: components["schemas"]["httpx.ErrorPayload"];
+      meta?: components["schemas"]["httpx.Meta"];
+    };
+    "httpx.Envelope-domain_TenantResponse": {
+      data?: components["schemas"]["domain.TenantResponse"];
+      error?: components["schemas"]["httpx.ErrorPayload"];
+      meta?: components["schemas"]["httpx.Meta"];
+    };
+    "httpx.Envelope-domain_TenantWilayahResponse": {
+      data?: components["schemas"]["domain.TenantWilayahResponse"];
       error?: components["schemas"]["httpx.ErrorPayload"];
       meta?: components["schemas"]["httpx.Meta"];
     };
@@ -14257,6 +14771,1345 @@ export interface operations {
       };
       /** @description Unauthorized */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+    };
+  };
+  getCurrentTenant: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-domain_TenantResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+    };
+  };
+  updateCurrentTenant: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Tenant payload */
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["domain.UpdateTenantRequest"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-domain_TenantResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+    };
+  };
+  tenantCreateLingkungan: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Lingkungan payload */
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["domain.TenantCreateLingkunganRequest"];
+      };
+    };
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-domain_TenantLingkunganResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+    };
+  };
+  tenantSearchLingkungan: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Search request */
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["domain.TenantSearchLingkunganRequest"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-array_domain_TenantLingkunganResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+    };
+  };
+  tenantGetLingkungan: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Lingkungan ID */
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-domain_TenantLingkunganResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+    };
+  };
+  tenantDeleteLingkungan: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Lingkungan ID */
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+    };
+  };
+  tenantUpdateLingkungan: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Lingkungan ID */
+        id: string;
+      };
+      cookie?: never;
+    };
+    /** @description Lingkungan payload */
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["domain.TenantUpdateLingkunganRequest"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-domain_TenantLingkunganResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+    };
+  };
+  createTenant: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Tenant payload */
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["domain.CreateTenantRequest"];
+      };
+    };
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-domain_TenantResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+    };
+  };
+  searchTenants: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Search request */
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["domain.SearchTenantsRequest"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-array_domain_TenantResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+    };
+  };
+  getTenant: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Tenant ID */
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-domain_TenantResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+    };
+  };
+  deleteTenant: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Tenant ID */
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+    };
+  };
+  updateTenant: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Tenant ID */
+        id: string;
+      };
+      cookie?: never;
+    };
+    /** @description Tenant payload */
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["domain.UpdateTenantRequest"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-domain_TenantResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+    };
+  };
+  addTenantMember: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Tenant ID */
+        id: string;
+      };
+      cookie?: never;
+    };
+    /** @description Member payload */
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["domain.AddTenantMemberRequest"];
+      };
+    };
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-domain_TenantMemberResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+    };
+  };
+  searchTenantMembers: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Tenant ID */
+        id: string;
+      };
+      cookie?: never;
+    };
+    /** @description Search request */
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["domain.SearchTenantMembersRequest"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-array_domain_TenantMemberResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+    };
+  };
+  removeTenantMember: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Tenant ID */
+        id: string;
+        /** @description User ID */
+        userId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+    };
+  };
+  updateTenantMember: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Tenant ID */
+        id: string;
+        /** @description User ID */
+        userId: string;
+      };
+      cookie?: never;
+    };
+    /** @description Update payload */
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["domain.UpdateTenantMemberRequest"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-domain_TenantMemberResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+    };
+  };
+  tenantCreateWilayah: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Wilayah payload */
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["domain.TenantCreateWilayahRequest"];
+      };
+    };
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-domain_TenantWilayahResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+    };
+  };
+  tenantSearchWilayah: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Search request */
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["domain.TenantSearchWilayahRequest"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-array_domain_TenantWilayahResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+    };
+  };
+  tenantGetWilayah: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Wilayah ID */
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-domain_TenantWilayahResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+    };
+  };
+  tenantDeleteWilayah: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Wilayah ID */
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+    };
+  };
+  tenantUpdateWilayah: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Wilayah ID */
+        id: string;
+      };
+      cookie?: never;
+    };
+    /** @description Wilayah payload */
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["domain.TenantUpdateWilayahRequest"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-domain_TenantWilayahResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
         headers: {
           [name: string]: unknown;
         };

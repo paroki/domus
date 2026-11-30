@@ -261,6 +261,20 @@ func (_c *UserCreate) SetNillableCantusAdmin(v *bool) *UserCreate {
 	return _c
 }
 
+// SetDefaultKeuskupanID sets the "default_keuskupan_id" field.
+func (_c *UserCreate) SetDefaultKeuskupanID(v uuid.UUID) *UserCreate {
+	_c.mutation.SetDefaultKeuskupanID(v)
+	return _c
+}
+
+// SetNillableDefaultKeuskupanID sets the "default_keuskupan_id" field if the given value is not nil.
+func (_c *UserCreate) SetNillableDefaultKeuskupanID(v *uuid.UUID) *UserCreate {
+	if v != nil {
+		_c.SetDefaultKeuskupanID(*v)
+	}
+	return _c
+}
+
 // SetDefaultParokiID sets the "default_paroki_id" field.
 func (_c *UserCreate) SetDefaultParokiID(v uuid.UUID) *UserCreate {
 	_c.mutation.SetDefaultParokiID(v)
@@ -613,6 +627,10 @@ func (_c *UserCreate) createSpec() (*User, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.CantusAdmin(); ok {
 		_spec.SetField(user.FieldCantusAdmin, field.TypeBool, value)
 		_node.CantusAdmin = value
+	}
+	if value, ok := _c.mutation.DefaultKeuskupanID(); ok {
+		_spec.SetField(user.FieldDefaultKeuskupanID, field.TypeUUID, value)
+		_node.DefaultKeuskupanID = &value
 	}
 	if value, ok := _c.mutation.DefaultParokiID(); ok {
 		_spec.SetField(user.FieldDefaultParokiID, field.TypeUUID, value)

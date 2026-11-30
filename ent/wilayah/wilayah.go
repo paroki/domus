@@ -36,19 +36,10 @@ const (
 	FieldTeleponKoordinator = "telepon_koordinator"
 	// FieldActive holds the string denoting the active field in the database.
 	FieldActive = "active"
-	// EdgeParoki holds the string denoting the paroki edge name in mutations.
-	EdgeParoki = "paroki"
 	// EdgeLingkungan holds the string denoting the lingkungan edge name in mutations.
 	EdgeLingkungan = "lingkungan"
 	// Table holds the table name of the wilayah in the database.
 	Table = "wilayah"
-	// ParokiTable is the table that holds the paroki relation/edge.
-	ParokiTable = "wilayah"
-	// ParokiInverseTable is the table name for the Paroki entity.
-	// It exists in this package in order to avoid circular dependency with the "paroki" package.
-	ParokiInverseTable = "paroki"
-	// ParokiColumn is the table column denoting the paroki relation/edge.
-	ParokiColumn = "paroki_id"
 	// LingkunganTable is the table that holds the lingkungan relation/edge.
 	LingkunganTable = "lingkungan"
 	// LingkunganInverseTable is the table name for the Lingkungan entity.
@@ -184,13 +175,6 @@ func ByActive(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldActive, opts...).ToFunc()
 }
 
-// ByParokiField orders the results by paroki field.
-func ByParokiField(field string, opts ...sql.OrderTermOption) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newParokiStep(), sql.OrderByField(field, opts...))
-	}
-}
-
 // ByLingkunganCount orders the results by lingkungan count.
 func ByLingkunganCount(opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
@@ -203,13 +187,6 @@ func ByLingkungan(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 	return func(s *sql.Selector) {
 		sqlgraph.OrderByNeighborTerms(s, newLingkunganStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
-}
-func newParokiStep() *sqlgraph.Step {
-	return sqlgraph.NewStep(
-		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(ParokiInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.M2O, true, ParokiTable, ParokiColumn),
-	)
 }
 func newLingkunganStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(

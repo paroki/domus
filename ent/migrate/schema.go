@@ -527,13 +527,13 @@ var (
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
 		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
+		{Name: "paroki_id", Type: field.TypeUUID},
 		{Name: "kode", Type: field.TypeString},
 		{Name: "nama", Type: field.TypeString},
 		{Name: "pelindung", Type: field.TypeString, Nullable: true},
 		{Name: "ketua", Type: field.TypeString, Nullable: true},
 		{Name: "telepon_ketua", Type: field.TypeString, Nullable: true},
 		{Name: "active", Type: field.TypeBool, Default: true},
-		{Name: "paroki_id", Type: field.TypeUUID},
 		{Name: "wilayah_id", Type: field.TypeUUID},
 	}
 	// LingkunganTable holds the schema information for the "lingkungan" table.
@@ -542,12 +542,6 @@ var (
 		Columns:    LingkunganColumns,
 		PrimaryKey: []*schema.Column{LingkunganColumns[0]},
 		ForeignKeys: []*schema.ForeignKey{
-			{
-				Symbol:     "lingkungan_paroki_lingkungan",
-				Columns:    []*schema.Column{LingkunganColumns[10]},
-				RefColumns: []*schema.Column{ParokiColumns[0]},
-				OnDelete:   schema.NoAction,
-			},
 			{
 				Symbol:     "lingkungan_wilayah_lingkungan",
 				Columns:    []*schema.Column{LingkunganColumns[11]},
@@ -559,12 +553,12 @@ var (
 			{
 				Name:    "lingkungan_paroki_id_kode",
 				Unique:  true,
-				Columns: []*schema.Column{LingkunganColumns[10], LingkunganColumns[4]},
+				Columns: []*schema.Column{LingkunganColumns[4], LingkunganColumns[5]},
 			},
 			{
 				Name:    "lingkungan_paroki_id_wilayah_id_active",
 				Unique:  false,
-				Columns: []*schema.Column{LingkunganColumns[10], LingkunganColumns[11], LingkunganColumns[9]},
+				Columns: []*schema.Column{LingkunganColumns[4], LingkunganColumns[11], LingkunganColumns[10]},
 			},
 		},
 	}
@@ -1151,6 +1145,97 @@ var (
 		Columns:    SettingsColumns,
 		PrimaryKey: []*schema.Column{SettingsColumns[0]},
 	}
+	// TenantsColumns holds the columns for the "tenants" table.
+	TenantsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
+		{Name: "scope_type", Type: field.TypeEnum, Enums: []string{"keuskupan", "paroki"}, Default: "paroki"},
+		{Name: "keuskupan_id", Type: field.TypeUUID},
+		{Name: "paroki_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"active", "suspended"}, Default: "active"},
+		{Name: "timezone", Type: field.TypeString, Default: "Asia/Makassar"},
+		{Name: "logo_url", Type: field.TypeString, Nullable: true},
+		{Name: "kop_surat", Type: field.TypeString, Nullable: true},
+		{Name: "settings", Type: field.TypeJSON, Nullable: true},
+	}
+	// TenantsTable holds the schema information for the "tenants" table.
+	TenantsTable = &schema.Table{
+		Name:       "tenants",
+		Columns:    TenantsColumns,
+		PrimaryKey: []*schema.Column{TenantsColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "tenant_keuskupan_id_scope_type",
+				Unique:  false,
+				Columns: []*schema.Column{TenantsColumns[5], TenantsColumns[4]},
+			},
+			{
+				Name:    "tenant_paroki_id",
+				Unique:  false,
+				Columns: []*schema.Column{TenantsColumns[6]},
+			},
+			{
+				Name:    "tenant_status",
+				Unique:  false,
+				Columns: []*schema.Column{TenantsColumns[7]},
+			},
+			{
+				Name:    "idx_tenants_keuskupan_active_uniq",
+				Unique:  true,
+				Columns: []*schema.Column{TenantsColumns[5]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "scope_type = 'keuskupan' AND deleted_at IS NULL",
+				},
+			},
+			{
+				Name:    "idx_tenants_paroki_active_uniq",
+				Unique:  true,
+				Columns: []*schema.Column{TenantsColumns[6]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "scope_type = 'paroki' AND deleted_at IS NULL",
+				},
+			},
+		},
+	}
+	// TenantMembersColumns holds the columns for the "tenant_members" table.
+	TenantMembersColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "user_id", Type: field.TypeUUID},
+		{Name: "role", Type: field.TypeEnum, Enums: []string{"admin", "member"}, Default: "member"},
+		{Name: "umat_admin", Type: field.TypeBool, Default: false},
+		{Name: "liturgi_admin", Type: field.TypeBool, Default: false},
+		{Name: "tenant_id", Type: field.TypeUUID},
+	}
+	// TenantMembersTable holds the schema information for the "tenant_members" table.
+	TenantMembersTable = &schema.Table{
+		Name:       "tenant_members",
+		Columns:    TenantMembersColumns,
+		PrimaryKey: []*schema.Column{TenantMembersColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "tenant_members_tenants_members",
+				Columns:    []*schema.Column{TenantMembersColumns[7]},
+				RefColumns: []*schema.Column{TenantsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "tenantmember_tenant_id_user_id",
+				Unique:  true,
+				Columns: []*schema.Column{TenantMembersColumns[7], TenantMembersColumns[3]},
+			},
+			{
+				Name:    "tenantmember_user_id",
+				Unique:  false,
+				Columns: []*schema.Column{TenantMembersColumns[3]},
+			},
+		},
+	}
 	// UmatColumns holds the columns for the "umat" table.
 	UmatColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
@@ -1404,6 +1489,7 @@ var (
 		{Name: "verified", Type: field.TypeBool, Default: false},
 		{Name: "verified_at", Type: field.TypeTime, Nullable: true},
 		{Name: "cantus_admin", Type: field.TypeBool, Default: false},
+		{Name: "default_keuskupan_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "default_paroki_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "last_login_at", Type: field.TypeTime, Nullable: true},
 	}
@@ -1435,6 +1521,7 @@ var (
 		{Name: "email", Type: field.TypeString, Nullable: true},
 		{Name: "display_name", Type: field.TypeString, Nullable: true},
 		{Name: "avatar_url", Type: field.TypeString, Nullable: true},
+		{Name: "active_keuskupan_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "active_paroki_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "last_used_at", Type: field.TypeTime, Nullable: true},
 		{Name: "user_id", Type: field.TypeUUID},
@@ -1447,7 +1534,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "user_accounts_users_accounts",
-				Columns:    []*schema.Column{UserAccountsColumns[10]},
+				Columns:    []*schema.Column{UserAccountsColumns[11]},
 				RefColumns: []*schema.Column{UsersColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -1461,7 +1548,7 @@ var (
 			{
 				Name:    "useraccount_user_id_provider",
 				Unique:  false,
-				Columns: []*schema.Column{UserAccountsColumns[10], UserAccountsColumns[3]},
+				Columns: []*schema.Column{UserAccountsColumns[11], UserAccountsColumns[3]},
 			},
 		},
 	}
@@ -1581,6 +1668,7 @@ var (
 		{Name: "token_hash", Type: field.TypeString, Unique: true},
 		{Name: "user_agent", Type: field.TypeString, Default: ""},
 		{Name: "ip_address", Type: field.TypeString, Default: ""},
+		{Name: "active_keuskupan_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "active_paroki_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "last_active_at", Type: field.TypeTime},
 		{Name: "expires_at", Type: field.TypeTime},
@@ -1594,7 +1682,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "user_sessions_users_sessions",
-				Columns:    []*schema.Column{UserSessionsColumns[9]},
+				Columns:    []*schema.Column{UserSessionsColumns[10]},
 				RefColumns: []*schema.Column{UsersColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -1608,7 +1696,7 @@ var (
 			{
 				Name:    "usersession_user_id_expires_at",
 				Unique:  false,
-				Columns: []*schema.Column{UserSessionsColumns[9], UserSessionsColumns[8]},
+				Columns: []*schema.Column{UserSessionsColumns[10], UserSessionsColumns[9]},
 			},
 		},
 	}
@@ -1656,37 +1744,29 @@ var (
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
 		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
+		{Name: "paroki_id", Type: field.TypeUUID},
 		{Name: "jenis", Type: field.TypeEnum, Enums: []string{"wilayah", "stasi"}, Default: "wilayah"},
 		{Name: "kode", Type: field.TypeString},
 		{Name: "nama", Type: field.TypeString},
 		{Name: "koordinator", Type: field.TypeString, Nullable: true},
 		{Name: "telepon_koordinator", Type: field.TypeString, Nullable: true},
 		{Name: "active", Type: field.TypeBool, Default: true},
-		{Name: "paroki_id", Type: field.TypeUUID},
 	}
 	// WilayahTable holds the schema information for the "wilayah" table.
 	WilayahTable = &schema.Table{
 		Name:       "wilayah",
 		Columns:    WilayahColumns,
 		PrimaryKey: []*schema.Column{WilayahColumns[0]},
-		ForeignKeys: []*schema.ForeignKey{
-			{
-				Symbol:     "wilayah_paroki_wilayah",
-				Columns:    []*schema.Column{WilayahColumns[10]},
-				RefColumns: []*schema.Column{ParokiColumns[0]},
-				OnDelete:   schema.NoAction,
-			},
-		},
 		Indexes: []*schema.Index{
 			{
 				Name:    "wilayah_paroki_id_kode",
 				Unique:  true,
-				Columns: []*schema.Column{WilayahColumns[10], WilayahColumns[5]},
+				Columns: []*schema.Column{WilayahColumns[4], WilayahColumns[6]},
 			},
 			{
 				Name:    "wilayah_paroki_id_jenis_active",
 				Unique:  false,
-				Columns: []*schema.Column{WilayahColumns[10], WilayahColumns[4], WilayahColumns[9]},
+				Columns: []*schema.Column{WilayahColumns[4], WilayahColumns[5], WilayahColumns[10]},
 			},
 		},
 	}
@@ -1719,6 +1799,8 @@ var (
 		ParokiTable,
 		ParokiMembersTable,
 		SettingsTable,
+		TenantsTable,
+		TenantMembersTable,
 		UmatTable,
 		UmatDokumenTable,
 		UmatReferensiTable,
@@ -1776,8 +1858,7 @@ func init() {
 	KotaTable.Annotation = &entsql.Annotation{
 		Table: "kota",
 	}
-	LingkunganTable.ForeignKeys[0].RefTable = ParokiTable
-	LingkunganTable.ForeignKeys[1].RefTable = WilayahTable
+	LingkunganTable.ForeignKeys[0].RefTable = WilayahTable
 	LingkunganTable.Annotation = &entsql.Annotation{
 		Table: "lingkungan",
 	}
@@ -1817,6 +1898,13 @@ func init() {
 	ParokiMembersTable.Annotation = &entsql.Annotation{
 		Table: "paroki_members",
 	}
+	TenantsTable.Annotation = &entsql.Annotation{
+		Table: "tenants",
+	}
+	TenantMembersTable.ForeignKeys[0].RefTable = TenantsTable
+	TenantMembersTable.Annotation = &entsql.Annotation{
+		Table: "tenant_members",
+	}
 	UmatTable.ForeignKeys[0].RefTable = KeluargaTable
 	UmatTable.Annotation = &entsql.Annotation{
 		Table: "umat",
@@ -1840,7 +1928,6 @@ func init() {
 	UserPushSubscriptionsTable.ForeignKeys[0].RefTable = UsersTable
 	UserSessionsTable.ForeignKeys[0].RefTable = UsersTable
 	UserTokensTable.ForeignKeys[0].RefTable = UsersTable
-	WilayahTable.ForeignKeys[0].RefTable = ParokiTable
 	WilayahTable.Annotation = &entsql.Annotation{
 		Table: "wilayah",
 	}

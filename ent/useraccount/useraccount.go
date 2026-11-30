@@ -31,6 +31,8 @@ const (
 	FieldDisplayName = "display_name"
 	// FieldAvatarURL holds the string denoting the avatar_url field in the database.
 	FieldAvatarURL = "avatar_url"
+	// FieldActiveKeuskupanID holds the string denoting the active_keuskupan_id field in the database.
+	FieldActiveKeuskupanID = "active_keuskupan_id"
 	// FieldActiveParokiID holds the string denoting the active_paroki_id field in the database.
 	FieldActiveParokiID = "active_paroki_id"
 	// FieldLastUsedAt holds the string denoting the last_used_at field in the database.
@@ -59,6 +61,7 @@ var Columns = []string{
 	FieldEmail,
 	FieldDisplayName,
 	FieldAvatarURL,
+	FieldActiveKeuskupanID,
 	FieldActiveParokiID,
 	FieldLastUsedAt,
 }
@@ -134,6 +137,11 @@ func ByDisplayName(opts ...sql.OrderTermOption) OrderOption {
 // ByAvatarURL orders the results by the avatar_url field.
 func ByAvatarURL(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldAvatarURL, opts...).ToFunc()
+}
+
+// ByActiveKeuskupanID orders the results by the active_keuskupan_id field.
+func ByActiveKeuskupanID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldActiveKeuskupanID, opts...).ToFunc()
 }
 
 // ByActiveParokiID orders the results by the active_paroki_id field.

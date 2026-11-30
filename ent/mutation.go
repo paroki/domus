@@ -41,6 +41,8 @@ import (
 	"github.com/paroki/domus/ent/predicate"
 	"github.com/paroki/domus/ent/schema"
 	"github.com/paroki/domus/ent/setting"
+	"github.com/paroki/domus/ent/tenant"
+	"github.com/paroki/domus/ent/tenantmember"
 	"github.com/paroki/domus/ent/umat"
 	"github.com/paroki/domus/ent/umatdokumen"
 	"github.com/paroki/domus/ent/umatreferensi"
@@ -91,6 +93,8 @@ const (
 	TypeParoki               = "Paroki"
 	TypeParokiMember         = "ParokiMember"
 	TypeSetting              = "Setting"
+	TypeTenant               = "Tenant"
+	TypeTenantMember         = "TenantMember"
 	TypeUmat                 = "Umat"
 	TypeUmatDokumen          = "UmatDokumen"
 	TypeUmatReferensi        = "UmatReferensi"
@@ -14048,6 +14052,7 @@ type LingkunganMutation struct {
 	created_at     *time.Time
 	updated_at     *time.Time
 	deleted_at     *time.Time
+	paroki_id      *uuid.UUID
 	kode           *string
 	nama           *string
 	pelindung      *string
@@ -14055,8 +14060,6 @@ type LingkunganMutation struct {
 	telepon_ketua  *string
 	active         *bool
 	clearedFields  map[string]struct{}
-	paroki         *uuid.UUID
-	clearedparoki  bool
 	wilayah        *uuid.UUID
 	clearedwilayah bool
 	done           bool
@@ -14291,12 +14294,12 @@ func (m *LingkunganMutation) ResetDeletedAt() {
 
 // SetParokiID sets the "paroki_id" field.
 func (m *LingkunganMutation) SetParokiID(u uuid.UUID) {
-	m.paroki = &u
+	m.paroki_id = &u
 }
 
 // ParokiID returns the value of the "paroki_id" field in the mutation.
 func (m *LingkunganMutation) ParokiID() (r uuid.UUID, exists bool) {
-	v := m.paroki
+	v := m.paroki_id
 	if v == nil {
 		return
 	}
@@ -14322,7 +14325,7 @@ func (m *LingkunganMutation) OldParokiID(ctx context.Context) (v uuid.UUID, err 
 
 // ResetParokiID resets all changes to the "paroki_id" field.
 func (m *LingkunganMutation) ResetParokiID() {
-	m.paroki = nil
+	m.paroki_id = nil
 }
 
 // SetWilayahID sets the "wilayah_id" field.
@@ -14616,33 +14619,6 @@ func (m *LingkunganMutation) ResetActive() {
 	m.active = nil
 }
 
-// ClearParoki clears the "paroki" edge to the Paroki entity.
-func (m *LingkunganMutation) ClearParoki() {
-	m.clearedparoki = true
-	m.clearedFields[lingkungan.FieldParokiID] = struct{}{}
-}
-
-// ParokiCleared reports if the "paroki" edge to the Paroki entity was cleared.
-func (m *LingkunganMutation) ParokiCleared() bool {
-	return m.clearedparoki
-}
-
-// ParokiIDs returns the "paroki" edge IDs in the mutation.
-// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
-// ParokiID instead. It exists only for internal usage by the builders.
-func (m *LingkunganMutation) ParokiIDs() (ids []uuid.UUID) {
-	if id := m.paroki; id != nil {
-		ids = append(ids, *id)
-	}
-	return
-}
-
-// ResetParoki resets all changes to the "paroki" edge.
-func (m *LingkunganMutation) ResetParoki() {
-	m.paroki = nil
-	m.clearedparoki = false
-}
-
 // ClearWilayah clears the "wilayah" edge to the Wilayah entity.
 func (m *LingkunganMutation) ClearWilayah() {
 	m.clearedwilayah = true
@@ -14714,7 +14690,7 @@ func (m *LingkunganMutation) Fields() []string {
 	if m.deleted_at != nil {
 		fields = append(fields, lingkungan.FieldDeletedAt)
 	}
-	if m.paroki != nil {
+	if m.paroki_id != nil {
 		fields = append(fields, lingkungan.FieldParokiID)
 	}
 	if m.wilayah != nil {
@@ -15000,10 +14976,7 @@ func (m *LingkunganMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *LingkunganMutation) AddedEdges() []string {
-	edges := make([]string, 0, 2)
-	if m.paroki != nil {
-		edges = append(edges, lingkungan.EdgeParoki)
-	}
+	edges := make([]string, 0, 1)
 	if m.wilayah != nil {
 		edges = append(edges, lingkungan.EdgeWilayah)
 	}
@@ -15014,10 +14987,6 @@ func (m *LingkunganMutation) AddedEdges() []string {
 // name in this mutation.
 func (m *LingkunganMutation) AddedIDs(name string) []ent.Value {
 	switch name {
-	case lingkungan.EdgeParoki:
-		if id := m.paroki; id != nil {
-			return []ent.Value{*id}
-		}
 	case lingkungan.EdgeWilayah:
 		if id := m.wilayah; id != nil {
 			return []ent.Value{*id}
@@ -15028,7 +14997,7 @@ func (m *LingkunganMutation) AddedIDs(name string) []ent.Value {
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *LingkunganMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 2)
+	edges := make([]string, 0, 1)
 	return edges
 }
 
@@ -15040,10 +15009,7 @@ func (m *LingkunganMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *LingkunganMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 2)
-	if m.clearedparoki {
-		edges = append(edges, lingkungan.EdgeParoki)
-	}
+	edges := make([]string, 0, 1)
 	if m.clearedwilayah {
 		edges = append(edges, lingkungan.EdgeWilayah)
 	}
@@ -15054,8 +15020,6 @@ func (m *LingkunganMutation) ClearedEdges() []string {
 // was cleared in this mutation.
 func (m *LingkunganMutation) EdgeCleared(name string) bool {
 	switch name {
-	case lingkungan.EdgeParoki:
-		return m.clearedparoki
 	case lingkungan.EdgeWilayah:
 		return m.clearedwilayah
 	}
@@ -15066,9 +15030,6 @@ func (m *LingkunganMutation) EdgeCleared(name string) bool {
 // if that edge is not defined in the schema.
 func (m *LingkunganMutation) ClearEdge(name string) error {
 	switch name {
-	case lingkungan.EdgeParoki:
-		m.ClearParoki()
-		return nil
 	case lingkungan.EdgeWilayah:
 		m.ClearWilayah()
 		return nil
@@ -15080,9 +15041,6 @@ func (m *LingkunganMutation) ClearEdge(name string) error {
 // It returns an error if the edge is not defined in the schema.
 func (m *LingkunganMutation) ResetEdge(name string) error {
 	switch name {
-	case lingkungan.EdgeParoki:
-		m.ResetParoki()
-		return nil
 	case lingkungan.EdgeWilayah:
 		m.ResetWilayah()
 		return nil
@@ -24915,62 +24873,56 @@ func (m *OrganizationMutation) ResetEdge(name string) error {
 // ParokiMutation represents an operation that mutates the Paroki nodes in the graph.
 type ParokiMutation struct {
 	config
-	op                Op
-	typ               string
-	id                *uuid.UUID
-	created_at        *time.Time
-	updated_at        *time.Time
-	deleted_at        *time.Time
-	kode              *string
-	kode_resmi        *string
-	nama              *string
-	pelindung         *string
-	pastor            *string
-	alamat            *string
-	timezone          *string
-	telepon           *string
-	fax               *string
-	email             *string
-	website           *string
-	logo_url          *string
-	kop_surat         *string
-	latitude          *float64
-	addlatitude       *float64
-	longitude         *float64
-	addlongitude      *float64
-	status_paroki     *string
-	active            *bool
-	clearedFields     map[string]struct{}
-	keuskupan         *uuid.UUID
-	clearedkeuskupan  bool
-	kevikepan         *uuid.UUID
-	clearedkevikepan  bool
-	induk             *uuid.UUID
-	clearedinduk      bool
-	anak              map[uuid.UUID]struct{}
-	removedanak       map[uuid.UUID]struct{}
-	clearedanak       bool
-	kota              *uuid.UUID
-	clearedkota       bool
-	kecamatan         *uuid.UUID
-	clearedkecamatan  bool
-	kelurahan         *uuid.UUID
-	clearedkelurahan  bool
-	members           map[uuid.UUID]struct{}
-	removedmembers    map[uuid.UUID]struct{}
-	clearedmembers    bool
-	wilayah           map[uuid.UUID]struct{}
-	removedwilayah    map[uuid.UUID]struct{}
-	clearedwilayah    bool
-	lingkungan        map[uuid.UUID]struct{}
-	removedlingkungan map[uuid.UUID]struct{}
-	clearedlingkungan bool
-	lookups           map[uuid.UUID]struct{}
-	removedlookups    map[uuid.UUID]struct{}
-	clearedlookups    bool
-	done              bool
-	oldValue          func(context.Context) (*Paroki, error)
-	predicates        []predicate.Paroki
+	op               Op
+	typ              string
+	id               *uuid.UUID
+	created_at       *time.Time
+	updated_at       *time.Time
+	deleted_at       *time.Time
+	kode             *string
+	kode_resmi       *string
+	nama             *string
+	pelindung        *string
+	pastor           *string
+	alamat           *string
+	timezone         *string
+	telepon          *string
+	fax              *string
+	email            *string
+	website          *string
+	logo_url         *string
+	kop_surat        *string
+	latitude         *float64
+	addlatitude      *float64
+	longitude        *float64
+	addlongitude     *float64
+	status_paroki    *string
+	active           *bool
+	clearedFields    map[string]struct{}
+	keuskupan        *uuid.UUID
+	clearedkeuskupan bool
+	kevikepan        *uuid.UUID
+	clearedkevikepan bool
+	induk            *uuid.UUID
+	clearedinduk     bool
+	anak             map[uuid.UUID]struct{}
+	removedanak      map[uuid.UUID]struct{}
+	clearedanak      bool
+	kota             *uuid.UUID
+	clearedkota      bool
+	kecamatan        *uuid.UUID
+	clearedkecamatan bool
+	kelurahan        *uuid.UUID
+	clearedkelurahan bool
+	members          map[uuid.UUID]struct{}
+	removedmembers   map[uuid.UUID]struct{}
+	clearedmembers   bool
+	lookups          map[uuid.UUID]struct{}
+	removedlookups   map[uuid.UUID]struct{}
+	clearedlookups   bool
+	done             bool
+	oldValue         func(context.Context) (*Paroki, error)
+	predicates       []predicate.Paroki
 }
 
 var _ ent.Mutation = (*ParokiMutation)(nil)
@@ -26572,114 +26524,6 @@ func (m *ParokiMutation) ResetMembers() {
 	m.removedmembers = nil
 }
 
-// AddWilayahIDs adds the "wilayah" edge to the Wilayah entity by ids.
-func (m *ParokiMutation) AddWilayahIDs(ids ...uuid.UUID) {
-	if m.wilayah == nil {
-		m.wilayah = make(map[uuid.UUID]struct{})
-	}
-	for i := range ids {
-		m.wilayah[ids[i]] = struct{}{}
-	}
-}
-
-// ClearWilayah clears the "wilayah" edge to the Wilayah entity.
-func (m *ParokiMutation) ClearWilayah() {
-	m.clearedwilayah = true
-}
-
-// WilayahCleared reports if the "wilayah" edge to the Wilayah entity was cleared.
-func (m *ParokiMutation) WilayahCleared() bool {
-	return m.clearedwilayah
-}
-
-// RemoveWilayahIDs removes the "wilayah" edge to the Wilayah entity by IDs.
-func (m *ParokiMutation) RemoveWilayahIDs(ids ...uuid.UUID) {
-	if m.removedwilayah == nil {
-		m.removedwilayah = make(map[uuid.UUID]struct{})
-	}
-	for i := range ids {
-		delete(m.wilayah, ids[i])
-		m.removedwilayah[ids[i]] = struct{}{}
-	}
-}
-
-// RemovedWilayah returns the removed IDs of the "wilayah" edge to the Wilayah entity.
-func (m *ParokiMutation) RemovedWilayahIDs() (ids []uuid.UUID) {
-	for id := range m.removedwilayah {
-		ids = append(ids, id)
-	}
-	return
-}
-
-// WilayahIDs returns the "wilayah" edge IDs in the mutation.
-func (m *ParokiMutation) WilayahIDs() (ids []uuid.UUID) {
-	for id := range m.wilayah {
-		ids = append(ids, id)
-	}
-	return
-}
-
-// ResetWilayah resets all changes to the "wilayah" edge.
-func (m *ParokiMutation) ResetWilayah() {
-	m.wilayah = nil
-	m.clearedwilayah = false
-	m.removedwilayah = nil
-}
-
-// AddLingkunganIDs adds the "lingkungan" edge to the Lingkungan entity by ids.
-func (m *ParokiMutation) AddLingkunganIDs(ids ...uuid.UUID) {
-	if m.lingkungan == nil {
-		m.lingkungan = make(map[uuid.UUID]struct{})
-	}
-	for i := range ids {
-		m.lingkungan[ids[i]] = struct{}{}
-	}
-}
-
-// ClearLingkungan clears the "lingkungan" edge to the Lingkungan entity.
-func (m *ParokiMutation) ClearLingkungan() {
-	m.clearedlingkungan = true
-}
-
-// LingkunganCleared reports if the "lingkungan" edge to the Lingkungan entity was cleared.
-func (m *ParokiMutation) LingkunganCleared() bool {
-	return m.clearedlingkungan
-}
-
-// RemoveLingkunganIDs removes the "lingkungan" edge to the Lingkungan entity by IDs.
-func (m *ParokiMutation) RemoveLingkunganIDs(ids ...uuid.UUID) {
-	if m.removedlingkungan == nil {
-		m.removedlingkungan = make(map[uuid.UUID]struct{})
-	}
-	for i := range ids {
-		delete(m.lingkungan, ids[i])
-		m.removedlingkungan[ids[i]] = struct{}{}
-	}
-}
-
-// RemovedLingkungan returns the removed IDs of the "lingkungan" edge to the Lingkungan entity.
-func (m *ParokiMutation) RemovedLingkunganIDs() (ids []uuid.UUID) {
-	for id := range m.removedlingkungan {
-		ids = append(ids, id)
-	}
-	return
-}
-
-// LingkunganIDs returns the "lingkungan" edge IDs in the mutation.
-func (m *ParokiMutation) LingkunganIDs() (ids []uuid.UUID) {
-	for id := range m.lingkungan {
-		ids = append(ids, id)
-	}
-	return
-}
-
-// ResetLingkungan resets all changes to the "lingkungan" edge.
-func (m *ParokiMutation) ResetLingkungan() {
-	m.lingkungan = nil
-	m.clearedlingkungan = false
-	m.removedlingkungan = nil
-}
-
 // AddLookupIDs adds the "lookups" edge to the Lookup entity by ids.
 func (m *ParokiMutation) AddLookupIDs(ids ...uuid.UUID) {
 	if m.lookups == nil {
@@ -27436,7 +27280,7 @@ func (m *ParokiMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *ParokiMutation) AddedEdges() []string {
-	edges := make([]string, 0, 11)
+	edges := make([]string, 0, 9)
 	if m.keuskupan != nil {
 		edges = append(edges, paroki.EdgeKeuskupan)
 	}
@@ -27460,12 +27304,6 @@ func (m *ParokiMutation) AddedEdges() []string {
 	}
 	if m.members != nil {
 		edges = append(edges, paroki.EdgeMembers)
-	}
-	if m.wilayah != nil {
-		edges = append(edges, paroki.EdgeWilayah)
-	}
-	if m.lingkungan != nil {
-		edges = append(edges, paroki.EdgeLingkungan)
 	}
 	if m.lookups != nil {
 		edges = append(edges, paroki.EdgeLookups)
@@ -27513,18 +27351,6 @@ func (m *ParokiMutation) AddedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
-	case paroki.EdgeWilayah:
-		ids := make([]ent.Value, 0, len(m.wilayah))
-		for id := range m.wilayah {
-			ids = append(ids, id)
-		}
-		return ids
-	case paroki.EdgeLingkungan:
-		ids := make([]ent.Value, 0, len(m.lingkungan))
-		for id := range m.lingkungan {
-			ids = append(ids, id)
-		}
-		return ids
 	case paroki.EdgeLookups:
 		ids := make([]ent.Value, 0, len(m.lookups))
 		for id := range m.lookups {
@@ -27537,18 +27363,12 @@ func (m *ParokiMutation) AddedIDs(name string) []ent.Value {
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *ParokiMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 11)
+	edges := make([]string, 0, 9)
 	if m.removedanak != nil {
 		edges = append(edges, paroki.EdgeAnak)
 	}
 	if m.removedmembers != nil {
 		edges = append(edges, paroki.EdgeMembers)
-	}
-	if m.removedwilayah != nil {
-		edges = append(edges, paroki.EdgeWilayah)
-	}
-	if m.removedlingkungan != nil {
-		edges = append(edges, paroki.EdgeLingkungan)
 	}
 	if m.removedlookups != nil {
 		edges = append(edges, paroki.EdgeLookups)
@@ -27572,18 +27392,6 @@ func (m *ParokiMutation) RemovedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
-	case paroki.EdgeWilayah:
-		ids := make([]ent.Value, 0, len(m.removedwilayah))
-		for id := range m.removedwilayah {
-			ids = append(ids, id)
-		}
-		return ids
-	case paroki.EdgeLingkungan:
-		ids := make([]ent.Value, 0, len(m.removedlingkungan))
-		for id := range m.removedlingkungan {
-			ids = append(ids, id)
-		}
-		return ids
 	case paroki.EdgeLookups:
 		ids := make([]ent.Value, 0, len(m.removedlookups))
 		for id := range m.removedlookups {
@@ -27596,7 +27404,7 @@ func (m *ParokiMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *ParokiMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 11)
+	edges := make([]string, 0, 9)
 	if m.clearedkeuskupan {
 		edges = append(edges, paroki.EdgeKeuskupan)
 	}
@@ -27620,12 +27428,6 @@ func (m *ParokiMutation) ClearedEdges() []string {
 	}
 	if m.clearedmembers {
 		edges = append(edges, paroki.EdgeMembers)
-	}
-	if m.clearedwilayah {
-		edges = append(edges, paroki.EdgeWilayah)
-	}
-	if m.clearedlingkungan {
-		edges = append(edges, paroki.EdgeLingkungan)
 	}
 	if m.clearedlookups {
 		edges = append(edges, paroki.EdgeLookups)
@@ -27653,10 +27455,6 @@ func (m *ParokiMutation) EdgeCleared(name string) bool {
 		return m.clearedkelurahan
 	case paroki.EdgeMembers:
 		return m.clearedmembers
-	case paroki.EdgeWilayah:
-		return m.clearedwilayah
-	case paroki.EdgeLingkungan:
-		return m.clearedlingkungan
 	case paroki.EdgeLookups:
 		return m.clearedlookups
 	}
@@ -27716,12 +27514,6 @@ func (m *ParokiMutation) ResetEdge(name string) error {
 		return nil
 	case paroki.EdgeMembers:
 		m.ResetMembers()
-		return nil
-	case paroki.EdgeWilayah:
-		m.ResetWilayah()
-		return nil
-	case paroki.EdgeLingkungan:
-		m.ResetLingkungan()
 		return nil
 	case paroki.EdgeLookups:
 		m.ResetLookups()
@@ -28932,6 +28724,1779 @@ func (m *SettingMutation) ClearEdge(name string) error {
 // It returns an error if the edge is not defined in the schema.
 func (m *SettingMutation) ResetEdge(name string) error {
 	return fmt.Errorf("unknown Setting edge %s", name)
+}
+
+// TenantMutation represents an operation that mutates the Tenant nodes in the graph.
+type TenantMutation struct {
+	config
+	op             Op
+	typ            string
+	id             *uuid.UUID
+	created_at     *time.Time
+	updated_at     *time.Time
+	deleted_at     *time.Time
+	scope_type     *tenant.ScopeType
+	keuskupan_id   *uuid.UUID
+	paroki_id      *uuid.UUID
+	status         *tenant.Status
+	timezone       *string
+	logo_url       *string
+	kop_surat      *string
+	settings       *map[string]interface{}
+	clearedFields  map[string]struct{}
+	members        map[uuid.UUID]struct{}
+	removedmembers map[uuid.UUID]struct{}
+	clearedmembers bool
+	done           bool
+	oldValue       func(context.Context) (*Tenant, error)
+	predicates     []predicate.Tenant
+}
+
+var _ ent.Mutation = (*TenantMutation)(nil)
+
+// tenantOption allows management of the mutation configuration using functional options.
+type tenantOption func(*TenantMutation)
+
+// newTenantMutation creates new mutation for the Tenant entity.
+func newTenantMutation(c config, op Op, opts ...tenantOption) *TenantMutation {
+	m := &TenantMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeTenant,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withTenantID sets the ID field of the mutation.
+func withTenantID(id uuid.UUID) tenantOption {
+	return func(m *TenantMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *Tenant
+		)
+		m.oldValue = func(ctx context.Context) (*Tenant, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().Tenant.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withTenant sets the old Tenant of the mutation.
+func withTenant(node *Tenant) tenantOption {
+	return func(m *TenantMutation) {
+		m.oldValue = func(context.Context) (*Tenant, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m TenantMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m TenantMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of Tenant entities.
+func (m *TenantMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *TenantMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *TenantMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().Tenant.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *TenantMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *TenantMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the Tenant entity.
+// If the Tenant object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TenantMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *TenantMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *TenantMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *TenantMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the Tenant entity.
+// If the Tenant object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TenantMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *TenantMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetDeletedAt sets the "deleted_at" field.
+func (m *TenantMutation) SetDeletedAt(t time.Time) {
+	m.deleted_at = &t
+}
+
+// DeletedAt returns the value of the "deleted_at" field in the mutation.
+func (m *TenantMutation) DeletedAt() (r time.Time, exists bool) {
+	v := m.deleted_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDeletedAt returns the old "deleted_at" field's value of the Tenant entity.
+// If the Tenant object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TenantMutation) OldDeletedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDeletedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDeletedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDeletedAt: %w", err)
+	}
+	return oldValue.DeletedAt, nil
+}
+
+// ClearDeletedAt clears the value of the "deleted_at" field.
+func (m *TenantMutation) ClearDeletedAt() {
+	m.deleted_at = nil
+	m.clearedFields[tenant.FieldDeletedAt] = struct{}{}
+}
+
+// DeletedAtCleared returns if the "deleted_at" field was cleared in this mutation.
+func (m *TenantMutation) DeletedAtCleared() bool {
+	_, ok := m.clearedFields[tenant.FieldDeletedAt]
+	return ok
+}
+
+// ResetDeletedAt resets all changes to the "deleted_at" field.
+func (m *TenantMutation) ResetDeletedAt() {
+	m.deleted_at = nil
+	delete(m.clearedFields, tenant.FieldDeletedAt)
+}
+
+// SetScopeType sets the "scope_type" field.
+func (m *TenantMutation) SetScopeType(tt tenant.ScopeType) {
+	m.scope_type = &tt
+}
+
+// ScopeType returns the value of the "scope_type" field in the mutation.
+func (m *TenantMutation) ScopeType() (r tenant.ScopeType, exists bool) {
+	v := m.scope_type
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldScopeType returns the old "scope_type" field's value of the Tenant entity.
+// If the Tenant object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TenantMutation) OldScopeType(ctx context.Context) (v tenant.ScopeType, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldScopeType is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldScopeType requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldScopeType: %w", err)
+	}
+	return oldValue.ScopeType, nil
+}
+
+// ResetScopeType resets all changes to the "scope_type" field.
+func (m *TenantMutation) ResetScopeType() {
+	m.scope_type = nil
+}
+
+// SetKeuskupanID sets the "keuskupan_id" field.
+func (m *TenantMutation) SetKeuskupanID(u uuid.UUID) {
+	m.keuskupan_id = &u
+}
+
+// KeuskupanID returns the value of the "keuskupan_id" field in the mutation.
+func (m *TenantMutation) KeuskupanID() (r uuid.UUID, exists bool) {
+	v := m.keuskupan_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldKeuskupanID returns the old "keuskupan_id" field's value of the Tenant entity.
+// If the Tenant object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TenantMutation) OldKeuskupanID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldKeuskupanID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldKeuskupanID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldKeuskupanID: %w", err)
+	}
+	return oldValue.KeuskupanID, nil
+}
+
+// ResetKeuskupanID resets all changes to the "keuskupan_id" field.
+func (m *TenantMutation) ResetKeuskupanID() {
+	m.keuskupan_id = nil
+}
+
+// SetParokiID sets the "paroki_id" field.
+func (m *TenantMutation) SetParokiID(u uuid.UUID) {
+	m.paroki_id = &u
+}
+
+// ParokiID returns the value of the "paroki_id" field in the mutation.
+func (m *TenantMutation) ParokiID() (r uuid.UUID, exists bool) {
+	v := m.paroki_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldParokiID returns the old "paroki_id" field's value of the Tenant entity.
+// If the Tenant object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TenantMutation) OldParokiID(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldParokiID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldParokiID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldParokiID: %w", err)
+	}
+	return oldValue.ParokiID, nil
+}
+
+// ClearParokiID clears the value of the "paroki_id" field.
+func (m *TenantMutation) ClearParokiID() {
+	m.paroki_id = nil
+	m.clearedFields[tenant.FieldParokiID] = struct{}{}
+}
+
+// ParokiIDCleared returns if the "paroki_id" field was cleared in this mutation.
+func (m *TenantMutation) ParokiIDCleared() bool {
+	_, ok := m.clearedFields[tenant.FieldParokiID]
+	return ok
+}
+
+// ResetParokiID resets all changes to the "paroki_id" field.
+func (m *TenantMutation) ResetParokiID() {
+	m.paroki_id = nil
+	delete(m.clearedFields, tenant.FieldParokiID)
+}
+
+// SetStatus sets the "status" field.
+func (m *TenantMutation) SetStatus(t tenant.Status) {
+	m.status = &t
+}
+
+// Status returns the value of the "status" field in the mutation.
+func (m *TenantMutation) Status() (r tenant.Status, exists bool) {
+	v := m.status
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStatus returns the old "status" field's value of the Tenant entity.
+// If the Tenant object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TenantMutation) OldStatus(ctx context.Context) (v tenant.Status, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStatus is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStatus requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStatus: %w", err)
+	}
+	return oldValue.Status, nil
+}
+
+// ResetStatus resets all changes to the "status" field.
+func (m *TenantMutation) ResetStatus() {
+	m.status = nil
+}
+
+// SetTimezone sets the "timezone" field.
+func (m *TenantMutation) SetTimezone(s string) {
+	m.timezone = &s
+}
+
+// Timezone returns the value of the "timezone" field in the mutation.
+func (m *TenantMutation) Timezone() (r string, exists bool) {
+	v := m.timezone
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTimezone returns the old "timezone" field's value of the Tenant entity.
+// If the Tenant object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TenantMutation) OldTimezone(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTimezone is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTimezone requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTimezone: %w", err)
+	}
+	return oldValue.Timezone, nil
+}
+
+// ResetTimezone resets all changes to the "timezone" field.
+func (m *TenantMutation) ResetTimezone() {
+	m.timezone = nil
+}
+
+// SetLogoURL sets the "logo_url" field.
+func (m *TenantMutation) SetLogoURL(s string) {
+	m.logo_url = &s
+}
+
+// LogoURL returns the value of the "logo_url" field in the mutation.
+func (m *TenantMutation) LogoURL() (r string, exists bool) {
+	v := m.logo_url
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLogoURL returns the old "logo_url" field's value of the Tenant entity.
+// If the Tenant object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TenantMutation) OldLogoURL(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLogoURL is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLogoURL requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLogoURL: %w", err)
+	}
+	return oldValue.LogoURL, nil
+}
+
+// ClearLogoURL clears the value of the "logo_url" field.
+func (m *TenantMutation) ClearLogoURL() {
+	m.logo_url = nil
+	m.clearedFields[tenant.FieldLogoURL] = struct{}{}
+}
+
+// LogoURLCleared returns if the "logo_url" field was cleared in this mutation.
+func (m *TenantMutation) LogoURLCleared() bool {
+	_, ok := m.clearedFields[tenant.FieldLogoURL]
+	return ok
+}
+
+// ResetLogoURL resets all changes to the "logo_url" field.
+func (m *TenantMutation) ResetLogoURL() {
+	m.logo_url = nil
+	delete(m.clearedFields, tenant.FieldLogoURL)
+}
+
+// SetKopSurat sets the "kop_surat" field.
+func (m *TenantMutation) SetKopSurat(s string) {
+	m.kop_surat = &s
+}
+
+// KopSurat returns the value of the "kop_surat" field in the mutation.
+func (m *TenantMutation) KopSurat() (r string, exists bool) {
+	v := m.kop_surat
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldKopSurat returns the old "kop_surat" field's value of the Tenant entity.
+// If the Tenant object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TenantMutation) OldKopSurat(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldKopSurat is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldKopSurat requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldKopSurat: %w", err)
+	}
+	return oldValue.KopSurat, nil
+}
+
+// ClearKopSurat clears the value of the "kop_surat" field.
+func (m *TenantMutation) ClearKopSurat() {
+	m.kop_surat = nil
+	m.clearedFields[tenant.FieldKopSurat] = struct{}{}
+}
+
+// KopSuratCleared returns if the "kop_surat" field was cleared in this mutation.
+func (m *TenantMutation) KopSuratCleared() bool {
+	_, ok := m.clearedFields[tenant.FieldKopSurat]
+	return ok
+}
+
+// ResetKopSurat resets all changes to the "kop_surat" field.
+func (m *TenantMutation) ResetKopSurat() {
+	m.kop_surat = nil
+	delete(m.clearedFields, tenant.FieldKopSurat)
+}
+
+// SetSettings sets the "settings" field.
+func (m *TenantMutation) SetSettings(value map[string]interface{}) {
+	m.settings = &value
+}
+
+// Settings returns the value of the "settings" field in the mutation.
+func (m *TenantMutation) Settings() (r map[string]interface{}, exists bool) {
+	v := m.settings
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSettings returns the old "settings" field's value of the Tenant entity.
+// If the Tenant object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TenantMutation) OldSettings(ctx context.Context) (v map[string]interface{}, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSettings is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSettings requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSettings: %w", err)
+	}
+	return oldValue.Settings, nil
+}
+
+// ClearSettings clears the value of the "settings" field.
+func (m *TenantMutation) ClearSettings() {
+	m.settings = nil
+	m.clearedFields[tenant.FieldSettings] = struct{}{}
+}
+
+// SettingsCleared returns if the "settings" field was cleared in this mutation.
+func (m *TenantMutation) SettingsCleared() bool {
+	_, ok := m.clearedFields[tenant.FieldSettings]
+	return ok
+}
+
+// ResetSettings resets all changes to the "settings" field.
+func (m *TenantMutation) ResetSettings() {
+	m.settings = nil
+	delete(m.clearedFields, tenant.FieldSettings)
+}
+
+// AddMemberIDs adds the "members" edge to the TenantMember entity by ids.
+func (m *TenantMutation) AddMemberIDs(ids ...uuid.UUID) {
+	if m.members == nil {
+		m.members = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		m.members[ids[i]] = struct{}{}
+	}
+}
+
+// ClearMembers clears the "members" edge to the TenantMember entity.
+func (m *TenantMutation) ClearMembers() {
+	m.clearedmembers = true
+}
+
+// MembersCleared reports if the "members" edge to the TenantMember entity was cleared.
+func (m *TenantMutation) MembersCleared() bool {
+	return m.clearedmembers
+}
+
+// RemoveMemberIDs removes the "members" edge to the TenantMember entity by IDs.
+func (m *TenantMutation) RemoveMemberIDs(ids ...uuid.UUID) {
+	if m.removedmembers == nil {
+		m.removedmembers = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		delete(m.members, ids[i])
+		m.removedmembers[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedMembers returns the removed IDs of the "members" edge to the TenantMember entity.
+func (m *TenantMutation) RemovedMembersIDs() (ids []uuid.UUID) {
+	for id := range m.removedmembers {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// MembersIDs returns the "members" edge IDs in the mutation.
+func (m *TenantMutation) MembersIDs() (ids []uuid.UUID) {
+	for id := range m.members {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetMembers resets all changes to the "members" edge.
+func (m *TenantMutation) ResetMembers() {
+	m.members = nil
+	m.clearedmembers = false
+	m.removedmembers = nil
+}
+
+// Where appends a list predicates to the TenantMutation builder.
+func (m *TenantMutation) Where(ps ...predicate.Tenant) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the TenantMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *TenantMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.Tenant, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *TenantMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *TenantMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (Tenant).
+func (m *TenantMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *TenantMutation) Fields() []string {
+	fields := make([]string, 0, 11)
+	if m.created_at != nil {
+		fields = append(fields, tenant.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, tenant.FieldUpdatedAt)
+	}
+	if m.deleted_at != nil {
+		fields = append(fields, tenant.FieldDeletedAt)
+	}
+	if m.scope_type != nil {
+		fields = append(fields, tenant.FieldScopeType)
+	}
+	if m.keuskupan_id != nil {
+		fields = append(fields, tenant.FieldKeuskupanID)
+	}
+	if m.paroki_id != nil {
+		fields = append(fields, tenant.FieldParokiID)
+	}
+	if m.status != nil {
+		fields = append(fields, tenant.FieldStatus)
+	}
+	if m.timezone != nil {
+		fields = append(fields, tenant.FieldTimezone)
+	}
+	if m.logo_url != nil {
+		fields = append(fields, tenant.FieldLogoURL)
+	}
+	if m.kop_surat != nil {
+		fields = append(fields, tenant.FieldKopSurat)
+	}
+	if m.settings != nil {
+		fields = append(fields, tenant.FieldSettings)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *TenantMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case tenant.FieldCreatedAt:
+		return m.CreatedAt()
+	case tenant.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case tenant.FieldDeletedAt:
+		return m.DeletedAt()
+	case tenant.FieldScopeType:
+		return m.ScopeType()
+	case tenant.FieldKeuskupanID:
+		return m.KeuskupanID()
+	case tenant.FieldParokiID:
+		return m.ParokiID()
+	case tenant.FieldStatus:
+		return m.Status()
+	case tenant.FieldTimezone:
+		return m.Timezone()
+	case tenant.FieldLogoURL:
+		return m.LogoURL()
+	case tenant.FieldKopSurat:
+		return m.KopSurat()
+	case tenant.FieldSettings:
+		return m.Settings()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *TenantMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case tenant.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case tenant.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case tenant.FieldDeletedAt:
+		return m.OldDeletedAt(ctx)
+	case tenant.FieldScopeType:
+		return m.OldScopeType(ctx)
+	case tenant.FieldKeuskupanID:
+		return m.OldKeuskupanID(ctx)
+	case tenant.FieldParokiID:
+		return m.OldParokiID(ctx)
+	case tenant.FieldStatus:
+		return m.OldStatus(ctx)
+	case tenant.FieldTimezone:
+		return m.OldTimezone(ctx)
+	case tenant.FieldLogoURL:
+		return m.OldLogoURL(ctx)
+	case tenant.FieldKopSurat:
+		return m.OldKopSurat(ctx)
+	case tenant.FieldSettings:
+		return m.OldSettings(ctx)
+	}
+	return nil, fmt.Errorf("unknown Tenant field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *TenantMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case tenant.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case tenant.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case tenant.FieldDeletedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDeletedAt(v)
+		return nil
+	case tenant.FieldScopeType:
+		v, ok := value.(tenant.ScopeType)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetScopeType(v)
+		return nil
+	case tenant.FieldKeuskupanID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetKeuskupanID(v)
+		return nil
+	case tenant.FieldParokiID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetParokiID(v)
+		return nil
+	case tenant.FieldStatus:
+		v, ok := value.(tenant.Status)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStatus(v)
+		return nil
+	case tenant.FieldTimezone:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTimezone(v)
+		return nil
+	case tenant.FieldLogoURL:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLogoURL(v)
+		return nil
+	case tenant.FieldKopSurat:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetKopSurat(v)
+		return nil
+	case tenant.FieldSettings:
+		v, ok := value.(map[string]interface{})
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSettings(v)
+		return nil
+	}
+	return fmt.Errorf("unknown Tenant field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *TenantMutation) AddedFields() []string {
+	return nil
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *TenantMutation) AddedField(name string) (ent.Value, bool) {
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *TenantMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown Tenant numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *TenantMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(tenant.FieldDeletedAt) {
+		fields = append(fields, tenant.FieldDeletedAt)
+	}
+	if m.FieldCleared(tenant.FieldParokiID) {
+		fields = append(fields, tenant.FieldParokiID)
+	}
+	if m.FieldCleared(tenant.FieldLogoURL) {
+		fields = append(fields, tenant.FieldLogoURL)
+	}
+	if m.FieldCleared(tenant.FieldKopSurat) {
+		fields = append(fields, tenant.FieldKopSurat)
+	}
+	if m.FieldCleared(tenant.FieldSettings) {
+		fields = append(fields, tenant.FieldSettings)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *TenantMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *TenantMutation) ClearField(name string) error {
+	switch name {
+	case tenant.FieldDeletedAt:
+		m.ClearDeletedAt()
+		return nil
+	case tenant.FieldParokiID:
+		m.ClearParokiID()
+		return nil
+	case tenant.FieldLogoURL:
+		m.ClearLogoURL()
+		return nil
+	case tenant.FieldKopSurat:
+		m.ClearKopSurat()
+		return nil
+	case tenant.FieldSettings:
+		m.ClearSettings()
+		return nil
+	}
+	return fmt.Errorf("unknown Tenant nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *TenantMutation) ResetField(name string) error {
+	switch name {
+	case tenant.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case tenant.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case tenant.FieldDeletedAt:
+		m.ResetDeletedAt()
+		return nil
+	case tenant.FieldScopeType:
+		m.ResetScopeType()
+		return nil
+	case tenant.FieldKeuskupanID:
+		m.ResetKeuskupanID()
+		return nil
+	case tenant.FieldParokiID:
+		m.ResetParokiID()
+		return nil
+	case tenant.FieldStatus:
+		m.ResetStatus()
+		return nil
+	case tenant.FieldTimezone:
+		m.ResetTimezone()
+		return nil
+	case tenant.FieldLogoURL:
+		m.ResetLogoURL()
+		return nil
+	case tenant.FieldKopSurat:
+		m.ResetKopSurat()
+		return nil
+	case tenant.FieldSettings:
+		m.ResetSettings()
+		return nil
+	}
+	return fmt.Errorf("unknown Tenant field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *TenantMutation) AddedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.members != nil {
+		edges = append(edges, tenant.EdgeMembers)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *TenantMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case tenant.EdgeMembers:
+		ids := make([]ent.Value, 0, len(m.members))
+		for id := range m.members {
+			ids = append(ids, id)
+		}
+		return ids
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *TenantMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.removedmembers != nil {
+		edges = append(edges, tenant.EdgeMembers)
+	}
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *TenantMutation) RemovedIDs(name string) []ent.Value {
+	switch name {
+	case tenant.EdgeMembers:
+		ids := make([]ent.Value, 0, len(m.removedmembers))
+		for id := range m.removedmembers {
+			ids = append(ids, id)
+		}
+		return ids
+	}
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *TenantMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.clearedmembers {
+		edges = append(edges, tenant.EdgeMembers)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *TenantMutation) EdgeCleared(name string) bool {
+	switch name {
+	case tenant.EdgeMembers:
+		return m.clearedmembers
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *TenantMutation) ClearEdge(name string) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown Tenant unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *TenantMutation) ResetEdge(name string) error {
+	switch name {
+	case tenant.EdgeMembers:
+		m.ResetMembers()
+		return nil
+	}
+	return fmt.Errorf("unknown Tenant edge %s", name)
+}
+
+// TenantMemberMutation represents an operation that mutates the TenantMember nodes in the graph.
+type TenantMemberMutation struct {
+	config
+	op            Op
+	typ           string
+	id            *uuid.UUID
+	created_at    *time.Time
+	updated_at    *time.Time
+	user_id       *uuid.UUID
+	role          *tenantmember.Role
+	umat_admin    *bool
+	liturgi_admin *bool
+	clearedFields map[string]struct{}
+	tenant        *uuid.UUID
+	clearedtenant bool
+	done          bool
+	oldValue      func(context.Context) (*TenantMember, error)
+	predicates    []predicate.TenantMember
+}
+
+var _ ent.Mutation = (*TenantMemberMutation)(nil)
+
+// tenantmemberOption allows management of the mutation configuration using functional options.
+type tenantmemberOption func(*TenantMemberMutation)
+
+// newTenantMemberMutation creates new mutation for the TenantMember entity.
+func newTenantMemberMutation(c config, op Op, opts ...tenantmemberOption) *TenantMemberMutation {
+	m := &TenantMemberMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeTenantMember,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withTenantMemberID sets the ID field of the mutation.
+func withTenantMemberID(id uuid.UUID) tenantmemberOption {
+	return func(m *TenantMemberMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *TenantMember
+		)
+		m.oldValue = func(ctx context.Context) (*TenantMember, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().TenantMember.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withTenantMember sets the old TenantMember of the mutation.
+func withTenantMember(node *TenantMember) tenantmemberOption {
+	return func(m *TenantMemberMutation) {
+		m.oldValue = func(context.Context) (*TenantMember, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m TenantMemberMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m TenantMemberMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of TenantMember entities.
+func (m *TenantMemberMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *TenantMemberMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *TenantMemberMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().TenantMember.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *TenantMemberMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *TenantMemberMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the TenantMember entity.
+// If the TenantMember object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TenantMemberMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *TenantMemberMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *TenantMemberMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *TenantMemberMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the TenantMember entity.
+// If the TenantMember object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TenantMemberMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *TenantMemberMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetTenantID sets the "tenant_id" field.
+func (m *TenantMemberMutation) SetTenantID(u uuid.UUID) {
+	m.tenant = &u
+}
+
+// TenantID returns the value of the "tenant_id" field in the mutation.
+func (m *TenantMemberMutation) TenantID() (r uuid.UUID, exists bool) {
+	v := m.tenant
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTenantID returns the old "tenant_id" field's value of the TenantMember entity.
+// If the TenantMember object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TenantMemberMutation) OldTenantID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTenantID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTenantID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTenantID: %w", err)
+	}
+	return oldValue.TenantID, nil
+}
+
+// ResetTenantID resets all changes to the "tenant_id" field.
+func (m *TenantMemberMutation) ResetTenantID() {
+	m.tenant = nil
+}
+
+// SetUserID sets the "user_id" field.
+func (m *TenantMemberMutation) SetUserID(u uuid.UUID) {
+	m.user_id = &u
+}
+
+// UserID returns the value of the "user_id" field in the mutation.
+func (m *TenantMemberMutation) UserID() (r uuid.UUID, exists bool) {
+	v := m.user_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUserID returns the old "user_id" field's value of the TenantMember entity.
+// If the TenantMember object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TenantMemberMutation) OldUserID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUserID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUserID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUserID: %w", err)
+	}
+	return oldValue.UserID, nil
+}
+
+// ResetUserID resets all changes to the "user_id" field.
+func (m *TenantMemberMutation) ResetUserID() {
+	m.user_id = nil
+}
+
+// SetRole sets the "role" field.
+func (m *TenantMemberMutation) SetRole(t tenantmember.Role) {
+	m.role = &t
+}
+
+// Role returns the value of the "role" field in the mutation.
+func (m *TenantMemberMutation) Role() (r tenantmember.Role, exists bool) {
+	v := m.role
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRole returns the old "role" field's value of the TenantMember entity.
+// If the TenantMember object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TenantMemberMutation) OldRole(ctx context.Context) (v tenantmember.Role, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRole is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRole requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRole: %w", err)
+	}
+	return oldValue.Role, nil
+}
+
+// ResetRole resets all changes to the "role" field.
+func (m *TenantMemberMutation) ResetRole() {
+	m.role = nil
+}
+
+// SetUmatAdmin sets the "umat_admin" field.
+func (m *TenantMemberMutation) SetUmatAdmin(b bool) {
+	m.umat_admin = &b
+}
+
+// UmatAdmin returns the value of the "umat_admin" field in the mutation.
+func (m *TenantMemberMutation) UmatAdmin() (r bool, exists bool) {
+	v := m.umat_admin
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUmatAdmin returns the old "umat_admin" field's value of the TenantMember entity.
+// If the TenantMember object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TenantMemberMutation) OldUmatAdmin(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUmatAdmin is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUmatAdmin requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUmatAdmin: %w", err)
+	}
+	return oldValue.UmatAdmin, nil
+}
+
+// ResetUmatAdmin resets all changes to the "umat_admin" field.
+func (m *TenantMemberMutation) ResetUmatAdmin() {
+	m.umat_admin = nil
+}
+
+// SetLiturgiAdmin sets the "liturgi_admin" field.
+func (m *TenantMemberMutation) SetLiturgiAdmin(b bool) {
+	m.liturgi_admin = &b
+}
+
+// LiturgiAdmin returns the value of the "liturgi_admin" field in the mutation.
+func (m *TenantMemberMutation) LiturgiAdmin() (r bool, exists bool) {
+	v := m.liturgi_admin
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLiturgiAdmin returns the old "liturgi_admin" field's value of the TenantMember entity.
+// If the TenantMember object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TenantMemberMutation) OldLiturgiAdmin(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLiturgiAdmin is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLiturgiAdmin requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLiturgiAdmin: %w", err)
+	}
+	return oldValue.LiturgiAdmin, nil
+}
+
+// ResetLiturgiAdmin resets all changes to the "liturgi_admin" field.
+func (m *TenantMemberMutation) ResetLiturgiAdmin() {
+	m.liturgi_admin = nil
+}
+
+// ClearTenant clears the "tenant" edge to the Tenant entity.
+func (m *TenantMemberMutation) ClearTenant() {
+	m.clearedtenant = true
+	m.clearedFields[tenantmember.FieldTenantID] = struct{}{}
+}
+
+// TenantCleared reports if the "tenant" edge to the Tenant entity was cleared.
+func (m *TenantMemberMutation) TenantCleared() bool {
+	return m.clearedtenant
+}
+
+// TenantIDs returns the "tenant" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// TenantID instead. It exists only for internal usage by the builders.
+func (m *TenantMemberMutation) TenantIDs() (ids []uuid.UUID) {
+	if id := m.tenant; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetTenant resets all changes to the "tenant" edge.
+func (m *TenantMemberMutation) ResetTenant() {
+	m.tenant = nil
+	m.clearedtenant = false
+}
+
+// Where appends a list predicates to the TenantMemberMutation builder.
+func (m *TenantMemberMutation) Where(ps ...predicate.TenantMember) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the TenantMemberMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *TenantMemberMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.TenantMember, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *TenantMemberMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *TenantMemberMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (TenantMember).
+func (m *TenantMemberMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *TenantMemberMutation) Fields() []string {
+	fields := make([]string, 0, 7)
+	if m.created_at != nil {
+		fields = append(fields, tenantmember.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, tenantmember.FieldUpdatedAt)
+	}
+	if m.tenant != nil {
+		fields = append(fields, tenantmember.FieldTenantID)
+	}
+	if m.user_id != nil {
+		fields = append(fields, tenantmember.FieldUserID)
+	}
+	if m.role != nil {
+		fields = append(fields, tenantmember.FieldRole)
+	}
+	if m.umat_admin != nil {
+		fields = append(fields, tenantmember.FieldUmatAdmin)
+	}
+	if m.liturgi_admin != nil {
+		fields = append(fields, tenantmember.FieldLiturgiAdmin)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *TenantMemberMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case tenantmember.FieldCreatedAt:
+		return m.CreatedAt()
+	case tenantmember.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case tenantmember.FieldTenantID:
+		return m.TenantID()
+	case tenantmember.FieldUserID:
+		return m.UserID()
+	case tenantmember.FieldRole:
+		return m.Role()
+	case tenantmember.FieldUmatAdmin:
+		return m.UmatAdmin()
+	case tenantmember.FieldLiturgiAdmin:
+		return m.LiturgiAdmin()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *TenantMemberMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case tenantmember.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case tenantmember.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case tenantmember.FieldTenantID:
+		return m.OldTenantID(ctx)
+	case tenantmember.FieldUserID:
+		return m.OldUserID(ctx)
+	case tenantmember.FieldRole:
+		return m.OldRole(ctx)
+	case tenantmember.FieldUmatAdmin:
+		return m.OldUmatAdmin(ctx)
+	case tenantmember.FieldLiturgiAdmin:
+		return m.OldLiturgiAdmin(ctx)
+	}
+	return nil, fmt.Errorf("unknown TenantMember field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *TenantMemberMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case tenantmember.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case tenantmember.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case tenantmember.FieldTenantID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTenantID(v)
+		return nil
+	case tenantmember.FieldUserID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUserID(v)
+		return nil
+	case tenantmember.FieldRole:
+		v, ok := value.(tenantmember.Role)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRole(v)
+		return nil
+	case tenantmember.FieldUmatAdmin:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUmatAdmin(v)
+		return nil
+	case tenantmember.FieldLiturgiAdmin:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLiturgiAdmin(v)
+		return nil
+	}
+	return fmt.Errorf("unknown TenantMember field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *TenantMemberMutation) AddedFields() []string {
+	return nil
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *TenantMemberMutation) AddedField(name string) (ent.Value, bool) {
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *TenantMemberMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown TenantMember numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *TenantMemberMutation) ClearedFields() []string {
+	return nil
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *TenantMemberMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *TenantMemberMutation) ClearField(name string) error {
+	return fmt.Errorf("unknown TenantMember nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *TenantMemberMutation) ResetField(name string) error {
+	switch name {
+	case tenantmember.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case tenantmember.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case tenantmember.FieldTenantID:
+		m.ResetTenantID()
+		return nil
+	case tenantmember.FieldUserID:
+		m.ResetUserID()
+		return nil
+	case tenantmember.FieldRole:
+		m.ResetRole()
+		return nil
+	case tenantmember.FieldUmatAdmin:
+		m.ResetUmatAdmin()
+		return nil
+	case tenantmember.FieldLiturgiAdmin:
+		m.ResetLiturgiAdmin()
+		return nil
+	}
+	return fmt.Errorf("unknown TenantMember field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *TenantMemberMutation) AddedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.tenant != nil {
+		edges = append(edges, tenantmember.EdgeTenant)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *TenantMemberMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case tenantmember.EdgeTenant:
+		if id := m.tenant; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *TenantMemberMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 1)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *TenantMemberMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *TenantMemberMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.clearedtenant {
+		edges = append(edges, tenantmember.EdgeTenant)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *TenantMemberMutation) EdgeCleared(name string) bool {
+	switch name {
+	case tenantmember.EdgeTenant:
+		return m.clearedtenant
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *TenantMemberMutation) ClearEdge(name string) error {
+	switch name {
+	case tenantmember.EdgeTenant:
+		m.ClearTenant()
+		return nil
+	}
+	return fmt.Errorf("unknown TenantMember unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *TenantMemberMutation) ResetEdge(name string) error {
+	switch name {
+	case tenantmember.EdgeTenant:
+		m.ResetTenant()
+		return nil
+	}
+	return fmt.Errorf("unknown TenantMember edge %s", name)
 }
 
 // UmatMutation represents an operation that mutates the Umat nodes in the graph.
@@ -35200,6 +36765,7 @@ type UserMutation struct {
 	verified                  *bool
 	verified_at               *time.Time
 	cantus_admin              *bool
+	default_keuskupan_id      *uuid.UUID
 	default_paroki_id         *uuid.UUID
 	last_login_at             *time.Time
 	clearedFields             map[string]struct{}
@@ -36050,6 +37616,55 @@ func (m *UserMutation) ResetCantusAdmin() {
 	m.cantus_admin = nil
 }
 
+// SetDefaultKeuskupanID sets the "default_keuskupan_id" field.
+func (m *UserMutation) SetDefaultKeuskupanID(u uuid.UUID) {
+	m.default_keuskupan_id = &u
+}
+
+// DefaultKeuskupanID returns the value of the "default_keuskupan_id" field in the mutation.
+func (m *UserMutation) DefaultKeuskupanID() (r uuid.UUID, exists bool) {
+	v := m.default_keuskupan_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDefaultKeuskupanID returns the old "default_keuskupan_id" field's value of the User entity.
+// If the User object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserMutation) OldDefaultKeuskupanID(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDefaultKeuskupanID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDefaultKeuskupanID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDefaultKeuskupanID: %w", err)
+	}
+	return oldValue.DefaultKeuskupanID, nil
+}
+
+// ClearDefaultKeuskupanID clears the value of the "default_keuskupan_id" field.
+func (m *UserMutation) ClearDefaultKeuskupanID() {
+	m.default_keuskupan_id = nil
+	m.clearedFields[user.FieldDefaultKeuskupanID] = struct{}{}
+}
+
+// DefaultKeuskupanIDCleared returns if the "default_keuskupan_id" field was cleared in this mutation.
+func (m *UserMutation) DefaultKeuskupanIDCleared() bool {
+	_, ok := m.clearedFields[user.FieldDefaultKeuskupanID]
+	return ok
+}
+
+// ResetDefaultKeuskupanID resets all changes to the "default_keuskupan_id" field.
+func (m *UserMutation) ResetDefaultKeuskupanID() {
+	m.default_keuskupan_id = nil
+	delete(m.clearedFields, user.FieldDefaultKeuskupanID)
+}
+
 // SetDefaultParokiID sets the "default_paroki_id" field.
 func (m *UserMutation) SetDefaultParokiID(u uuid.UUID) {
 	m.default_paroki_id = &u
@@ -36398,7 +38013,7 @@ func (m *UserMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *UserMutation) Fields() []string {
-	fields := make([]string, 0, 20)
+	fields := make([]string, 0, 21)
 	if m.created_at != nil {
 		fields = append(fields, user.FieldCreatedAt)
 	}
@@ -36453,6 +38068,9 @@ func (m *UserMutation) Fields() []string {
 	if m.cantus_admin != nil {
 		fields = append(fields, user.FieldCantusAdmin)
 	}
+	if m.default_keuskupan_id != nil {
+		fields = append(fields, user.FieldDefaultKeuskupanID)
+	}
 	if m.default_paroki_id != nil {
 		fields = append(fields, user.FieldDefaultParokiID)
 	}
@@ -36503,6 +38121,8 @@ func (m *UserMutation) Field(name string) (ent.Value, bool) {
 		return m.VerifiedAt()
 	case user.FieldCantusAdmin:
 		return m.CantusAdmin()
+	case user.FieldDefaultKeuskupanID:
+		return m.DefaultKeuskupanID()
 	case user.FieldDefaultParokiID:
 		return m.DefaultParokiID()
 	case user.FieldLastLoginAt:
@@ -36552,6 +38172,8 @@ func (m *UserMutation) OldField(ctx context.Context, name string) (ent.Value, er
 		return m.OldVerifiedAt(ctx)
 	case user.FieldCantusAdmin:
 		return m.OldCantusAdmin(ctx)
+	case user.FieldDefaultKeuskupanID:
+		return m.OldDefaultKeuskupanID(ctx)
 	case user.FieldDefaultParokiID:
 		return m.OldDefaultParokiID(ctx)
 	case user.FieldLastLoginAt:
@@ -36691,6 +38313,13 @@ func (m *UserMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetCantusAdmin(v)
 		return nil
+	case user.FieldDefaultKeuskupanID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDefaultKeuskupanID(v)
+		return nil
 	case user.FieldDefaultParokiID:
 		v, ok := value.(uuid.UUID)
 		if !ok {
@@ -36753,6 +38382,9 @@ func (m *UserMutation) ClearedFields() []string {
 	if m.FieldCleared(user.FieldVerifiedAt) {
 		fields = append(fields, user.FieldVerifiedAt)
 	}
+	if m.FieldCleared(user.FieldDefaultKeuskupanID) {
+		fields = append(fields, user.FieldDefaultKeuskupanID)
+	}
 	if m.FieldCleared(user.FieldDefaultParokiID) {
 		fields = append(fields, user.FieldDefaultParokiID)
 	}
@@ -36790,6 +38422,9 @@ func (m *UserMutation) ClearField(name string) error {
 		return nil
 	case user.FieldVerifiedAt:
 		m.ClearVerifiedAt()
+		return nil
+	case user.FieldDefaultKeuskupanID:
+		m.ClearDefaultKeuskupanID()
 		return nil
 	case user.FieldDefaultParokiID:
 		m.ClearDefaultParokiID()
@@ -36858,6 +38493,9 @@ func (m *UserMutation) ResetField(name string) error {
 		return nil
 	case user.FieldCantusAdmin:
 		m.ResetCantusAdmin()
+		return nil
+	case user.FieldDefaultKeuskupanID:
+		m.ResetDefaultKeuskupanID()
 		return nil
 	case user.FieldDefaultParokiID:
 		m.ResetDefaultParokiID()
@@ -37034,24 +38672,25 @@ func (m *UserMutation) ResetEdge(name string) error {
 // UserAccountMutation represents an operation that mutates the UserAccount nodes in the graph.
 type UserAccountMutation struct {
 	config
-	op               Op
-	typ              string
-	id               *uuid.UUID
-	created_at       *time.Time
-	updated_at       *time.Time
-	provider         *string
-	subject          *string
-	email            *string
-	display_name     *string
-	avatar_url       *string
-	active_paroki_id *uuid.UUID
-	last_used_at     *time.Time
-	clearedFields    map[string]struct{}
-	user             *uuid.UUID
-	cleareduser      bool
-	done             bool
-	oldValue         func(context.Context) (*UserAccount, error)
-	predicates       []predicate.UserAccount
+	op                  Op
+	typ                 string
+	id                  *uuid.UUID
+	created_at          *time.Time
+	updated_at          *time.Time
+	provider            *string
+	subject             *string
+	email               *string
+	display_name        *string
+	avatar_url          *string
+	active_keuskupan_id *uuid.UUID
+	active_paroki_id    *uuid.UUID
+	last_used_at        *time.Time
+	clearedFields       map[string]struct{}
+	user                *uuid.UUID
+	cleareduser         bool
+	done                bool
+	oldValue            func(context.Context) (*UserAccount, error)
+	predicates          []predicate.UserAccount
 }
 
 var _ ent.Mutation = (*UserAccountMutation)(nil)
@@ -37485,6 +39124,55 @@ func (m *UserAccountMutation) ResetAvatarURL() {
 	delete(m.clearedFields, useraccount.FieldAvatarURL)
 }
 
+// SetActiveKeuskupanID sets the "active_keuskupan_id" field.
+func (m *UserAccountMutation) SetActiveKeuskupanID(u uuid.UUID) {
+	m.active_keuskupan_id = &u
+}
+
+// ActiveKeuskupanID returns the value of the "active_keuskupan_id" field in the mutation.
+func (m *UserAccountMutation) ActiveKeuskupanID() (r uuid.UUID, exists bool) {
+	v := m.active_keuskupan_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldActiveKeuskupanID returns the old "active_keuskupan_id" field's value of the UserAccount entity.
+// If the UserAccount object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserAccountMutation) OldActiveKeuskupanID(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldActiveKeuskupanID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldActiveKeuskupanID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldActiveKeuskupanID: %w", err)
+	}
+	return oldValue.ActiveKeuskupanID, nil
+}
+
+// ClearActiveKeuskupanID clears the value of the "active_keuskupan_id" field.
+func (m *UserAccountMutation) ClearActiveKeuskupanID() {
+	m.active_keuskupan_id = nil
+	m.clearedFields[useraccount.FieldActiveKeuskupanID] = struct{}{}
+}
+
+// ActiveKeuskupanIDCleared returns if the "active_keuskupan_id" field was cleared in this mutation.
+func (m *UserAccountMutation) ActiveKeuskupanIDCleared() bool {
+	_, ok := m.clearedFields[useraccount.FieldActiveKeuskupanID]
+	return ok
+}
+
+// ResetActiveKeuskupanID resets all changes to the "active_keuskupan_id" field.
+func (m *UserAccountMutation) ResetActiveKeuskupanID() {
+	m.active_keuskupan_id = nil
+	delete(m.clearedFields, useraccount.FieldActiveKeuskupanID)
+}
+
 // SetActiveParokiID sets the "active_paroki_id" field.
 func (m *UserAccountMutation) SetActiveParokiID(u uuid.UUID) {
 	m.active_paroki_id = &u
@@ -37644,7 +39332,7 @@ func (m *UserAccountMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *UserAccountMutation) Fields() []string {
-	fields := make([]string, 0, 10)
+	fields := make([]string, 0, 11)
 	if m.created_at != nil {
 		fields = append(fields, useraccount.FieldCreatedAt)
 	}
@@ -37668,6 +39356,9 @@ func (m *UserAccountMutation) Fields() []string {
 	}
 	if m.avatar_url != nil {
 		fields = append(fields, useraccount.FieldAvatarURL)
+	}
+	if m.active_keuskupan_id != nil {
+		fields = append(fields, useraccount.FieldActiveKeuskupanID)
 	}
 	if m.active_paroki_id != nil {
 		fields = append(fields, useraccount.FieldActiveParokiID)
@@ -37699,6 +39390,8 @@ func (m *UserAccountMutation) Field(name string) (ent.Value, bool) {
 		return m.DisplayName()
 	case useraccount.FieldAvatarURL:
 		return m.AvatarURL()
+	case useraccount.FieldActiveKeuskupanID:
+		return m.ActiveKeuskupanID()
 	case useraccount.FieldActiveParokiID:
 		return m.ActiveParokiID()
 	case useraccount.FieldLastUsedAt:
@@ -37728,6 +39421,8 @@ func (m *UserAccountMutation) OldField(ctx context.Context, name string) (ent.Va
 		return m.OldDisplayName(ctx)
 	case useraccount.FieldAvatarURL:
 		return m.OldAvatarURL(ctx)
+	case useraccount.FieldActiveKeuskupanID:
+		return m.OldActiveKeuskupanID(ctx)
 	case useraccount.FieldActiveParokiID:
 		return m.OldActiveParokiID(ctx)
 	case useraccount.FieldLastUsedAt:
@@ -37797,6 +39492,13 @@ func (m *UserAccountMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetAvatarURL(v)
 		return nil
+	case useraccount.FieldActiveKeuskupanID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetActiveKeuskupanID(v)
+		return nil
 	case useraccount.FieldActiveParokiID:
 		v, ok := value.(uuid.UUID)
 		if !ok {
@@ -37850,6 +39552,9 @@ func (m *UserAccountMutation) ClearedFields() []string {
 	if m.FieldCleared(useraccount.FieldAvatarURL) {
 		fields = append(fields, useraccount.FieldAvatarURL)
 	}
+	if m.FieldCleared(useraccount.FieldActiveKeuskupanID) {
+		fields = append(fields, useraccount.FieldActiveKeuskupanID)
+	}
 	if m.FieldCleared(useraccount.FieldActiveParokiID) {
 		fields = append(fields, useraccount.FieldActiveParokiID)
 	}
@@ -37878,6 +39583,9 @@ func (m *UserAccountMutation) ClearField(name string) error {
 		return nil
 	case useraccount.FieldAvatarURL:
 		m.ClearAvatarURL()
+		return nil
+	case useraccount.FieldActiveKeuskupanID:
+		m.ClearActiveKeuskupanID()
 		return nil
 	case useraccount.FieldActiveParokiID:
 		m.ClearActiveParokiID()
@@ -37916,6 +39624,9 @@ func (m *UserAccountMutation) ResetField(name string) error {
 		return nil
 	case useraccount.FieldAvatarURL:
 		m.ResetAvatarURL()
+		return nil
+	case useraccount.FieldActiveKeuskupanID:
+		m.ResetActiveKeuskupanID()
 		return nil
 	case useraccount.FieldActiveParokiID:
 		m.ResetActiveParokiID()
@@ -40287,23 +41998,24 @@ func (m *UserPushSubscriptionMutation) ResetEdge(name string) error {
 // UserSessionMutation represents an operation that mutates the UserSession nodes in the graph.
 type UserSessionMutation struct {
 	config
-	op               Op
-	typ              string
-	id               *uuid.UUID
-	created_at       *time.Time
-	updated_at       *time.Time
-	token_hash       *string
-	user_agent       *string
-	ip_address       *string
-	active_paroki_id *uuid.UUID
-	last_active_at   *time.Time
-	expires_at       *time.Time
-	clearedFields    map[string]struct{}
-	user             *uuid.UUID
-	cleareduser      bool
-	done             bool
-	oldValue         func(context.Context) (*UserSession, error)
-	predicates       []predicate.UserSession
+	op                  Op
+	typ                 string
+	id                  *uuid.UUID
+	created_at          *time.Time
+	updated_at          *time.Time
+	token_hash          *string
+	user_agent          *string
+	ip_address          *string
+	active_keuskupan_id *uuid.UUID
+	active_paroki_id    *uuid.UUID
+	last_active_at      *time.Time
+	expires_at          *time.Time
+	clearedFields       map[string]struct{}
+	user                *uuid.UUID
+	cleareduser         bool
+	done                bool
+	oldValue            func(context.Context) (*UserSession, error)
+	predicates          []predicate.UserSession
 }
 
 var _ ent.Mutation = (*UserSessionMutation)(nil)
@@ -40626,6 +42338,55 @@ func (m *UserSessionMutation) ResetIPAddress() {
 	m.ip_address = nil
 }
 
+// SetActiveKeuskupanID sets the "active_keuskupan_id" field.
+func (m *UserSessionMutation) SetActiveKeuskupanID(u uuid.UUID) {
+	m.active_keuskupan_id = &u
+}
+
+// ActiveKeuskupanID returns the value of the "active_keuskupan_id" field in the mutation.
+func (m *UserSessionMutation) ActiveKeuskupanID() (r uuid.UUID, exists bool) {
+	v := m.active_keuskupan_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldActiveKeuskupanID returns the old "active_keuskupan_id" field's value of the UserSession entity.
+// If the UserSession object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserSessionMutation) OldActiveKeuskupanID(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldActiveKeuskupanID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldActiveKeuskupanID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldActiveKeuskupanID: %w", err)
+	}
+	return oldValue.ActiveKeuskupanID, nil
+}
+
+// ClearActiveKeuskupanID clears the value of the "active_keuskupan_id" field.
+func (m *UserSessionMutation) ClearActiveKeuskupanID() {
+	m.active_keuskupan_id = nil
+	m.clearedFields[usersession.FieldActiveKeuskupanID] = struct{}{}
+}
+
+// ActiveKeuskupanIDCleared returns if the "active_keuskupan_id" field was cleared in this mutation.
+func (m *UserSessionMutation) ActiveKeuskupanIDCleared() bool {
+	_, ok := m.clearedFields[usersession.FieldActiveKeuskupanID]
+	return ok
+}
+
+// ResetActiveKeuskupanID resets all changes to the "active_keuskupan_id" field.
+func (m *UserSessionMutation) ResetActiveKeuskupanID() {
+	m.active_keuskupan_id = nil
+	delete(m.clearedFields, usersession.FieldActiveKeuskupanID)
+}
+
 // SetActiveParokiID sets the "active_paroki_id" field.
 func (m *UserSessionMutation) SetActiveParokiID(u uuid.UUID) {
 	m.active_paroki_id = &u
@@ -40808,7 +42569,7 @@ func (m *UserSessionMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *UserSessionMutation) Fields() []string {
-	fields := make([]string, 0, 9)
+	fields := make([]string, 0, 10)
 	if m.created_at != nil {
 		fields = append(fields, usersession.FieldCreatedAt)
 	}
@@ -40826,6 +42587,9 @@ func (m *UserSessionMutation) Fields() []string {
 	}
 	if m.ip_address != nil {
 		fields = append(fields, usersession.FieldIPAddress)
+	}
+	if m.active_keuskupan_id != nil {
+		fields = append(fields, usersession.FieldActiveKeuskupanID)
 	}
 	if m.active_paroki_id != nil {
 		fields = append(fields, usersession.FieldActiveParokiID)
@@ -40856,6 +42620,8 @@ func (m *UserSessionMutation) Field(name string) (ent.Value, bool) {
 		return m.UserAgent()
 	case usersession.FieldIPAddress:
 		return m.IPAddress()
+	case usersession.FieldActiveKeuskupanID:
+		return m.ActiveKeuskupanID()
 	case usersession.FieldActiveParokiID:
 		return m.ActiveParokiID()
 	case usersession.FieldLastActiveAt:
@@ -40883,6 +42649,8 @@ func (m *UserSessionMutation) OldField(ctx context.Context, name string) (ent.Va
 		return m.OldUserAgent(ctx)
 	case usersession.FieldIPAddress:
 		return m.OldIPAddress(ctx)
+	case usersession.FieldActiveKeuskupanID:
+		return m.OldActiveKeuskupanID(ctx)
 	case usersession.FieldActiveParokiID:
 		return m.OldActiveParokiID(ctx)
 	case usersession.FieldLastActiveAt:
@@ -40940,6 +42708,13 @@ func (m *UserSessionMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetIPAddress(v)
 		return nil
+	case usersession.FieldActiveKeuskupanID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetActiveKeuskupanID(v)
+		return nil
 	case usersession.FieldActiveParokiID:
 		v, ok := value.(uuid.UUID)
 		if !ok {
@@ -40991,6 +42766,9 @@ func (m *UserSessionMutation) AddField(name string, value ent.Value) error {
 // mutation.
 func (m *UserSessionMutation) ClearedFields() []string {
 	var fields []string
+	if m.FieldCleared(usersession.FieldActiveKeuskupanID) {
+		fields = append(fields, usersession.FieldActiveKeuskupanID)
+	}
 	if m.FieldCleared(usersession.FieldActiveParokiID) {
 		fields = append(fields, usersession.FieldActiveParokiID)
 	}
@@ -41008,6 +42786,9 @@ func (m *UserSessionMutation) FieldCleared(name string) bool {
 // error if the field is not defined in the schema.
 func (m *UserSessionMutation) ClearField(name string) error {
 	switch name {
+	case usersession.FieldActiveKeuskupanID:
+		m.ClearActiveKeuskupanID()
+		return nil
 	case usersession.FieldActiveParokiID:
 		m.ClearActiveParokiID()
 		return nil
@@ -41036,6 +42817,9 @@ func (m *UserSessionMutation) ResetField(name string) error {
 		return nil
 	case usersession.FieldIPAddress:
 		m.ResetIPAddress()
+		return nil
+	case usersession.FieldActiveKeuskupanID:
+		m.ResetActiveKeuskupanID()
 		return nil
 	case usersession.FieldActiveParokiID:
 		m.ResetActiveParokiID()
@@ -41938,6 +43722,7 @@ type WilayahMutation struct {
 	created_at          *time.Time
 	updated_at          *time.Time
 	deleted_at          *time.Time
+	paroki_id           *uuid.UUID
 	jenis               *wilayah.Jenis
 	kode                *string
 	nama                *string
@@ -41945,8 +43730,6 @@ type WilayahMutation struct {
 	telepon_koordinator *string
 	active              *bool
 	clearedFields       map[string]struct{}
-	paroki              *uuid.UUID
-	clearedparoki       bool
 	lingkungan          map[uuid.UUID]struct{}
 	removedlingkungan   map[uuid.UUID]struct{}
 	clearedlingkungan   bool
@@ -42182,12 +43965,12 @@ func (m *WilayahMutation) ResetDeletedAt() {
 
 // SetParokiID sets the "paroki_id" field.
 func (m *WilayahMutation) SetParokiID(u uuid.UUID) {
-	m.paroki = &u
+	m.paroki_id = &u
 }
 
 // ParokiID returns the value of the "paroki_id" field in the mutation.
 func (m *WilayahMutation) ParokiID() (r uuid.UUID, exists bool) {
-	v := m.paroki
+	v := m.paroki_id
 	if v == nil {
 		return
 	}
@@ -42213,7 +43996,7 @@ func (m *WilayahMutation) OldParokiID(ctx context.Context) (v uuid.UUID, err err
 
 // ResetParokiID resets all changes to the "paroki_id" field.
 func (m *WilayahMutation) ResetParokiID() {
-	m.paroki = nil
+	m.paroki_id = nil
 }
 
 // SetJenis sets the "jenis" field.
@@ -42458,33 +44241,6 @@ func (m *WilayahMutation) ResetActive() {
 	m.active = nil
 }
 
-// ClearParoki clears the "paroki" edge to the Paroki entity.
-func (m *WilayahMutation) ClearParoki() {
-	m.clearedparoki = true
-	m.clearedFields[wilayah.FieldParokiID] = struct{}{}
-}
-
-// ParokiCleared reports if the "paroki" edge to the Paroki entity was cleared.
-func (m *WilayahMutation) ParokiCleared() bool {
-	return m.clearedparoki
-}
-
-// ParokiIDs returns the "paroki" edge IDs in the mutation.
-// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
-// ParokiID instead. It exists only for internal usage by the builders.
-func (m *WilayahMutation) ParokiIDs() (ids []uuid.UUID) {
-	if id := m.paroki; id != nil {
-		ids = append(ids, *id)
-	}
-	return
-}
-
-// ResetParoki resets all changes to the "paroki" edge.
-func (m *WilayahMutation) ResetParoki() {
-	m.paroki = nil
-	m.clearedparoki = false
-}
-
 // AddLingkunganIDs adds the "lingkungan" edge to the Lingkungan entity by ids.
 func (m *WilayahMutation) AddLingkunganIDs(ids ...uuid.UUID) {
 	if m.lingkungan == nil {
@@ -42583,7 +44339,7 @@ func (m *WilayahMutation) Fields() []string {
 	if m.deleted_at != nil {
 		fields = append(fields, wilayah.FieldDeletedAt)
 	}
-	if m.paroki != nil {
+	if m.paroki_id != nil {
 		fields = append(fields, wilayah.FieldParokiID)
 	}
 	if m.jenis != nil {
@@ -42846,10 +44602,7 @@ func (m *WilayahMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *WilayahMutation) AddedEdges() []string {
-	edges := make([]string, 0, 2)
-	if m.paroki != nil {
-		edges = append(edges, wilayah.EdgeParoki)
-	}
+	edges := make([]string, 0, 1)
 	if m.lingkungan != nil {
 		edges = append(edges, wilayah.EdgeLingkungan)
 	}
@@ -42860,10 +44613,6 @@ func (m *WilayahMutation) AddedEdges() []string {
 // name in this mutation.
 func (m *WilayahMutation) AddedIDs(name string) []ent.Value {
 	switch name {
-	case wilayah.EdgeParoki:
-		if id := m.paroki; id != nil {
-			return []ent.Value{*id}
-		}
 	case wilayah.EdgeLingkungan:
 		ids := make([]ent.Value, 0, len(m.lingkungan))
 		for id := range m.lingkungan {
@@ -42876,7 +44625,7 @@ func (m *WilayahMutation) AddedIDs(name string) []ent.Value {
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *WilayahMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 2)
+	edges := make([]string, 0, 1)
 	if m.removedlingkungan != nil {
 		edges = append(edges, wilayah.EdgeLingkungan)
 	}
@@ -42899,10 +44648,7 @@ func (m *WilayahMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *WilayahMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 2)
-	if m.clearedparoki {
-		edges = append(edges, wilayah.EdgeParoki)
-	}
+	edges := make([]string, 0, 1)
 	if m.clearedlingkungan {
 		edges = append(edges, wilayah.EdgeLingkungan)
 	}
@@ -42913,8 +44659,6 @@ func (m *WilayahMutation) ClearedEdges() []string {
 // was cleared in this mutation.
 func (m *WilayahMutation) EdgeCleared(name string) bool {
 	switch name {
-	case wilayah.EdgeParoki:
-		return m.clearedparoki
 	case wilayah.EdgeLingkungan:
 		return m.clearedlingkungan
 	}
@@ -42925,9 +44669,6 @@ func (m *WilayahMutation) EdgeCleared(name string) bool {
 // if that edge is not defined in the schema.
 func (m *WilayahMutation) ClearEdge(name string) error {
 	switch name {
-	case wilayah.EdgeParoki:
-		m.ClearParoki()
-		return nil
 	}
 	return fmt.Errorf("unknown Wilayah unique edge %s", name)
 }
@@ -42936,9 +44677,6 @@ func (m *WilayahMutation) ClearEdge(name string) error {
 // It returns an error if the edge is not defined in the schema.
 func (m *WilayahMutation) ResetEdge(name string) error {
 	switch name {
-	case wilayah.EdgeParoki:
-		m.ResetParoki()
-		return nil
 	case wilayah.EdgeLingkungan:
 		m.ResetLingkungan()
 		return nil

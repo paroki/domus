@@ -89,8 +89,6 @@ func (Paroki) Edges() []ent.Edge {
 			Field("kelurahan_id").
 			Unique(),
 		edge.To("members", ParokiMember.Type),
-		edge.To("wilayah", Wilayah.Type),
-		edge.To("lingkungan", Lingkungan.Type),
 		edge.To("lookups", Lookup.Type),
 	}
 }

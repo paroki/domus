@@ -87,6 +87,12 @@ type ParokiMember func(*sql.Selector)
 // Setting is the predicate function for setting builders.
 type Setting func(*sql.Selector)
 
+// Tenant is the predicate function for tenant builders.
+type Tenant func(*sql.Selector)
+
+// TenantMember is the predicate function for tenantmember builders.
+type TenantMember func(*sql.Selector)
+
 // Umat is the predicate function for umat builders.
 type Umat func(*sql.Selector)
 

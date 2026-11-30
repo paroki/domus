@@ -34,6 +34,8 @@ import (
 	"github.com/paroki/domus/ent/parokimember"
 	"github.com/paroki/domus/ent/schema"
 	"github.com/paroki/domus/ent/setting"
+	"github.com/paroki/domus/ent/tenant"
+	"github.com/paroki/domus/ent/tenantmember"
 	"github.com/paroki/domus/ent/umat"
 	"github.com/paroki/domus/ent/umatdokumen"
 	"github.com/paroki/domus/ent/umatreferensi"
@@ -909,6 +911,62 @@ func init() {
 	settingDescID := settingMixinFields0[0].Descriptor()
 	// setting.DefaultID holds the default value on creation for the id field.
 	setting.DefaultID = settingDescID.Default.(func() uuid.UUID)
+	tenantMixin := schema.Tenant{}.Mixin()
+	tenantMixinFields0 := tenantMixin[0].Fields()
+	_ = tenantMixinFields0
+	tenantMixinFields1 := tenantMixin[1].Fields()
+	_ = tenantMixinFields1
+	tenantFields := schema.Tenant{}.Fields()
+	_ = tenantFields
+	// tenantDescCreatedAt is the schema descriptor for created_at field.
+	tenantDescCreatedAt := tenantMixinFields1[0].Descriptor()
+	// tenant.DefaultCreatedAt holds the default value on creation for the created_at field.
+	tenant.DefaultCreatedAt = tenantDescCreatedAt.Default.(func() time.Time)
+	// tenantDescUpdatedAt is the schema descriptor for updated_at field.
+	tenantDescUpdatedAt := tenantMixinFields1[1].Descriptor()
+	// tenant.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	tenant.DefaultUpdatedAt = tenantDescUpdatedAt.Default.(func() time.Time)
+	// tenant.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	tenant.UpdateDefaultUpdatedAt = tenantDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// tenantDescTimezone is the schema descriptor for timezone field.
+	tenantDescTimezone := tenantFields[4].Descriptor()
+	// tenant.DefaultTimezone holds the default value on creation for the timezone field.
+	tenant.DefaultTimezone = tenantDescTimezone.Default.(string)
+	// tenant.TimezoneValidator is a validator for the "timezone" field. It is called by the builders before save.
+	tenant.TimezoneValidator = tenantDescTimezone.Validators[0].(func(string) error)
+	// tenantDescID is the schema descriptor for id field.
+	tenantDescID := tenantMixinFields0[0].Descriptor()
+	// tenant.DefaultID holds the default value on creation for the id field.
+	tenant.DefaultID = tenantDescID.Default.(func() uuid.UUID)
+	tenantmemberMixin := schema.TenantMember{}.Mixin()
+	tenantmemberMixinFields0 := tenantmemberMixin[0].Fields()
+	_ = tenantmemberMixinFields0
+	tenantmemberMixinFields1 := tenantmemberMixin[1].Fields()
+	_ = tenantmemberMixinFields1
+	tenantmemberFields := schema.TenantMember{}.Fields()
+	_ = tenantmemberFields
+	// tenantmemberDescCreatedAt is the schema descriptor for created_at field.
+	tenantmemberDescCreatedAt := tenantmemberMixinFields1[0].Descriptor()
+	// tenantmember.DefaultCreatedAt holds the default value on creation for the created_at field.
+	tenantmember.DefaultCreatedAt = tenantmemberDescCreatedAt.Default.(func() time.Time)
+	// tenantmemberDescUpdatedAt is the schema descriptor for updated_at field.
+	tenantmemberDescUpdatedAt := tenantmemberMixinFields1[1].Descriptor()
+	// tenantmember.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	tenantmember.DefaultUpdatedAt = tenantmemberDescUpdatedAt.Default.(func() time.Time)
+	// tenantmember.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	tenantmember.UpdateDefaultUpdatedAt = tenantmemberDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// tenantmemberDescUmatAdmin is the schema descriptor for umat_admin field.
+	tenantmemberDescUmatAdmin := tenantmemberFields[3].Descriptor()
+	// tenantmember.DefaultUmatAdmin holds the default value on creation for the umat_admin field.
+	tenantmember.DefaultUmatAdmin = tenantmemberDescUmatAdmin.Default.(bool)
+	// tenantmemberDescLiturgiAdmin is the schema descriptor for liturgi_admin field.
+	tenantmemberDescLiturgiAdmin := tenantmemberFields[4].Descriptor()
+	// tenantmember.DefaultLiturgiAdmin holds the default value on creation for the liturgi_admin field.
+	tenantmember.DefaultLiturgiAdmin = tenantmemberDescLiturgiAdmin.Default.(bool)
+	// tenantmemberDescID is the schema descriptor for id field.
+	tenantmemberDescID := tenantmemberMixinFields0[0].Descriptor()
+	// tenantmember.DefaultID holds the default value on creation for the id field.
+	tenantmember.DefaultID = tenantmemberDescID.Default.(func() uuid.UUID)
 	umatMixin := schema.Umat{}.Mixin()
 	umatMixinFields0 := umatMixin[0].Fields()
 	_ = umatMixinFields0
@@ -1248,7 +1306,7 @@ func init() {
 	// usersession.DefaultIPAddress holds the default value on creation for the ip_address field.
 	usersession.DefaultIPAddress = usersessionDescIPAddress.Default.(string)
 	// usersessionDescLastActiveAt is the schema descriptor for last_active_at field.
-	usersessionDescLastActiveAt := usersessionFields[5].Descriptor()
+	usersessionDescLastActiveAt := usersessionFields[6].Descriptor()
 	// usersession.DefaultLastActiveAt holds the default value on creation for the last_active_at field.
 	usersession.DefaultLastActiveAt = usersessionDescLastActiveAt.Default.(func() time.Time)
 	// usersessionDescID is the schema descriptor for id field.

@@ -3,8 +3,11 @@ package authx_test
 import (
 	"context"
 	"errors"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 
+	"github.com/gofiber/fiber/v3"
 	"github.com/google/uuid"
 	"github.com/paroki/domus/internal/platform/authx"
 	"github.com/paroki/domus/internal/platform/httpx"
@@ -27,13 +30,22 @@ func TestPrincipalMethods(t *testing.T) {
 	assert.Empty(t, noTenant.ParokiDomain())
 
 	withTenant := authx.Principal{
-		UserID:   uid,
-		ParokiID: pid,
-		Roles:    []string{"ref:paroki-admin"},
-		Channel:  "mcp",
+		UserID:      uid,
+		ParokiID:    pid,
+		KeuskupanID: &pid,
+		Roles:       []string{"ref:paroki-admin"},
+		Channel:     "mcp",
 	}
 	assert.True(t, withTenant.HasTenant())
 	assert.Equal(t, "paroki:"+pid.String(), withTenant.ParokiDomain())
+	assert.True(t, withTenant.HasKeuskupan())
+	assert.Equal(t, "keuskupan:"+pid.String(), withTenant.KeuskupanDomain())
+
+	assert.False(t, noTenant.HasKeuskupan())
+	assert.Empty(t, noTenant.KeuskupanDomain())
+	nilKeuskupan := authx.Principal{UserID: uid, KeuskupanID: &uuid.Nil}
+	assert.False(t, nilKeuskupan.HasKeuskupan())
+	assert.Empty(t, nilKeuskupan.KeuskupanDomain())
 }
 
 func TestPrincipalContext(t *testing.T) {
@@ -77,4 +89,40 @@ func TestRequireTenant(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, uid, p.UserID)
 	assert.Equal(t, pid, p.ParokiID)
+}
+
+func TestRequireKeuskupan(t *testing.T) {
+	uid := uuid.Must(uuid.NewV7())
+	kid := uuid.Must(uuid.NewV7())
+
+	app := fiber.New(fiber.Config{
+		ErrorHandler: httpx.ErrorHandler(nil),
+	})
+	app.Get("/unauth", authx.RequireKeuskupan, func(c fiber.Ctx) error {
+		return c.SendStatus(http.StatusOK)
+	})
+	app.Get("/no-keuskupan", func(c fiber.Ctx) error {
+		c.SetContext(authx.WithPrincipal(c.Context(), authx.Principal{UserID: uid}))
+		return c.Next()
+	}, authx.RequireKeuskupan, func(c fiber.Ctx) error {
+		return c.SendStatus(http.StatusOK)
+	})
+	app.Get("/with-keuskupan", func(c fiber.Ctx) error {
+		c.SetContext(authx.WithPrincipal(c.Context(), authx.Principal{UserID: uid, KeuskupanID: &kid}))
+		return c.Next()
+	}, authx.RequireKeuskupan, func(c fiber.Ctx) error {
+		return c.SendStatus(http.StatusOK)
+	})
+
+	resp, err := app.Test(httptest.NewRequest(http.MethodGet, "/unauth", nil))
+	require.NoError(t, err)
+	assert.Equal(t, http.StatusUnauthorized, resp.StatusCode)
+
+	resp, err = app.Test(httptest.NewRequest(http.MethodGet, "/no-keuskupan", nil))
+	require.NoError(t, err)
+	assert.Equal(t, http.StatusBadRequest, resp.StatusCode)
+
+	resp, err = app.Test(httptest.NewRequest(http.MethodGet, "/with-keuskupan", nil))
+	require.NoError(t, err)
+	assert.Equal(t, http.StatusOK, resp.StatusCode)
 }

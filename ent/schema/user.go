@@ -40,6 +40,7 @@ func (User) Fields() []ent.Field {
 		field.Bool("verified").Default(false),
 		field.Time("verified_at").Optional().Nillable(),
 		field.Bool("cantus_admin").Default(false),
+		field.UUID("default_keuskupan_id", uuid.UUID{}).Optional().Nillable(),
 		field.UUID("default_paroki_id", uuid.UUID{}).Optional().Nillable(),
 		field.Time("last_login_at").Optional().Nillable(),
 	}

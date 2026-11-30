@@ -43,6 +43,8 @@ import (
 	"github.com/paroki/domus/ent/paroki"
 	"github.com/paroki/domus/ent/parokimember"
 	"github.com/paroki/domus/ent/setting"
+	"github.com/paroki/domus/ent/tenant"
+	"github.com/paroki/domus/ent/tenantmember"
 	"github.com/paroki/domus/ent/umat"
 	"github.com/paroki/domus/ent/umatdokumen"
 	"github.com/paroki/domus/ent/umatreferensi"
@@ -116,6 +118,10 @@ type Client struct {
 	ParokiMember *ParokiMemberClient
 	// Setting is the client for interacting with the Setting builders.
 	Setting *SettingClient
+	// Tenant is the client for interacting with the Tenant builders.
+	Tenant *TenantClient
+	// TenantMember is the client for interacting with the TenantMember builders.
+	TenantMember *TenantMemberClient
 	// Umat is the client for interacting with the Umat builders.
 	Umat *UmatClient
 	// UmatDokumen is the client for interacting with the UmatDokumen builders.
@@ -178,6 +184,8 @@ func (c *Client) init() {
 	c.Paroki = NewParokiClient(c.config)
 	c.ParokiMember = NewParokiMemberClient(c.config)
 	c.Setting = NewSettingClient(c.config)
+	c.Tenant = NewTenantClient(c.config)
+	c.TenantMember = NewTenantMemberClient(c.config)
 	c.Umat = NewUmatClient(c.config)
 	c.UmatDokumen = NewUmatDokumenClient(c.config)
 	c.UmatReferensi = NewUmatReferensiClient(c.config)
@@ -309,6 +317,8 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		Paroki:               NewParokiClient(cfg),
 		ParokiMember:         NewParokiMemberClient(cfg),
 		Setting:              NewSettingClient(cfg),
+		Tenant:               NewTenantClient(cfg),
+		TenantMember:         NewTenantMemberClient(cfg),
 		Umat:                 NewUmatClient(cfg),
 		UmatDokumen:          NewUmatDokumenClient(cfg),
 		UmatReferensi:        NewUmatReferensiClient(cfg),
@@ -367,6 +377,8 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		Paroki:               NewParokiClient(cfg),
 		ParokiMember:         NewParokiMemberClient(cfg),
 		Setting:              NewSettingClient(cfg),
+		Tenant:               NewTenantClient(cfg),
+		TenantMember:         NewTenantMemberClient(cfg),
 		Umat:                 NewUmatClient(cfg),
 		UmatDokumen:          NewUmatDokumenClient(cfg),
 		UmatReferensi:        NewUmatReferensiClient(cfg),
@@ -413,9 +425,9 @@ func (c *Client) Use(hooks ...Hook) {
 		c.Keuskupan, c.Kevikepan, c.Kota, c.Lingkungan, c.LiturgiLagu,
 		c.LiturgiMinistry, c.LiturgiPetugas, c.Lookup, c.OrgInvite, c.OrgJabatan,
 		c.OrgMember, c.OrgPeriode, c.Organization, c.Paroki, c.ParokiMember, c.Setting,
-		c.Umat, c.UmatDokumen, c.UmatReferensi, c.UmatSakramen, c.User, c.UserAccount,
-		c.UserNotificationLog, c.UserOTP, c.UserPushSubscription, c.UserSession,
-		c.UserToken, c.Wilayah,
+		c.Tenant, c.TenantMember, c.Umat, c.UmatDokumen, c.UmatReferensi,
+		c.UmatSakramen, c.User, c.UserAccount, c.UserNotificationLog, c.UserOTP,
+		c.UserPushSubscription, c.UserSession, c.UserToken, c.Wilayah,
 	} {
 		n.Use(hooks...)
 	}
@@ -430,9 +442,9 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 		c.Keuskupan, c.Kevikepan, c.Kota, c.Lingkungan, c.LiturgiLagu,
 		c.LiturgiMinistry, c.LiturgiPetugas, c.Lookup, c.OrgInvite, c.OrgJabatan,
 		c.OrgMember, c.OrgPeriode, c.Organization, c.Paroki, c.ParokiMember, c.Setting,
-		c.Umat, c.UmatDokumen, c.UmatReferensi, c.UmatSakramen, c.User, c.UserAccount,
-		c.UserNotificationLog, c.UserOTP, c.UserPushSubscription, c.UserSession,
-		c.UserToken, c.Wilayah,
+		c.Tenant, c.TenantMember, c.Umat, c.UmatDokumen, c.UmatReferensi,
+		c.UmatSakramen, c.User, c.UserAccount, c.UserNotificationLog, c.UserOTP,
+		c.UserPushSubscription, c.UserSession, c.UserToken, c.Wilayah,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -495,6 +507,10 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.ParokiMember.mutate(ctx, m)
 	case *SettingMutation:
 		return c.Setting.mutate(ctx, m)
+	case *TenantMutation:
+		return c.Tenant.mutate(ctx, m)
+	case *TenantMemberMutation:
+		return c.TenantMember.mutate(ctx, m)
 	case *UmatMutation:
 		return c.Umat.mutate(ctx, m)
 	case *UmatDokumenMutation:
@@ -2766,22 +2782,6 @@ func (c *LingkunganClient) GetX(ctx context.Context, id uuid.UUID) *Lingkungan {
 	return obj
 }
 
-// QueryParoki queries the paroki edge of a Lingkungan.
-func (c *LingkunganClient) QueryParoki(_m *Lingkungan) *ParokiQuery {
-	query := (&ParokiClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(lingkungan.Table, lingkungan.FieldID, id),
-			sqlgraph.To(paroki.Table, paroki.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, lingkungan.ParokiTable, lingkungan.ParokiColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
 // QueryWilayah queries the wilayah edge of a Lingkungan.
 func (c *LingkunganClient) QueryWilayah(_m *Lingkungan) *WilayahQuery {
 	query := (&WilayahClient{config: c.config}).Query()
@@ -4496,38 +4496,6 @@ func (c *ParokiClient) QueryMembers(_m *Paroki) *ParokiMemberQuery {
 	return query
 }
 
-// QueryWilayah queries the wilayah edge of a Paroki.
-func (c *ParokiClient) QueryWilayah(_m *Paroki) *WilayahQuery {
-	query := (&WilayahClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(paroki.Table, paroki.FieldID, id),
-			sqlgraph.To(wilayah.Table, wilayah.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, paroki.WilayahTable, paroki.WilayahColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryLingkungan queries the lingkungan edge of a Paroki.
-func (c *ParokiClient) QueryLingkungan(_m *Paroki) *LingkunganQuery {
-	query := (&LingkunganClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(paroki.Table, paroki.FieldID, id),
-			sqlgraph.To(lingkungan.Table, lingkungan.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, paroki.LingkunganTable, paroki.LingkunganColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
 // QueryLookups queries the lookups edge of a Paroki.
 func (c *ParokiClient) QueryLookups(_m *Paroki) *LookupQuery {
 	query := (&LookupClient{config: c.config}).Query()
@@ -4848,6 +4816,304 @@ func (c *SettingClient) mutate(ctx context.Context, m *SettingMutation) (Value, 
 		return (&SettingDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown Setting mutation op: %q", m.Op())
+	}
+}
+
+// TenantClient is a client for the Tenant schema.
+type TenantClient struct {
+	config
+}
+
+// NewTenantClient returns a client for the Tenant from the given config.
+func NewTenantClient(c config) *TenantClient {
+	return &TenantClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `tenant.Hooks(f(g(h())))`.
+func (c *TenantClient) Use(hooks ...Hook) {
+	c.hooks.Tenant = append(c.hooks.Tenant, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `tenant.Intercept(f(g(h())))`.
+func (c *TenantClient) Intercept(interceptors ...Interceptor) {
+	c.inters.Tenant = append(c.inters.Tenant, interceptors...)
+}
+
+// Create returns a builder for creating a Tenant entity.
+func (c *TenantClient) Create() *TenantCreate {
+	mutation := newTenantMutation(c.config, OpCreate)
+	return &TenantCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of Tenant entities.
+func (c *TenantClient) CreateBulk(builders ...*TenantCreate) *TenantCreateBulk {
+	return &TenantCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *TenantClient) MapCreateBulk(slice any, setFunc func(*TenantCreate, int)) *TenantCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &TenantCreateBulk{err: fmt.Errorf("calling to TenantClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*TenantCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &TenantCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for Tenant.
+func (c *TenantClient) Update() *TenantUpdate {
+	mutation := newTenantMutation(c.config, OpUpdate)
+	return &TenantUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *TenantClient) UpdateOne(_m *Tenant) *TenantUpdateOne {
+	mutation := newTenantMutation(c.config, OpUpdateOne, withTenant(_m))
+	return &TenantUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *TenantClient) UpdateOneID(id uuid.UUID) *TenantUpdateOne {
+	mutation := newTenantMutation(c.config, OpUpdateOne, withTenantID(id))
+	return &TenantUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for Tenant.
+func (c *TenantClient) Delete() *TenantDelete {
+	mutation := newTenantMutation(c.config, OpDelete)
+	return &TenantDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *TenantClient) DeleteOne(_m *Tenant) *TenantDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *TenantClient) DeleteOneID(id uuid.UUID) *TenantDeleteOne {
+	builder := c.Delete().Where(tenant.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &TenantDeleteOne{builder}
+}
+
+// Query returns a query builder for Tenant.
+func (c *TenantClient) Query() *TenantQuery {
+	return &TenantQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeTenant},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a Tenant entity by its id.
+func (c *TenantClient) Get(ctx context.Context, id uuid.UUID) (*Tenant, error) {
+	return c.Query().Where(tenant.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *TenantClient) GetX(ctx context.Context, id uuid.UUID) *Tenant {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryMembers queries the members edge of a Tenant.
+func (c *TenantClient) QueryMembers(_m *Tenant) *TenantMemberQuery {
+	query := (&TenantMemberClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(tenant.Table, tenant.FieldID, id),
+			sqlgraph.To(tenantmember.Table, tenantmember.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, tenant.MembersTable, tenant.MembersColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *TenantClient) Hooks() []Hook {
+	return c.hooks.Tenant
+}
+
+// Interceptors returns the client interceptors.
+func (c *TenantClient) Interceptors() []Interceptor {
+	return c.inters.Tenant
+}
+
+func (c *TenantClient) mutate(ctx context.Context, m *TenantMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&TenantCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&TenantUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&TenantUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&TenantDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown Tenant mutation op: %q", m.Op())
+	}
+}
+
+// TenantMemberClient is a client for the TenantMember schema.
+type TenantMemberClient struct {
+	config
+}
+
+// NewTenantMemberClient returns a client for the TenantMember from the given config.
+func NewTenantMemberClient(c config) *TenantMemberClient {
+	return &TenantMemberClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `tenantmember.Hooks(f(g(h())))`.
+func (c *TenantMemberClient) Use(hooks ...Hook) {
+	c.hooks.TenantMember = append(c.hooks.TenantMember, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `tenantmember.Intercept(f(g(h())))`.
+func (c *TenantMemberClient) Intercept(interceptors ...Interceptor) {
+	c.inters.TenantMember = append(c.inters.TenantMember, interceptors...)
+}
+
+// Create returns a builder for creating a TenantMember entity.
+func (c *TenantMemberClient) Create() *TenantMemberCreate {
+	mutation := newTenantMemberMutation(c.config, OpCreate)
+	return &TenantMemberCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of TenantMember entities.
+func (c *TenantMemberClient) CreateBulk(builders ...*TenantMemberCreate) *TenantMemberCreateBulk {
+	return &TenantMemberCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *TenantMemberClient) MapCreateBulk(slice any, setFunc func(*TenantMemberCreate, int)) *TenantMemberCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &TenantMemberCreateBulk{err: fmt.Errorf("calling to TenantMemberClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*TenantMemberCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &TenantMemberCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for TenantMember.
+func (c *TenantMemberClient) Update() *TenantMemberUpdate {
+	mutation := newTenantMemberMutation(c.config, OpUpdate)
+	return &TenantMemberUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *TenantMemberClient) UpdateOne(_m *TenantMember) *TenantMemberUpdateOne {
+	mutation := newTenantMemberMutation(c.config, OpUpdateOne, withTenantMember(_m))
+	return &TenantMemberUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *TenantMemberClient) UpdateOneID(id uuid.UUID) *TenantMemberUpdateOne {
+	mutation := newTenantMemberMutation(c.config, OpUpdateOne, withTenantMemberID(id))
+	return &TenantMemberUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for TenantMember.
+func (c *TenantMemberClient) Delete() *TenantMemberDelete {
+	mutation := newTenantMemberMutation(c.config, OpDelete)
+	return &TenantMemberDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *TenantMemberClient) DeleteOne(_m *TenantMember) *TenantMemberDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *TenantMemberClient) DeleteOneID(id uuid.UUID) *TenantMemberDeleteOne {
+	builder := c.Delete().Where(tenantmember.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &TenantMemberDeleteOne{builder}
+}
+
+// Query returns a query builder for TenantMember.
+func (c *TenantMemberClient) Query() *TenantMemberQuery {
+	return &TenantMemberQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeTenantMember},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a TenantMember entity by its id.
+func (c *TenantMemberClient) Get(ctx context.Context, id uuid.UUID) (*TenantMember, error) {
+	return c.Query().Where(tenantmember.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *TenantMemberClient) GetX(ctx context.Context, id uuid.UUID) *TenantMember {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryTenant queries the tenant edge of a TenantMember.
+func (c *TenantMemberClient) QueryTenant(_m *TenantMember) *TenantQuery {
+	query := (&TenantClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(tenantmember.Table, tenantmember.FieldID, id),
+			sqlgraph.To(tenant.Table, tenant.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, tenantmember.TenantTable, tenantmember.TenantColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *TenantMemberClient) Hooks() []Hook {
+	return c.hooks.TenantMember
+}
+
+// Interceptors returns the client interceptors.
+func (c *TenantMemberClient) Interceptors() []Interceptor {
+	return c.inters.TenantMember
+}
+
+func (c *TenantMemberClient) mutate(ctx context.Context, m *TenantMemberMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&TenantMemberCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&TenantMemberUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&TenantMemberUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&TenantMemberDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown TenantMember mutation op: %q", m.Op())
 	}
 }
 
@@ -6646,22 +6912,6 @@ func (c *WilayahClient) GetX(ctx context.Context, id uuid.UUID) *Wilayah {
 	return obj
 }
 
-// QueryParoki queries the paroki edge of a Wilayah.
-func (c *WilayahClient) QueryParoki(_m *Wilayah) *ParokiQuery {
-	query := (&ParokiClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(wilayah.Table, wilayah.FieldID, id),
-			sqlgraph.To(paroki.Table, paroki.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, wilayah.ParokiTable, wilayah.ParokiColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
 // QueryLingkungan queries the lingkungan edge of a Wilayah.
 func (c *WilayahClient) QueryLingkungan(_m *Wilayah) *LingkunganQuery {
 	query := (&LingkunganClient{config: c.config}).Query()
@@ -6710,17 +6960,17 @@ type (
 		Event, EventRSVP, Kecamatan, Keluarga, Kelurahan, Keuskupan, Kevikepan, Kota,
 		Lingkungan, LiturgiLagu, LiturgiMinistry, LiturgiPetugas, Lookup, OrgInvite,
 		OrgJabatan, OrgMember, OrgPeriode, Organization, Paroki, ParokiMember, Setting,
-		Umat, UmatDokumen, UmatReferensi, UmatSakramen, User, UserAccount,
-		UserNotificationLog, UserOTP, UserPushSubscription, UserSession, UserToken,
-		Wilayah []ent.Hook
+		Tenant, TenantMember, Umat, UmatDokumen, UmatReferensi, UmatSakramen, User,
+		UserAccount, UserNotificationLog, UserOTP, UserPushSubscription, UserSession,
+		UserToken, Wilayah []ent.Hook
 	}
 	inters struct {
 		AgentMemory, AgentMessage, AgentProvider, AgentSession, Cantus, CasbinRule,
 		Event, EventRSVP, Kecamatan, Keluarga, Kelurahan, Keuskupan, Kevikepan, Kota,
 		Lingkungan, LiturgiLagu, LiturgiMinistry, LiturgiPetugas, Lookup, OrgInvite,
 		OrgJabatan, OrgMember, OrgPeriode, Organization, Paroki, ParokiMember, Setting,
-		Umat, UmatDokumen, UmatReferensi, UmatSakramen, User, UserAccount,
-		UserNotificationLog, UserOTP, UserPushSubscription, UserSession, UserToken,
-		Wilayah []ent.Interceptor
+		Tenant, TenantMember, Umat, UmatDokumen, UmatReferensi, UmatSakramen, User,
+		UserAccount, UserNotificationLog, UserOTP, UserPushSubscription, UserSession,
+		UserToken, Wilayah []ent.Interceptor
 	}
 )

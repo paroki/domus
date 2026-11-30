@@ -52,6 +52,8 @@ const (
 	FieldVerifiedAt = "verified_at"
 	// FieldCantusAdmin holds the string denoting the cantus_admin field in the database.
 	FieldCantusAdmin = "cantus_admin"
+	// FieldDefaultKeuskupanID holds the string denoting the default_keuskupan_id field in the database.
+	FieldDefaultKeuskupanID = "default_keuskupan_id"
 	// FieldDefaultParokiID holds the string denoting the default_paroki_id field in the database.
 	FieldDefaultParokiID = "default_paroki_id"
 	// FieldLastLoginAt holds the string denoting the last_login_at field in the database.
@@ -117,6 +119,7 @@ var Columns = []string{
 	FieldVerified,
 	FieldVerifiedAt,
 	FieldCantusAdmin,
+	FieldDefaultKeuskupanID,
 	FieldDefaultParokiID,
 	FieldLastLoginAt,
 }
@@ -307,6 +310,11 @@ func ByVerifiedAt(opts ...sql.OrderTermOption) OrderOption {
 // ByCantusAdmin orders the results by the cantus_admin field.
 func ByCantusAdmin(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldCantusAdmin, opts...).ToFunc()
+}
+
+// ByDefaultKeuskupanID orders the results by the default_keuskupan_id field.
+func ByDefaultKeuskupanID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldDefaultKeuskupanID, opts...).ToFunc()
 }
 
 // ByDefaultParokiID orders the results by the default_paroki_id field.

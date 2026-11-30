@@ -86,6 +86,11 @@ func IPAddress(v string) predicate.UserSession {
 	return predicate.UserSession(sql.FieldEQ(FieldIPAddress, v))
 }
 
+// ActiveKeuskupanID applies equality check predicate on the "active_keuskupan_id" field. It's identical to ActiveKeuskupanIDEQ.
+func ActiveKeuskupanID(v uuid.UUID) predicate.UserSession {
+	return predicate.UserSession(sql.FieldEQ(FieldActiveKeuskupanID, v))
+}
+
 // ActiveParokiID applies equality check predicate on the "active_paroki_id" field. It's identical to ActiveParokiIDEQ.
 func ActiveParokiID(v uuid.UUID) predicate.UserSession {
 	return predicate.UserSession(sql.FieldEQ(FieldActiveParokiID, v))
@@ -394,6 +399,56 @@ func IPAddressEqualFold(v string) predicate.UserSession {
 // IPAddressContainsFold applies the ContainsFold predicate on the "ip_address" field.
 func IPAddressContainsFold(v string) predicate.UserSession {
 	return predicate.UserSession(sql.FieldContainsFold(FieldIPAddress, v))
+}
+
+// ActiveKeuskupanIDEQ applies the EQ predicate on the "active_keuskupan_id" field.
+func ActiveKeuskupanIDEQ(v uuid.UUID) predicate.UserSession {
+	return predicate.UserSession(sql.FieldEQ(FieldActiveKeuskupanID, v))
+}
+
+// ActiveKeuskupanIDNEQ applies the NEQ predicate on the "active_keuskupan_id" field.
+func ActiveKeuskupanIDNEQ(v uuid.UUID) predicate.UserSession {
+	return predicate.UserSession(sql.FieldNEQ(FieldActiveKeuskupanID, v))
+}
+
+// ActiveKeuskupanIDIn applies the In predicate on the "active_keuskupan_id" field.
+func ActiveKeuskupanIDIn(vs ...uuid.UUID) predicate.UserSession {
+	return predicate.UserSession(sql.FieldIn(FieldActiveKeuskupanID, vs...))
+}
+
+// ActiveKeuskupanIDNotIn applies the NotIn predicate on the "active_keuskupan_id" field.
+func ActiveKeuskupanIDNotIn(vs ...uuid.UUID) predicate.UserSession {
+	return predicate.UserSession(sql.FieldNotIn(FieldActiveKeuskupanID, vs...))
+}
+
+// ActiveKeuskupanIDGT applies the GT predicate on the "active_keuskupan_id" field.
+func ActiveKeuskupanIDGT(v uuid.UUID) predicate.UserSession {
+	return predicate.UserSession(sql.FieldGT(FieldActiveKeuskupanID, v))
+}
+
+// ActiveKeuskupanIDGTE applies the GTE predicate on the "active_keuskupan_id" field.
+func ActiveKeuskupanIDGTE(v uuid.UUID) predicate.UserSession {
+	return predicate.UserSession(sql.FieldGTE(FieldActiveKeuskupanID, v))
+}
+
+// ActiveKeuskupanIDLT applies the LT predicate on the "active_keuskupan_id" field.
+func ActiveKeuskupanIDLT(v uuid.UUID) predicate.UserSession {
+	return predicate.UserSession(sql.FieldLT(FieldActiveKeuskupanID, v))
+}
+
+// ActiveKeuskupanIDLTE applies the LTE predicate on the "active_keuskupan_id" field.
+func ActiveKeuskupanIDLTE(v uuid.UUID) predicate.UserSession {
+	return predicate.UserSession(sql.FieldLTE(FieldActiveKeuskupanID, v))
+}
+
+// ActiveKeuskupanIDIsNil applies the IsNil predicate on the "active_keuskupan_id" field.
+func ActiveKeuskupanIDIsNil() predicate.UserSession {
+	return predicate.UserSession(sql.FieldIsNull(FieldActiveKeuskupanID))
+}
+
+// ActiveKeuskupanIDNotNil applies the NotNil predicate on the "active_keuskupan_id" field.
+func ActiveKeuskupanIDNotNil() predicate.UserSession {
+	return predicate.UserSession(sql.FieldNotNull(FieldActiveKeuskupanID))
 }
 
 // ActiveParokiIDEQ applies the EQ predicate on the "active_paroki_id" field.

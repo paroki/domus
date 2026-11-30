@@ -11,7 +11,6 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"github.com/google/uuid"
 	"github.com/paroki/domus/ent/lingkungan"
-	"github.com/paroki/domus/ent/paroki"
 	"github.com/paroki/domus/ent/wilayah"
 )
 
@@ -50,24 +49,11 @@ type Lingkungan struct {
 
 // LingkunganEdges holds the relations/edges for other nodes in the graph.
 type LingkunganEdges struct {
-	// Paroki holds the value of the paroki edge.
-	Paroki *Paroki `json:"paroki,omitempty"`
 	// Wilayah holds the value of the wilayah edge.
 	Wilayah *Wilayah `json:"wilayah,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [2]bool
-}
-
-// ParokiOrErr returns the Paroki value or an error if the edge
-// was not loaded in eager-loading, or loaded but was not found.
-func (e LingkunganEdges) ParokiOrErr() (*Paroki, error) {
-	if e.Paroki != nil {
-		return e.Paroki, nil
-	} else if e.loadedTypes[0] {
-		return nil, &NotFoundError{label: paroki.Label}
-	}
-	return nil, &NotLoadedError{edge: "paroki"}
+	loadedTypes [1]bool
 }
 
 // WilayahOrErr returns the Wilayah value or an error if the edge
@@ -75,7 +61,7 @@ func (e LingkunganEdges) ParokiOrErr() (*Paroki, error) {
 func (e LingkunganEdges) WilayahOrErr() (*Wilayah, error) {
 	if e.Wilayah != nil {
 		return e.Wilayah, nil
-	} else if e.loadedTypes[1] {
+	} else if e.loadedTypes[0] {
 		return nil, &NotFoundError{label: wilayah.Label}
 	}
 	return nil, &NotLoadedError{edge: "wilayah"}
@@ -196,11 +182,6 @@ func (_m *Lingkungan) assignValues(columns []string, values []any) error {
 // This includes values selected through modifiers, order, etc.
 func (_m *Lingkungan) Value(name string) (ent.Value, error) {
 	return _m.selectValues.Get(name)
-}
-
-// QueryParoki queries the "paroki" edge of the Lingkungan entity.
-func (_m *Lingkungan) QueryParoki() *ParokiQuery {
-	return NewLingkunganClient(_m.config).QueryParoki(_m)
 }
 
 // QueryWilayah queries the "wilayah" edge of the Lingkungan entity.

@@ -35,6 +35,8 @@ type UserAccount struct {
 	DisplayName *string `json:"display_name,omitempty"`
 	// AvatarURL holds the value of the "avatar_url" field.
 	AvatarURL *string `json:"avatar_url,omitempty"`
+	// ActiveKeuskupanID holds the value of the "active_keuskupan_id" field.
+	ActiveKeuskupanID *uuid.UUID `json:"active_keuskupan_id,omitempty"`
 	// ActiveParokiID holds the value of the "active_paroki_id" field.
 	ActiveParokiID *uuid.UUID `json:"active_paroki_id,omitempty"`
 	// LastUsedAt holds the value of the "last_used_at" field.
@@ -70,7 +72,7 @@ func (*UserAccount) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case useraccount.FieldActiveParokiID:
+		case useraccount.FieldActiveKeuskupanID, useraccount.FieldActiveParokiID:
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
 		case useraccount.FieldProvider, useraccount.FieldSubject, useraccount.FieldEmail, useraccount.FieldDisplayName, useraccount.FieldAvatarURL:
 			values[i] = new(sql.NullString)
@@ -149,6 +151,13 @@ func (_m *UserAccount) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.AvatarURL = new(string)
 				*_m.AvatarURL = value.String
+			}
+		case useraccount.FieldActiveKeuskupanID:
+			if value, ok := values[i].(*sql.NullScanner); !ok {
+				return fmt.Errorf("unexpected type %T for field active_keuskupan_id", values[i])
+			} else if value.Valid {
+				_m.ActiveKeuskupanID = new(uuid.UUID)
+				*_m.ActiveKeuskupanID = *value.S.(*uuid.UUID)
 			}
 		case useraccount.FieldActiveParokiID:
 			if value, ok := values[i].(*sql.NullScanner); !ok {
@@ -233,6 +242,11 @@ func (_m *UserAccount) String() string {
 	if v := _m.AvatarURL; v != nil {
 		builder.WriteString("avatar_url=")
 		builder.WriteString(*v)
+	}
+	builder.WriteString(", ")
+	if v := _m.ActiveKeuskupanID; v != nil {
+		builder.WriteString("active_keuskupan_id=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
 	builder.WriteString(", ")
 	if v := _m.ActiveParokiID; v != nil {

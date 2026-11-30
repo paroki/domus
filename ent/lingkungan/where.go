@@ -261,6 +261,26 @@ func ParokiIDNotIn(vs ...uuid.UUID) predicate.Lingkungan {
 	return predicate.Lingkungan(sql.FieldNotIn(FieldParokiID, vs...))
 }
 
+// ParokiIDGT applies the GT predicate on the "paroki_id" field.
+func ParokiIDGT(v uuid.UUID) predicate.Lingkungan {
+	return predicate.Lingkungan(sql.FieldGT(FieldParokiID, v))
+}
+
+// ParokiIDGTE applies the GTE predicate on the "paroki_id" field.
+func ParokiIDGTE(v uuid.UUID) predicate.Lingkungan {
+	return predicate.Lingkungan(sql.FieldGTE(FieldParokiID, v))
+}
+
+// ParokiIDLT applies the LT predicate on the "paroki_id" field.
+func ParokiIDLT(v uuid.UUID) predicate.Lingkungan {
+	return predicate.Lingkungan(sql.FieldLT(FieldParokiID, v))
+}
+
+// ParokiIDLTE applies the LTE predicate on the "paroki_id" field.
+func ParokiIDLTE(v uuid.UUID) predicate.Lingkungan {
+	return predicate.Lingkungan(sql.FieldLTE(FieldParokiID, v))
+}
+
 // WilayahIDEQ applies the EQ predicate on the "wilayah_id" field.
 func WilayahIDEQ(v uuid.UUID) predicate.Lingkungan {
 	return predicate.Lingkungan(sql.FieldEQ(FieldWilayahID, v))
@@ -644,29 +664,6 @@ func ActiveEQ(v bool) predicate.Lingkungan {
 // ActiveNEQ applies the NEQ predicate on the "active" field.
 func ActiveNEQ(v bool) predicate.Lingkungan {
 	return predicate.Lingkungan(sql.FieldNEQ(FieldActive, v))
-}
-
-// HasParoki applies the HasEdge predicate on the "paroki" edge.
-func HasParoki() predicate.Lingkungan {
-	return predicate.Lingkungan(func(s *sql.Selector) {
-		step := sqlgraph.NewStep(
-			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, ParokiTable, ParokiColumn),
-		)
-		sqlgraph.HasNeighbors(s, step)
-	})
-}
-
-// HasParokiWith applies the HasEdge predicate on the "paroki" edge with a given conditions (other predicates).
-func HasParokiWith(preds ...predicate.Paroki) predicate.Lingkungan {
-	return predicate.Lingkungan(func(s *sql.Selector) {
-		step := newParokiStep()
-		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
-			for _, p := range preds {
-				p(s)
-			}
-		})
-	})
 }
 
 // HasWilayah applies the HasEdge predicate on the "wilayah" edge.

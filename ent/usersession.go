@@ -31,6 +31,8 @@ type UserSession struct {
 	UserAgent string `json:"user_agent,omitempty"`
 	// IPAddress holds the value of the "ip_address" field.
 	IPAddress string `json:"ip_address,omitempty"`
+	// ActiveKeuskupanID holds the value of the "active_keuskupan_id" field.
+	ActiveKeuskupanID *uuid.UUID `json:"active_keuskupan_id,omitempty"`
 	// ActiveParokiID holds the value of the "active_paroki_id" field.
 	ActiveParokiID *uuid.UUID `json:"active_paroki_id,omitempty"`
 	// LastActiveAt holds the value of the "last_active_at" field.
@@ -68,7 +70,7 @@ func (*UserSession) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case usersession.FieldActiveParokiID:
+		case usersession.FieldActiveKeuskupanID, usersession.FieldActiveParokiID:
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
 		case usersession.FieldTokenHash, usersession.FieldUserAgent, usersession.FieldIPAddress:
 			values[i] = new(sql.NullString)
@@ -132,6 +134,13 @@ func (_m *UserSession) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field ip_address", values[i])
 			} else if value.Valid {
 				_m.IPAddress = value.String
+			}
+		case usersession.FieldActiveKeuskupanID:
+			if value, ok := values[i].(*sql.NullScanner); !ok {
+				return fmt.Errorf("unexpected type %T for field active_keuskupan_id", values[i])
+			} else if value.Valid {
+				_m.ActiveKeuskupanID = new(uuid.UUID)
+				*_m.ActiveKeuskupanID = *value.S.(*uuid.UUID)
 			}
 		case usersession.FieldActiveParokiID:
 			if value, ok := values[i].(*sql.NullScanner); !ok {
@@ -210,6 +219,11 @@ func (_m *UserSession) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("ip_address=")
 	builder.WriteString(_m.IPAddress)
+	builder.WriteString(", ")
+	if v := _m.ActiveKeuskupanID; v != nil {
+		builder.WriteString("active_keuskupan_id=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
 	builder.WriteString(", ")
 	if v := _m.ActiveParokiID; v != nil {
 		builder.WriteString("active_paroki_id=")

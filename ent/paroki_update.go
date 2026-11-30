@@ -17,12 +17,10 @@ import (
 	"github.com/paroki/domus/ent/keuskupan"
 	"github.com/paroki/domus/ent/kevikepan"
 	"github.com/paroki/domus/ent/kota"
-	"github.com/paroki/domus/ent/lingkungan"
 	"github.com/paroki/domus/ent/lookup"
 	"github.com/paroki/domus/ent/paroki"
 	"github.com/paroki/domus/ent/parokimember"
 	"github.com/paroki/domus/ent/predicate"
-	"github.com/paroki/domus/ent/wilayah"
 )
 
 // ParokiUpdate is the builder for updating Paroki entities.
@@ -568,36 +566,6 @@ func (_u *ParokiUpdate) AddMembers(v ...*ParokiMember) *ParokiUpdate {
 	return _u.AddMemberIDs(ids...)
 }
 
-// AddWilayahIDs adds the "wilayah" edge to the Wilayah entity by IDs.
-func (_u *ParokiUpdate) AddWilayahIDs(ids ...uuid.UUID) *ParokiUpdate {
-	_u.mutation.AddWilayahIDs(ids...)
-	return _u
-}
-
-// AddWilayah adds the "wilayah" edges to the Wilayah entity.
-func (_u *ParokiUpdate) AddWilayah(v ...*Wilayah) *ParokiUpdate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddWilayahIDs(ids...)
-}
-
-// AddLingkunganIDs adds the "lingkungan" edge to the Lingkungan entity by IDs.
-func (_u *ParokiUpdate) AddLingkunganIDs(ids ...uuid.UUID) *ParokiUpdate {
-	_u.mutation.AddLingkunganIDs(ids...)
-	return _u
-}
-
-// AddLingkungan adds the "lingkungan" edges to the Lingkungan entity.
-func (_u *ParokiUpdate) AddLingkungan(v ...*Lingkungan) *ParokiUpdate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddLingkunganIDs(ids...)
-}
-
 // AddLookupIDs adds the "lookups" edge to the Lookup entity by IDs.
 func (_u *ParokiUpdate) AddLookupIDs(ids ...uuid.UUID) *ParokiUpdate {
 	_u.mutation.AddLookupIDs(ids...)
@@ -694,48 +662,6 @@ func (_u *ParokiUpdate) RemoveMembers(v ...*ParokiMember) *ParokiUpdate {
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveMemberIDs(ids...)
-}
-
-// ClearWilayah clears all "wilayah" edges to the Wilayah entity.
-func (_u *ParokiUpdate) ClearWilayah() *ParokiUpdate {
-	_u.mutation.ClearWilayah()
-	return _u
-}
-
-// RemoveWilayahIDs removes the "wilayah" edge to Wilayah entities by IDs.
-func (_u *ParokiUpdate) RemoveWilayahIDs(ids ...uuid.UUID) *ParokiUpdate {
-	_u.mutation.RemoveWilayahIDs(ids...)
-	return _u
-}
-
-// RemoveWilayah removes "wilayah" edges to Wilayah entities.
-func (_u *ParokiUpdate) RemoveWilayah(v ...*Wilayah) *ParokiUpdate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveWilayahIDs(ids...)
-}
-
-// ClearLingkungan clears all "lingkungan" edges to the Lingkungan entity.
-func (_u *ParokiUpdate) ClearLingkungan() *ParokiUpdate {
-	_u.mutation.ClearLingkungan()
-	return _u
-}
-
-// RemoveLingkunganIDs removes the "lingkungan" edge to Lingkungan entities by IDs.
-func (_u *ParokiUpdate) RemoveLingkunganIDs(ids ...uuid.UUID) *ParokiUpdate {
-	_u.mutation.RemoveLingkunganIDs(ids...)
-	return _u
-}
-
-// RemoveLingkungan removes "lingkungan" edges to Lingkungan entities.
-func (_u *ParokiUpdate) RemoveLingkungan(v ...*Lingkungan) *ParokiUpdate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveLingkunganIDs(ids...)
 }
 
 // ClearLookups clears all "lookups" edges to the Lookup entity.
@@ -1192,96 +1118,6 @@ func (_u *ParokiUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(parokimember.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
-	if _u.mutation.WilayahCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   paroki.WilayahTable,
-			Columns: []string{paroki.WilayahColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(wilayah.FieldID, field.TypeUUID),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RemovedWilayahIDs(); len(nodes) > 0 && !_u.mutation.WilayahCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   paroki.WilayahTable,
-			Columns: []string{paroki.WilayahColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(wilayah.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.WilayahIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   paroki.WilayahTable,
-			Columns: []string{paroki.WilayahColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(wilayah.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
-	if _u.mutation.LingkunganCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   paroki.LingkunganTable,
-			Columns: []string{paroki.LingkunganColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(lingkungan.FieldID, field.TypeUUID),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RemovedLingkunganIDs(); len(nodes) > 0 && !_u.mutation.LingkunganCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   paroki.LingkunganTable,
-			Columns: []string{paroki.LingkunganColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(lingkungan.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.LingkunganIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   paroki.LingkunganTable,
-			Columns: []string{paroki.LingkunganColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(lingkungan.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -1884,36 +1720,6 @@ func (_u *ParokiUpdateOne) AddMembers(v ...*ParokiMember) *ParokiUpdateOne {
 	return _u.AddMemberIDs(ids...)
 }
 
-// AddWilayahIDs adds the "wilayah" edge to the Wilayah entity by IDs.
-func (_u *ParokiUpdateOne) AddWilayahIDs(ids ...uuid.UUID) *ParokiUpdateOne {
-	_u.mutation.AddWilayahIDs(ids...)
-	return _u
-}
-
-// AddWilayah adds the "wilayah" edges to the Wilayah entity.
-func (_u *ParokiUpdateOne) AddWilayah(v ...*Wilayah) *ParokiUpdateOne {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddWilayahIDs(ids...)
-}
-
-// AddLingkunganIDs adds the "lingkungan" edge to the Lingkungan entity by IDs.
-func (_u *ParokiUpdateOne) AddLingkunganIDs(ids ...uuid.UUID) *ParokiUpdateOne {
-	_u.mutation.AddLingkunganIDs(ids...)
-	return _u
-}
-
-// AddLingkungan adds the "lingkungan" edges to the Lingkungan entity.
-func (_u *ParokiUpdateOne) AddLingkungan(v ...*Lingkungan) *ParokiUpdateOne {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddLingkunganIDs(ids...)
-}
-
 // AddLookupIDs adds the "lookups" edge to the Lookup entity by IDs.
 func (_u *ParokiUpdateOne) AddLookupIDs(ids ...uuid.UUID) *ParokiUpdateOne {
 	_u.mutation.AddLookupIDs(ids...)
@@ -2010,48 +1816,6 @@ func (_u *ParokiUpdateOne) RemoveMembers(v ...*ParokiMember) *ParokiUpdateOne {
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveMemberIDs(ids...)
-}
-
-// ClearWilayah clears all "wilayah" edges to the Wilayah entity.
-func (_u *ParokiUpdateOne) ClearWilayah() *ParokiUpdateOne {
-	_u.mutation.ClearWilayah()
-	return _u
-}
-
-// RemoveWilayahIDs removes the "wilayah" edge to Wilayah entities by IDs.
-func (_u *ParokiUpdateOne) RemoveWilayahIDs(ids ...uuid.UUID) *ParokiUpdateOne {
-	_u.mutation.RemoveWilayahIDs(ids...)
-	return _u
-}
-
-// RemoveWilayah removes "wilayah" edges to Wilayah entities.
-func (_u *ParokiUpdateOne) RemoveWilayah(v ...*Wilayah) *ParokiUpdateOne {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveWilayahIDs(ids...)
-}
-
-// ClearLingkungan clears all "lingkungan" edges to the Lingkungan entity.
-func (_u *ParokiUpdateOne) ClearLingkungan() *ParokiUpdateOne {
-	_u.mutation.ClearLingkungan()
-	return _u
-}
-
-// RemoveLingkunganIDs removes the "lingkungan" edge to Lingkungan entities by IDs.
-func (_u *ParokiUpdateOne) RemoveLingkunganIDs(ids ...uuid.UUID) *ParokiUpdateOne {
-	_u.mutation.RemoveLingkunganIDs(ids...)
-	return _u
-}
-
-// RemoveLingkungan removes "lingkungan" edges to Lingkungan entities.
-func (_u *ParokiUpdateOne) RemoveLingkungan(v ...*Lingkungan) *ParokiUpdateOne {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveLingkunganIDs(ids...)
 }
 
 // ClearLookups clears all "lookups" edges to the Lookup entity.
@@ -2538,96 +2302,6 @@ func (_u *ParokiUpdateOne) sqlSave(ctx context.Context) (_node *Paroki, err erro
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(parokimember.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
-	if _u.mutation.WilayahCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   paroki.WilayahTable,
-			Columns: []string{paroki.WilayahColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(wilayah.FieldID, field.TypeUUID),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RemovedWilayahIDs(); len(nodes) > 0 && !_u.mutation.WilayahCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   paroki.WilayahTable,
-			Columns: []string{paroki.WilayahColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(wilayah.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.WilayahIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   paroki.WilayahTable,
-			Columns: []string{paroki.WilayahColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(wilayah.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
-	if _u.mutation.LingkunganCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   paroki.LingkunganTable,
-			Columns: []string{paroki.LingkunganColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(lingkungan.FieldID, field.TypeUUID),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RemovedLingkunganIDs(); len(nodes) > 0 && !_u.mutation.LingkunganCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   paroki.LingkunganTable,
-			Columns: []string{paroki.LingkunganColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(lingkungan.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.LingkunganIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   paroki.LingkunganTable,
-			Columns: []string{paroki.LingkunganColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(lingkungan.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {

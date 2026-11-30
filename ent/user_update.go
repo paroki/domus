@@ -299,6 +299,26 @@ func (_u *UserUpdate) SetNillableCantusAdmin(v *bool) *UserUpdate {
 	return _u
 }
 
+// SetDefaultKeuskupanID sets the "default_keuskupan_id" field.
+func (_u *UserUpdate) SetDefaultKeuskupanID(v uuid.UUID) *UserUpdate {
+	_u.mutation.SetDefaultKeuskupanID(v)
+	return _u
+}
+
+// SetNillableDefaultKeuskupanID sets the "default_keuskupan_id" field if the given value is not nil.
+func (_u *UserUpdate) SetNillableDefaultKeuskupanID(v *uuid.UUID) *UserUpdate {
+	if v != nil {
+		_u.SetDefaultKeuskupanID(*v)
+	}
+	return _u
+}
+
+// ClearDefaultKeuskupanID clears the value of the "default_keuskupan_id" field.
+func (_u *UserUpdate) ClearDefaultKeuskupanID() *UserUpdate {
+	_u.mutation.ClearDefaultKeuskupanID()
+	return _u
+}
+
 // SetDefaultParokiID sets the "default_paroki_id" field.
 func (_u *UserUpdate) SetDefaultParokiID(v uuid.UUID) *UserUpdate {
 	_u.mutation.SetDefaultParokiID(v)
@@ -634,6 +654,12 @@ func (_u *UserUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.CantusAdmin(); ok {
 		_spec.SetField(user.FieldCantusAdmin, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.DefaultKeuskupanID(); ok {
+		_spec.SetField(user.FieldDefaultKeuskupanID, field.TypeUUID, value)
+	}
+	if _u.mutation.DefaultKeuskupanIDCleared() {
+		_spec.ClearField(user.FieldDefaultKeuskupanID, field.TypeUUID)
 	}
 	if value, ok := _u.mutation.DefaultParokiID(); ok {
 		_spec.SetField(user.FieldDefaultParokiID, field.TypeUUID, value)
@@ -1113,6 +1139,26 @@ func (_u *UserUpdateOne) SetNillableCantusAdmin(v *bool) *UserUpdateOne {
 	return _u
 }
 
+// SetDefaultKeuskupanID sets the "default_keuskupan_id" field.
+func (_u *UserUpdateOne) SetDefaultKeuskupanID(v uuid.UUID) *UserUpdateOne {
+	_u.mutation.SetDefaultKeuskupanID(v)
+	return _u
+}
+
+// SetNillableDefaultKeuskupanID sets the "default_keuskupan_id" field if the given value is not nil.
+func (_u *UserUpdateOne) SetNillableDefaultKeuskupanID(v *uuid.UUID) *UserUpdateOne {
+	if v != nil {
+		_u.SetDefaultKeuskupanID(*v)
+	}
+	return _u
+}
+
+// ClearDefaultKeuskupanID clears the value of the "default_keuskupan_id" field.
+func (_u *UserUpdateOne) ClearDefaultKeuskupanID() *UserUpdateOne {
+	_u.mutation.ClearDefaultKeuskupanID()
+	return _u
+}
+
 // SetDefaultParokiID sets the "default_paroki_id" field.
 func (_u *UserUpdateOne) SetDefaultParokiID(v uuid.UUID) *UserUpdateOne {
 	_u.mutation.SetDefaultParokiID(v)
@@ -1478,6 +1524,12 @@ func (_u *UserUpdateOne) sqlSave(ctx context.Context) (_node *User, err error) {
 	}
 	if value, ok := _u.mutation.CantusAdmin(); ok {
 		_spec.SetField(user.FieldCantusAdmin, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.DefaultKeuskupanID(); ok {
+		_spec.SetField(user.FieldDefaultKeuskupanID, field.TypeUUID, value)
+	}
+	if _u.mutation.DefaultKeuskupanIDCleared() {
+		_spec.ClearField(user.FieldDefaultKeuskupanID, field.TypeUUID)
 	}
 	if value, ok := _u.mutation.DefaultParokiID(); ok {
 		_spec.SetField(user.FieldDefaultParokiID, field.TypeUUID, value)

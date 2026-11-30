@@ -13,7 +13,6 @@ import (
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
 	"github.com/paroki/domus/ent/lingkungan"
-	"github.com/paroki/domus/ent/paroki"
 	"github.com/paroki/domus/ent/predicate"
 	"github.com/paroki/domus/ent/wilayah"
 )
@@ -187,11 +186,6 @@ func (_u *LingkunganUpdate) SetNillableActive(v *bool) *LingkunganUpdate {
 	return _u
 }
 
-// SetParoki sets the "paroki" edge to the Paroki entity.
-func (_u *LingkunganUpdate) SetParoki(v *Paroki) *LingkunganUpdate {
-	return _u.SetParokiID(v.ID)
-}
-
 // SetWilayah sets the "wilayah" edge to the Wilayah entity.
 func (_u *LingkunganUpdate) SetWilayah(v *Wilayah) *LingkunganUpdate {
 	return _u.SetWilayahID(v.ID)
@@ -200,12 +194,6 @@ func (_u *LingkunganUpdate) SetWilayah(v *Wilayah) *LingkunganUpdate {
 // Mutation returns the LingkunganMutation object of the builder.
 func (_u *LingkunganUpdate) Mutation() *LingkunganMutation {
 	return _u.mutation
-}
-
-// ClearParoki clears the "paroki" edge to the Paroki entity.
-func (_u *LingkunganUpdate) ClearParoki() *LingkunganUpdate {
-	_u.mutation.ClearParoki()
-	return _u
 }
 
 // ClearWilayah clears the "wilayah" edge to the Wilayah entity.
@@ -262,9 +250,6 @@ func (_u *LingkunganUpdate) check() error {
 			return &ValidationError{Name: "nama", err: fmt.Errorf(`ent: validator failed for field "Lingkungan.nama": %w`, err)}
 		}
 	}
-	if _u.mutation.ParokiCleared() && len(_u.mutation.ParokiIDs()) > 0 {
-		return errors.New(`ent: clearing a required unique edge "Lingkungan.paroki"`)
-	}
 	if _u.mutation.WilayahCleared() && len(_u.mutation.WilayahIDs()) > 0 {
 		return errors.New(`ent: clearing a required unique edge "Lingkungan.wilayah"`)
 	}
@@ -292,6 +277,9 @@ func (_u *LingkunganUpdate) sqlSave(ctx context.Context) (_node int, err error) 
 	if _u.mutation.DeletedAtCleared() {
 		_spec.ClearField(lingkungan.FieldDeletedAt, field.TypeTime)
 	}
+	if value, ok := _u.mutation.ParokiID(); ok {
+		_spec.SetField(lingkungan.FieldParokiID, field.TypeUUID, value)
+	}
 	if value, ok := _u.mutation.Kode(); ok {
 		_spec.SetField(lingkungan.FieldKode, field.TypeString, value)
 	}
@@ -318,35 +306,6 @@ func (_u *LingkunganUpdate) sqlSave(ctx context.Context) (_node int, err error) 
 	}
 	if value, ok := _u.mutation.Active(); ok {
 		_spec.SetField(lingkungan.FieldActive, field.TypeBool, value)
-	}
-	if _u.mutation.ParokiCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: true,
-			Table:   lingkungan.ParokiTable,
-			Columns: []string{lingkungan.ParokiColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(paroki.FieldID, field.TypeUUID),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.ParokiIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: true,
-			Table:   lingkungan.ParokiTable,
-			Columns: []string{lingkungan.ParokiColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(paroki.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	if _u.mutation.WilayahCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -553,11 +512,6 @@ func (_u *LingkunganUpdateOne) SetNillableActive(v *bool) *LingkunganUpdateOne {
 	return _u
 }
 
-// SetParoki sets the "paroki" edge to the Paroki entity.
-func (_u *LingkunganUpdateOne) SetParoki(v *Paroki) *LingkunganUpdateOne {
-	return _u.SetParokiID(v.ID)
-}
-
 // SetWilayah sets the "wilayah" edge to the Wilayah entity.
 func (_u *LingkunganUpdateOne) SetWilayah(v *Wilayah) *LingkunganUpdateOne {
 	return _u.SetWilayahID(v.ID)
@@ -566,12 +520,6 @@ func (_u *LingkunganUpdateOne) SetWilayah(v *Wilayah) *LingkunganUpdateOne {
 // Mutation returns the LingkunganMutation object of the builder.
 func (_u *LingkunganUpdateOne) Mutation() *LingkunganMutation {
 	return _u.mutation
-}
-
-// ClearParoki clears the "paroki" edge to the Paroki entity.
-func (_u *LingkunganUpdateOne) ClearParoki() *LingkunganUpdateOne {
-	_u.mutation.ClearParoki()
-	return _u
 }
 
 // ClearWilayah clears the "wilayah" edge to the Wilayah entity.
@@ -641,9 +589,6 @@ func (_u *LingkunganUpdateOne) check() error {
 			return &ValidationError{Name: "nama", err: fmt.Errorf(`ent: validator failed for field "Lingkungan.nama": %w`, err)}
 		}
 	}
-	if _u.mutation.ParokiCleared() && len(_u.mutation.ParokiIDs()) > 0 {
-		return errors.New(`ent: clearing a required unique edge "Lingkungan.paroki"`)
-	}
 	if _u.mutation.WilayahCleared() && len(_u.mutation.WilayahIDs()) > 0 {
 		return errors.New(`ent: clearing a required unique edge "Lingkungan.wilayah"`)
 	}
@@ -688,6 +633,9 @@ func (_u *LingkunganUpdateOne) sqlSave(ctx context.Context) (_node *Lingkungan, 
 	if _u.mutation.DeletedAtCleared() {
 		_spec.ClearField(lingkungan.FieldDeletedAt, field.TypeTime)
 	}
+	if value, ok := _u.mutation.ParokiID(); ok {
+		_spec.SetField(lingkungan.FieldParokiID, field.TypeUUID, value)
+	}
 	if value, ok := _u.mutation.Kode(); ok {
 		_spec.SetField(lingkungan.FieldKode, field.TypeString, value)
 	}
@@ -714,35 +662,6 @@ func (_u *LingkunganUpdateOne) sqlSave(ctx context.Context) (_node *Lingkungan, 
 	}
 	if value, ok := _u.mutation.Active(); ok {
 		_spec.SetField(lingkungan.FieldActive, field.TypeBool, value)
-	}
-	if _u.mutation.ParokiCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: true,
-			Table:   lingkungan.ParokiTable,
-			Columns: []string{lingkungan.ParokiColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(paroki.FieldID, field.TypeUUID),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.ParokiIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: true,
-			Table:   lingkungan.ParokiTable,
-			Columns: []string{lingkungan.ParokiColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(paroki.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	if _u.mutation.WilayahCleared() {
 		edge := &sqlgraph.EdgeSpec{

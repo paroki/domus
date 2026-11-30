@@ -15,6 +15,7 @@ import (
 	"github.com/paroki/domus/internal/platform/mailx"
 	"github.com/paroki/domus/internal/platform/setting"
 	"github.com/paroki/domus/internal/ref"
+	"github.com/paroki/domus/internal/tenant"
 	"github.com/paroki/domus/internal/umat"
 	"github.com/paroki/domus/internal/user"
 	"github.com/spf13/cobra"
@@ -84,6 +85,7 @@ func newServeCmd() *cobra.Command {
 			}
 			userFeature := user.New(db, enforcer, userCfg, logger, userOpts...)
 			refFeature := ref.New(db, enforcer, userFeature)
+			tenantFeature := tenant.New(db, enforcer, userFeature, refFeature)
 			userFeature.SetParokiMemberDirectory(refFeature)
 			umatFeature := umat.New(db, enforcer, userFeature, refFeature, cipher)
 			cantusFeature := cantus.New(db, enforcer, userFeature)
@@ -112,7 +114,7 @@ func newServeCmd() *cobra.Command {
 			)
 			userFeature.SetIdentityExtractor(agentFeature)
 			userFeature.SetCensusVerifier(umatFeature)
-			if err := authz.RegisterFeatures(ctx, enforcer, userFeature, refFeature, orgFeature, eventFeature, liturgiFeature, umatFeature, cantusFeature, agentFeature); err != nil {
+			if err := authz.RegisterFeatures(ctx, enforcer, userFeature, refFeature, tenantFeature, orgFeature, eventFeature, liturgiFeature, umatFeature, cantusFeature, agentFeature); err != nil {
 				return err
 			}
 			setting.RegisterFeatures(settingStore, userFeature, refFeature, orgFeature, eventFeature, cantusFeature, agentFeature)
@@ -132,7 +134,7 @@ func newServeCmd() *cobra.Command {
 			eventFeature.StartReminderScheduler(ctx, time.Minute, logger)
 			liturgiFeature.StartReminderScheduler(ctx, time.Minute, logger)
 
-			fiberApp := app.GetFiber(cfg, logger, userFeature, refFeature, orgFeature, eventFeature, liturgiFeature, umatFeature, cantusFeature, settingFeature, agentFeature)
+			fiberApp := app.GetFiber(cfg, logger, userFeature, refFeature, tenantFeature, orgFeature, eventFeature, liturgiFeature, umatFeature, cantusFeature, settingFeature, agentFeature)
 			return app.New(cfg, fiberApp, logger).Serve(ctx)
 		},
 	}

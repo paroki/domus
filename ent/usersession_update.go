@@ -92,6 +92,26 @@ func (_u *UserSessionUpdate) SetNillableIPAddress(v *string) *UserSessionUpdate 
 	return _u
 }
 
+// SetActiveKeuskupanID sets the "active_keuskupan_id" field.
+func (_u *UserSessionUpdate) SetActiveKeuskupanID(v uuid.UUID) *UserSessionUpdate {
+	_u.mutation.SetActiveKeuskupanID(v)
+	return _u
+}
+
+// SetNillableActiveKeuskupanID sets the "active_keuskupan_id" field if the given value is not nil.
+func (_u *UserSessionUpdate) SetNillableActiveKeuskupanID(v *uuid.UUID) *UserSessionUpdate {
+	if v != nil {
+		_u.SetActiveKeuskupanID(*v)
+	}
+	return _u
+}
+
+// ClearActiveKeuskupanID clears the value of the "active_keuskupan_id" field.
+func (_u *UserSessionUpdate) ClearActiveKeuskupanID() *UserSessionUpdate {
+	_u.mutation.ClearActiveKeuskupanID()
+	return _u
+}
+
 // SetActiveParokiID sets the "active_paroki_id" field.
 func (_u *UserSessionUpdate) SetActiveParokiID(v uuid.UUID) *UserSessionUpdate {
 	_u.mutation.SetActiveParokiID(v)
@@ -229,6 +249,12 @@ func (_u *UserSessionUpdate) sqlSave(ctx context.Context) (_node int, err error)
 	if value, ok := _u.mutation.IPAddress(); ok {
 		_spec.SetField(usersession.FieldIPAddress, field.TypeString, value)
 	}
+	if value, ok := _u.mutation.ActiveKeuskupanID(); ok {
+		_spec.SetField(usersession.FieldActiveKeuskupanID, field.TypeUUID, value)
+	}
+	if _u.mutation.ActiveKeuskupanIDCleared() {
+		_spec.ClearField(usersession.FieldActiveKeuskupanID, field.TypeUUID)
+	}
 	if value, ok := _u.mutation.ActiveParokiID(); ok {
 		_spec.SetField(usersession.FieldActiveParokiID, field.TypeUUID, value)
 	}
@@ -349,6 +375,26 @@ func (_u *UserSessionUpdateOne) SetNillableIPAddress(v *string) *UserSessionUpda
 	if v != nil {
 		_u.SetIPAddress(*v)
 	}
+	return _u
+}
+
+// SetActiveKeuskupanID sets the "active_keuskupan_id" field.
+func (_u *UserSessionUpdateOne) SetActiveKeuskupanID(v uuid.UUID) *UserSessionUpdateOne {
+	_u.mutation.SetActiveKeuskupanID(v)
+	return _u
+}
+
+// SetNillableActiveKeuskupanID sets the "active_keuskupan_id" field if the given value is not nil.
+func (_u *UserSessionUpdateOne) SetNillableActiveKeuskupanID(v *uuid.UUID) *UserSessionUpdateOne {
+	if v != nil {
+		_u.SetActiveKeuskupanID(*v)
+	}
+	return _u
+}
+
+// ClearActiveKeuskupanID clears the value of the "active_keuskupan_id" field.
+func (_u *UserSessionUpdateOne) ClearActiveKeuskupanID() *UserSessionUpdateOne {
+	_u.mutation.ClearActiveKeuskupanID()
 	return _u
 }
 
@@ -518,6 +564,12 @@ func (_u *UserSessionUpdateOne) sqlSave(ctx context.Context) (_node *UserSession
 	}
 	if value, ok := _u.mutation.IPAddress(); ok {
 		_spec.SetField(usersession.FieldIPAddress, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.ActiveKeuskupanID(); ok {
+		_spec.SetField(usersession.FieldActiveKeuskupanID, field.TypeUUID, value)
+	}
+	if _u.mutation.ActiveKeuskupanIDCleared() {
+		_spec.ClearField(usersession.FieldActiveKeuskupanID, field.TypeUUID)
 	}
 	if value, ok := _u.mutation.ActiveParokiID(); ok {
 		_spec.SetField(usersession.FieldActiveParokiID, field.TypeUUID, value)

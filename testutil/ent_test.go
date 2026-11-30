@@ -266,7 +266,7 @@ func TestRefSchemas_TerritoryHierarchyAndUniqueness(t *testing.T) {
 	require.NoError(t, err)
 
 	w1, err := client.Wilayah.Create().
-		SetParoki(p1).
+		SetParokiID(p1.ID).
 		SetKode("WIL-01").
 		SetNama("Wilayah 1").
 		Save(ctx)
@@ -275,7 +275,7 @@ func TestRefSchemas_TerritoryHierarchyAndUniqueness(t *testing.T) {
 
 	// Same (paroki_id, kode) on Wilayah fails; different paroki succeeds.
 	_, err = client.Wilayah.Create().
-		SetParoki(p1).
+		SetParokiID(p1.ID).
 		SetKode("WIL-01").
 		SetNama("Wilayah Duplikat").
 		Save(ctx)
@@ -283,7 +283,7 @@ func TestRefSchemas_TerritoryHierarchyAndUniqueness(t *testing.T) {
 	assert.True(t, ent.IsConstraintError(err))
 
 	w2, err := client.Wilayah.Create().
-		SetParoki(p2).
+		SetParokiID(p2.ID).
 		SetJenis(wilayah.JenisStasi).
 		SetKode("WIL-01").
 		SetNama("Stasi 1").
@@ -292,7 +292,7 @@ func TestRefSchemas_TerritoryHierarchyAndUniqueness(t *testing.T) {
 	assert.Equal(t, wilayah.JenisStasi, w2.Jenis)
 
 	l1, err := client.Lingkungan.Create().
-		SetParoki(p1).
+		SetParokiID(p1.ID).
 		SetWilayah(w1).
 		SetKode("LING-01").
 		SetNama("Lingkungan 1").
@@ -303,7 +303,7 @@ func TestRefSchemas_TerritoryHierarchyAndUniqueness(t *testing.T) {
 
 	// Same (paroki_id, kode) on Lingkungan fails.
 	_, err = client.Lingkungan.Create().
-		SetParoki(p1).
+		SetParokiID(p1.ID).
 		SetWilayah(w1).
 		SetKode("LING-01").
 		SetNama("Lingkungan Duplikat").

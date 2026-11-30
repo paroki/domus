@@ -90,6 +90,20 @@ func (_c *UserSessionCreate) SetNillableIPAddress(v *string) *UserSessionCreate 
 	return _c
 }
 
+// SetActiveKeuskupanID sets the "active_keuskupan_id" field.
+func (_c *UserSessionCreate) SetActiveKeuskupanID(v uuid.UUID) *UserSessionCreate {
+	_c.mutation.SetActiveKeuskupanID(v)
+	return _c
+}
+
+// SetNillableActiveKeuskupanID sets the "active_keuskupan_id" field if the given value is not nil.
+func (_c *UserSessionCreate) SetNillableActiveKeuskupanID(v *uuid.UUID) *UserSessionCreate {
+	if v != nil {
+		_c.SetActiveKeuskupanID(*v)
+	}
+	return _c
+}
+
 // SetActiveParokiID sets the "active_paroki_id" field.
 func (_c *UserSessionCreate) SetActiveParokiID(v uuid.UUID) *UserSessionCreate {
 	_c.mutation.SetActiveParokiID(v)
@@ -292,6 +306,10 @@ func (_c *UserSessionCreate) createSpec() (*UserSession, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.IPAddress(); ok {
 		_spec.SetField(usersession.FieldIPAddress, field.TypeString, value)
 		_node.IPAddress = value
+	}
+	if value, ok := _c.mutation.ActiveKeuskupanID(); ok {
+		_spec.SetField(usersession.FieldActiveKeuskupanID, field.TypeUUID, value)
+		_node.ActiveKeuskupanID = &value
 	}
 	if value, ok := _c.mutation.ActiveParokiID(); ok {
 		_spec.SetField(usersession.FieldActiveParokiID, field.TypeUUID, value)

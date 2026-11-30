@@ -16,11 +16,9 @@ import (
 	"github.com/paroki/domus/ent/keuskupan"
 	"github.com/paroki/domus/ent/kevikepan"
 	"github.com/paroki/domus/ent/kota"
-	"github.com/paroki/domus/ent/lingkungan"
 	"github.com/paroki/domus/ent/lookup"
 	"github.com/paroki/domus/ent/paroki"
 	"github.com/paroki/domus/ent/parokimember"
-	"github.com/paroki/domus/ent/wilayah"
 )
 
 // ParokiCreate is the builder for creating a Paroki entity.
@@ -444,36 +442,6 @@ func (_c *ParokiCreate) AddMembers(v ...*ParokiMember) *ParokiCreate {
 	return _c.AddMemberIDs(ids...)
 }
 
-// AddWilayahIDs adds the "wilayah" edge to the Wilayah entity by IDs.
-func (_c *ParokiCreate) AddWilayahIDs(ids ...uuid.UUID) *ParokiCreate {
-	_c.mutation.AddWilayahIDs(ids...)
-	return _c
-}
-
-// AddWilayah adds the "wilayah" edges to the Wilayah entity.
-func (_c *ParokiCreate) AddWilayah(v ...*Wilayah) *ParokiCreate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _c.AddWilayahIDs(ids...)
-}
-
-// AddLingkunganIDs adds the "lingkungan" edge to the Lingkungan entity by IDs.
-func (_c *ParokiCreate) AddLingkunganIDs(ids ...uuid.UUID) *ParokiCreate {
-	_c.mutation.AddLingkunganIDs(ids...)
-	return _c
-}
-
-// AddLingkungan adds the "lingkungan" edges to the Lingkungan entity.
-func (_c *ParokiCreate) AddLingkungan(v ...*Lingkungan) *ParokiCreate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _c.AddLingkunganIDs(ids...)
-}
-
 // AddLookupIDs adds the "lookups" edge to the Lookup entity by IDs.
 func (_c *ParokiCreate) AddLookupIDs(ids ...uuid.UUID) *ParokiCreate {
 	_c.mutation.AddLookupIDs(ids...)
@@ -829,38 +797,6 @@ func (_c *ParokiCreate) createSpec() (*Paroki, *sqlgraph.CreateSpec) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(parokimember.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges = append(_spec.Edges, edge)
-	}
-	if nodes := _c.mutation.WilayahIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   paroki.WilayahTable,
-			Columns: []string{paroki.WilayahColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(wilayah.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges = append(_spec.Edges, edge)
-	}
-	if nodes := _c.mutation.LingkunganIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   paroki.LingkunganTable,
-			Columns: []string{paroki.LingkunganColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(lingkungan.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {

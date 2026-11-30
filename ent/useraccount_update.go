@@ -138,6 +138,26 @@ func (_u *UserAccountUpdate) ClearAvatarURL() *UserAccountUpdate {
 	return _u
 }
 
+// SetActiveKeuskupanID sets the "active_keuskupan_id" field.
+func (_u *UserAccountUpdate) SetActiveKeuskupanID(v uuid.UUID) *UserAccountUpdate {
+	_u.mutation.SetActiveKeuskupanID(v)
+	return _u
+}
+
+// SetNillableActiveKeuskupanID sets the "active_keuskupan_id" field if the given value is not nil.
+func (_u *UserAccountUpdate) SetNillableActiveKeuskupanID(v *uuid.UUID) *UserAccountUpdate {
+	if v != nil {
+		_u.SetActiveKeuskupanID(*v)
+	}
+	return _u
+}
+
+// ClearActiveKeuskupanID clears the value of the "active_keuskupan_id" field.
+func (_u *UserAccountUpdate) ClearActiveKeuskupanID() *UserAccountUpdate {
+	_u.mutation.ClearActiveKeuskupanID()
+	return _u
+}
+
 // SetActiveParokiID sets the "active_paroki_id" field.
 func (_u *UserAccountUpdate) SetActiveParokiID(v uuid.UUID) *UserAccountUpdate {
 	_u.mutation.SetActiveParokiID(v)
@@ -286,6 +306,12 @@ func (_u *UserAccountUpdate) sqlSave(ctx context.Context) (_node int, err error)
 	}
 	if _u.mutation.AvatarURLCleared() {
 		_spec.ClearField(useraccount.FieldAvatarURL, field.TypeString)
+	}
+	if value, ok := _u.mutation.ActiveKeuskupanID(); ok {
+		_spec.SetField(useraccount.FieldActiveKeuskupanID, field.TypeUUID, value)
+	}
+	if _u.mutation.ActiveKeuskupanIDCleared() {
+		_spec.ClearField(useraccount.FieldActiveKeuskupanID, field.TypeUUID)
 	}
 	if value, ok := _u.mutation.ActiveParokiID(); ok {
 		_spec.SetField(useraccount.FieldActiveParokiID, field.TypeUUID, value)
@@ -453,6 +479,26 @@ func (_u *UserAccountUpdateOne) SetNillableAvatarURL(v *string) *UserAccountUpda
 // ClearAvatarURL clears the value of the "avatar_url" field.
 func (_u *UserAccountUpdateOne) ClearAvatarURL() *UserAccountUpdateOne {
 	_u.mutation.ClearAvatarURL()
+	return _u
+}
+
+// SetActiveKeuskupanID sets the "active_keuskupan_id" field.
+func (_u *UserAccountUpdateOne) SetActiveKeuskupanID(v uuid.UUID) *UserAccountUpdateOne {
+	_u.mutation.SetActiveKeuskupanID(v)
+	return _u
+}
+
+// SetNillableActiveKeuskupanID sets the "active_keuskupan_id" field if the given value is not nil.
+func (_u *UserAccountUpdateOne) SetNillableActiveKeuskupanID(v *uuid.UUID) *UserAccountUpdateOne {
+	if v != nil {
+		_u.SetActiveKeuskupanID(*v)
+	}
+	return _u
+}
+
+// ClearActiveKeuskupanID clears the value of the "active_keuskupan_id" field.
+func (_u *UserAccountUpdateOne) ClearActiveKeuskupanID() *UserAccountUpdateOne {
+	_u.mutation.ClearActiveKeuskupanID()
 	return _u
 }
 
@@ -634,6 +680,12 @@ func (_u *UserAccountUpdateOne) sqlSave(ctx context.Context) (_node *UserAccount
 	}
 	if _u.mutation.AvatarURLCleared() {
 		_spec.ClearField(useraccount.FieldAvatarURL, field.TypeString)
+	}
+	if value, ok := _u.mutation.ActiveKeuskupanID(); ok {
+		_spec.SetField(useraccount.FieldActiveKeuskupanID, field.TypeUUID, value)
+	}
+	if _u.mutation.ActiveKeuskupanIDCleared() {
+		_spec.ClearField(useraccount.FieldActiveKeuskupanID, field.TypeUUID)
 	}
 	if value, ok := _u.mutation.ActiveParokiID(); ok {
 		_spec.SetField(useraccount.FieldActiveParokiID, field.TypeUUID, value)

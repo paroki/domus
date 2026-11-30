@@ -54,6 +54,8 @@ type User struct {
 	VerifiedAt *time.Time `json:"verified_at,omitempty"`
 	// CantusAdmin holds the value of the "cantus_admin" field.
 	CantusAdmin bool `json:"cantus_admin,omitempty"`
+	// DefaultKeuskupanID holds the value of the "default_keuskupan_id" field.
+	DefaultKeuskupanID *uuid.UUID `json:"default_keuskupan_id,omitempty"`
 	// DefaultParokiID holds the value of the "default_paroki_id" field.
 	DefaultParokiID *uuid.UUID `json:"default_paroki_id,omitempty"`
 	// LastLoginAt holds the value of the "last_login_at" field.
@@ -120,7 +122,7 @@ func (*User) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case user.FieldDefaultParokiID:
+		case user.FieldDefaultKeuskupanID, user.FieldDefaultParokiID:
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
 		case user.FieldNotifyPush, user.FieldNotifyWhatsapp, user.FieldNotifyTelegram, user.FieldOnboarded, user.FieldVerified, user.FieldCantusAdmin:
 			values[i] = new(sql.NullBool)
@@ -265,6 +267,13 @@ func (_m *User) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.CantusAdmin = value.Bool
 			}
+		case user.FieldDefaultKeuskupanID:
+			if value, ok := values[i].(*sql.NullScanner); !ok {
+				return fmt.Errorf("unexpected type %T for field default_keuskupan_id", values[i])
+			} else if value.Valid {
+				_m.DefaultKeuskupanID = new(uuid.UUID)
+				*_m.DefaultKeuskupanID = *value.S.(*uuid.UUID)
+			}
 		case user.FieldDefaultParokiID:
 			if value, ok := values[i].(*sql.NullScanner); !ok {
 				return fmt.Errorf("unexpected type %T for field default_paroki_id", values[i])
@@ -400,6 +409,11 @@ func (_m *User) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("cantus_admin=")
 	builder.WriteString(fmt.Sprintf("%v", _m.CantusAdmin))
+	builder.WriteString(", ")
+	if v := _m.DefaultKeuskupanID; v != nil {
+		builder.WriteString("default_keuskupan_id=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
 	builder.WriteString(", ")
 	if v := _m.DefaultParokiID; v != nil {
 		builder.WriteString("default_paroki_id=")

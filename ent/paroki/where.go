@@ -1800,52 +1800,6 @@ func HasMembersWith(preds ...predicate.ParokiMember) predicate.Paroki {
 	})
 }
 
-// HasWilayah applies the HasEdge predicate on the "wilayah" edge.
-func HasWilayah() predicate.Paroki {
-	return predicate.Paroki(func(s *sql.Selector) {
-		step := sqlgraph.NewStep(
-			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, WilayahTable, WilayahColumn),
-		)
-		sqlgraph.HasNeighbors(s, step)
-	})
-}
-
-// HasWilayahWith applies the HasEdge predicate on the "wilayah" edge with a given conditions (other predicates).
-func HasWilayahWith(preds ...predicate.Wilayah) predicate.Paroki {
-	return predicate.Paroki(func(s *sql.Selector) {
-		step := newWilayahStep()
-		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
-			for _, p := range preds {
-				p(s)
-			}
-		})
-	})
-}
-
-// HasLingkungan applies the HasEdge predicate on the "lingkungan" edge.
-func HasLingkungan() predicate.Paroki {
-	return predicate.Paroki(func(s *sql.Selector) {
-		step := sqlgraph.NewStep(
-			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, LingkunganTable, LingkunganColumn),
-		)
-		sqlgraph.HasNeighbors(s, step)
-	})
-}
-
-// HasLingkunganWith applies the HasEdge predicate on the "lingkungan" edge with a given conditions (other predicates).
-func HasLingkunganWith(preds ...predicate.Lingkungan) predicate.Paroki {
-	return predicate.Paroki(func(s *sql.Selector) {
-		step := newLingkunganStep()
-		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
-			for _, p := range preds {
-				p(s)
-			}
-		})
-	})
-}
-
 // HasLookups applies the HasEdge predicate on the "lookups" edge.
 func HasLookups() predicate.Paroki {
 	return predicate.Paroki(func(s *sql.Selector) {

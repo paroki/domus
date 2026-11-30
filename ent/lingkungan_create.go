@@ -12,7 +12,6 @@ import (
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
 	"github.com/paroki/domus/ent/lingkungan"
-	"github.com/paroki/domus/ent/paroki"
 	"github.com/paroki/domus/ent/wilayah"
 )
 
@@ -159,11 +158,6 @@ func (_c *LingkunganCreate) SetNillableID(v *uuid.UUID) *LingkunganCreate {
 	return _c
 }
 
-// SetParoki sets the "paroki" edge to the Paroki entity.
-func (_c *LingkunganCreate) SetParoki(v *Paroki) *LingkunganCreate {
-	return _c.SetParokiID(v.ID)
-}
-
 // SetWilayah sets the "wilayah" edge to the Wilayah entity.
 func (_c *LingkunganCreate) SetWilayah(v *Wilayah) *LingkunganCreate {
 	return _c.SetWilayahID(v.ID)
@@ -255,9 +249,6 @@ func (_c *LingkunganCreate) check() error {
 	if _, ok := _c.mutation.Active(); !ok {
 		return &ValidationError{Name: "active", err: errors.New(`ent: missing required field "Lingkungan.active"`)}
 	}
-	if len(_c.mutation.ParokiIDs()) == 0 {
-		return &ValidationError{Name: "paroki", err: errors.New(`ent: missing required edge "Lingkungan.paroki"`)}
-	}
 	if len(_c.mutation.WilayahIDs()) == 0 {
 		return &ValidationError{Name: "wilayah", err: errors.New(`ent: missing required edge "Lingkungan.wilayah"`)}
 	}
@@ -308,6 +299,10 @@ func (_c *LingkunganCreate) createSpec() (*Lingkungan, *sqlgraph.CreateSpec) {
 		_spec.SetField(lingkungan.FieldDeletedAt, field.TypeTime, value)
 		_node.DeletedAt = &value
 	}
+	if value, ok := _c.mutation.ParokiID(); ok {
+		_spec.SetField(lingkungan.FieldParokiID, field.TypeUUID, value)
+		_node.ParokiID = value
+	}
 	if value, ok := _c.mutation.Kode(); ok {
 		_spec.SetField(lingkungan.FieldKode, field.TypeString, value)
 		_node.Kode = value
@@ -331,23 +326,6 @@ func (_c *LingkunganCreate) createSpec() (*Lingkungan, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.Active(); ok {
 		_spec.SetField(lingkungan.FieldActive, field.TypeBool, value)
 		_node.Active = value
-	}
-	if nodes := _c.mutation.ParokiIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: true,
-			Table:   lingkungan.ParokiTable,
-			Columns: []string{lingkungan.ParokiColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(paroki.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_node.ParokiID = nodes[0]
-		_spec.Edges = append(_spec.Edges, edge)
 	}
 	if nodes := _c.mutation.WilayahIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{

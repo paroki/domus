@@ -18,32 +18,28 @@ import (
 	"github.com/paroki/domus/ent/keuskupan"
 	"github.com/paroki/domus/ent/kevikepan"
 	"github.com/paroki/domus/ent/kota"
-	"github.com/paroki/domus/ent/lingkungan"
 	"github.com/paroki/domus/ent/lookup"
 	"github.com/paroki/domus/ent/paroki"
 	"github.com/paroki/domus/ent/parokimember"
 	"github.com/paroki/domus/ent/predicate"
-	"github.com/paroki/domus/ent/wilayah"
 )
 
 // ParokiQuery is the builder for querying Paroki entities.
 type ParokiQuery struct {
 	config
-	ctx            *QueryContext
-	order          []paroki.OrderOption
-	inters         []Interceptor
-	predicates     []predicate.Paroki
-	withKeuskupan  *KeuskupanQuery
-	withKevikepan  *KevikepanQuery
-	withInduk      *ParokiQuery
-	withAnak       *ParokiQuery
-	withKota       *KotaQuery
-	withKecamatan  *KecamatanQuery
-	withKelurahan  *KelurahanQuery
-	withMembers    *ParokiMemberQuery
-	withWilayah    *WilayahQuery
-	withLingkungan *LingkunganQuery
-	withLookups    *LookupQuery
+	ctx           *QueryContext
+	order         []paroki.OrderOption
+	inters        []Interceptor
+	predicates    []predicate.Paroki
+	withKeuskupan *KeuskupanQuery
+	withKevikepan *KevikepanQuery
+	withInduk     *ParokiQuery
+	withAnak      *ParokiQuery
+	withKota      *KotaQuery
+	withKecamatan *KecamatanQuery
+	withKelurahan *KelurahanQuery
+	withMembers   *ParokiMemberQuery
+	withLookups   *LookupQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -249,50 +245,6 @@ func (_q *ParokiQuery) QueryMembers() *ParokiMemberQuery {
 			sqlgraph.From(paroki.Table, paroki.FieldID, selector),
 			sqlgraph.To(parokimember.Table, parokimember.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, false, paroki.MembersTable, paroki.MembersColumn),
-		)
-		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
-		return fromU, nil
-	}
-	return query
-}
-
-// QueryWilayah chains the current query on the "wilayah" edge.
-func (_q *ParokiQuery) QueryWilayah() *WilayahQuery {
-	query := (&WilayahClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
-		if err := _q.prepareQuery(ctx); err != nil {
-			return nil, err
-		}
-		selector := _q.sqlQuery(ctx)
-		if err := selector.Err(); err != nil {
-			return nil, err
-		}
-		step := sqlgraph.NewStep(
-			sqlgraph.From(paroki.Table, paroki.FieldID, selector),
-			sqlgraph.To(wilayah.Table, wilayah.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, paroki.WilayahTable, paroki.WilayahColumn),
-		)
-		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
-		return fromU, nil
-	}
-	return query
-}
-
-// QueryLingkungan chains the current query on the "lingkungan" edge.
-func (_q *ParokiQuery) QueryLingkungan() *LingkunganQuery {
-	query := (&LingkunganClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
-		if err := _q.prepareQuery(ctx); err != nil {
-			return nil, err
-		}
-		selector := _q.sqlQuery(ctx)
-		if err := selector.Err(); err != nil {
-			return nil, err
-		}
-		step := sqlgraph.NewStep(
-			sqlgraph.From(paroki.Table, paroki.FieldID, selector),
-			sqlgraph.To(lingkungan.Table, lingkungan.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, paroki.LingkunganTable, paroki.LingkunganColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -509,22 +461,20 @@ func (_q *ParokiQuery) Clone() *ParokiQuery {
 		return nil
 	}
 	return &ParokiQuery{
-		config:         _q.config,
-		ctx:            _q.ctx.Clone(),
-		order:          append([]paroki.OrderOption{}, _q.order...),
-		inters:         append([]Interceptor{}, _q.inters...),
-		predicates:     append([]predicate.Paroki{}, _q.predicates...),
-		withKeuskupan:  _q.withKeuskupan.Clone(),
-		withKevikepan:  _q.withKevikepan.Clone(),
-		withInduk:      _q.withInduk.Clone(),
-		withAnak:       _q.withAnak.Clone(),
-		withKota:       _q.withKota.Clone(),
-		withKecamatan:  _q.withKecamatan.Clone(),
-		withKelurahan:  _q.withKelurahan.Clone(),
-		withMembers:    _q.withMembers.Clone(),
-		withWilayah:    _q.withWilayah.Clone(),
-		withLingkungan: _q.withLingkungan.Clone(),
-		withLookups:    _q.withLookups.Clone(),
+		config:        _q.config,
+		ctx:           _q.ctx.Clone(),
+		order:         append([]paroki.OrderOption{}, _q.order...),
+		inters:        append([]Interceptor{}, _q.inters...),
+		predicates:    append([]predicate.Paroki{}, _q.predicates...),
+		withKeuskupan: _q.withKeuskupan.Clone(),
+		withKevikepan: _q.withKevikepan.Clone(),
+		withInduk:     _q.withInduk.Clone(),
+		withAnak:      _q.withAnak.Clone(),
+		withKota:      _q.withKota.Clone(),
+		withKecamatan: _q.withKecamatan.Clone(),
+		withKelurahan: _q.withKelurahan.Clone(),
+		withMembers:   _q.withMembers.Clone(),
+		withLookups:   _q.withLookups.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
@@ -619,28 +569,6 @@ func (_q *ParokiQuery) WithMembers(opts ...func(*ParokiMemberQuery)) *ParokiQuer
 	return _q
 }
 
-// WithWilayah tells the query-builder to eager-load the nodes that are connected to
-// the "wilayah" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *ParokiQuery) WithWilayah(opts ...func(*WilayahQuery)) *ParokiQuery {
-	query := (&WilayahClient{config: _q.config}).Query()
-	for _, opt := range opts {
-		opt(query)
-	}
-	_q.withWilayah = query
-	return _q
-}
-
-// WithLingkungan tells the query-builder to eager-load the nodes that are connected to
-// the "lingkungan" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *ParokiQuery) WithLingkungan(opts ...func(*LingkunganQuery)) *ParokiQuery {
-	query := (&LingkunganClient{config: _q.config}).Query()
-	for _, opt := range opts {
-		opt(query)
-	}
-	_q.withLingkungan = query
-	return _q
-}
-
 // WithLookups tells the query-builder to eager-load the nodes that are connected to
 // the "lookups" edge. The optional arguments are used to configure the query builder of the edge.
 func (_q *ParokiQuery) WithLookups(opts ...func(*LookupQuery)) *ParokiQuery {
@@ -730,7 +658,7 @@ func (_q *ParokiQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Parok
 	var (
 		nodes       = []*Paroki{}
 		_spec       = _q.querySpec()
-		loadedTypes = [11]bool{
+		loadedTypes = [9]bool{
 			_q.withKeuskupan != nil,
 			_q.withKevikepan != nil,
 			_q.withInduk != nil,
@@ -739,8 +667,6 @@ func (_q *ParokiQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Parok
 			_q.withKecamatan != nil,
 			_q.withKelurahan != nil,
 			_q.withMembers != nil,
-			_q.withWilayah != nil,
-			_q.withLingkungan != nil,
 			_q.withLookups != nil,
 		}
 	)
@@ -809,20 +735,6 @@ func (_q *ParokiQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Parok
 		if err := _q.loadMembers(ctx, query, nodes,
 			func(n *Paroki) { n.Edges.Members = []*ParokiMember{} },
 			func(n *Paroki, e *ParokiMember) { n.Edges.Members = append(n.Edges.Members, e) }); err != nil {
-			return nil, err
-		}
-	}
-	if query := _q.withWilayah; query != nil {
-		if err := _q.loadWilayah(ctx, query, nodes,
-			func(n *Paroki) { n.Edges.Wilayah = []*Wilayah{} },
-			func(n *Paroki, e *Wilayah) { n.Edges.Wilayah = append(n.Edges.Wilayah, e) }); err != nil {
-			return nil, err
-		}
-	}
-	if query := _q.withLingkungan; query != nil {
-		if err := _q.loadLingkungan(ctx, query, nodes,
-			func(n *Paroki) { n.Edges.Lingkungan = []*Lingkungan{} },
-			func(n *Paroki, e *Lingkungan) { n.Edges.Lingkungan = append(n.Edges.Lingkungan, e) }); err != nil {
 			return nil, err
 		}
 	}
@@ -1073,66 +985,6 @@ func (_q *ParokiQuery) loadMembers(ctx context.Context, query *ParokiMemberQuery
 	}
 	query.Where(predicate.ParokiMember(func(s *sql.Selector) {
 		s.Where(sql.InValues(s.C(paroki.MembersColumn), fks...))
-	}))
-	neighbors, err := query.All(ctx)
-	if err != nil {
-		return err
-	}
-	for _, n := range neighbors {
-		fk := n.ParokiID
-		node, ok := nodeids[fk]
-		if !ok {
-			return fmt.Errorf(`unexpected referenced foreign-key "paroki_id" returned %v for node %v`, fk, n.ID)
-		}
-		assign(node, n)
-	}
-	return nil
-}
-func (_q *ParokiQuery) loadWilayah(ctx context.Context, query *WilayahQuery, nodes []*Paroki, init func(*Paroki), assign func(*Paroki, *Wilayah)) error {
-	fks := make([]driver.Value, 0, len(nodes))
-	nodeids := make(map[uuid.UUID]*Paroki)
-	for i := range nodes {
-		fks = append(fks, nodes[i].ID)
-		nodeids[nodes[i].ID] = nodes[i]
-		if init != nil {
-			init(nodes[i])
-		}
-	}
-	if len(query.ctx.Fields) > 0 {
-		query.ctx.AppendFieldOnce(wilayah.FieldParokiID)
-	}
-	query.Where(predicate.Wilayah(func(s *sql.Selector) {
-		s.Where(sql.InValues(s.C(paroki.WilayahColumn), fks...))
-	}))
-	neighbors, err := query.All(ctx)
-	if err != nil {
-		return err
-	}
-	for _, n := range neighbors {
-		fk := n.ParokiID
-		node, ok := nodeids[fk]
-		if !ok {
-			return fmt.Errorf(`unexpected referenced foreign-key "paroki_id" returned %v for node %v`, fk, n.ID)
-		}
-		assign(node, n)
-	}
-	return nil
-}
-func (_q *ParokiQuery) loadLingkungan(ctx context.Context, query *LingkunganQuery, nodes []*Paroki, init func(*Paroki), assign func(*Paroki, *Lingkungan)) error {
-	fks := make([]driver.Value, 0, len(nodes))
-	nodeids := make(map[uuid.UUID]*Paroki)
-	for i := range nodes {
-		fks = append(fks, nodes[i].ID)
-		nodeids[nodes[i].ID] = nodes[i]
-		if init != nil {
-			init(nodes[i])
-		}
-	}
-	if len(query.ctx.Fields) > 0 {
-		query.ctx.AppendFieldOnce(lingkungan.FieldParokiID)
-	}
-	query.Where(predicate.Lingkungan(func(s *sql.Selector) {
-		s.Where(sql.InValues(s.C(paroki.LingkunganColumn), fks...))
 	}))
 	neighbors, err := query.All(ctx)
 	if err != nil {

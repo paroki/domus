@@ -83,10 +83,6 @@ const (
 	EdgeKelurahan = "kelurahan"
 	// EdgeMembers holds the string denoting the members edge name in mutations.
 	EdgeMembers = "members"
-	// EdgeWilayah holds the string denoting the wilayah edge name in mutations.
-	EdgeWilayah = "wilayah"
-	// EdgeLingkungan holds the string denoting the lingkungan edge name in mutations.
-	EdgeLingkungan = "lingkungan"
 	// EdgeLookups holds the string denoting the lookups edge name in mutations.
 	EdgeLookups = "lookups"
 	// Table holds the table name of the paroki in the database.
@@ -141,20 +137,6 @@ const (
 	MembersInverseTable = "paroki_members"
 	// MembersColumn is the table column denoting the members relation/edge.
 	MembersColumn = "paroki_id"
-	// WilayahTable is the table that holds the wilayah relation/edge.
-	WilayahTable = "wilayah"
-	// WilayahInverseTable is the table name for the Wilayah entity.
-	// It exists in this package in order to avoid circular dependency with the "wilayah" package.
-	WilayahInverseTable = "wilayah"
-	// WilayahColumn is the table column denoting the wilayah relation/edge.
-	WilayahColumn = "paroki_id"
-	// LingkunganTable is the table that holds the lingkungan relation/edge.
-	LingkunganTable = "lingkungan"
-	// LingkunganInverseTable is the table name for the Lingkungan entity.
-	// It exists in this package in order to avoid circular dependency with the "lingkungan" package.
-	LingkunganInverseTable = "lingkungan"
-	// LingkunganColumn is the table column denoting the lingkungan relation/edge.
-	LingkunganColumn = "paroki_id"
 	// LookupsTable is the table that holds the lookups relation/edge.
 	LookupsTable = "lookups"
 	// LookupsInverseTable is the table name for the Lookup entity.
@@ -434,34 +416,6 @@ func ByMembers(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 	}
 }
 
-// ByWilayahCount orders the results by wilayah count.
-func ByWilayahCount(opts ...sql.OrderTermOption) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborsCount(s, newWilayahStep(), opts...)
-	}
-}
-
-// ByWilayah orders the results by wilayah terms.
-func ByWilayah(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newWilayahStep(), append([]sql.OrderTerm{term}, terms...)...)
-	}
-}
-
-// ByLingkunganCount orders the results by lingkungan count.
-func ByLingkunganCount(opts ...sql.OrderTermOption) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborsCount(s, newLingkunganStep(), opts...)
-	}
-}
-
-// ByLingkungan orders the results by lingkungan terms.
-func ByLingkungan(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newLingkunganStep(), append([]sql.OrderTerm{term}, terms...)...)
-	}
-}
-
 // ByLookupsCount orders the results by lookups count.
 func ByLookupsCount(opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
@@ -529,20 +483,6 @@ func newMembersStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(MembersInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.O2M, false, MembersTable, MembersColumn),
-	)
-}
-func newWilayahStep() *sqlgraph.Step {
-	return sqlgraph.NewStep(
-		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(WilayahInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2M, false, WilayahTable, WilayahColumn),
-	)
-}
-func newLingkunganStep() *sqlgraph.Step {
-	return sqlgraph.NewStep(
-		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(LingkunganInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2M, false, LingkunganTable, LingkunganColumn),
 	)
 }
 func newLookupsStep() *sqlgraph.Step {

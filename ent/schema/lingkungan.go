@@ -48,11 +48,6 @@ func (Lingkungan) Fields() []ent.Field {
 // Edges returns the edges of the Lingkungan entity.
 func (Lingkungan) Edges() []ent.Edge {
 	return []ent.Edge{
-		edge.From("paroki", Paroki.Type).
-			Ref("lingkungan").
-			Field("paroki_id").
-			Unique().
-			Required(),
 		edge.From("wilayah", Wilayah.Type).
 			Ref("lingkungan").
 			Field("wilayah_id").

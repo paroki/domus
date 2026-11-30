@@ -110,6 +110,20 @@ func (_c *UserAccountCreate) SetNillableAvatarURL(v *string) *UserAccountCreate 
 	return _c
 }
 
+// SetActiveKeuskupanID sets the "active_keuskupan_id" field.
+func (_c *UserAccountCreate) SetActiveKeuskupanID(v uuid.UUID) *UserAccountCreate {
+	_c.mutation.SetActiveKeuskupanID(v)
+	return _c
+}
+
+// SetNillableActiveKeuskupanID sets the "active_keuskupan_id" field if the given value is not nil.
+func (_c *UserAccountCreate) SetNillableActiveKeuskupanID(v *uuid.UUID) *UserAccountCreate {
+	if v != nil {
+		_c.SetActiveKeuskupanID(*v)
+	}
+	return _c
+}
+
 // SetActiveParokiID sets the "active_paroki_id" field.
 func (_c *UserAccountCreate) SetActiveParokiID(v uuid.UUID) *UserAccountCreate {
 	_c.mutation.SetActiveParokiID(v)
@@ -298,6 +312,10 @@ func (_c *UserAccountCreate) createSpec() (*UserAccount, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.AvatarURL(); ok {
 		_spec.SetField(useraccount.FieldAvatarURL, field.TypeString, value)
 		_node.AvatarURL = &value
+	}
+	if value, ok := _c.mutation.ActiveKeuskupanID(); ok {
+		_spec.SetField(useraccount.FieldActiveKeuskupanID, field.TypeUUID, value)
+		_node.ActiveKeuskupanID = &value
 	}
 	if value, ok := _c.mutation.ActiveParokiID(); ok {
 		_spec.SetField(useraccount.FieldActiveParokiID, field.TypeUUID, value)

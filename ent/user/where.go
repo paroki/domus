@@ -136,6 +136,11 @@ func CantusAdmin(v bool) predicate.User {
 	return predicate.User(sql.FieldEQ(FieldCantusAdmin, v))
 }
 
+// DefaultKeuskupanID applies equality check predicate on the "default_keuskupan_id" field. It's identical to DefaultKeuskupanIDEQ.
+func DefaultKeuskupanID(v uuid.UUID) predicate.User {
+	return predicate.User(sql.FieldEQ(FieldDefaultKeuskupanID, v))
+}
+
 // DefaultParokiID applies equality check predicate on the "default_paroki_id" field. It's identical to DefaultParokiIDEQ.
 func DefaultParokiID(v uuid.UUID) predicate.User {
 	return predicate.User(sql.FieldEQ(FieldDefaultParokiID, v))
@@ -854,6 +859,56 @@ func CantusAdminEQ(v bool) predicate.User {
 // CantusAdminNEQ applies the NEQ predicate on the "cantus_admin" field.
 func CantusAdminNEQ(v bool) predicate.User {
 	return predicate.User(sql.FieldNEQ(FieldCantusAdmin, v))
+}
+
+// DefaultKeuskupanIDEQ applies the EQ predicate on the "default_keuskupan_id" field.
+func DefaultKeuskupanIDEQ(v uuid.UUID) predicate.User {
+	return predicate.User(sql.FieldEQ(FieldDefaultKeuskupanID, v))
+}
+
+// DefaultKeuskupanIDNEQ applies the NEQ predicate on the "default_keuskupan_id" field.
+func DefaultKeuskupanIDNEQ(v uuid.UUID) predicate.User {
+	return predicate.User(sql.FieldNEQ(FieldDefaultKeuskupanID, v))
+}
+
+// DefaultKeuskupanIDIn applies the In predicate on the "default_keuskupan_id" field.
+func DefaultKeuskupanIDIn(vs ...uuid.UUID) predicate.User {
+	return predicate.User(sql.FieldIn(FieldDefaultKeuskupanID, vs...))
+}
+
+// DefaultKeuskupanIDNotIn applies the NotIn predicate on the "default_keuskupan_id" field.
+func DefaultKeuskupanIDNotIn(vs ...uuid.UUID) predicate.User {
+	return predicate.User(sql.FieldNotIn(FieldDefaultKeuskupanID, vs...))
+}
+
+// DefaultKeuskupanIDGT applies the GT predicate on the "default_keuskupan_id" field.
+func DefaultKeuskupanIDGT(v uuid.UUID) predicate.User {
+	return predicate.User(sql.FieldGT(FieldDefaultKeuskupanID, v))
+}
+
+// DefaultKeuskupanIDGTE applies the GTE predicate on the "default_keuskupan_id" field.
+func DefaultKeuskupanIDGTE(v uuid.UUID) predicate.User {
+	return predicate.User(sql.FieldGTE(FieldDefaultKeuskupanID, v))
+}
+
+// DefaultKeuskupanIDLT applies the LT predicate on the "default_keuskupan_id" field.
+func DefaultKeuskupanIDLT(v uuid.UUID) predicate.User {
+	return predicate.User(sql.FieldLT(FieldDefaultKeuskupanID, v))
+}
+
+// DefaultKeuskupanIDLTE applies the LTE predicate on the "default_keuskupan_id" field.
+func DefaultKeuskupanIDLTE(v uuid.UUID) predicate.User {
+	return predicate.User(sql.FieldLTE(FieldDefaultKeuskupanID, v))
+}
+
+// DefaultKeuskupanIDIsNil applies the IsNil predicate on the "default_keuskupan_id" field.
+func DefaultKeuskupanIDIsNil() predicate.User {
+	return predicate.User(sql.FieldIsNull(FieldDefaultKeuskupanID))
+}
+
+// DefaultKeuskupanIDNotNil applies the NotNil predicate on the "default_keuskupan_id" field.
+func DefaultKeuskupanIDNotNil() predicate.User {
+	return predicate.User(sql.FieldNotNull(FieldDefaultKeuskupanID))
 }
 
 // DefaultParokiIDEQ applies the EQ predicate on the "default_paroki_id" field.

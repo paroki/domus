@@ -96,6 +96,11 @@ func AvatarURL(v string) predicate.UserAccount {
 	return predicate.UserAccount(sql.FieldEQ(FieldAvatarURL, v))
 }
 
+// ActiveKeuskupanID applies equality check predicate on the "active_keuskupan_id" field. It's identical to ActiveKeuskupanIDEQ.
+func ActiveKeuskupanID(v uuid.UUID) predicate.UserAccount {
+	return predicate.UserAccount(sql.FieldEQ(FieldActiveKeuskupanID, v))
+}
+
 // ActiveParokiID applies equality check predicate on the "active_paroki_id" field. It's identical to ActiveParokiIDEQ.
 func ActiveParokiID(v uuid.UUID) predicate.UserAccount {
 	return predicate.UserAccount(sql.FieldEQ(FieldActiveParokiID, v))
@@ -559,6 +564,56 @@ func AvatarURLEqualFold(v string) predicate.UserAccount {
 // AvatarURLContainsFold applies the ContainsFold predicate on the "avatar_url" field.
 func AvatarURLContainsFold(v string) predicate.UserAccount {
 	return predicate.UserAccount(sql.FieldContainsFold(FieldAvatarURL, v))
+}
+
+// ActiveKeuskupanIDEQ applies the EQ predicate on the "active_keuskupan_id" field.
+func ActiveKeuskupanIDEQ(v uuid.UUID) predicate.UserAccount {
+	return predicate.UserAccount(sql.FieldEQ(FieldActiveKeuskupanID, v))
+}
+
+// ActiveKeuskupanIDNEQ applies the NEQ predicate on the "active_keuskupan_id" field.
+func ActiveKeuskupanIDNEQ(v uuid.UUID) predicate.UserAccount {
+	return predicate.UserAccount(sql.FieldNEQ(FieldActiveKeuskupanID, v))
+}
+
+// ActiveKeuskupanIDIn applies the In predicate on the "active_keuskupan_id" field.
+func ActiveKeuskupanIDIn(vs ...uuid.UUID) predicate.UserAccount {
+	return predicate.UserAccount(sql.FieldIn(FieldActiveKeuskupanID, vs...))
+}
+
+// ActiveKeuskupanIDNotIn applies the NotIn predicate on the "active_keuskupan_id" field.
+func ActiveKeuskupanIDNotIn(vs ...uuid.UUID) predicate.UserAccount {
+	return predicate.UserAccount(sql.FieldNotIn(FieldActiveKeuskupanID, vs...))
+}
+
+// ActiveKeuskupanIDGT applies the GT predicate on the "active_keuskupan_id" field.
+func ActiveKeuskupanIDGT(v uuid.UUID) predicate.UserAccount {
+	return predicate.UserAccount(sql.FieldGT(FieldActiveKeuskupanID, v))
+}
+
+// ActiveKeuskupanIDGTE applies the GTE predicate on the "active_keuskupan_id" field.
+func ActiveKeuskupanIDGTE(v uuid.UUID) predicate.UserAccount {
+	return predicate.UserAccount(sql.FieldGTE(FieldActiveKeuskupanID, v))
+}
+
+// ActiveKeuskupanIDLT applies the LT predicate on the "active_keuskupan_id" field.
+func ActiveKeuskupanIDLT(v uuid.UUID) predicate.UserAccount {
+	return predicate.UserAccount(sql.FieldLT(FieldActiveKeuskupanID, v))
+}
+
+// ActiveKeuskupanIDLTE applies the LTE predicate on the "active_keuskupan_id" field.
+func ActiveKeuskupanIDLTE(v uuid.UUID) predicate.UserAccount {
+	return predicate.UserAccount(sql.FieldLTE(FieldActiveKeuskupanID, v))
+}
+
+// ActiveKeuskupanIDIsNil applies the IsNil predicate on the "active_keuskupan_id" field.
+func ActiveKeuskupanIDIsNil() predicate.UserAccount {
+	return predicate.UserAccount(sql.FieldIsNull(FieldActiveKeuskupanID))
+}
+
+// ActiveKeuskupanIDNotNil applies the NotNil predicate on the "active_keuskupan_id" field.
+func ActiveKeuskupanIDNotNil() predicate.UserAccount {
+	return predicate.UserAccount(sql.FieldNotNull(FieldActiveKeuskupanID))
 }
 
 // ActiveParokiIDEQ applies the EQ predicate on the "active_paroki_id" field.

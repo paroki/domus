@@ -99,15 +99,11 @@ type ParokiEdges struct {
 	Kelurahan *Kelurahan `json:"kelurahan,omitempty"`
 	// Members holds the value of the members edge.
 	Members []*ParokiMember `json:"members,omitempty"`
-	// Wilayah holds the value of the wilayah edge.
-	Wilayah []*Wilayah `json:"wilayah,omitempty"`
-	// Lingkungan holds the value of the lingkungan edge.
-	Lingkungan []*Lingkungan `json:"lingkungan,omitempty"`
 	// Lookups holds the value of the lookups edge.
 	Lookups []*Lookup `json:"lookups,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [11]bool
+	loadedTypes [9]bool
 }
 
 // KeuskupanOrErr returns the Keuskupan value or an error if the edge
@@ -194,28 +190,10 @@ func (e ParokiEdges) MembersOrErr() ([]*ParokiMember, error) {
 	return nil, &NotLoadedError{edge: "members"}
 }
 
-// WilayahOrErr returns the Wilayah value or an error if the edge
-// was not loaded in eager-loading.
-func (e ParokiEdges) WilayahOrErr() ([]*Wilayah, error) {
-	if e.loadedTypes[8] {
-		return e.Wilayah, nil
-	}
-	return nil, &NotLoadedError{edge: "wilayah"}
-}
-
-// LingkunganOrErr returns the Lingkungan value or an error if the edge
-// was not loaded in eager-loading.
-func (e ParokiEdges) LingkunganOrErr() ([]*Lingkungan, error) {
-	if e.loadedTypes[9] {
-		return e.Lingkungan, nil
-	}
-	return nil, &NotLoadedError{edge: "lingkungan"}
-}
-
 // LookupsOrErr returns the Lookups value or an error if the edge
 // was not loaded in eager-loading.
 func (e ParokiEdges) LookupsOrErr() ([]*Lookup, error) {
-	if e.loadedTypes[10] {
+	if e.loadedTypes[8] {
 		return e.Lookups, nil
 	}
 	return nil, &NotLoadedError{edge: "lookups"}
@@ -485,16 +463,6 @@ func (_m *Paroki) QueryKelurahan() *KelurahanQuery {
 // QueryMembers queries the "members" edge of the Paroki entity.
 func (_m *Paroki) QueryMembers() *ParokiMemberQuery {
 	return NewParokiClient(_m.config).QueryMembers(_m)
-}
-
-// QueryWilayah queries the "wilayah" edge of the Paroki entity.
-func (_m *Paroki) QueryWilayah() *WilayahQuery {
-	return NewParokiClient(_m.config).QueryWilayah(_m)
-}
-
-// QueryLingkungan queries the "lingkungan" edge of the Paroki entity.
-func (_m *Paroki) QueryLingkungan() *LingkunganQuery {
-	return NewParokiClient(_m.config).QueryLingkungan(_m)
 }
 
 // QueryLookups queries the "lookups" edge of the Paroki entity.

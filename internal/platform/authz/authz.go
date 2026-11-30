@@ -45,6 +45,8 @@ type RoleScope string
 const (
 	// RoleScopeGlobal applies across the entire application.
 	RoleScopeGlobal RoleScope = "global"
+	// RoleScopeKeuskupan applies within a specific keuskupan tenant.
+	RoleScopeKeuskupan RoleScope = "keuskupan"
 	// RoleScopeParoki applies within a specific paroki tenant.
 	RoleScopeParoki RoleScope = "paroki"
 	// RoleScopeOrg applies within a specific organization.
@@ -75,6 +77,11 @@ type Enforcer struct {
 // UserSubject formats a user UUID as a Casbin subject ("user:<uuid>").
 func UserSubject(userID uuid.UUID) string {
 	return "user:" + userID.String()
+}
+
+// KeuskupanDomain formats a keuskupan UUID as a Casbin domain ("keuskupan:<uuid>").
+func KeuskupanDomain(keuskupanID uuid.UUID) string {
+	return "keuskupan:" + keuskupanID.String()
 }
 
 // ParokiDomain formats a paroki UUID as a Casbin domain ("paroki:<uuid>").

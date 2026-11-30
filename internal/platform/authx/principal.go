@@ -15,13 +15,14 @@ var ErrTenantRequired = httpx.NewError(fiber.StatusBadRequest, "TENANT_REQUIRED"
 
 // Principal represents an authenticated user across HTTP, MCP, and bot channels.
 type Principal struct {
-	UserID    uuid.UUID `json:"userId"`
-	SessionID uuid.UUID `json:"sessionId,omitempty"`
-	Email     string    `json:"email"`
-	Name      string    `json:"name"`
-	ParokiID  uuid.UUID `json:"parokiId,omitempty"`
-	Roles     []string  `json:"roles,omitempty"`
-	Channel   string    `json:"channel,omitempty"`
+	UserID      uuid.UUID  `json:"userId"`
+	SessionID   uuid.UUID  `json:"sessionId,omitempty"`
+	Email       string     `json:"email"`
+	Name        string     `json:"name"`
+	ParokiID    uuid.UUID  `json:"parokiId,omitempty"`
+	KeuskupanID *uuid.UUID `json:"keuskupanId,omitempty"`
+	Roles       []string   `json:"roles,omitempty"`
+	Channel     string     `json:"channel,omitempty"`
 }
 
 // Subject returns the Casbin subject identifier ("user:<uuid>").
@@ -40,6 +41,19 @@ func (p Principal) ParokiDomain() string {
 		return ""
 	}
 	return "paroki:" + p.ParokiID.String()
+}
+
+// HasKeuskupan reports whether a keuskupan context is selected on this Principal.
+func (p Principal) HasKeuskupan() bool {
+	return p.KeuskupanID != nil && *p.KeuskupanID != uuid.Nil
+}
+
+// KeuskupanDomain returns the Casbin keuskupan domain ("keuskupan:<uuid>") or "" if unset.
+func (p Principal) KeuskupanDomain() string {
+	if !p.HasKeuskupan() {
+		return ""
+	}
+	return "keuskupan:" + p.KeuskupanID.String()
 }
 
 // WithPrincipal attaches p to ctx.
@@ -71,4 +85,16 @@ func RequireTenant(ctx context.Context) (Principal, error) {
 		return Principal{}, ErrTenantRequired
 	}
 	return p, nil
+}
+
+// RequireKeuskupan ensures the request Principal has an active KeuskupanID.
+func RequireKeuskupan(c fiber.Ctx) error {
+	p, ok := FromContext(c.Context())
+	if !ok || p.UserID == uuid.Nil {
+		return httpx.Unauthorized("Authentication is required.")
+	}
+	if !p.HasKeuskupan() {
+		return ErrTenantRequired
+	}
+	return c.Next()
 }

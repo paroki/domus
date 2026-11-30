@@ -1,0 +1,1016 @@
+package service
+
+import (
+	"context"
+	"strings"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/paroki/domus/ent"
+	"github.com/paroki/domus/ent/tenant"
+	"github.com/paroki/domus/ent/tenantmember"
+	"github.com/paroki/domus/internal/platform/authx"
+	"github.com/paroki/domus/internal/platform/authz"
+	"github.com/paroki/domus/internal/tenant/domain"
+	"github.com/paroki/domus/internal/tenant/repo"
+)
+
+// SearchTenants returns paginated non-deleted tenants hydrated with directory metadata.
+func (s *Service) SearchTenants(
+	ctx context.Context,
+	p authx.Principal,
+	req domain.SearchTenantsRequest,
+	cursorCreatedAt *time.Time,
+	cursorID *uuid.UUID,
+	limit int,
+) ([]domain.TenantResponse, bool, error) {
+	var scopeType, status string
+	var keuskupanID, parokiID *uuid.UUID
+	if req.Filter != nil {
+		scopeType = req.Filter.ScopeType
+		keuskupanID = req.Filter.KeuskupanID
+		parokiID = req.Filter.ParokiID
+		status = req.Filter.Status
+	}
+	rows, err := s.repo.SearchTenants(
+		ctx,
+		strings.TrimSpace(req.Q),
+		scopeType,
+		keuskupanID,
+		parokiID,
+		status,
+		cursorCreatedAt,
+		cursorID,
+		limit+1,
+	)
+	if err != nil {
+		return nil, false, err
+	}
+	hasMore := len(rows) > limit
+	if hasMore {
+		rows = rows[:limit]
+	}
+	items := make([]domain.TenantResponse, 0, len(rows))
+	for _, row := range rows {
+		items = append(items, s.hydrateTenant(ctx, p, row))
+	}
+	return items, hasMore, nil
+}
+
+// GetTenant returns a single non-deleted Tenant by ID.
+func (s *Service) GetTenant(ctx context.Context, p authx.Principal, id uuid.UUID) (domain.TenantResponse, error) {
+	t, err := s.repo.FindTenantByID(ctx, id)
+	if ent.IsNotFound(err) {
+		return domain.TenantResponse{}, domain.ErrTenantNotFound
+	}
+	if err != nil {
+		return domain.TenantResponse{}, err
+	}
+	return s.hydrateTenant(ctx, p, t), nil
+}
+
+// GetTenantByKeuskupanID returns a non-deleted keuskupan-scoped Tenant.
+func (s *Service) GetTenantByKeuskupanID(ctx context.Context, keuskupanID uuid.UUID) (domain.TenantResponse, error) {
+	t, err := s.repo.FindTenantByKeuskupanID(ctx, keuskupanID)
+	if ent.IsNotFound(err) {
+		return domain.TenantResponse{}, domain.ErrTenantNotFound
+	}
+	if err != nil {
+		return domain.TenantResponse{}, err
+	}
+	return s.hydrateTenant(ctx, authx.Principal{}, t), nil
+}
+
+// GetTenantByParokiID returns a non-deleted paroki-scoped Tenant.
+func (s *Service) GetTenantByParokiID(ctx context.Context, parokiID uuid.UUID) (domain.TenantResponse, error) {
+	t, err := s.repo.FindTenantByParokiID(ctx, parokiID)
+	if ent.IsNotFound(err) {
+		return domain.TenantResponse{}, domain.ErrTenantNotFound
+	}
+	if err != nil {
+		return domain.TenantResponse{}, err
+	}
+	return s.hydrateTenant(ctx, authx.Principal{}, t), nil
+}
+
+// GetParokiTimezone returns the paroki tenant's timezone or "Asia/Makassar" fallback.
+func (s *Service) GetParokiTimezone(ctx context.Context, parokiID uuid.UUID) (string, error) {
+	t, err := s.repo.FindTenantByParokiID(ctx, parokiID)
+	if ent.IsNotFound(err) {
+		return defaultTimezone, nil
+	}
+	if err != nil {
+		return defaultTimezone, err
+	}
+	if strings.TrimSpace(t.Timezone) == "" {
+		return defaultTimezone, nil
+	}
+	return t.Timezone, nil
+}
+
+// HasActiveTenantForKeuskupan reports whether an active non-deleted keuskupan tenant exists.
+func (s *Service) HasActiveTenantForKeuskupan(ctx context.Context, keuskupanID uuid.UUID) (bool, error) {
+	t, err := s.repo.FindTenantByKeuskupanID(ctx, keuskupanID)
+	if ent.IsNotFound(err) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	return t.Status == tenant.StatusActive, nil
+}
+
+// HasActiveTenantForParoki reports whether an active non-deleted paroki tenant exists.
+func (s *Service) HasActiveTenantForParoki(ctx context.Context, parokiID uuid.UUID) (bool, error) {
+	t, err := s.repo.FindTenantByParokiID(ctx, parokiID)
+	if ent.IsNotFound(err) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	return t.Status == tenant.StatusActive, nil
+}
+
+// GetCurrentTenant resolves the active parish tenant (if ParokiID set) or diocese tenant (if KeuskupanID set).
+func (s *Service) GetCurrentTenant(ctx context.Context, p authx.Principal) (domain.TenantResponse, error) {
+	t, err := s.resolveCurrentTenant(ctx, p)
+	if err != nil {
+		return domain.TenantResponse{}, err
+	}
+	return s.hydrateTenant(ctx, p, t), nil
+}
+
+// UpdateCurrentTenant updates the active parish or diocese tenant.
+func (s *Service) UpdateCurrentTenant(ctx context.Context, p authx.Principal, req domain.UpdateTenantRequest) (domain.TenantResponse, error) {
+	t, err := s.resolveCurrentTenant(ctx, p)
+	if err != nil {
+		return domain.TenantResponse{}, err
+	}
+	return s.UpdateTenant(ctx, p, t.ID, req)
+}
+
+func (s *Service) resolveCurrentTenant(ctx context.Context, p authx.Principal) (*ent.Tenant, error) {
+	if p.HasTenant() {
+		t, err := s.repo.FindTenantByParokiID(ctx, p.ParokiID)
+		if ent.IsNotFound(err) {
+			return nil, domain.ErrTenantNotFound
+		}
+		return t, err
+	}
+	if p.HasKeuskupan() {
+		t, err := s.repo.FindTenantByKeuskupanID(ctx, *p.KeuskupanID)
+		if ent.IsNotFound(err) {
+			return nil, domain.ErrTenantNotFound
+		}
+		return t, err
+	}
+	return nil, authx.ErrTenantRequired
+}
+
+// CreateTenant creates or reactivates a keuskupan or paroki Tenant workspace.
+func (s *Service) CreateTenant(ctx context.Context, p authx.Principal, req domain.CreateTenantRequest) (domain.TenantResponse, error) {
+	tz := defaultTimezone
+	if req.Timezone != nil && strings.TrimSpace(*req.Timezone) != "" {
+		tz = strings.TrimSpace(*req.Timezone)
+		if _, err := time.LoadLocation(tz); err != nil {
+			return domain.TenantResponse{}, domain.ValidationError("timezone", "INVALID_TIMEZONE", "Invalid IANA timezone.")
+		}
+	}
+	status := tenant.StatusActive
+	if req.Status != "" {
+		status = tenant.Status(req.Status)
+	}
+
+	var keuskupanID uuid.UUID
+	var parokiID *uuid.UUID
+
+	switch req.ScopeType {
+	case string(tenant.ScopeTypeKeuskupan):
+		if req.ParokiID != nil && *req.ParokiID != uuid.Nil {
+			return domain.TenantResponse{}, domain.ValidationError("parokiId", "MUST_BE_NIL", "parokiId must be null for keuskupan tenants.")
+		}
+		if !s.isSuperAdmin(p) {
+			return domain.TenantResponse{}, domain.ErrTenantForbidden
+		}
+		if s.refs != nil {
+			if _, err := s.refs.GetKeuskupan(ctx, req.KeuskupanID); err != nil {
+				return domain.TenantResponse{}, domain.ValidationError("keuskupanId", "NOT_FOUND", "Keuskupan not found.")
+			}
+		}
+		keuskupanID = req.KeuskupanID
+	case string(tenant.ScopeTypeParoki):
+		if req.ParokiID == nil || *req.ParokiID == uuid.Nil {
+			return domain.TenantResponse{}, domain.ValidationError("parokiId", "REQUIRED", "parokiId is required for paroki tenants.")
+		}
+		pid := *req.ParokiID
+		parokiID = &pid
+		keuskupanID = req.KeuskupanID
+		if s.refs != nil {
+			pr, err := s.refs.GetParoki(ctx, pid)
+			if err != nil {
+				return domain.TenantResponse{}, domain.ValidationError("parokiId", "NOT_FOUND", "Paroki not found.")
+			}
+			if keuskupanID != uuid.Nil && keuskupanID != pr.KeuskupanID {
+				return domain.TenantResponse{}, domain.ValidationError("keuskupanId", "MISMATCH", "keuskupanId does not match paroki's keuskupanId.")
+			}
+			keuskupanID = pr.KeuskupanID
+		}
+		isSuper := s.isSuperAdmin(p)
+		isKAdmin, err := s.isKeuskupanAdmin(p, keuskupanID)
+		if err != nil {
+			return domain.TenantResponse{}, err
+		}
+		if !isSuper && !isKAdmin {
+			return domain.TenantResponse{}, domain.ErrTenantForbidden
+		}
+	default:
+		return domain.TenantResponse{}, domain.ValidationError("scopeType", "INVALID_VALUE", "Invalid scopeType.")
+	}
+
+	in := repo.TenantInput{
+		ScopeType:   tenant.ScopeType(req.ScopeType),
+		KeuskupanID: keuskupanID,
+		ParokiID:    parokiID,
+		Status:      status,
+		Timezone:    tz,
+		LogoURL:     trimOptString(req.LogoURL),
+		KopSurat:    trimOptString(req.KopSurat),
+		Settings:    req.Settings,
+	}
+
+	var out *ent.Tenant
+	err := s.repo.WithTx(ctx, func(txRepo *repo.Repository) error {
+		var existing *ent.Tenant
+		var findErr error
+		if in.ScopeType == tenant.ScopeTypeKeuskupan {
+			existing, findErr = txRepo.FindTenantByKeuskupanIDIncludeDeleted(ctx, keuskupanID)
+		} else {
+			existing, findErr = txRepo.FindTenantByParokiIDIncludeDeleted(ctx, *parokiID)
+		}
+		switch {
+		case findErr == nil && existing.DeletedAt == nil:
+			return domain.ErrTenantAlreadyExists
+		case findErr == nil && existing.DeletedAt != nil:
+			out, findErr = txRepo.ReactivateTenant(ctx, existing.ID, in)
+			return findErr
+		case ent.IsNotFound(findErr):
+			out, findErr = txRepo.CreateTenant(ctx, in)
+			if findErr != nil && ent.IsConstraintError(findErr) {
+				return domain.ErrTenantAlreadyExists
+			}
+			return findErr
+		default:
+			return findErr
+		}
+	})
+	if err != nil {
+		return domain.TenantResponse{}, err
+	}
+	return s.hydrateTenant(ctx, p, out), nil
+}
+
+// UpdateTenant updates a Tenant's operational profile or status.
+func (s *Service) UpdateTenant(ctx context.Context, p authx.Principal, id uuid.UUID, req domain.UpdateTenantRequest) (domain.TenantResponse, error) {
+	t, err := s.repo.FindTenantByID(ctx, id)
+	if ent.IsNotFound(err) {
+		return domain.TenantResponse{}, domain.ErrTenantNotFound
+	}
+	if err != nil {
+		return domain.TenantResponse{}, err
+	}
+
+	isSuper := s.isSuperAdmin(p)
+	isKAdmin, err := s.isKeuskupanAdmin(p, t.KeuskupanID)
+	if err != nil {
+		return domain.TenantResponse{}, err
+	}
+	isPAdmin := false
+	if t.ScopeType == tenant.ScopeTypeParoki && t.ParokiID != nil {
+		isPAdmin, err = s.isParokiAdmin(p, *t.ParokiID)
+		if err != nil {
+			return domain.TenantResponse{}, err
+		}
+	}
+
+	if req.Status != nil {
+		if t.ScopeType == tenant.ScopeTypeKeuskupan && !isSuper {
+			return domain.TenantResponse{}, domain.ErrTenantForbidden
+		}
+		if t.ScopeType == tenant.ScopeTypeParoki && !isSuper && !isKAdmin {
+			return domain.TenantResponse{}, domain.ErrTenantForbidden
+		}
+	}
+
+	if !isSuper && !isKAdmin && !isPAdmin {
+		return domain.TenantResponse{}, domain.ErrTenantForbidden
+	}
+
+	var statusPtr *tenant.Status
+	if req.Status != nil {
+		st := tenant.Status(*req.Status)
+		statusPtr = &st
+	}
+	var tzPtr *string
+	if req.Timezone != nil {
+		tz := strings.TrimSpace(*req.Timezone)
+		if tz == "" {
+			return domain.TenantResponse{}, domain.ValidationError("timezone", "REQUIRED", "Timezone cannot be empty.")
+		}
+		if _, err := time.LoadLocation(tz); err != nil {
+			return domain.TenantResponse{}, domain.ValidationError("timezone", "INVALID_TIMEZONE", "Invalid IANA timezone.")
+		}
+		tzPtr = &tz
+	}
+
+	updated, err := s.repo.UpdateTenant(
+		ctx,
+		id,
+		statusPtr,
+		tzPtr,
+		trimOptString(req.LogoURL),
+		trimOptString(req.KopSurat),
+		req.Settings,
+	)
+	if err != nil {
+		return domain.TenantResponse{}, err
+	}
+	return s.hydrateTenant(ctx, p, updated), nil
+}
+
+// DeleteTenant soft-deletes a Tenant if no child tenants or domain records depend on it.
+func (s *Service) DeleteTenant(ctx context.Context, p authx.Principal, id uuid.UUID) error {
+	t, err := s.repo.FindTenantByID(ctx, id)
+	if ent.IsNotFound(err) {
+		return domain.ErrTenantNotFound
+	}
+	if err != nil {
+		return err
+	}
+
+	isSuper := s.isSuperAdmin(p)
+	if t.ScopeType == tenant.ScopeTypeKeuskupan {
+		if !isSuper {
+			return domain.ErrTenantForbidden
+		}
+		inUse, err := s.repo.HasParokiTenantsByKeuskupan(ctx, t.KeuskupanID)
+		if err != nil {
+			return err
+		}
+		if inUse {
+			return domain.ErrInUse
+		}
+	} else {
+		isKAdmin, err := s.isKeuskupanAdmin(p, t.KeuskupanID)
+		if err != nil {
+			return err
+		}
+		if !isSuper && !isKAdmin {
+			return domain.ErrTenantForbidden
+		}
+		if t.ParokiID != nil && *t.ParokiID != uuid.Nil {
+			inUse, err := s.repo.HasParokiDependencies(ctx, *t.ParokiID)
+			if err != nil {
+				return err
+			}
+			if inUse {
+				return domain.ErrInUse
+			}
+		}
+	}
+
+	return s.repo.SoftDeleteTenant(ctx, id, time.Now().UTC())
+}
+
+// SearchTenantMembers returns paginated members of tenantID.
+func (s *Service) SearchTenantMembers(
+	ctx context.Context,
+	p authx.Principal,
+	tenantID uuid.UUID,
+	req domain.SearchTenantMembersRequest,
+	cursorCreatedAt *time.Time,
+	cursorID *uuid.UUID,
+	limit int,
+) ([]domain.TenantMemberResponse, bool, error) {
+	t, err := s.repo.FindTenantByID(ctx, tenantID)
+	if ent.IsNotFound(err) {
+		return nil, false, domain.ErrTenantNotFound
+	}
+	if err != nil {
+		return nil, false, err
+	}
+
+	allowed, err := s.canViewTenantMembers(p, t)
+	if err != nil {
+		return nil, false, err
+	}
+	if !allowed {
+		return nil, false, domain.ErrTenantForbidden
+	}
+
+	var role string
+	var umatAdmin, liturgiAdmin *bool
+	if req.Filter != nil {
+		role = req.Filter.Role
+		umatAdmin = req.Filter.UmatAdmin
+		liturgiAdmin = req.Filter.LiturgiAdmin
+	}
+	rows, usersMap, err := s.repo.SearchTenantMembers(
+		ctx,
+		tenantID,
+		strings.TrimSpace(req.Q),
+		role,
+		umatAdmin,
+		liturgiAdmin,
+		cursorCreatedAt,
+		cursorID,
+		limit+1,
+	)
+	if err != nil {
+		return nil, false, err
+	}
+	hasMore := len(rows) > limit
+	if hasMore {
+		rows = rows[:limit]
+	}
+	items := make([]domain.TenantMemberResponse, 0, len(rows))
+	for _, row := range rows {
+		items = append(items, toTenantMemberResponse(row, usersMap[row.UserID]))
+	}
+	return items, hasMore, nil
+}
+
+// AddTenantMember adds an existing or invited user to tenantID and syncs Casbin roles.
+func (s *Service) AddTenantMember(
+	ctx context.Context,
+	p authx.Principal,
+	tenantID uuid.UUID,
+	req domain.AddTenantMemberRequest,
+) (domain.TenantMemberResponse, error) {
+	t, err := s.repo.FindTenantByID(ctx, tenantID)
+	if ent.IsNotFound(err) {
+		return domain.TenantMemberResponse{}, domain.ErrTenantNotFound
+	}
+	if err != nil {
+		return domain.TenantMemberResponse{}, err
+	}
+
+	umatAdmin := req.UmatAdmin != nil && *req.UmatAdmin
+	liturgiAdmin := req.LiturgiAdmin != nil && *req.LiturgiAdmin
+	if t.ScopeType == tenant.ScopeTypeKeuskupan && (umatAdmin || liturgiAdmin) {
+		return domain.TenantMemberResponse{}, domain.ValidationError("umatAdmin", "INVALID_FOR_SCOPE", "umatAdmin and liturgiAdmin are only valid on paroki tenants.")
+	}
+
+	role := req.Role
+	if role == "" {
+		role = string(tenantmember.RoleMember)
+	}
+	if err := s.authorizeMemberAdd(p, t, role, umatAdmin, liturgiAdmin); err != nil {
+		return domain.TenantMemberResponse{}, err
+	}
+
+	targetUserID, err := s.resolveTargetUserID(ctx, req)
+	if err != nil {
+		return domain.TenantMemberResponse{}, err
+	}
+
+	var created *ent.TenantMember
+	err = s.repo.WithTx(ctx, func(txRepo *repo.Repository) error {
+		if _, err := txRepo.FindTenantMember(ctx, tenantID, targetUserID); err == nil {
+			return domain.ErrTenantMemberAlreadyExist
+		} else if !ent.IsNotFound(err) {
+			return err
+		}
+		tm, err := txRepo.CreateTenantMember(ctx, tenantID, targetUserID, tenantmember.Role(role), umatAdmin, liturgiAdmin)
+		if err != nil {
+			if ent.IsConstraintError(err) {
+				return domain.ErrTenantMemberAlreadyExist
+			}
+			return err
+		}
+		if err := s.setUserDefaultContextIfNil(ctx, txRepo, targetUserID, t); err != nil {
+			return err
+		}
+		created = tm
+		return nil
+	})
+	if err != nil {
+		return domain.TenantMemberResponse{}, err
+	}
+
+	if err := s.syncMemberCasbinRoles(ctx, t, targetUserID, &role, req.UmatAdmin, req.LiturgiAdmin); err != nil {
+		return domain.TenantMemberResponse{}, err
+	}
+
+	u, err := s.repo.FindUserByID(ctx, targetUserID)
+	if err != nil && !ent.IsNotFound(err) {
+		return domain.TenantMemberResponse{}, err
+	}
+	return toTenantMemberResponse(created, u), nil
+}
+
+// UpdateTenantMember updates a member's role or specialist flags and syncs Casbin.
+func (s *Service) UpdateTenantMember(
+	ctx context.Context,
+	p authx.Principal,
+	tenantID, targetUserID uuid.UUID,
+	req domain.UpdateTenantMemberRequest,
+) (domain.TenantMemberResponse, error) {
+	if req.Role == nil && req.UmatAdmin == nil && req.LiturgiAdmin == nil {
+		return domain.TenantMemberResponse{}, domain.ValidationError("body", "REQUIRED", "At least one of role, umatAdmin, or liturgiAdmin is required.")
+	}
+	t, err := s.repo.FindTenantByID(ctx, tenantID)
+	if ent.IsNotFound(err) {
+		return domain.TenantMemberResponse{}, domain.ErrTenantNotFound
+	}
+	if err != nil {
+		return domain.TenantMemberResponse{}, err
+	}
+
+	if t.ScopeType == tenant.ScopeTypeKeuskupan && ((req.UmatAdmin != nil && *req.UmatAdmin) || (req.LiturgiAdmin != nil && *req.LiturgiAdmin)) {
+		return domain.TenantMemberResponse{}, domain.ValidationError("umatAdmin", "INVALID_FOR_SCOPE", "umatAdmin and liturgiAdmin are only valid on paroki tenants.")
+	}
+
+	fullAdmin, isUmat, isLiturgi, err := s.authorizeMemberUpdate(p, t, req)
+	if err != nil {
+		return domain.TenantMemberResponse{}, err
+	}
+
+	var updated *ent.TenantMember
+	err = s.repo.WithTx(ctx, func(txRepo *repo.Repository) error {
+		existing, err := txRepo.FindTenantMember(ctx, tenantID, targetUserID)
+		if ent.IsNotFound(err) {
+			return domain.ErrTenantMemberNotFound
+		}
+		if err != nil {
+			return err
+		}
+
+		if !fullAdmin && req.Role != nil && *req.Role != string(existing.Role) {
+			return domain.ErrTenantForbidden
+		}
+		if !fullAdmin && !isUmat && req.UmatAdmin != nil && *req.UmatAdmin != existing.UmatAdmin {
+			return domain.ErrTenantForbidden
+		}
+		if !fullAdmin && !isLiturgi && req.LiturgiAdmin != nil && *req.LiturgiAdmin != existing.LiturgiAdmin {
+			return domain.ErrTenantForbidden
+		}
+
+		if req.Role != nil && existing.Role == tenantmember.RoleAdmin && *req.Role == string(tenantmember.RoleMember) {
+			if err := guardNotLastTenantAdmin(ctx, txRepo, tenantID); err != nil {
+				return err
+			}
+		}
+
+		var nextRole *tenantmember.Role
+		if req.Role != nil {
+			r := tenantmember.Role(*req.Role)
+			nextRole = &r
+		}
+		u, err := txRepo.UpdateTenantMember(ctx, existing.ID, nextRole, req.UmatAdmin, req.LiturgiAdmin)
+		if err != nil {
+			return err
+		}
+		updated = u
+		return nil
+	})
+	if err != nil {
+		return domain.TenantMemberResponse{}, err
+	}
+
+	if err := s.syncMemberCasbinRoles(ctx, t, targetUserID, req.Role, req.UmatAdmin, req.LiturgiAdmin); err != nil {
+		return domain.TenantMemberResponse{}, err
+	}
+
+	u, err := s.repo.FindUserByID(ctx, targetUserID)
+	if err != nil && !ent.IsNotFound(err) {
+		return domain.TenantMemberResponse{}, err
+	}
+	return toTenantMemberResponse(updated, u), nil
+}
+
+// RemoveTenantMember removes a member from tenantID and revokes Casbin roles while guarding the last admin.
+func (s *Service) RemoveTenantMember(ctx context.Context, p authx.Principal, tenantID, targetUserID uuid.UUID) error {
+	t, err := s.repo.FindTenantByID(ctx, tenantID)
+	if ent.IsNotFound(err) {
+		return domain.ErrTenantNotFound
+	}
+	if err != nil {
+		return err
+	}
+
+	fullAdmin, err := s.canManageTenant(p, t)
+	if err != nil {
+		return err
+	}
+	if !fullAdmin {
+		return domain.ErrTenantForbidden
+	}
+
+	var wasAdmin, wasUmatAdmin, wasLiturgiAdmin bool
+	err = s.repo.WithTx(ctx, func(txRepo *repo.Repository) error {
+		existing, err := txRepo.FindTenantMember(ctx, tenantID, targetUserID)
+		if ent.IsNotFound(err) {
+			return domain.ErrTenantMemberNotFound
+		}
+		if err != nil {
+			return err
+		}
+		if existing.Role == tenantmember.RoleAdmin {
+			if err := guardNotLastTenantAdmin(ctx, txRepo, tenantID); err != nil {
+				return err
+			}
+			wasAdmin = true
+		}
+		wasUmatAdmin = existing.UmatAdmin
+		wasLiturgiAdmin = existing.LiturgiAdmin
+		return txRepo.DeleteTenantMember(ctx, existing.ID)
+	})
+	if err != nil {
+		return err
+	}
+
+	if s.enforcer != nil {
+		sub := authz.UserSubject(targetUserID)
+		if t.ScopeType == tenant.ScopeTypeKeuskupan {
+			if wasAdmin {
+				return s.enforcer.RevokeRole(ctx, sub, roleKeuskupanAdmin, authz.KeuskupanDomain(t.KeuskupanID))
+			}
+			return nil
+		}
+		if t.ParokiID != nil && *t.ParokiID != uuid.Nil {
+			dom := authz.ParokiDomain(*t.ParokiID)
+			if wasAdmin {
+				if err := s.enforcer.RevokeRole(ctx, sub, roleParokiAdmin, dom); err != nil {
+					return err
+				}
+			}
+			if wasUmatAdmin {
+				if err := s.enforcer.RevokeRole(ctx, sub, roleUmatAdmin, dom); err != nil {
+					return err
+				}
+			}
+			if wasLiturgiAdmin {
+				if err := s.enforcer.RevokeRole(ctx, sub, roleLiturgiAdmin, dom); err != nil {
+					return err
+				}
+			}
+		}
+	}
+	return nil
+}
+
+// EnsureKeuskupanMember idempotently ensures userID is a member of keuskupanID's tenant.
+func (s *Service) EnsureKeuskupanMember(ctx context.Context, keuskupanID, userID uuid.UUID) (*domain.TenantMemberResponse, error) {
+	t, err := s.repo.FindTenantByKeuskupanID(ctx, keuskupanID)
+	if ent.IsNotFound(err) {
+		return nil, domain.ErrTenantNotFound
+	}
+	if err != nil {
+		return nil, err
+	}
+	return s.ensureTenantMember(ctx, t, userID)
+}
+
+// IsKeuskupanMember reports whether userID is a member of keuskupanID's tenant.
+func (s *Service) IsKeuskupanMember(ctx context.Context, keuskupanID, userID uuid.UUID) (bool, error) {
+	t, err := s.repo.FindTenantByKeuskupanID(ctx, keuskupanID)
+	if ent.IsNotFound(err) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	_, err = s.repo.FindTenantMember(ctx, t.ID, userID)
+	if ent.IsNotFound(err) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	return true, nil
+}
+
+// EnsureParokiMember idempotently ensures userID is a member of parokiID's tenant.
+func (s *Service) EnsureParokiMember(ctx context.Context, parokiID, userID uuid.UUID) (*domain.TenantMemberResponse, error) {
+	t, err := s.repo.FindTenantByParokiID(ctx, parokiID)
+	if ent.IsNotFound(err) {
+		return nil, domain.ErrTenantNotFound
+	}
+	if err != nil {
+		return nil, err
+	}
+	return s.ensureTenantMember(ctx, t, userID)
+}
+
+// HasParokiMember reports whether userID is a member of parokiID's tenant.
+func (s *Service) HasParokiMember(ctx context.Context, parokiID, userID uuid.UUID) (bool, error) {
+	t, err := s.repo.FindTenantByParokiID(ctx, parokiID)
+	if ent.IsNotFound(err) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	_, err = s.repo.FindTenantMember(ctx, t.ID, userID)
+	if ent.IsNotFound(err) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	return true, nil
+}
+
+func (s *Service) ensureTenantMember(ctx context.Context, t *ent.Tenant, userID uuid.UUID) (*domain.TenantMemberResponse, error) {
+	u, err := s.repo.FindUserByID(ctx, userID)
+	if ent.IsNotFound(err) {
+		return nil, domain.ValidationError("userId", "NOT_FOUND", "User not found.")
+	}
+	if err != nil {
+		return nil, err
+	}
+
+	var tm *ent.TenantMember
+	err = s.repo.WithTx(ctx, func(txRepo *repo.Repository) error {
+		existing, findErr := txRepo.FindTenantMember(ctx, t.ID, userID)
+		if findErr == nil {
+			tm = existing
+			return nil
+		}
+		if !ent.IsNotFound(findErr) {
+			return findErr
+		}
+		created, createErr := txRepo.CreateTenantMember(ctx, t.ID, userID, tenantmember.RoleMember, false, false)
+		if createErr != nil {
+			return createErr
+		}
+		if err := s.setUserDefaultContextIfNil(ctx, txRepo, userID, t); err != nil {
+			return err
+		}
+		tm = created
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	res := toTenantMemberResponse(tm, u)
+	return &res, nil
+}
+
+func (s *Service) setUserDefaultContextIfNil(ctx context.Context, txRepo *repo.Repository, userID uuid.UUID, t *ent.Tenant) error {
+	if t.ScopeType == tenant.ScopeTypeKeuskupan {
+		return txRepo.SetUserDefaultKeuskupanIfNil(ctx, userID, t.KeuskupanID)
+	}
+	if t.ParokiID != nil && *t.ParokiID != uuid.Nil {
+		return txRepo.SetUserDefaultParokiIfNil(ctx, userID, *t.ParokiID)
+	}
+	return nil
+}
+
+func (s *Service) canViewTenantMembers(p authx.Principal, t *ent.Tenant) (bool, error) {
+	if ok, err := s.canManageTenant(p, t); err != nil || ok {
+		return ok, err
+	}
+	if t.ScopeType == tenant.ScopeTypeParoki && t.ParokiID != nil && *t.ParokiID != uuid.Nil {
+		if ok, err := s.isUmatAdmin(p, *t.ParokiID); err != nil || ok {
+			return ok, err
+		}
+		return s.isLiturgiAdmin(p, *t.ParokiID)
+	}
+	return false, nil
+}
+
+func (s *Service) authorizeMemberAdd(p authx.Principal, t *ent.Tenant, role string, umatAdmin, liturgiAdmin bool) error {
+	fullAdmin, err := s.canManageTenant(p, t)
+	if err != nil {
+		return err
+	}
+	if fullAdmin {
+		return nil
+	}
+	if t.ScopeType != tenant.ScopeTypeParoki || t.ParokiID == nil || *t.ParokiID == uuid.Nil {
+		return domain.ErrTenantForbidden
+	}
+	if role == string(tenantmember.RoleAdmin) {
+		return domain.ErrTenantForbidden
+	}
+	isUmat, err := s.isUmatAdmin(p, *t.ParokiID)
+	if err != nil {
+		return err
+	}
+	isLiturgi, err := s.isLiturgiAdmin(p, *t.ParokiID)
+	if err != nil {
+		return err
+	}
+	if !isUmat && !isLiturgi {
+		return domain.ErrTenantForbidden
+	}
+	if umatAdmin && !isUmat {
+		return domain.ErrTenantForbidden
+	}
+	if liturgiAdmin && !isLiturgi {
+		return domain.ErrTenantForbidden
+	}
+	return nil
+}
+
+func (s *Service) authorizeMemberUpdate(p authx.Principal, t *ent.Tenant, req domain.UpdateTenantMemberRequest) (fullAdmin, isUmat, isLiturgi bool, err error) {
+	fullAdmin, err = s.canManageTenant(p, t)
+	if err != nil || fullAdmin {
+		return fullAdmin, false, false, err
+	}
+	if t.ScopeType != tenant.ScopeTypeParoki || t.ParokiID == nil || *t.ParokiID == uuid.Nil {
+		return false, false, false, domain.ErrTenantForbidden
+	}
+	isUmat, err = s.isUmatAdmin(p, *t.ParokiID)
+	if err != nil {
+		return false, false, false, err
+	}
+	isLiturgi, err = s.isLiturgiAdmin(p, *t.ParokiID)
+	if err != nil {
+		return false, false, false, err
+	}
+	if !isUmat && !isLiturgi {
+		return false, false, false, domain.ErrTenantForbidden
+	}
+	if req.UmatAdmin != nil && !isUmat {
+		return false, false, false, domain.ErrTenantForbidden
+	}
+	if req.LiturgiAdmin != nil && !isLiturgi {
+		return false, false, false, domain.ErrTenantForbidden
+	}
+	return false, isUmat, isLiturgi, nil
+}
+
+func (s *Service) resolveTargetUserID(ctx context.Context, req domain.AddTenantMemberRequest) (uuid.UUID, error) {
+	if req.UserID != nil && *req.UserID != uuid.Nil {
+		u, err := s.repo.FindUserByID(ctx, *req.UserID)
+		if ent.IsNotFound(err) {
+			return uuid.Nil, domain.ValidationError("userId", "NOT_FOUND", "User not found.")
+		}
+		if err != nil {
+			return uuid.Nil, err
+		}
+		return u.ID, nil
+	}
+	email := normalizeEmail(req.Email)
+	if email == "" {
+		return uuid.Nil, domain.ValidationError("email", "REQUIRED", "Email or userId is required.")
+	}
+	existingUser, err := s.repo.FindUserByEmail(ctx, email)
+	if err == nil {
+		return existingUser.ID, nil
+	}
+	if !ent.IsNotFound(err) {
+		return uuid.Nil, err
+	}
+	name := strings.TrimSpace(req.Name)
+	if name == "" {
+		name = email
+	}
+	var phoneStr string
+	if req.Phone != nil {
+		norm, err := normalizePhone(*req.Phone)
+		if err != nil {
+			return uuid.Nil, err
+		}
+		phoneStr = norm
+	}
+	if s.users == nil {
+		return uuid.Nil, domain.ValidationError("userId", "NOT_FOUND", "User not found.")
+	}
+	return s.users.EnsureUser(ctx, email, name, phoneStr, "email", email)
+}
+
+func (s *Service) syncMemberCasbinRoles(
+	ctx context.Context,
+	t *ent.Tenant,
+	userID uuid.UUID,
+	role *string,
+	umatAdmin, liturgiAdmin *bool,
+) error {
+	if s.enforcer == nil {
+		return nil
+	}
+	sub := authz.UserSubject(userID)
+	if t.ScopeType == tenant.ScopeTypeKeuskupan {
+		if role != nil {
+			dom := authz.KeuskupanDomain(t.KeuskupanID)
+			if *role == string(tenantmember.RoleAdmin) {
+				return s.enforcer.AssignRole(ctx, sub, roleKeuskupanAdmin, dom)
+			}
+			return s.enforcer.RevokeRole(ctx, sub, roleKeuskupanAdmin, dom)
+		}
+		return nil
+	}
+	if t.ParokiID == nil || *t.ParokiID == uuid.Nil {
+		return nil
+	}
+	dom := authz.ParokiDomain(*t.ParokiID)
+	if role != nil {
+		if *role == string(tenantmember.RoleAdmin) {
+			if err := s.enforcer.AssignRole(ctx, sub, roleParokiAdmin, dom); err != nil {
+				return err
+			}
+		} else {
+			if err := s.enforcer.RevokeRole(ctx, sub, roleParokiAdmin, dom); err != nil {
+				return err
+			}
+		}
+	}
+	if umatAdmin != nil {
+		if *umatAdmin {
+			if err := s.enforcer.AssignRole(ctx, sub, roleUmatAdmin, dom); err != nil {
+				return err
+			}
+		} else {
+			if err := s.enforcer.RevokeRole(ctx, sub, roleUmatAdmin, dom); err != nil {
+				return err
+			}
+		}
+	}
+	if liturgiAdmin != nil {
+		if *liturgiAdmin {
+			if err := s.enforcer.AssignRole(ctx, sub, roleLiturgiAdmin, dom); err != nil {
+				return err
+			}
+		} else {
+			if err := s.enforcer.RevokeRole(ctx, sub, roleLiturgiAdmin, dom); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+func (s *Service) hydrateTenant(ctx context.Context, p authx.Principal, t *ent.Tenant) domain.TenantResponse {
+	canManage, _ := s.canManageTenant(p, t)
+	tz := t.Timezone
+	if strings.TrimSpace(tz) == "" {
+		tz = defaultTimezone
+	}
+	res := domain.TenantResponse{
+		ID:          t.ID,
+		ScopeType:   string(t.ScopeType),
+		KeuskupanID: t.KeuskupanID,
+		ParokiID:    t.ParokiID,
+		Status:      string(t.Status),
+		Timezone:    tz,
+		LogoURL:     t.LogoURL,
+		KopSurat:    t.KopSurat,
+		Settings:    t.Settings,
+		CanManage:   canManage,
+		CreatedAt:   t.CreatedAt,
+		UpdatedAt:   t.UpdatedAt,
+	}
+	if s.refs == nil {
+		return res
+	}
+	k, kErr := s.refs.GetKeuskupan(ctx, t.KeuskupanID)
+	if t.ScopeType == tenant.ScopeTypeKeuskupan {
+		if kErr == nil && k != nil {
+			res.Kode = k.Kode
+			res.Nama = k.Nama
+			res.Alamat = k.Alamat
+			res.Telepon = k.Telepon
+			res.Email = k.Email
+			res.Website = k.Website
+		}
+		return res
+	}
+	if kErr == nil && k != nil {
+		kNama := k.Nama
+		res.KeuskupanNama = &kNama
+	}
+	if t.ParokiID != nil && *t.ParokiID != uuid.Nil {
+		if pr, pErr := s.refs.GetParoki(ctx, *t.ParokiID); pErr == nil && pr != nil {
+			res.Kode = pr.Kode
+			res.Nama = pr.Nama
+			res.Alamat = pr.Alamat
+			res.Telepon = pr.Telepon
+			res.Email = pr.Email
+			res.Website = pr.Website
+		}
+	}
+	return res
+}
+
+func toTenantMemberResponse(m *ent.TenantMember, u *ent.User) domain.TenantMemberResponse {
+	res := domain.TenantMemberResponse{
+		ID:           m.ID,
+		TenantID:     m.TenantID,
+		UserID:       m.UserID,
+		Role:         string(m.Role),
+		UmatAdmin:    m.UmatAdmin,
+		LiturgiAdmin: m.LiturgiAdmin,
+		CreatedAt:    m.CreatedAt,
+		UpdatedAt:    m.UpdatedAt,
+	}
+	if u != nil {
+		res.Email = u.Email
+		res.Name = u.Name
+		res.Phone = u.Phone
+	}
+	return res
+}

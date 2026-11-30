@@ -66,6 +66,10 @@ type Tx struct {
 	ParokiMember *ParokiMemberClient
 	// Setting is the client for interacting with the Setting builders.
 	Setting *SettingClient
+	// Tenant is the client for interacting with the Tenant builders.
+	Tenant *TenantClient
+	// TenantMember is the client for interacting with the TenantMember builders.
+	TenantMember *TenantMemberClient
 	// Umat is the client for interacting with the Umat builders.
 	Umat *UmatClient
 	// UmatDokumen is the client for interacting with the UmatDokumen builders.
@@ -248,6 +252,8 @@ func (tx *Tx) init() {
 	tx.Paroki = NewParokiClient(tx.config)
 	tx.ParokiMember = NewParokiMemberClient(tx.config)
 	tx.Setting = NewSettingClient(tx.config)
+	tx.Tenant = NewTenantClient(tx.config)
+	tx.TenantMember = NewTenantMemberClient(tx.config)
 	tx.Umat = NewUmatClient(tx.config)
 	tx.UmatDokumen = NewUmatDokumenClient(tx.config)
 	tx.UmatReferensi = NewUmatReferensiClient(tx.config)
