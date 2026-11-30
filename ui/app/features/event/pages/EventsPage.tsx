@@ -46,7 +46,7 @@ export default function EventsPage() {
   const { data: me } = useMe();
   const hasParish = Boolean(me?.activeParokiId);
 
-  const [myOrgsOnly, setMyOrgsOnly] = useState(false);
+  const [myOrgsOnly, setMyOrgsOnly] = useState(true);
   const [orgFilter, setOrgFilter] = useState("");
   const [jenisFilter, setJenisFilter] = useState("");
   const [visibilityFilter, setVisibilityFilter] = useState("");
