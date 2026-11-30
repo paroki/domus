@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
+	"strings"
 	"testing"
 	"time"
 
@@ -461,7 +462,8 @@ func (s *OrgFeatureSuite) TestOrgInvites_LifecycleRedeemAndGuestOnboarding() {
 	})
 	s.Created()
 	inv1 := testutil.DecodeAs[domain.OrgInviteResponse](s).Data
-	s.Len(inv1.Code, 12)
+	s.Len(inv1.Code, 8)
+	s.Regexp(`^[a-z0-9]{8}$`, inv1.Code)
 	s.Equal("member", inv1.Role)
 	s.Equal(0, inv1.UsedCount)
 
@@ -560,7 +562,7 @@ func (s *OrgFeatureSuite) TestOrgInvites_LifecycleRedeemAndGuestOnboarding() {
 	expiredInv, err := s.client.OrgInvite.Create().
 		SetParokiID(parokiID).
 		SetOrgID(orgRow.ID).
-		SetCode("EXPIRED12345").
+		SetCode("expired12345").
 		SetRole(orginvite.RoleMember).
 		SetExpiresAt(time.Now().UTC().Add(-1 * time.Hour)).
 		SetCreatedBy(parokiAdminID).
@@ -1271,4 +1273,171 @@ func (s *OrgFeatureSuite) TestOrgPeriode_CRUD_Overlap_IsCurrent_Reactivation_RBA
 	s.NoContent()
 	s.Request(fmt.Sprintf("/api/orgs/%s", orgRow.ID), http.MethodDelete, nil)
 	s.NoContent()
+}
+
+func (s *OrgFeatureSuite) TestOrgInvites_CustomCodesConflictAndReuse() {
+	parokiID, _, _, _ := s.seedParokiWithAdmin("padmin@paroki.org")
+	s.SetHeader("X-Paroki-Id", parokiID.String())
+
+	// Create two orgs to verify global uniqueness across orgs.
+	s.Request("/api/orgs", http.MethodPost, domain.CreateOrganizationRequest{
+		Code:              "ORG-A",
+		Name:              "Org Alpha",
+		Kind:              "section",
+		InitialAdminEmail: "admina@paroki.org",
+		InitialAdminName:  "Admin Alpha",
+	})
+	s.Created()
+	orgA := testutil.DecodeAs[domain.OrganizationResponse](s).Data
+
+	s.Request("/api/orgs", http.MethodPost, domain.CreateOrganizationRequest{
+		Code:              "ORG-B",
+		Name:              "Org Beta",
+		Kind:              "section",
+		InitialAdminEmail: "adminb@paroki.org",
+		InitialAdminName:  "Admin Beta",
+	})
+	s.Created()
+	orgB := testutil.DecodeAs[domain.OrganizationResponse](s).Data
+
+	s.loginViaOTP("admina@paroki.org")
+	s.SetHeader("X-Paroki-Id", parokiID.String())
+
+	// Invalid custom codes return 422 VALIDATION_ERROR on field "code" (INVALID_CODE).
+	for _, bad := range []string{"ab", "-abc", "bad code!", strings.Repeat("a", 33)} {
+		s.Request(fmt.Sprintf("/api/orgs/%s/invites", orgA.ID), http.MethodPost, domain.CreateOrgInviteRequest{
+			Code: bad,
+		})
+		s.UnprocessableEntity()
+		errResp := s.GetErrorResponse().Error
+		s.Equal("VALIDATION_ERROR", errResp.Code)
+		s.Require().NotEmpty(errResp.Details)
+		s.Equal("code", errResp.Details[0].Field)
+		s.Equal("INVALID_CODE", errResp.Details[0].Code)
+	}
+
+	// Custom code is normalized (trimmed + lowercased).
+	s.Request(fmt.Sprintf("/api/orgs/%s/invites", orgA.ID), http.MethodPost, domain.CreateOrgInviteRequest{
+		Code: "  PKRBT1937  ",
+		Role: "member",
+	})
+	s.Created()
+	invCustom := testutil.DecodeAs[domain.OrgInviteResponse](s).Data
+	s.Equal("pkrbt1937", invCustom.Code)
+
+	// Second custom code "melayani".
+	s.Request(fmt.Sprintf("/api/orgs/%s/invites", orgA.ID), http.MethodPost, domain.CreateOrgInviteRequest{
+		Code: "melayani",
+		Role: "member",
+	})
+	s.Created()
+	invMelayani := testutil.DecodeAs[domain.OrgInviteResponse](s).Data
+	s.Equal("melayani", invMelayani.Code)
+
+	// Active duplicate in same org -> 409 ORG_INVITE_CODE_CONFLICT.
+	s.Request(fmt.Sprintf("/api/orgs/%s/invites", orgA.ID), http.MethodPost, domain.CreateOrgInviteRequest{
+		Code: "Pkrbt1937",
+	})
+	s.Conflict()
+	s.Equal("ORG_INVITE_CODE_CONFLICT", s.GetErrorResponse().Error.Code)
+
+	// Active duplicate in another org -> 409 ORG_INVITE_CODE_CONFLICT.
+	s.loginViaOTP("adminb@paroki.org")
+	s.SetHeader("X-Paroki-Id", parokiID.String())
+	s.Request(fmt.Sprintf("/api/orgs/%s/invites", orgB.ID), http.MethodPost, domain.CreateOrgInviteRequest{
+		Code: "MELAYANI",
+	})
+	s.Conflict()
+	s.Equal("ORG_INVITE_CODE_CONFLICT", s.GetErrorResponse().Error.Code)
+
+	// Case-insensitive preview and redeem.
+	s.ClearCookies()
+	s.SetHeader("X-Paroki-Id", "")
+	s.Request("/api/orgs/invites/MeLaYaNi", http.MethodGet, nil)
+	s.OK()
+	preview := testutil.DecodeAs[domain.OrgInvitePreviewResponse](s).Data
+	s.Equal("melayani", preview.Code)
+	s.Equal(orgA.ID, preview.OrgID)
+	s.True(preview.Valid)
+
+	_, err := s.userFeature.EnsureUser(context.Background(), "redeemer@paroki.org", "Redeemer", "", "email", "redeemer@paroki.org")
+	s.Require().NoError(err)
+	s.loginViaOTP("redeemer@paroki.org")
+	s.Request("/api/orgs/invites/MELAYANI/redeem", http.MethodPost, nil)
+	s.OK()
+	redeemed := testutil.DecodeAs[domain.RedeemOrgInviteResponse](s).Data
+	s.Equal(orgA.ID, redeemed.Organization.ID)
+
+	// Case-insensitive OTP onboarding.
+	s.ClearCookies()
+	s.SetHeader("X-Paroki-Id", "")
+	s.Request("/api/auth/otp", http.MethodPost, userdomain.RequestOTPRequest{
+		Email:      "otpcase@paroki.org",
+		InviteCode: "  PkRbT1937 ",
+	})
+	s.OK()
+	s.Request("/api/auth/otp/verify", http.MethodPost, userdomain.VerifyOTPRequest{
+		Email:      "otpcase@paroki.org",
+		Code:       s.sender.lastCode,
+		Name:       "OTP Case",
+		InviteCode: "PkRbT1937",
+	})
+	s.OK()
+
+	// Reuse after revoke: revoke "pkrbt1937" on orgA, then reuse on orgB -> succeeds and resolves to latest (orgB).
+	s.loginViaOTP("admina@paroki.org")
+	s.SetHeader("X-Paroki-Id", parokiID.String())
+	s.Request(fmt.Sprintf("/api/orgs/%s/invites/%s", orgA.ID, invCustom.ID), http.MethodDelete, nil)
+	s.NoContent()
+
+	s.loginViaOTP("adminb@paroki.org")
+	s.SetHeader("X-Paroki-Id", parokiID.String())
+	s.Request(fmt.Sprintf("/api/orgs/%s/invites", orgB.ID), http.MethodPost, domain.CreateOrgInviteRequest{
+		Code: "pkrbt1937",
+	})
+	s.Created()
+	reusedRevoked := testutil.DecodeAs[domain.OrgInviteResponse](s).Data
+	s.Equal(orgB.ID, reusedRevoked.OrgID)
+
+	s.Request("/api/orgs/invites/PKRBT1937", http.MethodGet, nil)
+	s.OK()
+	s.Equal(orgB.ID, testutil.DecodeAs[domain.OrgInvitePreviewResponse](s).Data.OrgID)
+
+	// Reuse after expire: seed an expired row, then create active row with same code.
+	ctx := context.Background()
+	_, err = s.client.OrgInvite.Create().
+		SetParokiID(parokiID).
+		SetOrgID(orgA.ID).
+		SetCode("reusable-exp").
+		SetRole(orginvite.RoleMember).
+		SetExpiresAt(time.Now().UTC().Add(-1 * time.Hour)).
+		SetCreatedBy(uuid.New()).
+		Save(ctx)
+	s.Require().NoError(err)
+
+	s.Request(fmt.Sprintf("/api/orgs/%s/invites", orgB.ID), http.MethodPost, domain.CreateOrgInviteRequest{
+		Code: "reusable-exp",
+	})
+	s.Created()
+	s.Equal("reusable-exp", testutil.DecodeAs[domain.OrgInviteResponse](s).Data.Code)
+
+	// Reuse after exhaust: seed an exhausted row (max_uses=1, used_count=1), then create active row with same code.
+	maxOne := 1
+	_, err = s.client.OrgInvite.Create().
+		SetParokiID(parokiID).
+		SetOrgID(orgA.ID).
+		SetCode("reusable-exh").
+		SetRole(orginvite.RoleMember).
+		SetMaxUses(maxOne).
+		SetUsedCount(1).
+		SetExpiresAt(time.Now().UTC().Add(24 * time.Hour)).
+		SetCreatedBy(uuid.New()).
+		Save(ctx)
+	s.Require().NoError(err)
+
+	s.Request(fmt.Sprintf("/api/orgs/%s/invites", orgB.ID), http.MethodPost, domain.CreateOrgInviteRequest{
+		Code: "reusable-exh",
+	})
+	s.Created()
+	s.Equal("reusable-exh", testutil.DecodeAs[domain.OrgInviteResponse](s).Data.Code)
 }

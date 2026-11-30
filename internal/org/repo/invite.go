@@ -2,6 +2,7 @@ package repo
 
 import (
 	"context"
+	"strings"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
@@ -102,11 +103,31 @@ func (r *Repository) RevokeOrgInvite(ctx context.Context, inviteID uuid.UUID, at
 		Exec(ctx)
 }
 
-// FindOrgInviteByCode returns an OrgInvite by its unique code.
+// FindOrgInviteByCode returns the latest OrgInvite matching the normalized code.
 func (r *Repository) FindOrgInviteByCode(ctx context.Context, code string) (*ent.OrgInvite, error) {
+	normCode := strings.ToLower(strings.TrimSpace(code))
 	return r.client.OrgInvite.Query().
-		Where(orginvite.CodeEQ(code)).
-		Only(ctx)
+		Where(orginvite.CodeEQ(normCode)).
+		Order(orginvite.ByCreatedAt(sql.OrderDesc()), orginvite.ByID(sql.OrderDesc())).
+		First(ctx)
+}
+
+// HasActiveOrgInviteByCode reports whether an active OrgInvite exists for the normalized code.
+func (r *Repository) HasActiveOrgInviteByCode(ctx context.Context, code string, now time.Time) (bool, error) {
+	normCode := strings.ToLower(strings.TrimSpace(code))
+	return r.client.OrgInvite.Query().
+		Where(
+			orginvite.CodeEQ(normCode),
+			orginvite.RevokedAtIsNil(),
+			orginvite.ExpiresAtGT(now),
+			func(s *sql.Selector) {
+				s.Where(sql.Or(
+					sql.IsNull(s.C(orginvite.FieldMaxUses)),
+					sql.ColumnsLT(s.C(orginvite.FieldUsedCount), s.C(orginvite.FieldMaxUses)),
+				))
+			},
+		).
+		Exist(ctx)
 }
 
 // FindActiveOrgAndParoki returns the active, non-deleted Organization and Paroki for an invite.

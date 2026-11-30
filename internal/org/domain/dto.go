@@ -143,8 +143,9 @@ type OrgInvitePreviewResponse struct {
 	Valid      bool      `json:"valid"`
 }
 
-// CreateOrgInviteRequest creates a new time-limited multi-use invite link for an Organization.
+// CreateOrgInviteRequest creates a new time-limited multi-use invite code for an Organization.
 type CreateOrgInviteRequest struct {
+	Code       string `json:"code,omitempty"`
 	Role       string `json:"role,omitempty" validate:"omitempty,oneof=admin member"`
 	MaxUses    *int   `json:"maxUses,omitempty" validate:"omitempty,min=1"`
 	TTLSeconds *int   `json:"ttlSeconds,omitempty"`

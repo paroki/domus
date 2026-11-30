@@ -777,7 +777,7 @@ var (
 		Indexes: []*schema.Index{
 			{
 				Name:    "orginvite_code",
-				Unique:  true,
+				Unique:  false,
 				Columns: []*schema.Column{OrgInvitesColumns[4]},
 			},
 			{

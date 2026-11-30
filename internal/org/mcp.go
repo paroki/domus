@@ -105,6 +105,7 @@ type OrgUpdateMemberInput struct {
 // OrgCreateInviteInput is the input schema for org_create_invite.
 type OrgCreateInviteInput struct {
 	OrgID      string `json:"orgId"`
+	Code       string `json:"code,omitempty"`
 	Role       string `json:"role,omitempty"`
 	MaxUses    *int   `json:"maxUses,omitempty"`
 	TTLSeconds *int   `json:"ttlSeconds,omitempty"`
@@ -481,6 +482,7 @@ func (f *Feature) mcpOrgCreateInvite(ctx context.Context, _ *mcp.CallToolRequest
 		return nil, MCPOrgInvite{}, httpx.BadRequest("Invalid organization ID.")
 	}
 	res, err := f.service.CreateOrgInvite(ctx, p, orgID, domain.CreateOrgInviteRequest{
+		Code:       in.Code,
 		Role:       in.Role,
 		MaxUses:    in.MaxUses,
 		TTLSeconds: in.TTLSeconds,

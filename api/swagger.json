@@ -874,6 +874,9 @@
             },
             "domain.CreateOrgInviteRequest": {
                 "properties": {
+                    "code": {
+                        "type": "string"
+                    },
                     "maxUses": {
                         "minimum": 1,
                         "type": "integer"
@@ -12795,6 +12798,16 @@
                             }
                         },
                         "description": "Not Found"
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Conflict"
                     },
                     "422": {
                         "content": {

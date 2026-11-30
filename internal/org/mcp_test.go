@@ -299,7 +299,26 @@ func (s *OrgMCPSuite) TestOrgMCP_DiscoveryToolsAndRBAC() {
 	}
 	s.Require().NoError(json.Unmarshal([]byte(invBody), &rpcInv))
 	inv := rpcInv.Result.StructuredContent
-	s.Len(inv.Code, 12)
+	s.Len(inv.Code, 8)
+	s.Regexp(`^[a-z0-9]{8}$`, inv.Code)
+
+	// Custom code via org_create_invite.
+	_, customInvBody := s.mcpPost(sessionID, orgAdminCookies, parokiID, map[string]any{
+		"jsonrpc": "2.0",
+		"id":      71,
+		"method":  "tools/call",
+		"params": map[string]any{
+			"name":      "org_create_invite",
+			"arguments": map[string]any{"orgId": orgID, "role": "member", "code": "  MCP-Code_1  "},
+		},
+	})
+	var rpcCustomInv struct {
+		Result struct {
+			StructuredContent org.MCPOrgInvite `json:"structuredContent"`
+		} `json:"result"`
+	}
+	s.Require().NoError(json.Unmarshal([]byte(customInvBody), &rpcCustomInv))
+	s.Equal("mcp-code_1", rpcCustomInv.Result.StructuredContent.Code)
 
 	// 5. Guest user with NO active parish redeems invite via org_redeem_invite.
 	_, err := s.userFeature.EnsureUser(context.Background(), "guestmcp@paroki.org", "Guest MCP", "", "email", "guestmcp@paroki.org")

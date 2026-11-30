@@ -72,6 +72,7 @@ func (h *Handler) SearchOrgInvites(c fiber.Ctx) error {
 //	@Failure		401		{object}	httpx.Envelope[any]
 //	@Failure		403		{object}	httpx.Envelope[any]
 //	@Failure		404		{object}	httpx.Envelope[any]
+//	@Failure		409		{object}	httpx.Envelope[any]
 //	@Failure		422		{object}	httpx.Envelope[any]
 //	@Router			/orgs/{id}/invites [post]
 func (h *Handler) CreateOrgInvite(c fiber.Ctx) error {

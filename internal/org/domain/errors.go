@@ -15,6 +15,7 @@ var (
 	ErrInviteExpired        = errx.Gone("ORG_INVITE_EXPIRED", "Organization invite link has expired.")
 	ErrInviteRevoked        = errx.Gone("ORG_INVITE_REVOKED", "Organization invite link has been revoked.")
 	ErrInviteMaxUsesReached = errx.Conflict("ORG_INVITE_MAX_USES_REACHED", "Organization invite link has reached its maximum uses.")
+	ErrInviteCodeConflict   = errx.Conflict("ORG_INVITE_CODE_CONFLICT", "Organization invite code is already active.")
 	ErrPeriodeNotFound      = errx.NotFound("ORG_PERIODE_NOT_FOUND", "Organization period not found.")
 	ErrPeriodeOverlap       = errx.Conflict("ORG_PERIODE_OVERLAP", "Organization period dates overlap an existing period.")
 	ErrJabatanNotFound      = errx.NotFound("ORG_JABATAN_NOT_FOUND", "Organization position not found.")

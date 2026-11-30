@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"math/big"
+	"regexp"
 	"strings"
 	"time"
 
@@ -16,7 +17,9 @@ import (
 	"github.com/paroki/domus/internal/platform/authx"
 )
 
-const inviteCodeAlphabet = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
+const inviteCodeAlphabet = "0123456789abcdefghijklmnopqrstuvwxyz"
+
+var inviteCodeRe = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{2,31}$`)
 
 // CreateOrgInvite creates a time-limited multi-use invite link for orgID (requires org:admin).
 func (s *Service) CreateOrgInvite(
@@ -54,9 +57,27 @@ func (s *Service) CreateOrgInvite(
 		role = orginvite.Role(req.Role)
 	}
 
-	code, err := generateInviteCode()
-	if err != nil {
-		return domain.OrgInviteResponse{}, err
+	now := time.Now().UTC()
+	var code string
+	if trimmed := strings.TrimSpace(req.Code); trimmed != "" {
+		var normErr error
+		code, normErr = normalizeInviteCode(trimmed)
+		if normErr != nil {
+			return domain.OrgInviteResponse{}, normErr
+		}
+		exists, err := s.repo.HasActiveOrgInviteByCode(ctx, code, now)
+		if err != nil {
+			return domain.OrgInviteResponse{}, err
+		}
+		if exists {
+			return domain.OrgInviteResponse{}, domain.ErrInviteCodeConflict
+		}
+	} else {
+		var genErr error
+		code, genErr = s.generateUniqueInviteCode(ctx, now)
+		if genErr != nil {
+			return domain.OrgInviteResponse{}, genErr
+		}
 	}
 
 	inv, err := s.repo.CreateOrgInvite(ctx, repo.OrgInviteInput{
@@ -65,7 +86,7 @@ func (s *Service) CreateOrgInvite(
 		Code:      code,
 		Role:      role,
 		MaxUses:   req.MaxUses,
-		ExpiresAt: time.Now().UTC().Add(ttl),
+		ExpiresAt: now.Add(ttl),
 		CreatedBy: p.UserID,
 	})
 	if err != nil {
@@ -149,7 +170,7 @@ func (s *Service) RevokeOrgInvite(ctx context.Context, p authx.Principal, orgID,
 
 // PreviewOrgInvite returns public preview metadata for an invite code (even when expired/revoked/exhausted).
 func (s *Service) PreviewOrgInvite(ctx context.Context, code string) (domain.OrgInvitePreviewResponse, error) {
-	normCode := strings.TrimSpace(code)
+	normCode := strings.ToLower(strings.TrimSpace(code))
 	if normCode == "" {
 		return domain.OrgInvitePreviewResponse{}, domain.ErrInviteNotFound
 	}
@@ -302,7 +323,7 @@ func (s *Service) redeemInviteInternal(ctx context.Context, code string, userID,
 }
 
 func (s *Service) validateUsableInvite(ctx context.Context, r *repo.Repository, code string, now time.Time) (*ent.OrgInvite, *ent.Organization, *ent.Paroki, error) {
-	normCode := strings.TrimSpace(code)
+	normCode := strings.ToLower(strings.TrimSpace(code))
 	if normCode == "" {
 		return nil, nil, nil, domain.ErrInviteNotFound
 	}
@@ -345,8 +366,34 @@ func computeInviteStatus(inv *ent.OrgInvite, now time.Time) string {
 	}
 }
 
+func normalizeInviteCode(raw string) (string, error) {
+	norm := strings.ToLower(strings.TrimSpace(raw))
+	if !inviteCodeRe.MatchString(norm) {
+		return "", domain.ValidationError("code", "INVALID_CODE", "Invite code must be 3-32 lowercase alphanumeric characters, hyphens, or underscores.")
+	}
+	return norm, nil
+}
+
+func (s *Service) generateUniqueInviteCode(ctx context.Context, now time.Time) (string, error) {
+	const maxAttempts = 5
+	for range maxAttempts {
+		code, err := generateInviteCode()
+		if err != nil {
+			return "", err
+		}
+		exists, err := s.repo.HasActiveOrgInviteByCode(ctx, code, now)
+		if err != nil {
+			return "", err
+		}
+		if !exists {
+			return code, nil
+		}
+	}
+	return "", domain.ErrInviteCodeConflict
+}
+
 func generateInviteCode() (string, error) {
-	const length = 12
+	const length = 8
 	maxIdx := big.NewInt(int64(len(inviteCodeAlphabet)))
 	buf := make([]byte, length)
 	for i := range buf {

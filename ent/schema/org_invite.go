@@ -50,7 +50,7 @@ func (OrgInvite) Edges() []ent.Edge {
 // Indexes returns the indexes for the OrgInvite entity.
 func (OrgInvite) Indexes() []ent.Index {
 	return []ent.Index{
-		index.Fields("code").Unique(),
+		index.Fields("code"),
 		index.Fields("org_id", "created_at"),
 		index.Fields("paroki_id", "org_id"),
 	}
