@@ -317,6 +317,115 @@ func (s *MeHandlerSuite) TestOnboardedFlag_UpdateAndReactivateReset() {
 	s.Nil(reactivated.BirthDate)
 }
 
+func (s *MeHandlerSuite) TestUpdateMe_EmailValidationConflictAndOnboardedGuard() {
+	ctx := context.Background()
+	var gotGowaBody map[string]string
+	gowaSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		s.Require().NoError(json.NewDecoder(r.Body).Decode(&gotGowaBody))
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte(`{"code":"SUCCESS"}`))
+	}))
+	defer gowaSrv.Close()
+	gowaClient, err := gowa.New(gowa.Config{BaseURL: gowaSrv.URL})
+	s.Require().NoError(err)
+	waFeature := user.New(
+		s.client,
+		s.enforcer,
+		s.cfg,
+		slog.New(slog.DiscardHandler),
+		user.WithOTPSender(s.otpSender),
+		user.WithGowaClient(gowaClient),
+	)
+	s.Require().NoError(waFeature.RegisterPermissions(ctx, s.enforcer))
+	s.WithFeatures(waFeature)
+
+	_, err = waFeature.EnsureUser(ctx, "taken@paroki.org", "Taken User", "", "email", "taken@paroki.org")
+	s.Require().NoError(err)
+
+	ensured, err := waFeature.EnsureUser(ctx, "wa-6281234567890@pending.domus.local", "+6281234567890", "+6281234567890", "whatsapp", "+6281234567890")
+	s.Require().NoError(err)
+
+	s.Request("/api/auth/otp", http.MethodPost, domain.RequestOTPRequest{
+		Channel: "whatsapp",
+		Target:  "+6281234567890",
+	})
+	s.OK()
+	otpCode := regexp.MustCompile(`\b\d{6}\b`).FindString(gotGowaBody["message"])
+	s.Require().Len(otpCode, 6)
+	s.Request("/api/auth/otp/verify", http.MethodPost, domain.VerifyOTPRequest{
+		Channel: "whatsapp",
+		Target:  "+6281234567890",
+		Code:    otpCode,
+	})
+	s.OK()
+	var cookie *http.Cookie
+	for _, c := range s.GetHttpResponse().Cookies() {
+		if c.Name == s.cfg.CookieName {
+			cookie = c
+			break
+		}
+	}
+	s.Require().NotNil(cookie)
+	s.SetCookie(cookie)
+
+	// Invalid email -> 422 EMAIL
+	badEmail := "not-an-email"
+	s.Request("/api/me", http.MethodPatch, domain.UpdateMeRequest{Email: &badEmail})
+	s.UnprocessableEntity()
+	s.Equal("email", s.GetErrorResponse().Error.Details[0].Field)
+	s.Equal("EMAIL", s.GetErrorResponse().Error.Details[0].Code)
+
+	// Placeholder email -> 422 EMAIL
+	placeholder := "wa-999@pending.domus.local"
+	s.Request("/api/me", http.MethodPatch, domain.UpdateMeRequest{Email: &placeholder})
+	s.UnprocessableEntity()
+	s.Equal("email", s.GetErrorResponse().Error.Details[0].Field)
+	s.Equal("EMAIL", s.GetErrorResponse().Error.Details[0].Code)
+
+	// Completing onboarding while still on placeholder email -> 422 REQUIRED on email
+	gender := "pria"
+	birthDate := "1995-05-10"
+	onboardedTrue := true
+	s.Request("/api/me", http.MethodPatch, domain.UpdateMeRequest{
+		Gender:    &gender,
+		BirthDate: &birthDate,
+		Onboarded: &onboardedTrue,
+	})
+	s.UnprocessableEntity()
+	s.Equal("email", s.GetErrorResponse().Error.Details[0].Field)
+	s.Equal("REQUIRED", s.GetErrorResponse().Error.Details[0].Code)
+
+	// Conflicting email -> 409 USER_EMAIL_CONFLICT
+	taken := "taken@paroki.org"
+	s.Request("/api/me", http.MethodPatch, domain.UpdateMeRequest{Email: &taken})
+	s.Conflict()
+	s.Equal("USER_EMAIL_CONFLICT", s.GetErrorResponse().Error.Code)
+
+	// Valid real email + biodata -> 200 OK, links email provider
+	realEmail := "real@paroki.org"
+	realName := "Real User"
+	s.Request("/api/me", http.MethodPatch, domain.UpdateMeRequest{
+		Email:     &realEmail,
+		Name:      &realName,
+		Gender:    &gender,
+		BirthDate: &birthDate,
+		Onboarded: &onboardedTrue,
+	})
+	s.OK()
+	updated := testutil.DecodeAs[domain.UserResponse](&s.ApiTestSuite).Data
+	s.Equal("real@paroki.org", updated.Email)
+	s.True(updated.Onboarded)
+	s.Contains(updated.LinkedProviders, "whatsapp")
+	s.Contains(updated.LinkedProviders, "email")
+
+	emailAcc, err := s.client.UserAccount.Query().
+		Where(useraccount.UserIDEQ(ensured.ID), useraccount.ProviderEQ("email"), useraccount.SubjectEQ("real@paroki.org")).
+		Only(ctx)
+	s.Require().NoError(err)
+	s.Require().NotNil(emailAcc.Email)
+	s.Equal("real@paroki.org", *emailAcc.Email)
+}
+
 func (s *MeHandlerSuite) TestUpdateMe_GenderAndBirthDateValidation() {
 	_, cookie := s.loginUser("biodata@paroki.org", "Biodata User", "Browser/1")
 	s.SetCookie(cookie)

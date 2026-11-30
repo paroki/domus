@@ -485,6 +485,7 @@ func (r *Repository) ReplaceChannelAccount(
 func (r *Repository) UpdateUser(
 	ctx context.Context,
 	id uuid.UUID,
+	email *string,
 	name *string,
 	phone *string,
 	gender *user.Gender,
@@ -500,6 +501,9 @@ func (r *Repository) UpdateUser(
 	cantusAdmin *bool,
 ) (*ent.User, error) {
 	upd := r.client.User.UpdateOneID(id)
+	if email != nil {
+		upd.SetEmail(*email)
+	}
 	if name != nil {
 		upd.SetName(*name)
 	}

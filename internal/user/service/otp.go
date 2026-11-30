@@ -17,7 +17,7 @@ import (
 	"github.com/paroki/domus/internal/user/repo"
 )
 
-// RequestOTP generates and dispatches a 6-digit OTP for an existing active user (or email guest invite onboarding).
+// RequestOTP generates and dispatches a 6-digit OTP for an existing active user (or email/whatsapp guest invite onboarding).
 func (s *Service) RequestOTP(ctx context.Context, req domain.RequestOTPRequest) (domain.RequestOTPResponse, error) {
 	channel, rawTarget, targetField, err := resolveOTPChannelAndTarget(req.Channel, req.Target, req.Email)
 	if err != nil {
@@ -28,8 +28,8 @@ func (s *Service) RequestOTP(ctx context.Context, req domain.RequestOTPRequest) 
 	}
 
 	inviteCode := strings.TrimSpace(req.InviteCode)
-	if inviteCode != "" && channel != domain.ProviderEmail {
-		return domain.RequestOTPResponse{}, domain.ValidationError("channel", "INVALID_CHANNEL", "Invite code onboarding is only supported over email.")
+	if inviteCode != "" && channel != domain.ProviderEmail && channel != domain.ProviderWhatsApp {
+		return domain.RequestOTPResponse{}, domain.ValidationError("channel", "INVALID_CHANNEL", "Invite code onboarding is only supported over email or whatsapp.")
 	}
 	if inviteCode != "" && s.inviteJoiner != nil {
 		if err := s.inviteJoiner.ValidateInviteCode(ctx, inviteCode); err != nil {
@@ -83,8 +83,8 @@ func (s *Service) VerifyOTP(ctx context.Context, req domain.VerifyOTPRequest, us
 	}
 
 	inviteCode := strings.TrimSpace(req.InviteCode)
-	if inviteCode != "" && channel != domain.ProviderEmail {
-		return "", nil, domain.ValidationError("channel", "INVALID_CHANNEL", "Invite code onboarding is only supported over email.")
+	if inviteCode != "" && channel != domain.ProviderEmail && channel != domain.ProviderWhatsApp {
+		return "", nil, domain.ValidationError("channel", "INVALID_CHANNEL", "Invite code onboarding is only supported over email or whatsapp.")
 	}
 	if inviteCode != "" && s.inviteJoiner != nil {
 		if err := s.inviteJoiner.ValidateInviteCode(ctx, inviteCode); err != nil {
@@ -92,8 +92,8 @@ func (s *Service) VerifyOTP(ctx context.Context, req domain.VerifyOTPRequest, us
 		}
 	}
 
-	allowMissingEmail := inviteCode != "" && s.inviteJoiner != nil
-	u, matchedAcc, otpTarget, err := s.resolveOTPRecipient(ctx, channel, rawTarget, targetField, allowMissingEmail)
+	allowMissingGuest := inviteCode != "" && s.inviteJoiner != nil
+	u, matchedAcc, otpTarget, err := s.resolveOTPRecipient(ctx, channel, rawTarget, targetField, allowMissingGuest)
 	if err != nil {
 		return "", nil, err
 	}
@@ -104,22 +104,38 @@ func (s *Service) VerifyOTP(ctx context.Context, req domain.VerifyOTPRequest, us
 	}
 
 	now := time.Now().UTC()
-	if allowMissingEmail {
-		var phoneStr string
-		if req.Phone != nil {
-			normPhone, err := normalizePhone(*req.Phone)
+	if allowMissingGuest && u == nil {
+		if channel == domain.ProviderWhatsApp {
+			placeholderEmail := "wa-" + strings.TrimPrefix(otpTarget, "+") + "@pending.domus.local"
+			name := strings.TrimSpace(req.Name)
+			if name == "" {
+				name = otpTarget
+			}
+			ensured, err := s.EnsureUser(ctx, placeholderEmail, name, otpTarget, domain.ProviderWhatsApp, otpTarget)
 			if err != nil {
 				return "", nil, err
 			}
-			phoneStr = normPhone
-		}
-		ensured, err := s.EnsureUser(ctx, otpTarget, req.Name, phoneStr, domain.ProviderEmail, otpTarget)
-		if err != nil {
-			return "", nil, err
-		}
-		u, err = guardActiveUser(s.repo.FindUserByID(ctx, ensured.ID))
-		if err != nil {
-			return "", nil, err
+			u, err = guardActiveUser(s.repo.FindUserByID(ctx, ensured.ID))
+			if err != nil {
+				return "", nil, err
+			}
+		} else {
+			var phoneStr string
+			if req.Phone != nil {
+				normPhone, err := normalizePhone(*req.Phone)
+				if err != nil {
+					return "", nil, err
+				}
+				phoneStr = normPhone
+			}
+			ensured, err := s.EnsureUser(ctx, otpTarget, req.Name, phoneStr, domain.ProviderEmail, otpTarget)
+			if err != nil {
+				return "", nil, err
+			}
+			u, err = guardActiveUser(s.repo.FindUserByID(ctx, ensured.ID))
+			if err != nil {
+				return "", nil, err
+			}
 		}
 	}
 
@@ -197,7 +213,7 @@ func resolveOTPChannelAndTarget(rawChannel, rawTarget, rawEmail string) (channel
 func (s *Service) resolveOTPRecipient(
 	ctx context.Context,
 	channel, rawTarget, targetField string,
-	allowMissingEmail bool,
+	allowMissingGuest bool,
 ) (*ent.User, *ent.UserAccount, string, error) {
 	switch channel {
 	case domain.ProviderEmail:
@@ -213,7 +229,7 @@ func (s *Service) resolveOTPRecipient(
 				return nil, nil, "", domain.ErrUserDisabled
 			}
 			return u, nil, normEmail, nil
-		case ent.IsNotFound(err) && allowMissingEmail:
+		case ent.IsNotFound(err) && allowMissingGuest:
 			return nil, nil, normEmail, nil
 		case ent.IsNotFound(err):
 			return nil, nil, "", domain.ErrUserNotFound
@@ -228,6 +244,9 @@ func (s *Service) resolveOTPRecipient(
 		}
 		acc, err := s.repo.FindAccountByProviderSubject(ctx, domain.ProviderWhatsApp, e164)
 		if ent.IsNotFound(err) {
+			if allowMissingGuest {
+				return nil, nil, e164, nil
+			}
 			return nil, nil, "", domain.ErrUserNotFound
 		}
 		if err != nil {

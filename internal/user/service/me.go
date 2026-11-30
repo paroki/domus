@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"net/mail"
 	"strings"
 	"time"
 
@@ -32,11 +33,35 @@ func (s *Service) GetUser(ctx context.Context, userID uuid.UUID) (*domain.UserRe
 	return &res, nil
 }
 
+func isPlaceholderEmail(email string) bool {
+	return strings.HasSuffix(strings.ToLower(strings.TrimSpace(email)), "@pending.domus.local")
+}
+
 // UpdateMe updates the authenticated user's mutable profile fields.
 func (s *Service) UpdateMe(ctx context.Context, p authx.Principal, req domain.UpdateMeRequest) (domain.UserResponse, error) {
 	current, err := guardActiveUser(s.repo.FindUserByID(ctx, p.UserID))
 	if err != nil {
 		return domain.UserResponse{}, err
+	}
+
+	var emailPtr *string
+	if req.Email != nil {
+		trimmed := strings.TrimSpace(*req.Email)
+		addr, mailErr := mail.ParseAddress(trimmed)
+		if mailErr != nil || !strings.Contains(addr.Address, "@") || !strings.EqualFold(addr.Address, trimmed) || isPlaceholderEmail(addr.Address) {
+			return domain.UserResponse{}, domain.ValidationError("email", "EMAIL", "Must be a valid email address.")
+		}
+		normEmail := normalizeEmail(addr.Address)
+		if normEmail != current.Email {
+			existing, findErr := s.repo.FindUserByEmailIncludeDeleted(ctx, normEmail)
+			if findErr == nil && existing.ID != current.ID {
+				return domain.UserResponse{}, domain.ErrUserEmailConflict
+			}
+			if findErr != nil && !ent.IsNotFound(findErr) {
+				return domain.UserResponse{}, findErr
+			}
+		}
+		emailPtr = &normEmail
 	}
 
 	var namePtr *string
@@ -98,6 +123,13 @@ func (s *Service) UpdateMe(ctx context.Context, p authx.Principal, req domain.Up
 	}
 
 	if req.Onboarded != nil && *req.Onboarded {
+		effectiveEmail := current.Email
+		if emailPtr != nil {
+			effectiveEmail = *emailPtr
+		}
+		if effectiveEmail == "" || isPlaceholderEmail(effectiveEmail) {
+			return domain.UserResponse{}, domain.ValidationError("email", "REQUIRED", "Email is required to complete onboarding.")
+		}
 		effectiveGender := current.Gender
 		if genderPtr != nil {
 			effectiveGender = genderPtr
@@ -127,23 +159,37 @@ func (s *Service) UpdateMe(ctx context.Context, p authx.Principal, req domain.Up
 		avatarPtr = &trimmed
 	}
 
-	u, err := s.repo.UpdateUser(
-		ctx,
-		p.UserID,
-		namePtr,
-		phonePtr,
-		genderPtr,
-		birthDatePtr,
-		avatarPtr,
-		timezonePtr,
-		req.DefaultParokiID,
-		nil,
-		req.Onboarded,
-		req.NotifyPush,
-		req.NotifyWhatsapp,
-		req.NotifyTelegram,
-		nil,
-	)
+	var u *ent.User
+	err = s.repo.WithTx(ctx, func(txRepo *repo.Repository) error {
+		var txErr error
+		u, txErr = txRepo.UpdateUser(
+			ctx,
+			p.UserID,
+			emailPtr,
+			namePtr,
+			phonePtr,
+			genderPtr,
+			birthDatePtr,
+			avatarPtr,
+			timezonePtr,
+			req.DefaultParokiID,
+			nil,
+			req.Onboarded,
+			req.NotifyPush,
+			req.NotifyWhatsapp,
+			req.NotifyTelegram,
+			nil,
+		)
+		if txErr != nil {
+			return txErr
+		}
+		if emailPtr != nil {
+			if _, txErr = txRepo.UpsertAccount(ctx, p.UserID, domain.ProviderEmail, *emailPtr, emailPtr, &u.Name, u.AvatarURL, time.Now().UTC()); txErr != nil {
+				return txErr
+			}
+		}
+		return nil
+	})
 	if ent.IsNotFound(err) {
 		return domain.UserResponse{}, domain.ErrUserNotFound
 	}

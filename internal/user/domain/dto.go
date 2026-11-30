@@ -79,6 +79,7 @@ type AuthSessionResponse struct {
 
 // UpdateMeRequest updates the authenticated user's profile fields.
 type UpdateMeRequest struct {
+	Email           *string    `json:"email,omitempty"`
 	Name            *string    `json:"name,omitempty" validate:"omitempty,min=1"`
 	Phone           *string    `json:"phone,omitempty"`
 	Gender          *string    `json:"gender,omitempty"`

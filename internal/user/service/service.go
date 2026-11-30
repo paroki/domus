@@ -250,7 +250,11 @@ func (s *Service) EnsureUser(ctx context.Context, email, name, phone, provider, 
 		}
 
 		now := time.Now().UTC()
-		if _, err := txRepo.UpsertAccount(ctx, u.ID, provider, normSubject, &u.Email, &u.Name, u.AvatarURL, now); err != nil {
+		var accEmail *string
+		if provider != domain.ProviderWhatsApp && !isPlaceholderEmail(u.Email) {
+			accEmail = &u.Email
+		}
+		if _, err := txRepo.UpsertAccount(ctx, u.ID, provider, normSubject, accEmail, &u.Name, u.AvatarURL, now); err != nil {
 			return err
 		}
 		res := toUserResponse(u)

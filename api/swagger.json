@@ -4855,6 +4855,9 @@
                     "defaultParokiId": {
                         "type": "string"
                     },
+                    "email": {
+                        "type": "string"
+                    },
                     "gender": {
                         "type": "string"
                     },

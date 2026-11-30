@@ -70,7 +70,7 @@ func (s *Service) AdminCreateUser(ctx context.Context, req domain.AdminCreateUse
 			u, err = txRepo.ReactivateUser(ctx, existing.ID, strings.TrimSpace(req.Name), phonePtr)
 			if err == nil && req.IsCantusAdmin {
 				cantusAdmin := true
-				u, err = txRepo.UpdateUser(ctx, existing.ID, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, &cantusAdmin)
+				u, err = txRepo.UpdateUser(ctx, existing.ID, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, &cantusAdmin)
 			}
 		case ent.IsNotFound(err):
 			u, err = txRepo.CreateUser(ctx, normEmail, strings.TrimSpace(req.Name), phonePtr, req.IsCantusAdmin)
@@ -184,7 +184,7 @@ func (s *Service) AdminUpdateUser(ctx context.Context, id uuid.UUID, req domain.
 	var updated *ent.User
 	err = s.repo.WithTx(ctx, func(txRepo *repo.Repository) error {
 		var txErr error
-		updated, txErr = txRepo.UpdateUser(ctx, id, namePtr, phonePtr, nil, nil, nil, nil, nil, statusPtr, nil, nil, nil, nil, req.IsCantusAdmin)
+		updated, txErr = txRepo.UpdateUser(ctx, id, nil, namePtr, phonePtr, nil, nil, nil, nil, nil, statusPtr, nil, nil, nil, nil, req.IsCantusAdmin)
 		if txErr != nil {
 			return txErr
 		}

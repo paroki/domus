@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"regexp"
 	"testing"
 	"time"
 
@@ -233,9 +234,9 @@ func (s *AuthHandlerSuite) TestMultiChannelOTP_DiscoveryValidationAndDisabled() 
 	res := testutil.DecodeAs[domain.AuthProvidersResponse](&s.ApiTestSuite)
 	s.Equal([]string{"email", "whatsapp", "telegram"}, res.Data.OTPChannels)
 
-	// inviteCode rejected on non-email channel -> 422 on "channel".
+	// inviteCode rejected on telegram channel -> 422 on "channel".
 	s.Request("/api/auth/otp", http.MethodPost, domain.RequestOTPRequest{
-		Channel:    "whatsapp",
+		Channel:    "telegram",
 		Target:     "+6281234567890",
 		InviteCode: "INV-123",
 	})
@@ -855,4 +856,100 @@ func (s *AuthHandlerSuite) TestOTPVerify_ExistingUserRedeemsInviteCodeAndSwitche
 	s.NotEqual(uuid.Nil, joiner.redeemedSess)
 	s.Require().NotNil(resp.ActiveParokiID)
 	s.Equal(invitedParokiID, *resp.ActiveParokiID)
+}
+
+func (s *AuthHandlerSuite) TestOTPInvite_WhatsAppGuestAndExistingUser() {
+	ctx := context.Background()
+	var gotGowaBody map[string]string
+	gowaSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		s.Require().NoError(json.NewDecoder(r.Body).Decode(&gotGowaBody))
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte(`{"code":"SUCCESS"}`))
+	}))
+	defer gowaSrv.Close()
+	gowaClient, err := gowa.New(gowa.Config{BaseURL: gowaSrv.URL})
+	s.Require().NoError(err)
+
+	invitedParokiID := uuid.New()
+	joiner := &stubInviteJoiner{parokiID: invitedParokiID}
+	waFeature := user.New(
+		s.client,
+		s.enforcer,
+		s.cfg,
+		slog.New(slog.DiscardHandler),
+		user.WithOTPSender(s.otpSender),
+		user.WithGowaClient(gowaClient),
+	)
+	waFeature.SetInviteJoiner(joiner)
+	s.WithFeatures(waFeature)
+
+	codeRe := regexp.MustCompile(`\b\d{6}\b`)
+
+	// 1. New WhatsApp guest via inviteCode
+	s.Request("/api/auth/otp", http.MethodPost, domain.RequestOTPRequest{
+		Channel:    "whatsapp",
+		Target:     "081234567890",
+		InviteCode: "INV-WA-1",
+	})
+	s.OK()
+	s.Equal("6281234567890@s.whatsapp.net", gotGowaBody["phone"])
+	otpCode := codeRe.FindString(gotGowaBody["message"])
+	s.Require().Len(otpCode, 6)
+
+	s.Request("/api/auth/otp/verify", http.MethodPost, domain.VerifyOTPRequest{
+		Channel:    "whatsapp",
+		Target:     "081234567890",
+		Code:       otpCode,
+		InviteCode: "INV-WA-1",
+	})
+	s.OK()
+	guestResp := testutil.DecodeAs[domain.AuthSessionResponse](&s.ApiTestSuite).Data
+	s.Equal("wa-6281234567890@pending.domus.local", guestResp.User.Email)
+	s.Equal("+6281234567890", guestResp.User.Name)
+	s.Require().NotNil(guestResp.User.Phone)
+	s.Equal("+6281234567890", *guestResp.User.Phone)
+	s.Equal([]string{"whatsapp"}, guestResp.User.LinkedProviders)
+	s.Require().NotNil(guestResp.ActiveParokiID)
+	s.Equal(invitedParokiID, *guestResp.ActiveParokiID)
+	s.Equal("INV-WA-1", joiner.redeemedCode)
+	s.Equal(guestResp.User.ID, joiner.redeemedUser)
+
+	accounts, err := s.client.UserAccount.Query().
+		Where(useraccount.UserIDEQ(guestResp.User.ID)).
+		All(ctx)
+	s.Require().NoError(err)
+	s.Require().Len(accounts, 1)
+	s.Equal("whatsapp", accounts[0].Provider)
+	s.Equal("+6281234567890", accounts[0].Subject)
+	s.Nil(accounts[0].Email)
+
+	// 2. Existing WhatsApp user via inviteCode
+	existing := s.createTestUser("real-wa@paroki.org", "Existing WA", entuser.StatusActive)
+	_, err = s.client.UserAccount.Create().
+		SetUserID(existing.ID).
+		SetProvider("whatsapp").
+		SetSubject("+628111222333").
+		Save(ctx)
+	s.Require().NoError(err)
+
+	s.Request("/api/auth/otp", http.MethodPost, domain.RequestOTPRequest{
+		Channel:    "whatsapp",
+		Target:     "+628111222333",
+		InviteCode: "INV-WA-2",
+	})
+	s.OK()
+	otpCode2 := codeRe.FindString(gotGowaBody["message"])
+	s.Require().Len(otpCode2, 6)
+	s.Request("/api/auth/otp/verify", http.MethodPost, domain.VerifyOTPRequest{
+		Channel:    "whatsapp",
+		Target:     "+628111222333",
+		Code:       otpCode2,
+		InviteCode: "INV-WA-2",
+	})
+	s.OK()
+	existingResp := testutil.DecodeAs[domain.AuthSessionResponse](&s.ApiTestSuite).Data
+	s.Equal(existing.ID, existingResp.User.ID)
+	s.Equal("real-wa@paroki.org", existingResp.User.Email)
+	s.Equal("INV-WA-2", joiner.redeemedCode)
+	s.Equal(existing.ID, joiner.redeemedUser)
 }
