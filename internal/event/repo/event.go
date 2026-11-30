@@ -168,14 +168,15 @@ func (r *Repository) SearchEvents(ctx context.Context, in SearchEventsInput) ([]
 		))
 	}
 	if in.CursorAt != nil && in.CursorID != nil {
+		cursorAt := in.CursorAt.UTC()
 		query = query.Where(event.Or(
-			event.CreatedAtLT(*in.CursorAt),
-			event.And(event.CreatedAtEQ(*in.CursorAt), event.IDLT(*in.CursorID)),
+			event.StartAtGT(cursorAt),
+			event.And(event.StartAtEQ(cursorAt), event.IDGT(*in.CursorID)),
 		))
 	}
 
 	return query.
-		Order(event.ByCreatedAt(sql.OrderDesc()), event.ByID(sql.OrderDesc())).
+		Order(event.ByStartAt(sql.OrderAsc()), event.ByID(sql.OrderAsc())).
 		Limit(in.Limit).
 		All(ctx)
 }

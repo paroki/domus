@@ -860,3 +860,48 @@ func (s *EventFeatureSuite) TestNotifications_InstantTriggersAndQuietHourReminde
 	s.Len(s.waStub.calls, 1)
 	s.Contains(s.waStub.calls[0].payload.Body, "dibatalkan")
 }
+
+func (s *EventFeatureSuite) TestSearchEventsSortedByStartAtAsc() {
+	parokiID, _ := s.seedParokiAndOrg()
+
+	s.loginViaOTP("padmin@paroki.org")
+	s.SetHeader("X-Paroki-Id", parokiID.String())
+
+	base := time.Now().UTC().Add(48 * time.Hour).Truncate(time.Second)
+	// Create in order: middle, earliest, latest — so CreatedAt order != StartAt order.
+	for _, tc := range []struct {
+		title string
+		start time.Time
+	}{
+		{"Event Tengah", base.Add(2 * time.Hour)},
+		{"Event Awal", base.Add(1 * time.Hour)},
+		{"Event Akhir", base.Add(3 * time.Hour)},
+	} {
+		s.Request("/api/events", http.MethodPost, domain.CreateEventRequest{
+			Title:      tc.title,
+			StartAt:    tc.start,
+			EndAt:      tc.start.Add(time.Hour),
+			Visibility: "public",
+		})
+		s.Created()
+	}
+
+	s.Request("/api/events/search", http.MethodPost, domain.SearchEventsRequest{Limit: 2})
+	s.OK()
+	page1 := testutil.DecodeAs[[]domain.EventResponse](s)
+	s.Require().Len(page1.Data, 2)
+	s.Equal("Event Awal", page1.Data[0].Title)
+	s.Equal("Event Tengah", page1.Data[1].Title)
+	s.Require().True(page1.Meta.HasMore)
+	s.Require().NotEmpty(page1.Meta.NextCursor)
+
+	s.Request("/api/events/search", http.MethodPost, domain.SearchEventsRequest{
+		Cursor: page1.Meta.NextCursor,
+		Limit:  2,
+	})
+	s.OK()
+	page2 := testutil.DecodeAs[[]domain.EventResponse](s)
+	s.Require().Len(page2.Data, 1)
+	s.Equal("Event Akhir", page2.Data[0].Title)
+	s.False(page2.Meta.HasMore)
+}

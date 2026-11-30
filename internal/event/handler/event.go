@@ -42,7 +42,7 @@ func (h *Handler) SearchEvents(c fiber.Ctx) error {
 	var nextCursor string
 	if hasMore && len(items) > 0 {
 		last := items[len(items)-1]
-		nextCursor = httpx.EncodeCursor(last.CreatedAt, last.ID.String())
+		nextCursor = httpx.EncodeCursor(last.StartAt, last.ID.String())
 	}
 	return httpx.List(c, items, httpx.Meta{
 		NextCursor: nextCursor,
