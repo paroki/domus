@@ -9,6 +9,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/paroki/domus/ent"
+	"github.com/paroki/domus/ent/tenantmember"
 	"github.com/paroki/domus/ent/umat"
 	"github.com/paroki/domus/ent/umatsakramen"
 	"github.com/paroki/domus/internal/platform/authz"
@@ -79,6 +80,27 @@ func (s *RefFeatureSuite) loginViaOTP(email string) {
 	})
 	s.OK()
 	s.Cookies = s.HttpResponse.Cookies()
+}
+
+func (s *RefFeatureSuite) seedParokiAdmin(keuskupanID, parokiID uuid.UUID, email, name string) *userdomain.UserResponse {
+	ctx := context.Background()
+	u, err := s.userFeature.EnsureUser(ctx, email, name, "", "email", email)
+	s.Require().NoError(err)
+	t, err := s.client.Tenant.Create().
+		SetScopeType("paroki").
+		SetKeuskupanID(keuskupanID).
+		SetParokiID(parokiID).
+		SetStatus("active").
+		Save(ctx)
+	s.Require().NoError(err)
+	_, err = s.client.TenantMember.Create().
+		SetTenantID(t.ID).
+		SetUserID(u.ID).
+		SetRole(tenantmember.RoleAdmin).
+		Save(ctx)
+	s.Require().NoError(err)
+	s.Require().NoError(s.enforcer.AssignRole(ctx, authz.UserSubject(u.ID), "tenant:paroki-admin", authz.ParokiDomain(parokiID)))
+	return u
 }
 
 func (s *RefFeatureSuite) TestKeuskupanCRUD_ReactivationAndDeleteGuard() {
@@ -155,12 +177,8 @@ func (s *RefFeatureSuite) TestKeuskupanCRUD_ReactivationAndDeleteGuard() {
 	s.Forbidden()
 }
 
-func (s *RefFeatureSuite) TestParokiCRUD_CurrentAndProfileAndMemberOnly() {
+func (s *RefFeatureSuite) TestParokiCRUD_ProfileUpdateAndMemberOnly() {
 	s.loginViaOTP("admin@paroki.org")
-
-	// Current paroki without tenant returns 400 TENANT_REQUIRED.
-	s.Request("/api/ref/paroki/current", http.MethodGet, nil)
-	s.BadRequest()
 
 	s.Request("/api/ref/keuskupan", http.MethodPost, domain.CreateKeuskupanRequest{
 		Kode: "kaj",
@@ -184,32 +202,21 @@ func (s *RefFeatureSuite) TestParokiCRUD_CurrentAndProfileAndMemberOnly() {
 	})
 	s.Created()
 
-	// Invite alice@paroki.org as paroki admin of p1.
-	s.Request("/api/ref/paroki/"+p1.ID.String()+"/members", http.MethodPost, domain.AddParokiMemberRequest{
-		Email: "alice@paroki.org",
-		Name:  "Alice",
-		Role:  "admin",
-	})
-	s.Created()
-	aliceMember := testutil.DecodeAs[domain.ParokiMemberResponse](s).Data
-	s.Equal("admin", aliceMember.Role)
-	s.Equal("alice@paroki.org", aliceMember.Email)
+	// Seed alice@paroki.org as tenant:paroki-admin of p1.
+	s.seedParokiAdmin(d.ID, p1.ID, "alice@paroki.org", "Alice")
 
-	// Alice logs in -> GET /api/me includes ref:paroki-admin in roles.
+	// Alice logs in -> GET /api/me includes tenant:paroki-admin in roles.
 	s.loginViaOTP("alice@paroki.org")
 	s.Request("/api/me", http.MethodGet, nil)
 	s.OK()
 	me := testutil.DecodeAs[userdomain.UserResponse](s).Data
 	s.Require().NotNil(me.ActiveParokiID)
 	s.Equal(p1.ID, *me.ActiveParokiID)
-	s.Contains(me.Roles, ref.RoleParokiAdmin)
+	s.Contains(me.Roles, "tenant:paroki-admin")
 
-	// Alice can GET/PATCH /current.
-	s.Request("/api/ref/paroki/current", http.MethodGet, nil)
-	s.OK()
-
+	// Alice can update profile fields on PATCH /api/ref/paroki/:id.
 	newNama := "Paroki Satu Updated"
-	s.Request("/api/ref/paroki/current", http.MethodPatch, domain.UpdateParokiProfileRequest{
+	s.Request("/api/ref/paroki/"+p1.ID.String(), http.MethodPatch, domain.UpdateParokiRequest{
 		Nama: &newNama,
 	})
 	s.OK()
@@ -259,125 +266,16 @@ func (s *RefFeatureSuite) TestParokiDelete_SucceedsWhenUnused() {
 	s.NoContent()
 }
 
-func (s *RefFeatureSuite) TestParokiMember_CasbinSyncAndLastAdminGuard() {
-	s.loginViaOTP("admin@paroki.org")
-
-	s.Request("/api/ref/keuskupan", http.MethodPost, domain.CreateKeuskupanRequest{Kode: "kaj", Nama: "KAJ"})
-	s.Created()
-	d := testutil.DecodeAs[domain.KeuskupanResponse](s).Data
-
-	s.Request("/api/ref/paroki", http.MethodPost, domain.CreateParokiRequest{KeuskupanID: d.ID, Kode: "p-01", Nama: "Paroki Satu"})
-	s.Created()
-	p1 := testutil.DecodeAs[domain.ParokiResponse](s).Data
-
-	// Add Alice as admin, Bob as member.
-	s.Request("/api/ref/paroki/"+p1.ID.String()+"/members", http.MethodPost, domain.AddParokiMemberRequest{
-		Email: "alice@paroki.org",
-		Role:  "admin",
-	})
-	s.Created()
-	alice := testutil.DecodeAs[domain.ParokiMemberResponse](s).Data
-
-	// Duplicate add returns 409 REF_PAROKI_MEMBER_ALREADY_EXISTS.
-	s.Request("/api/ref/paroki/"+p1.ID.String()+"/members", http.MethodPost, domain.AddParokiMemberRequest{
-		UserID: &alice.UserID,
-		Role:   "member",
-	})
-	s.Conflict()
-	s.Equal("REF_PAROKI_MEMBER_ALREADY_EXISTS", s.GetErrorResponse().Error.Code)
-
-	// Last admin cannot be demoted or removed.
-	memberRole := "member"
-	adminRole := "admin"
-	s.Request("/api/ref/paroki/"+p1.ID.String()+"/members/"+alice.UserID.String(), http.MethodPatch, domain.UpdateParokiMemberRequest{
-		Role: &memberRole,
-	})
-	s.Conflict()
-	s.Equal("REF_LAST_PAROKI_ADMIN_REQUIRED", s.GetErrorResponse().Error.Code)
-
-	s.Request("/api/ref/paroki/"+p1.ID.String()+"/members/"+alice.UserID.String(), http.MethodDelete, nil)
-	s.Conflict()
-	s.Equal("REF_LAST_PAROKI_ADMIN_REQUIRED", s.GetErrorResponse().Error.Code)
-
-	// Alice adds Bob, promotes Bob to admin, demotes Bob, removes Bob.
-	s.loginViaOTP("alice@paroki.org")
-	s.Request("/api/ref/paroki/"+p1.ID.String()+"/members", http.MethodPost, domain.AddParokiMemberRequest{
-		Email: "bob@paroki.org",
-		Name:  "Bob",
-		Role:  "member",
-	})
-	s.Created()
-	bob := testutil.DecodeAs[domain.ParokiMemberResponse](s).Data
-
-	s.Request("/api/ref/paroki/"+p1.ID.String()+"/members/"+bob.UserID.String(), http.MethodPatch, domain.UpdateParokiMemberRequest{
-		Role: &adminRole,
-	})
-	s.OK()
-	hasAdmin, err := s.enforcer.HasRoleInDomain(authz.UserSubject(bob.UserID), ref.RoleParokiAdmin, authz.ParokiDomain(p1.ID))
-	s.Require().NoError(err)
-	s.True(hasAdmin)
-
-	s.Request("/api/ref/paroki/"+p1.ID.String()+"/members/"+bob.UserID.String(), http.MethodPatch, domain.UpdateParokiMemberRequest{
-		Role: &memberRole,
-	})
-	s.OK()
-	hasAdmin, err = s.enforcer.HasRoleInDomain(authz.UserSubject(bob.UserID), ref.RoleParokiAdmin, authz.ParokiDomain(p1.ID))
-	s.Require().NoError(err)
-	s.False(hasAdmin)
-
-	s.Request("/api/ref/paroki/"+p1.ID.String()+"/members/"+bob.UserID.String(), http.MethodDelete, nil)
-	s.NoContent()
-
-	// Adding an existing user by email with empty Name preserves their existing name.
-	existingCarol, err := s.userFeature.EnsureUser(context.Background(), "carol@paroki.org", "Carol Original", "", "email", "carol@paroki.org")
-	s.Require().NoError(err)
-	s.Request("/api/ref/paroki/"+p1.ID.String()+"/members", http.MethodPost, domain.AddParokiMemberRequest{
-		Email: "carol@paroki.org",
-		Role:  "member",
-	})
-	s.Created()
-	carolMember := testutil.DecodeAs[domain.ParokiMemberResponse](s).Data
-	s.Equal(existingCarol.ID, carolMember.UserID)
-	s.Equal("Carol Original", carolMember.Name)
-}
-
 func (s *RefFeatureSuite) TestFacadeHelpers() {
 	ctx := context.Background()
 	d, err := s.client.Keuskupan.Create().SetKode("kaj").SetNama("KAJ").Save(ctx)
 	s.Require().NoError(err)
 	p1, err := s.client.Paroki.Create().SetKeuskupanID(d.ID).SetKode("p1").SetNama("P1").Save(ctx)
 	s.Require().NoError(err)
-	p2, err := s.client.Paroki.Create().SetKeuskupanID(d.ID).SetKode("p2").SetNama("P2").Save(ctx)
-	s.Require().NoError(err)
-
-	z1, err := s.client.Wilayah.Create().SetParokiID(p1.ID).SetKode("z1").SetNama("Z1").Save(ctx)
-	s.Require().NoError(err)
-	w1, err := s.client.Lingkungan.Create().SetParokiID(p1.ID).SetWilayahID(z1.ID).SetKode("w1").SetNama("W1").Save(ctx)
-	s.Require().NoError(err)
 
 	gotP, err := s.refFeature.GetParoki(ctx, p1.ID)
 	s.Require().NoError(err)
 	s.Equal(p1.ID, gotP.ID)
-
-	gotZ, err := s.refFeature.ValidateWilayahInParoki(ctx, p1.ID, z1.ID)
-	s.Require().NoError(err)
-	s.Equal(z1.ID, gotZ.ID)
-
-	_, err = s.refFeature.ValidateWilayahInParoki(ctx, p2.ID, z1.ID)
-	s.ErrorIs(err, domain.ErrWilayahNotFound)
-
-	gotW, err := s.refFeature.ValidateLingkunganInParoki(ctx, p1.ID, w1.ID)
-	s.Require().NoError(err)
-	s.Equal(w1.ID, gotW.ID)
-
-	u, err := s.userFeature.EnsureUser(ctx, "member@paroki.org", "Member", "", "email", "member@paroki.org")
-	s.Require().NoError(err)
-	pm1, err := s.refFeature.EnsureParokiMember(ctx, p1.ID, u.ID)
-	s.Require().NoError(err)
-	pm2, err := s.refFeature.EnsureParokiMember(ctx, p1.ID, u.ID)
-	s.Require().NoError(err)
-	s.Equal(pm1.ID, pm2.ID)
-	s.NotEqual(uuid.Nil, pm1.ID)
 }
 
 func (s *RefFeatureSuite) setupTwoParokiWithAliceAdmin() (domain.ParokiResponse, domain.ParokiResponse) {
@@ -394,86 +292,8 @@ func (s *RefFeatureSuite) setupTwoParokiWithAliceAdmin() (domain.ParokiResponse,
 	s.Created()
 	p2 := testutil.DecodeAs[domain.ParokiResponse](s).Data
 
-	s.Request("/api/ref/paroki/"+p1.ID.String()+"/members", http.MethodPost, domain.AddParokiMemberRequest{
-		Email: "alice@paroki.org",
-		Name:  "Alice",
-		Role:  "admin",
-	})
-	s.Created()
+	s.seedParokiAdmin(d.ID, p1.ID, "alice@paroki.org", "Alice")
 	return p1, p2
-}
-
-func (s *RefFeatureSuite) TestWilayahAndLingkunganCRUD_ReactivationIsolationAndInUse() {
-	// Missing tenant returns 400 TENANT_REQUIRED when no active paroki exists.
-	s.loginViaOTP("admin@paroki.org")
-	s.Request("/api/ref/wilayah/search", http.MethodPost, domain.SearchWilayahRequest{})
-	s.BadRequest()
-
-	p1, p2 := s.setupTwoParokiWithAliceAdmin()
-
-	// Super-admin without ref:paroki-admin in p1 gets 403 on write.
-	s.SetHeader("X-Paroki-Id", p1.ID.String())
-	s.Request("/api/ref/wilayah", http.MethodPost, domain.CreateWilayahRequest{Kode: "z-super", Nama: "Denied"})
-	s.Forbidden()
-
-	// Alice (paroki-admin of p1) creates Wilayah with E.164 phone normalization.
-	s.loginViaOTP("alice@paroki.org")
-	coordPhone := "0811-2233-4455"
-	s.Request("/api/ref/wilayah", http.MethodPost, domain.CreateWilayahRequest{
-		Kode:               "WIL-01",
-		Nama:               "Wilayah 1",
-		TeleponKoordinator: &coordPhone,
-	})
-	s.Created()
-	z1 := testutil.DecodeAs[domain.WilayahResponse](s).Data
-	s.Equal("wil-01", z1.Kode)
-	s.Equal("wilayah", z1.Jenis)
-	s.Require().NotNil(z1.TeleponKoordinator)
-	s.Equal("+6281122334455", *z1.TeleponKoordinator)
-
-	// Delete & reactivate Wilayah.
-	s.Request("/api/ref/wilayah/"+z1.ID.String(), http.MethodDelete, nil)
-	s.NoContent()
-	s.Request("/api/ref/wilayah", http.MethodPost, domain.CreateWilayahRequest{
-		Jenis: "stasi",
-		Kode:  "wil-01",
-		Nama:  "Stasi 1",
-	})
-	s.Created()
-	zReactivated := testutil.DecodeAs[domain.WilayahResponse](s).Data
-	s.Equal(z1.ID, zReactivated.ID)
-	s.Equal("stasi", zReactivated.Jenis)
-
-	// Create Lingkungan under Wilayah -> Delete Wilayah blocked with 409 REF_IN_USE.
-	s.Request("/api/ref/lingkungan", http.MethodPost, domain.CreateLingkunganRequest{
-		WilayahID: z1.ID,
-		Kode:      "LING-01",
-		Nama:      "Lingkungan 1",
-	})
-	s.Created()
-	w1 := testutil.DecodeAs[domain.LingkunganResponse](s).Data
-
-	s.Request("/api/ref/wilayah/"+z1.ID.String(), http.MethodDelete, nil)
-	s.Conflict()
-	s.Equal("REF_IN_USE", s.GetErrorResponse().Error.Code)
-
-	// Delete Lingkungan -> Delete Wilayah succeeds.
-	s.Request("/api/ref/lingkungan/"+w1.ID.String(), http.MethodDelete, nil)
-	s.NoContent()
-	s.Request("/api/ref/wilayah/"+z1.ID.String(), http.MethodDelete, nil)
-	s.NoContent()
-
-	// Cross-tenant isolation: wilayah in p2 is 404 when active paroki is p1.
-	z2, err := s.client.Wilayah.Create().SetParokiID(p2.ID).SetKode("z-p2").SetNama("Wilayah P2").Save(context.Background())
-	s.Require().NoError(err)
-	s.Request("/api/ref/wilayah/"+z2.ID.String(), http.MethodGet, nil)
-	s.NotFound()
-	s.Request("/api/ref/lingkungan", http.MethodPost, domain.CreateLingkunganRequest{
-		WilayahID: z2.ID,
-		Kode:      "w-x",
-		Nama:      "Cross Tenant",
-	})
-	s.NotFound()
 }
 
 func (s *RefFeatureSuite) TestLookup_HybridGlobalAndParokiOverride() {
@@ -850,7 +670,7 @@ func (s *RefFeatureSuite) TestSipilCRUD_KotaKecamatanKelurahanHierarchyAndFacade
 	s.Forbidden()
 }
 
-func (s *RefFeatureSuite) TestParokiEnrichment_TimezoneHierarchyClearingAndDeleteGuards() {
+func (s *RefFeatureSuite) TestParokiEnrichment_HierarchyClearingAndDeleteGuards() {
 	s.loginViaOTP("admin@paroki.org")
 
 	// Setup Keuskupan, Kevikepan, and Sipil hierarchy.
@@ -882,16 +702,6 @@ func (s *RefFeatureSuite) TestParokiEnrichment_TimezoneHierarchyClearingAndDelet
 	s.Created()
 	kel := testutil.DecodeAs[domain.KelurahanResponse](s).Data
 
-	// Invalid timezone -> 422.
-	badTZ := "Invalid/Zone"
-	s.Request("/api/ref/paroki", http.MethodPost, domain.CreateParokiRequest{
-		KeuskupanID: kaj.ID,
-		Kode:        "p-bad-tz",
-		Nama:        "Bad TZ",
-		Timezone:    &badTZ,
-	})
-	s.UnprocessableEntity()
-
 	// Kevikepan from different Keuskupan -> 422.
 	s.Request("/api/ref/paroki", http.MethodPost, domain.CreateParokiRequest{
 		KeuskupanID: kaj.ID,
@@ -921,7 +731,6 @@ func (s *RefFeatureSuite) TestParokiEnrichment_TimezoneHierarchyClearingAndDelet
 	})
 	s.Created()
 	parent := testutil.DecodeAs[domain.ParokiResponse](s).Data
-	s.Equal("Asia/Makassar", parent.Timezone)
 	s.Require().NotNil(parent.KevikepanID)
 	s.Equal(kevKaj.ID, *parent.KevikepanID)
 	s.Require().NotNil(parent.KodeResmi)
@@ -944,17 +753,14 @@ func (s *RefFeatureSuite) TestParokiEnrichment_TimezoneHierarchyClearingAndDelet
 	s.Equal("REF_IN_USE", s.GetErrorResponse().Error.Code)
 
 	// Create child Paroki under parent.
-	wib := "Asia/Jakarta"
 	s.Request("/api/ref/paroki", http.MethodPost, domain.CreateParokiRequest{
 		KeuskupanID: kaj.ID,
 		IndukID:     &parent.ID,
 		Kode:        "p-stasi",
 		Nama:        "Stasi Katedral",
-		Timezone:    &wib,
 	})
 	s.Created()
 	child := testutil.DecodeAs[domain.ParokiResponse](s).Data
-	s.Equal("Asia/Jakarta", child.Timezone)
 
 	// 1-level induk_id guard: grandchild -> 422, parent becoming child -> 422, self -> 422.
 	s.Request("/api/ref/paroki", http.MethodPost, domain.CreateParokiRequest{
@@ -979,14 +785,6 @@ func (s *RefFeatureSuite) TestParokiEnrichment_TimezoneHierarchyClearingAndDelet
 	s.Request("/api/ref/paroki/"+parent.ID.String(), http.MethodDelete, nil)
 	s.Conflict()
 	s.Equal("REF_IN_USE", s.GetErrorResponse().Error.Code)
-
-	// PATCH invalid timezone ("", "Local") -> 422.
-	empty := ""
-	s.Request("/api/ref/paroki/"+parent.ID.String(), http.MethodPatch, domain.UpdateParokiRequest{Timezone: &empty})
-	s.UnprocessableEntity()
-	localTZ := "Local"
-	s.Request("/api/ref/paroki/"+parent.ID.String(), http.MethodPatch, domain.UpdateParokiRequest{Timezone: &localTZ})
-	s.UnprocessableEntity()
 
 	// Coordinate validation & clearCoordinates.
 	badLat := 91.0
@@ -1013,14 +811,8 @@ func (s *RefFeatureSuite) TestParokiEnrichment_TimezoneHierarchyClearingAndDelet
 	s.Nil(cleared.Latitude)
 	s.Nil(cleared.Longitude)
 
-	// Role boundary: paroki-admin cannot edit structural fields via PATCH /paroki/:id -> 403 REF_FORBIDDEN.
-	alice, err := s.userFeature.EnsureUser(context.Background(), "alice-200@paroki.org", "Alice", "", "email", "alice-200@paroki.org")
-	s.Require().NoError(err)
-	s.Request("/api/ref/paroki/"+parent.ID.String()+"/members", http.MethodPost, domain.AddParokiMemberRequest{
-		UserID: &alice.ID,
-		Role:   "admin",
-	})
-	s.Created()
+	// Role boundary: tenant:paroki-admin cannot edit structural fields via PATCH /paroki/:id -> 403 REF_FORBIDDEN.
+	s.seedParokiAdmin(kaj.ID, parent.ID, "alice-200@paroki.org", "Alice")
 
 	s.loginViaOTP("alice-200@paroki.org")
 	s.Request("/api/ref/paroki/"+parent.ID.String(), http.MethodPatch, domain.UpdateParokiRequest{
@@ -1029,289 +821,20 @@ func (s *RefFeatureSuite) TestParokiEnrichment_TimezoneHierarchyClearingAndDelet
 	s.Forbidden()
 	s.Equal("REF_FORBIDDEN", s.GetErrorResponse().Error.Code)
 
-	// Paroki admin CAN update profile & domicile fields via PATCH /paroki/current.
-	s.SetHeader("X-Paroki-Id", parent.ID.String())
-	defer s.SetHeader("X-Paroki-Id", "")
+	// Paroki admin CAN update profile & domicile fields via PATCH /paroki/:id.
 	fax := "+62-21-3456789"
-	wit := "Asia/Jayapura"
-	s.Request("/api/ref/paroki/current", http.MethodPatch, domain.UpdateParokiProfileRequest{
+	s.Request("/api/ref/paroki/"+parent.ID.String(), http.MethodPatch, domain.UpdateParokiRequest{
 		KotaID:      &kota.ID,
 		KecamatanID: &kec.ID,
 		KelurahanID: &kel.ID,
-		Timezone:    &wit,
 		Fax:         &fax,
 	})
 	s.OK()
 	prof := testutil.DecodeAs[domain.ParokiResponse](s).Data
-	s.Equal("Asia/Jayapura", prof.Timezone)
 	s.Require().NotNil(prof.Fax)
 	s.Equal("+62-21-3456789", *prof.Fax)
 	s.Require().NotNil(prof.KelurahanID)
 	s.Equal(kel.ID, *prof.KelurahanID)
-}
-
-func (s *RefFeatureSuite) TestParokiMember_UmatAdminDelegationAndDualRoles() {
-	s.loginViaOTP("admin@paroki.org")
-
-	s.Request("/api/ref/keuskupan", http.MethodPost, domain.CreateKeuskupanRequest{
-		Kode: "kaj-del",
-		Nama: "KAJ Delegation",
-	})
-	s.Created()
-	keuskupan := testutil.DecodeAs[domain.KeuskupanResponse](s).Data
-
-	s.Request("/api/ref/paroki", http.MethodPost, domain.CreateParokiRequest{
-		KeuskupanID: keuskupan.ID,
-		Kode:        "paroki-del",
-		Nama:        "Paroki Delegation",
-	})
-	s.Created()
-	paroki := testutil.DecodeAs[domain.ParokiResponse](s).Data
-
-	// Add Alice as paroki-admin AND umat-admin (dual role).
-	umatTrue := true
-	umatFalse := false
-	s.Request("/api/ref/paroki/"+paroki.ID.String()+"/members", http.MethodPost, domain.AddParokiMemberRequest{
-		Email:     "alice-del@paroki.org",
-		Name:      "Alice",
-		Role:      "admin",
-		UmatAdmin: &umatTrue,
-	})
-	s.Created()
-	alice := testutil.DecodeAs[domain.ParokiMemberResponse](s).Data
-	s.True(alice.UmatAdmin)
-	s.Equal("admin", alice.Role)
-
-	hasParokiAdmin, err := s.enforcer.HasRoleInDomain(authz.UserSubject(alice.UserID), ref.RoleParokiAdmin, authz.ParokiDomain(paroki.ID))
-	s.Require().NoError(err)
-	s.True(hasParokiAdmin)
-	hasUmatAdmin, err := s.enforcer.HasRoleInDomain(authz.UserSubject(alice.UserID), "umat:admin", authz.ParokiDomain(paroki.ID))
-	s.Require().NoError(err)
-	s.True(hasUmatAdmin)
-
-	// Toggle umatAdmin off on Alice -> preserves ref:paroki-admin.
-	s.Request("/api/ref/paroki/"+paroki.ID.String()+"/members/"+alice.UserID.String(), http.MethodPatch, domain.UpdateParokiMemberRequest{
-		UmatAdmin: &umatFalse,
-	})
-	s.OK()
-	aliceUpdated := testutil.DecodeAs[domain.ParokiMemberResponse](s).Data
-	s.False(aliceUpdated.UmatAdmin)
-	s.Equal("admin", aliceUpdated.Role)
-	hasParokiAdmin, err = s.enforcer.HasRoleInDomain(authz.UserSubject(alice.UserID), ref.RoleParokiAdmin, authz.ParokiDomain(paroki.ID))
-	s.Require().NoError(err)
-	s.True(hasParokiAdmin)
-	hasUmatAdmin, err = s.enforcer.HasRoleInDomain(authz.UserSubject(alice.UserID), "umat:admin", authz.ParokiDomain(paroki.ID))
-	s.Require().NoError(err)
-	s.False(hasUmatAdmin)
-
-	// Empty PATCH (both Role and UmatAdmin nil) -> 422 VALIDATION_ERROR.
-	s.Request("/api/ref/paroki/"+paroki.ID.String()+"/members/"+alice.UserID.String(), http.MethodPatch, domain.UpdateParokiMemberRequest{})
-	s.UnprocessableEntity()
-
-	// Add Bob as member + umatAdmin=true.
-	s.Request("/api/ref/paroki/"+paroki.ID.String()+"/members", http.MethodPost, domain.AddParokiMemberRequest{
-		Email:     "bob-del@paroki.org",
-		Name:      "Bob",
-		Role:      "member",
-		UmatAdmin: &umatTrue,
-	})
-	s.Created()
-	bob := testutil.DecodeAs[domain.ParokiMemberResponse](s).Data
-	s.True(bob.UmatAdmin)
-
-	// Bob (umat:admin only) can search, add member with role=member & umatAdmin=true, and toggle umatAdmin.
-	s.loginViaOTP("bob-del@paroki.org")
-	s.Request("/api/ref/paroki/"+paroki.ID.String()+"/members/search", http.MethodPost, domain.SearchParokiMembersRequest{
-		Filter: &domain.ParokiMemberSearchFilter{UmatAdmin: &umatTrue},
-	})
-	s.OK()
-	filtered := testutil.DecodeAs[[]domain.ParokiMemberResponse](s).Data
-	s.Len(filtered, 1)
-	s.Equal(bob.UserID, filtered[0].UserID)
-
-	// Bob cannot add a member with role=admin -> 403 REF_FORBIDDEN.
-	s.Request("/api/ref/paroki/"+paroki.ID.String()+"/members", http.MethodPost, domain.AddParokiMemberRequest{
-		Email: "carol-del@paroki.org",
-		Name:  "Carol",
-		Role:  "admin",
-	})
-	s.Forbidden()
-	s.Equal("REF_FORBIDDEN", s.GetErrorResponse().Error.Code)
-
-	// Bob CAN add Carol as member with umatAdmin=true.
-	s.Request("/api/ref/paroki/"+paroki.ID.String()+"/members", http.MethodPost, domain.AddParokiMemberRequest{
-		Email:     "carol-del@paroki.org",
-		Name:      "Carol",
-		Role:      "member",
-		UmatAdmin: &umatTrue,
-	})
-	s.Created()
-	carol := testutil.DecodeAs[domain.ParokiMemberResponse](s).Data
-	s.True(carol.UmatAdmin)
-
-	// Bob cannot promote Carol to role=admin -> 403 REF_FORBIDDEN.
-	adminRole := "admin"
-	s.Request("/api/ref/paroki/"+paroki.ID.String()+"/members/"+carol.UserID.String(), http.MethodPatch, domain.UpdateParokiMemberRequest{
-		Role: &adminRole,
-	})
-	s.Forbidden()
-	s.Equal("REF_FORBIDDEN", s.GetErrorResponse().Error.Code)
-
-	// Bob CAN revoke Carol's umatAdmin.
-	s.Request("/api/ref/paroki/"+paroki.ID.String()+"/members/"+carol.UserID.String(), http.MethodPatch, domain.UpdateParokiMemberRequest{
-		UmatAdmin: &umatFalse,
-	})
-	s.OK()
-	carolUpdated := testutil.DecodeAs[domain.ParokiMemberResponse](s).Data
-	s.False(carolUpdated.UmatAdmin)
-
-	// Bob cannot remove members -> 403 REF_FORBIDDEN.
-	s.Request("/api/ref/paroki/"+paroki.ID.String()+"/members/"+carol.UserID.String(), http.MethodDelete, nil)
-	s.Forbidden()
-	s.Equal("REF_FORBIDDEN", s.GetErrorResponse().Error.Code)
-
-	// Alice (paroki-admin) removes Bob -> revokes umat:admin in Casbin.
-	s.loginViaOTP("alice-del@paroki.org")
-	s.Request("/api/ref/paroki/"+paroki.ID.String()+"/members/"+bob.UserID.String(), http.MethodDelete, nil)
-	s.NoContent()
-	hasUmatAdmin, err = s.enforcer.HasRoleInDomain(authz.UserSubject(bob.UserID), "umat:admin", authz.ParokiDomain(paroki.ID))
-	s.Require().NoError(err)
-	s.False(hasUmatAdmin)
-
-	// HasParokiMember check.
-	isMember, err := s.refFeature.HasParokiMember(context.Background(), paroki.ID, alice.UserID)
-	s.Require().NoError(err)
-	s.True(isMember)
-	isMember, err = s.refFeature.HasParokiMember(context.Background(), paroki.ID, bob.UserID)
-	s.Require().NoError(err)
-	s.False(isMember)
-}
-
-func (s *RefFeatureSuite) TestParokiMember_LiturgiAdminDelegationAndRefInUse() {
-	s.loginViaOTP("admin@paroki.org")
-	ctx := context.Background()
-
-	s.Request("/api/ref/keuskupan", http.MethodPost, domain.CreateKeuskupanRequest{Kode: "kaj-lit", Nama: "KAJ Liturgi"})
-	s.Created()
-	keuskupan := testutil.DecodeAs[domain.KeuskupanResponse](s).Data
-
-	s.Request("/api/ref/paroki", http.MethodPost, domain.CreateParokiRequest{
-		KeuskupanID: keuskupan.ID,
-		Kode:        "paroki-lit",
-		Nama:        "Paroki Liturgi",
-	})
-	s.Created()
-	paroki := testutil.DecodeAs[domain.ParokiResponse](s).Data
-
-	// Add Alice as paroki member with umatAdmin=true (not paroki-admin).
-	umatTrue := true
-	litTrue := true
-	litFalse := false
-	s.Request("/api/ref/paroki/"+paroki.ID.String()+"/members", http.MethodPost, domain.AddParokiMemberRequest{
-		Email:     "alice-umat@paroki.org",
-		Name:      "Alice Umat",
-		Role:      "member",
-		UmatAdmin: &umatTrue,
-	})
-	s.Created()
-	alice := testutil.DecodeAs[domain.ParokiMemberResponse](s).Data
-	s.False(alice.LiturgiAdmin)
-
-	// Super-admin adds Bob with liturgiAdmin=true -> Casbin liturgi:admin granted.
-	s.Request("/api/ref/paroki/"+paroki.ID.String()+"/members", http.MethodPost, domain.AddParokiMemberRequest{
-		Email:        "bob-lit@paroki.org",
-		Name:         "Bob Liturgi",
-		Role:         "member",
-		LiturgiAdmin: &litTrue,
-	})
-	s.Created()
-	bob := testutil.DecodeAs[domain.ParokiMemberResponse](s).Data
-	s.True(bob.LiturgiAdmin)
-
-	hasLiturgiAdmin, err := s.enforcer.HasRoleInDomain(authz.UserSubject(bob.UserID), "liturgi:admin", authz.ParokiDomain(paroki.ID))
-	s.Require().NoError(err)
-	s.True(hasLiturgiAdmin)
-
-	// Filter search by liturgiAdmin=true returns Bob only.
-	s.Request("/api/ref/paroki/"+paroki.ID.String()+"/members/search", http.MethodPost, domain.SearchParokiMembersRequest{
-		Filter: &domain.ParokiMemberSearchFilter{LiturgiAdmin: &litTrue},
-	})
-	s.OK()
-	filtered := testutil.DecodeAs[[]domain.ParokiMemberResponse](s).Data
-	s.Len(filtered, 1)
-	s.Equal(bob.UserID, filtered[0].UserID)
-
-	// UmatAdmin-only caller (Alice) CANNOT grant or revoke liturgiAdmin -> 403 REF_FORBIDDEN.
-	s.loginViaOTP("alice-umat@paroki.org")
-	s.Request("/api/ref/paroki/"+paroki.ID.String()+"/members", http.MethodPost, domain.AddParokiMemberRequest{
-		Email:        "carol-lit@paroki.org",
-		Name:         "Carol Liturgi",
-		Role:         "member",
-		LiturgiAdmin: &litTrue,
-	})
-	s.Forbidden()
-	s.Equal("REF_FORBIDDEN", s.GetErrorResponse().Error.Code)
-
-	s.Request("/api/ref/paroki/"+paroki.ID.String()+"/members/"+bob.UserID.String(), http.MethodPatch, domain.UpdateParokiMemberRequest{
-		LiturgiAdmin: &litFalse,
-	})
-	s.Forbidden()
-	s.Equal("REF_FORBIDDEN", s.GetErrorResponse().Error.Code)
-
-	// Super-admin revokes Bob's liturgiAdmin -> Casbin liturgi:admin revoked.
-	s.loginViaOTP("admin@paroki.org")
-	s.Request("/api/ref/paroki/"+paroki.ID.String()+"/members/"+bob.UserID.String(), http.MethodPatch, domain.UpdateParokiMemberRequest{
-		LiturgiAdmin: &litFalse,
-	})
-	s.OK()
-	bobUpdated := testutil.DecodeAs[domain.ParokiMemberResponse](s).Data
-	s.False(bobUpdated.LiturgiAdmin)
-
-	hasLiturgiAdmin, err = s.enforcer.HasRoleInDomain(authz.UserSubject(bob.UserID), "liturgi:admin", authz.ParokiDomain(paroki.ID))
-	s.Require().NoError(err)
-	s.False(hasLiturgiAdmin)
-
-	// Re-grant liturgiAdmin and remove Bob -> Casbin liturgi:admin revoked.
-	s.Request("/api/ref/paroki/"+paroki.ID.String()+"/members/"+bob.UserID.String(), http.MethodPatch, domain.UpdateParokiMemberRequest{
-		LiturgiAdmin: &litTrue,
-	})
-	s.OK()
-	s.Request("/api/ref/paroki/"+paroki.ID.String()+"/members/"+bob.UserID.String(), http.MethodDelete, nil)
-	s.NoContent()
-	hasLiturgiAdmin, err = s.enforcer.HasRoleInDomain(authz.UserSubject(bob.UserID), "liturgi:admin", authz.ParokiDomain(paroki.ID))
-	s.Require().NoError(err)
-	s.False(hasLiturgiAdmin)
-
-	// HasParokiChildren blocks deleting paroki when liturgi_ministries row exists -> 409 REF_IN_USE.
-	ministry, err := s.client.LiturgiMinistry.Create().
-		SetParokiID(paroki.ID).
-		SetRoleSlug("lektor").
-		Save(ctx)
-	s.Require().NoError(err)
-
-	s.Request("/api/ref/paroki/"+paroki.ID.String(), http.MethodDelete, nil)
-	s.Conflict()
-	s.Equal("REF_IN_USE", s.GetErrorResponse().Error.Code)
-
-	s.Require().NoError(s.client.LiturgiMinistry.DeleteOneID(ministry.ID).Exec(ctx))
-
-	// HasParokiChildren also blocks deleting paroki when umat_referensi row exists -> 409 REF_IN_USE.
-	umatRef, err := s.client.UmatReferensi.Create().
-		SetParokiID(paroki.ID).
-		SetCategory("agama").
-		SetCode("katolik").
-		SetLabel("Katolik").
-		Save(ctx)
-	s.Require().NoError(err)
-
-	s.Request("/api/ref/paroki/"+paroki.ID.String(), http.MethodDelete, nil)
-	s.Conflict()
-	s.Equal("REF_IN_USE", s.GetErrorResponse().Error.Code)
-
-	s.Require().NoError(s.client.UmatReferensi.DeleteOneID(umatRef.ID).Exec(ctx))
-	s.Require().NoError(s.client.Tenant.Update().SetDeletedAt(time.Now().UTC()).Exec(ctx))
-	s.Request("/api/ref/paroki/"+paroki.ID.String(), http.MethodDelete, nil)
-	s.NoContent()
 }
 
 func (s *RefFeatureSuite) TestRefDeleteGuards_UmatReferences() {
@@ -1343,25 +866,11 @@ func (s *RefFeatureSuite) TestRefDeleteGuards_UmatReferences() {
 	s.Created()
 	paroki := testutil.DecodeAs[domain.ParokiResponse](s).Data
 
-	// Add a paroki-admin to manage wilayah/lingkungan.
-	s.Request("/api/ref/paroki/"+paroki.ID.String()+"/members", http.MethodPost, domain.AddParokiMemberRequest{
-		Email: "padmin-guard@paroki.org",
-		Name:  "Paroki Admin Guard",
-		Role:  "admin",
-	})
-	s.Created()
+	wil, err := s.client.Wilayah.Create().SetParokiID(paroki.ID).SetKode("w1").SetNama("Wilayah 1").Save(ctx)
+	s.Require().NoError(err)
 
-	s.loginViaOTP("padmin-guard@paroki.org")
-	s.SetHeader("X-Paroki-Id", paroki.ID.String())
-	defer s.SetHeader("X-Paroki-Id", "")
-
-	s.Request("/api/ref/wilayah", http.MethodPost, domain.CreateWilayahRequest{Jenis: "wilayah", Kode: "w1", Nama: "Wilayah 1"})
-	s.Created()
-	wil := testutil.DecodeAs[domain.WilayahResponse](s).Data
-
-	s.Request("/api/ref/lingkungan", http.MethodPost, domain.CreateLingkunganRequest{WilayahID: wil.ID, Kode: "l1", Nama: "Lingkungan 1"})
-	s.Created()
-	ling := testutil.DecodeAs[domain.LingkunganResponse](s).Data
+	ling, err := s.client.Lingkungan.Create().SetParokiID(paroki.ID).SetWilayahID(wil.ID).SetKode("l1").SetNama("Lingkungan 1").Save(ctx)
+	s.Require().NoError(err)
 
 	// Create Keluarga + Umat + UmatSakramen referencing these ref entities.
 	keluargaRow, err := s.client.Keluarga.Create().
@@ -1400,14 +909,6 @@ func (s *RefFeatureSuite) TestRefDeleteGuards_UmatReferences() {
 	s.Require().NoError(err)
 
 	// All referenced entities must fail delete with 409 REF_IN_USE.
-	for _, path := range []string{
-		"/api/ref/lingkungan/" + ling.ID.String(),
-		"/api/ref/wilayah/" + wil.ID.String(),
-	} {
-		s.Request(path, http.MethodDelete, nil)
-		s.Conflict()
-		s.Equal("REF_IN_USE", s.GetErrorResponse().Error.Code)
-	}
 	s.loginViaOTP("admin@paroki.org")
 	for _, path := range []string{
 		"/api/ref/kelurahan/" + kel.ID.String(),
@@ -1426,18 +927,10 @@ func (s *RefFeatureSuite) TestRefDeleteGuards_UmatReferences() {
 	now := time.Now().UTC()
 	s.Require().NoError(s.client.Umat.UpdateOneID(umatRow.ID).SetDeletedAt(now).Exec(ctx))
 	s.Require().NoError(s.client.Keluarga.UpdateOneID(keluargaRow.ID).SetDeletedAt(now).Exec(ctx))
+	s.Require().NoError(s.client.Lingkungan.UpdateOneID(ling.ID).SetDeletedAt(now).Exec(ctx))
+	s.Require().NoError(s.client.Wilayah.UpdateOneID(wil.ID).SetDeletedAt(now).Exec(ctx))
 
-	s.loginViaOTP("padmin-guard@paroki.org")
-	for _, path := range []string{
-		"/api/ref/lingkungan/" + ling.ID.String(),
-		"/api/ref/wilayah/" + wil.ID.String(),
-	} {
-		s.Request(path, http.MethodDelete, nil)
-		s.NoContent()
-	}
-	s.loginViaOTP("admin@paroki.org")
 	s.Require().NoError(s.client.Tenant.Update().SetDeletedAt(time.Now().UTC()).Exec(ctx))
-	s.SetHeader("X-Paroki-Id", "")
 	for _, path := range []string{
 		"/api/ref/kelurahan/" + kel.ID.String(),
 		"/api/ref/kecamatan/" + kec.ID.String(),

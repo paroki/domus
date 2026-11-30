@@ -30,6 +30,7 @@ import (
 	"github.com/paroki/domus/internal/platform/crypt"
 	"github.com/paroki/domus/internal/platform/setting"
 	"github.com/paroki/domus/internal/ref"
+	tenantfeat "github.com/paroki/domus/internal/tenant"
 	"github.com/paroki/domus/internal/user"
 	userdomain "github.com/paroki/domus/internal/user/domain"
 	"github.com/paroki/domus/testutil"
@@ -95,7 +96,8 @@ func (s *ChatSuite) SetupTest() {
 	}
 	s.userFeature = user.New(db, enforcer, userCfg, logger, user.WithOTPSender(s.otpSender))
 	s.refFeature = ref.New(db, enforcer, s.userFeature)
-	s.userFeature.SetParokiMemberDirectory(s.refFeature)
+	tenantFeature := tenantfeat.New(db, enforcer, s.userFeature, s.refFeature)
+	s.userFeature.SetParokiMemberDirectory(tenantFeature)
 
 	cipher, err := crypt.New("0123456789abcdef0123456789abcdef")
 	s.Require().NoError(err)
@@ -111,7 +113,7 @@ func (s *ChatSuite) SetupTest() {
 		agent.WithSettings(s.settings),
 	)
 
-	s.Require().NoError(authz.RegisterFeatures(ctx, enforcer, s.userFeature, s.refFeature, s.agentFeature))
+	s.Require().NoError(authz.RegisterFeatures(ctx, enforcer, s.userFeature, s.refFeature, tenantFeature, s.agentFeature))
 	setting.RegisterFeatures(s.settings, s.agentFeature)
 	s.Require().NoError(s.settings.Load(ctx))
 	s.Require().NoError(s.userFeature.Bootstrap(ctx))
@@ -126,7 +128,7 @@ func (s *ChatSuite) SetupTest() {
 
 	memberUser, err := s.userFeature.EnsureUser(ctx, "member@paroki.org", "Member", "", "email", "member@paroki.org")
 	s.Require().NoError(err)
-	_, err = s.refFeature.EnsureParokiMember(ctx, paroki.ID, memberUser.ID)
+	_, err = tenantFeature.EnsureParokiMember(ctx, paroki.ID, memberUser.ID)
 	s.Require().NoError(err)
 
 	s.superCookie = s.login("super@paroki.org")
@@ -671,9 +673,7 @@ func (s *ChatSuite) TestChatRetryDoesNotDuplicateUserMessage() {
 
 func (s *ChatSuite) TestChat_RuntimeContextAndPageContextResolution() {
 	ctx := context.Background()
-	err := s.client.Paroki.UpdateOneID(s.parokiID).SetTimezone("Asia/Jakarta").Exec(ctx)
-	s.Require().NoError(err)
-	err = s.client.Tenant.Update().Where(tenant.ParokiIDEQ(s.parokiID)).SetTimezone("Asia/Jakarta").Exec(ctx)
+	err := s.client.Tenant.Update().Where(tenant.ParokiIDEQ(s.parokiID)).SetTimezone("Asia/Jakarta").Exec(ctx)
 	s.Require().NoError(err)
 
 	orgRow, err := s.client.Organization.Create().

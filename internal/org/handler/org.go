@@ -83,7 +83,7 @@ func (h *Handler) GetOrganization(c fiber.Ctx) error {
 // CreateOrganization creates a new Organization in the active paroki.
 //
 //	@Summary		Create organization
-//	@Description	Creates an organization (or reactivates a soft-deleted one) in the active paroki (requires ref:paroki-admin).
+//	@Description	Creates an organization (or reactivates a soft-deleted one) in the active paroki (requires tenant:paroki-admin).
 //	@ID				createOrganization
 //	@Tags			Org
 //	@Accept			json
@@ -116,7 +116,7 @@ func (h *Handler) CreateOrganization(c fiber.Ctx) error {
 // UpdateOrganization updates an existing Organization in the active paroki.
 //
 //	@Summary		Update organization
-//	@Description	Updates an organization in the active paroki (requires org:admin or ref:paroki-admin).
+//	@Description	Updates an organization in the active paroki (requires org:admin or tenant:paroki-admin).
 //	@ID				updateOrganization
 //	@Tags			Org
 //	@Accept			json
@@ -154,7 +154,7 @@ func (h *Handler) UpdateOrganization(c fiber.Ctx) error {
 // DeleteOrganization soft-deletes an Organization in the active paroki.
 //
 //	@Summary		Delete organization
-//	@Description	Soft-deletes an organization if it has no active child organizations (requires ref:paroki-admin).
+//	@Description	Soft-deletes an organization if it has no active child organizations (requires tenant:paroki-admin).
 //	@ID				deleteOrganization
 //	@Tags			Org
 //	@Produce		json

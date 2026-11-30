@@ -21,6 +21,8 @@ import (
 	"github.com/paroki/domus/internal/platform/crypt"
 	"github.com/paroki/domus/internal/ref"
 	refdomain "github.com/paroki/domus/internal/ref/domain"
+	"github.com/paroki/domus/internal/tenant"
+	tenantdomain "github.com/paroki/domus/internal/tenant/domain"
 	"github.com/paroki/domus/internal/umat"
 	umatdomain "github.com/paroki/domus/internal/umat/domain"
 	"github.com/paroki/domus/internal/user"
@@ -40,13 +42,14 @@ func (s *stubOTPSender) SendOTP(_ context.Context, _, _, code string) error {
 
 type OrgFeatureSuite struct {
 	testutil.ApiTestSuite[any]
-	client      *ent.Client
-	enforcer    *authz.Enforcer
-	sender      *stubOTPSender
-	userFeature *user.Feature
-	refFeature  *ref.Feature
-	umatFeature *umat.Feature
-	orgFeature  *org.Feature
+	client        *ent.Client
+	enforcer      *authz.Enforcer
+	sender        *stubOTPSender
+	userFeature   *user.Feature
+	refFeature    *ref.Feature
+	tenantFeature *tenant.Feature
+	umatFeature   *umat.Feature
+	orgFeature    *org.Feature
 }
 
 func TestOrgFeatureSuite(t *testing.T) {
@@ -80,15 +83,16 @@ func (s *OrgFeatureSuite) SetupTest() {
 
 	s.userFeature = user.New(s.client, s.enforcer, userCfg, slog.New(slog.DiscardHandler), user.WithOTPSender(s.sender))
 	s.refFeature = ref.New(s.client, s.enforcer, s.userFeature)
-	s.umatFeature = umat.New(s.client, s.enforcer, s.userFeature, s.refFeature, cipher)
-	s.orgFeature = org.New(s.client, s.enforcer, s.userFeature, s.refFeature, orgCfg, org.WithUmat(s.umatFeature))
+	s.tenantFeature = tenant.New(s.client, s.enforcer, s.userFeature, s.refFeature)
+	s.umatFeature = umat.New(s.client, s.enforcer, s.userFeature, s.refFeature, cipher, umat.WithTenant(s.tenantFeature))
+	s.orgFeature = org.New(s.client, s.enforcer, s.userFeature, s.refFeature, orgCfg, org.WithUmat(s.umatFeature), org.WithTenant(s.tenantFeature))
 	s.userFeature.SetInviteJoiner(s.orgFeature)
 
 	ctx := context.Background()
-	s.Require().NoError(authz.RegisterFeatures(ctx, s.enforcer, s.userFeature, s.refFeature, s.umatFeature, s.orgFeature))
+	s.Require().NoError(authz.RegisterFeatures(ctx, s.enforcer, s.userFeature, s.refFeature, s.tenantFeature, s.umatFeature, s.orgFeature))
 	s.Require().NoError(s.userFeature.Bootstrap(ctx))
 
-	s.WithFeatures(s.userFeature, s.refFeature, s.umatFeature, s.orgFeature)
+	s.WithFeatures(s.userFeature, s.refFeature, s.tenantFeature, s.umatFeature, s.orgFeature)
 }
 
 func (s *OrgFeatureSuite) loginViaOTP(email string) {
@@ -122,31 +126,39 @@ func (s *OrgFeatureSuite) seedParokiWithAdmin(parokiAdminEmail string) (parokiID
 	paroki := testutil.DecodeAs[refdomain.ParokiResponse](s).Data
 	parokiID = paroki.ID
 
-	s.Request(fmt.Sprintf("/api/ref/paroki/%s/members", parokiID), http.MethodPost, refdomain.AddParokiMemberRequest{
+	s.Request("/api/tenant/tenants", http.MethodPost, tenantdomain.CreateTenantRequest{
+		ScopeType:   "paroki",
+		KeuskupanID: keuskupan.ID,
+		ParokiID:    &parokiID,
+	})
+	s.Created()
+	pTenant := testutil.DecodeAs[tenantdomain.TenantResponse](s).Data
+
+	s.Request(fmt.Sprintf("/api/tenant/tenants/%s/members", pTenant.ID), http.MethodPost, tenantdomain.AddTenantMemberRequest{
 		Email: parokiAdminEmail,
 		Name:  "Paroki Admin",
 		Role:  "admin",
 	})
 	s.Created()
-	pm := testutil.DecodeAs[refdomain.ParokiMemberResponse](s).Data
+	pm := testutil.DecodeAs[tenantdomain.TenantMemberResponse](s).Data
 	parokiAdminUserID = pm.UserID
 
 	s.loginViaOTP(parokiAdminEmail)
 
-	s.Request("/api/ref/wilayah", http.MethodPost, refdomain.CreateWilayahRequest{
+	s.Request("/api/tenant/wilayah", http.MethodPost, tenantdomain.TenantCreateWilayahRequest{
 		Kode: "wil-01",
 		Nama: "Wilayah 1",
 	})
 	s.Created()
-	wilayahID = testutil.DecodeAs[refdomain.WilayahResponse](s).Data.ID
+	wilayahID = testutil.DecodeAs[tenantdomain.TenantWilayahResponse](s).Data.ID
 
-	s.Request("/api/ref/lingkungan", http.MethodPost, refdomain.CreateLingkunganRequest{
+	s.Request("/api/tenant/lingkungan", http.MethodPost, tenantdomain.TenantCreateLingkunganRequest{
 		WilayahID: wilayahID,
 		Kode:      "ling-01",
 		Nama:      "Lingkungan 1",
 	})
 	s.Created()
-	lingkunganID = testutil.DecodeAs[refdomain.LingkunganResponse](s).Data.ID
+	lingkunganID = testutil.DecodeAs[tenantdomain.TenantLingkunganResponse](s).Data.ID
 
 	return parokiID, wilayahID, lingkunganID, parokiAdminUserID
 }
@@ -154,10 +166,10 @@ func (s *OrgFeatureSuite) seedParokiWithAdmin(parokiAdminEmail string) (parokiID
 func (s *OrgFeatureSuite) TestOrgCRUD_SearchGetUpdateDeleteAndReactivation() {
 	parokiID, wilayahID, lingkunganID, _ := s.seedParokiWithAdmin("padmin@paroki.org")
 
-	// Regular paroki member (not ref:paroki-admin) cannot create org.
+	// Regular paroki member (not tenant:paroki-admin) cannot create org.
 	plainUser, err := s.userFeature.EnsureUser(context.Background(), "plain@paroki.org", "Plain User", "", "email", "plain@paroki.org")
 	s.Require().NoError(err)
-	_, err = s.refFeature.EnsureParokiMember(context.Background(), parokiID, plainUser.ID)
+	_, err = s.tenantFeature.EnsureParokiMember(context.Background(), parokiID, plainUser.ID)
 	s.Require().NoError(err)
 	s.loginViaOTP("plain@paroki.org")
 	s.SetHeader("X-Paroki-Id", parokiID.String())
@@ -395,13 +407,13 @@ func (s *OrgFeatureSuite) TestOrgFacadeHelpersAndRefDeleteGuards() {
 	s.Equal(orgRow.ID, list[0].ID)
 
 	// Lingkungan & Wilayah cannot be deleted while referenced by non-deleted Organization.
-	s.Request(fmt.Sprintf("/api/ref/lingkungan/%s", lingkunganID), http.MethodDelete, nil)
+	s.Request(fmt.Sprintf("/api/tenant/lingkungan/%s", lingkunganID), http.MethodDelete, nil)
 	s.Conflict()
-	s.Equal("REF_IN_USE", s.GetErrorResponse().Error.Code)
+	s.Equal("TENANT_IN_USE", s.GetErrorResponse().Error.Code)
 
-	s.Request(fmt.Sprintf("/api/ref/wilayah/%s", wilayahID), http.MethodDelete, nil)
+	s.Request(fmt.Sprintf("/api/tenant/wilayah/%s", wilayahID), http.MethodDelete, nil)
 	s.Conflict()
-	s.Equal("REF_IN_USE", s.GetErrorResponse().Error.Code)
+	s.Equal("TENANT_IN_USE", s.GetErrorResponse().Error.Code)
 }
 
 type stubOAuthProvider struct {
@@ -901,15 +913,15 @@ func (s *OrgFeatureSuite) TestOrgJabatan_Hierarchy_Cycle_AutoSync_Rangkap_AndInU
 	// Seed users + umat records for auto-sync & conflict tests.
 	u1, err := s.userFeature.EnsureUser(ctx, "u1@paroki.org", "User Satu", "", "email", "u1@paroki.org")
 	s.Require().NoError(err)
-	_, err = s.refFeature.EnsureParokiMember(ctx, parokiID, u1.ID)
+	_, err = s.tenantFeature.EnsureParokiMember(ctx, parokiID, u1.ID)
 	s.Require().NoError(err)
 	u2, err := s.userFeature.EnsureUser(ctx, "u2@paroki.org", "User Dua", "", "email", "u2@paroki.org")
 	s.Require().NoError(err)
-	_, err = s.refFeature.EnsureParokiMember(ctx, parokiID, u2.ID)
+	_, err = s.tenantFeature.EnsureParokiMember(ctx, parokiID, u2.ID)
 	s.Require().NoError(err)
 	outsider, err := s.userFeature.EnsureUser(ctx, "outsider@paroki.org", "Outsider", "", "email", "outsider@paroki.org")
 	s.Require().NoError(err)
-	_, err = s.refFeature.EnsureParokiMember(ctx, parokiID, outsider.ID)
+	_, err = s.tenantFeature.EnsureParokiMember(ctx, parokiID, outsider.ID)
 	s.Require().NoError(err)
 
 	// Add u2 as org:member for RBAC checks.
@@ -919,7 +931,7 @@ func (s *OrgFeatureSuite) TestOrgJabatan_Hierarchy_Cycle_AutoSync_Rangkap_AndInU
 	})
 	s.Created()
 
-	// Create Umat records as ref:paroki-admin (who also has umat:admin? assign umat:admin to padmin).
+	// Create Umat records as tenant:paroki-admin (who also has umat:admin? assign umat:admin to padmin).
 	pAdminUser, err := s.userFeature.EnsureUser(ctx, "padmin@paroki.org", "Paroki Admin", "", "email", "padmin@paroki.org")
 	s.Require().NoError(err)
 	s.Require().NoError(s.enforcer.AssignRole(ctx, authz.UserSubject(pAdminUser.ID), umat.RoleAdmin, authz.ParokiDomain(parokiID)))
@@ -1116,7 +1128,7 @@ func (s *OrgFeatureSuite) TestOrgPeriode_CRUD_Overlap_IsCurrent_Reactivation_RBA
 	// Create a non-member paroki user and an org:member.
 	outsider, err := s.userFeature.EnsureUser(context.Background(), "outsider@paroki.org", "Outsider", "", "email", "outsider@paroki.org")
 	s.Require().NoError(err)
-	_, err = s.refFeature.EnsureParokiMember(context.Background(), parokiID, outsider.ID)
+	_, err = s.tenantFeature.EnsureParokiMember(context.Background(), parokiID, outsider.ID)
 	s.Require().NoError(err)
 
 	s.loginViaOTP("liturgiadmin@paroki.org")
@@ -1240,7 +1252,7 @@ func (s *OrgFeatureSuite) TestOrgPeriode_CRUD_Overlap_IsCurrent_Reactivation_RBA
 	s.Forbidden()
 	s.Equal("ORG_FORBIDDEN", s.GetErrorResponse().Error.Code)
 
-	// Soft-delete p1 and reactivate with the same kode; ref:paroki-admin can also manage & delete org.
+	// Soft-delete p1 and reactivate with the same kode; tenant:paroki-admin can also manage & delete org.
 	s.loginViaOTP("padmin@paroki.org")
 	s.SetHeader("X-Paroki-Id", parokiID.String())
 

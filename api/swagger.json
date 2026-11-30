@@ -72,36 +72,6 @@
                 },
                 "type": "object"
             },
-            "domain.AddParokiMemberRequest": {
-                "properties": {
-                    "email": {
-                        "type": "string"
-                    },
-                    "liturgiAdmin": {
-                        "type": "boolean"
-                    },
-                    "name": {
-                        "type": "string"
-                    },
-                    "phone": {
-                        "type": "string"
-                    },
-                    "role": {
-                        "enum": [
-                            "admin",
-                            "member"
-                        ],
-                        "type": "string"
-                    },
-                    "umatAdmin": {
-                        "type": "boolean"
-                    },
-                    "userId": {
-                        "type": "string"
-                    }
-                },
-                "type": "object"
-            },
             "domain.AddTenantMemberRequest": {
                 "properties": {
                     "email": {
@@ -732,35 +702,6 @@
                 ],
                 "type": "object"
             },
-            "domain.CreateLingkunganRequest": {
-                "properties": {
-                    "ketua": {
-                        "type": "string"
-                    },
-                    "kode": {
-                        "type": "string"
-                    },
-                    "nama": {
-                        "minLength": 1,
-                        "type": "string"
-                    },
-                    "pelindung": {
-                        "type": "string"
-                    },
-                    "teleponKetua": {
-                        "type": "string"
-                    },
-                    "wilayahId": {
-                        "type": "string"
-                    }
-                },
-                "required": [
-                    "kode",
-                    "nama",
-                    "wilayahId"
-                ],
-                "type": "object"
-            },
             "domain.CreateLiturgiLaguRequest": {
                 "properties": {
                     "bagian": {
@@ -1090,17 +1031,11 @@
                     "kodeResmi": {
                         "type": "string"
                     },
-                    "kopSurat": {
-                        "type": "string"
-                    },
                     "kotaId": {
                         "type": "string"
                     },
                     "latitude": {
                         "type": "number"
-                    },
-                    "logoUrl": {
-                        "type": "string"
                     },
                     "longitude": {
                         "type": "number"
@@ -1119,9 +1054,6 @@
                         "type": "string"
                     },
                     "telepon": {
-                        "type": "string"
-                    },
-                    "timezone": {
                         "type": "string"
                     },
                     "website": {
@@ -1360,35 +1292,6 @@
                         "type": "string"
                     }
                 },
-                "type": "object"
-            },
-            "domain.CreateWilayahRequest": {
-                "properties": {
-                    "jenis": {
-                        "enum": [
-                            "wilayah",
-                            "stasi"
-                        ],
-                        "type": "string"
-                    },
-                    "kode": {
-                        "type": "string"
-                    },
-                    "koordinator": {
-                        "type": "string"
-                    },
-                    "nama": {
-                        "minLength": 1,
-                        "type": "string"
-                    },
-                    "teleponKoordinator": {
-                        "type": "string"
-                    }
-                },
-                "required": [
-                    "kode",
-                    "nama"
-                ],
                 "type": "object"
             },
             "domain.EventRSVPResponse": {
@@ -2054,55 +1957,6 @@
                 "properties": {
                     "active": {
                         "type": "boolean"
-                    }
-                },
-                "type": "object"
-            },
-            "domain.LingkunganResponse": {
-                "properties": {
-                    "active": {
-                        "type": "boolean"
-                    },
-                    "createdAt": {
-                        "type": "string"
-                    },
-                    "id": {
-                        "type": "string"
-                    },
-                    "ketua": {
-                        "type": "string"
-                    },
-                    "kode": {
-                        "type": "string"
-                    },
-                    "nama": {
-                        "type": "string"
-                    },
-                    "parokiId": {
-                        "type": "string"
-                    },
-                    "pelindung": {
-                        "type": "string"
-                    },
-                    "teleponKetua": {
-                        "type": "string"
-                    },
-                    "updatedAt": {
-                        "type": "string"
-                    },
-                    "wilayahId": {
-                        "type": "string"
-                    }
-                },
-                "type": "object"
-            },
-            "domain.LingkunganSearchFilter": {
-                "properties": {
-                    "active": {
-                        "type": "boolean"
-                    },
-                    "wilayahId": {
-                        "type": "string"
                     }
                 },
                 "type": "object"
@@ -2985,62 +2839,6 @@
                 },
                 "type": "object"
             },
-            "domain.ParokiMemberResponse": {
-                "properties": {
-                    "createdAt": {
-                        "type": "string"
-                    },
-                    "email": {
-                        "type": "string"
-                    },
-                    "id": {
-                        "type": "string"
-                    },
-                    "liturgiAdmin": {
-                        "type": "boolean"
-                    },
-                    "name": {
-                        "type": "string"
-                    },
-                    "parokiId": {
-                        "type": "string"
-                    },
-                    "phone": {
-                        "type": "string"
-                    },
-                    "role": {
-                        "type": "string"
-                    },
-                    "umatAdmin": {
-                        "type": "boolean"
-                    },
-                    "updatedAt": {
-                        "type": "string"
-                    },
-                    "userId": {
-                        "type": "string"
-                    }
-                },
-                "type": "object"
-            },
-            "domain.ParokiMemberSearchFilter": {
-                "properties": {
-                    "liturgiAdmin": {
-                        "type": "boolean"
-                    },
-                    "role": {
-                        "enum": [
-                            "admin",
-                            "member"
-                        ],
-                        "type": "string"
-                    },
-                    "umatAdmin": {
-                        "type": "boolean"
-                    }
-                },
-                "type": "object"
-            },
             "domain.ParokiResponse": {
                 "properties": {
                     "active": {
@@ -3082,17 +2880,11 @@
                     "kodeResmi": {
                         "type": "string"
                     },
-                    "kopSurat": {
-                        "type": "string"
-                    },
                     "kotaId": {
                         "type": "string"
                     },
                     "latitude": {
                         "type": "number"
-                    },
-                    "logoUrl": {
-                        "type": "string"
                     },
                     "longitude": {
                         "type": "number"
@@ -3110,9 +2902,6 @@
                         "type": "string"
                     },
                     "telepon": {
-                        "type": "string"
-                    },
-                    "timezone": {
                         "type": "string"
                     },
                     "updatedAt": {
@@ -3431,25 +3220,6 @@
                 },
                 "type": "object"
             },
-            "domain.SearchLingkunganRequest": {
-                "properties": {
-                    "cursor": {
-                        "type": "string"
-                    },
-                    "filter": {
-                        "$ref": "#/components/schemas/domain.LingkunganSearchFilter"
-                    },
-                    "limit": {
-                        "maximum": 100,
-                        "minimum": 1,
-                        "type": "integer"
-                    },
-                    "q": {
-                        "type": "string"
-                    }
-                },
-                "type": "object"
-            },
             "domain.SearchLiturgiSchedulesRequest": {
                 "properties": {
                     "cursor": {
@@ -3599,25 +3369,6 @@
                 },
                 "type": "object"
             },
-            "domain.SearchParokiMembersRequest": {
-                "properties": {
-                    "cursor": {
-                        "type": "string"
-                    },
-                    "filter": {
-                        "$ref": "#/components/schemas/domain.ParokiMemberSearchFilter"
-                    },
-                    "limit": {
-                        "maximum": 100,
-                        "minimum": 1,
-                        "type": "integer"
-                    },
-                    "q": {
-                        "type": "string"
-                    }
-                },
-                "type": "object"
-            },
             "domain.SearchParokiRequest": {
                 "properties": {
                     "cursor": {
@@ -3741,25 +3492,6 @@
                     },
                     "filter": {
                         "$ref": "#/components/schemas/domain.UserSearchFilter"
-                    },
-                    "limit": {
-                        "maximum": 100,
-                        "minimum": 1,
-                        "type": "integer"
-                    },
-                    "q": {
-                        "type": "string"
-                    }
-                },
-                "type": "object"
-            },
-            "domain.SearchWilayahRequest": {
-                "properties": {
-                    "cursor": {
-                        "type": "string"
-                    },
-                    "filter": {
-                        "$ref": "#/components/schemas/domain.WilayahSearchFilter"
                     },
                     "limit": {
                         "maximum": 100,
@@ -5179,33 +4911,6 @@
                 },
                 "type": "object"
             },
-            "domain.UpdateLingkunganRequest": {
-                "properties": {
-                    "active": {
-                        "type": "boolean"
-                    },
-                    "ketua": {
-                        "type": "string"
-                    },
-                    "kode": {
-                        "type": "string"
-                    },
-                    "nama": {
-                        "minLength": 1,
-                        "type": "string"
-                    },
-                    "pelindung": {
-                        "type": "string"
-                    },
-                    "teleponKetua": {
-                        "type": "string"
-                    },
-                    "wilayahId": {
-                        "type": "string"
-                    }
-                },
-                "type": "object"
-            },
             "domain.UpdateLiturgiLaguRequest": {
                 "properties": {
                     "bagian": {
@@ -5551,81 +5256,6 @@
                 },
                 "type": "object"
             },
-            "domain.UpdateParokiMemberRequest": {
-                "properties": {
-                    "liturgiAdmin": {
-                        "type": "boolean"
-                    },
-                    "role": {
-                        "enum": [
-                            "admin",
-                            "member"
-                        ],
-                        "type": "string"
-                    },
-                    "umatAdmin": {
-                        "type": "boolean"
-                    }
-                },
-                "type": "object"
-            },
-            "domain.UpdateParokiProfileRequest": {
-                "properties": {
-                    "alamat": {
-                        "type": "string"
-                    },
-                    "clearCoordinates": {
-                        "type": "boolean"
-                    },
-                    "email": {
-                        "type": "string"
-                    },
-                    "fax": {
-                        "type": "string"
-                    },
-                    "kecamatanId": {
-                        "type": "string"
-                    },
-                    "kelurahanId": {
-                        "type": "string"
-                    },
-                    "kopSurat": {
-                        "type": "string"
-                    },
-                    "kotaId": {
-                        "type": "string"
-                    },
-                    "latitude": {
-                        "type": "number"
-                    },
-                    "logoUrl": {
-                        "type": "string"
-                    },
-                    "longitude": {
-                        "type": "number"
-                    },
-                    "nama": {
-                        "minLength": 1,
-                        "type": "string"
-                    },
-                    "pastor": {
-                        "type": "string"
-                    },
-                    "pelindung": {
-                        "type": "string"
-                    },
-                    "telepon": {
-                        "type": "string"
-                    },
-                    "timezone": {
-                        "type": "string"
-                    },
-                    "website": {
-                        "type": "string"
-                    }
-                },
-                "type": "object"
-            },
             "domain.UpdateParokiRequest": {
                 "properties": {
                     "active": {
@@ -5664,17 +5294,11 @@
                     "kodeResmi": {
                         "type": "string"
                     },
-                    "kopSurat": {
-                        "type": "string"
-                    },
                     "kotaId": {
                         "type": "string"
                     },
                     "latitude": {
                         "type": "number"
-                    },
-                    "logoUrl": {
-                        "type": "string"
                     },
                     "longitude": {
                         "type": "number"
@@ -5693,9 +5317,6 @@
                         "type": "string"
                     },
                     "telepon": {
-                        "type": "string"
-                    },
-                    "timezone": {
                         "type": "string"
                     },
                     "website": {
@@ -5929,34 +5550,6 @@
                         "type": "string"
                     },
                     "tanggal": {
-                        "type": "string"
-                    }
-                },
-                "type": "object"
-            },
-            "domain.UpdateWilayahRequest": {
-                "properties": {
-                    "active": {
-                        "type": "boolean"
-                    },
-                    "jenis": {
-                        "enum": [
-                            "wilayah",
-                            "stasi"
-                        ],
-                        "type": "string"
-                    },
-                    "kode": {
-                        "type": "string"
-                    },
-                    "koordinator": {
-                        "type": "string"
-                    },
-                    "nama": {
-                        "minLength": 1,
-                        "type": "string"
-                    },
-                    "teleponKoordinator": {
                         "type": "string"
                     }
                 },
@@ -6359,56 +5952,6 @@
                 ],
                 "type": "object"
             },
-            "domain.WilayahResponse": {
-                "properties": {
-                    "active": {
-                        "type": "boolean"
-                    },
-                    "createdAt": {
-                        "type": "string"
-                    },
-                    "id": {
-                        "type": "string"
-                    },
-                    "jenis": {
-                        "type": "string"
-                    },
-                    "kode": {
-                        "type": "string"
-                    },
-                    "koordinator": {
-                        "type": "string"
-                    },
-                    "nama": {
-                        "type": "string"
-                    },
-                    "parokiId": {
-                        "type": "string"
-                    },
-                    "teleponKoordinator": {
-                        "type": "string"
-                    },
-                    "updatedAt": {
-                        "type": "string"
-                    }
-                },
-                "type": "object"
-            },
-            "domain.WilayahSearchFilter": {
-                "properties": {
-                    "active": {
-                        "type": "boolean"
-                    },
-                    "jenis": {
-                        "enum": [
-                            "wilayah",
-                            "stasi"
-                        ],
-                        "type": "string"
-                    }
-                },
-                "type": "object"
-            },
             "github_com_paroki_domus_internal_agent_domain.SearchSessionsRequest": {
                 "properties": {
                     "cursor": {
@@ -6662,24 +6205,6 @@
                 },
                 "type": "object"
             },
-            "httpx.Envelope-array_domain_LingkunganResponse": {
-                "properties": {
-                    "data": {
-                        "items": {
-                            "$ref": "#/components/schemas/domain.LingkunganResponse"
-                        },
-                        "type": "array",
-                        "uniqueItems": false
-                    },
-                    "error": {
-                        "$ref": "#/components/schemas/httpx.ErrorPayload"
-                    },
-                    "meta": {
-                        "$ref": "#/components/schemas/httpx.Meta"
-                    }
-                },
-                "type": "object"
-            },
             "httpx.Envelope-array_domain_LiturgiMinistryResponse": {
                 "properties": {
                     "data": {
@@ -6829,24 +6354,6 @@
                     "data": {
                         "items": {
                             "$ref": "#/components/schemas/domain.OrganizationResponse"
-                        },
-                        "type": "array",
-                        "uniqueItems": false
-                    },
-                    "error": {
-                        "$ref": "#/components/schemas/httpx.ErrorPayload"
-                    },
-                    "meta": {
-                        "$ref": "#/components/schemas/httpx.Meta"
-                    }
-                },
-                "type": "object"
-            },
-            "httpx.Envelope-array_domain_ParokiMemberResponse": {
-                "properties": {
-                    "data": {
-                        "items": {
-                            "$ref": "#/components/schemas/domain.ParokiMemberResponse"
                         },
                         "type": "array",
                         "uniqueItems": false
@@ -7094,24 +6601,6 @@
                 },
                 "type": "object"
             },
-            "httpx.Envelope-array_domain_WilayahResponse": {
-                "properties": {
-                    "data": {
-                        "items": {
-                            "$ref": "#/components/schemas/domain.WilayahResponse"
-                        },
-                        "type": "array",
-                        "uniqueItems": false
-                    },
-                    "error": {
-                        "$ref": "#/components/schemas/httpx.ErrorPayload"
-                    },
-                    "meta": {
-                        "$ref": "#/components/schemas/httpx.Meta"
-                    }
-                },
-                "type": "object"
-            },
             "httpx.Envelope-array_setting_SettingResponse": {
                 "properties": {
                     "data": {
@@ -7326,20 +6815,6 @@
                 },
                 "type": "object"
             },
-            "httpx.Envelope-domain_LingkunganResponse": {
-                "properties": {
-                    "data": {
-                        "$ref": "#/components/schemas/domain.LingkunganResponse"
-                    },
-                    "error": {
-                        "$ref": "#/components/schemas/httpx.ErrorPayload"
-                    },
-                    "meta": {
-                        "$ref": "#/components/schemas/httpx.Meta"
-                    }
-                },
-                "type": "object"
-            },
             "httpx.Envelope-domain_LiturgiLaguResponse": {
                 "properties": {
                     "data": {
@@ -7498,20 +6973,6 @@
                 "properties": {
                     "data": {
                         "$ref": "#/components/schemas/domain.OrganizationResponse"
-                    },
-                    "error": {
-                        "$ref": "#/components/schemas/httpx.ErrorPayload"
-                    },
-                    "meta": {
-                        "$ref": "#/components/schemas/httpx.Meta"
-                    }
-                },
-                "type": "object"
-            },
-            "httpx.Envelope-domain_ParokiMemberResponse": {
-                "properties": {
-                    "data": {
-                        "$ref": "#/components/schemas/domain.ParokiMemberResponse"
                     },
                     "error": {
                         "$ref": "#/components/schemas/httpx.ErrorPayload"
@@ -7806,20 +7267,6 @@
                 "properties": {
                     "data": {
                         "$ref": "#/components/schemas/domain.VerifyExtractResponse"
-                    },
-                    "error": {
-                        "$ref": "#/components/schemas/httpx.ErrorPayload"
-                    },
-                    "meta": {
-                        "$ref": "#/components/schemas/httpx.Meta"
-                    }
-                },
-                "type": "object"
-            },
-            "httpx.Envelope-domain_WilayahResponse": {
-                "properties": {
-                    "data": {
-                        "$ref": "#/components/schemas/domain.WilayahResponse"
                     },
                     "error": {
                         "$ref": "#/components/schemas/httpx.ErrorPayload"
@@ -10672,7 +10119,7 @@
         },
         "/liturgi/ministries/{roleSlug}": {
             "patch": {
-                "description": "Configures the assigned organization and/or leader user for one of the 6 parish liturgical ministry roles (requires liturgi:admin or ref:paroki-admin).",
+                "description": "Configures the assigned organization and/or leader user for one of the 6 parish liturgical ministry roles (requires liturgi:admin or tenant:paroki-admin).",
                 "operationId": "updateLiturgiMinistry",
                 "parameters": [
                     {
@@ -10897,7 +10344,7 @@
         },
         "/liturgi/schedules/{eventId}": {
             "delete": {
-                "description": "Soft-deletes a parish-level Mass schedule (requires liturgi:admin or ref:paroki-admin).",
+                "description": "Soft-deletes a parish-level Mass schedule (requires liturgi:admin or tenant:paroki-admin).",
                 "operationId": "deleteLiturgiSchedule",
                 "parameters": [
                     {
@@ -11032,7 +10479,7 @@
                 ]
             },
             "patch": {
-                "description": "Updates an existing parish-level Mass schedule (requires liturgi:admin or ref:paroki-admin).",
+                "description": "Updates an existing parish-level Mass schedule (requires liturgi:admin or tenant:paroki-admin).",
                 "operationId": "updateLiturgiSchedule",
                 "parameters": [
                     {
@@ -11402,7 +10849,7 @@
         },
         "/liturgi/schedules/{eventId}/petugas": {
             "post": {
-                "description": "Creates a liturgical officer assignment for a Mass schedule (requires liturgi:admin, ref:paroki-admin, or ministry leader/org:admin for the role).",
+                "description": "Creates a liturgical officer assignment for a Mass schedule (requires liturgi:admin, tenant:paroki-admin, or ministry leader/org:admin for the role).",
                 "operationId": "createLiturgiPetugas",
                 "parameters": [
                     {
@@ -13030,7 +12477,7 @@
         },
         "/orgs": {
             "post": {
-                "description": "Creates an organization (or reactivates a soft-deleted one) in the active paroki (requires ref:paroki-admin).",
+                "description": "Creates an organization (or reactivates a soft-deleted one) in the active paroki (requires tenant:paroki-admin).",
                 "operationId": "createOrganization",
                 "requestBody": {
                     "content": {
@@ -13305,7 +12752,7 @@
         },
         "/orgs/{id}": {
             "delete": {
-                "description": "Soft-deletes an organization if it has no active child organizations (requires ref:paroki-admin).",
+                "description": "Soft-deletes an organization if it has no active child organizations (requires tenant:paroki-admin).",
                 "operationId": "deleteOrganization",
                 "parameters": [
                     {
@@ -13440,7 +12887,7 @@
                 ]
             },
             "patch": {
-                "description": "Updates an organization in the active paroki (requires org:admin or ref:paroki-admin).",
+                "description": "Updates an organization in the active paroki (requires org:admin or tenant:paroki-admin).",
                 "operationId": "updateOrganization",
                 "parameters": [
                     {
@@ -14261,7 +13708,7 @@
         },
         "/orgs/{id}/members": {
             "post": {
-                "description": "Adds a member to an organization with optional user onboarding (requires org:admin, or ref:paroki-admin appointing admin).",
+                "description": "Adds a member to an organization with optional user onboarding (requires org:admin, or tenant:paroki-admin appointing admin).",
                 "operationId": "addOrgMember",
                 "parameters": [
                     {
@@ -17107,396 +16554,6 @@
                 ]
             }
         },
-        "/ref/lingkungan": {
-            "post": {
-                "description": "Creates a lingkungan or reactivates a soft-deleted match in the active paroki.",
-                "operationId": "createLingkungan",
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/domain.CreateLingkunganRequest",
-                                "summary": "body",
-                                "description": "Lingkungan creation payload"
-                            }
-                        }
-                    },
-                    "description": "Lingkungan creation payload",
-                    "required": true
-                },
-                "responses": {
-                    "201": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-domain_LingkunganResponse"
-                                }
-                            }
-                        },
-                        "description": "Created"
-                    },
-                    "400": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Bad Request"
-                    },
-                    "401": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Unauthorized"
-                    },
-                    "403": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Forbidden"
-                    },
-                    "404": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Not Found"
-                    },
-                    "409": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Conflict"
-                    },
-                    "422": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Unprocessable Entity"
-                    }
-                },
-                "summary": "Create lingkungan",
-                "tags": [
-                    "Ref"
-                ]
-            }
-        },
-        "/ref/lingkungan/search": {
-            "post": {
-                "description": "Searches lingkungan in the active paroki with optional query, wilayah/active filters, and cursor pagination.",
-                "operationId": "searchLingkungan",
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/domain.SearchLingkunganRequest",
-                                "summary": "body",
-                                "description": "Search parameters"
-                            }
-                        }
-                    },
-                    "description": "Search parameters"
-                },
-                "responses": {
-                    "200": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-array_domain_LingkunganResponse"
-                                }
-                            }
-                        },
-                        "description": "OK"
-                    },
-                    "400": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Bad Request"
-                    },
-                    "401": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Unauthorized"
-                    },
-                    "403": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Forbidden"
-                    }
-                },
-                "summary": "Search lingkungan",
-                "tags": [
-                    "Ref"
-                ]
-            }
-        },
-        "/ref/lingkungan/{id}": {
-            "delete": {
-                "description": "Soft-deletes a lingkungan in the active paroki.",
-                "operationId": "deleteLingkungan",
-                "parameters": [
-                    {
-                        "description": "Lingkungan UUID",
-                        "in": "path",
-                        "name": "id",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "responses": {
-                    "204": {
-                        "description": "No Content"
-                    },
-                    "400": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Bad Request"
-                    },
-                    "401": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Unauthorized"
-                    },
-                    "403": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Forbidden"
-                    },
-                    "404": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Not Found"
-                    }
-                },
-                "summary": "Delete lingkungan",
-                "tags": [
-                    "Ref"
-                ]
-            },
-            "get": {
-                "description": "Returns a single non-deleted lingkungan in the active paroki.",
-                "operationId": "getLingkungan",
-                "parameters": [
-                    {
-                        "description": "Lingkungan UUID",
-                        "in": "path",
-                        "name": "id",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-domain_LingkunganResponse"
-                                }
-                            }
-                        },
-                        "description": "OK"
-                    },
-                    "400": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Bad Request"
-                    },
-                    "401": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Unauthorized"
-                    },
-                    "404": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Not Found"
-                    }
-                },
-                "summary": "Get lingkungan",
-                "tags": [
-                    "Ref"
-                ]
-            },
-            "patch": {
-                "description": "Updates mutable fields of a lingkungan in the active paroki.",
-                "operationId": "updateLingkungan",
-                "parameters": [
-                    {
-                        "description": "Lingkungan UUID",
-                        "in": "path",
-                        "name": "id",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/domain.UpdateLingkunganRequest",
-                                "summary": "body",
-                                "description": "Lingkungan update payload"
-                            }
-                        }
-                    },
-                    "description": "Lingkungan update payload",
-                    "required": true
-                },
-                "responses": {
-                    "200": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-domain_LingkunganResponse"
-                                }
-                            }
-                        },
-                        "description": "OK"
-                    },
-                    "400": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Bad Request"
-                    },
-                    "401": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Unauthorized"
-                    },
-                    "403": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Forbidden"
-                    },
-                    "404": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Not Found"
-                    },
-                    "409": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Conflict"
-                    },
-                    "422": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Unprocessable Entity"
-                    }
-                },
-                "summary": "Update lingkungan",
-                "tags": [
-                    "Ref"
-                ]
-            }
-        },
         "/ref/lookups": {
             "post": {
                 "description": "Creates a global (super-admin) or parish-scoped (parish-admin) lookup, reactivating soft-deleted matches.",
@@ -17972,141 +17029,6 @@
                 ]
             }
         },
-        "/ref/paroki/current": {
-            "get": {
-                "description": "Returns the paroki resolved from the active session or X-Paroki-Id header.",
-                "operationId": "getCurrentParoki",
-                "responses": {
-                    "200": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-domain_ParokiResponse"
-                                }
-                            }
-                        },
-                        "description": "OK"
-                    },
-                    "400": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Bad Request"
-                    },
-                    "401": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Unauthorized"
-                    },
-                    "404": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Not Found"
-                    }
-                },
-                "summary": "Get current paroki",
-                "tags": [
-                    "Ref"
-                ]
-            },
-            "patch": {
-                "description": "Updates mutable profile fields of the active paroki (requires ref:paroki-admin).",
-                "operationId": "updateCurrentParokiProfile",
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/domain.UpdateParokiProfileRequest",
-                                "summary": "body",
-                                "description": "Paroki profile payload"
-                            }
-                        }
-                    },
-                    "description": "Paroki profile payload",
-                    "required": true
-                },
-                "responses": {
-                    "200": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-domain_ParokiResponse"
-                                }
-                            }
-                        },
-                        "description": "OK"
-                    },
-                    "400": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Bad Request"
-                    },
-                    "401": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Unauthorized"
-                    },
-                    "403": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Forbidden"
-                    },
-                    "404": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Not Found"
-                    },
-                    "422": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Unprocessable Entity"
-                    }
-                },
-                "summary": "Update current paroki profile",
-                "tags": [
-                    "Ref"
-                ]
-            }
-        },
         "/ref/paroki/search": {
             "post": {
                 "description": "Searches paroki with optional query, keuskupan/active/memberOnly filters, and cursor pagination.",
@@ -18407,785 +17329,6 @@
                     }
                 },
                 "summary": "Update paroki",
-                "tags": [
-                    "Ref"
-                ]
-            }
-        },
-        "/ref/paroki/{id}/members": {
-            "post": {
-                "description": "Adds a user (or creates/invites via email) as a member or admin of a paroki.",
-                "operationId": "addParokiMember",
-                "parameters": [
-                    {
-                        "description": "Paroki UUID",
-                        "in": "path",
-                        "name": "id",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/domain.AddParokiMemberRequest",
-                                "summary": "body",
-                                "description": "Member payload"
-                            }
-                        }
-                    },
-                    "description": "Member payload",
-                    "required": true
-                },
-                "responses": {
-                    "201": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-domain_ParokiMemberResponse"
-                                }
-                            }
-                        },
-                        "description": "Created"
-                    },
-                    "400": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Bad Request"
-                    },
-                    "401": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Unauthorized"
-                    },
-                    "403": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Forbidden"
-                    },
-                    "404": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Not Found"
-                    },
-                    "409": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Conflict"
-                    },
-                    "422": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Unprocessable Entity"
-                    }
-                },
-                "summary": "Add paroki member",
-                "tags": [
-                    "Ref"
-                ]
-            }
-        },
-        "/ref/paroki/{id}/members/search": {
-            "post": {
-                "description": "Searches members of a paroki with optional query, role filter, and cursor pagination.",
-                "operationId": "searchParokiMembers",
-                "parameters": [
-                    {
-                        "description": "Paroki UUID",
-                        "in": "path",
-                        "name": "id",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/domain.SearchParokiMembersRequest",
-                                "summary": "body",
-                                "description": "Search parameters"
-                            }
-                        }
-                    },
-                    "description": "Search parameters"
-                },
-                "responses": {
-                    "200": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-array_domain_ParokiMemberResponse"
-                                }
-                            }
-                        },
-                        "description": "OK"
-                    },
-                    "400": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Bad Request"
-                    },
-                    "401": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Unauthorized"
-                    },
-                    "403": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Forbidden"
-                    },
-                    "404": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Not Found"
-                    }
-                },
-                "summary": "Search paroki members",
-                "tags": [
-                    "Ref"
-                ]
-            }
-        },
-        "/ref/paroki/{id}/members/{userId}": {
-            "delete": {
-                "description": "Removes a member from a paroki and revokes Casbin paroki-admin policy.",
-                "operationId": "removeParokiMember",
-                "parameters": [
-                    {
-                        "description": "Paroki UUID",
-                        "in": "path",
-                        "name": "id",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    },
-                    {
-                        "description": "User UUID",
-                        "in": "path",
-                        "name": "userId",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "responses": {
-                    "204": {
-                        "description": "No Content"
-                    },
-                    "400": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Bad Request"
-                    },
-                    "401": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Unauthorized"
-                    },
-                    "403": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Forbidden"
-                    },
-                    "404": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Not Found"
-                    },
-                    "409": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Conflict"
-                    }
-                },
-                "summary": "Remove paroki member",
-                "tags": [
-                    "Ref"
-                ]
-            },
-            "patch": {
-                "description": "Updates a paroki member role and syncs Casbin paroki-admin policy.",
-                "operationId": "updateParokiMember",
-                "parameters": [
-                    {
-                        "description": "Paroki UUID",
-                        "in": "path",
-                        "name": "id",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    },
-                    {
-                        "description": "User UUID",
-                        "in": "path",
-                        "name": "userId",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/domain.UpdateParokiMemberRequest",
-                                "summary": "body",
-                                "description": "Role update payload"
-                            }
-                        }
-                    },
-                    "description": "Role update payload",
-                    "required": true
-                },
-                "responses": {
-                    "200": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-domain_ParokiMemberResponse"
-                                }
-                            }
-                        },
-                        "description": "OK"
-                    },
-                    "400": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Bad Request"
-                    },
-                    "401": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Unauthorized"
-                    },
-                    "403": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Forbidden"
-                    },
-                    "404": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Not Found"
-                    },
-                    "409": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Conflict"
-                    },
-                    "422": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Unprocessable Entity"
-                    }
-                },
-                "summary": "Update paroki member",
-                "tags": [
-                    "Ref"
-                ]
-            }
-        },
-        "/ref/wilayah": {
-            "post": {
-                "description": "Creates a wilayah/stasi or reactivates a soft-deleted match in the active paroki.",
-                "operationId": "createWilayah",
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/domain.CreateWilayahRequest",
-                                "summary": "body",
-                                "description": "Wilayah creation payload"
-                            }
-                        }
-                    },
-                    "description": "Wilayah creation payload",
-                    "required": true
-                },
-                "responses": {
-                    "201": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-domain_WilayahResponse"
-                                }
-                            }
-                        },
-                        "description": "Created"
-                    },
-                    "400": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Bad Request"
-                    },
-                    "401": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Unauthorized"
-                    },
-                    "403": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Forbidden"
-                    },
-                    "409": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Conflict"
-                    },
-                    "422": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Unprocessable Entity"
-                    }
-                },
-                "summary": "Create wilayah",
-                "tags": [
-                    "Ref"
-                ]
-            }
-        },
-        "/ref/wilayah/search": {
-            "post": {
-                "description": "Searches wilayah/stasi in the active paroki with optional query, jenis/active filters, and cursor pagination.",
-                "operationId": "searchWilayah",
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/domain.SearchWilayahRequest",
-                                "summary": "body",
-                                "description": "Search parameters"
-                            }
-                        }
-                    },
-                    "description": "Search parameters"
-                },
-                "responses": {
-                    "200": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-array_domain_WilayahResponse"
-                                }
-                            }
-                        },
-                        "description": "OK"
-                    },
-                    "400": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Bad Request"
-                    },
-                    "401": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Unauthorized"
-                    },
-                    "403": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Forbidden"
-                    }
-                },
-                "summary": "Search wilayah",
-                "tags": [
-                    "Ref"
-                ]
-            }
-        },
-        "/ref/wilayah/{id}": {
-            "delete": {
-                "description": "Soft-deletes a wilayah when no non-deleted lingkungan reference it.",
-                "operationId": "deleteWilayah",
-                "parameters": [
-                    {
-                        "description": "Wilayah UUID",
-                        "in": "path",
-                        "name": "id",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "responses": {
-                    "204": {
-                        "description": "No Content"
-                    },
-                    "400": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Bad Request"
-                    },
-                    "401": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Unauthorized"
-                    },
-                    "403": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Forbidden"
-                    },
-                    "404": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Not Found"
-                    },
-                    "409": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Conflict"
-                    }
-                },
-                "summary": "Delete wilayah",
-                "tags": [
-                    "Ref"
-                ]
-            },
-            "get": {
-                "description": "Returns a single non-deleted wilayah in the active paroki.",
-                "operationId": "getWilayah",
-                "parameters": [
-                    {
-                        "description": "Wilayah UUID",
-                        "in": "path",
-                        "name": "id",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-domain_WilayahResponse"
-                                }
-                            }
-                        },
-                        "description": "OK"
-                    },
-                    "400": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Bad Request"
-                    },
-                    "401": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Unauthorized"
-                    },
-                    "404": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Not Found"
-                    }
-                },
-                "summary": "Get wilayah",
-                "tags": [
-                    "Ref"
-                ]
-            },
-            "patch": {
-                "description": "Updates mutable fields of a wilayah/stasi in the active paroki.",
-                "operationId": "updateWilayah",
-                "parameters": [
-                    {
-                        "description": "Wilayah UUID",
-                        "in": "path",
-                        "name": "id",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/domain.UpdateWilayahRequest",
-                                "summary": "body",
-                                "description": "Wilayah update payload"
-                            }
-                        }
-                    },
-                    "description": "Wilayah update payload",
-                    "required": true
-                },
-                "responses": {
-                    "200": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-domain_WilayahResponse"
-                                }
-                            }
-                        },
-                        "description": "OK"
-                    },
-                    "400": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Bad Request"
-                    },
-                    "401": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Unauthorized"
-                    },
-                    "403": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Forbidden"
-                    },
-                    "404": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Not Found"
-                    },
-                    "409": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Conflict"
-                    },
-                    "422": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Unprocessable Entity"
-                    }
-                },
-                "summary": "Update wilayah",
                 "tags": [
                     "Ref"
                 ]
@@ -21808,7 +19951,7 @@
         },
         "/umat/lookup": {
             "post": {
-                "description": "Searches active, non-deceased parishioners in the active paroki without PII fields. Allowed for umat:admin, ref:paroki-admin, or active org:admin.",
+                "description": "Searches active, non-deceased parishioners in the active paroki without PII fields. Allowed for umat:admin, tenant:paroki-admin, or active org:admin.",
                 "operationId": "lookupUmat",
                 "requestBody": {
                     "content": {

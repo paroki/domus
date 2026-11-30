@@ -12,7 +12,7 @@ import (
 	"github.com/paroki/domus/internal/ref/service"
 )
 
-// Handler exposes HTTP endpoints for reference master data (keuskupan, paroki, members).
+// Handler exposes HTTP endpoints for reference master data (keuskupan, paroki, lookups).
 type Handler struct {
 	service *service.Service
 }
@@ -22,12 +22,11 @@ func New(svc *service.Service) *Handler {
 	return &Handler{service: svc}
 }
 
-// Register mounts /ref/keuskupan, /ref/kevikepan, /ref/kota, /ref/kecamatan, /ref/kelurahan, /ref/paroki, /ref/wilayah, /ref/lingkungan, and /ref/lookups routes onto api (/api).
+// Register mounts /ref/keuskupan, /ref/kevikepan, /ref/kota, /ref/kecamatan, /ref/kelurahan, /ref/paroki, and /ref/lookups routes onto api (/api).
 func (h *Handler) Register(
 	api fiber.Router,
 	authMW fiber.Handler,
 	requireAuth fiber.Handler,
-	requireTenant fiber.Handler,
 	requireKeuskupanRead fiber.Handler,
 	requireKeuskupanWrite fiber.Handler,
 	requireKevikepanRead fiber.Handler,
@@ -76,32 +75,10 @@ func (h *Handler) Register(
 
 	paroki := api.Group("/ref/paroki", authMW, requireAuth)
 	paroki.Post("/search", requireParokiRead, h.SearchParoki)
-	// Static /current routes MUST be registered before parameterized /:id routes.
-	paroki.Get("/current", requireParokiRead, requireTenant, h.GetCurrentParoki)
-	paroki.Patch("/current", requireTenant, h.UpdateCurrentParokiProfile)
 	paroki.Get("/:id", requireParokiRead, h.GetParoki)
 	paroki.Post("", h.CreateParoki)
 	paroki.Patch("/:id", h.UpdateParoki)
 	paroki.Delete("/:id", h.DeleteParoki)
-
-	paroki.Post("/:id/members/search", h.SearchParokiMembers)
-	paroki.Post("/:id/members", h.AddParokiMember)
-	paroki.Patch("/:id/members/:userId", h.UpdateParokiMember)
-	paroki.Delete("/:id/members/:userId", h.RemoveParokiMember)
-
-	wilayah := api.Group("/ref/wilayah", authMW, requireAuth, requireTenant)
-	wilayah.Post("/search", requireMasterDataRead, h.SearchWilayah)
-	wilayah.Get("/:id", requireMasterDataRead, h.GetWilayah)
-	wilayah.Post("", requireMasterDataWrite, h.CreateWilayah)
-	wilayah.Patch("/:id", requireMasterDataWrite, h.UpdateWilayah)
-	wilayah.Delete("/:id", requireMasterDataWrite, h.DeleteWilayah)
-
-	lingkungan := api.Group("/ref/lingkungan", authMW, requireAuth, requireTenant)
-	lingkungan.Post("/search", requireMasterDataRead, h.SearchLingkungan)
-	lingkungan.Get("/:id", requireMasterDataRead, h.GetLingkungan)
-	lingkungan.Post("", requireMasterDataWrite, h.CreateLingkungan)
-	lingkungan.Patch("/:id", requireMasterDataWrite, h.UpdateLingkungan)
-	lingkungan.Delete("/:id", requireMasterDataWrite, h.DeleteLingkungan)
 
 	lookups := api.Group("/ref/lookups", authMW, requireAuth)
 	lookups.Post("/search", requireMasterDataRead, h.SearchLookups)

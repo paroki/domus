@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/paroki/domus/internal/platform/authz"
 	refdomain "github.com/paroki/domus/internal/ref/domain"
+	tenantdomain "github.com/paroki/domus/internal/tenant/domain"
 	"github.com/paroki/domus/internal/umat/domain"
 	"github.com/paroki/domus/internal/user"
 	"github.com/paroki/domus/testutil"
@@ -33,8 +34,16 @@ func (s *UmatSuite) TestNomorGenerationAndConflict() {
 	s.Created()
 	paroki := testutil.DecodeAs[refdomain.ParokiResponse](s).Data
 
+	s.Request("/api/tenant/tenants", http.MethodPost, tenantdomain.CreateTenantRequest{
+		ScopeType:   "paroki",
+		KeuskupanID: keuskupan.ID,
+		ParokiID:    &paroki.ID,
+	})
+	s.Created()
+	pTenant := testutil.DecodeAs[tenantdomain.TenantResponse](s).Data
+
 	umatTrue := true
-	s.Request("/api/ref/paroki/"+paroki.ID.String()+"/members", http.MethodPost, refdomain.AddParokiMemberRequest{
+	s.Request("/api/tenant/tenants/"+pTenant.ID.String()+"/members", http.MethodPost, tenantdomain.AddTenantMemberRequest{
 		Email:     "umat-admin@paroki.org",
 		Name:      "Admin Umat",
 		Role:      "member",
@@ -134,7 +143,7 @@ func (s *UmatSuite) TestDokumenAuthorizationMatrixAndCacheControl() {
 	s.Require().NoError(err)
 
 	for _, uid := range []uuid.UUID{ownerUser.ID, headUser.ID, otherUser.ID, umatAdminUser.ID} {
-		_, err = s.refFeature.EnsureParokiMember(ctx, paroki.ID, uid)
+		_, err = s.tenantFeature.EnsureParokiMember(ctx, paroki.ID, uid)
 		s.Require().NoError(err)
 	}
 	s.Require().NoError(s.enforcer.AssignRole(ctx, authz.UserSubject(umatAdminUser.ID), "umat:admin", authz.ParokiDomain(paroki.ID)))

@@ -20,7 +20,6 @@ import (
 	"github.com/paroki/domus/ent/kota"
 	"github.com/paroki/domus/ent/lookup"
 	"github.com/paroki/domus/ent/paroki"
-	"github.com/paroki/domus/ent/parokimember"
 	"github.com/paroki/domus/ent/predicate"
 )
 
@@ -38,7 +37,6 @@ type ParokiQuery struct {
 	withKota      *KotaQuery
 	withKecamatan *KecamatanQuery
 	withKelurahan *KelurahanQuery
-	withMembers   *ParokiMemberQuery
 	withLookups   *LookupQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
@@ -223,28 +221,6 @@ func (_q *ParokiQuery) QueryKelurahan() *KelurahanQuery {
 			sqlgraph.From(paroki.Table, paroki.FieldID, selector),
 			sqlgraph.To(kelurahan.Table, kelurahan.FieldID),
 			sqlgraph.Edge(sqlgraph.M2O, true, paroki.KelurahanTable, paroki.KelurahanColumn),
-		)
-		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
-		return fromU, nil
-	}
-	return query
-}
-
-// QueryMembers chains the current query on the "members" edge.
-func (_q *ParokiQuery) QueryMembers() *ParokiMemberQuery {
-	query := (&ParokiMemberClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
-		if err := _q.prepareQuery(ctx); err != nil {
-			return nil, err
-		}
-		selector := _q.sqlQuery(ctx)
-		if err := selector.Err(); err != nil {
-			return nil, err
-		}
-		step := sqlgraph.NewStep(
-			sqlgraph.From(paroki.Table, paroki.FieldID, selector),
-			sqlgraph.To(parokimember.Table, parokimember.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, paroki.MembersTable, paroki.MembersColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -473,7 +449,6 @@ func (_q *ParokiQuery) Clone() *ParokiQuery {
 		withKota:      _q.withKota.Clone(),
 		withKecamatan: _q.withKecamatan.Clone(),
 		withKelurahan: _q.withKelurahan.Clone(),
-		withMembers:   _q.withMembers.Clone(),
 		withLookups:   _q.withLookups.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
@@ -555,17 +530,6 @@ func (_q *ParokiQuery) WithKelurahan(opts ...func(*KelurahanQuery)) *ParokiQuery
 		opt(query)
 	}
 	_q.withKelurahan = query
-	return _q
-}
-
-// WithMembers tells the query-builder to eager-load the nodes that are connected to
-// the "members" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *ParokiQuery) WithMembers(opts ...func(*ParokiMemberQuery)) *ParokiQuery {
-	query := (&ParokiMemberClient{config: _q.config}).Query()
-	for _, opt := range opts {
-		opt(query)
-	}
-	_q.withMembers = query
 	return _q
 }
 
@@ -658,7 +622,7 @@ func (_q *ParokiQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Parok
 	var (
 		nodes       = []*Paroki{}
 		_spec       = _q.querySpec()
-		loadedTypes = [9]bool{
+		loadedTypes = [8]bool{
 			_q.withKeuskupan != nil,
 			_q.withKevikepan != nil,
 			_q.withInduk != nil,
@@ -666,7 +630,6 @@ func (_q *ParokiQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Parok
 			_q.withKota != nil,
 			_q.withKecamatan != nil,
 			_q.withKelurahan != nil,
-			_q.withMembers != nil,
 			_q.withLookups != nil,
 		}
 	)
@@ -728,13 +691,6 @@ func (_q *ParokiQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Parok
 	if query := _q.withKelurahan; query != nil {
 		if err := _q.loadKelurahan(ctx, query, nodes, nil,
 			func(n *Paroki, e *Kelurahan) { n.Edges.Kelurahan = e }); err != nil {
-			return nil, err
-		}
-	}
-	if query := _q.withMembers; query != nil {
-		if err := _q.loadMembers(ctx, query, nodes,
-			func(n *Paroki) { n.Edges.Members = []*ParokiMember{} },
-			func(n *Paroki, e *ParokiMember) { n.Edges.Members = append(n.Edges.Members, e) }); err != nil {
 			return nil, err
 		}
 	}
@@ -967,36 +923,6 @@ func (_q *ParokiQuery) loadKelurahan(ctx context.Context, query *KelurahanQuery,
 		for i := range nodes {
 			assign(nodes[i], n)
 		}
-	}
-	return nil
-}
-func (_q *ParokiQuery) loadMembers(ctx context.Context, query *ParokiMemberQuery, nodes []*Paroki, init func(*Paroki), assign func(*Paroki, *ParokiMember)) error {
-	fks := make([]driver.Value, 0, len(nodes))
-	nodeids := make(map[uuid.UUID]*Paroki)
-	for i := range nodes {
-		fks = append(fks, nodes[i].ID)
-		nodeids[nodes[i].ID] = nodes[i]
-		if init != nil {
-			init(nodes[i])
-		}
-	}
-	if len(query.ctx.Fields) > 0 {
-		query.ctx.AppendFieldOnce(parokimember.FieldParokiID)
-	}
-	query.Where(predicate.ParokiMember(func(s *sql.Selector) {
-		s.Where(sql.InValues(s.C(paroki.MembersColumn), fks...))
-	}))
-	neighbors, err := query.All(ctx)
-	if err != nil {
-		return err
-	}
-	for _, n := range neighbors {
-		fk := n.ParokiID
-		node, ok := nodeids[fk]
-		if !ok {
-			return fmt.Errorf(`unexpected referenced foreign-key "paroki_id" returned %v for node %v`, fk, n.ID)
-		}
-		assign(node, n)
 	}
 	return nil
 }

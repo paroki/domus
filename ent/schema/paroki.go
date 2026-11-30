@@ -46,13 +46,10 @@ func (Paroki) Fields() []ent.Field {
 		field.UUID("kota_id", uuid.UUID{}).Optional().Nillable(),
 		field.UUID("kecamatan_id", uuid.UUID{}).Optional().Nillable(),
 		field.UUID("kelurahan_id", uuid.UUID{}).Optional().Nillable(),
-		field.String("timezone").NotEmpty().Default("Asia/Makassar"),
 		field.String("telepon").Optional().Nillable(),
 		field.String("fax").Optional().Nillable(),
 		field.String("email").Optional().Nillable(),
 		field.String("website").Optional().Nillable(),
-		field.String("logo_url").Optional().Nillable(),
-		field.String("kop_surat").Optional().Nillable(),
 		field.Float("latitude").Optional().Nillable(),
 		field.Float("longitude").Optional().Nillable(),
 		field.String("status_paroki").Optional().Nillable(),
@@ -88,7 +85,6 @@ func (Paroki) Edges() []ent.Edge {
 			Ref("paroki").
 			Field("kelurahan_id").
 			Unique(),
-		edge.To("members", ParokiMember.Type),
 		edge.To("lookups", Lookup.Type),
 	}
 }

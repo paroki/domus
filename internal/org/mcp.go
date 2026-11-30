@@ -245,7 +245,7 @@ func (f *Feature) RegisterMCP(s *mcp.Server) {
 
 	mcp.AddTool(s, &mcp.Tool{
 		Name:        "org_create",
-		Description: "Create an organization (or reactivate a soft-deleted one) in the caller's active paroki (requires ref:paroki-admin).",
+		Description: "Create an organization (or reactivate a soft-deleted one) in the caller's active paroki (requires tenant:paroki-admin).",
 	}, f.mcpOrgCreate)
 
 	mcp.AddTool(s, &mcp.Tool{
@@ -255,7 +255,7 @@ func (f *Feature) RegisterMCP(s *mcp.Server) {
 
 	mcp.AddTool(s, &mcp.Tool{
 		Name:        "org_update_member",
-		Description: "Add, onboard, or update an organization member (requires org:admin, or ref:paroki-admin for admin appointment).",
+		Description: "Add, onboard, or update an organization member (requires org:admin, or tenant:paroki-admin for admin appointment).",
 	}, f.mcpOrgUpdateMember)
 
 	mcp.AddTool(s, &mcp.Tool{
@@ -275,7 +275,7 @@ func (f *Feature) RegisterMCP(s *mcp.Server) {
 
 	mcp.AddTool(s, &mcp.Tool{
 		Name:        "org_list_periode",
-		Description: "List periods of an organization (requires org:admin, org:member, or ref:paroki-admin).",
+		Description: "List periods of an organization (requires org:admin, org:member, or tenant:paroki-admin).",
 	}, f.mcpOrgListPeriode)
 
 	mcp.AddTool(s, &mcp.Tool{
@@ -285,7 +285,7 @@ func (f *Feature) RegisterMCP(s *mcp.Server) {
 
 	mcp.AddTool(s, &mcp.Tool{
 		Name:        "org_set_jabatan",
-		Description: "Create or update a position node (org_jabatan) in an organization (requires org:admin or ref:paroki-admin).",
+		Description: "Create or update a position node (org_jabatan) in an organization (requires org:admin or tenant:paroki-admin).",
 	}, f.mcpOrgSetJabatan)
 }
 

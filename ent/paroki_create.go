@@ -18,7 +18,6 @@ import (
 	"github.com/paroki/domus/ent/kota"
 	"github.com/paroki/domus/ent/lookup"
 	"github.com/paroki/domus/ent/paroki"
-	"github.com/paroki/domus/ent/parokimember"
 )
 
 // ParokiCreate is the builder for creating a Paroki entity.
@@ -214,20 +213,6 @@ func (_c *ParokiCreate) SetNillableKelurahanID(v *uuid.UUID) *ParokiCreate {
 	return _c
 }
 
-// SetTimezone sets the "timezone" field.
-func (_c *ParokiCreate) SetTimezone(v string) *ParokiCreate {
-	_c.mutation.SetTimezone(v)
-	return _c
-}
-
-// SetNillableTimezone sets the "timezone" field if the given value is not nil.
-func (_c *ParokiCreate) SetNillableTimezone(v *string) *ParokiCreate {
-	if v != nil {
-		_c.SetTimezone(*v)
-	}
-	return _c
-}
-
 // SetTelepon sets the "telepon" field.
 func (_c *ParokiCreate) SetTelepon(v string) *ParokiCreate {
 	_c.mutation.SetTelepon(v)
@@ -280,34 +265,6 @@ func (_c *ParokiCreate) SetWebsite(v string) *ParokiCreate {
 func (_c *ParokiCreate) SetNillableWebsite(v *string) *ParokiCreate {
 	if v != nil {
 		_c.SetWebsite(*v)
-	}
-	return _c
-}
-
-// SetLogoURL sets the "logo_url" field.
-func (_c *ParokiCreate) SetLogoURL(v string) *ParokiCreate {
-	_c.mutation.SetLogoURL(v)
-	return _c
-}
-
-// SetNillableLogoURL sets the "logo_url" field if the given value is not nil.
-func (_c *ParokiCreate) SetNillableLogoURL(v *string) *ParokiCreate {
-	if v != nil {
-		_c.SetLogoURL(*v)
-	}
-	return _c
-}
-
-// SetKopSurat sets the "kop_surat" field.
-func (_c *ParokiCreate) SetKopSurat(v string) *ParokiCreate {
-	_c.mutation.SetKopSurat(v)
-	return _c
-}
-
-// SetNillableKopSurat sets the "kop_surat" field if the given value is not nil.
-func (_c *ParokiCreate) SetNillableKopSurat(v *string) *ParokiCreate {
-	if v != nil {
-		_c.SetKopSurat(*v)
 	}
 	return _c
 }
@@ -427,21 +384,6 @@ func (_c *ParokiCreate) SetKelurahan(v *Kelurahan) *ParokiCreate {
 	return _c.SetKelurahanID(v.ID)
 }
 
-// AddMemberIDs adds the "members" edge to the ParokiMember entity by IDs.
-func (_c *ParokiCreate) AddMemberIDs(ids ...uuid.UUID) *ParokiCreate {
-	_c.mutation.AddMemberIDs(ids...)
-	return _c
-}
-
-// AddMembers adds the "members" edges to the ParokiMember entity.
-func (_c *ParokiCreate) AddMembers(v ...*ParokiMember) *ParokiCreate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _c.AddMemberIDs(ids...)
-}
-
 // AddLookupIDs adds the "lookups" edge to the Lookup entity by IDs.
 func (_c *ParokiCreate) AddLookupIDs(ids ...uuid.UUID) *ParokiCreate {
 	_c.mutation.AddLookupIDs(ids...)
@@ -500,10 +442,6 @@ func (_c *ParokiCreate) defaults() {
 		v := paroki.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
 	}
-	if _, ok := _c.mutation.Timezone(); !ok {
-		v := paroki.DefaultTimezone
-		_c.mutation.SetTimezone(v)
-	}
 	if _, ok := _c.mutation.Active(); !ok {
 		v := paroki.DefaultActive
 		_c.mutation.SetActive(v)
@@ -539,14 +477,6 @@ func (_c *ParokiCreate) check() error {
 	if v, ok := _c.mutation.Nama(); ok {
 		if err := paroki.NamaValidator(v); err != nil {
 			return &ValidationError{Name: "nama", err: fmt.Errorf(`ent: validator failed for field "Paroki.nama": %w`, err)}
-		}
-	}
-	if _, ok := _c.mutation.Timezone(); !ok {
-		return &ValidationError{Name: "timezone", err: errors.New(`ent: missing required field "Paroki.timezone"`)}
-	}
-	if v, ok := _c.mutation.Timezone(); ok {
-		if err := paroki.TimezoneValidator(v); err != nil {
-			return &ValidationError{Name: "timezone", err: fmt.Errorf(`ent: validator failed for field "Paroki.timezone": %w`, err)}
 		}
 	}
 	if _, ok := _c.mutation.Active(); !ok {
@@ -626,10 +556,6 @@ func (_c *ParokiCreate) createSpec() (*Paroki, *sqlgraph.CreateSpec) {
 		_spec.SetField(paroki.FieldAlamat, field.TypeString, value)
 		_node.Alamat = &value
 	}
-	if value, ok := _c.mutation.Timezone(); ok {
-		_spec.SetField(paroki.FieldTimezone, field.TypeString, value)
-		_node.Timezone = value
-	}
 	if value, ok := _c.mutation.Telepon(); ok {
 		_spec.SetField(paroki.FieldTelepon, field.TypeString, value)
 		_node.Telepon = &value
@@ -645,14 +571,6 @@ func (_c *ParokiCreate) createSpec() (*Paroki, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.Website(); ok {
 		_spec.SetField(paroki.FieldWebsite, field.TypeString, value)
 		_node.Website = &value
-	}
-	if value, ok := _c.mutation.LogoURL(); ok {
-		_spec.SetField(paroki.FieldLogoURL, field.TypeString, value)
-		_node.LogoURL = &value
-	}
-	if value, ok := _c.mutation.KopSurat(); ok {
-		_spec.SetField(paroki.FieldKopSurat, field.TypeString, value)
-		_node.KopSurat = &value
 	}
 	if value, ok := _c.mutation.Latitude(); ok {
 		_spec.SetField(paroki.FieldLatitude, field.TypeFloat64, value)
@@ -786,22 +704,6 @@ func (_c *ParokiCreate) createSpec() (*Paroki, *sqlgraph.CreateSpec) {
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
 		_node.KelurahanID = &nodes[0]
-		_spec.Edges = append(_spec.Edges, edge)
-	}
-	if nodes := _c.mutation.MembersIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   paroki.MembersTable,
-			Columns: []string{paroki.MembersColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(parokimember.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	if nodes := _c.mutation.LookupsIDs(); len(nodes) > 0 {

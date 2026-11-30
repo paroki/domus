@@ -11,7 +11,7 @@ import (
 // CreatePetugas assigns an officer/minister to a parish Mass schedule.
 //
 //	@Summary		Assign liturgy officer
-//	@Description	Creates a liturgical officer assignment for a Mass schedule (requires liturgi:admin, ref:paroki-admin, or ministry leader/org:admin for the role).
+//	@Description	Creates a liturgical officer assignment for a Mass schedule (requires liturgi:admin, tenant:paroki-admin, or ministry leader/org:admin for the role).
 //	@ID				createLiturgiPetugas
 //	@Tags			Liturgi
 //	@Accept			json

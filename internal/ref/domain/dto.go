@@ -73,13 +73,10 @@ type ParokiResponse struct {
 	KotaID       *uuid.UUID `json:"kotaId,omitempty"`
 	KecamatanID  *uuid.UUID `json:"kecamatanId,omitempty"`
 	KelurahanID  *uuid.UUID `json:"kelurahanId,omitempty"`
-	Timezone     string     `json:"timezone"`
 	Telepon      *string    `json:"telepon,omitempty"`
 	Fax          *string    `json:"fax,omitempty"`
 	Email        *string    `json:"email,omitempty"`
 	Website      *string    `json:"website,omitempty"`
-	LogoURL      *string    `json:"logoUrl,omitempty"`
-	KopSurat     *string    `json:"kopSurat,omitempty"`
 	Latitude     *float64   `json:"latitude,omitempty"`
 	Longitude    *float64   `json:"longitude,omitempty"`
 	StatusParoki *string    `json:"statusParoki,omitempty"`
@@ -118,13 +115,10 @@ type CreateParokiRequest struct {
 	KotaID       *uuid.UUID `json:"kotaId,omitempty"`
 	KecamatanID  *uuid.UUID `json:"kecamatanId,omitempty"`
 	KelurahanID  *uuid.UUID `json:"kelurahanId,omitempty"`
-	Timezone     *string    `json:"timezone,omitempty"`
 	Telepon      *string    `json:"telepon,omitempty"`
 	Fax          *string    `json:"fax,omitempty"`
 	Email        *string    `json:"email,omitempty" validate:"omitempty,email"`
 	Website      *string    `json:"website,omitempty"`
-	LogoURL      *string    `json:"logoUrl,omitempty"`
-	KopSurat     *string    `json:"kopSurat,omitempty"`
 	Latitude     *float64   `json:"latitude,omitempty"`
 	Longitude    *float64   `json:"longitude,omitempty"`
 	StatusParoki *string    `json:"statusParoki,omitempty"`
@@ -145,116 +139,15 @@ type UpdateParokiRequest struct {
 	KotaID           *uuid.UUID `json:"kotaId,omitempty"`
 	KecamatanID      *uuid.UUID `json:"kecamatanId,omitempty"`
 	KelurahanID      *uuid.UUID `json:"kelurahanId,omitempty"`
-	Timezone         *string    `json:"timezone,omitempty"`
 	Telepon          *string    `json:"telepon,omitempty"`
 	Fax              *string    `json:"fax,omitempty"`
 	Email            *string    `json:"email,omitempty" validate:"omitempty,email"`
 	Website          *string    `json:"website,omitempty"`
-	LogoURL          *string    `json:"logoUrl,omitempty"`
-	KopSurat         *string    `json:"kopSurat,omitempty"`
 	Latitude         *float64   `json:"latitude,omitempty"`
 	Longitude        *float64   `json:"longitude,omitempty"`
 	ClearCoordinates *bool      `json:"clearCoordinates,omitempty"`
 	StatusParoki     *string    `json:"statusParoki,omitempty"`
 	Active           *bool      `json:"active,omitempty"`
-}
-
-// UpdateParokiProfileRequest updates mutable profile fields of the current active Paroki.
-type UpdateParokiProfileRequest struct {
-	Nama             *string    `json:"nama,omitempty" validate:"omitempty,min=1"`
-	Pelindung        *string    `json:"pelindung,omitempty"`
-	Pastor           *string    `json:"pastor,omitempty"`
-	Alamat           *string    `json:"alamat,omitempty"`
-	KotaID           *uuid.UUID `json:"kotaId,omitempty"`
-	KecamatanID      *uuid.UUID `json:"kecamatanId,omitempty"`
-	KelurahanID      *uuid.UUID `json:"kelurahanId,omitempty"`
-	Timezone         *string    `json:"timezone,omitempty"`
-	Telepon          *string    `json:"telepon,omitempty"`
-	Fax              *string    `json:"fax,omitempty"`
-	Email            *string    `json:"email,omitempty" validate:"omitempty,email"`
-	Website          *string    `json:"website,omitempty"`
-	LogoURL          *string    `json:"logoUrl,omitempty"`
-	KopSurat         *string    `json:"kopSurat,omitempty"`
-	Latitude         *float64   `json:"latitude,omitempty"`
-	Longitude        *float64   `json:"longitude,omitempty"`
-	ClearCoordinates *bool      `json:"clearCoordinates,omitempty"`
-}
-
-// ParokiMemberResponse is the public API representation of a ParokiMember joined with user info.
-type ParokiMemberResponse struct {
-	ID           uuid.UUID `json:"id"`
-	ParokiID     uuid.UUID `json:"parokiId"`
-	UserID       uuid.UUID `json:"userId"`
-	Email        string    `json:"email"`
-	Name         string    `json:"name"`
-	Phone        *string   `json:"phone,omitempty"`
-	Role         string    `json:"role"`
-	UmatAdmin    bool      `json:"umatAdmin"`
-	LiturgiAdmin bool      `json:"liturgiAdmin"`
-	CreatedAt    time.Time `json:"createdAt"`
-	UpdatedAt    time.Time `json:"updatedAt"`
-}
-
-// ParokiMemberSearchFilter filters paroki member search results.
-type ParokiMemberSearchFilter struct {
-	Role         string `json:"role,omitempty" validate:"omitempty,oneof=admin member"`
-	UmatAdmin    *bool  `json:"umatAdmin,omitempty"`
-	LiturgiAdmin *bool  `json:"liturgiAdmin,omitempty"`
-}
-
-// SearchParokiMembersRequest searches members of a Paroki.
-type SearchParokiMembersRequest struct {
-	Q      string                    `json:"q,omitempty"`
-	Filter *ParokiMemberSearchFilter `json:"filter,omitempty"`
-	Cursor string                    `json:"cursor,omitempty"`
-	Limit  int                       `json:"limit,omitempty" validate:"omitempty,min=1,max=100"`
-}
-
-// AddParokiMemberRequest adds an existing or invited user as a member of a Paroki.
-type AddParokiMemberRequest struct {
-	UserID       *uuid.UUID `json:"userId,omitempty"`
-	Email        string     `json:"email,omitempty" validate:"omitempty,email"`
-	Name         string     `json:"name,omitempty"`
-	Phone        *string    `json:"phone,omitempty"`
-	Role         string     `json:"role,omitempty" validate:"omitempty,oneof=admin member"`
-	UmatAdmin    *bool      `json:"umatAdmin,omitempty"`
-	LiturgiAdmin *bool      `json:"liturgiAdmin,omitempty"`
-}
-
-// UpdateParokiMemberRequest updates a paroki member's role, umatAdmin, or liturgiAdmin flag.
-type UpdateParokiMemberRequest struct {
-	Role         *string `json:"role,omitempty" validate:"omitempty,oneof=admin member"`
-	UmatAdmin    *bool   `json:"umatAdmin,omitempty"`
-	LiturgiAdmin *bool   `json:"liturgiAdmin,omitempty"`
-}
-
-// WilayahResponse is the public API representation of a Wilayah.
-type WilayahResponse struct {
-	ID                 uuid.UUID `json:"id"`
-	ParokiID           uuid.UUID `json:"parokiId"`
-	Jenis              string    `json:"jenis"`
-	Kode               string    `json:"kode"`
-	Nama               string    `json:"nama"`
-	Koordinator        *string   `json:"koordinator,omitempty"`
-	TeleponKoordinator *string   `json:"teleponKoordinator,omitempty"`
-	Active             bool      `json:"active"`
-	CreatedAt          time.Time `json:"createdAt"`
-	UpdatedAt          time.Time `json:"updatedAt"`
-}
-
-// LingkunganResponse is the public API representation of a Lingkungan.
-type LingkunganResponse struct {
-	ID           uuid.UUID `json:"id"`
-	ParokiID     uuid.UUID `json:"parokiId"`
-	WilayahID    uuid.UUID `json:"wilayahId"`
-	Kode         string    `json:"kode"`
-	Nama         string    `json:"nama"`
-	Pelindung    *string   `json:"pelindung,omitempty"`
-	Ketua        *string   `json:"ketua,omitempty"`
-	TeleponKetua *string   `json:"teleponKetua,omitempty"`
-	Active       bool      `json:"active"`
-	CreatedAt    time.Time `json:"createdAt"`
-	UpdatedAt    time.Time `json:"updatedAt"`
 }
 
 // LookupResponse is the public API representation of a Lookup.
@@ -268,74 +161,6 @@ type LookupResponse struct {
 	Active    bool       `json:"active"`
 	CreatedAt time.Time  `json:"createdAt"`
 	UpdatedAt time.Time  `json:"updatedAt"`
-}
-
-// WilayahSearchFilter filters wilayah search results.
-type WilayahSearchFilter struct {
-	Jenis  string `json:"jenis,omitempty" validate:"omitempty,oneof=wilayah stasi"`
-	Active *bool  `json:"active,omitempty"`
-}
-
-// SearchWilayahRequest searches wilayah within the active paroki.
-type SearchWilayahRequest struct {
-	Q      string               `json:"q,omitempty"`
-	Filter *WilayahSearchFilter `json:"filter,omitempty"`
-	Cursor string               `json:"cursor,omitempty"`
-	Limit  int                  `json:"limit,omitempty" validate:"omitempty,min=1,max=100"`
-}
-
-// CreateWilayahRequest creates a new Wilayah or Stasi in the active paroki.
-type CreateWilayahRequest struct {
-	Jenis              string  `json:"jenis,omitempty" validate:"omitempty,oneof=wilayah stasi"`
-	Kode               string  `json:"kode" validate:"required"`
-	Nama               string  `json:"nama" validate:"required,min=1"`
-	Koordinator        *string `json:"koordinator,omitempty"`
-	TeleponKoordinator *string `json:"teleponKoordinator,omitempty"`
-}
-
-// UpdateWilayahRequest updates an existing Wilayah or Stasi.
-type UpdateWilayahRequest struct {
-	Jenis              *string `json:"jenis,omitempty" validate:"omitempty,oneof=wilayah stasi"`
-	Kode               *string `json:"kode,omitempty"`
-	Nama               *string `json:"nama,omitempty" validate:"omitempty,min=1"`
-	Koordinator        *string `json:"koordinator,omitempty"`
-	TeleponKoordinator *string `json:"teleponKoordinator,omitempty"`
-	Active             *bool   `json:"active,omitempty"`
-}
-
-// LingkunganSearchFilter filters lingkungan search results.
-type LingkunganSearchFilter struct {
-	WilayahID *uuid.UUID `json:"wilayahId,omitempty"`
-	Active    *bool      `json:"active,omitempty"`
-}
-
-// SearchLingkunganRequest searches lingkungan within the active paroki.
-type SearchLingkunganRequest struct {
-	Q      string                  `json:"q,omitempty"`
-	Filter *LingkunganSearchFilter `json:"filter,omitempty"`
-	Cursor string                  `json:"cursor,omitempty"`
-	Limit  int                     `json:"limit,omitempty" validate:"omitempty,min=1,max=100"`
-}
-
-// CreateLingkunganRequest creates a new Lingkungan in the active paroki.
-type CreateLingkunganRequest struct {
-	WilayahID    uuid.UUID `json:"wilayahId" validate:"required"`
-	Kode         string    `json:"kode" validate:"required"`
-	Nama         string    `json:"nama" validate:"required,min=1"`
-	Pelindung    *string   `json:"pelindung,omitempty"`
-	Ketua        *string   `json:"ketua,omitempty"`
-	TeleponKetua *string   `json:"teleponKetua,omitempty"`
-}
-
-// UpdateLingkunganRequest updates an existing Lingkungan.
-type UpdateLingkunganRequest struct {
-	WilayahID    *uuid.UUID `json:"wilayahId,omitempty"`
-	Kode         *string    `json:"kode,omitempty"`
-	Nama         *string    `json:"nama,omitempty" validate:"omitempty,min=1"`
-	Pelindung    *string    `json:"pelindung,omitempty"`
-	Ketua        *string    `json:"ketua,omitempty"`
-	TeleponKetua *string    `json:"teleponKetua,omitempty"`
-	Active       *bool      `json:"active,omitempty"`
 }
 
 // LookupSearchFilter filters lookup search results.

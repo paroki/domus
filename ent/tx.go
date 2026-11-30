@@ -62,8 +62,6 @@ type Tx struct {
 	Organization *OrganizationClient
 	// Paroki is the client for interacting with the Paroki builders.
 	Paroki *ParokiClient
-	// ParokiMember is the client for interacting with the ParokiMember builders.
-	ParokiMember *ParokiMemberClient
 	// Setting is the client for interacting with the Setting builders.
 	Setting *SettingClient
 	// Tenant is the client for interacting with the Tenant builders.
@@ -250,7 +248,6 @@ func (tx *Tx) init() {
 	tx.OrgPeriode = NewOrgPeriodeClient(tx.config)
 	tx.Organization = NewOrganizationClient(tx.config)
 	tx.Paroki = NewParokiClient(tx.config)
-	tx.ParokiMember = NewParokiMemberClient(tx.config)
 	tx.Setting = NewSettingClient(tx.config)
 	tx.Tenant = NewTenantClient(tx.config)
 	tx.TenantMember = NewTenantMemberClient(tx.config)

@@ -47,34 +47,12 @@ type tenantRefAdapter struct {
 	tenants *tenant.Feature
 }
 
-func (a tenantRefAdapter) ValidateWilayahInParoki(ctx context.Context, parokiID, wilayahID uuid.UUID) (*ref.Wilayah, error) {
-	w, err := a.tenants.ValidateWilayahInParoki(ctx, parokiID, wilayahID)
-	if err != nil {
-		return nil, err
-	}
-	return &ref.Wilayah{
-		ID:       w.ID,
-		ParokiID: w.ParokiID,
-		Jenis:    w.Jenis,
-		Kode:     w.Kode,
-		Nama:     w.Nama,
-		Active:   w.Active,
-	}, nil
+func (a tenantRefAdapter) ValidateWilayahInParoki(ctx context.Context, parokiID, wilayahID uuid.UUID) (*tenant.Wilayah, error) {
+	return a.tenants.ValidateWilayahInParoki(ctx, parokiID, wilayahID)
 }
 
-func (a tenantRefAdapter) ValidateLingkunganInParoki(ctx context.Context, parokiID, lingkunganID uuid.UUID) (*ref.Lingkungan, error) {
-	l, err := a.tenants.ValidateLingkunganInParoki(ctx, parokiID, lingkunganID)
-	if err != nil {
-		return nil, err
-	}
-	return &ref.Lingkungan{
-		ID:        l.ID,
-		ParokiID:  l.ParokiID,
-		WilayahID: l.WilayahID,
-		Kode:      l.Kode,
-		Nama:      l.Nama,
-		Active:    l.Active,
-	}, nil
+func (a tenantRefAdapter) ValidateLingkunganInParoki(ctx context.Context, parokiID, lingkunganID uuid.UUID) (*tenant.Lingkungan, error) {
+	return a.tenants.ValidateLingkunganInParoki(ctx, parokiID, lingkunganID)
 }
 
 func (a tenantRefAdapter) ValidateKota(ctx context.Context, kotaID uuid.UUID) (*ref.Kota, error) {
@@ -122,8 +100,6 @@ func New(db *ent.Client, enforcer *authz.Enforcer, users *user.Feature, refs *re
 	var refReader service.RefReader
 	if o.tenants != nil {
 		refReader = tenantRefAdapter{refs: refs, tenants: o.tenants}
-	} else if refs != nil {
-		refReader = refs
 	}
 	svc := service.New(r, enforcer, refReader, cipher)
 	h := handler.New(svc)

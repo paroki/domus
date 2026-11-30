@@ -8,7 +8,6 @@ import (
 	"github.com/paroki/domus/ent"
 	"github.com/paroki/domus/ent/lingkungan"
 	"github.com/paroki/domus/ent/paroki"
-	"github.com/paroki/domus/ent/parokimember"
 	"github.com/paroki/domus/ent/tenant"
 	"github.com/paroki/domus/ent/user"
 	"github.com/paroki/domus/ent/wilayah"
@@ -112,38 +111,11 @@ func (r *Repository) EnsureActiveParokiTenant(ctx context.Context, parokiID uuid
 	if err != nil {
 		return nil, err
 	}
-	tz := p.Timezone
-	if tz == "" {
-		tz = "Asia/Makassar"
-	}
-	cre := r.client.Tenant.Create().
+	return r.client.Tenant.Create().
 		SetScopeType(tenant.ScopeTypeParoki).
 		SetKeuskupanID(p.KeuskupanID).
 		SetParokiID(p.ID).
 		SetStatus(tenant.StatusActive).
-		SetTimezone(tz)
-	if p.LogoURL != nil && *p.LogoURL != "" {
-		cre.SetLogoURL(*p.LogoURL)
-	}
-	if p.KopSurat != nil && *p.KopSurat != "" {
-		cre.SetKopSurat(*p.KopSurat)
-	}
-	return cre.Save(ctx)
-}
-
-// EnsureLegacyParokiMember idempotently creates a ParokiMember row for compatibility with legacy queries.
-func (r *Repository) EnsureLegacyParokiMember(ctx context.Context, parokiID, userID uuid.UUID, role string, umatAdmin, liturgiAdmin bool) error {
-	exists, err := r.client.ParokiMember.Query().
-		Where(parokimember.ParokiIDEQ(parokiID), parokimember.UserIDEQ(userID)).
-		Exist(ctx)
-	if err != nil || exists {
-		return err
-	}
-	return r.client.ParokiMember.Create().
-		SetParokiID(parokiID).
-		SetUserID(userID).
-		SetRole(parokimember.Role(role)).
-		SetUmatAdmin(umatAdmin).
-		SetLiturgiAdmin(liturgiAdmin).
-		Exec(ctx)
+		SetTimezone("Asia/Makassar").
+		Save(ctx)
 }

@@ -19,7 +19,6 @@ import (
 	"github.com/paroki/domus/ent/kota"
 	"github.com/paroki/domus/ent/lookup"
 	"github.com/paroki/domus/ent/paroki"
-	"github.com/paroki/domus/ent/parokimember"
 	"github.com/paroki/domus/ent/predicate"
 )
 
@@ -284,20 +283,6 @@ func (_u *ParokiUpdate) ClearKelurahanID() *ParokiUpdate {
 	return _u
 }
 
-// SetTimezone sets the "timezone" field.
-func (_u *ParokiUpdate) SetTimezone(v string) *ParokiUpdate {
-	_u.mutation.SetTimezone(v)
-	return _u
-}
-
-// SetNillableTimezone sets the "timezone" field if the given value is not nil.
-func (_u *ParokiUpdate) SetNillableTimezone(v *string) *ParokiUpdate {
-	if v != nil {
-		_u.SetTimezone(*v)
-	}
-	return _u
-}
-
 // SetTelepon sets the "telepon" field.
 func (_u *ParokiUpdate) SetTelepon(v string) *ParokiUpdate {
 	_u.mutation.SetTelepon(v)
@@ -375,46 +360,6 @@ func (_u *ParokiUpdate) SetNillableWebsite(v *string) *ParokiUpdate {
 // ClearWebsite clears the value of the "website" field.
 func (_u *ParokiUpdate) ClearWebsite() *ParokiUpdate {
 	_u.mutation.ClearWebsite()
-	return _u
-}
-
-// SetLogoURL sets the "logo_url" field.
-func (_u *ParokiUpdate) SetLogoURL(v string) *ParokiUpdate {
-	_u.mutation.SetLogoURL(v)
-	return _u
-}
-
-// SetNillableLogoURL sets the "logo_url" field if the given value is not nil.
-func (_u *ParokiUpdate) SetNillableLogoURL(v *string) *ParokiUpdate {
-	if v != nil {
-		_u.SetLogoURL(*v)
-	}
-	return _u
-}
-
-// ClearLogoURL clears the value of the "logo_url" field.
-func (_u *ParokiUpdate) ClearLogoURL() *ParokiUpdate {
-	_u.mutation.ClearLogoURL()
-	return _u
-}
-
-// SetKopSurat sets the "kop_surat" field.
-func (_u *ParokiUpdate) SetKopSurat(v string) *ParokiUpdate {
-	_u.mutation.SetKopSurat(v)
-	return _u
-}
-
-// SetNillableKopSurat sets the "kop_surat" field if the given value is not nil.
-func (_u *ParokiUpdate) SetNillableKopSurat(v *string) *ParokiUpdate {
-	if v != nil {
-		_u.SetKopSurat(*v)
-	}
-	return _u
-}
-
-// ClearKopSurat clears the value of the "kop_surat" field.
-func (_u *ParokiUpdate) ClearKopSurat() *ParokiUpdate {
-	_u.mutation.ClearKopSurat()
 	return _u
 }
 
@@ -551,21 +496,6 @@ func (_u *ParokiUpdate) SetKelurahan(v *Kelurahan) *ParokiUpdate {
 	return _u.SetKelurahanID(v.ID)
 }
 
-// AddMemberIDs adds the "members" edge to the ParokiMember entity by IDs.
-func (_u *ParokiUpdate) AddMemberIDs(ids ...uuid.UUID) *ParokiUpdate {
-	_u.mutation.AddMemberIDs(ids...)
-	return _u
-}
-
-// AddMembers adds the "members" edges to the ParokiMember entity.
-func (_u *ParokiUpdate) AddMembers(v ...*ParokiMember) *ParokiUpdate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddMemberIDs(ids...)
-}
-
 // AddLookupIDs adds the "lookups" edge to the Lookup entity by IDs.
 func (_u *ParokiUpdate) AddLookupIDs(ids ...uuid.UUID) *ParokiUpdate {
 	_u.mutation.AddLookupIDs(ids...)
@@ -643,27 +573,6 @@ func (_u *ParokiUpdate) ClearKelurahan() *ParokiUpdate {
 	return _u
 }
 
-// ClearMembers clears all "members" edges to the ParokiMember entity.
-func (_u *ParokiUpdate) ClearMembers() *ParokiUpdate {
-	_u.mutation.ClearMembers()
-	return _u
-}
-
-// RemoveMemberIDs removes the "members" edge to ParokiMember entities by IDs.
-func (_u *ParokiUpdate) RemoveMemberIDs(ids ...uuid.UUID) *ParokiUpdate {
-	_u.mutation.RemoveMemberIDs(ids...)
-	return _u
-}
-
-// RemoveMembers removes "members" edges to ParokiMember entities.
-func (_u *ParokiUpdate) RemoveMembers(v ...*ParokiMember) *ParokiUpdate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveMemberIDs(ids...)
-}
-
 // ClearLookups clears all "lookups" edges to the Lookup entity.
 func (_u *ParokiUpdate) ClearLookups() *ParokiUpdate {
 	_u.mutation.ClearLookups()
@@ -733,11 +642,6 @@ func (_u *ParokiUpdate) check() error {
 			return &ValidationError{Name: "nama", err: fmt.Errorf(`ent: validator failed for field "Paroki.nama": %w`, err)}
 		}
 	}
-	if v, ok := _u.mutation.Timezone(); ok {
-		if err := paroki.TimezoneValidator(v); err != nil {
-			return &ValidationError{Name: "timezone", err: fmt.Errorf(`ent: validator failed for field "Paroki.timezone": %w`, err)}
-		}
-	}
 	if _u.mutation.KeuskupanCleared() && len(_u.mutation.KeuskupanIDs()) > 0 {
 		return errors.New(`ent: clearing a required unique edge "Paroki.keuskupan"`)
 	}
@@ -795,9 +699,6 @@ func (_u *ParokiUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if _u.mutation.AlamatCleared() {
 		_spec.ClearField(paroki.FieldAlamat, field.TypeString)
 	}
-	if value, ok := _u.mutation.Timezone(); ok {
-		_spec.SetField(paroki.FieldTimezone, field.TypeString, value)
-	}
 	if value, ok := _u.mutation.Telepon(); ok {
 		_spec.SetField(paroki.FieldTelepon, field.TypeString, value)
 	}
@@ -821,18 +722,6 @@ func (_u *ParokiUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if _u.mutation.WebsiteCleared() {
 		_spec.ClearField(paroki.FieldWebsite, field.TypeString)
-	}
-	if value, ok := _u.mutation.LogoURL(); ok {
-		_spec.SetField(paroki.FieldLogoURL, field.TypeString, value)
-	}
-	if _u.mutation.LogoURLCleared() {
-		_spec.ClearField(paroki.FieldLogoURL, field.TypeString)
-	}
-	if value, ok := _u.mutation.KopSurat(); ok {
-		_spec.SetField(paroki.FieldKopSurat, field.TypeString, value)
-	}
-	if _u.mutation.KopSuratCleared() {
-		_spec.ClearField(paroki.FieldKopSurat, field.TypeString)
 	}
 	if value, ok := _u.mutation.Latitude(); ok {
 		_spec.SetField(paroki.FieldLatitude, field.TypeFloat64, value)
@@ -1073,51 +962,6 @@ func (_u *ParokiUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(kelurahan.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
-	if _u.mutation.MembersCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   paroki.MembersTable,
-			Columns: []string{paroki.MembersColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(parokimember.FieldID, field.TypeUUID),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RemovedMembersIDs(); len(nodes) > 0 && !_u.mutation.MembersCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   paroki.MembersTable,
-			Columns: []string{paroki.MembersColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(parokimember.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.MembersIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   paroki.MembersTable,
-			Columns: []string{paroki.MembersColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(parokimember.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -1438,20 +1282,6 @@ func (_u *ParokiUpdateOne) ClearKelurahanID() *ParokiUpdateOne {
 	return _u
 }
 
-// SetTimezone sets the "timezone" field.
-func (_u *ParokiUpdateOne) SetTimezone(v string) *ParokiUpdateOne {
-	_u.mutation.SetTimezone(v)
-	return _u
-}
-
-// SetNillableTimezone sets the "timezone" field if the given value is not nil.
-func (_u *ParokiUpdateOne) SetNillableTimezone(v *string) *ParokiUpdateOne {
-	if v != nil {
-		_u.SetTimezone(*v)
-	}
-	return _u
-}
-
 // SetTelepon sets the "telepon" field.
 func (_u *ParokiUpdateOne) SetTelepon(v string) *ParokiUpdateOne {
 	_u.mutation.SetTelepon(v)
@@ -1529,46 +1359,6 @@ func (_u *ParokiUpdateOne) SetNillableWebsite(v *string) *ParokiUpdateOne {
 // ClearWebsite clears the value of the "website" field.
 func (_u *ParokiUpdateOne) ClearWebsite() *ParokiUpdateOne {
 	_u.mutation.ClearWebsite()
-	return _u
-}
-
-// SetLogoURL sets the "logo_url" field.
-func (_u *ParokiUpdateOne) SetLogoURL(v string) *ParokiUpdateOne {
-	_u.mutation.SetLogoURL(v)
-	return _u
-}
-
-// SetNillableLogoURL sets the "logo_url" field if the given value is not nil.
-func (_u *ParokiUpdateOne) SetNillableLogoURL(v *string) *ParokiUpdateOne {
-	if v != nil {
-		_u.SetLogoURL(*v)
-	}
-	return _u
-}
-
-// ClearLogoURL clears the value of the "logo_url" field.
-func (_u *ParokiUpdateOne) ClearLogoURL() *ParokiUpdateOne {
-	_u.mutation.ClearLogoURL()
-	return _u
-}
-
-// SetKopSurat sets the "kop_surat" field.
-func (_u *ParokiUpdateOne) SetKopSurat(v string) *ParokiUpdateOne {
-	_u.mutation.SetKopSurat(v)
-	return _u
-}
-
-// SetNillableKopSurat sets the "kop_surat" field if the given value is not nil.
-func (_u *ParokiUpdateOne) SetNillableKopSurat(v *string) *ParokiUpdateOne {
-	if v != nil {
-		_u.SetKopSurat(*v)
-	}
-	return _u
-}
-
-// ClearKopSurat clears the value of the "kop_surat" field.
-func (_u *ParokiUpdateOne) ClearKopSurat() *ParokiUpdateOne {
-	_u.mutation.ClearKopSurat()
 	return _u
 }
 
@@ -1705,21 +1495,6 @@ func (_u *ParokiUpdateOne) SetKelurahan(v *Kelurahan) *ParokiUpdateOne {
 	return _u.SetKelurahanID(v.ID)
 }
 
-// AddMemberIDs adds the "members" edge to the ParokiMember entity by IDs.
-func (_u *ParokiUpdateOne) AddMemberIDs(ids ...uuid.UUID) *ParokiUpdateOne {
-	_u.mutation.AddMemberIDs(ids...)
-	return _u
-}
-
-// AddMembers adds the "members" edges to the ParokiMember entity.
-func (_u *ParokiUpdateOne) AddMembers(v ...*ParokiMember) *ParokiUpdateOne {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddMemberIDs(ids...)
-}
-
 // AddLookupIDs adds the "lookups" edge to the Lookup entity by IDs.
 func (_u *ParokiUpdateOne) AddLookupIDs(ids ...uuid.UUID) *ParokiUpdateOne {
 	_u.mutation.AddLookupIDs(ids...)
@@ -1795,27 +1570,6 @@ func (_u *ParokiUpdateOne) ClearKecamatan() *ParokiUpdateOne {
 func (_u *ParokiUpdateOne) ClearKelurahan() *ParokiUpdateOne {
 	_u.mutation.ClearKelurahan()
 	return _u
-}
-
-// ClearMembers clears all "members" edges to the ParokiMember entity.
-func (_u *ParokiUpdateOne) ClearMembers() *ParokiUpdateOne {
-	_u.mutation.ClearMembers()
-	return _u
-}
-
-// RemoveMemberIDs removes the "members" edge to ParokiMember entities by IDs.
-func (_u *ParokiUpdateOne) RemoveMemberIDs(ids ...uuid.UUID) *ParokiUpdateOne {
-	_u.mutation.RemoveMemberIDs(ids...)
-	return _u
-}
-
-// RemoveMembers removes "members" edges to ParokiMember entities.
-func (_u *ParokiUpdateOne) RemoveMembers(v ...*ParokiMember) *ParokiUpdateOne {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveMemberIDs(ids...)
 }
 
 // ClearLookups clears all "lookups" edges to the Lookup entity.
@@ -1900,11 +1654,6 @@ func (_u *ParokiUpdateOne) check() error {
 			return &ValidationError{Name: "nama", err: fmt.Errorf(`ent: validator failed for field "Paroki.nama": %w`, err)}
 		}
 	}
-	if v, ok := _u.mutation.Timezone(); ok {
-		if err := paroki.TimezoneValidator(v); err != nil {
-			return &ValidationError{Name: "timezone", err: fmt.Errorf(`ent: validator failed for field "Paroki.timezone": %w`, err)}
-		}
-	}
 	if _u.mutation.KeuskupanCleared() && len(_u.mutation.KeuskupanIDs()) > 0 {
 		return errors.New(`ent: clearing a required unique edge "Paroki.keuskupan"`)
 	}
@@ -1979,9 +1728,6 @@ func (_u *ParokiUpdateOne) sqlSave(ctx context.Context) (_node *Paroki, err erro
 	if _u.mutation.AlamatCleared() {
 		_spec.ClearField(paroki.FieldAlamat, field.TypeString)
 	}
-	if value, ok := _u.mutation.Timezone(); ok {
-		_spec.SetField(paroki.FieldTimezone, field.TypeString, value)
-	}
 	if value, ok := _u.mutation.Telepon(); ok {
 		_spec.SetField(paroki.FieldTelepon, field.TypeString, value)
 	}
@@ -2005,18 +1751,6 @@ func (_u *ParokiUpdateOne) sqlSave(ctx context.Context) (_node *Paroki, err erro
 	}
 	if _u.mutation.WebsiteCleared() {
 		_spec.ClearField(paroki.FieldWebsite, field.TypeString)
-	}
-	if value, ok := _u.mutation.LogoURL(); ok {
-		_spec.SetField(paroki.FieldLogoURL, field.TypeString, value)
-	}
-	if _u.mutation.LogoURLCleared() {
-		_spec.ClearField(paroki.FieldLogoURL, field.TypeString)
-	}
-	if value, ok := _u.mutation.KopSurat(); ok {
-		_spec.SetField(paroki.FieldKopSurat, field.TypeString, value)
-	}
-	if _u.mutation.KopSuratCleared() {
-		_spec.ClearField(paroki.FieldKopSurat, field.TypeString)
 	}
 	if value, ok := _u.mutation.Latitude(); ok {
 		_spec.SetField(paroki.FieldLatitude, field.TypeFloat64, value)
@@ -2257,51 +1991,6 @@ func (_u *ParokiUpdateOne) sqlSave(ctx context.Context) (_node *Paroki, err erro
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(kelurahan.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
-	if _u.mutation.MembersCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   paroki.MembersTable,
-			Columns: []string{paroki.MembersColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(parokimember.FieldID, field.TypeUUID),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RemovedMembersIDs(); len(nodes) > 0 && !_u.mutation.MembersCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   paroki.MembersTable,
-			Columns: []string{paroki.MembersColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(parokimember.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.MembersIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   paroki.MembersTable,
-			Columns: []string{paroki.MembersColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(parokimember.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {

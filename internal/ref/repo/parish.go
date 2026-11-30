@@ -18,13 +18,11 @@ import (
 	"github.com/paroki/domus/ent/lookup"
 	"github.com/paroki/domus/ent/organization"
 	"github.com/paroki/domus/ent/paroki"
-	"github.com/paroki/domus/ent/parokimember"
 	"github.com/paroki/domus/ent/tenant"
 	"github.com/paroki/domus/ent/tenantmember"
 	"github.com/paroki/domus/ent/umat"
 	"github.com/paroki/domus/ent/umatreferensi"
 	"github.com/paroki/domus/ent/umatsakramen"
-	"github.com/paroki/domus/ent/user"
 	"github.com/paroki/domus/ent/wilayah"
 )
 
@@ -42,13 +40,10 @@ type ParokiInput struct {
 	KotaID       *uuid.UUID
 	KecamatanID  *uuid.UUID
 	KelurahanID  *uuid.UUID
-	Timezone     string
 	Telepon      *string
 	Fax          *string
 	Email        *string
 	Website      *string
-	LogoURL      *string
-	KopSurat     *string
 	Latitude     *float64
 	Longitude    *float64
 	StatusParoki *string
@@ -69,13 +64,10 @@ type ParokiUpdate struct {
 	KotaID           *uuid.UUID
 	KecamatanID      *uuid.UUID
 	KelurahanID      *uuid.UUID
-	Timezone         *string
 	Telepon          *string
 	Fax              *string
 	Email            *string
 	Website          *string
-	LogoURL          *string
-	KopSurat         *string
 	Latitude         *float64
 	Longitude        *float64
 	ClearCoordinates bool
@@ -112,7 +104,27 @@ func (r *Repository) SearchParoki(
 		query = query.Where(paroki.ActiveEQ(*active))
 	}
 	if memberUserID != nil && *memberUserID != uuid.Nil {
-		query = query.Where(paroki.HasMembersWith(parokimember.UserIDEQ(*memberUserID)))
+		tenants, err := r.client.Tenant.Query().
+			Where(
+				tenant.ScopeTypeEQ(tenant.ScopeTypeParoki),
+				tenant.DeletedAtIsNil(),
+				tenant.ParokiIDNotNil(),
+				tenant.HasMembersWith(tenantmember.UserIDEQ(*memberUserID)),
+			).
+			All(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if len(tenants) == 0 {
+			return []*ent.Paroki{}, nil
+		}
+		parokiIDs := make([]uuid.UUID, 0, len(tenants))
+		for _, t := range tenants {
+			if t.ParokiID != nil {
+				parokiIDs = append(parokiIDs, *t.ParokiID)
+			}
+		}
+		query = query.Where(paroki.IDIn(parokiIDs...))
 	}
 	if cursorCreatedAt != nil && cursorID != nil {
 		query = query.Where(paroki.Or(
@@ -169,13 +181,10 @@ func (r *Repository) CreateParoki(ctx context.Context, in ParokiInput) (*ent.Par
 		SetNillableKotaID(in.KotaID).
 		SetNillableKecamatanID(in.KecamatanID).
 		SetNillableKelurahanID(in.KelurahanID).
-		SetTimezone(in.Timezone).
 		SetNillableTelepon(in.Telepon).
 		SetNillableFax(in.Fax).
 		SetNillableEmail(in.Email).
 		SetNillableWebsite(in.Website).
-		SetNillableLogoURL(in.LogoURL).
-		SetNillableKopSurat(in.KopSurat).
 		SetNillableLatitude(in.Latitude).
 		SetNillableLongitude(in.Longitude).
 		SetNillableStatusParoki(in.StatusParoki).
@@ -190,7 +199,6 @@ func (r *Repository) ReactivateParoki(ctx context.Context, id uuid.UUID, in Paro
 		SetKeuskupanID(in.KeuskupanID).
 		SetKode(in.Kode).
 		SetNama(in.Nama).
-		SetTimezone(in.Timezone).
 		SetActive(in.Active)
 	setOrClearParokiUUID(in.KevikepanID, upd.SetKevikepanID, upd.ClearKevikepanID)
 	setOrClearParokiUUID(in.IndukID, upd.SetIndukID, upd.ClearIndukID)
@@ -205,8 +213,6 @@ func (r *Repository) ReactivateParoki(ctx context.Context, id uuid.UUID, in Paro
 	setOrClearParokiString(in.Fax, upd.SetFax, upd.ClearFax)
 	setOrClearParokiString(in.Email, upd.SetEmail, upd.ClearEmail)
 	setOrClearParokiString(in.Website, upd.SetWebsite, upd.ClearWebsite)
-	setOrClearParokiString(in.LogoURL, upd.SetLogoURL, upd.ClearLogoURL)
-	setOrClearParokiString(in.KopSurat, upd.SetKopSurat, upd.ClearKopSurat)
 	if in.Latitude != nil && in.Longitude != nil {
 		upd.SetLatitude(*in.Latitude).SetLongitude(*in.Longitude)
 	} else {
@@ -255,9 +261,6 @@ func (r *Repository) UpdateParoki(ctx context.Context, id uuid.UUID, in ParokiUp
 	if in.KelurahanID != nil {
 		setOrClearParokiUUID(in.KelurahanID, upd.SetKelurahanID, upd.ClearKelurahanID)
 	}
-	if in.Timezone != nil {
-		upd.SetTimezone(*in.Timezone)
-	}
 	if in.Telepon != nil {
 		setOrClearParokiString(in.Telepon, upd.SetTelepon, upd.ClearTelepon)
 	}
@@ -269,12 +272,6 @@ func (r *Repository) UpdateParoki(ctx context.Context, id uuid.UUID, in ParokiUp
 	}
 	if in.Website != nil {
 		setOrClearParokiString(in.Website, upd.SetWebsite, upd.ClearWebsite)
-	}
-	if in.LogoURL != nil {
-		setOrClearParokiString(in.LogoURL, upd.SetLogoURL, upd.ClearLogoURL)
-	}
-	if in.KopSurat != nil {
-		setOrClearParokiString(in.KopSurat, upd.SetKopSurat, upd.ClearKopSurat)
 	}
 	if in.ClearCoordinates {
 		upd.ClearLatitude().ClearLongitude()
@@ -361,256 +358,6 @@ func (r *Repository) HasParokiChildren(ctx context.Context, parokiID uuid.UUID) 
 		umatsakramen.ParokiIDEQ(parokiID),
 		umatsakramen.ParokiSakramenIDEQ(parokiID),
 	)).Exist(ctx)
-}
-
-// EnsureActiveParokiTenant finds or creates an active paroki-scoped Tenant row for p.
-func (r *Repository) EnsureActiveParokiTenant(ctx context.Context, p *ent.Paroki) (*ent.Tenant, error) {
-	t, err := r.client.Tenant.Query().
-		Where(
-			tenant.ScopeTypeEQ(tenant.ScopeTypeParoki),
-			tenant.ParokiIDEQ(p.ID),
-			tenant.DeletedAtIsNil(),
-		).
-		First(ctx)
-	if err == nil {
-		return t, nil
-	}
-	if !ent.IsNotFound(err) {
-		return nil, err
-	}
-	tz := p.Timezone
-	if tz == "" {
-		tz = "Asia/Makassar"
-	}
-	cre := r.client.Tenant.Create().
-		SetScopeType(tenant.ScopeTypeParoki).
-		SetKeuskupanID(p.KeuskupanID).
-		SetParokiID(p.ID).
-		SetStatus(tenant.StatusActive).
-		SetTimezone(tz)
-	if p.LogoURL != nil && *p.LogoURL != "" {
-		cre.SetLogoURL(*p.LogoURL)
-	}
-	if p.KopSurat != nil && *p.KopSurat != "" {
-		cre.SetKopSurat(*p.KopSurat)
-	}
-	return cre.Save(ctx)
-}
-
-// UpsertTenantMember idempotently creates or updates a TenantMember row for (tenantID, userID).
-func (r *Repository) UpsertTenantMember(ctx context.Context, tenantID, userID uuid.UUID, role string, umatAdmin, liturgiAdmin bool) error {
-	existing, err := r.client.TenantMember.Query().
-		Where(tenantmember.TenantIDEQ(tenantID), tenantmember.UserIDEQ(userID)).
-		First(ctx)
-	if err == nil {
-		return r.client.TenantMember.UpdateOneID(existing.ID).
-			SetRole(tenantmember.Role(role)).
-			SetUmatAdmin(umatAdmin).
-			SetLiturgiAdmin(liturgiAdmin).
-			Exec(ctx)
-	}
-	if !ent.IsNotFound(err) {
-		return err
-	}
-	return r.client.TenantMember.Create().
-		SetTenantID(tenantID).
-		SetUserID(userID).
-		SetRole(tenantmember.Role(role)).
-		SetUmatAdmin(umatAdmin).
-		SetLiturgiAdmin(liturgiAdmin).
-		Exec(ctx)
-}
-
-// UpdateTenantMemberIfExists syncs role/flags to TenantMember when the paroki Tenant and member exist.
-func (r *Repository) UpdateTenantMemberIfExists(ctx context.Context, parokiID, userID uuid.UUID, role *string, umatAdmin, liturgiAdmin *bool) error {
-	t, err := r.client.Tenant.Query().
-		Where(tenant.ScopeTypeEQ(tenant.ScopeTypeParoki), tenant.ParokiIDEQ(parokiID), tenant.DeletedAtIsNil()).
-		First(ctx)
-	if ent.IsNotFound(err) {
-		return nil
-	}
-	if err != nil {
-		return err
-	}
-	tm, err := r.client.TenantMember.Query().
-		Where(tenantmember.TenantIDEQ(t.ID), tenantmember.UserIDEQ(userID)).
-		First(ctx)
-	if ent.IsNotFound(err) {
-		return nil
-	}
-	if err != nil {
-		return err
-	}
-	upd := r.client.TenantMember.UpdateOneID(tm.ID)
-	if role != nil {
-		upd.SetRole(tenantmember.Role(*role))
-	}
-	if umatAdmin != nil {
-		upd.SetUmatAdmin(*umatAdmin)
-	}
-	if liturgiAdmin != nil {
-		upd.SetLiturgiAdmin(*liturgiAdmin)
-	}
-	return upd.Exec(ctx)
-}
-
-// DeleteTenantMemberIfExists removes TenantMember when the paroki Tenant and member exist.
-func (r *Repository) DeleteTenantMemberIfExists(ctx context.Context, parokiID, userID uuid.UUID) error {
-	t, err := r.client.Tenant.Query().
-		Where(tenant.ScopeTypeEQ(tenant.ScopeTypeParoki), tenant.ParokiIDEQ(parokiID), tenant.DeletedAtIsNil()).
-		First(ctx)
-	if ent.IsNotFound(err) {
-		return nil
-	}
-	if err != nil {
-		return err
-	}
-	_, err = r.client.TenantMember.Delete().
-		Where(tenantmember.TenantIDEQ(t.ID), tenantmember.UserIDEQ(userID)).
-		Exec(ctx)
-	return err
-}
-
-// SyncParokiTenantProfileIfExists updates operational profile fields on the paroki Tenant when it exists.
-func (r *Repository) SyncParokiTenantProfileIfExists(ctx context.Context, p *ent.Paroki) error {
-	t, err := r.client.Tenant.Query().
-		Where(tenant.ScopeTypeEQ(tenant.ScopeTypeParoki), tenant.ParokiIDEQ(p.ID), tenant.DeletedAtIsNil()).
-		First(ctx)
-	if ent.IsNotFound(err) {
-		return nil
-	}
-	if err != nil {
-		return err
-	}
-	upd := r.client.Tenant.UpdateOneID(t.ID)
-	if p.Timezone != "" {
-		upd.SetTimezone(p.Timezone)
-	}
-	if p.LogoURL == nil || *p.LogoURL == "" {
-		upd.ClearLogoURL()
-	} else {
-		upd.SetLogoURL(*p.LogoURL)
-	}
-	if p.KopSurat == nil || *p.KopSurat == "" {
-		upd.ClearKopSurat()
-	} else {
-		upd.SetKopSurat(*p.KopSurat)
-	}
-	return upd.Exec(ctx)
-}
-
-// SearchParokiMembers returns paginated ParokiMember rows along with a User lookup map.
-func (r *Repository) SearchParokiMembers(
-	ctx context.Context,
-	parokiID uuid.UUID,
-	q, role string,
-	umatAdmin, liturgiAdmin *bool,
-	cursorCreatedAt *time.Time,
-	cursorID *uuid.UUID,
-	limit int,
-) ([]*ent.ParokiMember, map[uuid.UUID]*ent.User, error) {
-	query := r.client.ParokiMember.Query().Where(parokimember.ParokiIDEQ(parokiID))
-	if q != "" {
-		userIDs, err := r.client.User.Query().
-			Where(user.DeletedAtIsNil(), user.Or(
-				user.NameContainsFold(q),
-				user.EmailContainsFold(q),
-			)).
-			IDs(ctx)
-		if err != nil {
-			return nil, nil, err
-		}
-		if len(userIDs) == 0 {
-			return []*ent.ParokiMember{}, map[uuid.UUID]*ent.User{}, nil
-		}
-		query = query.Where(parokimember.UserIDIn(userIDs...))
-	}
-	if role != "" {
-		query = query.Where(parokimember.RoleEQ(parokimember.Role(role)))
-	}
-	if umatAdmin != nil {
-		query = query.Where(parokimember.UmatAdminEQ(*umatAdmin))
-	}
-	if liturgiAdmin != nil {
-		query = query.Where(parokimember.LiturgiAdminEQ(*liturgiAdmin))
-	}
-	if cursorCreatedAt != nil && cursorID != nil {
-		query = query.Where(parokimember.Or(
-			parokimember.CreatedAtLT(*cursorCreatedAt),
-			parokimember.And(
-				parokimember.CreatedAtEQ(*cursorCreatedAt),
-				parokimember.IDLT(*cursorID),
-			),
-		))
-	}
-	rows, err := query.
-		Order(ent.Desc(parokimember.FieldCreatedAt), ent.Desc(parokimember.FieldID)).
-		Limit(limit).
-		All(ctx)
-	if err != nil {
-		return nil, nil, err
-	}
-
-	usersMap := make(map[uuid.UUID]*ent.User, len(rows))
-	if len(rows) > 0 {
-		ids := make([]uuid.UUID, 0, len(rows))
-		for _, row := range rows {
-			ids = append(ids, row.UserID)
-		}
-		users, err := r.client.User.Query().Where(user.IDIn(ids...)).All(ctx)
-		if err != nil {
-			return nil, nil, err
-		}
-		for _, u := range users {
-			usersMap[u.ID] = u
-		}
-	}
-	return rows, usersMap, nil
-}
-
-// FindParokiMember returns the ParokiMember record for (parokiID, userID).
-func (r *Repository) FindParokiMember(ctx context.Context, parokiID, userID uuid.UUID) (*ent.ParokiMember, error) {
-	return r.client.ParokiMember.Query().
-		Where(parokimember.ParokiIDEQ(parokiID), parokimember.UserIDEQ(userID)).
-		Only(ctx)
-}
-
-// CreateParokiMember inserts a new ParokiMember record.
-func (r *Repository) CreateParokiMember(ctx context.Context, parokiID, userID uuid.UUID, role parokimember.Role, umatAdmin, liturgiAdmin bool) (*ent.ParokiMember, error) {
-	return r.client.ParokiMember.Create().
-		SetParokiID(parokiID).
-		SetUserID(userID).
-		SetRole(role).
-		SetUmatAdmin(umatAdmin).
-		SetLiturgiAdmin(liturgiAdmin).
-		Save(ctx)
-}
-
-// UpdateParokiMember updates a ParokiMember's role, umatAdmin, and/or liturgiAdmin flag.
-func (r *Repository) UpdateParokiMember(ctx context.Context, id uuid.UUID, role *parokimember.Role, umatAdmin, liturgiAdmin *bool) (*ent.ParokiMember, error) {
-	upd := r.client.ParokiMember.UpdateOneID(id)
-	if role != nil {
-		upd.SetRole(*role)
-	}
-	if umatAdmin != nil {
-		upd.SetUmatAdmin(*umatAdmin)
-	}
-	if liturgiAdmin != nil {
-		upd.SetLiturgiAdmin(*liturgiAdmin)
-	}
-	return upd.Save(ctx)
-}
-
-// DeleteParokiMember hard-deletes a ParokiMember record.
-func (r *Repository) DeleteParokiMember(ctx context.Context, id uuid.UUID) error {
-	return r.client.ParokiMember.DeleteOneID(id).Exec(ctx)
-}
-
-// CountParokiAdmins returns the number of admins in parokiID.
-func (r *Repository) CountParokiAdmins(ctx context.Context, parokiID uuid.UUID) (int, error) {
-	return r.client.ParokiMember.Query().
-		Where(parokimember.ParokiIDEQ(parokiID), parokimember.RoleEQ(parokimember.RoleAdmin)).
-		Count(ctx)
 }
 
 func setOrClearParokiUUID(val *uuid.UUID, setFn func(uuid.UUID) *ent.ParokiUpdateOne, clearFn func() *ent.ParokiUpdateOne) {

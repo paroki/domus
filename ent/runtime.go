@@ -31,7 +31,6 @@ import (
 	"github.com/paroki/domus/ent/orgmember"
 	"github.com/paroki/domus/ent/orgperiode"
 	"github.com/paroki/domus/ent/paroki"
-	"github.com/paroki/domus/ent/parokimember"
 	"github.com/paroki/domus/ent/schema"
 	"github.com/paroki/domus/ent/setting"
 	"github.com/paroki/domus/ent/tenant"
@@ -839,49 +838,14 @@ func init() {
 	parokiDescNama := parokiFields[5].Descriptor()
 	// paroki.NamaValidator is a validator for the "nama" field. It is called by the builders before save.
 	paroki.NamaValidator = parokiDescNama.Validators[0].(func(string) error)
-	// parokiDescTimezone is the schema descriptor for timezone field.
-	parokiDescTimezone := parokiFields[12].Descriptor()
-	// paroki.DefaultTimezone holds the default value on creation for the timezone field.
-	paroki.DefaultTimezone = parokiDescTimezone.Default.(string)
-	// paroki.TimezoneValidator is a validator for the "timezone" field. It is called by the builders before save.
-	paroki.TimezoneValidator = parokiDescTimezone.Validators[0].(func(string) error)
 	// parokiDescActive is the schema descriptor for active field.
-	parokiDescActive := parokiFields[22].Descriptor()
+	parokiDescActive := parokiFields[19].Descriptor()
 	// paroki.DefaultActive holds the default value on creation for the active field.
 	paroki.DefaultActive = parokiDescActive.Default.(bool)
 	// parokiDescID is the schema descriptor for id field.
 	parokiDescID := parokiMixinFields0[0].Descriptor()
 	// paroki.DefaultID holds the default value on creation for the id field.
 	paroki.DefaultID = parokiDescID.Default.(func() uuid.UUID)
-	parokimemberMixin := schema.ParokiMember{}.Mixin()
-	parokimemberMixinFields0 := parokimemberMixin[0].Fields()
-	_ = parokimemberMixinFields0
-	parokimemberMixinFields1 := parokimemberMixin[1].Fields()
-	_ = parokimemberMixinFields1
-	parokimemberFields := schema.ParokiMember{}.Fields()
-	_ = parokimemberFields
-	// parokimemberDescCreatedAt is the schema descriptor for created_at field.
-	parokimemberDescCreatedAt := parokimemberMixinFields1[0].Descriptor()
-	// parokimember.DefaultCreatedAt holds the default value on creation for the created_at field.
-	parokimember.DefaultCreatedAt = parokimemberDescCreatedAt.Default.(func() time.Time)
-	// parokimemberDescUpdatedAt is the schema descriptor for updated_at field.
-	parokimemberDescUpdatedAt := parokimemberMixinFields1[1].Descriptor()
-	// parokimember.DefaultUpdatedAt holds the default value on creation for the updated_at field.
-	parokimember.DefaultUpdatedAt = parokimemberDescUpdatedAt.Default.(func() time.Time)
-	// parokimember.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
-	parokimember.UpdateDefaultUpdatedAt = parokimemberDescUpdatedAt.UpdateDefault.(func() time.Time)
-	// parokimemberDescUmatAdmin is the schema descriptor for umat_admin field.
-	parokimemberDescUmatAdmin := parokimemberFields[3].Descriptor()
-	// parokimember.DefaultUmatAdmin holds the default value on creation for the umat_admin field.
-	parokimember.DefaultUmatAdmin = parokimemberDescUmatAdmin.Default.(bool)
-	// parokimemberDescLiturgiAdmin is the schema descriptor for liturgi_admin field.
-	parokimemberDescLiturgiAdmin := parokimemberFields[4].Descriptor()
-	// parokimember.DefaultLiturgiAdmin holds the default value on creation for the liturgi_admin field.
-	parokimember.DefaultLiturgiAdmin = parokimemberDescLiturgiAdmin.Default.(bool)
-	// parokimemberDescID is the schema descriptor for id field.
-	parokimemberDescID := parokimemberMixinFields0[0].Descriptor()
-	// parokimember.DefaultID holds the default value on creation for the id field.
-	parokimember.DefaultID = parokimemberDescID.Default.(func() uuid.UUID)
 	settingMixin := schema.Setting{}.Mixin()
 	settingMixinFields0 := settingMixin[0].Fields()
 	_ = settingMixinFields0

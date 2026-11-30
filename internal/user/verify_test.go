@@ -14,6 +14,7 @@ import (
 	"github.com/gofiber/fiber/v3"
 	"github.com/google/uuid"
 	"github.com/paroki/domus/ent"
+	"github.com/paroki/domus/ent/tenantmember"
 	"github.com/paroki/domus/internal/platform/authz"
 	"github.com/paroki/domus/internal/platform/errx"
 	"github.com/paroki/domus/internal/ref"
@@ -172,7 +173,18 @@ func (s *UserVerifySuite) createParokiAndJoin(email string) uuid.UUID {
 
 	u, err := s.userFeature.EnsureUser(ctx, email, "User", "", "email", email)
 	s.Require().NoError(err)
-	_, err = s.refFeature.EnsureParokiMember(ctx, paroki.ID, u.ID)
+	t, err := s.client.Tenant.Create().
+		SetScopeType("paroki").
+		SetKeuskupanID(keuskupan.ID).
+		SetParokiID(paroki.ID).
+		SetStatus("active").
+		Save(ctx)
+	s.Require().NoError(err)
+	_, err = s.client.TenantMember.Create().
+		SetTenantID(t.ID).
+		SetUserID(u.ID).
+		SetRole(tenantmember.RoleMember).
+		Save(ctx)
 	s.Require().NoError(err)
 
 	s.loginViaOTP(email)

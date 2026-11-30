@@ -91,13 +91,6 @@ func (a refReaderAdapter) GetParokiTimezone(ctx context.Context, parokiID uuid.U
 	if a.tenants != nil {
 		return a.tenants.GetParokiTimezone(ctx, parokiID)
 	}
-	if a.refs != nil {
-		p, err := a.refs.GetParoki(ctx, parokiID)
-		if err != nil {
-			return "", err
-		}
-		return p.Timezone, nil
-	}
 	return service.DefaultParokiTimezone, nil
 }
 

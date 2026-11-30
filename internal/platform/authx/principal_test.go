@@ -33,7 +33,7 @@ func TestPrincipalMethods(t *testing.T) {
 		UserID:      uid,
 		ParokiID:    pid,
 		KeuskupanID: &pid,
-		Roles:       []string{"ref:paroki-admin"},
+		Roles:       []string{"tenant:paroki-admin"},
 		Channel:     "mcp",
 	}
 	assert.True(t, withTenant.HasTenant())

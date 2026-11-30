@@ -131,11 +131,6 @@ func KelurahanID(v uuid.UUID) predicate.Paroki {
 	return predicate.Paroki(sql.FieldEQ(FieldKelurahanID, v))
 }
 
-// Timezone applies equality check predicate on the "timezone" field. It's identical to TimezoneEQ.
-func Timezone(v string) predicate.Paroki {
-	return predicate.Paroki(sql.FieldEQ(FieldTimezone, v))
-}
-
 // Telepon applies equality check predicate on the "telepon" field. It's identical to TeleponEQ.
 func Telepon(v string) predicate.Paroki {
 	return predicate.Paroki(sql.FieldEQ(FieldTelepon, v))
@@ -154,16 +149,6 @@ func Email(v string) predicate.Paroki {
 // Website applies equality check predicate on the "website" field. It's identical to WebsiteEQ.
 func Website(v string) predicate.Paroki {
 	return predicate.Paroki(sql.FieldEQ(FieldWebsite, v))
-}
-
-// LogoURL applies equality check predicate on the "logo_url" field. It's identical to LogoURLEQ.
-func LogoURL(v string) predicate.Paroki {
-	return predicate.Paroki(sql.FieldEQ(FieldLogoURL, v))
-}
-
-// KopSurat applies equality check predicate on the "kop_surat" field. It's identical to KopSuratEQ.
-func KopSurat(v string) predicate.Paroki {
-	return predicate.Paroki(sql.FieldEQ(FieldKopSurat, v))
 }
 
 // Latitude applies equality check predicate on the "latitude" field. It's identical to LatitudeEQ.
@@ -916,71 +901,6 @@ func KelurahanIDNotNil() predicate.Paroki {
 	return predicate.Paroki(sql.FieldNotNull(FieldKelurahanID))
 }
 
-// TimezoneEQ applies the EQ predicate on the "timezone" field.
-func TimezoneEQ(v string) predicate.Paroki {
-	return predicate.Paroki(sql.FieldEQ(FieldTimezone, v))
-}
-
-// TimezoneNEQ applies the NEQ predicate on the "timezone" field.
-func TimezoneNEQ(v string) predicate.Paroki {
-	return predicate.Paroki(sql.FieldNEQ(FieldTimezone, v))
-}
-
-// TimezoneIn applies the In predicate on the "timezone" field.
-func TimezoneIn(vs ...string) predicate.Paroki {
-	return predicate.Paroki(sql.FieldIn(FieldTimezone, vs...))
-}
-
-// TimezoneNotIn applies the NotIn predicate on the "timezone" field.
-func TimezoneNotIn(vs ...string) predicate.Paroki {
-	return predicate.Paroki(sql.FieldNotIn(FieldTimezone, vs...))
-}
-
-// TimezoneGT applies the GT predicate on the "timezone" field.
-func TimezoneGT(v string) predicate.Paroki {
-	return predicate.Paroki(sql.FieldGT(FieldTimezone, v))
-}
-
-// TimezoneGTE applies the GTE predicate on the "timezone" field.
-func TimezoneGTE(v string) predicate.Paroki {
-	return predicate.Paroki(sql.FieldGTE(FieldTimezone, v))
-}
-
-// TimezoneLT applies the LT predicate on the "timezone" field.
-func TimezoneLT(v string) predicate.Paroki {
-	return predicate.Paroki(sql.FieldLT(FieldTimezone, v))
-}
-
-// TimezoneLTE applies the LTE predicate on the "timezone" field.
-func TimezoneLTE(v string) predicate.Paroki {
-	return predicate.Paroki(sql.FieldLTE(FieldTimezone, v))
-}
-
-// TimezoneContains applies the Contains predicate on the "timezone" field.
-func TimezoneContains(v string) predicate.Paroki {
-	return predicate.Paroki(sql.FieldContains(FieldTimezone, v))
-}
-
-// TimezoneHasPrefix applies the HasPrefix predicate on the "timezone" field.
-func TimezoneHasPrefix(v string) predicate.Paroki {
-	return predicate.Paroki(sql.FieldHasPrefix(FieldTimezone, v))
-}
-
-// TimezoneHasSuffix applies the HasSuffix predicate on the "timezone" field.
-func TimezoneHasSuffix(v string) predicate.Paroki {
-	return predicate.Paroki(sql.FieldHasSuffix(FieldTimezone, v))
-}
-
-// TimezoneEqualFold applies the EqualFold predicate on the "timezone" field.
-func TimezoneEqualFold(v string) predicate.Paroki {
-	return predicate.Paroki(sql.FieldEqualFold(FieldTimezone, v))
-}
-
-// TimezoneContainsFold applies the ContainsFold predicate on the "timezone" field.
-func TimezoneContainsFold(v string) predicate.Paroki {
-	return predicate.Paroki(sql.FieldContainsFold(FieldTimezone, v))
-}
-
 // TeleponEQ applies the EQ predicate on the "telepon" field.
 func TeleponEQ(v string) predicate.Paroki {
 	return predicate.Paroki(sql.FieldEQ(FieldTelepon, v))
@@ -1279,156 +1199,6 @@ func WebsiteEqualFold(v string) predicate.Paroki {
 // WebsiteContainsFold applies the ContainsFold predicate on the "website" field.
 func WebsiteContainsFold(v string) predicate.Paroki {
 	return predicate.Paroki(sql.FieldContainsFold(FieldWebsite, v))
-}
-
-// LogoURLEQ applies the EQ predicate on the "logo_url" field.
-func LogoURLEQ(v string) predicate.Paroki {
-	return predicate.Paroki(sql.FieldEQ(FieldLogoURL, v))
-}
-
-// LogoURLNEQ applies the NEQ predicate on the "logo_url" field.
-func LogoURLNEQ(v string) predicate.Paroki {
-	return predicate.Paroki(sql.FieldNEQ(FieldLogoURL, v))
-}
-
-// LogoURLIn applies the In predicate on the "logo_url" field.
-func LogoURLIn(vs ...string) predicate.Paroki {
-	return predicate.Paroki(sql.FieldIn(FieldLogoURL, vs...))
-}
-
-// LogoURLNotIn applies the NotIn predicate on the "logo_url" field.
-func LogoURLNotIn(vs ...string) predicate.Paroki {
-	return predicate.Paroki(sql.FieldNotIn(FieldLogoURL, vs...))
-}
-
-// LogoURLGT applies the GT predicate on the "logo_url" field.
-func LogoURLGT(v string) predicate.Paroki {
-	return predicate.Paroki(sql.FieldGT(FieldLogoURL, v))
-}
-
-// LogoURLGTE applies the GTE predicate on the "logo_url" field.
-func LogoURLGTE(v string) predicate.Paroki {
-	return predicate.Paroki(sql.FieldGTE(FieldLogoURL, v))
-}
-
-// LogoURLLT applies the LT predicate on the "logo_url" field.
-func LogoURLLT(v string) predicate.Paroki {
-	return predicate.Paroki(sql.FieldLT(FieldLogoURL, v))
-}
-
-// LogoURLLTE applies the LTE predicate on the "logo_url" field.
-func LogoURLLTE(v string) predicate.Paroki {
-	return predicate.Paroki(sql.FieldLTE(FieldLogoURL, v))
-}
-
-// LogoURLContains applies the Contains predicate on the "logo_url" field.
-func LogoURLContains(v string) predicate.Paroki {
-	return predicate.Paroki(sql.FieldContains(FieldLogoURL, v))
-}
-
-// LogoURLHasPrefix applies the HasPrefix predicate on the "logo_url" field.
-func LogoURLHasPrefix(v string) predicate.Paroki {
-	return predicate.Paroki(sql.FieldHasPrefix(FieldLogoURL, v))
-}
-
-// LogoURLHasSuffix applies the HasSuffix predicate on the "logo_url" field.
-func LogoURLHasSuffix(v string) predicate.Paroki {
-	return predicate.Paroki(sql.FieldHasSuffix(FieldLogoURL, v))
-}
-
-// LogoURLIsNil applies the IsNil predicate on the "logo_url" field.
-func LogoURLIsNil() predicate.Paroki {
-	return predicate.Paroki(sql.FieldIsNull(FieldLogoURL))
-}
-
-// LogoURLNotNil applies the NotNil predicate on the "logo_url" field.
-func LogoURLNotNil() predicate.Paroki {
-	return predicate.Paroki(sql.FieldNotNull(FieldLogoURL))
-}
-
-// LogoURLEqualFold applies the EqualFold predicate on the "logo_url" field.
-func LogoURLEqualFold(v string) predicate.Paroki {
-	return predicate.Paroki(sql.FieldEqualFold(FieldLogoURL, v))
-}
-
-// LogoURLContainsFold applies the ContainsFold predicate on the "logo_url" field.
-func LogoURLContainsFold(v string) predicate.Paroki {
-	return predicate.Paroki(sql.FieldContainsFold(FieldLogoURL, v))
-}
-
-// KopSuratEQ applies the EQ predicate on the "kop_surat" field.
-func KopSuratEQ(v string) predicate.Paroki {
-	return predicate.Paroki(sql.FieldEQ(FieldKopSurat, v))
-}
-
-// KopSuratNEQ applies the NEQ predicate on the "kop_surat" field.
-func KopSuratNEQ(v string) predicate.Paroki {
-	return predicate.Paroki(sql.FieldNEQ(FieldKopSurat, v))
-}
-
-// KopSuratIn applies the In predicate on the "kop_surat" field.
-func KopSuratIn(vs ...string) predicate.Paroki {
-	return predicate.Paroki(sql.FieldIn(FieldKopSurat, vs...))
-}
-
-// KopSuratNotIn applies the NotIn predicate on the "kop_surat" field.
-func KopSuratNotIn(vs ...string) predicate.Paroki {
-	return predicate.Paroki(sql.FieldNotIn(FieldKopSurat, vs...))
-}
-
-// KopSuratGT applies the GT predicate on the "kop_surat" field.
-func KopSuratGT(v string) predicate.Paroki {
-	return predicate.Paroki(sql.FieldGT(FieldKopSurat, v))
-}
-
-// KopSuratGTE applies the GTE predicate on the "kop_surat" field.
-func KopSuratGTE(v string) predicate.Paroki {
-	return predicate.Paroki(sql.FieldGTE(FieldKopSurat, v))
-}
-
-// KopSuratLT applies the LT predicate on the "kop_surat" field.
-func KopSuratLT(v string) predicate.Paroki {
-	return predicate.Paroki(sql.FieldLT(FieldKopSurat, v))
-}
-
-// KopSuratLTE applies the LTE predicate on the "kop_surat" field.
-func KopSuratLTE(v string) predicate.Paroki {
-	return predicate.Paroki(sql.FieldLTE(FieldKopSurat, v))
-}
-
-// KopSuratContains applies the Contains predicate on the "kop_surat" field.
-func KopSuratContains(v string) predicate.Paroki {
-	return predicate.Paroki(sql.FieldContains(FieldKopSurat, v))
-}
-
-// KopSuratHasPrefix applies the HasPrefix predicate on the "kop_surat" field.
-func KopSuratHasPrefix(v string) predicate.Paroki {
-	return predicate.Paroki(sql.FieldHasPrefix(FieldKopSurat, v))
-}
-
-// KopSuratHasSuffix applies the HasSuffix predicate on the "kop_surat" field.
-func KopSuratHasSuffix(v string) predicate.Paroki {
-	return predicate.Paroki(sql.FieldHasSuffix(FieldKopSurat, v))
-}
-
-// KopSuratIsNil applies the IsNil predicate on the "kop_surat" field.
-func KopSuratIsNil() predicate.Paroki {
-	return predicate.Paroki(sql.FieldIsNull(FieldKopSurat))
-}
-
-// KopSuratNotNil applies the NotNil predicate on the "kop_surat" field.
-func KopSuratNotNil() predicate.Paroki {
-	return predicate.Paroki(sql.FieldNotNull(FieldKopSurat))
-}
-
-// KopSuratEqualFold applies the EqualFold predicate on the "kop_surat" field.
-func KopSuratEqualFold(v string) predicate.Paroki {
-	return predicate.Paroki(sql.FieldEqualFold(FieldKopSurat, v))
-}
-
-// KopSuratContainsFold applies the ContainsFold predicate on the "kop_surat" field.
-func KopSuratContainsFold(v string) predicate.Paroki {
-	return predicate.Paroki(sql.FieldContainsFold(FieldKopSurat, v))
 }
 
 // LatitudeEQ applies the EQ predicate on the "latitude" field.
@@ -1769,29 +1539,6 @@ func HasKelurahan() predicate.Paroki {
 func HasKelurahanWith(preds ...predicate.Kelurahan) predicate.Paroki {
 	return predicate.Paroki(func(s *sql.Selector) {
 		step := newKelurahanStep()
-		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
-			for _, p := range preds {
-				p(s)
-			}
-		})
-	})
-}
-
-// HasMembers applies the HasEdge predicate on the "members" edge.
-func HasMembers() predicate.Paroki {
-	return predicate.Paroki(func(s *sql.Selector) {
-		step := sqlgraph.NewStep(
-			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, MembersTable, MembersColumn),
-		)
-		sqlgraph.HasNeighbors(s, step)
-	})
-}
-
-// HasMembersWith applies the HasEdge predicate on the "members" edge with a given conditions (other predicates).
-func HasMembersWith(preds ...predicate.ParokiMember) predicate.Paroki {
-	return predicate.Paroki(func(s *sql.Selector) {
-		step := newMembersStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)

@@ -585,7 +585,7 @@ func (s *Service) DeleteUmat(ctx context.Context, parokiID, id uuid.UUID) error 
 	return s.repo.SoftDeleteUmat(ctx, id, time.Now().UTC())
 }
 
-// LookupUmat returns PII-free parishioner summaries for umat:admin, ref:paroki-admin, or active org:admin callers.
+// LookupUmat returns PII-free parishioner summaries for umat:admin, tenant:paroki-admin, or active org:admin callers.
 func (s *Service) LookupUmat(ctx context.Context, p authx.Principal, req domain.LookupUmatRequest) ([]domain.UmatLookupItemResponse, error) {
 	allowed, err := s.canLookupUmat(ctx, p)
 	if err != nil {

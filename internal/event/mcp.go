@@ -94,7 +94,7 @@ type EventGetInput struct {
 
 // EventCreateInput is the input schema for event_create.
 type EventCreateInput struct {
-	OrgID        string  `json:"orgId,omitempty" jsonschema:"Optional organization UUID; omit to create a parish-level event (requires ref:paroki-admin)"`
+	OrgID        string  `json:"orgId,omitempty" jsonschema:"Optional organization UUID; omit to create a parish-level event (requires tenant:paroki-admin)"`
 	Title        string  `json:"title"`
 	Jenis        *string `json:"jenis,omitempty" jsonschema:"Optional event type code (e.g. misa, ibadat, rapat, latihan, rekoleksi, katekese, bakti-sosial, lainnya, or active event_type lookup code)"`
 	Description  *string `json:"description,omitempty"`
@@ -157,12 +157,12 @@ func (f *Feature) RegisterMCP(s *mcp.Server) {
 
 	mcp.AddTool(s, &mcp.Tool{
 		Name:        "event_create",
-		Description: "Create a new organization-owned event (requires org:admin) or parish-level event (omit orgId, requires ref:paroki-admin) in the caller's active paroki.",
+		Description: "Create a new organization-owned event (requires org:admin) or parish-level event (omit orgId, requires tenant:paroki-admin) in the caller's active paroki.",
 	}, f.mcpEventCreate)
 
 	mcp.AddTool(s, &mcp.Tool{
 		Name:        "event_update",
-		Description: "Update or cancel an existing event (requires org:admin for org events or ref:paroki-admin for parish-level events).",
+		Description: "Update or cancel an existing event (requires org:admin for org events or tenant:paroki-admin for parish-level events).",
 	}, f.mcpEventUpdate)
 
 	mcp.AddTool(s, &mcp.Tool{

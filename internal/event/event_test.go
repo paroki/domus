@@ -17,6 +17,8 @@ import (
 	"github.com/paroki/domus/internal/platform/authz"
 	"github.com/paroki/domus/internal/ref"
 	refdomain "github.com/paroki/domus/internal/ref/domain"
+	"github.com/paroki/domus/internal/tenant"
+	tenantdomain "github.com/paroki/domus/internal/tenant/domain"
 	"github.com/paroki/domus/internal/user"
 	userdomain "github.com/paroki/domus/internal/user/domain"
 	"github.com/paroki/domus/testutil"
@@ -77,15 +79,16 @@ func (s *EventFeatureSuite) SetupTest() {
 
 	s.userFeature = user.New(s.client, s.enforcer, userCfg, slog.New(slog.DiscardHandler), user.WithOTPSender(s.sender), user.WithChannelNotification("whatsapp", s.waStub))
 	s.refFeature = ref.New(s.client, s.enforcer, s.userFeature)
-	s.orgFeature = org.New(s.client, s.enforcer, s.userFeature, s.refFeature, orgCfg)
+	tenantFeature := tenant.New(s.client, s.enforcer, s.userFeature, s.refFeature)
+	s.orgFeature = org.New(s.client, s.enforcer, s.userFeature, s.refFeature, orgCfg, org.WithTenant(tenantFeature))
 	s.userFeature.SetInviteJoiner(s.orgFeature)
-	s.eventFeature = event.New(s.client, s.enforcer, s.userFeature, s.orgFeature, eventCfg, event.WithRef(s.refFeature))
+	s.eventFeature = event.New(s.client, s.enforcer, s.userFeature, s.orgFeature, eventCfg, event.WithRef(s.refFeature), event.WithTenant(tenantFeature))
 
 	ctx := context.Background()
-	s.Require().NoError(authz.RegisterFeatures(ctx, s.enforcer, s.userFeature, s.refFeature, s.orgFeature, s.eventFeature))
+	s.Require().NoError(authz.RegisterFeatures(ctx, s.enforcer, s.userFeature, s.refFeature, tenantFeature, s.orgFeature, s.eventFeature))
 	s.Require().NoError(s.userFeature.Bootstrap(ctx))
 
-	s.WithFeatures(s.userFeature, s.refFeature, s.orgFeature, s.eventFeature)
+	s.WithFeatures(s.userFeature, s.refFeature, tenantFeature, s.orgFeature, s.eventFeature)
 }
 
 func (s *EventFeatureSuite) loginViaOTP(email string) {
@@ -118,14 +121,22 @@ func (s *EventFeatureSuite) seedParokiAndOrg() (parokiID, orgID uuid.UUID) {
 	s.Created()
 	parokiID = testutil.DecodeAs[refdomain.ParokiResponse](s).Data.ID
 
-	s.Request(fmt.Sprintf("/api/ref/paroki/%s/members", parokiID), http.MethodPost, refdomain.AddParokiMemberRequest{
+	s.Request("/api/tenant/tenants", http.MethodPost, tenantdomain.CreateTenantRequest{
+		ScopeType:   "paroki",
+		KeuskupanID: keuskupan.ID,
+		ParokiID:    &parokiID,
+	})
+	s.Created()
+	tenantID := testutil.DecodeAs[tenantdomain.TenantResponse](s).Data.ID
+
+	s.Request(fmt.Sprintf("/api/tenant/tenants/%s/members", tenantID), http.MethodPost, tenantdomain.AddTenantMemberRequest{
 		Email: "padmin@paroki.org",
 		Name:  "Paroki Admin",
 		Role:  "admin",
 	})
 	s.Created()
 
-	s.Request(fmt.Sprintf("/api/ref/paroki/%s/members", parokiID), http.MethodPost, refdomain.AddParokiMemberRequest{
+	s.Request(fmt.Sprintf("/api/tenant/tenants/%s/members", tenantID), http.MethodPost, tenantdomain.AddTenantMemberRequest{
 		Email: "outsider@paroki.org",
 		Name:  "Paroki User",
 		Role:  "member",
@@ -551,7 +562,7 @@ func (s *EventFeatureSuite) TestParishLevelEventsAndOpenRSVP() {
 	s.Forbidden()
 	s.Equal("EVENT_FORBIDDEN", s.GetErrorResponse().Error.Code)
 
-	// 2. ref:paroki-admin CANNOT create private parish-level event -> 422 VALIDATION_ERROR.
+	// 2. tenant:paroki-admin CANNOT create private parish-level event -> 422 VALIDATION_ERROR.
 	s.loginViaOTP("padmin@paroki.org")
 	s.SetHeader("X-Paroki-Id", parokiID.String())
 	s.Request("/api/events", http.MethodPost, domain.CreateEventRequest{
@@ -563,7 +574,7 @@ func (s *EventFeatureSuite) TestParishLevelEventsAndOpenRSVP() {
 	s.UnprocessableEntity()
 	s.Equal("VALIDATION_ERROR", s.GetErrorResponse().Error.Code)
 
-	// 3. ref:paroki-admin creates public parish-level event.
+	// 3. tenant:paroki-admin creates public parish-level event.
 	s.Request("/api/events", http.MethodPost, domain.CreateEventRequest{
 		Title:   "Misa Syukur Paroki",
 		StartAt: startAt,
@@ -649,7 +660,7 @@ func (s *EventFeatureSuite) TestParishLevelEventsAndOpenRSVP() {
 	s.Forbidden()
 	s.Equal("EVENT_FORBIDDEN", s.GetErrorResponse().Error.Code)
 
-	// 8. ref:paroki-admin can update and delete the parish-level event.
+	// 8. tenant:paroki-admin can update and delete the parish-level event.
 	s.loginViaOTP("padmin@paroki.org")
 	s.SetHeader("X-Paroki-Id", parokiID.String())
 	updatedTitle := "Misa Syukur Agung Paroki"
@@ -666,7 +677,7 @@ func (s *EventFeatureSuite) TestEventJenisLookupValidationAndFilter() {
 	startAt := time.Now().UTC().Add(24 * time.Hour)
 	endAt := startAt.Add(2 * time.Hour)
 
-	// 1. Create custom active event_type lookup for this paroki via ref:paroki-admin.
+	// 1. Create custom active event_type lookup for this paroki via tenant:paroki-admin.
 	s.loginViaOTP("padmin@paroki.org")
 	s.SetHeader("X-Paroki-Id", parokiID.String())
 	s.Request("/api/ref/lookups", http.MethodPost, refdomain.CreateLookupRequest{

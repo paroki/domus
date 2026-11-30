@@ -287,7 +287,7 @@ func (s *Service) GetEvent(ctx context.Context, p authx.Principal, eventID uuid.
 	return res, nil
 }
 
-// CreateEvent creates a new Event owned by req.OrgID (org:admin) or by the active paroki (ref:paroki-admin).
+// CreateEvent creates a new Event owned by req.OrgID (org:admin) or by the active paroki (tenant:paroki-admin).
 func (s *Service) CreateEvent(ctx context.Context, p authx.Principal, req domain.CreateEventRequest) (domain.EventResponse, error) {
 	orgID := req.OrgID
 	if orgID != nil && *orgID == uuid.Nil {

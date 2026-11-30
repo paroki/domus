@@ -221,17 +221,17 @@ func (f *Feature) RegisterMCP(s *mcp.Server) {
 
 	mcp.AddTool(s, &mcp.Tool{
 		Name:        "liturgi_create_schedule",
-		Description: "Create a new parish Mass schedule (requires liturgi:admin or ref:paroki-admin).",
+		Description: "Create a new parish Mass schedule (requires liturgi:admin or tenant:paroki-admin).",
 	}, f.mcpCreateSchedule)
 
 	mcp.AddTool(s, &mcp.Tool{
 		Name:        "liturgi_update_schedule",
-		Description: "Update or cancel a parish Mass schedule (requires liturgi:admin or ref:paroki-admin).",
+		Description: "Update or cancel a parish Mass schedule (requires liturgi:admin or tenant:paroki-admin).",
 	}, f.mcpUpdateSchedule)
 
 	mcp.AddTool(s, &mcp.Tool{
 		Name:        "liturgi_set_ministry",
-		Description: "Configure the organization and/or leader user for a liturgical ministry role (requires liturgi:admin or ref:paroki-admin).",
+		Description: "Configure the organization and/or leader user for a liturgical ministry role (requires liturgi:admin or tenant:paroki-admin).",
 	}, f.mcpSetMinistry)
 
 	mcp.AddTool(s, &mcp.Tool{

@@ -13,6 +13,7 @@ import (
 	"github.com/paroki/domus/internal/platform/authz"
 	"github.com/paroki/domus/internal/platform/mcpx"
 	"github.com/paroki/domus/internal/ref"
+	"github.com/paroki/domus/internal/tenant"
 	"github.com/paroki/domus/internal/user"
 	"github.com/paroki/domus/testutil"
 	"github.com/stretchr/testify/require"
@@ -34,8 +35,9 @@ func TestLoadMCPTools_RoutingAndTenantIsolation(t *testing.T) {
 	}
 	userFeature := user.New(db, enforcer, userCfg, slog.New(slog.DiscardHandler))
 	refFeature := ref.New(db, enforcer, userFeature)
-	userFeature.SetParokiMemberDirectory(refFeature)
-	require.NoError(t, authz.RegisterFeatures(ctx, enforcer, userFeature, refFeature))
+	tenantFeature := tenant.New(db, enforcer, userFeature, refFeature)
+	userFeature.SetParokiMemberDirectory(tenantFeature)
+	require.NoError(t, authz.RegisterFeatures(ctx, enforcer, userFeature, refFeature, tenantFeature))
 	require.NoError(t, userFeature.Bootstrap(ctx))
 
 	u, err := userFeature.EnsureUser(ctx, "umat@paroki.org", "Umat", "", "email", "umat@paroki.org")
@@ -95,8 +97,6 @@ func TestLoadMCPTools_RoutingAndTenantIsolation(t *testing.T) {
 
 	require.Contains(t, yosefNames, "umat_search")
 	require.Contains(t, yosefNames, "ref_get_paroki")
-	require.Contains(t, yosefNames, "ref_list_wilayah")
-	require.Contains(t, yosefNames, "ref_list_lingkungan")
 	require.NotContains(t, yosefNames, "user_get_me")
 
 	require.Contains(t, gregoriusNames, "liturgi_list_schedules")

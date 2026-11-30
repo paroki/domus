@@ -22,6 +22,8 @@ import (
 	"github.com/paroki/domus/internal/platform/authz"
 	"github.com/paroki/domus/internal/ref"
 	refdomain "github.com/paroki/domus/internal/ref/domain"
+	"github.com/paroki/domus/internal/tenant"
+	tenantdomain "github.com/paroki/domus/internal/tenant/domain"
 	"github.com/paroki/domus/internal/user"
 	userdomain "github.com/paroki/domus/internal/user/domain"
 	"github.com/paroki/domus/testutil"
@@ -82,18 +84,19 @@ func (s *LiturgiFeatureSuite) SetupTest() {
 
 	s.userFeature = user.New(s.client, s.enforcer, userCfg, slog.New(slog.DiscardHandler), user.WithOTPSender(s.sender))
 	s.refFeature = ref.New(s.client, s.enforcer, s.userFeature)
-	s.orgFeature = org.New(s.client, s.enforcer, s.userFeature, s.refFeature, orgCfg)
+	tenantFeature := tenant.New(s.client, s.enforcer, s.userFeature, s.refFeature)
+	s.orgFeature = org.New(s.client, s.enforcer, s.userFeature, s.refFeature, orgCfg, org.WithTenant(tenantFeature))
 	s.userFeature.SetInviteJoiner(s.orgFeature)
 	s.cantusFeature = cantus.New(s.client, s.enforcer, s.userFeature)
-	s.eventFeature = event.New(s.client, s.enforcer, s.userFeature, s.orgFeature, eventCfg, event.WithRef(s.refFeature))
-	s.liturgiFeature = liturgi.New(s.client, s.enforcer, s.userFeature, s.orgFeature, s.eventFeature, liturgi.WithCantus(s.cantusFeature), liturgi.WithRef(s.refFeature))
+	s.eventFeature = event.New(s.client, s.enforcer, s.userFeature, s.orgFeature, eventCfg, event.WithRef(s.refFeature), event.WithTenant(tenantFeature))
+	s.liturgiFeature = liturgi.New(s.client, s.enforcer, s.userFeature, s.orgFeature, s.eventFeature, liturgi.WithCantus(s.cantusFeature), liturgi.WithRef(s.refFeature), liturgi.WithTenant(tenantFeature))
 	s.cantusFeature.SetInUseChecker(s.liturgiFeature.IsCantusInUse)
 
 	ctx := context.Background()
-	s.Require().NoError(authz.RegisterFeatures(ctx, s.enforcer, s.userFeature, s.refFeature, s.orgFeature, s.cantusFeature, s.eventFeature, s.liturgiFeature))
+	s.Require().NoError(authz.RegisterFeatures(ctx, s.enforcer, s.userFeature, s.refFeature, tenantFeature, s.orgFeature, s.cantusFeature, s.eventFeature, s.liturgiFeature))
 	s.Require().NoError(s.userFeature.Bootstrap(ctx))
 
-	s.WithFeatures(s.userFeature, s.refFeature, s.orgFeature, s.cantusFeature, s.eventFeature, s.liturgiFeature)
+	s.WithFeatures(s.userFeature, s.refFeature, tenantFeature, s.orgFeature, s.cantusFeature, s.eventFeature, s.liturgiFeature)
 }
 
 func (s *LiturgiFeatureSuite) loginViaOTP(email string) {
@@ -110,6 +113,7 @@ func (s *LiturgiFeatureSuite) loginViaOTP(email string) {
 
 type seededParish struct {
 	parokiID       uuid.UUID
+	tenantID       uuid.UUID
 	orgID          uuid.UUID
 	liturgiAdminID uuid.UUID
 	leaderID       uuid.UUID
@@ -135,7 +139,15 @@ func (s *LiturgiFeatureSuite) seedParish() seededParish {
 	s.Created()
 	parokiID := testutil.DecodeAs[refdomain.ParokiResponse](s).Data.ID
 
-	s.Request(fmt.Sprintf("/api/ref/paroki/%s/members", parokiID), http.MethodPost, refdomain.AddParokiMemberRequest{
+	s.Request("/api/tenant/tenants", http.MethodPost, tenantdomain.CreateTenantRequest{
+		ScopeType:   "paroki",
+		KeuskupanID: keuskupan.ID,
+		ParokiID:    &parokiID,
+	})
+	s.Created()
+	tenantID := testutil.DecodeAs[tenantdomain.TenantResponse](s).Data.ID
+
+	s.Request(fmt.Sprintf("/api/tenant/tenants/%s/members", tenantID), http.MethodPost, tenantdomain.AddTenantMemberRequest{
 		Email: "padmin@paroki.org",
 		Name:  "Paroki Admin",
 		Role:  "admin",
@@ -143,30 +155,30 @@ func (s *LiturgiFeatureSuite) seedParish() seededParish {
 	s.Created()
 
 	litTrue := true
-	s.Request(fmt.Sprintf("/api/ref/paroki/%s/members", parokiID), http.MethodPost, refdomain.AddParokiMemberRequest{
+	s.Request(fmt.Sprintf("/api/tenant/tenants/%s/members", tenantID), http.MethodPost, tenantdomain.AddTenantMemberRequest{
 		Email:        "litadmin@paroki.org",
 		Name:         "Liturgi Admin",
 		Role:         "member",
 		LiturgiAdmin: &litTrue,
 	})
 	s.Created()
-	liturgiAdminID := testutil.DecodeAs[refdomain.ParokiMemberResponse](s).Data.UserID
+	liturgiAdminID := testutil.DecodeAs[tenantdomain.TenantMemberResponse](s).Data.UserID
 
-	s.Request(fmt.Sprintf("/api/ref/paroki/%s/members", parokiID), http.MethodPost, refdomain.AddParokiMemberRequest{
+	s.Request(fmt.Sprintf("/api/tenant/tenants/%s/members", tenantID), http.MethodPost, tenantdomain.AddTenantMemberRequest{
 		Email: "leader@paroki.org",
 		Name:  "Koordinator Lektor",
 		Role:  "member",
 	})
 	s.Created()
-	leaderID := testutil.DecodeAs[refdomain.ParokiMemberResponse](s).Data.UserID
+	leaderID := testutil.DecodeAs[tenantdomain.TenantMemberResponse](s).Data.UserID
 
-	s.Request(fmt.Sprintf("/api/ref/paroki/%s/members", parokiID), http.MethodPost, refdomain.AddParokiMemberRequest{
+	s.Request(fmt.Sprintf("/api/tenant/tenants/%s/members", tenantID), http.MethodPost, tenantdomain.AddTenantMemberRequest{
 		Email: "member@paroki.org",
 		Name:  "Umat Biasa",
 		Role:  "member",
 	})
 	s.Created()
-	memberID := testutil.DecodeAs[refdomain.ParokiMemberResponse](s).Data.UserID
+	memberID := testutil.DecodeAs[tenantdomain.TenantMemberResponse](s).Data.UserID
 
 	s.loginViaOTP("padmin@paroki.org")
 	s.SetHeader("X-Paroki-Id", parokiID.String())
@@ -191,6 +203,7 @@ func (s *LiturgiFeatureSuite) seedParish() seededParish {
 
 	return seededParish{
 		parokiID:       parokiID,
+		tenantID:       tenantID,
 		orgID:          orgID,
 		liturgiAdminID: liturgiAdminID,
 		leaderID:       leaderID,
@@ -501,13 +514,13 @@ func (s *LiturgiFeatureSuite) TestPetugasLifecycleAndPermissions() {
 
 	// Create a second member in paroki for substitution testing.
 	s.loginViaOTP("super@paroki.org")
-	s.Request("/api/ref/paroki/"+seed.parokiID.String()+"/members", http.MethodPost, refdomain.AddParokiMemberRequest{
+	s.Request("/api/tenant/tenants/"+seed.tenantID.String()+"/members", http.MethodPost, tenantdomain.AddTenantMemberRequest{
 		Email: "sub@paroki.org",
 		Name:  "Pengganti Lektor",
 		Role:  "member",
 	})
 	s.Created()
-	subID := testutil.DecodeAs[refdomain.ParokiMemberResponse](s).Data.UserID
+	subID := testutil.DecodeAs[tenantdomain.TenantMemberResponse](s).Data.UserID
 
 	// Configure lektor ministry leader = leader@paroki.org.
 	s.loginViaOTP("litadmin@paroki.org")
@@ -679,13 +692,13 @@ func (s *LiturgiFeatureSuite) TestLaguCantusIntegrationAnd409InUse() {
 
 	// Create schedule + assign member@paroki.org as lektor and another member as organis.
 	s.loginViaOTP("super@paroki.org")
-	s.Request("/api/ref/paroki/"+seed.parokiID.String()+"/members", http.MethodPost, refdomain.AddParokiMemberRequest{
+	s.Request("/api/tenant/tenants/"+seed.tenantID.String()+"/members", http.MethodPost, tenantdomain.AddTenantMemberRequest{
 		Email: "organis@paroki.org",
 		Name:  "Organis Paroki",
 		Role:  "member",
 	})
 	s.Created()
-	organisID := testutil.DecodeAs[refdomain.ParokiMemberResponse](s).Data.UserID
+	organisID := testutil.DecodeAs[tenantdomain.TenantMemberResponse](s).Data.UserID
 
 	s.loginViaOTP("litadmin@paroki.org")
 	s.SetHeader("X-Paroki-Id", seed.parokiID.String())

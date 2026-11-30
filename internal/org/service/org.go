@@ -240,7 +240,7 @@ func (s *Service) CreateOrganization(ctx context.Context, p authx.Principal, req
 	return toOrgResponse(out, myRole), nil
 }
 
-// UpdateOrganization updates mutable fields of an Organization (requires org:admin or ref:paroki-admin).
+// UpdateOrganization updates mutable fields of an Organization (requires org:admin or tenant:paroki-admin).
 func (s *Service) UpdateOrganization(ctx context.Context, p authx.Principal, id uuid.UUID, req domain.UpdateOrganizationRequest) (domain.OrganizationResponse, error) {
 	existing, err := s.repo.FindOrgInParoki(ctx, p.ParokiID, id)
 	if ent.IsNotFound(err) {

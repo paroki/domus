@@ -20,6 +20,8 @@ import (
 	"github.com/paroki/domus/internal/platform/authz"
 	"github.com/paroki/domus/internal/ref"
 	refdomain "github.com/paroki/domus/internal/ref/domain"
+	"github.com/paroki/domus/internal/tenant"
+	tenantdomain "github.com/paroki/domus/internal/tenant/domain"
 	"github.com/paroki/domus/internal/user"
 	userdomain "github.com/paroki/domus/internal/user/domain"
 	"github.com/paroki/domus/testutil"
@@ -69,15 +71,16 @@ func (s *EventMCPSuite) SetupTest() {
 
 	s.userFeature = user.New(s.client, s.enforcer, userCfg, slog.New(slog.DiscardHandler), user.WithOTPSender(s.sender))
 	s.refFeature = ref.New(s.client, s.enforcer, s.userFeature)
-	s.orgFeature = org.New(s.client, s.enforcer, s.userFeature, s.refFeature, orgCfg)
+	tenantFeature := tenant.New(s.client, s.enforcer, s.userFeature, s.refFeature)
+	s.orgFeature = org.New(s.client, s.enforcer, s.userFeature, s.refFeature, orgCfg, org.WithTenant(tenantFeature))
 	s.userFeature.SetInviteJoiner(s.orgFeature)
-	s.eventFeature = event.New(s.client, s.enforcer, s.userFeature, s.orgFeature, eventCfg, event.WithRef(s.refFeature))
+	s.eventFeature = event.New(s.client, s.enforcer, s.userFeature, s.orgFeature, eventCfg, event.WithRef(s.refFeature), event.WithTenant(tenantFeature))
 
 	ctx := context.Background()
-	s.Require().NoError(authz.RegisterFeatures(ctx, s.enforcer, s.userFeature, s.refFeature, s.orgFeature, s.eventFeature))
+	s.Require().NoError(authz.RegisterFeatures(ctx, s.enforcer, s.userFeature, s.refFeature, tenantFeature, s.orgFeature, s.eventFeature))
 	s.Require().NoError(s.userFeature.Bootstrap(ctx))
 
-	s.fiberApp = app.GetFiber(app.Config{}, slog.New(slog.DiscardHandler), s.userFeature, s.refFeature, s.orgFeature, s.eventFeature)
+	s.fiberApp = app.GetFiber(app.Config{}, slog.New(slog.DiscardHandler), s.userFeature, s.refFeature, tenantFeature, s.orgFeature, s.eventFeature)
 }
 
 func (s *EventMCPSuite) loginCookies(email string) []*http.Cookie {
@@ -191,13 +194,21 @@ func (s *EventMCPSuite) TestEventMCP_DiscoveryToolsAndRBAC() {
 	}, superCookies, "", &parEnv))
 	parokiID := parEnv.Data.ID.String()
 
-	s.Equal(http.StatusCreated, s.apiJSON(http.MethodPost, "/api/ref/paroki/"+parokiID+"/members", refdomain.AddParokiMemberRequest{
+	var tenantEnv struct{ Data tenantdomain.TenantResponse }
+	s.Equal(http.StatusCreated, s.apiJSON(http.MethodPost, "/api/tenant/tenants", tenantdomain.CreateTenantRequest{
+		ScopeType:   "paroki",
+		KeuskupanID: dioEnv.Data.ID,
+		ParokiID:    &parEnv.Data.ID,
+	}, superCookies, "", &tenantEnv))
+	tenantID := tenantEnv.Data.ID.String()
+
+	s.Equal(http.StatusCreated, s.apiJSON(http.MethodPost, "/api/tenant/tenants/"+tenantID+"/members", tenantdomain.AddTenantMemberRequest{
 		Email: "padmin@paroki.org",
 		Name:  "Paroki Admin",
 		Role:  "admin",
 	}, superCookies, "", nil))
 
-	s.Equal(http.StatusCreated, s.apiJSON(http.MethodPost, "/api/ref/paroki/"+parokiID+"/members", refdomain.AddParokiMemberRequest{
+	s.Equal(http.StatusCreated, s.apiJSON(http.MethodPost, "/api/tenant/tenants/"+tenantID+"/members", tenantdomain.AddTenantMemberRequest{
 		Email: "outsider@paroki.org",
 		Name:  "Paroki User",
 		Role:  "member",
@@ -422,14 +433,22 @@ func (s *EventMCPSuite) TestEventMCPTools_ParishEventAndTimezone() {
 		KeuskupanID: keuEnv.Data.ID,
 		Kode:        "p-kam-01",
 		Nama:        "Paroki Hati Kudus",
-		Timezone:    new("Asia/Makassar"),
 	}, superCookies, "", &parEnv))
 	parokiID := parEnv.Data.ID.String()
 
-	s.Equal(http.StatusCreated, s.apiJSON(http.MethodPost, "/api/ref/paroki/"+parokiID+"/members", refdomain.AddParokiMemberRequest{
+	var tenantEnv struct{ Data tenantdomain.TenantResponse }
+	s.Equal(http.StatusCreated, s.apiJSON(http.MethodPost, "/api/tenant/tenants", tenantdomain.CreateTenantRequest{
+		ScopeType:   "paroki",
+		KeuskupanID: keuEnv.Data.ID,
+		ParokiID:    &parEnv.Data.ID,
+		Timezone:    new("Asia/Makassar"),
+	}, superCookies, "", &tenantEnv))
+	tenantID := tenantEnv.Data.ID.String()
+
+	s.Equal(http.StatusCreated, s.apiJSON(http.MethodPost, "/api/tenant/tenants/"+tenantID+"/members", tenantdomain.AddTenantMemberRequest{
 		Email: "padmin-tz@paroki.org", Name: "Paroki Admin", Role: "admin",
 	}, superCookies, "", nil))
-	s.Equal(http.StatusCreated, s.apiJSON(http.MethodPost, "/api/ref/paroki/"+parokiID+"/members", refdomain.AddParokiMemberRequest{
+	s.Equal(http.StatusCreated, s.apiJSON(http.MethodPost, "/api/tenant/tenants/"+tenantID+"/members", tenantdomain.AddTenantMemberRequest{
 		Email: "umat-tz@paroki.org", Name: "Umat Paroki", Role: "member",
 	}, superCookies, "", nil))
 

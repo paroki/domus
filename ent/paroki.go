@@ -53,8 +53,6 @@ type Paroki struct {
 	KecamatanID *uuid.UUID `json:"kecamatan_id,omitempty"`
 	// KelurahanID holds the value of the "kelurahan_id" field.
 	KelurahanID *uuid.UUID `json:"kelurahan_id,omitempty"`
-	// Timezone holds the value of the "timezone" field.
-	Timezone string `json:"timezone,omitempty"`
 	// Telepon holds the value of the "telepon" field.
 	Telepon *string `json:"telepon,omitempty"`
 	// Fax holds the value of the "fax" field.
@@ -63,10 +61,6 @@ type Paroki struct {
 	Email *string `json:"email,omitempty"`
 	// Website holds the value of the "website" field.
 	Website *string `json:"website,omitempty"`
-	// LogoURL holds the value of the "logo_url" field.
-	LogoURL *string `json:"logo_url,omitempty"`
-	// KopSurat holds the value of the "kop_surat" field.
-	KopSurat *string `json:"kop_surat,omitempty"`
 	// Latitude holds the value of the "latitude" field.
 	Latitude *float64 `json:"latitude,omitempty"`
 	// Longitude holds the value of the "longitude" field.
@@ -97,13 +91,11 @@ type ParokiEdges struct {
 	Kecamatan *Kecamatan `json:"kecamatan,omitempty"`
 	// Kelurahan holds the value of the kelurahan edge.
 	Kelurahan *Kelurahan `json:"kelurahan,omitempty"`
-	// Members holds the value of the members edge.
-	Members []*ParokiMember `json:"members,omitempty"`
 	// Lookups holds the value of the lookups edge.
 	Lookups []*Lookup `json:"lookups,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [9]bool
+	loadedTypes [8]bool
 }
 
 // KeuskupanOrErr returns the Keuskupan value or an error if the edge
@@ -181,19 +173,10 @@ func (e ParokiEdges) KelurahanOrErr() (*Kelurahan, error) {
 	return nil, &NotLoadedError{edge: "kelurahan"}
 }
 
-// MembersOrErr returns the Members value or an error if the edge
-// was not loaded in eager-loading.
-func (e ParokiEdges) MembersOrErr() ([]*ParokiMember, error) {
-	if e.loadedTypes[7] {
-		return e.Members, nil
-	}
-	return nil, &NotLoadedError{edge: "members"}
-}
-
 // LookupsOrErr returns the Lookups value or an error if the edge
 // was not loaded in eager-loading.
 func (e ParokiEdges) LookupsOrErr() ([]*Lookup, error) {
-	if e.loadedTypes[8] {
+	if e.loadedTypes[7] {
 		return e.Lookups, nil
 	}
 	return nil, &NotLoadedError{edge: "lookups"}
@@ -210,7 +193,7 @@ func (*Paroki) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullBool)
 		case paroki.FieldLatitude, paroki.FieldLongitude:
 			values[i] = new(sql.NullFloat64)
-		case paroki.FieldKode, paroki.FieldKodeResmi, paroki.FieldNama, paroki.FieldPelindung, paroki.FieldPastor, paroki.FieldAlamat, paroki.FieldTimezone, paroki.FieldTelepon, paroki.FieldFax, paroki.FieldEmail, paroki.FieldWebsite, paroki.FieldLogoURL, paroki.FieldKopSurat, paroki.FieldStatusParoki:
+		case paroki.FieldKode, paroki.FieldKodeResmi, paroki.FieldNama, paroki.FieldPelindung, paroki.FieldPastor, paroki.FieldAlamat, paroki.FieldTelepon, paroki.FieldFax, paroki.FieldEmail, paroki.FieldWebsite, paroki.FieldStatusParoki:
 			values[i] = new(sql.NullString)
 		case paroki.FieldCreatedAt, paroki.FieldUpdatedAt, paroki.FieldDeletedAt:
 			values[i] = new(sql.NullTime)
@@ -337,12 +320,6 @@ func (_m *Paroki) assignValues(columns []string, values []any) error {
 				_m.KelurahanID = new(uuid.UUID)
 				*_m.KelurahanID = *value.S.(*uuid.UUID)
 			}
-		case paroki.FieldTimezone:
-			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field timezone", values[i])
-			} else if value.Valid {
-				_m.Timezone = value.String
-			}
 		case paroki.FieldTelepon:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field telepon", values[i])
@@ -370,20 +347,6 @@ func (_m *Paroki) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.Website = new(string)
 				*_m.Website = value.String
-			}
-		case paroki.FieldLogoURL:
-			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field logo_url", values[i])
-			} else if value.Valid {
-				_m.LogoURL = new(string)
-				*_m.LogoURL = value.String
-			}
-		case paroki.FieldKopSurat:
-			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field kop_surat", values[i])
-			} else if value.Valid {
-				_m.KopSurat = new(string)
-				*_m.KopSurat = value.String
 			}
 		case paroki.FieldLatitude:
 			if value, ok := values[i].(*sql.NullFloat64); !ok {
@@ -458,11 +421,6 @@ func (_m *Paroki) QueryKecamatan() *KecamatanQuery {
 // QueryKelurahan queries the "kelurahan" edge of the Paroki entity.
 func (_m *Paroki) QueryKelurahan() *KelurahanQuery {
 	return NewParokiClient(_m.config).QueryKelurahan(_m)
-}
-
-// QueryMembers queries the "members" edge of the Paroki entity.
-func (_m *Paroki) QueryMembers() *ParokiMemberQuery {
-	return NewParokiClient(_m.config).QueryMembers(_m)
 }
 
 // QueryLookups queries the "lookups" edge of the Paroki entity.
@@ -558,9 +516,6 @@ func (_m *Paroki) String() string {
 		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
 	builder.WriteString(", ")
-	builder.WriteString("timezone=")
-	builder.WriteString(_m.Timezone)
-	builder.WriteString(", ")
 	if v := _m.Telepon; v != nil {
 		builder.WriteString("telepon=")
 		builder.WriteString(*v)
@@ -578,16 +533,6 @@ func (_m *Paroki) String() string {
 	builder.WriteString(", ")
 	if v := _m.Website; v != nil {
 		builder.WriteString("website=")
-		builder.WriteString(*v)
-	}
-	builder.WriteString(", ")
-	if v := _m.LogoURL; v != nil {
-		builder.WriteString("logo_url=")
-		builder.WriteString(*v)
-	}
-	builder.WriteString(", ")
-	if v := _m.KopSurat; v != nil {
-		builder.WriteString("kop_surat=")
 		builder.WriteString(*v)
 	}
 	builder.WriteString(", ")

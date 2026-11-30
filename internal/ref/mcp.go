@@ -44,73 +44,16 @@ type MCPRefParoki struct {
 	KotaID       *string   `json:"kotaId,omitempty"`
 	KecamatanID  *string   `json:"kecamatanId,omitempty"`
 	KelurahanID  *string   `json:"kelurahanId,omitempty"`
-	Timezone     string    `json:"timezone"`
 	Telepon      *string   `json:"telepon,omitempty"`
 	Fax          *string   `json:"fax,omitempty"`
 	Email        *string   `json:"email,omitempty"`
 	Website      *string   `json:"website,omitempty"`
-	LogoURL      *string   `json:"logoUrl,omitempty"`
-	KopSurat     *string   `json:"kopSurat,omitempty"`
 	Latitude     *float64  `json:"latitude,omitempty"`
 	Longitude    *float64  `json:"longitude,omitempty"`
 	StatusParoki *string   `json:"statusParoki,omitempty"`
 	Active       bool      `json:"active"`
 	CreatedAt    time.Time `json:"createdAt"`
 	UpdatedAt    time.Time `json:"updatedAt"`
-}
-
-// RefListWilayahInput is the input schema for ref_list_wilayah.
-type RefListWilayahInput struct {
-	Query  string `json:"query,omitempty"`
-	Active *bool  `json:"active,omitempty"`
-	Limit  int    `json:"limit,omitempty"`
-}
-
-// MCPRefWilayah is the MCP-safe representation of a Wilayah.
-type MCPRefWilayah struct {
-	ID                 string    `json:"id"`
-	ParokiID           string    `json:"parokiId"`
-	Jenis              string    `json:"jenis"`
-	Kode               string    `json:"kode"`
-	Nama               string    `json:"nama"`
-	Koordinator        *string   `json:"koordinator,omitempty"`
-	TeleponKoordinator *string   `json:"teleponKoordinator,omitempty"`
-	Active             bool      `json:"active"`
-	CreatedAt          time.Time `json:"createdAt"`
-	UpdatedAt          time.Time `json:"updatedAt"`
-}
-
-// RefListWilayahOutput is the output schema for ref_list_wilayah.
-type RefListWilayahOutput struct {
-	Wilayah []MCPRefWilayah `json:"wilayah"`
-}
-
-// RefListLingkunganInput is the input schema for ref_list_lingkungan.
-type RefListLingkunganInput struct {
-	WilayahID string `json:"wilayahId,omitempty"`
-	Query     string `json:"query,omitempty"`
-	Active    *bool  `json:"active,omitempty"`
-	Limit     int    `json:"limit,omitempty"`
-}
-
-// MCPRefLingkungan is the MCP-safe representation of a Lingkungan.
-type MCPRefLingkungan struct {
-	ID           string    `json:"id"`
-	ParokiID     string    `json:"parokiId"`
-	WilayahID    string    `json:"wilayahId"`
-	Kode         string    `json:"kode"`
-	Nama         string    `json:"nama"`
-	Pelindung    *string   `json:"pelindung,omitempty"`
-	Ketua        *string   `json:"ketua,omitempty"`
-	TeleponKetua *string   `json:"teleponKetua,omitempty"`
-	Active       bool      `json:"active"`
-	CreatedAt    time.Time `json:"createdAt"`
-	UpdatedAt    time.Time `json:"updatedAt"`
-}
-
-// RefListLingkunganOutput is the output schema for ref_list_lingkungan.
-type RefListLingkunganOutput struct {
-	Lingkungan []MCPRefLingkungan `json:"lingkungan"`
 }
 
 // RefListLookupsInput is the input schema for ref_list_lookups.
@@ -182,16 +125,6 @@ func (f *Feature) RegisterMCP(s *mcp.Server) {
 	}, f.mcpRefListKevikepan)
 
 	mcp.AddTool(s, &mcp.Tool{
-		Name:        "ref_list_wilayah",
-		Description: "List territorial wilayah/stasi in the caller's active paroki.",
-	}, f.mcpRefListWilayah)
-
-	mcp.AddTool(s, &mcp.Tool{
-		Name:        "ref_list_lingkungan",
-		Description: "List lingkungan in the caller's active paroki.",
-	}, f.mcpRefListLingkungan)
-
-	mcp.AddTool(s, &mcp.Tool{
 		Name:        "ref_list_lookups",
 		Description: "List merged global and active-paroki reference lookups.",
 	}, f.mcpRefListLookups)
@@ -224,13 +157,10 @@ func toMCPRefParoki(res domain.ParokiResponse) MCPRefParoki {
 		KotaID:       optUUIDString(res.KotaID),
 		KecamatanID:  optUUIDString(res.KecamatanID),
 		KelurahanID:  optUUIDString(res.KelurahanID),
-		Timezone:     res.Timezone,
 		Telepon:      res.Telepon,
 		Fax:          res.Fax,
 		Email:        res.Email,
 		Website:      res.Website,
-		LogoURL:      res.LogoURL,
-		KopSurat:     res.KopSurat,
 		Latitude:     res.Latitude,
 		Longitude:    res.Longitude,
 		StatusParoki: res.StatusParoki,
@@ -298,90 +228,6 @@ func optUUIDString(id *uuid.UUID) *string {
 	}
 	s := id.String()
 	return &s
-}
-
-func (f *Feature) mcpRefListWilayah(ctx context.Context, _ *mcp.CallToolRequest, in RefListWilayahInput) (*mcp.CallToolResult, RefListWilayahOutput, error) {
-	p, err := f.requireMCPAccess(ctx, PermMasterData, authz.ActionRead)
-	if err != nil {
-		return nil, RefListWilayahOutput{}, err
-	}
-	var filter *domain.WilayahSearchFilter
-	if in.Active != nil {
-		filter = &domain.WilayahSearchFilter{Active: in.Active}
-	}
-	items, _, err := f.service.SearchWilayah(
-		ctx,
-		p.ParokiID,
-		domain.SearchWilayahRequest{Q: in.Query, Filter: filter},
-		nil,
-		nil,
-		clampMCPLimit(in.Limit, 50, 100),
-	)
-	if err != nil {
-		return nil, RefListWilayahOutput{}, err
-	}
-	out := make([]MCPRefWilayah, 0, len(items))
-	for _, w := range items {
-		out = append(out, MCPRefWilayah{
-			ID:                 w.ID.String(),
-			ParokiID:           w.ParokiID.String(),
-			Jenis:              w.Jenis,
-			Kode:               w.Kode,
-			Nama:               w.Nama,
-			Koordinator:        w.Koordinator,
-			TeleponKoordinator: w.TeleponKoordinator,
-			Active:             w.Active,
-			CreatedAt:          w.CreatedAt,
-			UpdatedAt:          w.UpdatedAt,
-		})
-	}
-	return nil, RefListWilayahOutput{Wilayah: out}, nil
-}
-
-func (f *Feature) mcpRefListLingkungan(ctx context.Context, _ *mcp.CallToolRequest, in RefListLingkunganInput) (*mcp.CallToolResult, RefListLingkunganOutput, error) {
-	p, err := f.requireMCPAccess(ctx, PermMasterData, authz.ActionRead)
-	if err != nil {
-		return nil, RefListLingkunganOutput{}, err
-	}
-	var filter *domain.LingkunganSearchFilter
-	if in.WilayahID != "" || in.Active != nil {
-		filter = &domain.LingkunganSearchFilter{Active: in.Active}
-		if in.WilayahID != "" {
-			wid, err := uuid.Parse(in.WilayahID)
-			if err != nil {
-				return nil, RefListLingkunganOutput{}, httpx.BadRequest("Invalid wilayahId.")
-			}
-			filter.WilayahID = &wid
-		}
-	}
-	items, _, err := f.service.SearchLingkungan(
-		ctx,
-		p.ParokiID,
-		domain.SearchLingkunganRequest{Q: in.Query, Filter: filter},
-		nil,
-		nil,
-		clampMCPLimit(in.Limit, 50, 100),
-	)
-	if err != nil {
-		return nil, RefListLingkunganOutput{}, err
-	}
-	out := make([]MCPRefLingkungan, 0, len(items))
-	for _, l := range items {
-		out = append(out, MCPRefLingkungan{
-			ID:           l.ID.String(),
-			ParokiID:     l.ParokiID.String(),
-			WilayahID:    l.WilayahID.String(),
-			Kode:         l.Kode,
-			Nama:         l.Nama,
-			Pelindung:    l.Pelindung,
-			Ketua:        l.Ketua,
-			TeleponKetua: l.TeleponKetua,
-			Active:       l.Active,
-			CreatedAt:    l.CreatedAt,
-			UpdatedAt:    l.UpdatedAt,
-		})
-	}
-	return nil, RefListLingkunganOutput{Lingkungan: out}, nil
 }
 
 func (f *Feature) mcpRefListLookups(ctx context.Context, _ *mcp.CallToolRequest, in RefListLookupsInput) (*mcp.CallToolResult, RefListLookupsOutput, error) {

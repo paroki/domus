@@ -115,7 +115,7 @@ func TestUserMCPTools(t *testing.T) {
 	require.NoError(t, json.Unmarshal([]byte(superRes.Content[0].(*mcp.TextContent).Text), &gotMembers))
 	require.Len(t, gotMembers.Members, 2)
 
-	// 5. user_list_paroki_members as ref:paroki-admin -> succeeds
+	// 5. user_list_paroki_members as tenant:paroki-admin -> succeeds
 	adminCtx := authx.WithPrincipal(ctx, authx.Principal{UserID: parokiAdmin.ID, ParokiID: paroki.ID})
 	adminSess, err := mcpx.ConnectInMemory(adminCtx, srv)
 	require.NoError(t, err)

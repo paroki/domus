@@ -745,11 +745,6 @@ func (s *Service) ensureTenantMember(ctx context.Context, t *ent.Tenant, userID 
 		if createErr != nil {
 			return createErr
 		}
-		if t.ScopeType == tenant.ScopeTypeParoki && t.ParokiID != nil && *t.ParokiID != uuid.Nil {
-			if err := txRepo.EnsureLegacyParokiMember(ctx, *t.ParokiID, userID, string(tenantmember.RoleMember), false, false); err != nil {
-				return err
-			}
-		}
 		if err := s.setUserDefaultContextIfNil(ctx, txRepo, userID, t); err != nil {
 			return err
 		}

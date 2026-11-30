@@ -1015,13 +1015,10 @@ var (
 		{Name: "pelindung", Type: field.TypeString, Nullable: true},
 		{Name: "pastor", Type: field.TypeString, Nullable: true},
 		{Name: "alamat", Type: field.TypeString, Nullable: true},
-		{Name: "timezone", Type: field.TypeString, Default: "Asia/Makassar"},
 		{Name: "telepon", Type: field.TypeString, Nullable: true},
 		{Name: "fax", Type: field.TypeString, Nullable: true},
 		{Name: "email", Type: field.TypeString, Nullable: true},
 		{Name: "website", Type: field.TypeString, Nullable: true},
-		{Name: "logo_url", Type: field.TypeString, Nullable: true},
-		{Name: "kop_surat", Type: field.TypeString, Nullable: true},
 		{Name: "latitude", Type: field.TypeFloat64, Nullable: true},
 		{Name: "longitude", Type: field.TypeFloat64, Nullable: true},
 		{Name: "status_paroki", Type: field.TypeString, Nullable: true},
@@ -1041,37 +1038,37 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "paroki_kecamatan_paroki",
-				Columns:    []*schema.Column{ParokiColumns[21]},
+				Columns:    []*schema.Column{ParokiColumns[18]},
 				RefColumns: []*schema.Column{KecamatanColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 			{
 				Symbol:     "paroki_kelurahan_paroki",
-				Columns:    []*schema.Column{ParokiColumns[22]},
+				Columns:    []*schema.Column{ParokiColumns[19]},
 				RefColumns: []*schema.Column{KelurahanColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 			{
 				Symbol:     "paroki_keuskupan_paroki",
-				Columns:    []*schema.Column{ParokiColumns[23]},
+				Columns:    []*schema.Column{ParokiColumns[20]},
 				RefColumns: []*schema.Column{KeuskupanColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
 				Symbol:     "paroki_kevikepan_paroki",
-				Columns:    []*schema.Column{ParokiColumns[24]},
+				Columns:    []*schema.Column{ParokiColumns[21]},
 				RefColumns: []*schema.Column{KevikepanColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 			{
 				Symbol:     "paroki_kota_paroki",
-				Columns:    []*schema.Column{ParokiColumns[25]},
+				Columns:    []*schema.Column{ParokiColumns[22]},
 				RefColumns: []*schema.Column{KotaColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 			{
 				Symbol:     "paroki_paroki_anak",
-				Columns:    []*schema.Column{ParokiColumns[26]},
+				Columns:    []*schema.Column{ParokiColumns[23]},
 				RefColumns: []*schema.Column{ParokiColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
@@ -1085,49 +1082,12 @@ var (
 			{
 				Name:    "paroki_keuskupan_id_kevikepan_id_active",
 				Unique:  false,
-				Columns: []*schema.Column{ParokiColumns[23], ParokiColumns[24], ParokiColumns[20]},
+				Columns: []*schema.Column{ParokiColumns[20], ParokiColumns[21], ParokiColumns[17]},
 			},
 			{
 				Name:    "paroki_induk_id",
 				Unique:  false,
-				Columns: []*schema.Column{ParokiColumns[26]},
-			},
-		},
-	}
-	// ParokiMembersColumns holds the columns for the "paroki_members" table.
-	ParokiMembersColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeUUID},
-		{Name: "created_at", Type: field.TypeTime},
-		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "user_id", Type: field.TypeUUID},
-		{Name: "role", Type: field.TypeEnum, Enums: []string{"admin", "member"}, Default: "member"},
-		{Name: "umat_admin", Type: field.TypeBool, Default: false},
-		{Name: "liturgi_admin", Type: field.TypeBool, Default: false},
-		{Name: "paroki_id", Type: field.TypeUUID},
-	}
-	// ParokiMembersTable holds the schema information for the "paroki_members" table.
-	ParokiMembersTable = &schema.Table{
-		Name:       "paroki_members",
-		Columns:    ParokiMembersColumns,
-		PrimaryKey: []*schema.Column{ParokiMembersColumns[0]},
-		ForeignKeys: []*schema.ForeignKey{
-			{
-				Symbol:     "paroki_members_paroki_members",
-				Columns:    []*schema.Column{ParokiMembersColumns[7]},
-				RefColumns: []*schema.Column{ParokiColumns[0]},
-				OnDelete:   schema.NoAction,
-			},
-		},
-		Indexes: []*schema.Index{
-			{
-				Name:    "parokimember_paroki_id_user_id",
-				Unique:  true,
-				Columns: []*schema.Column{ParokiMembersColumns[7], ParokiMembersColumns[3]},
-			},
-			{
-				Name:    "parokimember_user_id",
-				Unique:  false,
-				Columns: []*schema.Column{ParokiMembersColumns[3]},
+				Columns: []*schema.Column{ParokiColumns[23]},
 			},
 		},
 	}
@@ -1797,7 +1757,6 @@ var (
 		OrgPeriodeTable,
 		OrganizationsTable,
 		ParokiTable,
-		ParokiMembersTable,
 		SettingsTable,
 		TenantsTable,
 		TenantMembersTable,
@@ -1893,10 +1852,6 @@ func init() {
 	ParokiTable.ForeignKeys[5].RefTable = ParokiTable
 	ParokiTable.Annotation = &entsql.Annotation{
 		Table: "paroki",
-	}
-	ParokiMembersTable.ForeignKeys[0].RefTable = ParokiTable
-	ParokiMembersTable.Annotation = &entsql.Annotation{
-		Table: "paroki_members",
 	}
 	TenantsTable.Annotation = &entsql.Annotation{
 		Table: "tenants",

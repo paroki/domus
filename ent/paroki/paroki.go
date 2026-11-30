@@ -45,8 +45,6 @@ const (
 	FieldKecamatanID = "kecamatan_id"
 	// FieldKelurahanID holds the string denoting the kelurahan_id field in the database.
 	FieldKelurahanID = "kelurahan_id"
-	// FieldTimezone holds the string denoting the timezone field in the database.
-	FieldTimezone = "timezone"
 	// FieldTelepon holds the string denoting the telepon field in the database.
 	FieldTelepon = "telepon"
 	// FieldFax holds the string denoting the fax field in the database.
@@ -55,10 +53,6 @@ const (
 	FieldEmail = "email"
 	// FieldWebsite holds the string denoting the website field in the database.
 	FieldWebsite = "website"
-	// FieldLogoURL holds the string denoting the logo_url field in the database.
-	FieldLogoURL = "logo_url"
-	// FieldKopSurat holds the string denoting the kop_surat field in the database.
-	FieldKopSurat = "kop_surat"
 	// FieldLatitude holds the string denoting the latitude field in the database.
 	FieldLatitude = "latitude"
 	// FieldLongitude holds the string denoting the longitude field in the database.
@@ -81,8 +75,6 @@ const (
 	EdgeKecamatan = "kecamatan"
 	// EdgeKelurahan holds the string denoting the kelurahan edge name in mutations.
 	EdgeKelurahan = "kelurahan"
-	// EdgeMembers holds the string denoting the members edge name in mutations.
-	EdgeMembers = "members"
 	// EdgeLookups holds the string denoting the lookups edge name in mutations.
 	EdgeLookups = "lookups"
 	// Table holds the table name of the paroki in the database.
@@ -130,13 +122,6 @@ const (
 	KelurahanInverseTable = "kelurahan"
 	// KelurahanColumn is the table column denoting the kelurahan relation/edge.
 	KelurahanColumn = "kelurahan_id"
-	// MembersTable is the table that holds the members relation/edge.
-	MembersTable = "paroki_members"
-	// MembersInverseTable is the table name for the ParokiMember entity.
-	// It exists in this package in order to avoid circular dependency with the "parokimember" package.
-	MembersInverseTable = "paroki_members"
-	// MembersColumn is the table column denoting the members relation/edge.
-	MembersColumn = "paroki_id"
 	// LookupsTable is the table that holds the lookups relation/edge.
 	LookupsTable = "lookups"
 	// LookupsInverseTable is the table name for the Lookup entity.
@@ -164,13 +149,10 @@ var Columns = []string{
 	FieldKotaID,
 	FieldKecamatanID,
 	FieldKelurahanID,
-	FieldTimezone,
 	FieldTelepon,
 	FieldFax,
 	FieldEmail,
 	FieldWebsite,
-	FieldLogoURL,
-	FieldKopSurat,
 	FieldLatitude,
 	FieldLongitude,
 	FieldStatusParoki,
@@ -198,10 +180,6 @@ var (
 	KodeValidator func(string) error
 	// NamaValidator is a validator for the "nama" field. It is called by the builders before save.
 	NamaValidator func(string) error
-	// DefaultTimezone holds the default value on creation for the "timezone" field.
-	DefaultTimezone string
-	// TimezoneValidator is a validator for the "timezone" field. It is called by the builders before save.
-	TimezoneValidator func(string) error
 	// DefaultActive holds the default value on creation for the "active" field.
 	DefaultActive bool
 	// DefaultID holds the default value on creation for the "id" field.
@@ -291,11 +269,6 @@ func ByKelurahanID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldKelurahanID, opts...).ToFunc()
 }
 
-// ByTimezone orders the results by the timezone field.
-func ByTimezone(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldTimezone, opts...).ToFunc()
-}
-
 // ByTelepon orders the results by the telepon field.
 func ByTelepon(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldTelepon, opts...).ToFunc()
@@ -314,16 +287,6 @@ func ByEmail(opts ...sql.OrderTermOption) OrderOption {
 // ByWebsite orders the results by the website field.
 func ByWebsite(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldWebsite, opts...).ToFunc()
-}
-
-// ByLogoURL orders the results by the logo_url field.
-func ByLogoURL(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldLogoURL, opts...).ToFunc()
-}
-
-// ByKopSurat orders the results by the kop_surat field.
-func ByKopSurat(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldKopSurat, opts...).ToFunc()
 }
 
 // ByLatitude orders the results by the latitude field.
@@ -402,20 +365,6 @@ func ByKelurahanField(field string, opts ...sql.OrderTermOption) OrderOption {
 	}
 }
 
-// ByMembersCount orders the results by members count.
-func ByMembersCount(opts ...sql.OrderTermOption) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborsCount(s, newMembersStep(), opts...)
-	}
-}
-
-// ByMembers orders the results by members terms.
-func ByMembers(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newMembersStep(), append([]sql.OrderTerm{term}, terms...)...)
-	}
-}
-
 // ByLookupsCount orders the results by lookups count.
 func ByLookupsCount(opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
@@ -476,13 +425,6 @@ func newKelurahanStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(KelurahanInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.M2O, true, KelurahanTable, KelurahanColumn),
-	)
-}
-func newMembersStep() *sqlgraph.Step {
-	return sqlgraph.NewStep(
-		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(MembersInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2M, false, MembersTable, MembersColumn),
 	)
 }
 func newLookupsStep() *sqlgraph.Step {

@@ -214,7 +214,6 @@ func (s *Service) PrepareChat(ctx context.Context, p authx.Principal, req domain
 		}
 		if pr, err := s.db.Paroki.Query().Where(paroki.IDEQ(p.ParokiID)).Only(ctx); err == nil {
 			parokiName = pr.Nama
-			parokiTZ = strings.TrimSpace(pr.Timezone)
 		}
 		if t, err := s.db.Tenant.Query().Where(
 			tenant.DeletedAtIsNil(),

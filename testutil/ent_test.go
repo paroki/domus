@@ -12,7 +12,6 @@ import (
 	"github.com/paroki/domus/ent/organization"
 	"github.com/paroki/domus/ent/orginvite"
 	"github.com/paroki/domus/ent/orgmember"
-	"github.com/paroki/domus/ent/parokimember"
 	"github.com/paroki/domus/ent/schema"
 	"github.com/paroki/domus/ent/setting"
 	"github.com/paroki/domus/ent/user"
@@ -320,35 +319,6 @@ func TestRefSchemas_TerritoryHierarchyAndUniqueness(t *testing.T) {
 	require.NoError(t, err)
 	assert.Len(t, lingkungans, 1)
 	assert.Equal(t, l1.ID, lingkungans[0].ID)
-}
-
-func TestParokiMemberSchema_UniqueParokiUserAndNoSoftDelete(t *testing.T) {
-	ctx := context.Background()
-	client := testutil.NewEntClient(t)
-
-	// ParokiMember must NOT embed SoftDeleteMixin.
-	assert.Len(t, schema.ParokiMember{}.Mixin(), 2)
-
-	keuskupan, err := client.Keuskupan.Create().SetKode("KAS").SetNama("Keuskupan Agung Semarang").Save(ctx)
-	require.NoError(t, err)
-	paroki, err := client.Paroki.Create().SetKeuskupan(keuskupan).SetKode("P-KAS-01").SetNama("Paroki Kotabaru").Save(ctx)
-	require.NoError(t, err)
-
-	userID := schema.NewID()
-	member, err := client.ParokiMember.Create().
-		SetParoki(paroki).
-		SetUserID(userID).
-		SetRole(parokimember.RoleAdmin).
-		Save(ctx)
-	require.NoError(t, err)
-	assert.Equal(t, parokimember.RoleAdmin, member.Role)
-
-	_, err = client.ParokiMember.Create().
-		SetParoki(paroki).
-		SetUserID(userID).
-		Save(ctx)
-	require.Error(t, err)
-	assert.True(t, ent.IsConstraintError(err))
 }
 
 func TestLookupAndPeriodSchemas_GlobalVsTenantAndPersistence(t *testing.T) {

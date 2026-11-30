@@ -181,10 +181,10 @@ func TestRequireMiddleware(t *testing.T) {
 	otherParokiID := uuid.Must(uuid.NewV7())
 
 	require.NoError(t, e.AddPermissionForRole(ctx, "user:global-reader", authz.DomainGlobal, "user:users", authz.ActionRead))
-	require.NoError(t, e.AddPermissionForRole(ctx, "ref:paroki-admin", authz.DomainGlobal, "ref:paroki", authz.ActionWrite))
+	require.NoError(t, e.AddPermissionForRole(ctx, "tenant:paroki-admin", authz.DomainGlobal, "ref:paroki", authz.ActionWrite))
 
 	require.NoError(t, e.AssignRole(ctx, authz.UserSubject(userID), "user:global-reader", authz.DomainGlobal))
-	require.NoError(t, e.AssignRole(ctx, authz.UserSubject(userID), "ref:paroki-admin", authz.ParokiDomain(parokiID)))
+	require.NoError(t, e.AssignRole(ctx, authz.UserSubject(userID), "tenant:paroki-admin", authz.ParokiDomain(parokiID)))
 
 	app := fiber.New(fiber.Config{
 		ErrorHandler: httpx.ErrorHandler(nil),

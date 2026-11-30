@@ -103,9 +103,6 @@ func (a parokiReaderAdapter) GetParoki(ctx context.Context, parokiID uuid.UUID) 
 		info.ID = p.ID
 		info.Kode = p.Kode
 		info.Nama = p.Nama
-		if p.Timezone != "" {
-			info.Timezone = p.Timezone
-		}
 	}
 	if a.tenants != nil {
 		if tz, err := a.tenants.GetParokiTimezone(ctx, parokiID); err == nil && tz != "" {

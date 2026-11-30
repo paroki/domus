@@ -37,7 +37,6 @@ import (
 	"github.com/paroki/domus/ent/orgmember"
 	"github.com/paroki/domus/ent/orgperiode"
 	"github.com/paroki/domus/ent/paroki"
-	"github.com/paroki/domus/ent/parokimember"
 	"github.com/paroki/domus/ent/predicate"
 	"github.com/paroki/domus/ent/schema"
 	"github.com/paroki/domus/ent/setting"
@@ -91,7 +90,6 @@ const (
 	TypeOrgPeriode           = "OrgPeriode"
 	TypeOrganization         = "Organization"
 	TypeParoki               = "Paroki"
-	TypeParokiMember         = "ParokiMember"
 	TypeSetting              = "Setting"
 	TypeTenant               = "Tenant"
 	TypeTenantMember         = "TenantMember"
@@ -24885,13 +24883,10 @@ type ParokiMutation struct {
 	pelindung        *string
 	pastor           *string
 	alamat           *string
-	timezone         *string
 	telepon          *string
 	fax              *string
 	email            *string
 	website          *string
-	logo_url         *string
-	kop_surat        *string
 	latitude         *float64
 	addlatitude      *float64
 	longitude        *float64
@@ -24914,9 +24909,6 @@ type ParokiMutation struct {
 	clearedkecamatan bool
 	kelurahan        *uuid.UUID
 	clearedkelurahan bool
-	members          map[uuid.UUID]struct{}
-	removedmembers   map[uuid.UUID]struct{}
-	clearedmembers   bool
 	lookups          map[uuid.UUID]struct{}
 	removedlookups   map[uuid.UUID]struct{}
 	clearedlookups   bool
@@ -25699,42 +25691,6 @@ func (m *ParokiMutation) ResetKelurahanID() {
 	delete(m.clearedFields, paroki.FieldKelurahanID)
 }
 
-// SetTimezone sets the "timezone" field.
-func (m *ParokiMutation) SetTimezone(s string) {
-	m.timezone = &s
-}
-
-// Timezone returns the value of the "timezone" field in the mutation.
-func (m *ParokiMutation) Timezone() (r string, exists bool) {
-	v := m.timezone
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldTimezone returns the old "timezone" field's value of the Paroki entity.
-// If the Paroki object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *ParokiMutation) OldTimezone(ctx context.Context) (v string, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldTimezone is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldTimezone requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldTimezone: %w", err)
-	}
-	return oldValue.Timezone, nil
-}
-
-// ResetTimezone resets all changes to the "timezone" field.
-func (m *ParokiMutation) ResetTimezone() {
-	m.timezone = nil
-}
-
 // SetTelepon sets the "telepon" field.
 func (m *ParokiMutation) SetTelepon(s string) {
 	m.telepon = &s
@@ -25929,104 +25885,6 @@ func (m *ParokiMutation) WebsiteCleared() bool {
 func (m *ParokiMutation) ResetWebsite() {
 	m.website = nil
 	delete(m.clearedFields, paroki.FieldWebsite)
-}
-
-// SetLogoURL sets the "logo_url" field.
-func (m *ParokiMutation) SetLogoURL(s string) {
-	m.logo_url = &s
-}
-
-// LogoURL returns the value of the "logo_url" field in the mutation.
-func (m *ParokiMutation) LogoURL() (r string, exists bool) {
-	v := m.logo_url
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldLogoURL returns the old "logo_url" field's value of the Paroki entity.
-// If the Paroki object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *ParokiMutation) OldLogoURL(ctx context.Context) (v *string, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldLogoURL is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldLogoURL requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldLogoURL: %w", err)
-	}
-	return oldValue.LogoURL, nil
-}
-
-// ClearLogoURL clears the value of the "logo_url" field.
-func (m *ParokiMutation) ClearLogoURL() {
-	m.logo_url = nil
-	m.clearedFields[paroki.FieldLogoURL] = struct{}{}
-}
-
-// LogoURLCleared returns if the "logo_url" field was cleared in this mutation.
-func (m *ParokiMutation) LogoURLCleared() bool {
-	_, ok := m.clearedFields[paroki.FieldLogoURL]
-	return ok
-}
-
-// ResetLogoURL resets all changes to the "logo_url" field.
-func (m *ParokiMutation) ResetLogoURL() {
-	m.logo_url = nil
-	delete(m.clearedFields, paroki.FieldLogoURL)
-}
-
-// SetKopSurat sets the "kop_surat" field.
-func (m *ParokiMutation) SetKopSurat(s string) {
-	m.kop_surat = &s
-}
-
-// KopSurat returns the value of the "kop_surat" field in the mutation.
-func (m *ParokiMutation) KopSurat() (r string, exists bool) {
-	v := m.kop_surat
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldKopSurat returns the old "kop_surat" field's value of the Paroki entity.
-// If the Paroki object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *ParokiMutation) OldKopSurat(ctx context.Context) (v *string, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldKopSurat is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldKopSurat requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldKopSurat: %w", err)
-	}
-	return oldValue.KopSurat, nil
-}
-
-// ClearKopSurat clears the value of the "kop_surat" field.
-func (m *ParokiMutation) ClearKopSurat() {
-	m.kop_surat = nil
-	m.clearedFields[paroki.FieldKopSurat] = struct{}{}
-}
-
-// KopSuratCleared returns if the "kop_surat" field was cleared in this mutation.
-func (m *ParokiMutation) KopSuratCleared() bool {
-	_, ok := m.clearedFields[paroki.FieldKopSurat]
-	return ok
-}
-
-// ResetKopSurat resets all changes to the "kop_surat" field.
-func (m *ParokiMutation) ResetKopSurat() {
-	m.kop_surat = nil
-	delete(m.clearedFields, paroki.FieldKopSurat)
 }
 
 // SetLatitude sets the "latitude" field.
@@ -26470,60 +26328,6 @@ func (m *ParokiMutation) ResetKelurahan() {
 	m.clearedkelurahan = false
 }
 
-// AddMemberIDs adds the "members" edge to the ParokiMember entity by ids.
-func (m *ParokiMutation) AddMemberIDs(ids ...uuid.UUID) {
-	if m.members == nil {
-		m.members = make(map[uuid.UUID]struct{})
-	}
-	for i := range ids {
-		m.members[ids[i]] = struct{}{}
-	}
-}
-
-// ClearMembers clears the "members" edge to the ParokiMember entity.
-func (m *ParokiMutation) ClearMembers() {
-	m.clearedmembers = true
-}
-
-// MembersCleared reports if the "members" edge to the ParokiMember entity was cleared.
-func (m *ParokiMutation) MembersCleared() bool {
-	return m.clearedmembers
-}
-
-// RemoveMemberIDs removes the "members" edge to the ParokiMember entity by IDs.
-func (m *ParokiMutation) RemoveMemberIDs(ids ...uuid.UUID) {
-	if m.removedmembers == nil {
-		m.removedmembers = make(map[uuid.UUID]struct{})
-	}
-	for i := range ids {
-		delete(m.members, ids[i])
-		m.removedmembers[ids[i]] = struct{}{}
-	}
-}
-
-// RemovedMembers returns the removed IDs of the "members" edge to the ParokiMember entity.
-func (m *ParokiMutation) RemovedMembersIDs() (ids []uuid.UUID) {
-	for id := range m.removedmembers {
-		ids = append(ids, id)
-	}
-	return
-}
-
-// MembersIDs returns the "members" edge IDs in the mutation.
-func (m *ParokiMutation) MembersIDs() (ids []uuid.UUID) {
-	for id := range m.members {
-		ids = append(ids, id)
-	}
-	return
-}
-
-// ResetMembers resets all changes to the "members" edge.
-func (m *ParokiMutation) ResetMembers() {
-	m.members = nil
-	m.clearedmembers = false
-	m.removedmembers = nil
-}
-
 // AddLookupIDs adds the "lookups" edge to the Lookup entity by ids.
 func (m *ParokiMutation) AddLookupIDs(ids ...uuid.UUID) {
 	if m.lookups == nil {
@@ -26612,7 +26416,7 @@ func (m *ParokiMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ParokiMutation) Fields() []string {
-	fields := make([]string, 0, 26)
+	fields := make([]string, 0, 23)
 	if m.created_at != nil {
 		fields = append(fields, paroki.FieldCreatedAt)
 	}
@@ -26658,9 +26462,6 @@ func (m *ParokiMutation) Fields() []string {
 	if m.kelurahan != nil {
 		fields = append(fields, paroki.FieldKelurahanID)
 	}
-	if m.timezone != nil {
-		fields = append(fields, paroki.FieldTimezone)
-	}
 	if m.telepon != nil {
 		fields = append(fields, paroki.FieldTelepon)
 	}
@@ -26672,12 +26473,6 @@ func (m *ParokiMutation) Fields() []string {
 	}
 	if m.website != nil {
 		fields = append(fields, paroki.FieldWebsite)
-	}
-	if m.logo_url != nil {
-		fields = append(fields, paroki.FieldLogoURL)
-	}
-	if m.kop_surat != nil {
-		fields = append(fields, paroki.FieldKopSurat)
 	}
 	if m.latitude != nil {
 		fields = append(fields, paroki.FieldLatitude)
@@ -26729,8 +26524,6 @@ func (m *ParokiMutation) Field(name string) (ent.Value, bool) {
 		return m.KecamatanID()
 	case paroki.FieldKelurahanID:
 		return m.KelurahanID()
-	case paroki.FieldTimezone:
-		return m.Timezone()
 	case paroki.FieldTelepon:
 		return m.Telepon()
 	case paroki.FieldFax:
@@ -26739,10 +26532,6 @@ func (m *ParokiMutation) Field(name string) (ent.Value, bool) {
 		return m.Email()
 	case paroki.FieldWebsite:
 		return m.Website()
-	case paroki.FieldLogoURL:
-		return m.LogoURL()
-	case paroki.FieldKopSurat:
-		return m.KopSurat()
 	case paroki.FieldLatitude:
 		return m.Latitude()
 	case paroki.FieldLongitude:
@@ -26790,8 +26579,6 @@ func (m *ParokiMutation) OldField(ctx context.Context, name string) (ent.Value, 
 		return m.OldKecamatanID(ctx)
 	case paroki.FieldKelurahanID:
 		return m.OldKelurahanID(ctx)
-	case paroki.FieldTimezone:
-		return m.OldTimezone(ctx)
 	case paroki.FieldTelepon:
 		return m.OldTelepon(ctx)
 	case paroki.FieldFax:
@@ -26800,10 +26587,6 @@ func (m *ParokiMutation) OldField(ctx context.Context, name string) (ent.Value, 
 		return m.OldEmail(ctx)
 	case paroki.FieldWebsite:
 		return m.OldWebsite(ctx)
-	case paroki.FieldLogoURL:
-		return m.OldLogoURL(ctx)
-	case paroki.FieldKopSurat:
-		return m.OldKopSurat(ctx)
 	case paroki.FieldLatitude:
 		return m.OldLatitude(ctx)
 	case paroki.FieldLongitude:
@@ -26926,13 +26709,6 @@ func (m *ParokiMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetKelurahanID(v)
 		return nil
-	case paroki.FieldTimezone:
-		v, ok := value.(string)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetTimezone(v)
-		return nil
 	case paroki.FieldTelepon:
 		v, ok := value.(string)
 		if !ok {
@@ -26960,20 +26736,6 @@ func (m *ParokiMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetWebsite(v)
-		return nil
-	case paroki.FieldLogoURL:
-		v, ok := value.(string)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetLogoURL(v)
-		return nil
-	case paroki.FieldKopSurat:
-		v, ok := value.(string)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetKopSurat(v)
 		return nil
 	case paroki.FieldLatitude:
 		v, ok := value.(float64)
@@ -27102,12 +26864,6 @@ func (m *ParokiMutation) ClearedFields() []string {
 	if m.FieldCleared(paroki.FieldWebsite) {
 		fields = append(fields, paroki.FieldWebsite)
 	}
-	if m.FieldCleared(paroki.FieldLogoURL) {
-		fields = append(fields, paroki.FieldLogoURL)
-	}
-	if m.FieldCleared(paroki.FieldKopSurat) {
-		fields = append(fields, paroki.FieldKopSurat)
-	}
 	if m.FieldCleared(paroki.FieldLatitude) {
 		fields = append(fields, paroki.FieldLatitude)
 	}
@@ -27173,12 +26929,6 @@ func (m *ParokiMutation) ClearField(name string) error {
 	case paroki.FieldWebsite:
 		m.ClearWebsite()
 		return nil
-	case paroki.FieldLogoURL:
-		m.ClearLogoURL()
-		return nil
-	case paroki.FieldKopSurat:
-		m.ClearKopSurat()
-		return nil
 	case paroki.FieldLatitude:
 		m.ClearLatitude()
 		return nil
@@ -27241,9 +26991,6 @@ func (m *ParokiMutation) ResetField(name string) error {
 	case paroki.FieldKelurahanID:
 		m.ResetKelurahanID()
 		return nil
-	case paroki.FieldTimezone:
-		m.ResetTimezone()
-		return nil
 	case paroki.FieldTelepon:
 		m.ResetTelepon()
 		return nil
@@ -27255,12 +27002,6 @@ func (m *ParokiMutation) ResetField(name string) error {
 		return nil
 	case paroki.FieldWebsite:
 		m.ResetWebsite()
-		return nil
-	case paroki.FieldLogoURL:
-		m.ResetLogoURL()
-		return nil
-	case paroki.FieldKopSurat:
-		m.ResetKopSurat()
 		return nil
 	case paroki.FieldLatitude:
 		m.ResetLatitude()
@@ -27280,7 +27021,7 @@ func (m *ParokiMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *ParokiMutation) AddedEdges() []string {
-	edges := make([]string, 0, 9)
+	edges := make([]string, 0, 8)
 	if m.keuskupan != nil {
 		edges = append(edges, paroki.EdgeKeuskupan)
 	}
@@ -27301,9 +27042,6 @@ func (m *ParokiMutation) AddedEdges() []string {
 	}
 	if m.kelurahan != nil {
 		edges = append(edges, paroki.EdgeKelurahan)
-	}
-	if m.members != nil {
-		edges = append(edges, paroki.EdgeMembers)
 	}
 	if m.lookups != nil {
 		edges = append(edges, paroki.EdgeLookups)
@@ -27345,12 +27083,6 @@ func (m *ParokiMutation) AddedIDs(name string) []ent.Value {
 		if id := m.kelurahan; id != nil {
 			return []ent.Value{*id}
 		}
-	case paroki.EdgeMembers:
-		ids := make([]ent.Value, 0, len(m.members))
-		for id := range m.members {
-			ids = append(ids, id)
-		}
-		return ids
 	case paroki.EdgeLookups:
 		ids := make([]ent.Value, 0, len(m.lookups))
 		for id := range m.lookups {
@@ -27363,12 +27095,9 @@ func (m *ParokiMutation) AddedIDs(name string) []ent.Value {
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *ParokiMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 9)
+	edges := make([]string, 0, 8)
 	if m.removedanak != nil {
 		edges = append(edges, paroki.EdgeAnak)
-	}
-	if m.removedmembers != nil {
-		edges = append(edges, paroki.EdgeMembers)
 	}
 	if m.removedlookups != nil {
 		edges = append(edges, paroki.EdgeLookups)
@@ -27386,12 +27115,6 @@ func (m *ParokiMutation) RemovedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
-	case paroki.EdgeMembers:
-		ids := make([]ent.Value, 0, len(m.removedmembers))
-		for id := range m.removedmembers {
-			ids = append(ids, id)
-		}
-		return ids
 	case paroki.EdgeLookups:
 		ids := make([]ent.Value, 0, len(m.removedlookups))
 		for id := range m.removedlookups {
@@ -27404,7 +27127,7 @@ func (m *ParokiMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *ParokiMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 9)
+	edges := make([]string, 0, 8)
 	if m.clearedkeuskupan {
 		edges = append(edges, paroki.EdgeKeuskupan)
 	}
@@ -27425,9 +27148,6 @@ func (m *ParokiMutation) ClearedEdges() []string {
 	}
 	if m.clearedkelurahan {
 		edges = append(edges, paroki.EdgeKelurahan)
-	}
-	if m.clearedmembers {
-		edges = append(edges, paroki.EdgeMembers)
 	}
 	if m.clearedlookups {
 		edges = append(edges, paroki.EdgeLookups)
@@ -27453,8 +27173,6 @@ func (m *ParokiMutation) EdgeCleared(name string) bool {
 		return m.clearedkecamatan
 	case paroki.EdgeKelurahan:
 		return m.clearedkelurahan
-	case paroki.EdgeMembers:
-		return m.clearedmembers
 	case paroki.EdgeLookups:
 		return m.clearedlookups
 	}
@@ -27512,724 +27230,11 @@ func (m *ParokiMutation) ResetEdge(name string) error {
 	case paroki.EdgeKelurahan:
 		m.ResetKelurahan()
 		return nil
-	case paroki.EdgeMembers:
-		m.ResetMembers()
-		return nil
 	case paroki.EdgeLookups:
 		m.ResetLookups()
 		return nil
 	}
 	return fmt.Errorf("unknown Paroki edge %s", name)
-}
-
-// ParokiMemberMutation represents an operation that mutates the ParokiMember nodes in the graph.
-type ParokiMemberMutation struct {
-	config
-	op            Op
-	typ           string
-	id            *uuid.UUID
-	created_at    *time.Time
-	updated_at    *time.Time
-	user_id       *uuid.UUID
-	role          *parokimember.Role
-	umat_admin    *bool
-	liturgi_admin *bool
-	clearedFields map[string]struct{}
-	paroki        *uuid.UUID
-	clearedparoki bool
-	done          bool
-	oldValue      func(context.Context) (*ParokiMember, error)
-	predicates    []predicate.ParokiMember
-}
-
-var _ ent.Mutation = (*ParokiMemberMutation)(nil)
-
-// parokimemberOption allows management of the mutation configuration using functional options.
-type parokimemberOption func(*ParokiMemberMutation)
-
-// newParokiMemberMutation creates new mutation for the ParokiMember entity.
-func newParokiMemberMutation(c config, op Op, opts ...parokimemberOption) *ParokiMemberMutation {
-	m := &ParokiMemberMutation{
-		config:        c,
-		op:            op,
-		typ:           TypeParokiMember,
-		clearedFields: make(map[string]struct{}),
-	}
-	for _, opt := range opts {
-		opt(m)
-	}
-	return m
-}
-
-// withParokiMemberID sets the ID field of the mutation.
-func withParokiMemberID(id uuid.UUID) parokimemberOption {
-	return func(m *ParokiMemberMutation) {
-		var (
-			err   error
-			once  sync.Once
-			value *ParokiMember
-		)
-		m.oldValue = func(ctx context.Context) (*ParokiMember, error) {
-			once.Do(func() {
-				if m.done {
-					err = errors.New("querying old values post mutation is not allowed")
-				} else {
-					value, err = m.Client().ParokiMember.Get(ctx, id)
-				}
-			})
-			return value, err
-		}
-		m.id = &id
-	}
-}
-
-// withParokiMember sets the old ParokiMember of the mutation.
-func withParokiMember(node *ParokiMember) parokimemberOption {
-	return func(m *ParokiMemberMutation) {
-		m.oldValue = func(context.Context) (*ParokiMember, error) {
-			return node, nil
-		}
-		m.id = &node.ID
-	}
-}
-
-// Client returns a new `ent.Client` from the mutation. If the mutation was
-// executed in a transaction (ent.Tx), a transactional client is returned.
-func (m ParokiMemberMutation) Client() *Client {
-	client := &Client{config: m.config}
-	client.init()
-	return client
-}
-
-// Tx returns an `ent.Tx` for mutations that were executed in transactions;
-// it returns an error otherwise.
-func (m ParokiMemberMutation) Tx() (*Tx, error) {
-	if _, ok := m.driver.(*txDriver); !ok {
-		return nil, errors.New("ent: mutation is not running in a transaction")
-	}
-	tx := &Tx{config: m.config}
-	tx.init()
-	return tx, nil
-}
-
-// SetID sets the value of the id field. Note that this
-// operation is only accepted on creation of ParokiMember entities.
-func (m *ParokiMemberMutation) SetID(id uuid.UUID) {
-	m.id = &id
-}
-
-// ID returns the ID value in the mutation. Note that the ID is only available
-// if it was provided to the builder or after it was returned from the database.
-func (m *ParokiMemberMutation) ID() (id uuid.UUID, exists bool) {
-	if m.id == nil {
-		return
-	}
-	return *m.id, true
-}
-
-// IDs queries the database and returns the entity ids that match the mutation's predicate.
-// That means, if the mutation is applied within a transaction with an isolation level such
-// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
-// or updated by the mutation.
-func (m *ParokiMemberMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
-	switch {
-	case m.op.Is(OpUpdateOne | OpDeleteOne):
-		id, exists := m.ID()
-		if exists {
-			return []uuid.UUID{id}, nil
-		}
-		fallthrough
-	case m.op.Is(OpUpdate | OpDelete):
-		return m.Client().ParokiMember.Query().Where(m.predicates...).IDs(ctx)
-	default:
-		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
-	}
-}
-
-// SetCreatedAt sets the "created_at" field.
-func (m *ParokiMemberMutation) SetCreatedAt(t time.Time) {
-	m.created_at = &t
-}
-
-// CreatedAt returns the value of the "created_at" field in the mutation.
-func (m *ParokiMemberMutation) CreatedAt() (r time.Time, exists bool) {
-	v := m.created_at
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldCreatedAt returns the old "created_at" field's value of the ParokiMember entity.
-// If the ParokiMember object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *ParokiMemberMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
-	}
-	return oldValue.CreatedAt, nil
-}
-
-// ResetCreatedAt resets all changes to the "created_at" field.
-func (m *ParokiMemberMutation) ResetCreatedAt() {
-	m.created_at = nil
-}
-
-// SetUpdatedAt sets the "updated_at" field.
-func (m *ParokiMemberMutation) SetUpdatedAt(t time.Time) {
-	m.updated_at = &t
-}
-
-// UpdatedAt returns the value of the "updated_at" field in the mutation.
-func (m *ParokiMemberMutation) UpdatedAt() (r time.Time, exists bool) {
-	v := m.updated_at
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldUpdatedAt returns the old "updated_at" field's value of the ParokiMember entity.
-// If the ParokiMember object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *ParokiMemberMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
-	}
-	return oldValue.UpdatedAt, nil
-}
-
-// ResetUpdatedAt resets all changes to the "updated_at" field.
-func (m *ParokiMemberMutation) ResetUpdatedAt() {
-	m.updated_at = nil
-}
-
-// SetParokiID sets the "paroki_id" field.
-func (m *ParokiMemberMutation) SetParokiID(u uuid.UUID) {
-	m.paroki = &u
-}
-
-// ParokiID returns the value of the "paroki_id" field in the mutation.
-func (m *ParokiMemberMutation) ParokiID() (r uuid.UUID, exists bool) {
-	v := m.paroki
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldParokiID returns the old "paroki_id" field's value of the ParokiMember entity.
-// If the ParokiMember object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *ParokiMemberMutation) OldParokiID(ctx context.Context) (v uuid.UUID, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldParokiID is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldParokiID requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldParokiID: %w", err)
-	}
-	return oldValue.ParokiID, nil
-}
-
-// ResetParokiID resets all changes to the "paroki_id" field.
-func (m *ParokiMemberMutation) ResetParokiID() {
-	m.paroki = nil
-}
-
-// SetUserID sets the "user_id" field.
-func (m *ParokiMemberMutation) SetUserID(u uuid.UUID) {
-	m.user_id = &u
-}
-
-// UserID returns the value of the "user_id" field in the mutation.
-func (m *ParokiMemberMutation) UserID() (r uuid.UUID, exists bool) {
-	v := m.user_id
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldUserID returns the old "user_id" field's value of the ParokiMember entity.
-// If the ParokiMember object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *ParokiMemberMutation) OldUserID(ctx context.Context) (v uuid.UUID, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldUserID is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldUserID requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldUserID: %w", err)
-	}
-	return oldValue.UserID, nil
-}
-
-// ResetUserID resets all changes to the "user_id" field.
-func (m *ParokiMemberMutation) ResetUserID() {
-	m.user_id = nil
-}
-
-// SetRole sets the "role" field.
-func (m *ParokiMemberMutation) SetRole(pa parokimember.Role) {
-	m.role = &pa
-}
-
-// Role returns the value of the "role" field in the mutation.
-func (m *ParokiMemberMutation) Role() (r parokimember.Role, exists bool) {
-	v := m.role
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldRole returns the old "role" field's value of the ParokiMember entity.
-// If the ParokiMember object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *ParokiMemberMutation) OldRole(ctx context.Context) (v parokimember.Role, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldRole is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldRole requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldRole: %w", err)
-	}
-	return oldValue.Role, nil
-}
-
-// ResetRole resets all changes to the "role" field.
-func (m *ParokiMemberMutation) ResetRole() {
-	m.role = nil
-}
-
-// SetUmatAdmin sets the "umat_admin" field.
-func (m *ParokiMemberMutation) SetUmatAdmin(b bool) {
-	m.umat_admin = &b
-}
-
-// UmatAdmin returns the value of the "umat_admin" field in the mutation.
-func (m *ParokiMemberMutation) UmatAdmin() (r bool, exists bool) {
-	v := m.umat_admin
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldUmatAdmin returns the old "umat_admin" field's value of the ParokiMember entity.
-// If the ParokiMember object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *ParokiMemberMutation) OldUmatAdmin(ctx context.Context) (v bool, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldUmatAdmin is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldUmatAdmin requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldUmatAdmin: %w", err)
-	}
-	return oldValue.UmatAdmin, nil
-}
-
-// ResetUmatAdmin resets all changes to the "umat_admin" field.
-func (m *ParokiMemberMutation) ResetUmatAdmin() {
-	m.umat_admin = nil
-}
-
-// SetLiturgiAdmin sets the "liturgi_admin" field.
-func (m *ParokiMemberMutation) SetLiturgiAdmin(b bool) {
-	m.liturgi_admin = &b
-}
-
-// LiturgiAdmin returns the value of the "liturgi_admin" field in the mutation.
-func (m *ParokiMemberMutation) LiturgiAdmin() (r bool, exists bool) {
-	v := m.liturgi_admin
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldLiturgiAdmin returns the old "liturgi_admin" field's value of the ParokiMember entity.
-// If the ParokiMember object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *ParokiMemberMutation) OldLiturgiAdmin(ctx context.Context) (v bool, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldLiturgiAdmin is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldLiturgiAdmin requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldLiturgiAdmin: %w", err)
-	}
-	return oldValue.LiturgiAdmin, nil
-}
-
-// ResetLiturgiAdmin resets all changes to the "liturgi_admin" field.
-func (m *ParokiMemberMutation) ResetLiturgiAdmin() {
-	m.liturgi_admin = nil
-}
-
-// ClearParoki clears the "paroki" edge to the Paroki entity.
-func (m *ParokiMemberMutation) ClearParoki() {
-	m.clearedparoki = true
-	m.clearedFields[parokimember.FieldParokiID] = struct{}{}
-}
-
-// ParokiCleared reports if the "paroki" edge to the Paroki entity was cleared.
-func (m *ParokiMemberMutation) ParokiCleared() bool {
-	return m.clearedparoki
-}
-
-// ParokiIDs returns the "paroki" edge IDs in the mutation.
-// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
-// ParokiID instead. It exists only for internal usage by the builders.
-func (m *ParokiMemberMutation) ParokiIDs() (ids []uuid.UUID) {
-	if id := m.paroki; id != nil {
-		ids = append(ids, *id)
-	}
-	return
-}
-
-// ResetParoki resets all changes to the "paroki" edge.
-func (m *ParokiMemberMutation) ResetParoki() {
-	m.paroki = nil
-	m.clearedparoki = false
-}
-
-// Where appends a list predicates to the ParokiMemberMutation builder.
-func (m *ParokiMemberMutation) Where(ps ...predicate.ParokiMember) {
-	m.predicates = append(m.predicates, ps...)
-}
-
-// WhereP appends storage-level predicates to the ParokiMemberMutation builder. Using this method,
-// users can use type-assertion to append predicates that do not depend on any generated package.
-func (m *ParokiMemberMutation) WhereP(ps ...func(*sql.Selector)) {
-	p := make([]predicate.ParokiMember, len(ps))
-	for i := range ps {
-		p[i] = ps[i]
-	}
-	m.Where(p...)
-}
-
-// Op returns the operation name.
-func (m *ParokiMemberMutation) Op() Op {
-	return m.op
-}
-
-// SetOp allows setting the mutation operation.
-func (m *ParokiMemberMutation) SetOp(op Op) {
-	m.op = op
-}
-
-// Type returns the node type of this mutation (ParokiMember).
-func (m *ParokiMemberMutation) Type() string {
-	return m.typ
-}
-
-// Fields returns all fields that were changed during this mutation. Note that in
-// order to get all numeric fields that were incremented/decremented, call
-// AddedFields().
-func (m *ParokiMemberMutation) Fields() []string {
-	fields := make([]string, 0, 7)
-	if m.created_at != nil {
-		fields = append(fields, parokimember.FieldCreatedAt)
-	}
-	if m.updated_at != nil {
-		fields = append(fields, parokimember.FieldUpdatedAt)
-	}
-	if m.paroki != nil {
-		fields = append(fields, parokimember.FieldParokiID)
-	}
-	if m.user_id != nil {
-		fields = append(fields, parokimember.FieldUserID)
-	}
-	if m.role != nil {
-		fields = append(fields, parokimember.FieldRole)
-	}
-	if m.umat_admin != nil {
-		fields = append(fields, parokimember.FieldUmatAdmin)
-	}
-	if m.liturgi_admin != nil {
-		fields = append(fields, parokimember.FieldLiturgiAdmin)
-	}
-	return fields
-}
-
-// Field returns the value of a field with the given name. The second boolean
-// return value indicates that this field was not set, or was not defined in the
-// schema.
-func (m *ParokiMemberMutation) Field(name string) (ent.Value, bool) {
-	switch name {
-	case parokimember.FieldCreatedAt:
-		return m.CreatedAt()
-	case parokimember.FieldUpdatedAt:
-		return m.UpdatedAt()
-	case parokimember.FieldParokiID:
-		return m.ParokiID()
-	case parokimember.FieldUserID:
-		return m.UserID()
-	case parokimember.FieldRole:
-		return m.Role()
-	case parokimember.FieldUmatAdmin:
-		return m.UmatAdmin()
-	case parokimember.FieldLiturgiAdmin:
-		return m.LiturgiAdmin()
-	}
-	return nil, false
-}
-
-// OldField returns the old value of the field from the database. An error is
-// returned if the mutation operation is not UpdateOne, or the query to the
-// database failed.
-func (m *ParokiMemberMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
-	switch name {
-	case parokimember.FieldCreatedAt:
-		return m.OldCreatedAt(ctx)
-	case parokimember.FieldUpdatedAt:
-		return m.OldUpdatedAt(ctx)
-	case parokimember.FieldParokiID:
-		return m.OldParokiID(ctx)
-	case parokimember.FieldUserID:
-		return m.OldUserID(ctx)
-	case parokimember.FieldRole:
-		return m.OldRole(ctx)
-	case parokimember.FieldUmatAdmin:
-		return m.OldUmatAdmin(ctx)
-	case parokimember.FieldLiturgiAdmin:
-		return m.OldLiturgiAdmin(ctx)
-	}
-	return nil, fmt.Errorf("unknown ParokiMember field %s", name)
-}
-
-// SetField sets the value of a field with the given name. It returns an error if
-// the field is not defined in the schema, or if the type mismatched the field
-// type.
-func (m *ParokiMemberMutation) SetField(name string, value ent.Value) error {
-	switch name {
-	case parokimember.FieldCreatedAt:
-		v, ok := value.(time.Time)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetCreatedAt(v)
-		return nil
-	case parokimember.FieldUpdatedAt:
-		v, ok := value.(time.Time)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetUpdatedAt(v)
-		return nil
-	case parokimember.FieldParokiID:
-		v, ok := value.(uuid.UUID)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetParokiID(v)
-		return nil
-	case parokimember.FieldUserID:
-		v, ok := value.(uuid.UUID)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetUserID(v)
-		return nil
-	case parokimember.FieldRole:
-		v, ok := value.(parokimember.Role)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetRole(v)
-		return nil
-	case parokimember.FieldUmatAdmin:
-		v, ok := value.(bool)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetUmatAdmin(v)
-		return nil
-	case parokimember.FieldLiturgiAdmin:
-		v, ok := value.(bool)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetLiturgiAdmin(v)
-		return nil
-	}
-	return fmt.Errorf("unknown ParokiMember field %s", name)
-}
-
-// AddedFields returns all numeric fields that were incremented/decremented during
-// this mutation.
-func (m *ParokiMemberMutation) AddedFields() []string {
-	return nil
-}
-
-// AddedField returns the numeric value that was incremented/decremented on a field
-// with the given name. The second boolean return value indicates that this field
-// was not set, or was not defined in the schema.
-func (m *ParokiMemberMutation) AddedField(name string) (ent.Value, bool) {
-	return nil, false
-}
-
-// AddField adds the value to the field with the given name. It returns an error if
-// the field is not defined in the schema, or if the type mismatched the field
-// type.
-func (m *ParokiMemberMutation) AddField(name string, value ent.Value) error {
-	switch name {
-	}
-	return fmt.Errorf("unknown ParokiMember numeric field %s", name)
-}
-
-// ClearedFields returns all nullable fields that were cleared during this
-// mutation.
-func (m *ParokiMemberMutation) ClearedFields() []string {
-	return nil
-}
-
-// FieldCleared returns a boolean indicating if a field with the given name was
-// cleared in this mutation.
-func (m *ParokiMemberMutation) FieldCleared(name string) bool {
-	_, ok := m.clearedFields[name]
-	return ok
-}
-
-// ClearField clears the value of the field with the given name. It returns an
-// error if the field is not defined in the schema.
-func (m *ParokiMemberMutation) ClearField(name string) error {
-	return fmt.Errorf("unknown ParokiMember nullable field %s", name)
-}
-
-// ResetField resets all changes in the mutation for the field with the given name.
-// It returns an error if the field is not defined in the schema.
-func (m *ParokiMemberMutation) ResetField(name string) error {
-	switch name {
-	case parokimember.FieldCreatedAt:
-		m.ResetCreatedAt()
-		return nil
-	case parokimember.FieldUpdatedAt:
-		m.ResetUpdatedAt()
-		return nil
-	case parokimember.FieldParokiID:
-		m.ResetParokiID()
-		return nil
-	case parokimember.FieldUserID:
-		m.ResetUserID()
-		return nil
-	case parokimember.FieldRole:
-		m.ResetRole()
-		return nil
-	case parokimember.FieldUmatAdmin:
-		m.ResetUmatAdmin()
-		return nil
-	case parokimember.FieldLiturgiAdmin:
-		m.ResetLiturgiAdmin()
-		return nil
-	}
-	return fmt.Errorf("unknown ParokiMember field %s", name)
-}
-
-// AddedEdges returns all edge names that were set/added in this mutation.
-func (m *ParokiMemberMutation) AddedEdges() []string {
-	edges := make([]string, 0, 1)
-	if m.paroki != nil {
-		edges = append(edges, parokimember.EdgeParoki)
-	}
-	return edges
-}
-
-// AddedIDs returns all IDs (to other nodes) that were added for the given edge
-// name in this mutation.
-func (m *ParokiMemberMutation) AddedIDs(name string) []ent.Value {
-	switch name {
-	case parokimember.EdgeParoki:
-		if id := m.paroki; id != nil {
-			return []ent.Value{*id}
-		}
-	}
-	return nil
-}
-
-// RemovedEdges returns all edge names that were removed in this mutation.
-func (m *ParokiMemberMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 1)
-	return edges
-}
-
-// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
-// the given name in this mutation.
-func (m *ParokiMemberMutation) RemovedIDs(name string) []ent.Value {
-	return nil
-}
-
-// ClearedEdges returns all edge names that were cleared in this mutation.
-func (m *ParokiMemberMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 1)
-	if m.clearedparoki {
-		edges = append(edges, parokimember.EdgeParoki)
-	}
-	return edges
-}
-
-// EdgeCleared returns a boolean which indicates if the edge with the given name
-// was cleared in this mutation.
-func (m *ParokiMemberMutation) EdgeCleared(name string) bool {
-	switch name {
-	case parokimember.EdgeParoki:
-		return m.clearedparoki
-	}
-	return false
-}
-
-// ClearEdge clears the value of the edge with the given name. It returns an error
-// if that edge is not defined in the schema.
-func (m *ParokiMemberMutation) ClearEdge(name string) error {
-	switch name {
-	case parokimember.EdgeParoki:
-		m.ClearParoki()
-		return nil
-	}
-	return fmt.Errorf("unknown ParokiMember unique edge %s", name)
-}
-
-// ResetEdge resets all changes to the edge with the given name in this mutation.
-// It returns an error if the edge is not defined in the schema.
-func (m *ParokiMemberMutation) ResetEdge(name string) error {
-	switch name {
-	case parokimember.EdgeParoki:
-		m.ResetParoki()
-		return nil
-	}
-	return fmt.Errorf("unknown ParokiMember edge %s", name)
 }
 
 // SettingMutation represents an operation that mutates the Setting nodes in the graph.

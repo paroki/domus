@@ -41,7 +41,6 @@ import (
 	"github.com/paroki/domus/ent/orgmember"
 	"github.com/paroki/domus/ent/orgperiode"
 	"github.com/paroki/domus/ent/paroki"
-	"github.com/paroki/domus/ent/parokimember"
 	"github.com/paroki/domus/ent/setting"
 	"github.com/paroki/domus/ent/tenant"
 	"github.com/paroki/domus/ent/tenantmember"
@@ -114,8 +113,6 @@ type Client struct {
 	Organization *OrganizationClient
 	// Paroki is the client for interacting with the Paroki builders.
 	Paroki *ParokiClient
-	// ParokiMember is the client for interacting with the ParokiMember builders.
-	ParokiMember *ParokiMemberClient
 	// Setting is the client for interacting with the Setting builders.
 	Setting *SettingClient
 	// Tenant is the client for interacting with the Tenant builders.
@@ -182,7 +179,6 @@ func (c *Client) init() {
 	c.OrgPeriode = NewOrgPeriodeClient(c.config)
 	c.Organization = NewOrganizationClient(c.config)
 	c.Paroki = NewParokiClient(c.config)
-	c.ParokiMember = NewParokiMemberClient(c.config)
 	c.Setting = NewSettingClient(c.config)
 	c.Tenant = NewTenantClient(c.config)
 	c.TenantMember = NewTenantMemberClient(c.config)
@@ -315,7 +311,6 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		OrgPeriode:           NewOrgPeriodeClient(cfg),
 		Organization:         NewOrganizationClient(cfg),
 		Paroki:               NewParokiClient(cfg),
-		ParokiMember:         NewParokiMemberClient(cfg),
 		Setting:              NewSettingClient(cfg),
 		Tenant:               NewTenantClient(cfg),
 		TenantMember:         NewTenantMemberClient(cfg),
@@ -375,7 +370,6 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		OrgPeriode:           NewOrgPeriodeClient(cfg),
 		Organization:         NewOrganizationClient(cfg),
 		Paroki:               NewParokiClient(cfg),
-		ParokiMember:         NewParokiMemberClient(cfg),
 		Setting:              NewSettingClient(cfg),
 		Tenant:               NewTenantClient(cfg),
 		TenantMember:         NewTenantMemberClient(cfg),
@@ -424,10 +418,10 @@ func (c *Client) Use(hooks ...Hook) {
 		c.CasbinRule, c.Event, c.EventRSVP, c.Kecamatan, c.Keluarga, c.Kelurahan,
 		c.Keuskupan, c.Kevikepan, c.Kota, c.Lingkungan, c.LiturgiLagu,
 		c.LiturgiMinistry, c.LiturgiPetugas, c.Lookup, c.OrgInvite, c.OrgJabatan,
-		c.OrgMember, c.OrgPeriode, c.Organization, c.Paroki, c.ParokiMember, c.Setting,
-		c.Tenant, c.TenantMember, c.Umat, c.UmatDokumen, c.UmatReferensi,
-		c.UmatSakramen, c.User, c.UserAccount, c.UserNotificationLog, c.UserOTP,
-		c.UserPushSubscription, c.UserSession, c.UserToken, c.Wilayah,
+		c.OrgMember, c.OrgPeriode, c.Organization, c.Paroki, c.Setting, c.Tenant,
+		c.TenantMember, c.Umat, c.UmatDokumen, c.UmatReferensi, c.UmatSakramen, c.User,
+		c.UserAccount, c.UserNotificationLog, c.UserOTP, c.UserPushSubscription,
+		c.UserSession, c.UserToken, c.Wilayah,
 	} {
 		n.Use(hooks...)
 	}
@@ -441,10 +435,10 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 		c.CasbinRule, c.Event, c.EventRSVP, c.Kecamatan, c.Keluarga, c.Kelurahan,
 		c.Keuskupan, c.Kevikepan, c.Kota, c.Lingkungan, c.LiturgiLagu,
 		c.LiturgiMinistry, c.LiturgiPetugas, c.Lookup, c.OrgInvite, c.OrgJabatan,
-		c.OrgMember, c.OrgPeriode, c.Organization, c.Paroki, c.ParokiMember, c.Setting,
-		c.Tenant, c.TenantMember, c.Umat, c.UmatDokumen, c.UmatReferensi,
-		c.UmatSakramen, c.User, c.UserAccount, c.UserNotificationLog, c.UserOTP,
-		c.UserPushSubscription, c.UserSession, c.UserToken, c.Wilayah,
+		c.OrgMember, c.OrgPeriode, c.Organization, c.Paroki, c.Setting, c.Tenant,
+		c.TenantMember, c.Umat, c.UmatDokumen, c.UmatReferensi, c.UmatSakramen, c.User,
+		c.UserAccount, c.UserNotificationLog, c.UserOTP, c.UserPushSubscription,
+		c.UserSession, c.UserToken, c.Wilayah,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -503,8 +497,6 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.Organization.mutate(ctx, m)
 	case *ParokiMutation:
 		return c.Paroki.mutate(ctx, m)
-	case *ParokiMemberMutation:
-		return c.ParokiMember.mutate(ctx, m)
 	case *SettingMutation:
 		return c.Setting.mutate(ctx, m)
 	case *TenantMutation:
@@ -4480,22 +4472,6 @@ func (c *ParokiClient) QueryKelurahan(_m *Paroki) *KelurahanQuery {
 	return query
 }
 
-// QueryMembers queries the members edge of a Paroki.
-func (c *ParokiClient) QueryMembers(_m *Paroki) *ParokiMemberQuery {
-	query := (&ParokiMemberClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(paroki.Table, paroki.FieldID, id),
-			sqlgraph.To(parokimember.Table, parokimember.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, paroki.MembersTable, paroki.MembersColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
 // QueryLookups queries the lookups edge of a Paroki.
 func (c *ParokiClient) QueryLookups(_m *Paroki) *LookupQuery {
 	query := (&LookupClient{config: c.config}).Query()
@@ -4534,155 +4510,6 @@ func (c *ParokiClient) mutate(ctx context.Context, m *ParokiMutation) (Value, er
 		return (&ParokiDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown Paroki mutation op: %q", m.Op())
-	}
-}
-
-// ParokiMemberClient is a client for the ParokiMember schema.
-type ParokiMemberClient struct {
-	config
-}
-
-// NewParokiMemberClient returns a client for the ParokiMember from the given config.
-func NewParokiMemberClient(c config) *ParokiMemberClient {
-	return &ParokiMemberClient{config: c}
-}
-
-// Use adds a list of mutation hooks to the hooks stack.
-// A call to `Use(f, g, h)` equals to `parokimember.Hooks(f(g(h())))`.
-func (c *ParokiMemberClient) Use(hooks ...Hook) {
-	c.hooks.ParokiMember = append(c.hooks.ParokiMember, hooks...)
-}
-
-// Intercept adds a list of query interceptors to the interceptors stack.
-// A call to `Intercept(f, g, h)` equals to `parokimember.Intercept(f(g(h())))`.
-func (c *ParokiMemberClient) Intercept(interceptors ...Interceptor) {
-	c.inters.ParokiMember = append(c.inters.ParokiMember, interceptors...)
-}
-
-// Create returns a builder for creating a ParokiMember entity.
-func (c *ParokiMemberClient) Create() *ParokiMemberCreate {
-	mutation := newParokiMemberMutation(c.config, OpCreate)
-	return &ParokiMemberCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// CreateBulk returns a builder for creating a bulk of ParokiMember entities.
-func (c *ParokiMemberClient) CreateBulk(builders ...*ParokiMemberCreate) *ParokiMemberCreateBulk {
-	return &ParokiMemberCreateBulk{config: c.config, builders: builders}
-}
-
-// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
-// a builder and applies setFunc on it.
-func (c *ParokiMemberClient) MapCreateBulk(slice any, setFunc func(*ParokiMemberCreate, int)) *ParokiMemberCreateBulk {
-	rv := reflect.ValueOf(slice)
-	if rv.Kind() != reflect.Slice {
-		return &ParokiMemberCreateBulk{err: fmt.Errorf("calling to ParokiMemberClient.MapCreateBulk with wrong type %T, need slice", slice)}
-	}
-	builders := make([]*ParokiMemberCreate, rv.Len())
-	for i := 0; i < rv.Len(); i++ {
-		builders[i] = c.Create()
-		setFunc(builders[i], i)
-	}
-	return &ParokiMemberCreateBulk{config: c.config, builders: builders}
-}
-
-// Update returns an update builder for ParokiMember.
-func (c *ParokiMemberClient) Update() *ParokiMemberUpdate {
-	mutation := newParokiMemberMutation(c.config, OpUpdate)
-	return &ParokiMemberUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOne returns an update builder for the given entity.
-func (c *ParokiMemberClient) UpdateOne(_m *ParokiMember) *ParokiMemberUpdateOne {
-	mutation := newParokiMemberMutation(c.config, OpUpdateOne, withParokiMember(_m))
-	return &ParokiMemberUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOneID returns an update builder for the given id.
-func (c *ParokiMemberClient) UpdateOneID(id uuid.UUID) *ParokiMemberUpdateOne {
-	mutation := newParokiMemberMutation(c.config, OpUpdateOne, withParokiMemberID(id))
-	return &ParokiMemberUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// Delete returns a delete builder for ParokiMember.
-func (c *ParokiMemberClient) Delete() *ParokiMemberDelete {
-	mutation := newParokiMemberMutation(c.config, OpDelete)
-	return &ParokiMemberDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// DeleteOne returns a builder for deleting the given entity.
-func (c *ParokiMemberClient) DeleteOne(_m *ParokiMember) *ParokiMemberDeleteOne {
-	return c.DeleteOneID(_m.ID)
-}
-
-// DeleteOneID returns a builder for deleting the given entity by its id.
-func (c *ParokiMemberClient) DeleteOneID(id uuid.UUID) *ParokiMemberDeleteOne {
-	builder := c.Delete().Where(parokimember.ID(id))
-	builder.mutation.id = &id
-	builder.mutation.op = OpDeleteOne
-	return &ParokiMemberDeleteOne{builder}
-}
-
-// Query returns a query builder for ParokiMember.
-func (c *ParokiMemberClient) Query() *ParokiMemberQuery {
-	return &ParokiMemberQuery{
-		config: c.config,
-		ctx:    &QueryContext{Type: TypeParokiMember},
-		inters: c.Interceptors(),
-	}
-}
-
-// Get returns a ParokiMember entity by its id.
-func (c *ParokiMemberClient) Get(ctx context.Context, id uuid.UUID) (*ParokiMember, error) {
-	return c.Query().Where(parokimember.ID(id)).Only(ctx)
-}
-
-// GetX is like Get, but panics if an error occurs.
-func (c *ParokiMemberClient) GetX(ctx context.Context, id uuid.UUID) *ParokiMember {
-	obj, err := c.Get(ctx, id)
-	if err != nil {
-		panic(err)
-	}
-	return obj
-}
-
-// QueryParoki queries the paroki edge of a ParokiMember.
-func (c *ParokiMemberClient) QueryParoki(_m *ParokiMember) *ParokiQuery {
-	query := (&ParokiClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(parokimember.Table, parokimember.FieldID, id),
-			sqlgraph.To(paroki.Table, paroki.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, parokimember.ParokiTable, parokimember.ParokiColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// Hooks returns the client hooks.
-func (c *ParokiMemberClient) Hooks() []Hook {
-	return c.hooks.ParokiMember
-}
-
-// Interceptors returns the client interceptors.
-func (c *ParokiMemberClient) Interceptors() []Interceptor {
-	return c.inters.ParokiMember
-}
-
-func (c *ParokiMemberClient) mutate(ctx context.Context, m *ParokiMemberMutation) (Value, error) {
-	switch m.Op() {
-	case OpCreate:
-		return (&ParokiMemberCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdate:
-		return (&ParokiMemberUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdateOne:
-		return (&ParokiMemberUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpDelete, OpDeleteOne:
-		return (&ParokiMemberDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
-	default:
-		return nil, fmt.Errorf("ent: unknown ParokiMember mutation op: %q", m.Op())
 	}
 }
 
@@ -6959,8 +6786,8 @@ type (
 		AgentMemory, AgentMessage, AgentProvider, AgentSession, Cantus, CasbinRule,
 		Event, EventRSVP, Kecamatan, Keluarga, Kelurahan, Keuskupan, Kevikepan, Kota,
 		Lingkungan, LiturgiLagu, LiturgiMinistry, LiturgiPetugas, Lookup, OrgInvite,
-		OrgJabatan, OrgMember, OrgPeriode, Organization, Paroki, ParokiMember, Setting,
-		Tenant, TenantMember, Umat, UmatDokumen, UmatReferensi, UmatSakramen, User,
+		OrgJabatan, OrgMember, OrgPeriode, Organization, Paroki, Setting, Tenant,
+		TenantMember, Umat, UmatDokumen, UmatReferensi, UmatSakramen, User,
 		UserAccount, UserNotificationLog, UserOTP, UserPushSubscription, UserSession,
 		UserToken, Wilayah []ent.Hook
 	}
@@ -6968,8 +6795,8 @@ type (
 		AgentMemory, AgentMessage, AgentProvider, AgentSession, Cantus, CasbinRule,
 		Event, EventRSVP, Kecamatan, Keluarga, Kelurahan, Keuskupan, Kevikepan, Kota,
 		Lingkungan, LiturgiLagu, LiturgiMinistry, LiturgiPetugas, Lookup, OrgInvite,
-		OrgJabatan, OrgMember, OrgPeriode, Organization, Paroki, ParokiMember, Setting,
-		Tenant, TenantMember, Umat, UmatDokumen, UmatReferensi, UmatSakramen, User,
+		OrgJabatan, OrgMember, OrgPeriode, Organization, Paroki, Setting, Tenant,
+		TenantMember, Umat, UmatDokumen, UmatReferensi, UmatSakramen, User,
 		UserAccount, UserNotificationLog, UserOTP, UserPushSubscription, UserSession,
 		UserToken, Wilayah []ent.Interceptor
 	}

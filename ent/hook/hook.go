@@ -309,18 +309,6 @@ func (f ParokiFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, erro
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ParokiMutation", m)
 }
 
-// The ParokiMemberFunc type is an adapter to allow the use of ordinary
-// function as ParokiMember mutator.
-type ParokiMemberFunc func(context.Context, *ent.ParokiMemberMutation) (ent.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f ParokiMemberFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
-	if mv, ok := m.(*ent.ParokiMemberMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ParokiMemberMutation", m)
-}
-
 // The SettingFunc type is an adapter to allow the use of ordinary
 // function as Setting mutator.
 type SettingFunc func(context.Context, *ent.SettingMutation) (ent.Value, error)

@@ -16,6 +16,7 @@ import (
 	"github.com/paroki/domus/internal/ref"
 	refdomain "github.com/paroki/domus/internal/ref/domain"
 	"github.com/paroki/domus/internal/tenant"
+	tenantdomain "github.com/paroki/domus/internal/tenant/domain"
 	"github.com/paroki/domus/internal/umat"
 	"github.com/paroki/domus/internal/umat/domain"
 	"github.com/paroki/domus/internal/user"
@@ -35,12 +36,13 @@ func (s *stubOTPSender) SendOTP(_ context.Context, _, _, code string) error {
 
 type UmatSuite struct {
 	testutil.ApiTestSuite[any]
-	client      *ent.Client
-	enforcer    *authz.Enforcer
-	sender      *stubOTPSender
-	userFeature *user.Feature
-	refFeature  *ref.Feature
-	umatFeature *umat.Feature
+	client        *ent.Client
+	enforcer      *authz.Enforcer
+	sender        *stubOTPSender
+	userFeature   *user.Feature
+	refFeature    *ref.Feature
+	tenantFeature *tenant.Feature
+	umatFeature   *umat.Feature
 }
 
 func TestUmatSuite(t *testing.T) {
@@ -69,14 +71,14 @@ func (s *UmatSuite) SetupTest() {
 	}
 	s.userFeature = user.New(s.client, s.enforcer, userCfg, slog.New(slog.DiscardHandler), user.WithOTPSender(s.sender))
 	s.refFeature = ref.New(s.client, s.enforcer, s.userFeature)
-	tenantFeature := tenant.New(s.client, s.enforcer, s.userFeature, s.refFeature)
-	s.umatFeature = umat.New(s.client, s.enforcer, s.userFeature, s.refFeature, cipher, umat.WithTenant(tenantFeature))
+	s.tenantFeature = tenant.New(s.client, s.enforcer, s.userFeature, s.refFeature)
+	s.umatFeature = umat.New(s.client, s.enforcer, s.userFeature, s.refFeature, cipher, umat.WithTenant(s.tenantFeature))
 
 	ctx := context.Background()
-	s.Require().NoError(authz.RegisterFeatures(ctx, s.enforcer, s.userFeature, s.refFeature, tenantFeature, s.umatFeature))
+	s.Require().NoError(authz.RegisterFeatures(ctx, s.enforcer, s.userFeature, s.refFeature, s.tenantFeature, s.umatFeature))
 	s.Require().NoError(s.userFeature.Bootstrap(ctx))
 
-	s.WithFeatures(s.userFeature, s.refFeature, s.umatFeature)
+	s.WithFeatures(s.userFeature, s.refFeature, s.tenantFeature, s.umatFeature)
 }
 
 func (s *UmatSuite) loginViaOTP(email string) {
@@ -254,8 +256,16 @@ func (s *UmatSuite) TestUmatAdminRBAC_LeastPrivilegeAndGetMeEnrichment() {
 	s.Created()
 	paroki := testutil.DecodeAs[refdomain.ParokiResponse](s).Data
 
+	s.Request("/api/tenant/tenants", http.MethodPost, tenantdomain.CreateTenantRequest{
+		ScopeType:   "paroki",
+		KeuskupanID: keuskupan.ID,
+		ParokiID:    &paroki.ID,
+	})
+	s.Created()
+	pTenant := testutil.DecodeAs[tenantdomain.TenantResponse](s).Data
+
 	umatTrue := true
-	s.Request("/api/ref/paroki/"+paroki.ID.String()+"/members", http.MethodPost, refdomain.AddParokiMemberRequest{
+	s.Request("/api/tenant/tenants/"+pTenant.ID.String()+"/members", http.MethodPost, tenantdomain.AddTenantMemberRequest{
 		Email:     "umat-admin@paroki.org",
 		Name:      "Admin Umat",
 		Role:      "member",
@@ -270,7 +280,7 @@ func (s *UmatSuite) TestUmatAdminRBAC_LeastPrivilegeAndGetMeEnrichment() {
 	s.OK()
 	me := testutil.DecodeAs[userdomain.UserResponse](s).Data
 	s.Contains(me.Roles, umat.RoleAdmin)
-	s.NotContains(me.Roles, ref.RoleParokiAdmin)
+	s.NotContains(me.Roles, tenant.RoleParokiAdmin)
 }
 
 func (s *UmatSuite) TestKeluargaAndUmatCRUD_EncryptionMaskingAndValidations() {
@@ -301,8 +311,16 @@ func (s *UmatSuite) TestKeluargaAndUmatCRUD_EncryptionMaskingAndValidations() {
 	s.Created()
 	paroki := testutil.DecodeAs[refdomain.ParokiResponse](s).Data
 
-	// Add paroki-admin (without umat:admin) and umat-admin (without paroki:admin) + regular member.
-	s.Request("/api/ref/paroki/"+paroki.ID.String()+"/members", http.MethodPost, refdomain.AddParokiMemberRequest{
+	// Onboard paroki tenant and add paroki-admin (without umat:admin), umat-admin, and regular member.
+	s.Request("/api/tenant/tenants", http.MethodPost, tenantdomain.CreateTenantRequest{
+		ScopeType:   "paroki",
+		KeuskupanID: keuskupan.ID,
+		ParokiID:    &paroki.ID,
+	})
+	s.Created()
+	pTenant := testutil.DecodeAs[tenantdomain.TenantResponse](s).Data
+
+	s.Request("/api/tenant/tenants/"+pTenant.ID.String()+"/members", http.MethodPost, tenantdomain.AddTenantMemberRequest{
 		Email: "padmin@paroki.org",
 		Name:  "Paroki Admin",
 		Role:  "admin",
@@ -310,7 +328,7 @@ func (s *UmatSuite) TestKeluargaAndUmatCRUD_EncryptionMaskingAndValidations() {
 	s.Created()
 
 	umatTrue := true
-	s.Request("/api/ref/paroki/"+paroki.ID.String()+"/members", http.MethodPost, refdomain.AddParokiMemberRequest{
+	s.Request("/api/tenant/tenants/"+pTenant.ID.String()+"/members", http.MethodPost, tenantdomain.AddTenantMemberRequest{
 		Email:     "uadmin@paroki.org",
 		Name:      "Umat Admin",
 		Role:      "member",
@@ -318,26 +336,26 @@ func (s *UmatSuite) TestKeluargaAndUmatCRUD_EncryptionMaskingAndValidations() {
 	})
 	s.Created()
 
-	s.Request("/api/ref/paroki/"+paroki.ID.String()+"/members", http.MethodPost, refdomain.AddParokiMemberRequest{
+	s.Request("/api/tenant/tenants/"+pTenant.ID.String()+"/members", http.MethodPost, tenantdomain.AddTenantMemberRequest{
 		Email: "member@paroki.org",
 		Name:  "Member Umat",
 		Role:  "member",
 	})
 	s.Created()
-	member := testutil.DecodeAs[refdomain.ParokiMemberResponse](s).Data
+	member := testutil.DecodeAs[tenantdomain.TenantMemberResponse](s).Data
 
 	// Create wilayah, lingkungan, and active lookups as paroki-admin.
 	s.loginViaOTP("padmin@paroki.org")
 	s.SetHeader("X-Paroki-Id", paroki.ID.String())
 	defer s.SetHeader("X-Paroki-Id", "")
 
-	s.Request("/api/ref/wilayah", http.MethodPost, refdomain.CreateWilayahRequest{Jenis: "wilayah", Kode: "w1", Nama: "Wilayah 1"})
+	s.Request("/api/tenant/wilayah", http.MethodPost, tenantdomain.TenantCreateWilayahRequest{Jenis: "wilayah", Kode: "w1", Nama: "Wilayah 1"})
 	s.Created()
-	wil := testutil.DecodeAs[refdomain.WilayahResponse](s).Data
+	wil := testutil.DecodeAs[tenantdomain.TenantWilayahResponse](s).Data
 
-	s.Request("/api/ref/lingkungan", http.MethodPost, refdomain.CreateLingkunganRequest{WilayahID: wil.ID, Kode: "l1", Nama: "Lingkungan 1"})
+	s.Request("/api/tenant/lingkungan", http.MethodPost, tenantdomain.TenantCreateLingkunganRequest{WilayahID: wil.ID, Kode: "l1", Nama: "Lingkungan 1"})
 	s.Created()
-	ling := testutil.DecodeAs[refdomain.LingkunganResponse](s).Data
+	ling := testutil.DecodeAs[tenantdomain.TenantLingkunganResponse](s).Data
 
 	// Paroki-admin WITHOUT umat:admin -> 403 on /api/umat/keluarga/search.
 	s.Request("/api/umat/keluarga/search", http.MethodPost, domain.SearchKeluargaRequest{})
@@ -551,8 +569,16 @@ func (s *UmatSuite) TestUmatSakramen_UpsertUpdateDeleteAndCanonicalOrdering() {
 	s.Created()
 	pOther := testutil.DecodeAs[refdomain.ParokiResponse](s).Data
 
+	s.Request("/api/tenant/tenants", http.MethodPost, tenantdomain.CreateTenantRequest{
+		ScopeType:   "paroki",
+		KeuskupanID: k1.ID,
+		ParokiID:    &pDomicile.ID,
+	})
+	s.Created()
+	pDomTenant := testutil.DecodeAs[tenantdomain.TenantResponse](s).Data
+
 	umatTrue := true
-	s.Request("/api/ref/paroki/"+pDomicile.ID.String()+"/members", http.MethodPost, refdomain.AddParokiMemberRequest{
+	s.Request("/api/tenant/tenants/"+pDomTenant.ID.String()+"/members", http.MethodPost, tenantdomain.AddTenantMemberRequest{
 		Email:     "uadmin-sak@paroki.org",
 		Name:      "Umat Admin Sakramen",
 		Role:      "member",
@@ -673,24 +699,24 @@ func (s *UmatSuite) TestUmatLookup_RBAC_PIIFree_AndDeleteInUseGuard() {
 	// Seed users: paroki-admin, umat-admin, org-admin, plain paroki member.
 	pAdmin, err := s.userFeature.EnsureUser(ctx, "padmin@paroki.org", "Paroki Admin", "", "email", "padmin@paroki.org")
 	s.Require().NoError(err)
-	_, err = s.refFeature.EnsureParokiMember(ctx, par.ID, pAdmin.ID)
+	_, err = s.tenantFeature.EnsureParokiMember(ctx, par.ID, pAdmin.ID)
 	s.Require().NoError(err)
 	s.Require().NoError(s.enforcer.AssignRole(ctx, authz.UserSubject(pAdmin.ID), tenant.RoleParokiAdmin, authz.ParokiDomain(par.ID)))
 
 	uAdmin, err := s.userFeature.EnsureUser(ctx, "umatadmin@paroki.org", "Umat Admin", "", "email", "umatadmin@paroki.org")
 	s.Require().NoError(err)
-	_, err = s.refFeature.EnsureParokiMember(ctx, par.ID, uAdmin.ID)
+	_, err = s.tenantFeature.EnsureParokiMember(ctx, par.ID, uAdmin.ID)
 	s.Require().NoError(err)
 	s.Require().NoError(s.enforcer.AssignRole(ctx, authz.UserSubject(uAdmin.ID), umat.RoleAdmin, authz.ParokiDomain(par.ID)))
 
 	orgAdmin, err := s.userFeature.EnsureUser(ctx, "orgadmin@paroki.org", "Org Admin", "", "email", "orgadmin@paroki.org")
 	s.Require().NoError(err)
-	_, err = s.refFeature.EnsureParokiMember(ctx, par.ID, orgAdmin.ID)
+	_, err = s.tenantFeature.EnsureParokiMember(ctx, par.ID, orgAdmin.ID)
 	s.Require().NoError(err)
 
 	plainUser, err := s.userFeature.EnsureUser(ctx, "plain@paroki.org", "Plain Member", "", "email", "plain@paroki.org")
 	s.Require().NoError(err)
-	_, err = s.refFeature.EnsureParokiMember(ctx, par.ID, plainUser.ID)
+	_, err = s.tenantFeature.EnsureParokiMember(ctx, par.ID, plainUser.ID)
 	s.Require().NoError(err)
 
 	orgRow, err := s.client.Organization.Create().
@@ -731,7 +757,7 @@ func (s *UmatSuite) TestUmatLookup_RBAC_PIIFree_AndDeleteInUseGuard() {
 	})
 	s.Created()
 
-	// Verify umat:admin, ref:paroki-admin, and active org:admin can call POST /api/umat/lookup without PII.
+	// Verify umat:admin, tenant:paroki-admin, and active org:admin can call POST /api/umat/lookup without PII.
 	for _, email := range []string{"umatadmin@paroki.org", "padmin@paroki.org", "orgadmin@paroki.org"} {
 		s.loginViaOTP(email)
 		s.SetHeader("X-Paroki-Id", par.ID.String())
@@ -827,9 +853,8 @@ func (s *UmatSuite) TestUmatReferensi_CRUD_Merge_RBAC_AndInUseGuard() {
 	s.Require().NoError(err)
 
 	for _, uid := range []uuid.UUID{uAdminUser.ID, pAdminUser.ID, regularUser.ID} {
-		id := uid
-		s.Request("/api/ref/paroki/"+paroki.ID.String()+"/members", http.MethodPost, refdomain.AddParokiMemberRequest{UserID: &id})
-		s.Created()
+		_, err = s.tenantFeature.EnsureParokiMember(ctx, paroki.ID, uid)
+		s.Require().NoError(err)
 	}
 
 	s.Require().NoError(s.enforcer.AssignRole(ctx, authz.UserSubject(uAdminUser.ID), umat.RoleAdmin, authz.ParokiDomain(paroki.ID)))

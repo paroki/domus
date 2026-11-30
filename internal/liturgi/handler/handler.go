@@ -81,7 +81,7 @@ func (h *Handler) ListMinistries(c fiber.Ctx) error {
 // UpdateMinistry updates the organization and/or leader user for a liturgical ministry role.
 //
 //	@Summary		Update liturgical ministry
-//	@Description	Configures the assigned organization and/or leader user for one of the 6 parish liturgical ministry roles (requires liturgi:admin or ref:paroki-admin).
+//	@Description	Configures the assigned organization and/or leader user for one of the 6 parish liturgical ministry roles (requires liturgi:admin or tenant:paroki-admin).
 //	@ID				updateLiturgiMinistry
 //	@Tags			Liturgi
 //	@Accept			json
@@ -218,7 +218,7 @@ func (h *Handler) CreateSchedule(c fiber.Ctx) error {
 // UpdateSchedule updates an existing parish-level Mass schedule.
 //
 //	@Summary		Update Mass schedule
-//	@Description	Updates an existing parish-level Mass schedule (requires liturgi:admin or ref:paroki-admin).
+//	@Description	Updates an existing parish-level Mass schedule (requires liturgi:admin or tenant:paroki-admin).
 //	@ID				updateLiturgiSchedule
 //	@Tags			Liturgi
 //	@Accept			json
@@ -255,7 +255,7 @@ func (h *Handler) UpdateSchedule(c fiber.Ctx) error {
 // DeleteSchedule soft-deletes a parish-level Mass schedule.
 //
 //	@Summary		Delete Mass schedule
-//	@Description	Soft-deletes a parish-level Mass schedule (requires liturgi:admin or ref:paroki-admin).
+//	@Description	Soft-deletes a parish-level Mass schedule (requires liturgi:admin or tenant:paroki-admin).
 //	@ID				deleteLiturgiSchedule
 //	@Tags			Liturgi
 //	@Produce		json

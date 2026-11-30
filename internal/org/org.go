@@ -11,7 +11,6 @@ import (
 	"github.com/paroki/domus/internal/org/repo"
 	"github.com/paroki/domus/internal/org/service"
 	"github.com/paroki/domus/internal/platform/authz"
-	"github.com/paroki/domus/internal/ref"
 	"github.com/paroki/domus/internal/tenant"
 	"github.com/paroki/domus/internal/umat"
 	"github.com/paroki/domus/internal/user"
@@ -56,31 +55,12 @@ func (a userEnsurerAdapter) GetUserName(ctx context.Context, userID uuid.UUID) (
 	return u.Name, nil
 }
 
-type refValidatorAdapter struct {
-	refs *ref.Feature
-}
-
 type sessionSwitcherAdapter struct {
 	users *user.Feature
 }
 
 func (a sessionSwitcherAdapter) SwitchSessionParoki(ctx context.Context, userID, sessionID, parokiID uuid.UUID) error {
 	return a.users.SwitchSessionParoki(ctx, userID, sessionID, parokiID)
-}
-
-func (a refValidatorAdapter) ValidateWilayahInParoki(ctx context.Context, parokiID, wilayahID uuid.UUID) error {
-	_, err := a.refs.ValidateWilayahInParoki(ctx, parokiID, wilayahID)
-	return err
-}
-
-func (a refValidatorAdapter) ValidateLingkunganInParoki(ctx context.Context, parokiID, lingkunganID uuid.UUID) error {
-	_, err := a.refs.ValidateLingkunganInParoki(ctx, parokiID, lingkunganID)
-	return err
-}
-
-func (a refValidatorAdapter) EnsureParokiMember(ctx context.Context, parokiID, userID uuid.UUID) error {
-	_, err := a.refs.EnsureParokiMember(ctx, parokiID, userID)
-	return err
 }
 
 type tenantValidatorAdapter struct {
@@ -132,7 +112,7 @@ func WithTenant(t *tenant.Feature) Option {
 }
 
 // New constructs the org Feature.
-func New(db *ent.Client, enforcer *authz.Enforcer, users *user.Feature, refs *ref.Feature, cfg Config, opts ...Option) *Feature {
+func New(db *ent.Client, enforcer *authz.Enforcer, users *user.Feature, _ any, cfg Config, opts ...Option) *Feature {
 	r := repo.New(db)
 	var ensurer service.UserEnsurer
 	var sessions service.SessionSwitcher
@@ -140,11 +120,7 @@ func New(db *ent.Client, enforcer *authz.Enforcer, users *user.Feature, refs *re
 		ensurer = userEnsurerAdapter{users: users}
 		sessions = sessionSwitcherAdapter{users: users}
 	}
-	var refVal service.RefValidator
-	if refs != nil {
-		refVal = refValidatorAdapter{refs: refs}
-	}
-	svc := service.New(r, enforcer, ensurer, refVal, sessions, service.InviteConfig{
+	svc := service.New(r, enforcer, ensurer, nil, sessions, service.InviteConfig{
 		DefaultTTL: cfg.InviteDefaultTTL,
 		MaxTTL:     cfg.InviteMaxTTL,
 	})

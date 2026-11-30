@@ -21,7 +21,7 @@ func TestDeleteParoki_AgentChildrenGuard(t *testing.T) {
 	enforcer, err := authz.NewEnforcer(db)
 	require.NoError(t, err)
 
-	svc := service.New(repo.New(db), enforcer, nil)
+	svc := service.New(repo.New(db), enforcer)
 
 	keuskupan, err := db.Keuskupan.Create().SetKode("kaj").SetNama("KAJ").Save(ctx)
 	require.NoError(t, err)

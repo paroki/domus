@@ -62,14 +62,6 @@ func TestRefMCPTools(t *testing.T) {
 	paroki2, err := db.Paroki.Create().SetKeuskupanID(keuskupan.ID).SetKode("p2").SetNama("Paroki Dua").Save(ctx)
 	require.NoError(t, err)
 
-	wilayah1, err := db.Wilayah.Create().SetParokiID(paroki1.ID).SetKode("z1").SetNama("Wilayah Satu").Save(ctx)
-	require.NoError(t, err)
-	_, err = db.Wilayah.Create().SetParokiID(paroki2.ID).SetKode("z2").SetNama("Wilayah Dua").Save(ctx)
-	require.NoError(t, err)
-
-	_, err = db.Lingkungan.Create().SetParokiID(paroki1.ID).SetWilayahID(wilayah1.ID).SetKode("w1").SetNama("Lingkungan Satu").Save(ctx)
-	require.NoError(t, err)
-
 	_, err = db.Lookup.Create().SetCategory("skill").SetCode("musik").SetLabel("Musik Liturgi").Save(ctx)
 	require.NoError(t, err)
 	_, err = db.Lookup.Create().SetParokiID(paroki1.ID).SetCategory("skill").SetCode("lektor").SetLabel("Lektor").Save(ctx)
@@ -102,31 +94,12 @@ func TestRefMCPTools(t *testing.T) {
 	var gotParoki ref.MCPRefParoki
 	require.NoError(t, json.Unmarshal([]byte(parokiRes.Content[0].(*mcp.TextContent).Text), &gotParoki))
 	require.Equal(t, paroki1.ID.String(), gotParoki.ID)
-	require.Equal(t, "Asia/Makassar", gotParoki.Timezone)
 	require.NotNil(t, gotParoki.KevikepanID)
 	require.Equal(t, kevikepan1.ID.String(), *gotParoki.KevikepanID)
 	require.NotNil(t, gotParoki.KodeResmi)
 	require.Equal(t, "KAJ-P1", *gotParoki.KodeResmi)
 	require.NotNil(t, gotParoki.StatusParoki)
 	require.Equal(t, "paroki", *gotParoki.StatusParoki)
-
-	wilayahRes, err := sess.CallTool(tenantCtx, &mcp.CallToolParams{Name: "ref_list_wilayah"})
-	require.NoError(t, err)
-	require.False(t, wilayahRes.IsError)
-	var gotWilayah ref.RefListWilayahOutput
-	require.NoError(t, json.Unmarshal([]byte(wilayahRes.Content[0].(*mcp.TextContent).Text), &gotWilayah))
-	require.Len(t, gotWilayah.Wilayah, 1)
-	require.Equal(t, wilayah1.ID.String(), gotWilayah.Wilayah[0].ID)
-
-	lingkunganRes, err := sess.CallTool(tenantCtx, &mcp.CallToolParams{
-		Name:      "ref_list_lingkungan",
-		Arguments: map[string]any{"wilayahId": wilayah1.ID.String()},
-	})
-	require.NoError(t, err)
-	require.False(t, lingkunganRes.IsError)
-	var gotLingkungan ref.RefListLingkunganOutput
-	require.NoError(t, json.Unmarshal([]byte(lingkunganRes.Content[0].(*mcp.TextContent).Text), &gotLingkungan))
-	require.Len(t, gotLingkungan.Lingkungan, 1)
 
 	lookupsRes, err := sess.CallTool(tenantCtx, &mcp.CallToolParams{
 		Name:      "ref_list_lookups",

@@ -636,7 +636,7 @@ export interface paths {
     head?: never;
     /**
      * Update liturgical ministry
-     * @description Configures the assigned organization and/or leader user for one of the 6 parish liturgical ministry roles (requires liturgi:admin or ref:paroki-admin).
+     * @description Configures the assigned organization and/or leader user for one of the 6 parish liturgical ministry roles (requires liturgi:admin or tenant:paroki-admin).
      */
     patch: operations["updateLiturgiMinistry"];
     trace?: never;
@@ -697,14 +697,14 @@ export interface paths {
     post?: never;
     /**
      * Delete Mass schedule
-     * @description Soft-deletes a parish-level Mass schedule (requires liturgi:admin or ref:paroki-admin).
+     * @description Soft-deletes a parish-level Mass schedule (requires liturgi:admin or tenant:paroki-admin).
      */
     delete: operations["deleteLiturgiSchedule"];
     options?: never;
     head?: never;
     /**
      * Update Mass schedule
-     * @description Updates an existing parish-level Mass schedule (requires liturgi:admin or ref:paroki-admin).
+     * @description Updates an existing parish-level Mass schedule (requires liturgi:admin or tenant:paroki-admin).
      */
     patch: operations["updateLiturgiSchedule"];
     trace?: never;
@@ -764,7 +764,7 @@ export interface paths {
     put?: never;
     /**
      * Assign liturgy officer
-     * @description Creates a liturgical officer assignment for a Mass schedule (requires liturgi:admin, ref:paroki-admin, or ministry leader/org:admin for the role).
+     * @description Creates a liturgical officer assignment for a Mass schedule (requires liturgi:admin, tenant:paroki-admin, or ministry leader/org:admin for the role).
      */
     post: operations["createLiturgiPetugas"];
     delete?: never;
@@ -1212,7 +1212,7 @@ export interface paths {
     put?: never;
     /**
      * Create organization
-     * @description Creates an organization (or reactivates a soft-deleted one) in the active paroki (requires ref:paroki-admin).
+     * @description Creates an organization (or reactivates a soft-deleted one) in the active paroki (requires tenant:paroki-admin).
      */
     post: operations["createOrganization"];
     delete?: never;
@@ -1297,14 +1297,14 @@ export interface paths {
     post?: never;
     /**
      * Delete organization
-     * @description Soft-deletes an organization if it has no active child organizations (requires ref:paroki-admin).
+     * @description Soft-deletes an organization if it has no active child organizations (requires tenant:paroki-admin).
      */
     delete: operations["deleteOrganization"];
     options?: never;
     head?: never;
     /**
      * Update organization
-     * @description Updates an organization in the active paroki (requires org:admin or ref:paroki-admin).
+     * @description Updates an organization in the active paroki (requires org:admin or tenant:paroki-admin).
      */
     patch: operations["updateOrganization"];
     trace?: never;
@@ -1448,7 +1448,7 @@ export interface paths {
     put?: never;
     /**
      * Add organization member
-     * @description Adds a member to an organization with optional user onboarding (requires org:admin, or ref:paroki-admin appointing admin).
+     * @description Adds a member to an organization with optional user onboarding (requires org:admin, or tenant:paroki-admin appointing admin).
      */
     post: operations["addOrgMember"];
     delete?: never;
@@ -1909,74 +1909,6 @@ export interface paths {
     patch: operations["updateKota"];
     trace?: never;
   };
-  "/ref/lingkungan": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /**
-     * Create lingkungan
-     * @description Creates a lingkungan or reactivates a soft-deleted match in the active paroki.
-     */
-    post: operations["createLingkungan"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/ref/lingkungan/search": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /**
-     * Search lingkungan
-     * @description Searches lingkungan in the active paroki with optional query, wilayah/active filters, and cursor pagination.
-     */
-    post: operations["searchLingkungan"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/ref/lingkungan/{id}": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * Get lingkungan
-     * @description Returns a single non-deleted lingkungan in the active paroki.
-     */
-    get: operations["getLingkungan"];
-    put?: never;
-    post?: never;
-    /**
-     * Delete lingkungan
-     * @description Soft-deletes a lingkungan in the active paroki.
-     */
-    delete: operations["deleteLingkungan"];
-    options?: never;
-    head?: never;
-    /**
-     * Update lingkungan
-     * @description Updates mutable fields of a lingkungan in the active paroki.
-     */
-    patch: operations["updateLingkungan"];
-    trace?: never;
-  };
   "/ref/lookups": {
     parameters: {
       query?: never;
@@ -2065,30 +1997,6 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/ref/paroki/current": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * Get current paroki
-     * @description Returns the paroki resolved from the active session or X-Paroki-Id header.
-     */
-    get: operations["getCurrentParoki"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    /**
-     * Update current paroki profile
-     * @description Updates mutable profile fields of the active paroki (requires ref:paroki-admin).
-     */
-    patch: operations["updateCurrentParokiProfile"];
-    trace?: never;
-  };
   "/ref/paroki/search": {
     parameters: {
       query?: never;
@@ -2135,138 +2043,6 @@ export interface paths {
      * @description Updates paroki fields (super-admin) or profile fields (paroki-admin).
      */
     patch: operations["updateParoki"];
-    trace?: never;
-  };
-  "/ref/paroki/{id}/members": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /**
-     * Add paroki member
-     * @description Adds a user (or creates/invites via email) as a member or admin of a paroki.
-     */
-    post: operations["addParokiMember"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/ref/paroki/{id}/members/search": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /**
-     * Search paroki members
-     * @description Searches members of a paroki with optional query, role filter, and cursor pagination.
-     */
-    post: operations["searchParokiMembers"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/ref/paroki/{id}/members/{userId}": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    post?: never;
-    /**
-     * Remove paroki member
-     * @description Removes a member from a paroki and revokes Casbin paroki-admin policy.
-     */
-    delete: operations["removeParokiMember"];
-    options?: never;
-    head?: never;
-    /**
-     * Update paroki member
-     * @description Updates a paroki member role and syncs Casbin paroki-admin policy.
-     */
-    patch: operations["updateParokiMember"];
-    trace?: never;
-  };
-  "/ref/wilayah": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /**
-     * Create wilayah
-     * @description Creates a wilayah/stasi or reactivates a soft-deleted match in the active paroki.
-     */
-    post: operations["createWilayah"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/ref/wilayah/search": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /**
-     * Search wilayah
-     * @description Searches wilayah/stasi in the active paroki with optional query, jenis/active filters, and cursor pagination.
-     */
-    post: operations["searchWilayah"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/ref/wilayah/{id}": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * Get wilayah
-     * @description Returns a single non-deleted wilayah in the active paroki.
-     */
-    get: operations["getWilayah"];
-    put?: never;
-    post?: never;
-    /**
-     * Delete wilayah
-     * @description Soft-deletes a wilayah when no non-deleted lingkungan reference it.
-     */
-    delete: operations["deleteWilayah"];
-    options?: never;
-    head?: never;
-    /**
-     * Update wilayah
-     * @description Updates mutable fields of a wilayah/stasi in the active paroki.
-     */
-    patch: operations["updateWilayah"];
     trace?: never;
   };
   "/settings": {
@@ -2728,7 +2504,7 @@ export interface paths {
     put?: never;
     /**
      * Lookup umat (PII-free)
-     * @description Searches active, non-deceased parishioners in the active paroki without PII fields. Allowed for umat:admin, ref:paroki-admin, or active org:admin.
+     * @description Searches active, non-deceased parishioners in the active paroki without PII fields. Allowed for umat:admin, tenant:paroki-admin, or active org:admin.
      */
     post: operations["lookupUmat"];
     delete?: never;
@@ -2990,16 +2766,6 @@ export interface components {
       status?: "active" | "inactive";
       userId?: string;
     };
-    "domain.AddParokiMemberRequest": {
-      email?: string;
-      liturgiAdmin?: boolean;
-      name?: string;
-      phone?: string;
-      /** @enum {string} */
-      role?: "admin" | "member";
-      umatAdmin?: boolean;
-      userId?: string;
-    };
     "domain.AddTenantMemberRequest": {
       email?: string;
       liturgiAdmin?: boolean;
@@ -3189,14 +2955,6 @@ export interface components {
       kode: string;
       nama: string;
     };
-    "domain.CreateLingkunganRequest": {
-      ketua?: string;
-      kode: string;
-      nama: string;
-      pelindung?: string;
-      teleponKetua?: string;
-      wilayahId: string;
-    };
     "domain.CreateLiturgiLaguRequest": {
       bagian: string;
       cantusId?: string;
@@ -3300,17 +3058,14 @@ export interface components {
       kevikepanId?: string;
       kode: string;
       kodeResmi?: string;
-      kopSurat?: string;
       kotaId?: string;
       latitude?: number;
-      logoUrl?: string;
       longitude?: number;
       nama: string;
       pastor?: string;
       pelindung?: string;
       statusParoki?: string;
       telepon?: string;
-      timezone?: string;
       website?: string;
     };
     "domain.CreateTenantRequest": {
@@ -3383,14 +3138,6 @@ export interface components {
       name?: string;
       token?: string;
       tokenPrefix?: string;
-    };
-    "domain.CreateWilayahRequest": {
-      /** @enum {string} */
-      jenis?: "wilayah" | "stasi";
-      kode: string;
-      koordinator?: string;
-      nama: string;
-      teleponKoordinator?: string;
     };
     "domain.EventRSVPResponse": {
       createdAt?: string;
@@ -3617,23 +3364,6 @@ export interface components {
     };
     "domain.KotaSearchFilter": {
       active?: boolean;
-    };
-    "domain.LingkunganResponse": {
-      active?: boolean;
-      createdAt?: string;
-      id?: string;
-      ketua?: string;
-      kode?: string;
-      nama?: string;
-      parokiId?: string;
-      pelindung?: string;
-      teleponKetua?: string;
-      updatedAt?: string;
-      wilayahId?: string;
-    };
-    "domain.LingkunganSearchFilter": {
-      active?: boolean;
-      wilayahId?: string;
     };
     "domain.LinkAccountOTPRequest": {
       /** @enum {string} */
@@ -3932,25 +3662,6 @@ export interface components {
       path?: string;
       title?: string;
     };
-    "domain.ParokiMemberResponse": {
-      createdAt?: string;
-      email?: string;
-      id?: string;
-      liturgiAdmin?: boolean;
-      name?: string;
-      parokiId?: string;
-      phone?: string;
-      role?: string;
-      umatAdmin?: boolean;
-      updatedAt?: string;
-      userId?: string;
-    };
-    "domain.ParokiMemberSearchFilter": {
-      liturgiAdmin?: boolean;
-      /** @enum {string} */
-      role?: "admin" | "member";
-      umatAdmin?: boolean;
-    };
     "domain.ParokiResponse": {
       active?: boolean;
       alamat?: string;
@@ -3965,17 +3676,14 @@ export interface components {
       kevikepanId?: string;
       kode?: string;
       kodeResmi?: string;
-      kopSurat?: string;
       kotaId?: string;
       latitude?: number;
-      logoUrl?: string;
       longitude?: number;
       nama?: string;
       pastor?: string;
       pelindung?: string;
       statusParoki?: string;
       telepon?: string;
-      timezone?: string;
       updatedAt?: string;
       website?: string;
     };
@@ -4076,12 +3784,6 @@ export interface components {
       limit?: number;
       q?: string;
     };
-    "domain.SearchLingkunganRequest": {
-      cursor?: string;
-      filter?: components["schemas"]["domain.LingkunganSearchFilter"];
-      limit?: number;
-      q?: string;
-    };
     "domain.SearchLiturgiSchedulesRequest": {
       cursor?: string;
       filter?: components["schemas"]["domain.LiturgiScheduleSearchFilter"];
@@ -4129,12 +3831,6 @@ export interface components {
       limit?: number;
       q?: string;
     };
-    "domain.SearchParokiMembersRequest": {
-      cursor?: string;
-      filter?: components["schemas"]["domain.ParokiMemberSearchFilter"];
-      limit?: number;
-      q?: string;
-    };
     "domain.SearchParokiRequest": {
       cursor?: string;
       filter?: components["schemas"]["domain.ParokiSearchFilter"];
@@ -4174,12 +3870,6 @@ export interface components {
     "domain.SearchUsersRequest": {
       cursor?: string;
       filter?: components["schemas"]["domain.UserSearchFilter"];
-      limit?: number;
-      q?: string;
-    };
-    "domain.SearchWilayahRequest": {
-      cursor?: string;
-      filter?: components["schemas"]["domain.WilayahSearchFilter"];
       limit?: number;
       q?: string;
     };
@@ -4645,15 +4335,6 @@ export interface components {
       kode?: string;
       nama?: string;
     };
-    "domain.UpdateLingkunganRequest": {
-      active?: boolean;
-      ketua?: string;
-      kode?: string;
-      nama?: string;
-      pelindung?: string;
-      teleponKetua?: string;
-      wilayahId?: string;
-    };
     "domain.UpdateLiturgiLaguRequest": {
       bagian?: string;
       cantusId?: string;
@@ -4773,31 +4454,6 @@ export interface components {
       parentId?: string;
       wilayahId?: string;
     };
-    "domain.UpdateParokiMemberRequest": {
-      liturgiAdmin?: boolean;
-      /** @enum {string} */
-      role?: "admin" | "member";
-      umatAdmin?: boolean;
-    };
-    "domain.UpdateParokiProfileRequest": {
-      alamat?: string;
-      clearCoordinates?: boolean;
-      email?: string;
-      fax?: string;
-      kecamatanId?: string;
-      kelurahanId?: string;
-      kopSurat?: string;
-      kotaId?: string;
-      latitude?: number;
-      logoUrl?: string;
-      longitude?: number;
-      nama?: string;
-      pastor?: string;
-      pelindung?: string;
-      telepon?: string;
-      timezone?: string;
-      website?: string;
-    };
     "domain.UpdateParokiRequest": {
       active?: boolean;
       alamat?: string;
@@ -4811,17 +4467,14 @@ export interface components {
       kevikepanId?: string;
       kode?: string;
       kodeResmi?: string;
-      kopSurat?: string;
       kotaId?: string;
       latitude?: number;
-      logoUrl?: string;
       longitude?: number;
       nama?: string;
       pastor?: string;
       pelindung?: string;
       statusParoki?: string;
       telepon?: string;
-      timezone?: string;
       website?: string;
     };
     "domain.UpdateSessionRequest": {
@@ -4907,15 +4560,6 @@ export interface components {
       parokiNama?: string;
       parokiSakramenId?: string;
       tanggal?: string;
-    };
-    "domain.UpdateWilayahRequest": {
-      active?: boolean;
-      /** @enum {string} */
-      jenis?: "wilayah" | "stasi";
-      kode?: string;
-      koordinator?: string;
-      nama?: string;
-      teleponKoordinator?: string;
     };
     "domain.UploadCantusMediaResponse": {
       downloadUrl?: string;
@@ -5049,23 +4693,6 @@ export interface components {
       phone?: string;
       target?: string;
     };
-    "domain.WilayahResponse": {
-      active?: boolean;
-      createdAt?: string;
-      id?: string;
-      jenis?: string;
-      kode?: string;
-      koordinator?: string;
-      nama?: string;
-      parokiId?: string;
-      teleponKoordinator?: string;
-      updatedAt?: string;
-    };
-    "domain.WilayahSearchFilter": {
-      active?: boolean;
-      /** @enum {string} */
-      jenis?: "wilayah" | "stasi";
-    };
     "github_com_paroki_domus_internal_agent_domain.SearchSessionsRequest": {
       cursor?: string;
       limit?: number;
@@ -5140,11 +4767,6 @@ export interface components {
       error?: components["schemas"]["httpx.ErrorPayload"];
       meta?: components["schemas"]["httpx.Meta"];
     };
-    "httpx.Envelope-array_domain_LingkunganResponse": {
-      data?: components["schemas"]["domain.LingkunganResponse"][];
-      error?: components["schemas"]["httpx.ErrorPayload"];
-      meta?: components["schemas"]["httpx.Meta"];
-    };
     "httpx.Envelope-array_domain_LiturgiMinistryResponse": {
       data?: components["schemas"]["domain.LiturgiMinistryResponse"][];
       error?: components["schemas"]["httpx.ErrorPayload"];
@@ -5187,11 +4809,6 @@ export interface components {
     };
     "httpx.Envelope-array_domain_OrganizationResponse": {
       data?: components["schemas"]["domain.OrganizationResponse"][];
-      error?: components["schemas"]["httpx.ErrorPayload"];
-      meta?: components["schemas"]["httpx.Meta"];
-    };
-    "httpx.Envelope-array_domain_ParokiMemberResponse": {
-      data?: components["schemas"]["domain.ParokiMemberResponse"][];
       error?: components["schemas"]["httpx.ErrorPayload"];
       meta?: components["schemas"]["httpx.Meta"];
     };
@@ -5257,11 +4874,6 @@ export interface components {
     };
     "httpx.Envelope-array_domain_UserTokenResponse": {
       data?: components["schemas"]["domain.UserTokenResponse"][];
-      error?: components["schemas"]["httpx.ErrorPayload"];
-      meta?: components["schemas"]["httpx.Meta"];
-    };
-    "httpx.Envelope-array_domain_WilayahResponse": {
-      data?: components["schemas"]["domain.WilayahResponse"][];
       error?: components["schemas"]["httpx.ErrorPayload"];
       meta?: components["schemas"]["httpx.Meta"];
     };
@@ -5340,11 +4952,6 @@ export interface components {
       error?: components["schemas"]["httpx.ErrorPayload"];
       meta?: components["schemas"]["httpx.Meta"];
     };
-    "httpx.Envelope-domain_LingkunganResponse": {
-      data?: components["schemas"]["domain.LingkunganResponse"];
-      error?: components["schemas"]["httpx.ErrorPayload"];
-      meta?: components["schemas"]["httpx.Meta"];
-    };
     "httpx.Envelope-domain_LiturgiLaguResponse": {
       data?: components["schemas"]["domain.LiturgiLaguResponse"];
       error?: components["schemas"]["httpx.ErrorPayload"];
@@ -5402,11 +5009,6 @@ export interface components {
     };
     "httpx.Envelope-domain_OrganizationResponse": {
       data?: components["schemas"]["domain.OrganizationResponse"];
-      error?: components["schemas"]["httpx.ErrorPayload"];
-      meta?: components["schemas"]["httpx.Meta"];
-    };
-    "httpx.Envelope-domain_ParokiMemberResponse": {
-      data?: components["schemas"]["domain.ParokiMemberResponse"];
       error?: components["schemas"]["httpx.ErrorPayload"];
       meta?: components["schemas"]["httpx.Meta"];
     };
@@ -5512,11 +5114,6 @@ export interface components {
     };
     "httpx.Envelope-domain_VerifyExtractResponse": {
       data?: components["schemas"]["domain.VerifyExtractResponse"];
-      error?: components["schemas"]["httpx.ErrorPayload"];
-      meta?: components["schemas"]["httpx.Meta"];
-    };
-    "httpx.Envelope-domain_WilayahResponse": {
-      data?: components["schemas"]["domain.WilayahResponse"];
       error?: components["schemas"]["httpx.ErrorPayload"];
       meta?: components["schemas"]["httpx.Meta"];
     };
@@ -12946,326 +12543,6 @@ export interface operations {
       };
     };
   };
-  createLingkungan: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** @description Lingkungan creation payload */
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["domain.CreateLingkunganRequest"];
-      };
-    };
-    responses: {
-      /** @description Created */
-      201: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-domain_LingkunganResponse"];
-        };
-      };
-      /** @description Bad Request */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Not Found */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-    };
-  };
-  searchLingkungan: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** @description Search parameters */
-    requestBody?: {
-      content: {
-        "application/json": components["schemas"]["domain.SearchLingkunganRequest"];
-      };
-    };
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-array_domain_LingkunganResponse"];
-        };
-      };
-      /** @description Bad Request */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-    };
-  };
-  getLingkungan: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description Lingkungan UUID */
-        id: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-domain_LingkunganResponse"];
-        };
-      };
-      /** @description Bad Request */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Not Found */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-    };
-  };
-  deleteLingkungan: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description Lingkungan UUID */
-        id: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description No Content */
-      204: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-      /** @description Bad Request */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Not Found */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-    };
-  };
-  updateLingkungan: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description Lingkungan UUID */
-        id: string;
-      };
-      cookie?: never;
-    };
-    /** @description Lingkungan update payload */
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["domain.UpdateLingkunganRequest"];
-      };
-    };
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-domain_LingkunganResponse"];
-        };
-      };
-      /** @description Bad Request */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Not Found */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-    };
-  };
   createLookup: {
     parameters: {
       query?: never;
@@ -13656,123 +12933,6 @@ export interface operations {
       };
     };
   };
-  getCurrentParoki: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-domain_ParokiResponse"];
-        };
-      };
-      /** @description Bad Request */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Not Found */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-    };
-  };
-  updateCurrentParokiProfile: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** @description Paroki profile payload */
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["domain.UpdateParokiProfileRequest"];
-      };
-    };
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-domain_ParokiResponse"];
-        };
-      };
-      /** @description Bad Request */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Not Found */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-    };
-  };
   searchParoki: {
     parameters: {
       query?: never;
@@ -13965,624 +13125,6 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["httpx.Envelope-domain_ParokiResponse"];
-        };
-      };
-      /** @description Bad Request */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Not Found */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-    };
-  };
-  addParokiMember: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description Paroki UUID */
-        id: string;
-      };
-      cookie?: never;
-    };
-    /** @description Member payload */
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["domain.AddParokiMemberRequest"];
-      };
-    };
-    responses: {
-      /** @description Created */
-      201: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-domain_ParokiMemberResponse"];
-        };
-      };
-      /** @description Bad Request */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Not Found */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-    };
-  };
-  searchParokiMembers: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description Paroki UUID */
-        id: string;
-      };
-      cookie?: never;
-    };
-    /** @description Search parameters */
-    requestBody?: {
-      content: {
-        "application/json": components["schemas"]["domain.SearchParokiMembersRequest"];
-      };
-    };
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-array_domain_ParokiMemberResponse"];
-        };
-      };
-      /** @description Bad Request */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Not Found */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-    };
-  };
-  removeParokiMember: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description Paroki UUID */
-        id: string;
-        /** @description User UUID */
-        userId: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description No Content */
-      204: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-      /** @description Bad Request */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Not Found */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-    };
-  };
-  updateParokiMember: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description Paroki UUID */
-        id: string;
-        /** @description User UUID */
-        userId: string;
-      };
-      cookie?: never;
-    };
-    /** @description Role update payload */
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["domain.UpdateParokiMemberRequest"];
-      };
-    };
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-domain_ParokiMemberResponse"];
-        };
-      };
-      /** @description Bad Request */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Not Found */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-    };
-  };
-  createWilayah: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** @description Wilayah creation payload */
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["domain.CreateWilayahRequest"];
-      };
-    };
-    responses: {
-      /** @description Created */
-      201: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-domain_WilayahResponse"];
-        };
-      };
-      /** @description Bad Request */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-    };
-  };
-  searchWilayah: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** @description Search parameters */
-    requestBody?: {
-      content: {
-        "application/json": components["schemas"]["domain.SearchWilayahRequest"];
-      };
-    };
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-array_domain_WilayahResponse"];
-        };
-      };
-      /** @description Bad Request */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-    };
-  };
-  getWilayah: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description Wilayah UUID */
-        id: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-domain_WilayahResponse"];
-        };
-      };
-      /** @description Bad Request */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Not Found */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-    };
-  };
-  deleteWilayah: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description Wilayah UUID */
-        id: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description No Content */
-      204: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-      /** @description Bad Request */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Not Found */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-    };
-  };
-  updateWilayah: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description Wilayah UUID */
-        id: string;
-      };
-      cookie?: never;
-    };
-    /** @description Wilayah update payload */
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["domain.UpdateWilayahRequest"];
-      };
-    };
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-domain_WilayahResponse"];
         };
       };
       /** @description Bad Request */

@@ -396,7 +396,7 @@ func (h *Handler) DeleteUmat(c fiber.Ctx) error {
 // LookupUmat returns PII-free parishioner summaries for organization position assignment.
 //
 //	@Summary		Lookup umat (PII-free)
-//	@Description	Searches active, non-deceased parishioners in the active paroki without PII fields. Allowed for umat:admin, ref:paroki-admin, or active org:admin.
+//	@Description	Searches active, non-deceased parishioners in the active paroki without PII fields. Allowed for umat:admin, tenant:paroki-admin, or active org:admin.
 //	@ID				lookupUmat
 //	@Tags			Umat
 //	@Accept			json

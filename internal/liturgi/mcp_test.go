@@ -23,6 +23,8 @@ import (
 	"github.com/paroki/domus/internal/platform/authz"
 	"github.com/paroki/domus/internal/ref"
 	refdomain "github.com/paroki/domus/internal/ref/domain"
+	"github.com/paroki/domus/internal/tenant"
+	tenantdomain "github.com/paroki/domus/internal/tenant/domain"
 	"github.com/paroki/domus/internal/user"
 	userdomain "github.com/paroki/domus/internal/user/domain"
 	"github.com/paroki/domus/testutil"
@@ -74,18 +76,19 @@ func (s *LiturgiMCPSuite) SetupTest() {
 
 	s.userFeature = user.New(s.client, s.enforcer, userCfg, slog.New(slog.DiscardHandler), user.WithOTPSender(s.sender))
 	s.refFeature = ref.New(s.client, s.enforcer, s.userFeature)
-	s.orgFeature = org.New(s.client, s.enforcer, s.userFeature, s.refFeature, orgCfg)
+	tenantFeature := tenant.New(s.client, s.enforcer, s.userFeature, s.refFeature)
+	s.orgFeature = org.New(s.client, s.enforcer, s.userFeature, s.refFeature, orgCfg, org.WithTenant(tenantFeature))
 	s.userFeature.SetInviteJoiner(s.orgFeature)
 	s.cantusFeature = cantus.New(s.client, s.enforcer, s.userFeature)
-	s.eventFeature = event.New(s.client, s.enforcer, s.userFeature, s.orgFeature, eventCfg, event.WithRef(s.refFeature))
-	s.liturgiFeature = liturgi.New(s.client, s.enforcer, s.userFeature, s.orgFeature, s.eventFeature, liturgi.WithCantus(s.cantusFeature), liturgi.WithRef(s.refFeature))
+	s.eventFeature = event.New(s.client, s.enforcer, s.userFeature, s.orgFeature, eventCfg, event.WithRef(s.refFeature), event.WithTenant(tenantFeature))
+	s.liturgiFeature = liturgi.New(s.client, s.enforcer, s.userFeature, s.orgFeature, s.eventFeature, liturgi.WithCantus(s.cantusFeature), liturgi.WithRef(s.refFeature), liturgi.WithTenant(tenantFeature))
 	s.cantusFeature.SetInUseChecker(s.liturgiFeature.IsCantusInUse)
 
 	ctx := context.Background()
-	s.Require().NoError(authz.RegisterFeatures(ctx, s.enforcer, s.userFeature, s.refFeature, s.orgFeature, s.cantusFeature, s.eventFeature, s.liturgiFeature))
+	s.Require().NoError(authz.RegisterFeatures(ctx, s.enforcer, s.userFeature, s.refFeature, tenantFeature, s.orgFeature, s.cantusFeature, s.eventFeature, s.liturgiFeature))
 	s.Require().NoError(s.userFeature.Bootstrap(ctx))
 
-	s.fiberApp = app.GetFiber(app.Config{}, slog.New(slog.DiscardHandler), s.userFeature, s.refFeature, s.orgFeature, s.cantusFeature, s.eventFeature, s.liturgiFeature)
+	s.fiberApp = app.GetFiber(app.Config{}, slog.New(slog.DiscardHandler), s.userFeature, s.refFeature, tenantFeature, s.orgFeature, s.cantusFeature, s.eventFeature, s.liturgiFeature)
 }
 
 func (s *LiturgiMCPSuite) loginCookies(email string) []*http.Cookie {
@@ -228,32 +231,40 @@ func (s *LiturgiMCPSuite) TestLiturgiMCP_All9ToolsAndTimezoneNormalization() {
 		KeuskupanID: dioEnv.Data.ID,
 		Kode:        "p-kaj-01",
 		Nama:        "Paroki Katedral",
-		Timezone:    new("Asia/Jakarta"),
 	}, superCookies, "", &parEnv))
 	parokiID := parEnv.Data.ID.String()
 
+	var tenantEnv struct{ Data tenantdomain.TenantResponse }
+	s.Equal(http.StatusCreated, s.apiJSON(http.MethodPost, "/api/tenant/tenants", tenantdomain.CreateTenantRequest{
+		ScopeType:   "paroki",
+		KeuskupanID: dioEnv.Data.ID,
+		ParokiID:    &parEnv.Data.ID,
+		Timezone:    new("Asia/Jakarta"),
+	}, superCookies, "", &tenantEnv))
+	tenantID := tenantEnv.Data.ID.String()
+
 	var adminMemberEnv struct {
-		Data refdomain.ParokiMemberResponse
+		Data tenantdomain.TenantMemberResponse
 	}
-	s.Equal(http.StatusCreated, s.apiJSON(http.MethodPost, "/api/ref/paroki/"+parokiID+"/members", refdomain.AddParokiMemberRequest{
+	s.Equal(http.StatusCreated, s.apiJSON(http.MethodPost, "/api/tenant/tenants/"+tenantID+"/members", tenantdomain.AddTenantMemberRequest{
 		Email: "padmin@paroki.org",
 		Name:  "Paroki Admin",
 		Role:  "admin",
 	}, superCookies, "", &adminMemberEnv))
 
 	var lektorEnv struct {
-		Data refdomain.ParokiMemberResponse
+		Data tenantdomain.TenantMemberResponse
 	}
-	s.Equal(http.StatusCreated, s.apiJSON(http.MethodPost, "/api/ref/paroki/"+parokiID+"/members", refdomain.AddParokiMemberRequest{
+	s.Equal(http.StatusCreated, s.apiJSON(http.MethodPost, "/api/tenant/tenants/"+tenantID+"/members", tenantdomain.AddTenantMemberRequest{
 		Email: "lektor@paroki.org",
 		Name:  "Lektor Satu",
 		Role:  "member",
 	}, superCookies, "", &lektorEnv))
 
 	var subEnv struct {
-		Data refdomain.ParokiMemberResponse
+		Data tenantdomain.TenantMemberResponse
 	}
-	s.Equal(http.StatusCreated, s.apiJSON(http.MethodPost, "/api/ref/paroki/"+parokiID+"/members", refdomain.AddParokiMemberRequest{
+	s.Equal(http.StatusCreated, s.apiJSON(http.MethodPost, "/api/tenant/tenants/"+tenantID+"/members", tenantdomain.AddTenantMemberRequest{
 		Email: "sub@paroki.org",
 		Name:  "Lektor Pengganti",
 		Role:  "member",

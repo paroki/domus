@@ -37,7 +37,6 @@ import (
 	"github.com/paroki/domus/ent/orgmember"
 	"github.com/paroki/domus/ent/orgperiode"
 	"github.com/paroki/domus/ent/paroki"
-	"github.com/paroki/domus/ent/parokimember"
 	"github.com/paroki/domus/ent/setting"
 	"github.com/paroki/domus/ent/tenant"
 	"github.com/paroki/domus/ent/tenantmember"
@@ -138,7 +137,6 @@ func checkColumn(t, c string) error {
 			orgperiode.Table:           orgperiode.ValidColumn,
 			organization.Table:         organization.ValidColumn,
 			paroki.Table:               paroki.ValidColumn,
-			parokimember.Table:         parokimember.ValidColumn,
 			setting.Table:              setting.ValidColumn,
 			tenant.Table:               tenant.ValidColumn,
 			tenantmember.Table:         tenantmember.ValidColumn,

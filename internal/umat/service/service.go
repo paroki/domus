@@ -7,13 +7,14 @@ import (
 	"github.com/paroki/domus/internal/platform/authz"
 	"github.com/paroki/domus/internal/platform/crypt"
 	"github.com/paroki/domus/internal/ref"
+	"github.com/paroki/domus/internal/tenant"
 	"github.com/paroki/domus/internal/umat/repo"
 )
 
-// RefReader abstracts cross-feature reference validations from internal/ref.
+// RefReader abstracts cross-feature reference validations from internal/ref and internal/tenant.
 type RefReader interface {
-	ValidateWilayahInParoki(ctx context.Context, parokiID, wilayahID uuid.UUID) (*ref.Wilayah, error)
-	ValidateLingkunganInParoki(ctx context.Context, parokiID, lingkunganID uuid.UUID) (*ref.Lingkungan, error)
+	ValidateWilayahInParoki(ctx context.Context, parokiID, wilayahID uuid.UUID) (*tenant.Wilayah, error)
+	ValidateLingkunganInParoki(ctx context.Context, parokiID, lingkunganID uuid.UUID) (*tenant.Lingkungan, error)
 	ValidateKota(ctx context.Context, kotaID uuid.UUID) (*ref.Kota, error)
 	ValidateKecamatan(ctx context.Context, kotaID, kecamatanID uuid.UUID) (*ref.Kecamatan, error)
 	ValidateKelurahan(ctx context.Context, kecamatanID, kelurahanID uuid.UUID) (*ref.Kelurahan, error)
