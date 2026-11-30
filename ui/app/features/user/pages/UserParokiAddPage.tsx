@@ -1,7 +1,7 @@
 import { ArrowLeft, Plus, ShieldAlert } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useNavigate, useParams } from "react-router";
+import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { ApiError } from "~/shared/api/client";
 import i18n from "~/shared/i18n";
 import { Button, buttonClass } from "~/shared/ui/Button";
@@ -25,6 +25,7 @@ export function meta({}: Route.MetaArgs) {
 export default function UserParokiAddPage() {
   const { id = "" } = useParams();
   const { t } = useTranslation();
+  const location = useLocation();
   const navigate = useNavigate();
   const { data: me } = useMe();
 
@@ -135,7 +136,7 @@ export default function UserParokiAddPage() {
             : {}),
         },
       });
-      navigate(detailUrl, { replace: true });
+      navigate(detailUrl, { replace: true, state: location.state });
     } catch (err) {
       if (err instanceof ApiError) {
         setErrorMsg(err.details[0]?.message ?? err.message);

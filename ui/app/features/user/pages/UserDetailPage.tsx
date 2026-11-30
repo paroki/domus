@@ -262,7 +262,7 @@ export default function UserDetailPage() {
         }
         return next;
       },
-      { replace: true },
+      { replace: true, state: location.state },
     );
   }
 
@@ -1148,6 +1148,7 @@ export default function UserDetailPage() {
               {availableParoki.length > 0 && (
                 <Link
                   to={USER_ROUTES.parokiNew(userId)}
+                  state={user ? { userPreview: user } : undefined}
                   className={buttonClass("primary")}
                 >
                   <Plus aria-hidden className="size-4" />

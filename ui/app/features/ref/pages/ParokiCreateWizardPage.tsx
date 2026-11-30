@@ -164,6 +164,17 @@ export default function ParokiCreateWizardPage() {
         subtitle={`Langkah ${step} dari 3 — lengkapi struktur gerejawi, identitas, dan domisili paroki.`}
       />
 
+      {canManage ? (
+        <p className="rounded-xl border border-line bg-surface px-4 py-3 text-sm text-muted">
+          Setelah paroki dibuat, aktifkan workspace operasionalnya (zona waktu,
+          logo, kop surat, wilayah &amp; lingkungan) di{" "}
+          <Link to="/tenant" className="font-medium text-primary underline">
+            Workspace Tenant
+          </Link>
+          .
+        </p>
+      ) : null}
+
       {!meLoading && !canManage ? (
         <div
           role="alert"
