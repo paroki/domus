@@ -25,7 +25,7 @@ export class SystemSettingsPage extends BasePage {
   async expectChannelGroupsVisible(groupNames: string[]): Promise<void> {
     for (const name of groupNames) {
       await this.page
-        .getByRole("heading", { name })
+        .getByRole("heading", { name, exact: true })
         .waitFor({ state: "visible", timeout: 10_000 });
     }
   }
