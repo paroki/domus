@@ -77,8 +77,8 @@ func (a tenantValidatorAdapter) ValidateLingkunganInParoki(ctx context.Context, 
 	return err
 }
 
-func (a tenantValidatorAdapter) EnsureParokiMember(ctx context.Context, parokiID, userID uuid.UUID) error {
-	_, err := a.tenants.EnsureParokiMember(ctx, parokiID, userID)
+func (a tenantValidatorAdapter) EnsureParokiTenantMember(ctx context.Context, parokiID, userID uuid.UUID) error {
+	_, err := a.tenants.EnsureParokiTenantMember(ctx, parokiID, userID)
 	return err
 }
 

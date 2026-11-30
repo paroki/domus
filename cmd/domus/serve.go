@@ -86,7 +86,7 @@ func newServeCmd() *cobra.Command {
 			userFeature := user.New(db, enforcer, userCfg, logger, userOpts...)
 			refFeature := ref.New(db, enforcer, userFeature)
 			tenantFeature := tenant.New(db, enforcer, userFeature, refFeature)
-			userFeature.SetParokiMemberDirectory(tenantFeature)
+			userFeature.SetParokiTenantDirectory(tenantFeature)
 			umatFeature := umat.New(db, enforcer, userFeature, refFeature, cipher, umat.WithTenant(tenantFeature))
 			cantusFeature := cantus.New(db, enforcer, userFeature)
 			orgCfg, err := org.GetConfig(ctx)

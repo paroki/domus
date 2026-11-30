@@ -691,8 +691,8 @@ func (s *Service) IsKeuskupanMember(ctx context.Context, keuskupanID, userID uui
 	return true, nil
 }
 
-// EnsureParokiMember idempotently ensures userID is a member of parokiID's tenant.
-func (s *Service) EnsureParokiMember(ctx context.Context, parokiID, userID uuid.UUID) (*domain.TenantMemberResponse, error) {
+// EnsureParokiTenantMember idempotently ensures userID is a member of parokiID's tenant.
+func (s *Service) EnsureParokiTenantMember(ctx context.Context, parokiID, userID uuid.UUID) (*domain.TenantMemberResponse, error) {
 	t, err := s.repo.EnsureActiveParokiTenant(ctx, parokiID)
 	if ent.IsNotFound(err) {
 		return nil, domain.ErrTenantNotFound
@@ -703,8 +703,8 @@ func (s *Service) EnsureParokiMember(ctx context.Context, parokiID, userID uuid.
 	return s.ensureTenantMember(ctx, t, userID)
 }
 
-// HasParokiMember reports whether userID is a member of parokiID's tenant.
-func (s *Service) HasParokiMember(ctx context.Context, parokiID, userID uuid.UUID) (bool, error) {
+// HasParokiTenantMember reports whether userID is a member of parokiID's tenant.
+func (s *Service) HasParokiTenantMember(ctx context.Context, parokiID, userID uuid.UUID) (bool, error) {
 	t, err := s.repo.FindTenantByParokiID(ctx, parokiID)
 	if ent.IsNotFound(err) {
 		return false, nil

@@ -143,7 +143,7 @@ func (s *UmatSuite) TestDokumenAuthorizationMatrixAndCacheControl() {
 	s.Require().NoError(err)
 
 	for _, uid := range []uuid.UUID{ownerUser.ID, headUser.ID, otherUser.ID, umatAdminUser.ID} {
-		_, err = s.tenantFeature.EnsureParokiMember(ctx, paroki.ID, uid)
+		_, err = s.tenantFeature.EnsureParokiTenantMember(ctx, paroki.ID, uid)
 		s.Require().NoError(err)
 	}
 	s.Require().NoError(s.enforcer.AssignRole(ctx, authz.UserSubject(umatAdminUser.ID), "umat:admin", authz.ParokiDomain(paroki.ID)))

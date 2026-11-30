@@ -435,7 +435,7 @@ func (s *TenantSuite) TestTenantMembers_DelegationAndCasbinSync() {
 	s.Require().NoError(err)
 	s.True(isKMem)
 
-	hasPMem, err := s.tenantFeature.HasParokiMember(ctx, p.ID, u3.ID)
+	hasPMem, err := s.tenantFeature.HasParokiTenantMember(ctx, p.ID, u3.ID)
 	s.Require().NoError(err)
 	s.True(hasPMem)
 
@@ -478,7 +478,7 @@ func (s *TenantSuite) TestTerritory_WilayahAndLingkungan() {
 	pAdminUser, err := s.userFeature.EnsureUser(ctx, "padmin-terr@paroki.org", "Paroki Admin", "", "email", "padmin-terr@paroki.org")
 	s.Require().NoError(err)
 
-	_, err = s.tenantFeature.EnsureParokiMember(ctx, p.ID, regularUser.ID)
+	_, err = s.tenantFeature.EnsureParokiTenantMember(ctx, p.ID, regularUser.ID)
 	s.Require().NoError(err)
 
 	s.Request(fmt.Sprintf("/api/tenant/tenants/%s/members", pTenant.ID), http.MethodPost, domain.AddTenantMemberRequest{

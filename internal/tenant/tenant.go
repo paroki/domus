@@ -218,14 +218,14 @@ func (f *Feature) IsKeuskupanMember(ctx context.Context, keuskupanID, userID uui
 	return f.service.IsKeuskupanMember(ctx, keuskupanID, userID)
 }
 
-// EnsureParokiMember idempotently ensures userID is a member of parokiID's tenant.
-func (f *Feature) EnsureParokiMember(ctx context.Context, parokiID, userID uuid.UUID) (*TenantMember, error) {
-	return f.service.EnsureParokiMember(ctx, parokiID, userID)
+// EnsureParokiTenantMember idempotently ensures userID is a member of parokiID's tenant.
+func (f *Feature) EnsureParokiTenantMember(ctx context.Context, parokiID, userID uuid.UUID) (*TenantMember, error) {
+	return f.service.EnsureParokiTenantMember(ctx, parokiID, userID)
 }
 
-// HasParokiMember reports whether userID is a member of parokiID's tenant.
-func (f *Feature) HasParokiMember(ctx context.Context, parokiID, userID uuid.UUID) (bool, error) {
-	return f.service.HasParokiMember(ctx, parokiID, userID)
+// HasParokiTenantMember reports whether userID is a member of parokiID's tenant.
+func (f *Feature) HasParokiTenantMember(ctx context.Context, parokiID, userID uuid.UUID) (bool, error) {
+	return f.service.HasParokiTenantMember(ctx, parokiID, userID)
 }
 
 // ListTenantMembers returns paginated members of tenantID for caller p.
@@ -252,8 +252,8 @@ func (f *Feature) ListTenantMembers(ctx context.Context, p user.Principal, tenan
 	return rows, nil
 }
 
-// ListParokiMembers implements user.ParokiMemberDirectory by listing members of parokiID's active Tenant.
-func (f *Feature) ListParokiMembers(ctx context.Context, p user.Principal, parokiID uuid.UUID, query, role string, limit int) ([]user.ParokiMemberItem, error) {
+// ListParokiTenantMembers implements user.ParokiTenantDirectory by listing members of parokiID's active Tenant.
+func (f *Feature) ListParokiTenantMembers(ctx context.Context, p user.Principal, parokiID uuid.UUID, query, role string, limit int) ([]user.ParokiTenantMemberItem, error) {
 	t, err := f.GetTenantByParokiID(ctx, parokiID)
 	if err != nil {
 		return nil, err
@@ -262,9 +262,9 @@ func (f *Feature) ListParokiMembers(ctx context.Context, p user.Principal, parok
 	if err != nil {
 		return nil, err
 	}
-	items := make([]user.ParokiMemberItem, 0, len(rows))
+	items := make([]user.ParokiTenantMemberItem, 0, len(rows))
 	for _, r := range rows {
-		items = append(items, user.ParokiMemberItem{
+		items = append(items, user.ParokiTenantMemberItem{
 			ID:       r.ID.String(),
 			ParokiID: parokiID.String(),
 			UserID:   r.UserID.String(),

@@ -18,7 +18,7 @@ type RefReader interface {
 	ValidateKota(ctx context.Context, kotaID uuid.UUID) (*ref.Kota, error)
 	ValidateKecamatan(ctx context.Context, kotaID, kecamatanID uuid.UUID) (*ref.Kecamatan, error)
 	ValidateKelurahan(ctx context.Context, kecamatanID, kelurahanID uuid.UUID) (*ref.Kelurahan, error)
-	HasParokiMember(ctx context.Context, parokiID, userID uuid.UUID) (bool, error)
+	HasParokiTenantMember(ctx context.Context, parokiID, userID uuid.UUID) (bool, error)
 	GetKeuskupan(ctx context.Context, id uuid.UUID) (*ref.Keuskupan, error)
 	GetParoki(ctx context.Context, parokiID uuid.UUID) (*ref.Paroki, error)
 }

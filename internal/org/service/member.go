@@ -370,7 +370,7 @@ func (s *Service) resolveOrEnsureMemberUser(ctx context.Context, parokiID uuid.U
 	}
 
 	if s.refs != nil {
-		if err := s.refs.EnsureParokiMember(ctx, parokiID, targetUserID); err != nil {
+		if err := s.refs.EnsureParokiTenantMember(ctx, parokiID, targetUserID); err != nil {
 			return uuid.Nil, err
 		}
 	}

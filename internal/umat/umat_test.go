@@ -239,7 +239,7 @@ func (s *UmatSuite) TestUmatAdminRBAC_LeastPrivilegeAndGetMeEnrichment() {
 		}
 	}
 
-	// GET /api/me enriches umat:admin when assigned via ParokiMember.
+	// GET /api/me enriches umat:admin when assigned via paroki TenantMember.
 	s.loginViaOTP("admin@paroki.org")
 	s.Request("/api/ref/keuskupan", http.MethodPost, refdomain.CreateKeuskupanRequest{
 		Kode: "kaj",
@@ -699,24 +699,24 @@ func (s *UmatSuite) TestUmatLookup_RBAC_PIIFree_AndDeleteInUseGuard() {
 	// Seed users: paroki-admin, umat-admin, org-admin, plain paroki member.
 	pAdmin, err := s.userFeature.EnsureUser(ctx, "padmin@paroki.org", "Paroki Admin", "", "email", "padmin@paroki.org")
 	s.Require().NoError(err)
-	_, err = s.tenantFeature.EnsureParokiMember(ctx, par.ID, pAdmin.ID)
+	_, err = s.tenantFeature.EnsureParokiTenantMember(ctx, par.ID, pAdmin.ID)
 	s.Require().NoError(err)
 	s.Require().NoError(s.enforcer.AssignRole(ctx, authz.UserSubject(pAdmin.ID), tenant.RoleParokiAdmin, authz.ParokiDomain(par.ID)))
 
 	uAdmin, err := s.userFeature.EnsureUser(ctx, "umatadmin@paroki.org", "Umat Admin", "", "email", "umatadmin@paroki.org")
 	s.Require().NoError(err)
-	_, err = s.tenantFeature.EnsureParokiMember(ctx, par.ID, uAdmin.ID)
+	_, err = s.tenantFeature.EnsureParokiTenantMember(ctx, par.ID, uAdmin.ID)
 	s.Require().NoError(err)
 	s.Require().NoError(s.enforcer.AssignRole(ctx, authz.UserSubject(uAdmin.ID), umat.RoleAdmin, authz.ParokiDomain(par.ID)))
 
 	orgAdmin, err := s.userFeature.EnsureUser(ctx, "orgadmin@paroki.org", "Org Admin", "", "email", "orgadmin@paroki.org")
 	s.Require().NoError(err)
-	_, err = s.tenantFeature.EnsureParokiMember(ctx, par.ID, orgAdmin.ID)
+	_, err = s.tenantFeature.EnsureParokiTenantMember(ctx, par.ID, orgAdmin.ID)
 	s.Require().NoError(err)
 
 	plainUser, err := s.userFeature.EnsureUser(ctx, "plain@paroki.org", "Plain Member", "", "email", "plain@paroki.org")
 	s.Require().NoError(err)
-	_, err = s.tenantFeature.EnsureParokiMember(ctx, par.ID, plainUser.ID)
+	_, err = s.tenantFeature.EnsureParokiTenantMember(ctx, par.ID, plainUser.ID)
 	s.Require().NoError(err)
 
 	orgRow, err := s.client.Organization.Create().
@@ -853,7 +853,7 @@ func (s *UmatSuite) TestUmatReferensi_CRUD_Merge_RBAC_AndInUseGuard() {
 	s.Require().NoError(err)
 
 	for _, uid := range []uuid.UUID{uAdminUser.ID, pAdminUser.ID, regularUser.ID} {
-		_, err = s.tenantFeature.EnsureParokiMember(ctx, paroki.ID, uid)
+		_, err = s.tenantFeature.EnsureParokiTenantMember(ctx, paroki.ID, uid)
 		s.Require().NoError(err)
 	}
 

@@ -677,7 +677,7 @@ func toUmatBasic(u *ent.Umat) domain.UmatLookupItemResponse {
 
 func (s *Service) validateUserLink(ctx context.Context, parokiID, userID uuid.UUID, excludeUmatID *uuid.UUID) error {
 	if s.refs != nil {
-		ok, err := s.refs.HasParokiMember(ctx, parokiID, userID)
+		ok, err := s.refs.HasParokiTenantMember(ctx, parokiID, userID)
 		if err != nil {
 			return err
 		}

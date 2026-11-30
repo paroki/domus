@@ -234,7 +234,7 @@ func (s *Service) redeemInviteInternal(ctx context.Context, code string, userID,
 	}
 
 	if s.refs != nil {
-		if err := s.refs.EnsureParokiMember(ctx, inv.ParokiID, userID); err != nil {
+		if err := s.refs.EnsureParokiTenantMember(ctx, inv.ParokiID, userID); err != nil {
 			return domain.RedeemOrgInviteResponse{}, err
 		}
 	}

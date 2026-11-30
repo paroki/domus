@@ -346,7 +346,7 @@ func (s *Service) guardParokiAccessWithKeuskupan(ctx context.Context, userID, pa
 	if isKeuskupanAdmin {
 		return kID, nil
 	}
-	ok, err := s.repo.IsActiveParokiMember(ctx, userID, parokiID)
+	ok, err := s.repo.IsActiveParokiTenantMember(ctx, userID, parokiID)
 	if err != nil {
 		return uuid.Nil, err
 	}
@@ -535,7 +535,7 @@ func (s *Service) resolveOrHealTenantContext(
 			if isKeuskupanAdmin {
 				return kID, true, nil
 			}
-			ok, err := r.IsActiveParokiMember(ctx, u.ID, parokiID)
+			ok, err := r.IsActiveParokiTenantMember(ctx, u.ID, parokiID)
 			return kID, ok, err
 		}
 		fbK, fbP, err := getFallback()

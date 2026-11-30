@@ -97,7 +97,7 @@ func (s *ChatSuite) SetupTest() {
 	s.userFeature = user.New(db, enforcer, userCfg, logger, user.WithOTPSender(s.otpSender))
 	s.refFeature = ref.New(db, enforcer, s.userFeature)
 	tenantFeature := tenantfeat.New(db, enforcer, s.userFeature, s.refFeature)
-	s.userFeature.SetParokiMemberDirectory(tenantFeature)
+	s.userFeature.SetParokiTenantDirectory(tenantFeature)
 
 	cipher, err := crypt.New("0123456789abcdef0123456789abcdef")
 	s.Require().NoError(err)
@@ -128,7 +128,7 @@ func (s *ChatSuite) SetupTest() {
 
 	memberUser, err := s.userFeature.EnsureUser(ctx, "member@paroki.org", "Member", "", "email", "member@paroki.org")
 	s.Require().NoError(err)
-	_, err = tenantFeature.EnsureParokiMember(ctx, paroki.ID, memberUser.ID)
+	_, err = tenantFeature.EnsureParokiTenantMember(ctx, paroki.ID, memberUser.ID)
 	s.Require().NoError(err)
 
 	s.superCookie = s.login("super@paroki.org")

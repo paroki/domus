@@ -67,8 +67,8 @@ func (a tenantRefAdapter) ValidateKelurahan(ctx context.Context, kecamatanID, ke
 	return a.refs.ValidateKelurahan(ctx, kecamatanID, kelurahanID)
 }
 
-func (a tenantRefAdapter) HasParokiMember(ctx context.Context, parokiID, userID uuid.UUID) (bool, error) {
-	return a.tenants.HasParokiMember(ctx, parokiID, userID)
+func (a tenantRefAdapter) HasParokiTenantMember(ctx context.Context, parokiID, userID uuid.UUID) (bool, error) {
+	return a.tenants.HasParokiTenantMember(ctx, parokiID, userID)
 }
 
 func (a tenantRefAdapter) GetKeuskupan(ctx context.Context, id uuid.UUID) (*ref.Keuskupan, error) {

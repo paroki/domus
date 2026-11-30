@@ -94,7 +94,7 @@ func (s *Service) SearchEvents(
 	}
 	isParokiMem := isParokiAdm || isLiturgiAdm
 	if !isParokiMem {
-		isParokiMem, err = s.repo.IsParokiMember(ctx, p.ParokiID, p.UserID)
+		isParokiMem, err = s.repo.IsParokiTenantMember(ctx, p.ParokiID, p.UserID)
 		if err != nil {
 			return nil, false, err
 		}
@@ -240,7 +240,7 @@ func (s *Service) GetEvent(ctx context.Context, p authx.Principal, eventID uuid.
 		}
 		isParokiMem := isParokiAdm || isLiturgiAdm
 		if !isParokiMem {
-			isParokiMem, err = s.repo.IsParokiMember(ctx, p.ParokiID, p.UserID)
+			isParokiMem, err = s.repo.IsParokiTenantMember(ctx, p.ParokiID, p.UserID)
 			if err != nil {
 				return domain.EventResponse{}, err
 			}

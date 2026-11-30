@@ -150,7 +150,7 @@ func (s *Service) CreateOrganization(ctx context.Context, p authx.Principal, req
 		}
 	}
 	if initialAdminID != uuid.Nil && s.refs != nil {
-		if err := s.refs.EnsureParokiMember(ctx, p.ParokiID, initialAdminID); err != nil {
+		if err := s.refs.EnsureParokiTenantMember(ctx, p.ParokiID, initialAdminID); err != nil {
 			return domain.OrganizationResponse{}, err
 		}
 	}

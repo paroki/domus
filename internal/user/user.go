@@ -147,8 +147,8 @@ func WithOAuthProvider(p domain.OAuthProvider) Option {
 	}
 }
 
-// ParokiMemberItem is a minimal paroki member record returned by ParokiMemberDirectory.
-type ParokiMemberItem struct {
+// ParokiTenantMemberItem is a minimal paroki member record returned by ParokiTenantDirectory.
+type ParokiTenantMemberItem struct {
 	ID       string  `json:"id"`
 	ParokiID string  `json:"parokiId"`
 	UserID   string  `json:"userId"`
@@ -158,9 +158,9 @@ type ParokiMemberItem struct {
 	Role     string  `json:"role"`
 }
 
-// ParokiMemberDirectory lists members of an active paroki for authorized MCP callers.
-type ParokiMemberDirectory interface {
-	ListParokiMembers(ctx context.Context, p Principal, parokiID uuid.UUID, query, role string, limit int) ([]ParokiMemberItem, error)
+// ParokiTenantDirectory lists members of an active paroki for authorized MCP callers.
+type ParokiTenantDirectory interface {
+	ListParokiTenantMembers(ctx context.Context, p Principal, parokiID uuid.UUID, query, role string, limit int) ([]ParokiTenantMemberItem, error)
 }
 
 // Feature wires the user and authentication feature.
@@ -172,7 +172,7 @@ type Feature struct {
 	compositeNotification *service.CompositeNotification
 	customNotifyChannels  map[string]bool
 	settingStore          *setting.Store
-	parokiMembers         ParokiMemberDirectory
+	parokiMembers         ParokiTenantDirectory
 	otpTTL                time.Duration
 	cookieName            string
 	clientMu              sync.RWMutex
@@ -180,8 +180,8 @@ type Feature struct {
 	gowaClient            *gowa.Client
 }
 
-// SetParokiMemberDirectory wires the ParokiMemberDirectory used by user_list_paroki_members MCP tool.
-func (f *Feature) SetParokiMemberDirectory(d ParokiMemberDirectory) {
+// SetParokiTenantDirectory wires the ParokiTenantDirectory used by user_list_paroki_members MCP tool.
+func (f *Feature) SetParokiTenantDirectory(d ParokiTenantDirectory) {
 	f.parokiMembers = d
 }
 

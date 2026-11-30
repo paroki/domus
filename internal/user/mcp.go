@@ -33,16 +33,16 @@ type MCPUserMe struct {
 	Roles             []string `json:"roles,omitempty"`
 }
 
-// UserListParokiMembersInput is the input schema for user_list_paroki_members.
-type UserListParokiMembersInput struct {
+// UserListParokiTenantMembersInput is the input schema for user_list_paroki_members.
+type UserListParokiTenantMembersInput struct {
 	Query string `json:"query,omitempty"`
 	Role  string `json:"role,omitempty"`
 	Limit int    `json:"limit,omitempty"`
 }
 
-// UserListParokiMembersOutput is the output schema for user_list_paroki_members.
-type UserListParokiMembersOutput struct {
-	Members []ParokiMemberItem `json:"members"`
+// UserListParokiTenantMembersOutput is the output schema for user_list_paroki_members.
+type UserListParokiTenantMembersOutput struct {
+	Members []ParokiTenantMemberItem `json:"members"`
 }
 
 // RegisterMCP registers user_* tools on the MCP server.
@@ -55,7 +55,7 @@ func (f *Feature) RegisterMCP(s *mcp.Server) {
 	mcp.AddTool(s, &mcp.Tool{
 		Name:        "user_list_paroki_members",
 		Description: "List members of the caller's active paroki (requires user:super-admin, tenant:keuskupan-admin, tenant:paroki-admin, or umat:admin).",
-	}, f.mcpUserListParokiMembers)
+	}, f.mcpUserListParokiTenantMembers)
 }
 
 func (f *Feature) mcpUserGetMe(ctx context.Context, _ *mcp.CallToolRequest, _ UserGetMeInput) (*mcp.CallToolResult, MCPUserMe, error) {
@@ -91,41 +91,41 @@ func (f *Feature) mcpUserGetMe(ctx context.Context, _ *mcp.CallToolRequest, _ Us
 	}, nil
 }
 
-func (f *Feature) mcpUserListParokiMembers(ctx context.Context, _ *mcp.CallToolRequest, in UserListParokiMembersInput) (*mcp.CallToolResult, UserListParokiMembersOutput, error) {
+func (f *Feature) mcpUserListParokiTenantMembers(ctx context.Context, _ *mcp.CallToolRequest, in UserListParokiTenantMembersInput) (*mcp.CallToolResult, UserListParokiTenantMembersOutput, error) {
 	p, ok := UserContext(ctx)
 	if !ok || p.UserID == uuid.Nil {
-		return nil, UserListParokiMembersOutput{}, httpx.Unauthorized("Authentication is required.")
+		return nil, UserListParokiTenantMembersOutput{}, httpx.Unauthorized("Authentication is required.")
 	}
 	tp, err := RequireTenant(ctx)
 	if err != nil {
-		return nil, UserListParokiMembersOutput{}, err
+		return nil, UserListParokiTenantMembersOutput{}, err
 	}
 
 	sub := authz.UserSubject(tp.UserID)
 	isSuperAdmin, err := f.enforcer.HasRoleInDomain(sub, RoleSuperAdmin, authz.DomainGlobal)
 	if err != nil {
-		return nil, UserListParokiMembersOutput{}, err
+		return nil, UserListParokiTenantMembersOutput{}, err
 	}
 	isParokiAdmin, err := f.enforcer.HasRoleInDomain(sub, roleParokiAdmin, authz.ParokiDomain(tp.ParokiID))
 	if err != nil {
-		return nil, UserListParokiMembersOutput{}, err
+		return nil, UserListParokiTenantMembersOutput{}, err
 	}
 	isKeuskupanAdmin := false
 	if tp.HasKeuskupan() {
 		isKeuskupanAdmin, err = f.enforcer.HasRoleInDomain(sub, roleKeuskupanAdmin, tp.KeuskupanDomain())
 		if err != nil {
-			return nil, UserListParokiMembersOutput{}, err
+			return nil, UserListParokiTenantMembersOutput{}, err
 		}
 	}
 	isUmatAdmin, err := f.enforcer.HasRoleInDomain(sub, roleUmatAdmin, authz.ParokiDomain(tp.ParokiID))
 	if err != nil {
-		return nil, UserListParokiMembersOutput{}, err
+		return nil, UserListParokiTenantMembersOutput{}, err
 	}
 	if !isSuperAdmin && !isParokiAdmin && !isKeuskupanAdmin && !isUmatAdmin {
-		return nil, UserListParokiMembersOutput{}, httpx.Forbidden("Forbidden.")
+		return nil, UserListParokiTenantMembersOutput{}, httpx.Forbidden("Forbidden.")
 	}
 	if f.parokiMembers == nil {
-		return nil, UserListParokiMembersOutput{}, errors.New("paroki member directory is not configured")
+		return nil, UserListParokiTenantMembersOutput{}, errors.New("paroki member directory is not configured")
 	}
 
 	limit := in.Limit
@@ -136,9 +136,9 @@ func (f *Feature) mcpUserListParokiMembers(ctx context.Context, _ *mcp.CallToolR
 		limit = 100
 	}
 
-	members, err := f.parokiMembers.ListParokiMembers(ctx, tp, tp.ParokiID, in.Query, in.Role, limit)
+	members, err := f.parokiMembers.ListParokiTenantMembers(ctx, tp, tp.ParokiID, in.Query, in.Role, limit)
 	if err != nil {
-		return nil, UserListParokiMembersOutput{}, err
+		return nil, UserListParokiTenantMembersOutput{}, err
 	}
-	return nil, UserListParokiMembersOutput{Members: members}, nil
+	return nil, UserListParokiTenantMembersOutput{Members: members}, nil
 }

@@ -29,7 +29,7 @@ func (s *Service) canCallerRSVP(ctx context.Context, p authx.Principal, ev *ent.
 	if isAdm {
 		return true, nil
 	}
-	return s.repo.IsParokiMember(ctx, p.ParokiID, p.UserID)
+	return s.repo.IsParokiTenantMember(ctx, p.ParokiID, p.UserID)
 }
 
 // UpsertRSVP creates or updates the caller's RSVP for eventID (requires org membership or paroki membership for parish-level events).

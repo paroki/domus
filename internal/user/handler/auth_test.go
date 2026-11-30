@@ -836,7 +836,7 @@ func (s *AuthHandlerSuite) TestOTPVerify_AutoResolvesFirstActiveParokiForMemberA
 	s.Require().NotNil(memberReloaded.DefaultParokiID)
 	s.Equal(p1.ID, *memberReloaded.DefaultParokiID)
 
-	// Super Admin with no ParokiMember -> selects first active Paroki (p1)
+	// Super Admin with no paroki TenantMember -> selects first active Paroki (p1)
 	superUser := s.createTestUser("super@paroki.org", "Super Admin", entuser.StatusActive)
 	s.Require().NoError(s.enforcer.AssignRole(ctx, authz.UserSubject(superUser.ID), domain.RoleSuperAdmin, authz.DomainGlobal))
 

@@ -511,7 +511,7 @@ func (s *UserFeatureSuite) TestAuthRolesAndMeOrgAdminResolution() {
 	cookie := s.issueSessionFor("orgadmin@paroki.org")
 	s.SetCookie(cookie)
 
-	// Without X-Paroki-Id header -> auto-resolves first active ParokiMember (parokiID)
+	// Without X-Paroki-Id header -> auto-resolves first active paroki TenantMember (parokiID)
 	s.Request("/api/me", http.MethodGet, nil)
 	s.OK()
 	meAuto := testutil.DecodeAs[domain.UserResponse](&s.ApiTestSuite).Data

@@ -35,7 +35,7 @@ func TestUserMCPTools(t *testing.T) {
 	userFeature := user.New(db, enforcer, userCfg, slog.New(slog.DiscardHandler))
 	refFeature := ref.New(db, enforcer, userFeature)
 	tenantFeature := tenant.New(db, enforcer, userFeature, refFeature)
-	userFeature.SetParokiMemberDirectory(tenantFeature)
+	userFeature.SetParokiTenantDirectory(tenantFeature)
 
 	require.NoError(t, authz.RegisterFeatures(ctx, enforcer, userFeature, refFeature, tenantFeature))
 	require.NoError(t, userFeature.Bootstrap(ctx))
@@ -52,9 +52,9 @@ func TestUserMCPTools(t *testing.T) {
 	paroki, err := db.Paroki.Create().SetKeuskupanID(keuskupan.ID).SetKode("p1").SetNama("Paroki Satu").Save(ctx)
 	require.NoError(t, err)
 
-	_, err = tenantFeature.EnsureParokiMember(ctx, paroki.ID, regularUser.ID)
+	_, err = tenantFeature.EnsureParokiTenantMember(ctx, paroki.ID, regularUser.ID)
 	require.NoError(t, err)
-	_, err = tenantFeature.EnsureParokiMember(ctx, paroki.ID, parokiAdmin.ID)
+	_, err = tenantFeature.EnsureParokiTenantMember(ctx, paroki.ID, parokiAdmin.ID)
 	require.NoError(t, err)
 	require.NoError(t, enforcer.AssignRole(ctx, authz.UserSubject(parokiAdmin.ID), tenant.RoleParokiAdmin, authz.ParokiDomain(paroki.ID)))
 
@@ -111,7 +111,7 @@ func TestUserMCPTools(t *testing.T) {
 	superRes, err := superSess.CallTool(superCtx, &mcp.CallToolParams{Name: "user_list_paroki_members"})
 	require.NoError(t, err)
 	require.False(t, superRes.IsError)
-	var gotMembers user.UserListParokiMembersOutput
+	var gotMembers user.UserListParokiTenantMembersOutput
 	require.NoError(t, json.Unmarshal([]byte(superRes.Content[0].(*mcp.TextContent).Text), &gotMembers))
 	require.Len(t, gotMembers.Members, 2)
 

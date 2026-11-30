@@ -90,8 +90,8 @@ func (r *Repository) FindUserRSVPsForEvents(ctx context.Context, eventIDs []uuid
 	return out, nil
 }
 
-// IsParokiMember reports whether userID has a TenantMember row on the active paroki Tenant for parokiID.
-func (r *Repository) IsParokiMember(ctx context.Context, parokiID, userID uuid.UUID) (bool, error) {
+// IsParokiTenantMember reports whether userID has a TenantMember row on the active paroki Tenant for parokiID.
+func (r *Repository) IsParokiTenantMember(ctx context.Context, parokiID, userID uuid.UUID) (bool, error) {
 	return r.client.TenantMember.Query().
 		Where(
 			tenantmember.UserIDEQ(userID),
@@ -121,8 +121,8 @@ func (r *Repository) IsParokiAdmin(ctx context.Context, parokiID, userID uuid.UU
 		Exist(ctx)
 }
 
-// CountActiveParokiMembers returns the number of TenantMember rows in parokiID whose User is not deleted.
-func (r *Repository) CountActiveParokiMembers(ctx context.Context, parokiID uuid.UUID) (int, error) {
+// CountActiveParokiTenantMembers returns the number of TenantMember rows in parokiID whose User is not deleted.
+func (r *Repository) CountActiveParokiTenantMembers(ctx context.Context, parokiID uuid.UUID) (int, error) {
 	var userIDs []uuid.UUID
 	err := r.client.TenantMember.Query().
 		Where(tenantmember.HasTenantWith(
@@ -191,7 +191,7 @@ func (r *Repository) GetRSVPSummary(ctx context.Context, parokiID, eventID uuid.
 		}
 		counts.TotalActiveMembers = activeCount
 	} else {
-		activeCount, err := r.CountActiveParokiMembers(ctx, parokiID)
+		activeCount, err := r.CountActiveParokiTenantMembers(ctx, parokiID)
 		if err != nil {
 			return counts, err
 		}
@@ -257,7 +257,7 @@ func (r *Repository) GetRSVPSummariesForEvents(ctx context.Context, parokiID uui
 
 	var parokiActiveCount int
 	if hasParokiEvent {
-		parokiActiveCount, err = r.CountActiveParokiMembers(ctx, parokiID)
+		parokiActiveCount, err = r.CountActiveParokiTenantMembers(ctx, parokiID)
 		if err != nil {
 			return nil, err
 		}

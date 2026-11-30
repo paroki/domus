@@ -169,7 +169,7 @@ func (s *OrgFeatureSuite) TestOrgCRUD_SearchGetUpdateDeleteAndReactivation() {
 	// Regular paroki member (not tenant:paroki-admin) cannot create org.
 	plainUser, err := s.userFeature.EnsureUser(context.Background(), "plain@paroki.org", "Plain User", "", "email", "plain@paroki.org")
 	s.Require().NoError(err)
-	_, err = s.tenantFeature.EnsureParokiMember(context.Background(), parokiID, plainUser.ID)
+	_, err = s.tenantFeature.EnsureParokiTenantMember(context.Background(), parokiID, plainUser.ID)
 	s.Require().NoError(err)
 	s.loginViaOTP("plain@paroki.org")
 	s.SetHeader("X-Paroki-Id", parokiID.String())
@@ -913,15 +913,15 @@ func (s *OrgFeatureSuite) TestOrgJabatan_Hierarchy_Cycle_AutoSync_Rangkap_AndInU
 	// Seed users + umat records for auto-sync & conflict tests.
 	u1, err := s.userFeature.EnsureUser(ctx, "u1@paroki.org", "User Satu", "", "email", "u1@paroki.org")
 	s.Require().NoError(err)
-	_, err = s.tenantFeature.EnsureParokiMember(ctx, parokiID, u1.ID)
+	_, err = s.tenantFeature.EnsureParokiTenantMember(ctx, parokiID, u1.ID)
 	s.Require().NoError(err)
 	u2, err := s.userFeature.EnsureUser(ctx, "u2@paroki.org", "User Dua", "", "email", "u2@paroki.org")
 	s.Require().NoError(err)
-	_, err = s.tenantFeature.EnsureParokiMember(ctx, parokiID, u2.ID)
+	_, err = s.tenantFeature.EnsureParokiTenantMember(ctx, parokiID, u2.ID)
 	s.Require().NoError(err)
 	outsider, err := s.userFeature.EnsureUser(ctx, "outsider@paroki.org", "Outsider", "", "email", "outsider@paroki.org")
 	s.Require().NoError(err)
-	_, err = s.tenantFeature.EnsureParokiMember(ctx, parokiID, outsider.ID)
+	_, err = s.tenantFeature.EnsureParokiTenantMember(ctx, parokiID, outsider.ID)
 	s.Require().NoError(err)
 
 	// Add u2 as org:member for RBAC checks.
@@ -1128,7 +1128,7 @@ func (s *OrgFeatureSuite) TestOrgPeriode_CRUD_Overlap_IsCurrent_Reactivation_RBA
 	// Create a non-member paroki user and an org:member.
 	outsider, err := s.userFeature.EnsureUser(context.Background(), "outsider@paroki.org", "Outsider", "", "email", "outsider@paroki.org")
 	s.Require().NoError(err)
-	_, err = s.tenantFeature.EnsureParokiMember(context.Background(), parokiID, outsider.ID)
+	_, err = s.tenantFeature.EnsureParokiTenantMember(context.Background(), parokiID, outsider.ID)
 	s.Require().NoError(err)
 
 	s.loginViaOTP("liturgiadmin@paroki.org")

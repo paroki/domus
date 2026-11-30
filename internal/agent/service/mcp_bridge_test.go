@@ -36,7 +36,7 @@ func TestLoadMCPTools_RoutingAndTenantIsolation(t *testing.T) {
 	userFeature := user.New(db, enforcer, userCfg, slog.New(slog.DiscardHandler))
 	refFeature := ref.New(db, enforcer, userFeature)
 	tenantFeature := tenant.New(db, enforcer, userFeature, refFeature)
-	userFeature.SetParokiMemberDirectory(tenantFeature)
+	userFeature.SetParokiTenantDirectory(tenantFeature)
 	require.NoError(t, authz.RegisterFeatures(ctx, enforcer, userFeature, refFeature, tenantFeature))
 	require.NoError(t, userFeature.Bootstrap(ctx))
 

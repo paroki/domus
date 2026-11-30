@@ -218,7 +218,7 @@ func (s *MeHandlerSuite) TestSearchAndUnlinkAccounts_LastAccountGuard() {
 	s.NoContent()
 }
 
-func (s *MeHandlerSuite) TestParokiMembershipEnforcement_SwitchAndHeader() {
+func (s *MeHandlerSuite) TestParokiTenantMembershipEnforcement_SwitchAndHeader() {
 	ctx := context.Background()
 	d, err := s.client.Keuskupan.Create().SetKode("kaj").SetNama("KAJ").Save(ctx)
 	s.Require().NoError(err)

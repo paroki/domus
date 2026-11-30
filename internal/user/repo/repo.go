@@ -427,8 +427,8 @@ func (r *Repository) IsActiveKeuskupan(ctx context.Context, keuskupanID uuid.UUI
 		Exist(ctx)
 }
 
-// IsActiveParokiMember reports whether userID is a TenantMember of an active, non-deleted paroki Tenant.
-func (r *Repository) IsActiveParokiMember(ctx context.Context, userID, parokiID uuid.UUID) (bool, error) {
+// IsActiveParokiTenantMember reports whether userID is a TenantMember of an active, non-deleted paroki Tenant.
+func (r *Repository) IsActiveParokiTenantMember(ctx context.Context, userID, parokiID uuid.UUID) (bool, error) {
 	active, err := r.IsActiveParoki(ctx, parokiID)
 	if err != nil || !active {
 		return false, err

@@ -643,7 +643,7 @@ func (s *EventFeatureSuite) TestParishLevelEventsAndOpenRSVP() {
 	s.OK()
 	summary := testutil.DecodeAs[domain.EventRSVPSummaryResponse](s).Data
 	s.Equal(1, summary.Going)
-	// seedParokiAndOrg adds 4 ParokiMembers: padmin, outsider, orgadmin, orgmember.
+	// seedParokiAndOrg adds 4 paroki tenant members: padmin, outsider, orgadmin, orgmember.
 	s.Equal(4, summary.TotalActiveMembers)
 	s.Equal(3, summary.Unresponded)
 
@@ -653,7 +653,7 @@ func (s *EventFeatureSuite) TestParishLevelEventsAndOpenRSVP() {
 	s.Require().Len(roster, 1)
 	s.Equal("outsider@paroki.org", roster[0].Email)
 
-	// 7. Non-member of parish (super@paroki.org has no ParokiMember row) gets 403 on RSVP endpoints.
+	// 7. Non-member of parish (super@paroki.org has no paroki TenantMember row) gets 403 on RSVP endpoints.
 	s.loginViaOTP("super@paroki.org")
 	s.SetHeader("X-Paroki-Id", parokiID.String())
 	s.Request(fmt.Sprintf("/api/events/%s/rsvp", parishEv.ID), http.MethodPost, domain.UpsertEventRSVPRequest{Status: "going"})

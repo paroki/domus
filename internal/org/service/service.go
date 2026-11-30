@@ -43,7 +43,7 @@ type UmatReader interface {
 type RefValidator interface {
 	ValidateWilayahInParoki(ctx context.Context, parokiID, wilayahID uuid.UUID) error
 	ValidateLingkunganInParoki(ctx context.Context, parokiID, lingkunganID uuid.UUID) error
-	EnsureParokiMember(ctx context.Context, parokiID, userID uuid.UUID) error
+	EnsureParokiTenantMember(ctx context.Context, parokiID, userID uuid.UUID) error
 }
 
 // SessionSwitcher switches the active paroki on an existing user session.
