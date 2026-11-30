@@ -8,7 +8,9 @@ import {
 } from "lucide-react";
 
 export const ROLE_SUPER_ADMIN = "user:super-admin";
-export const ROLE_PAROKI_ADMIN = "ref:paroki-admin";
+export const ROLE_KEUSKUPAN_ADMIN = "tenant:keuskupan-admin";
+export const ROLE_PAROKI_ADMIN = "tenant:paroki-admin";
+export const ROLE_PAROKI_ADMIN_LEGACY = "ref:paroki-admin";
 
 export const LOOKUP_CATEGORIES = [
   "status_paroki",
@@ -58,12 +60,23 @@ export function isSuperAdmin(roles?: string[]): boolean {
   return Boolean(roles?.includes(ROLE_SUPER_ADMIN));
 }
 
+export function isKeuskupanAdmin(roles?: string[]): boolean {
+  return Boolean(roles?.includes(ROLE_KEUSKUPAN_ADMIN));
+}
+
 export function isParokiAdmin(roles?: string[]): boolean {
-  return Boolean(roles?.includes(ROLE_PAROKI_ADMIN));
+  return Boolean(
+    roles?.includes(ROLE_PAROKI_ADMIN) ||
+      roles?.includes(ROLE_PAROKI_ADMIN_LEGACY),
+  );
+}
+
+export function canManageGerejawi(roles?: string[]): boolean {
+  return isSuperAdmin(roles) || isKeuskupanAdmin(roles);
 }
 
 export function hasAnyRefAdminRole(roles?: string[]): boolean {
-  return isSuperAdmin(roles) || isParokiAdmin(roles);
+  return isSuperAdmin(roles) || isKeuskupanAdmin(roles) || isParokiAdmin(roles);
 }
 
 export function slugifyCode(raw: string): string {

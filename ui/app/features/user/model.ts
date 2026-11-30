@@ -8,7 +8,9 @@ import type {
 export const ROLE_SUPER_ADMIN = "user:super-admin";
 export const ROLE_CANTUS_ADMIN = "cantus:admin";
 export const ROLE_USER = "user:user";
-export const ROLE_PAROKI_ADMIN = "ref:paroki-admin";
+export const ROLE_KEUSKUPAN_ADMIN = "tenant:keuskupan-admin";
+export const ROLE_PAROKI_ADMIN = "tenant:paroki-admin";
+export const ROLE_PAROKI_ADMIN_LEGACY = "ref:paroki-admin";
 export const ROLE_UMAT_ADMIN = "umat:admin";
 export const ROLE_LITURGI_ADMIN = "liturgi:admin";
 export const ROLE_ORG_ADMIN = "org:admin";
@@ -35,6 +37,13 @@ export const ROLE_DESCRIPTORS: RoleDescriptor[] = [
     scope: "global",
     description:
       "Pengguna terdaftar aplikasi yang dapat bergabung ke paroki dan organisasi.",
+  },
+  {
+    code: ROLE_KEUSKUPAN_ADMIN,
+    name: "Admin Keuskupan",
+    scope: "global",
+    description:
+      "Mengelola tenant paroki, direktori gerejawi, serta admin dan anggota keuskupan.",
   },
   {
     code: ROLE_PAROKI_ADMIN,
@@ -73,16 +82,24 @@ export const ROLE_DESCRIPTORS: RoleDescriptor[] = [
   },
 ];
 
-export type UserDirectoryScope = "global" | "paroki" | "org";
-export type UserDetailTab = "profile" | "paroki" | "org";
+export type UserDirectoryScope = "global" | "keuskupan" | "paroki" | "org";
+export type UserDetailTab = "overview" | "keuskupan" | "paroki" | "org";
 
 export const USER_ROUTES = {
   index: "/users",
   new: "/users/new",
   detail: (id: string) => `/users/${id}`,
+  keuskupanNew: (id: string) => `/users/${id}/keuskupan/new`,
   parokiNew: (id: string) => `/users/${id}/paroki/new`,
   orgNew: (id: string) => `/users/${id}/org/new`,
 } as const;
+
+function hasParokiAdminRole(roles?: string[] | null): boolean {
+  return Boolean(
+    roles?.includes(ROLE_PAROKI_ADMIN) ||
+      roles?.includes(ROLE_PAROKI_ADMIN_LEGACY),
+  );
+}
 
 export function getAvailableUserDetailTabs(
   roles?: string[] | null,
@@ -90,10 +107,17 @@ export function getAvailableUserDetailTabs(
   if (!roles?.length) return [];
   const tabs: UserDetailTab[] = [];
   if (roles.includes(ROLE_SUPER_ADMIN)) {
-    tabs.push("profile", "paroki", "org");
+    tabs.push("overview", "keuskupan", "paroki", "org");
     return tabs;
   }
-  if (roles.includes(ROLE_PAROKI_ADMIN)) {
+  if (roles.includes(ROLE_KEUSKUPAN_ADMIN)) {
+    tabs.push("keuskupan", "paroki");
+    if (roles.includes(ROLE_ORG_ADMIN)) {
+      tabs.push("org");
+    }
+    return tabs;
+  }
+  if (hasParokiAdminRole(roles)) {
     tabs.push("paroki", "org");
     return tabs;
   }
@@ -108,15 +132,19 @@ export function getAvailableUserDetailTabs(
 
 export function parseUserDetailTab(
   raw: string | null,
-  allowed: UserDetailTab[] = ["profile", "paroki", "org"],
+  allowed: UserDetailTab[] = ["overview", "keuskupan", "paroki", "org"],
 ): UserDetailTab {
+  const normalized = raw === "profile" ? "overview" : raw;
   if (
-    (raw === "profile" || raw === "paroki" || raw === "org") &&
-    allowed.includes(raw)
+    (normalized === "overview" ||
+      normalized === "keuskupan" ||
+      normalized === "paroki" ||
+      normalized === "org") &&
+    allowed.includes(normalized)
   ) {
-    return raw;
+    return normalized;
   }
-  return allowed[0] ?? "profile";
+  return allowed[0] ?? "overview";
 }
 
 export type DirectoryOrgUser = {
@@ -174,8 +202,12 @@ export function isCantusAdmin(user?: User | null): boolean {
   );
 }
 
+export function isKeuskupanAdmin(user?: User | null): boolean {
+  return Boolean(user?.roles?.includes(ROLE_KEUSKUPAN_ADMIN));
+}
+
 export function isParokiAdmin(user?: User | null): boolean {
-  return Boolean(user?.roles?.includes(ROLE_PAROKI_ADMIN));
+  return hasParokiAdminRole(user?.roles);
 }
 
 export function isUmatAdmin(user?: User | null): boolean {
@@ -197,12 +229,19 @@ export function getAvailableUserScopes(
   if (!roles?.length) return [];
   const scopes: UserDirectoryScope[] = [];
   if (roles.includes(ROLE_SUPER_ADMIN)) {
-    scopes.push("global");
+    scopes.push("global", "keuskupan", "paroki");
+  } else {
+    if (roles.includes(ROLE_KEUSKUPAN_ADMIN)) {
+      scopes.push("keuskupan", "paroki");
+    }
+    if (
+      (hasParokiAdminRole(roles) || roles.includes(ROLE_UMAT_ADMIN)) &&
+      !scopes.includes("paroki")
+    ) {
+      scopes.push("paroki");
+    }
   }
-  if (roles.includes(ROLE_PAROKI_ADMIN) || roles.includes(ROLE_UMAT_ADMIN)) {
-    scopes.push("paroki");
-  }
-  if (roles.includes(ROLE_PAROKI_ADMIN) || roles.includes(ROLE_ORG_ADMIN)) {
+  if (hasParokiAdminRole(roles) || roles.includes(ROLE_ORG_ADMIN)) {
     scopes.push("org");
   }
   return scopes;

@@ -57,7 +57,10 @@ export default function EventsPage() {
   const activeParokiQuery = useActiveParoki(hasParish);
   const activeParoki = activeParokiQuery.data;
   const parokiTimezone = activeParoki?.timezone || DEFAULT_PAROKI_TIMEZONE;
-  const isParokiAdmin = Boolean(me?.roles?.includes("ref:paroki-admin"));
+  const isParokiAdmin = Boolean(
+    me?.roles?.includes("tenant:paroki-admin") ||
+      me?.roles?.includes("ref:paroki-admin"),
+  );
 
   const orgsQuery = useEventOrgs(hasParish);
   const orgs = orgsQuery.data ?? [];

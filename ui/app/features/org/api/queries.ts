@@ -128,7 +128,7 @@ export function useOrgWilayah(enabled = true) {
     enabled,
     queryFn: () =>
       unwrap(
-        api.POST("/ref/wilayah/search", {
+        api.POST("/tenant/wilayah/search", {
           body: { filter: { active: true }, limit: 100 },
         }),
       ),
@@ -141,7 +141,7 @@ export function useOrgLingkungan(enabled = true) {
     enabled,
     queryFn: () =>
       unwrap(
-        api.POST("/ref/lingkungan/search", {
+        api.POST("/tenant/lingkungan/search", {
           body: { filter: { active: true }, limit: 100 },
         }),
       ),

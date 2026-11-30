@@ -15,6 +15,8 @@ import {
   useAuthRoles,
   useDirectoryManagedOrgUsers,
   useDirectoryParokiMembers,
+  useDirectoryTenantMembers,
+  useDirectoryTenants,
   useMe,
   useUsersSearch,
 } from "../api/queries";
@@ -85,6 +87,10 @@ export default function UserPage() {
       : (availableScopes[0] ?? "global");
 
   const activeParokiId = me?.activeParokiId ?? "";
+  const activeKeuskupanId = me?.activeKeuskupanId ?? "";
+  const [keuskupanRoleFilter, setKeuskupanRoleFilter] = useState<
+    "all" | "admin" | "member"
+  >("all");
 
   function selectScope(scope: UserDirectoryScope) {
     setSearchParams(
@@ -115,6 +121,29 @@ export default function UserPage() {
       filter: globalFilter,
     },
     Boolean(me && allowed && activeScope === "global"),
+  );
+
+  const keuskupanTenantsQuery = useDirectoryTenants(
+    { filter: { scopeType: "keuskupan", status: "active" }, limit: 100 },
+    Boolean(me && allowed && activeScope === "keuskupan" && activeKeuskupanId),
+  );
+  const activeKeuskupanTenantId =
+    keuskupanTenantsQuery.data?.find(
+      (item) => item.keuskupanId === activeKeuskupanId,
+    )?.id ?? "";
+
+  const keuskupanMembersQuery = useDirectoryTenantMembers(
+    activeKeuskupanTenantId,
+    {
+      q: debouncedQ || undefined,
+      filter:
+        keuskupanRoleFilter === "all"
+          ? undefined
+          : { role: keuskupanRoleFilter },
+    },
+    Boolean(
+      me && allowed && activeScope === "keuskupan" && activeKeuskupanTenantId,
+    ),
   );
 
   const parokiMembersQuery = useDirectoryParokiMembers(
@@ -153,8 +182,13 @@ export default function UserPage() {
     );
   }
 
+  const needsActiveKeuskupan =
+    Boolean(me) && activeScope === "keuskupan" && !activeKeuskupanId;
   const needsActiveParoki =
-    Boolean(me) && activeScope !== "global" && !activeParokiId;
+    Boolean(me) &&
+    (activeScope === "paroki" || activeScope === "org") &&
+    !activeParokiId;
+  const needsActiveContext = needsActiveKeuskupan || needsActiveParoki;
 
   const rows: UnifiedUserRow[] = (() => {
     if (activeScope === "global") {
@@ -184,6 +218,22 @@ export default function UserPage() {
               .join(" · "),
           };
         });
+    }
+
+    if (activeScope === "keuskupan") {
+      const members =
+        keuskupanMembersQuery.data?.pages.flatMap((p) => p.data ?? []) ?? [];
+      return members
+        .filter((m): m is typeof m & { userId: string } => Boolean(m.userId))
+        .map((m) => ({
+          id: m.userId,
+          name: m.name ?? "",
+          email: m.email ?? "",
+          phone: m.phone,
+          highlight: m.role === "admin",
+          parishRole: m.role,
+          metaLine: [m.email, m.phone].filter(Boolean).join(" · "),
+        }));
     }
 
     if (activeScope === "paroki") {
@@ -233,29 +283,41 @@ export default function UserPage() {
     !me ||
     (activeScope === "global"
       ? usersQuery.isLoading
-      : activeScope === "paroki"
-        ? Boolean(activeParokiId) && parokiMembersQuery.isLoading
-        : Boolean(activeParokiId) && orgUsersQuery.isLoading);
+      : activeScope === "keuskupan"
+        ? Boolean(activeKeuskupanId) &&
+          (keuskupanTenantsQuery.isLoading ||
+            (Boolean(activeKeuskupanTenantId) &&
+              keuskupanMembersQuery.isLoading))
+        : activeScope === "paroki"
+          ? Boolean(activeParokiId) && parokiMembersQuery.isLoading
+          : Boolean(activeParokiId) && orgUsersQuery.isLoading);
 
   const hasNextPage =
     activeScope === "global"
       ? usersQuery.hasNextPage
-      : activeScope === "paroki"
-        ? parokiMembersQuery.hasNextPage
-        : false;
+      : activeScope === "keuskupan"
+        ? keuskupanMembersQuery.hasNextPage
+        : activeScope === "paroki"
+          ? parokiMembersQuery.hasNextPage
+          : false;
   const isFetchingNextPage =
     activeScope === "global"
       ? usersQuery.isFetchingNextPage
-      : activeScope === "paroki"
-        ? parokiMembersQuery.isFetchingNextPage
-        : false;
+      : activeScope === "keuskupan"
+        ? keuskupanMembersQuery.isFetchingNextPage
+        : activeScope === "paroki"
+          ? parokiMembersQuery.isFetchingNextPage
+          : false;
   const fetchNextPage =
     activeScope === "global"
       ? () => usersQuery.fetchNextPage()
-      : () => parokiMembersQuery.fetchNextPage();
+      : activeScope === "keuskupan"
+        ? () => keuskupanMembersQuery.fetchNextPage()
+        : () => parokiMembersQuery.fetchNextPage();
 
   const scopeLabels: Record<UserDirectoryScope, string> = {
     global: t("users.scopeGlobal"),
+    keuskupan: t("users.scopeKeuskupan"),
     paroki: t("users.scopeParish"),
     org: t("users.scopeOrg"),
   };
@@ -292,7 +354,7 @@ export default function UserPage() {
         title={t("users.title")}
         subtitle={t("users.subtitle")}
         action={
-          allowed && !needsActiveParoki ? (
+          allowed && !needsActiveContext ? (
             <Link to={createHref} className={buttonClass("primary")}>
               <Plus aria-hidden className="size-4" />
               {t("users.addUser")}
@@ -370,6 +432,31 @@ export default function UserPage() {
           </div>
         )}
 
+        {activeScope === "keuskupan" && !needsActiveKeuskupan && (
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(
+              [
+                { value: "all", label: t("users.roleAll") },
+                { value: "admin", label: "Admin Keuskupan" },
+                { value: "member", label: t("users.roleMember") },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.value}
+                type="button"
+                onClick={() => setKeuskupanRoleFilter(opt.value)}
+                className={`min-h-10 rounded-full px-3.5 py-2 text-xs font-semibold transition-colors ${
+                  keuskupanRoleFilter === opt.value
+                    ? "bg-primary text-on-primary"
+                    : "border border-line bg-surface text-muted hover:text-fg"
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        )}
+
         {activeScope === "paroki" && !needsActiveParoki && (
           <div className="flex flex-wrap items-center gap-1.5">
             {parishRoleOptions.map((opt) => (
@@ -390,9 +477,11 @@ export default function UserPage() {
         )}
       </InductiveFilterBar>
 
-      {needsActiveParoki ? (
+      {needsActiveContext ? (
         <Card className="p-6 text-sm text-muted">
-          {t("users.noActiveParish")}
+          {needsActiveKeuskupan
+            ? t("users.noActiveKeuskupan")
+            : t("users.noActiveParish")}
         </Card>
       ) : (
         <>

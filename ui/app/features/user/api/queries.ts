@@ -12,7 +12,8 @@ import { USER_ERRORS } from "./errors";
 import { userKeys } from "./keys";
 import type {
   SearchOrgMembersRequest,
-  SearchParokiMembersRequest,
+  SearchTenantMembersRequest,
+  SearchTenantsRequest,
   SearchUsersRequest,
 } from "./types";
 
@@ -171,6 +172,18 @@ export function useUserDetail(id: string | undefined, enabled = true) {
   });
 }
 
+export function useDirectoryKeuskupan(enabled = true) {
+  return useQuery({
+    queryKey: userKeys.keuskupan(),
+    enabled,
+    queryFn: () =>
+      unwrap(
+        api.POST("/ref/keuskupan/search", { body: { limit: 100 } }),
+        USER_ERRORS,
+      ),
+  });
+}
+
 export function useDirectoryParoki(enabled = true) {
   return useQuery({
     queryKey: userKeys.paroki(),
@@ -183,58 +196,37 @@ export function useDirectoryParoki(enabled = true) {
   });
 }
 
-export function useUserParokiMemberships(
-  userId: string | undefined,
-  email: string | undefined,
+export function useDirectoryTenants(
+  params: Omit<SearchTenantsRequest, "cursor"> = {},
   enabled = true,
 ) {
-  const parokiQuery = useDirectoryParoki(enabled);
-  const parokiList = parokiQuery.data ?? [];
-
-  const memberQueries = useQueries({
-    queries: parokiList.map((paroki) => ({
-      queryKey: userKeys.parokiMembers(paroki.id ?? "", {
-        q: email,
-        limit: 20,
-      }),
-      enabled: Boolean(enabled && userId && email && paroki.id),
-      queryFn: () =>
-        unwrap(
-          api.POST("/ref/paroki/{id}/members/search", {
-            params: { path: { id: paroki.id ?? "" } },
-            body: { q: email, limit: 20 },
-          }),
-          USER_ERRORS,
-        ),
-    })),
+  return useQuery({
+    queryKey: userKeys.tenants(params),
+    enabled,
+    queryFn: () =>
+      unwrap(
+        api.POST("/tenant/tenants/search", {
+          body: { ...params, limit: params.limit ?? 100 },
+        }),
+        USER_ERRORS,
+      ),
   });
-
-  const memberships = parokiList.flatMap((paroki, idx) => {
-    const match = memberQueries[idx]?.data?.find((m) => m.userId === userId);
-    return match ? [{ paroki, member: match }] : [];
-  });
-
-  return {
-    paroki: parokiList,
-    memberships,
-    isLoading: parokiQuery.isLoading || memberQueries.some((q) => q.isLoading),
-  };
 }
 
-export function useDirectoryParokiMembers(
-  parokiId: string | undefined,
-  filter: Omit<SearchParokiMembersRequest, "cursor"> = {},
+export function useDirectoryTenantMembers(
+  tenantId: string | undefined,
+  filter: Omit<SearchTenantMembersRequest, "cursor"> = {},
   enabled = true,
 ) {
   return useInfiniteQuery(
     infiniteQueryOptions({
-      queryKey: userKeys.parokiMembers(parokiId ?? "", filter),
-      enabled: Boolean(parokiId) && enabled,
+      queryKey: userKeys.tenantMembers(tenantId ?? "", filter),
+      enabled: Boolean(tenantId) && enabled,
       initialPageParam: undefined as string | undefined,
       queryFn: ({ pageParam }) =>
         unwrapMeta(
-          api.POST("/ref/paroki/{id}/members/search", {
-            params: { path: { id: parokiId ?? "" } },
+          api.POST("/tenant/tenants/{id}/members/search", {
+            params: { path: { id: tenantId ?? "" } },
             body: {
               ...filter,
               cursor: pageParam,
@@ -246,6 +238,135 @@ export function useDirectoryParokiMembers(
       getNextPageParam: (lastPage) =>
         lastPage.meta?.hasMore ? lastPage.meta.nextCursor : undefined,
     }),
+  );
+}
+
+export function useUserKeuskupanMemberships(
+  userId: string | undefined,
+  email: string | undefined,
+  enabled = true,
+) {
+  const keuskupanQuery = useDirectoryKeuskupan(enabled);
+  const tenantsQuery = useDirectoryTenants(
+    { filter: { scopeType: "keuskupan", status: "active" }, limit: 100 },
+    enabled,
+  );
+  const keuskupanList = keuskupanQuery.data ?? [];
+  const tenants = tenantsQuery.data ?? [];
+  const tenantByKeuskupanId = new Map(
+    tenants.map((t) => [t.keuskupanId ?? "", t]),
+  );
+
+  const activePairs = keuskupanList
+    .map((keuskupan) => ({
+      keuskupan,
+      tenant: tenantByKeuskupanId.get(keuskupan.id ?? ""),
+    }))
+    .filter((pair) => Boolean(pair.tenant?.id));
+
+  const memberQueries = useQueries({
+    queries: activePairs.map(({ tenant }) => ({
+      queryKey: userKeys.tenantMembers(tenant?.id ?? "", {
+        q: email,
+        limit: 20,
+      }),
+      enabled: Boolean(enabled && userId && email && tenant?.id),
+      queryFn: () =>
+        unwrap(
+          api.POST("/tenant/tenants/{id}/members/search", {
+            params: { path: { id: tenant?.id ?? "" } },
+            body: { q: email, limit: 20 },
+          }),
+          USER_ERRORS,
+        ),
+    })),
+  });
+
+  const memberships = activePairs.flatMap(({ keuskupan, tenant }, idx) => {
+    const match = memberQueries[idx]?.data?.find((m) => m.userId === userId);
+    return match && tenant ? [{ keuskupan, tenant, member: match }] : [];
+  });
+
+  return {
+    keuskupan: keuskupanList,
+    tenants,
+    memberships,
+    isLoading:
+      keuskupanQuery.isLoading ||
+      tenantsQuery.isLoading ||
+      memberQueries.some((q) => q.isLoading),
+  };
+}
+
+export function useUserParokiMemberships(
+  userId: string | undefined,
+  email: string | undefined,
+  enabled = true,
+) {
+  const parokiQuery = useDirectoryParoki(enabled);
+  const tenantsQuery = useDirectoryTenants(
+    { filter: { scopeType: "paroki", status: "active" }, limit: 100 },
+    enabled,
+  );
+  const parokiList = parokiQuery.data ?? [];
+  const tenants = tenantsQuery.data ?? [];
+  const tenantByParokiId = new Map(tenants.map((t) => [t.parokiId ?? "", t]));
+
+  const activePairs = parokiList
+    .map((paroki) => ({
+      paroki,
+      tenant: tenantByParokiId.get(paroki.id ?? ""),
+    }))
+    .filter((pair) => Boolean(pair.tenant?.id));
+
+  const memberQueries = useQueries({
+    queries: activePairs.map(({ tenant }) => ({
+      queryKey: userKeys.tenantMembers(tenant?.id ?? "", {
+        q: email,
+        limit: 20,
+      }),
+      enabled: Boolean(enabled && userId && email && tenant?.id),
+      queryFn: () =>
+        unwrap(
+          api.POST("/tenant/tenants/{id}/members/search", {
+            params: { path: { id: tenant?.id ?? "" } },
+            body: { q: email, limit: 20 },
+          }),
+          USER_ERRORS,
+        ),
+    })),
+  });
+
+  const memberships = activePairs.flatMap(({ paroki, tenant }, idx) => {
+    const match = memberQueries[idx]?.data?.find((m) => m.userId === userId);
+    return match && tenant ? [{ paroki, tenant, member: match }] : [];
+  });
+
+  return {
+    paroki: parokiList,
+    tenants,
+    memberships,
+    isLoading:
+      parokiQuery.isLoading ||
+      tenantsQuery.isLoading ||
+      memberQueries.some((q) => q.isLoading),
+  };
+}
+
+export function useDirectoryParokiMembers(
+  parokiId: string | undefined,
+  filter: Omit<SearchTenantMembersRequest, "cursor"> = {},
+  enabled = true,
+) {
+  const tenantsQuery = useDirectoryTenants(
+    { filter: { scopeType: "paroki", status: "active" }, limit: 100 },
+    Boolean(parokiId) && enabled,
+  );
+  const tenantId = tenantsQuery.data?.find((t) => t.parokiId === parokiId)?.id;
+  return useDirectoryTenantMembers(
+    tenantId,
+    filter,
+    Boolean(parokiId && tenantId) && enabled,
   );
 }
 

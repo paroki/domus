@@ -19,7 +19,7 @@ import {
   type ParokiSectionKey,
   ParokiStrukturCard,
 } from "../components/ParokiSectionCards";
-import { isSuperAdmin } from "../model";
+import { canManageGerejawi } from "../model";
 
 export function meta() {
   return [{ title: "Detail Paroki — Domus" }];
@@ -29,7 +29,7 @@ export default function ParokiDetailPage() {
   const { id = "" } = useParams();
   const navigate = useNavigate();
   const { data: me, isLoading: meLoading } = useMe();
-  const canManage = isSuperAdmin(me?.roles);
+  const canManage = canManageGerejawi(me?.roles);
 
   const detail = useParokiDetail(id, canManage && Boolean(id));
 

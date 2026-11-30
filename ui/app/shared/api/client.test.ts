@@ -3,7 +3,9 @@ import test from "node:test";
 import {
   ApiError,
   api,
+  getActiveKeuskupanId,
   getActiveParokiId,
+  setActiveKeuskupanId,
   setActiveParokiId,
   unwrap,
   unwrapMeta,
@@ -137,11 +139,17 @@ test("throws ApiError with structured details on 4xx and 5xx", async () => {
   assert.equal(caught500.message, "Friendly feature message");
 });
 
-test("injects X-Paroki-Id header when active paroki is set", async () => {
-  const seenHeaders: (string | null)[] = [];
+test("injects X-Keuskupan-Id and X-Paroki-Id headers when active context is set", async () => {
+  const seenHeaders: Array<{
+    keuskupan: string | null;
+    paroki: string | null;
+  }> = [];
   const mockFetch = (async (input: RequestInfo | URL) => {
     const req = input as Request;
-    seenHeaders.push(req.headers.get("X-Paroki-Id"));
+    seenHeaders.push({
+      keuskupan: req.headers.get("X-Keuskupan-Id"),
+      paroki: req.headers.get("X-Paroki-Id"),
+    });
     return new Response(
       JSON.stringify({ data: { status: "ok" }, meta: null, error: null }),
       { status: 200, headers: { "Content-Type": "application/json" } },
@@ -149,19 +157,26 @@ test("injects X-Paroki-Id header when active paroki is set", async () => {
   }) as typeof fetch;
 
   try {
+    setActiveKeuskupanId("keuskupan-xyz");
     setActiveParokiId("paroki-abc");
+    assert.equal(getActiveKeuskupanId(), "keuskupan-xyz");
     assert.equal(getActiveParokiId(), "paroki-abc");
     await unwrap(
       api.GET("/health", { baseUrl: "http://localhost/api", fetch: mockFetch }),
     );
 
+    setActiveKeuskupanId(null);
     setActiveParokiId(null);
     await unwrap(
       api.GET("/health", { baseUrl: "http://localhost/api", fetch: mockFetch }),
     );
 
-    assert.deepEqual(seenHeaders, ["paroki-abc", null]);
+    assert.deepEqual(seenHeaders, [
+      { keuskupan: "keuskupan-xyz", paroki: "paroki-abc" },
+      { keuskupan: null, paroki: null },
+    ]);
   } finally {
+    setActiveKeuskupanId(null);
     setActiveParokiId(null);
   }
 });

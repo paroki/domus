@@ -1,4 +1,5 @@
 import {
+  Building2,
   Check,
   ChevronDown,
   Church,
@@ -21,8 +22,8 @@ import { Link, useLocation, useNavigate } from "react-router";
 import {
   useLogout,
   useMe,
-  useSessionParoki,
-  useSwitchParoki,
+  useSessionTenants,
+  useSwitchTenant,
 } from "~/shared/api/session";
 import { ThemeToggle } from "./ThemeToggle";
 
@@ -60,19 +61,34 @@ export function Header() {
   const navigate = useNavigate();
   const { data: me } = useMe();
   const logout = useLogout();
-  const switchParoki = useSwitchParoki();
-  const isSuperAdmin = Boolean(me?.roles?.includes("user:super-admin"));
-  const parokiQuery = useSessionParoki(
+  const switchTenant = useSwitchTenant();
+  const canSwitchKeuskupan = Boolean(
+    me?.roles?.includes("user:super-admin") ||
+      me?.roles?.includes("tenant:keuskupan-admin"),
+  );
+  const tenantsQuery = useSessionTenants(
     {
-      filter: isSuperAdmin
-        ? { active: true }
-        : { active: true, memberOnly: true },
+      filter: { status: "active" },
     },
     Boolean(me),
   );
-  const parokiList =
-    parokiQuery.data?.pages.flatMap((page) => page.data ?? []) ?? [];
-  const activeParoki = parokiList.find((p) => p.id === me?.activeParokiId);
+  const tenantList =
+    tenantsQuery.data?.pages.flatMap((page) => page.data ?? []) ?? [];
+  const activeParokiTenant = me?.activeParokiId
+    ? tenantList.find(
+        (item) =>
+          item.scopeType === "paroki" && item.parokiId === me.activeParokiId,
+      )
+    : undefined;
+  const activeKeuskupanTenant =
+    !me?.activeParokiId && me?.activeKeuskupanId
+      ? tenantList.find(
+          (item) =>
+            item.scopeType === "keuskupan" &&
+            item.keuskupanId === me.activeKeuskupanId,
+        )
+      : undefined;
+  const activeTenant = activeParokiTenant ?? activeKeuskupanTenant;
 
   const [parokiOpen, setParokiOpen] = useState(false);
   const [parokiSearch, setParokiSearch] = useState("");
@@ -81,13 +97,22 @@ export function Header() {
   const parokiBtnRef = useRef<HTMLButtonElement>(null);
 
   const normalizedParokiSearch = parokiSearch.trim().toLowerCase();
-  const filteredParokiList = normalizedParokiSearch
-    ? parokiList.filter(
-        (p) =>
-          p.nama?.toLowerCase().includes(normalizedParokiSearch) ||
-          p.kode?.toLowerCase().includes(normalizedParokiSearch),
-      )
-    : parokiList;
+  const visibleTenants = tenantList.filter((item) => {
+    if (item.scopeType === "keuskupan" && !canSwitchKeuskupan) {
+      return false;
+    }
+    if (!normalizedParokiSearch) return true;
+    return (
+      item.nama?.toLowerCase().includes(normalizedParokiSearch) ||
+      item.kode?.toLowerCase().includes(normalizedParokiSearch)
+    );
+  });
+  const keuskupanTenants = visibleTenants.filter(
+    (item) => item.scopeType === "keuskupan",
+  );
+  const parokiTenants = visibleTenants.filter(
+    (item) => item.scopeType === "paroki",
+  );
 
   const [open, setOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -121,10 +146,17 @@ export function Header() {
     };
   }, [open, parokiOpen]);
 
-  async function handleSelectParoki(id: string) {
+  async function handleSelectTenant(item: (typeof tenantList)[number]) {
     setParokiError(null);
     try {
-      await switchParoki.mutateAsync({ activeParokiId: id });
+      if (item.scopeType === "keuskupan" && item.keuskupanId) {
+        await switchTenant.mutateAsync({
+          activeKeuskupanId: item.keuskupanId,
+          activeParokiId: null,
+        });
+      } else if (item.scopeType === "paroki" && item.parokiId) {
+        await switchTenant.mutateAsync({ activeParokiId: item.parokiId });
+      }
       setParokiOpen(false);
     } catch {
       setParokiError(t("header.parishSwitchError"));
@@ -176,18 +208,23 @@ export function Header() {
               }}
               className="inline-flex min-h-11 max-w-48 items-center gap-1.5 rounded-full border border-line bg-canvas px-3 text-xs font-semibold text-fg hover:bg-fg/8 sm:max-w-60"
             >
-              {switchParoki.isPending || parokiQuery.isLoading ? (
+              {switchTenant.isPending || tenantsQuery.isLoading ? (
                 <Loader2
                   aria-hidden
                   className="size-3.5 shrink-0 animate-spin text-primary"
+                />
+              ) : activeTenant?.scopeType === "keuskupan" ? (
+                <Building2
+                  aria-hidden
+                  className="size-3.5 shrink-0 text-muted"
                 />
               ) : (
                 <Church aria-hidden className="size-3.5 shrink-0 text-muted" />
               )}
               <span className="truncate">
-                {parokiQuery.isLoading && !activeParoki
+                {tenantsQuery.isLoading && !activeTenant
                   ? t("header.loadingParish")
-                  : (activeParoki?.nama ?? t("header.selectParish"))}
+                  : (activeTenant?.nama ?? t("header.selectParish"))}
               </span>
               <ChevronDown
                 aria-hidden
@@ -199,11 +236,11 @@ export function Header() {
                 role="menu"
                 aria-label={t("header.parishSwitcher")}
                 onKeyDown={handleMenuKeyDown}
-                className="absolute right-0 z-50 mt-2 max-h-72 w-64 overflow-y-auto rounded-xl border border-line bg-surface p-1.5 shadow-lg"
+                className="absolute right-0 z-50 mt-2 max-h-80 w-72 overflow-y-auto rounded-xl border border-line bg-surface p-1.5 shadow-lg"
               >
-                {parokiList.length > 4 ||
+                {tenantList.length > 4 ||
                 parokiSearch.length > 0 ||
-                parokiQuery.hasNextPage ? (
+                tenantsQuery.hasNextPage ? (
                   <div className="relative mb-1.5 px-1 pt-0.5">
                     <Search
                       aria-hidden
@@ -227,52 +264,103 @@ export function Header() {
                     {parokiError}
                   </p>
                 ) : null}
-                {filteredParokiList.length === 0 ? (
+                {visibleTenants.length === 0 ? (
                   <p className="px-3 py-2 text-xs text-muted">
                     {t("ref.emptyList")}
                   </p>
                 ) : (
-                  filteredParokiList.map((p) => {
-                    const isActive = p.id === me.activeParokiId;
-                    return (
-                      <button
-                        key={p.id}
-                        type="button"
-                        role="menuitem"
-                        aria-current={isActive ? "true" : undefined}
-                        disabled={switchParoki.isPending}
-                        onClick={() => {
-                          if (p.id) void handleSelectParoki(p.id);
-                        }}
-                        className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-fg/8 disabled:opacity-50 ${
-                          isActive ? "font-semibold text-primary" : "text-fg"
-                        }`}
-                      >
-                        <span className="flex min-w-0 items-center gap-2">
-                          <Check
-                            aria-hidden
-                            className={`size-4 shrink-0 ${
-                              isActive ? "opacity-100" : "opacity-0"
-                            }`}
-                          />
-                          <span className="truncate">{p.nama}</span>
-                        </span>
-                        <span className="shrink-0 font-mono text-xs text-muted">
-                          {p.kode}
-                        </span>
-                      </button>
-                    );
-                  })
+                  <>
+                    {keuskupanTenants.length > 0 ? (
+                      <div>
+                        <p className="px-3 py-1 text-[11px] font-semibold tracking-wider text-muted uppercase">
+                          {t("header.dioceseSection")}
+                        </p>
+                        {keuskupanTenants.map((item) => {
+                          const isActive =
+                            !me.activeParokiId &&
+                            item.keuskupanId === me.activeKeuskupanId;
+                          return (
+                            <button
+                              key={item.id ?? item.keuskupanId}
+                              type="button"
+                              role="menuitem"
+                              aria-current={isActive ? "true" : undefined}
+                              disabled={switchTenant.isPending}
+                              onClick={() => void handleSelectTenant(item)}
+                              className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-fg/8 disabled:opacity-50 ${
+                                isActive
+                                  ? "font-semibold text-primary"
+                                  : "text-fg"
+                              }`}
+                            >
+                              <span className="flex min-w-0 items-center gap-2">
+                                <Check
+                                  aria-hidden
+                                  className={`size-4 shrink-0 ${
+                                    isActive ? "opacity-100" : "opacity-0"
+                                  }`}
+                                />
+                                <span className="truncate">{item.nama}</span>
+                              </span>
+                              <span className="shrink-0 font-mono text-xs text-muted">
+                                {item.kode}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    ) : null}
+                    {parokiTenants.length > 0 ? (
+                      <div>
+                        {keuskupanTenants.length > 0 ? (
+                          <p className="mt-1 border-t border-line px-3 pt-2 pb-1 text-[11px] font-semibold tracking-wider text-muted uppercase">
+                            {t("header.parishSection")}
+                          </p>
+                        ) : null}
+                        {parokiTenants.map((item) => {
+                          const isActive = item.parokiId === me.activeParokiId;
+                          return (
+                            <button
+                              key={item.id ?? item.parokiId}
+                              type="button"
+                              role="menuitem"
+                              aria-current={isActive ? "true" : undefined}
+                              disabled={switchTenant.isPending}
+                              onClick={() => void handleSelectTenant(item)}
+                              className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-fg/8 disabled:opacity-50 ${
+                                isActive
+                                  ? "font-semibold text-primary"
+                                  : "text-fg"
+                              }`}
+                            >
+                              <span className="flex min-w-0 items-center gap-2">
+                                <Check
+                                  aria-hidden
+                                  className={`size-4 shrink-0 ${
+                                    isActive ? "opacity-100" : "opacity-0"
+                                  }`}
+                                />
+                                <span className="truncate">{item.nama}</span>
+                              </span>
+                              <span className="shrink-0 font-mono text-xs text-muted">
+                                {item.kode}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    ) : null}
+                  </>
                 )}
-                {parokiQuery.hasNextPage ? (
+                {tenantsQuery.hasNextPage ? (
                   <button
                     type="button"
                     role="menuitem"
-                    disabled={parokiQuery.isFetchingNextPage}
-                    onClick={() => void parokiQuery.fetchNextPage()}
+                    disabled={tenantsQuery.isFetchingNextPage}
+                    onClick={() => void tenantsQuery.fetchNextPage()}
                     className="mt-1 flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-line bg-canvas px-3 py-2 text-xs font-medium text-fg hover:bg-fg/8 disabled:opacity-50"
                   >
-                    {parokiQuery.isFetchingNextPage ? (
+                    {tenantsQuery.isFetchingNextPage ? (
                       <Loader2 aria-hidden className="size-3.5 animate-spin" />
                     ) : null}
                     {t("header.parishLoadMore")}

@@ -5,7 +5,7 @@ import { USER_ERRORS } from "./errors";
 import { userKeys } from "./keys";
 import type {
   AddOrgMemberRequest,
-  AddParokiMemberRequest,
+  AddTenantMemberRequest,
   AdminCreateUserRequest,
   AdminUpdateUserRequest,
   CreateUserTokenRequest,
@@ -16,7 +16,7 @@ import type {
   UnsubscribePushRequest,
   UpdateMeRequest,
   UpdateOrgMemberRequest,
-  UpdateParokiMemberRequest,
+  UpdateTenantMemberRequest,
   VerifyLinkAccountRequest,
   VerifyOTPRequest,
 } from "./types";
@@ -188,75 +188,104 @@ export function useAdminDeleteUser() {
   });
 }
 
-export function useAddParokiMember() {
+export function useAddTenantMember() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({
+    mutationFn: async ({
+      tenantId,
+      scopeType,
+      keuskupanId,
       parokiId,
       body,
     }: {
-      parokiId: string;
-      body: AddParokiMemberRequest;
-    }) =>
-      unwrap(
-        api.POST("/ref/paroki/{id}/members", {
-          params: { path: { id: parokiId } },
+      tenantId?: string;
+      scopeType: "keuskupan" | "paroki";
+      keuskupanId: string;
+      parokiId?: string;
+      body: AddTenantMemberRequest;
+    }) => {
+      let resolvedTenantId = tenantId;
+      if (!resolvedTenantId) {
+        const created = await unwrap(
+          api.POST("/tenant/tenants", {
+            body: {
+              scopeType,
+              keuskupanId,
+              parokiId: scopeType === "paroki" ? parokiId : undefined,
+              status: "active",
+            },
+          }),
+          USER_ERRORS,
+        );
+        resolvedTenantId = created.id ?? "";
+      }
+      return unwrap(
+        api.POST("/tenant/tenants/{id}/members", {
+          params: { path: { id: resolvedTenantId } },
           body,
         }),
         USER_ERRORS,
-      ),
-    onSuccess: (_data, { parokiId }) =>
-      Promise.all([
-        qc.invalidateQueries({ queryKey: userKeys.parokiMembers(parokiId) }),
-        qc.invalidateQueries({ queryKey: userKeys.me() }),
-      ]),
+      );
+    },
+    onSuccess: async () => {
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: userKeys.all }),
+        qc.invalidateQueries({ queryKey: ["tenant"] }),
+      ]);
+    },
   });
 }
 
-export function useUpdateParokiMember() {
+export const useAddParokiMember = useAddTenantMember;
+
+export function useUpdateTenantMember() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({
-      parokiId,
+      tenantId,
       userId,
       body,
     }: {
-      parokiId: string;
+      tenantId: string;
       userId: string;
-      body: UpdateParokiMemberRequest;
+      body: UpdateTenantMemberRequest;
     }) =>
       unwrap(
-        api.PATCH("/ref/paroki/{id}/members/{userId}", {
-          params: { path: { id: parokiId, userId } },
+        api.PATCH("/tenant/tenants/{id}/members/{userId}", {
+          params: { path: { id: tenantId, userId } },
           body,
         }),
         USER_ERRORS,
       ),
-    onSuccess: (_data, { parokiId }) =>
+    onSuccess: (_data, { tenantId }) =>
       Promise.all([
-        qc.invalidateQueries({ queryKey: userKeys.parokiMembers(parokiId) }),
+        qc.invalidateQueries({ queryKey: userKeys.tenantMembers(tenantId) }),
         qc.invalidateQueries({ queryKey: userKeys.me() }),
       ]),
   });
 }
 
-export function useRemoveParokiMember() {
+export const useUpdateParokiMember = useUpdateTenantMember;
+
+export function useRemoveTenantMember() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ parokiId, userId }: { parokiId: string; userId: string }) =>
+    mutationFn: ({ tenantId, userId }: { tenantId: string; userId: string }) =>
       unwrapVoid(
-        api.DELETE("/ref/paroki/{id}/members/{userId}", {
-          params: { path: { id: parokiId, userId } },
+        api.DELETE("/tenant/tenants/{id}/members/{userId}", {
+          params: { path: { id: tenantId, userId } },
         }),
         USER_ERRORS,
       ),
-    onSuccess: (_data, { parokiId }) =>
+    onSuccess: (_data, { tenantId }) =>
       Promise.all([
-        qc.invalidateQueries({ queryKey: userKeys.parokiMembers(parokiId) }),
+        qc.invalidateQueries({ queryKey: userKeys.tenantMembers(tenantId) }),
         qc.invalidateQueries({ queryKey: userKeys.me() }),
       ]),
   });
 }
+
+export const useRemoveParokiMember = useRemoveTenantMember;
 
 export function useDirectoryAddOrgMember(orgId: string, parishId?: string) {
   const qc = useQueryClient();

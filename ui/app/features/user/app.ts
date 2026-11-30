@@ -8,5 +8,12 @@ export const app: AppDef = {
   order: 7,
   plate: 6,
   icon: UserCog,
-  roles: ["user:super-admin", "ref:paroki-admin", "umat:admin", "org:admin"],
+  roles: [
+    "user:super-admin",
+    "tenant:keuskupan-admin",
+    "tenant:paroki-admin",
+    "ref:paroki-admin",
+    "umat:admin",
+    "org:admin",
+  ],
 };

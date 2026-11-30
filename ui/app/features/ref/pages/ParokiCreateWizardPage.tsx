@@ -14,8 +14,8 @@ import {
   useParokiSearch,
 } from "../api/queries";
 import {
+  canManageGerejawi,
   DEFAULT_PAROKI_TIMEZONE,
-  isSuperAdmin,
   PAROKI_TIMEZONES,
   slugifyCode,
   validateCoordinatePair,
@@ -29,7 +29,7 @@ export default function ParokiCreateWizardPage() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { data: me, isLoading: meLoading } = useMe();
-  const canManage = isSuperAdmin(me?.roles);
+  const canManage = canManageGerejawi(me?.roles);
 
   const createMut = useCreateParoki();
   const activateMut = useActivateSessionParoki();

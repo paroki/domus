@@ -17,7 +17,11 @@ import {
   useLookupsSearch,
   useParokiSearch,
 } from "../api/queries";
-import { formatParokiTimezone, isSuperAdmin } from "../model";
+import {
+  canManageGerejawi,
+  formatParokiTimezone,
+  isSuperAdmin,
+} from "../model";
 
 export function meta() {
   return [{ title: "Paroki — Domus" }];
@@ -25,9 +29,12 @@ export function meta() {
 
 export default function ParokiListPage() {
   const { data: me, isLoading: meLoading } = useMe();
-  const canManage = isSuperAdmin(me?.roles);
+  const canManage = canManageGerejawi(me?.roles);
+  const superAdmin = isSuperAdmin(me?.roles);
   const [searchParams, setSearchParams] = useSearchParams();
-  const keuskupanId = searchParams.get("keuskupanId") ?? "";
+  const keuskupanId =
+    searchParams.get("keuskupanId") ??
+    (!superAdmin ? (me?.activeKeuskupanId ?? "") : "");
   const kevikepanId = searchParams.get("kevikepanId") ?? "";
   const [q, setQ] = useState("");
   const [activeFilter, setActiveFilter] = useState<"" | "true" | "false">("");

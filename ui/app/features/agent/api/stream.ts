@@ -1,6 +1,7 @@
 import {
   type ApiEnvelope,
   ApiError,
+  getActiveKeuskupanId,
   getActiveParokiId,
 } from "~/shared/api/client";
 import { resolveErrorMessage } from "~/shared/api/errors";
@@ -23,6 +24,10 @@ export async function streamAgentChat({
     "Content-Type": "application/json",
     Accept: "text/event-stream",
   });
+  const keuskupanId = getActiveKeuskupanId();
+  if (keuskupanId) {
+    headers.set("X-Keuskupan-Id", keuskupanId);
+  }
   const parokiId = getActiveParokiId();
   if (parokiId) {
     headers.set("X-Paroki-Id", parokiId);

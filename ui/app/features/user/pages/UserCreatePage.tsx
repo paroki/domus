@@ -7,14 +7,21 @@ import i18n from "~/shared/i18n";
 import { Button, buttonClass } from "~/shared/ui/Button";
 import { InductiveFormSection, InductivePageHeader } from "~/shared/ui/iui";
 import {
-  useAddParokiMember,
+  useAddTenantMember,
   useAddUserOrgMember,
   useAdminCreateUser,
 } from "../api/actions";
-import { useDirectoryOrgs, useDirectoryParoki, useMe } from "../api/queries";
+import {
+  useDirectoryKeuskupan,
+  useDirectoryOrgs,
+  useDirectoryParoki,
+  useDirectoryTenants,
+  useMe,
+} from "../api/queries";
 import {
   canManageUsers,
   getAvailableUserScopes,
+  isKeuskupanAdmin,
   isParokiAdmin,
   isSuperAdmin,
   USER_ROUTES,
@@ -35,9 +42,12 @@ export default function UserCreatePage() {
   const availableScopes = getAvailableUserScopes(me);
   const allowed = canManageUsers(me);
   const superAdminCaller = isSuperAdmin(me);
+  const keuskupanAdminCaller = isKeuskupanAdmin(me);
   const parokiAdminCaller = isParokiAdmin(me);
-  const canDelegateParokiRole = superAdminCaller || parokiAdminCaller;
+  const canDelegateParokiRole =
+    superAdminCaller || keuskupanAdminCaller || parokiAdminCaller;
   const activeParokiId = me?.activeParokiId ?? "";
+  const activeKeuskupanId = me?.activeKeuskupanId ?? "";
 
   const requestedScope = searchParams.get("scope") as UserDirectoryScope | null;
   const activeScope: UserDirectoryScope =
@@ -45,8 +55,15 @@ export default function UserCreatePage() {
       ? requestedScope
       : (availableScopes[0] ?? "global");
 
+  const keuskupanQuery = useDirectoryKeuskupan(
+    Boolean(me && activeScope === "keuskupan" && superAdminCaller),
+  );
   const parokiQuery = useDirectoryParoki(
-    Boolean(me && activeScope === "paroki" && superAdminCaller),
+    Boolean(me && activeScope === "paroki"),
+  );
+  const tenantsQuery = useDirectoryTenants(
+    { filter: { status: "active" }, limit: 100 },
+    Boolean(me && (activeScope === "keuskupan" || activeScope === "paroki")),
   );
   const orgsQuery = useDirectoryOrgs(
     activeParokiId,
@@ -63,6 +80,11 @@ export default function UserCreatePage() {
   const [grantSuperAdmin, setGrantSuperAdmin] = useState(false);
   const [grantCantusAdmin, setGrantCantusAdmin] = useState(false);
 
+  const [selectedKeuskupanId, setSelectedKeuskupanId] =
+    useState(activeKeuskupanId);
+  const [keuskupanRole, setKeuskupanRole] = useState<"admin" | "member">(
+    "member",
+  );
   const [selectedParokiId, setSelectedParokiId] = useState(activeParokiId);
   const [parokiRole, setParokiRole] = useState<"admin" | "member">("member");
   const [umatAdmin, setUmatAdmin] = useState(false);
@@ -74,8 +96,23 @@ export default function UserCreatePage() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const createGlobalUser = useAdminCreateUser();
-  const addParokiMember = useAddParokiMember();
+  const addTenantMember = useAddTenantMember();
   const addOrgMember = useAddUserOrgMember(activeParokiId);
+
+  useEffect(() => {
+    if (superAdminCaller && keuskupanQuery.data?.length) {
+      if (!keuskupanQuery.data.some((k) => k.id === selectedKeuskupanId)) {
+        setSelectedKeuskupanId(keuskupanQuery.data[0]?.id ?? "");
+      }
+    } else if (!superAdminCaller && activeKeuskupanId) {
+      setSelectedKeuskupanId(activeKeuskupanId);
+    }
+  }, [
+    superAdminCaller,
+    keuskupanQuery.data,
+    activeKeuskupanId,
+    selectedKeuskupanId,
+  ]);
 
   useEffect(() => {
     if (superAdminCaller && parokiQuery.data?.length) {
@@ -141,13 +178,14 @@ export default function UserCreatePage() {
 
   const scopeLabels: Record<UserDirectoryScope, string> = {
     global: t("users.scopeGlobal"),
+    keuskupan: t("users.scopeKeuskupan"),
     paroki: t("users.scopeParish"),
     org: t("users.scopeOrg"),
   };
 
   const pending =
     createGlobalUser.isPending ||
-    addParokiMember.isPending ||
+    addTenantMember.isPending ||
     addOrgMember.isPending;
 
   async function handleSubmit(e: FormEvent) {
@@ -174,12 +212,52 @@ export default function UserCreatePage() {
         return;
       }
 
+      if (activeScope === "keuskupan") {
+        const targetKeuskupanId = superAdminCaller
+          ? selectedKeuskupanId
+          : activeKeuskupanId;
+        if (!targetKeuskupanId) return;
+        const matchingTenant = (tenantsQuery.data ?? []).find(
+          (item) =>
+            item.scopeType === "keuskupan" &&
+            item.keuskupanId === targetKeuskupanId,
+        );
+        const created = await addTenantMember.mutateAsync({
+          tenantId: matchingTenant?.id,
+          scopeType: "keuskupan",
+          keuskupanId: targetKeuskupanId,
+          body: {
+            email: trimmedEmail,
+            ...(trimmedName ? { name: trimmedName } : {}),
+            ...(trimmedPhone ? { phone: trimmedPhone } : {}),
+            role: keuskupanRole,
+          },
+        });
+        navigate(
+          created.userId
+            ? `${USER_ROUTES.detail(created.userId)}?tab=keuskupan`
+            : USER_ROUTES.index,
+          { replace: true },
+        );
+        return;
+      }
+
       if (activeScope === "paroki") {
         const targetParokiId = superAdminCaller
           ? selectedParokiId
           : activeParokiId;
         if (!targetParokiId) return;
-        const created = await addParokiMember.mutateAsync({
+        const selectedParoki = (parokiQuery.data ?? []).find(
+          (p) => p.id === targetParokiId,
+        );
+        const matchingTenant = (tenantsQuery.data ?? []).find(
+          (item) =>
+            item.scopeType === "paroki" && item.parokiId === targetParokiId,
+        );
+        const created = await addTenantMember.mutateAsync({
+          tenantId: matchingTenant?.id,
+          scopeType: "paroki",
+          keuskupanId: selectedParoki?.keuskupanId ?? activeKeuskupanId,
           parokiId: targetParokiId,
           body: {
             email: trimmedEmail,
@@ -273,6 +351,23 @@ export default function UserCreatePage() {
         )}
 
         <form onSubmit={handleSubmit} className="grid gap-4 sm:grid-cols-2">
+          {activeScope === "keuskupan" && superAdminCaller && (
+            <label className="flex flex-col gap-1.5 text-sm font-medium text-fg sm:col-span-2">
+              {t("users.selectKeuskupan")}
+              <select
+                value={selectedKeuskupanId}
+                onChange={(e) => setSelectedKeuskupanId(e.target.value)}
+                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+              >
+                {(keuskupanQuery.data ?? []).map((k) => (
+                  <option key={k.id} value={k.id}>
+                    {k.nama}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+
           {activeScope === "paroki" && superAdminCaller && (
             <label className="flex flex-col gap-1.5 text-sm font-medium text-fg sm:col-span-2">
               {t("users.selectParish")}
@@ -364,6 +459,22 @@ export default function UserCreatePage() {
                 {t("users.roleCantusAdmin")}
               </label>
             </div>
+          )}
+
+          {activeScope === "keuskupan" && (
+            <label className="flex flex-col gap-1.5 text-sm font-medium text-fg sm:col-span-2">
+              {t("users.roleLabel")}
+              <select
+                value={keuskupanRole}
+                onChange={(e) =>
+                  setKeuskupanRole(e.target.value as "admin" | "member")
+                }
+                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+              >
+                <option value="member">Anggota Keuskupan</option>
+                <option value="admin">Admin Keuskupan</option>
+              </select>
+            </label>
           )}
 
           {activeScope === "paroki" && (

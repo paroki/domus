@@ -18,7 +18,9 @@ import type {
 } from "./api/types";
 
 export const ROLE_SUPER_ADMIN = "user:super-admin";
-export const ROLE_PAROKI_ADMIN = "ref:paroki-admin";
+export const ROLE_KEUSKUPAN_ADMIN = "tenant:keuskupan-admin";
+export const ROLE_PAROKI_ADMIN = "tenant:paroki-admin";
+export const ROLE_PAROKI_ADMIN_LEGACY = "ref:paroki-admin";
 
 export interface SettingsHubItem {
   id: "gerejawi" | "sipil" | "paroki" | "lookups" | "system";
@@ -38,7 +40,7 @@ export const SETTINGS_HUBS: SettingsHubItem[] = [
     description: "Kelola keuskupan, kevikepan, dan tenant paroki.",
     plate: 1,
     icon: Building2,
-    roles: [ROLE_SUPER_ADMIN],
+    roles: [ROLE_SUPER_ADMIN, ROLE_KEUSKUPAN_ADMIN],
   },
   {
     id: "sipil",
@@ -56,7 +58,7 @@ export const SETTINGS_HUBS: SettingsHubItem[] = [
     description: "Profil paroki aktif, wilayah/stasi, dan lingkungan.",
     plate: 3,
     icon: Church,
-    roles: [ROLE_PAROKI_ADMIN],
+    roles: [ROLE_PAROKI_ADMIN, ROLE_PAROKI_ADMIN_LEGACY],
   },
   {
     id: "lookups",
@@ -65,7 +67,12 @@ export const SETTINGS_HUBS: SettingsHubItem[] = [
     description: "Daftar nilai referensi global maupun khusus paroki.",
     plate: 4,
     icon: BookOpen,
-    roles: [ROLE_SUPER_ADMIN, ROLE_PAROKI_ADMIN],
+    roles: [
+      ROLE_SUPER_ADMIN,
+      ROLE_KEUSKUPAN_ADMIN,
+      ROLE_PAROKI_ADMIN,
+      ROLE_PAROKI_ADMIN_LEGACY,
+    ],
   },
   {
     id: "system",

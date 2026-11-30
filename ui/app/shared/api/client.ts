@@ -51,6 +51,7 @@ export class ApiError extends Error {
 }
 
 let activeParokiId: string | null = null;
+let activeKeuskupanId: string | null = null;
 
 export function setActiveParokiId(parokiId: string | null): void {
   activeParokiId = parokiId;
@@ -60,6 +61,14 @@ export function getActiveParokiId(): string | null {
   return activeParokiId;
 }
 
+export function setActiveKeuskupanId(keuskupanId: string | null): void {
+  activeKeuskupanId = keuskupanId;
+}
+
+export function getActiveKeuskupanId(): string | null {
+  return activeKeuskupanId;
+}
+
 export const setActiveParoki = setActiveParokiId;
 export const getActiveParoki = getActiveParokiId;
 
@@ -67,6 +76,9 @@ export const api = createClient<paths>({ baseUrl: "/api" });
 
 api.use({
   onRequest({ request }) {
+    if (activeKeuskupanId) {
+      request.headers.set("X-Keuskupan-Id", activeKeuskupanId);
+    }
     if (activeParokiId) {
       request.headers.set("X-Paroki-Id", activeParokiId);
     }

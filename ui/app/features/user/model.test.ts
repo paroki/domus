@@ -18,6 +18,7 @@ import {
   getBirthDateBounds,
   getInitials,
   isCantusAdmin,
+  isKeuskupanAdmin,
   isLiturgiAdmin,
   isOrgAdmin,
   isParokiAdmin,
@@ -27,9 +28,11 @@ import {
   parseUserDetailTab,
   providerLabel,
   ROLE_CANTUS_ADMIN,
+  ROLE_KEUSKUPAN_ADMIN,
   ROLE_LITURGI_ADMIN,
   ROLE_ORG_ADMIN,
   ROLE_PAROKI_ADMIN,
+  ROLE_PAROKI_ADMIN_LEGACY,
   ROLE_SUPER_ADMIN,
   ROLE_UMAT_ADMIN,
   ROLE_USER,
@@ -98,32 +101,57 @@ test("isCantusAdmin checks isCantusAdmin flag and cantus:admin role without gran
   assert.deepEqual(getAvailableUserDetailTabs([ROLE_CANTUS_ADMIN]), []);
 });
 
-test("role helpers and getAvailableUserScopes resolve directory scopes", () => {
+test("role helpers and getAvailableUserScopes resolve 4 directory scopes", () => {
   const superUser = { roles: [ROLE_SUPER_ADMIN, ROLE_USER] } as User;
+  const keuskupanUser = { roles: [ROLE_KEUSKUPAN_ADMIN, ROLE_USER] } as User;
   const parokiUser = { roles: [ROLE_PAROKI_ADMIN, ROLE_USER] } as User;
+  const legacyParokiUser = {
+    roles: [ROLE_PAROKI_ADMIN_LEGACY, ROLE_USER],
+  } as User;
   const orgUser = { roles: [ROLE_ORG_ADMIN, ROLE_USER] } as User;
   const umatUser = { roles: [ROLE_UMAT_ADMIN, ROLE_USER] } as User;
   const liturgiUser = { roles: [ROLE_LITURGI_ADMIN, ROLE_USER] } as User;
   const plainUser = { roles: [ROLE_USER] } as User;
 
+  assert.equal(isKeuskupanAdmin(keuskupanUser), true);
   assert.equal(isParokiAdmin(parokiUser), true);
+  assert.equal(isParokiAdmin(legacyParokiUser), true);
   assert.equal(isUmatAdmin(umatUser), true);
   assert.equal(isLiturgiAdmin(liturgiUser), true);
   assert.equal(isLiturgiAdmin(plainUser), false);
   assert.equal(isOrgAdmin(orgUser), true);
   assert.equal(canManageUsers(superUser), true);
+  assert.equal(canManageUsers(keuskupanUser), true);
   assert.equal(canManageUsers(parokiUser), true);
   assert.equal(canManageUsers(umatUser), true);
   assert.equal(canManageUsers(orgUser), true);
   assert.equal(canManageUsers(plainUser), false);
 
-  assert.deepEqual(getAvailableUserScopes(superUser.roles), ["global"]);
-  assert.deepEqual(getAvailableUserScopes(superUser), ["global"]);
+  assert.deepEqual(getAvailableUserScopes(superUser.roles), [
+    "global",
+    "keuskupan",
+    "paroki",
+  ]);
+  assert.deepEqual(getAvailableUserScopes(superUser), [
+    "global",
+    "keuskupan",
+    "paroki",
+  ]);
+  assert.deepEqual(getAvailableUserScopes(keuskupanUser.roles), [
+    "keuskupan",
+    "paroki",
+  ]);
   assert.deepEqual(getAvailableUserScopes(parokiUser.roles), ["paroki", "org"]);
+  assert.deepEqual(getAvailableUserScopes(legacyParokiUser.roles), [
+    "paroki",
+    "org",
+  ]);
   assert.deepEqual(getAvailableUserScopes(umatUser.roles), ["paroki"]);
   assert.deepEqual(getAvailableUserScopes(orgUser.roles), ["org"]);
   assert.deepEqual(getAvailableUserScopes([ROLE_SUPER_ADMIN, ROLE_ORG_ADMIN]), [
     "global",
+    "keuskupan",
+    "paroki",
     "org",
   ]);
   assert.deepEqual(getAvailableUserScopes(plainUser.roles), []);
@@ -202,9 +230,14 @@ test("getInitials derives two-letter initials from name or email", () => {
 
 test("parseUserDetailTab and getAvailableUserDetailTabs respect caller roles", () => {
   assert.deepEqual(getAvailableUserDetailTabs([ROLE_SUPER_ADMIN]), [
-    "profile",
+    "overview",
+    "keuskupan",
     "paroki",
     "org",
+  ]);
+  assert.deepEqual(getAvailableUserDetailTabs([ROLE_KEUSKUPAN_ADMIN]), [
+    "keuskupan",
+    "paroki",
   ]);
   assert.deepEqual(getAvailableUserDetailTabs([ROLE_PAROKI_ADMIN]), [
     "paroki",
@@ -218,12 +251,14 @@ test("parseUserDetailTab and getAvailableUserDetailTabs respect caller roles", (
   assert.deepEqual(getAvailableUserDetailTabs([ROLE_ORG_ADMIN]), ["org"]);
   assert.deepEqual(getAvailableUserDetailTabs([ROLE_USER]), []);
 
-  assert.equal(parseUserDetailTab(null), "profile");
-  assert.equal(parseUserDetailTab("profile"), "profile");
+  assert.equal(parseUserDetailTab(null), "overview");
+  assert.equal(parseUserDetailTab("overview"), "overview");
+  assert.equal(parseUserDetailTab("profile"), "overview");
+  assert.equal(parseUserDetailTab("keuskupan"), "keuskupan");
   assert.equal(parseUserDetailTab("paroki"), "paroki");
   assert.equal(parseUserDetailTab("org"), "org");
-  assert.equal(parseUserDetailTab("unknown"), "profile");
-  assert.equal(parseUserDetailTab("profile", ["paroki", "org"]), "paroki");
+  assert.equal(parseUserDetailTab("unknown"), "overview");
+  assert.equal(parseUserDetailTab("overview", ["paroki", "org"]), "paroki");
   assert.equal(parseUserDetailTab("paroki", ["org"]), "org");
 });
 
@@ -339,6 +374,7 @@ test("USER_ROUTES and user sub-pages SSR render InductivePageHeader without inli
   assert.equal(USER_ROUTES.index, "/users");
   assert.equal(USER_ROUTES.new, "/users/new");
   assert.equal(USER_ROUTES.detail("u1"), "/users/u1");
+  assert.equal(USER_ROUTES.keuskupanNew("u1"), "/users/u1/keuskupan/new");
   assert.equal(USER_ROUTES.parokiNew("u1"), "/users/u1/paroki/new");
   assert.equal(USER_ROUTES.orgNew("u1"), "/users/u1/org/new");
 

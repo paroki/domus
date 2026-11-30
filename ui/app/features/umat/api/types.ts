@@ -32,8 +32,9 @@ export type UpdateUmatSakramenRequest =
 export type Keuskupan = components["schemas"]["domain.KeuskupanResponse"];
 export type Paroki = components["schemas"]["domain.ParokiResponse"];
 export type ParokiMember = components["schemas"]["domain.ParokiMemberResponse"];
-export type Wilayah = components["schemas"]["domain.WilayahResponse"];
-export type Lingkungan = components["schemas"]["domain.LingkunganResponse"];
+export type Wilayah = components["schemas"]["domain.TenantWilayahResponse"];
+export type Lingkungan =
+  components["schemas"]["domain.TenantLingkunganResponse"];
 export type Kota = components["schemas"]["domain.KotaResponse"];
 export type Kecamatan = components["schemas"]["domain.KecamatanResponse"];
 export type Kelurahan = components["schemas"]["domain.KelurahanResponse"];

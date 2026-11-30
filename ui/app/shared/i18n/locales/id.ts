@@ -24,12 +24,14 @@ const id = {
     account: "Akun saya",
     profileSecurity: "Profil & Keamanan",
     logout: "Keluar",
-    selectParish: "Pilih Paroki",
-    loadingParish: "Memuat paroki…",
-    parishSwitcher: "Pindah paroki aktif",
-    parishSearchPlaceholder: "Cari paroki…",
+    selectParish: "Pilih Tenant",
+    loadingParish: "Memuat tenant…",
+    parishSwitcher: "Pindah tenant aktif",
+    parishSearchPlaceholder: "Cari keuskupan atau paroki…",
     parishLoadMore: "Muat lebih banyak",
-    parishSwitchError: "Gagal mengganti paroki. Silakan coba lagi.",
+    parishSwitchError: "Gagal mengganti tenant aktif. Silakan coba lagi.",
+    dioceseSection: "Keuskupan",
+    parishSection: "Paroki",
   },
   theme: {
     sectionLabel: "Tampilan & Tema",
@@ -85,6 +87,11 @@ const id = {
     settings: {
       name: "Pengaturan",
       description: "Pengaturan paroki, notifikasi perangkat, dan kanal pesan.",
+    },
+    tenant: {
+      name: "Tenant & Teritorial",
+      description:
+        "Kelola workspace keuskupan, paroki, wilayah, dan lingkungan.",
     },
   },
   auth: {
@@ -277,11 +284,19 @@ const id = {
     forbiddenDescription:
       "Hanya Super Admin, Admin Paroki, atau Admin Organisasi yang dapat mengelola direktori pengguna.",
     scopeGlobal: "Pengguna Global",
+    scopeKeuskupan: "Admin & Anggota Keuskupan",
     scopeParish: "Admin & Anggota Paroki",
     scopeOrg: "Pengurus & Anggota Organisasi",
+    selectKeuskupan: "Pilih keuskupan",
     selectParish: "Pilih paroki",
     selectOrg: "Pilih organisasi",
+    noActiveKeuskupan:
+      "Pilih keuskupan aktif terlebih dahulu dari menu di atas.",
     noActiveParish: "Pilih paroki aktif terlebih dahulu dari menu di atas.",
+    addToKeuskupan: "Tambah ke Keuskupan",
+    saveKeuskupanMember: "Simpan Anggota Keuskupan",
+    tabKeuskupan: "Keuskupan",
+    tabOverview: "Ringkasan",
     noOrgsAvailable: "Belum ada organisasi yang dapat dikelola.",
     addUser: "Tambah Pengguna",
     addParishMember: "Tambah / Tunjuk Anggota",

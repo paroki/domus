@@ -14,7 +14,7 @@ import {
   useUpdateKevikepan,
 } from "../api/actions";
 import { useKeuskupanSearch, useKevikepanDetail } from "../api/queries";
-import { isSuperAdmin, slugifyCode } from "../model";
+import { canManageGerejawi, slugifyCode } from "../model";
 
 export function meta() {
   return [{ title: "Formulir Kevikepan — Domus" }];
@@ -26,7 +26,7 @@ export default function KevikepanFormPage() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { data: me, isLoading: meLoading } = useMe();
-  const canManage = isSuperAdmin(me?.roles);
+  const canManage = canManageGerejawi(me?.roles);
 
   const keuskupanQuery = useKeuskupanSearch({}, canManage);
   const keuskupanList =

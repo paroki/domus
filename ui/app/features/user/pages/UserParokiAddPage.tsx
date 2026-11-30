@@ -10,6 +10,7 @@ import { useAddParokiMember } from "../api/actions";
 import { useMe, useUserDetail, useUserParokiMemberships } from "../api/queries";
 import {
   canManageUsers,
+  isKeuskupanAdmin,
   isParokiAdmin,
   isSuperAdmin,
   isUmatAdmin,
@@ -29,18 +30,25 @@ export default function UserParokiAddPage() {
 
   const allowed = canManageUsers(me);
   const superAdminCaller = isSuperAdmin(me);
+  const keuskupanAdminCaller = isKeuskupanAdmin(me);
   const parokiAdminCaller = isParokiAdmin(me);
   const umatAdminCaller = isUmatAdmin(me);
   const canAccessParokiDirectory =
-    superAdminCaller || parokiAdminCaller || umatAdminCaller;
-  const canDelegateParokiRole = superAdminCaller || parokiAdminCaller;
+    superAdminCaller ||
+    keuskupanAdminCaller ||
+    parokiAdminCaller ||
+    umatAdminCaller;
+  const canDelegateParokiRole =
+    superAdminCaller || keuskupanAdminCaller || parokiAdminCaller;
   const activeParokiId = me?.activeParokiId ?? "";
+  const activeKeuskupanId = me?.activeKeuskupanId ?? "";
 
   const userQuery = useUserDetail(id, Boolean(id && superAdminCaller));
   const user = userQuery.data;
 
   const {
     paroki: allParoki,
+    tenants,
     memberships: allMemberships,
     isLoading,
   } = useUserParokiMemberships(
@@ -53,10 +61,14 @@ export default function UserParokiAddPage() {
 
   const parokiList = superAdminCaller
     ? allParoki
-    : allParoki.filter((p) => p.id === activeParokiId);
+    : keuskupanAdminCaller
+      ? allParoki.filter((p) => p.keuskupanId === activeKeuskupanId)
+      : allParoki.filter((p) => p.id === activeParokiId);
   const memberships = superAdminCaller
     ? allMemberships
-    : allMemberships.filter((m) => m.paroki.id === activeParokiId);
+    : keuskupanAdminCaller
+      ? allMemberships.filter((m) => m.paroki.keuskupanId === activeKeuskupanId)
+      : allMemberships.filter((m) => m.paroki.id === activeParokiId);
   const joinedParokiIds = new Set(memberships.map((m) => m.paroki.id));
   const availableParoki = parokiList.filter((p) => !joinedParokiIds.has(p.id));
 
@@ -103,8 +115,16 @@ export default function UserParokiAddPage() {
     e.preventDefault();
     if (!id || !selectedParokiId) return;
     setErrorMsg(null);
+    const selectedParoki = parokiList.find((p) => p.id === selectedParokiId);
+    const matchingTenant = tenants.find(
+      (item) =>
+        item.scopeType === "paroki" && item.parokiId === selectedParokiId,
+    );
     try {
       await addParokiMember.mutateAsync({
+        tenantId: matchingTenant?.id,
+        scopeType: "paroki",
+        keuskupanId: selectedParoki?.keuskupanId ?? activeKeuskupanId,
         parokiId: selectedParokiId,
         body: {
           userId: id,

@@ -12,8 +12,8 @@ import { plateBg } from "~/shared/ui/plate";
 
 import type { Route } from "./+types/HomePage";
 
-const ADMIN_APP_IDS = new Set(["umat", "user", "settings"]);
-const GLOBAL_APP_IDS = new Set(["ref", "user", "settings"]);
+const ADMIN_APP_IDS = new Set(["umat", "user", "tenant", "settings"]);
+const GLOBAL_APP_IDS = new Set(["ref", "user", "tenant", "settings"]);
 
 export function meta({}: Route.MetaArgs) {
   return [

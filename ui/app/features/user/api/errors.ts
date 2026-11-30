@@ -40,7 +40,14 @@ export const USER_ERRORS: Record<string, string> = {
   ORG_INVITE_MAX_USES_REACHED:
     "Kode undangan organisasi sudah mencapai batas penggunaan.",
   ORG_INVITE_CODE_CONFLICT: "Kode undangan organisasi sudah aktif digunakan.",
-  TENANT_REQUIRED: "Pilih paroki aktif terlebih dahulu.",
+  TENANT_REQUIRED: "Pilih paroki atau keuskupan aktif terlebih dahulu.",
+  TENANT_NOT_FOUND: "Tenant tidak ditemukan.",
+  TENANT_FORBIDDEN: "Anda tidak memiliki izin untuk melakukan tindakan ini.",
+  TENANT_MEMBER_NOT_FOUND: "Anggota tenant tidak ditemukan.",
+  TENANT_MEMBER_ALREADY_EXISTS:
+    "Pengguna sudah terdaftar sebagai anggota tenant ini.",
+  TENANT_LAST_ADMIN_REQUIRED:
+    "Minimal harus ada satu Admin Paroki yang tersisa.",
   UMAT_USER_ALREADY_LINKED:
     "Data umat ini sudah terhubung dengan akun Domus lain. Hubungi admin paroki jika ini keliru.",
   VERIFY_EXTRACTION_FAILED:

@@ -32,6 +32,14 @@ test("getVisibleSettingsHubs filters 5 IUI hubs by role", () => {
     ["gerejawi", "sipil", "lookups", "system"],
   );
   assert.deepEqual(
+    getVisibleSettingsHubs(["tenant:keuskupan-admin"]).map((h) => h.id),
+    ["gerejawi", "lookups"],
+  );
+  assert.deepEqual(
+    getVisibleSettingsHubs(["tenant:paroki-admin"]).map((h) => h.id),
+    ["paroki", "lookups"],
+  );
+  assert.deepEqual(
     getVisibleSettingsHubs(["ref:paroki-admin"]).map((h) => h.id),
     ["paroki", "lookups"],
   );

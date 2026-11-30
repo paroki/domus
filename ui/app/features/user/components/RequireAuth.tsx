@@ -2,6 +2,10 @@ import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Navigate, Outlet, useLocation } from "react-router";
 import { ApiError, setActiveParoki } from "~/shared/api/client";
+import {
+  clearActiveKeuskupanId,
+  setActiveKeuskupanId,
+} from "~/shared/api/session";
 import { useMe } from "../api/queries";
 import { shouldRedirectToOnboarding } from "../model";
 
@@ -13,8 +17,10 @@ export default function RequireAuth() {
   useEffect(() => {
     if (me) {
       setActiveParoki(me.activeParokiId ?? null);
+      setActiveKeuskupanId(me.activeKeuskupanId ?? null);
     } else if (error instanceof ApiError && error.status === 401) {
       setActiveParoki(null);
+      clearActiveKeuskupanId();
     }
   }, [me, error]);
 

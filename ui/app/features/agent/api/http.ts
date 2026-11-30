@@ -2,6 +2,7 @@ import {
   type ApiEnvelope,
   ApiError,
   type ApiMeta,
+  getActiveKeuskupanId,
   getActiveParokiId,
 } from "~/shared/api/client";
 import { resolveErrorMessage } from "~/shared/api/errors";
@@ -19,6 +20,10 @@ export async function agentRequest<T>(
   const headers = new Headers(init.headers);
   if (init.body && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
+  }
+  const keuskupanId = getActiveKeuskupanId();
+  if (keuskupanId) {
+    headers.set("X-Keuskupan-Id", keuskupanId);
   }
   const parokiId = getActiveParokiId();
   if (parokiId) {

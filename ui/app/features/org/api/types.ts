@@ -35,9 +35,10 @@ export type OrgInvitePreviewResponse =
 export type RedeemOrgInviteResponse =
   components["schemas"]["domain.RedeemOrgInviteResponse"];
 
-export type WilayahResponse = components["schemas"]["domain.WilayahResponse"];
+export type WilayahResponse =
+  components["schemas"]["domain.TenantWilayahResponse"];
 export type LingkunganResponse =
-  components["schemas"]["domain.LingkunganResponse"];
+  components["schemas"]["domain.TenantLingkunganResponse"];
 export type LookupResponse = components["schemas"]["domain.LookupResponse"];
 
 export type OrgPeriodeResponse =

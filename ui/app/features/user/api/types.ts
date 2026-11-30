@@ -5,6 +5,7 @@ type Schemas = components["schemas"];
 export type RoleDescriptor = Schemas["authz.RoleDescriptor"];
 export type User = Schemas["domain.UserResponse"];
 export type AuthProviders = Schemas["domain.AuthProvidersResponse"];
+export type Keuskupan = Schemas["domain.KeuskupanResponse"];
 export type Paroki = Schemas["domain.ParokiResponse"];
 export type ParokiMember = Schemas["domain.ParokiMemberResponse"];
 export type AddParokiMemberRequest = Schemas["domain.AddParokiMemberRequest"];
@@ -12,6 +13,15 @@ export type UpdateParokiMemberRequest =
   Schemas["domain.UpdateParokiMemberRequest"];
 export type SearchParokiMembersRequest =
   Schemas["domain.SearchParokiMembersRequest"];
+export type Tenant = Schemas["domain.TenantResponse"];
+export type CreateTenantRequest = Schemas["domain.CreateTenantRequest"];
+export type SearchTenantsRequest = Schemas["domain.SearchTenantsRequest"];
+export type TenantMember = Schemas["domain.TenantMemberResponse"];
+export type AddTenantMemberRequest = Schemas["domain.AddTenantMemberRequest"];
+export type UpdateTenantMemberRequest =
+  Schemas["domain.UpdateTenantMemberRequest"];
+export type SearchTenantMembersRequest =
+  Schemas["domain.SearchTenantMembersRequest"];
 export type Organization = Schemas["domain.OrganizationResponse"];
 export type OrgMember = Schemas["domain.OrgMemberResponse"];
 export type AddOrgMemberRequest = Schemas["domain.AddOrgMemberRequest"];

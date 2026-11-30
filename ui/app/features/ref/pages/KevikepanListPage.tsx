@@ -12,7 +12,7 @@ import {
 } from "~/shared/ui/iui";
 import { useDebouncedValue } from "~/shared/util/use-debounced-value";
 import { useKeuskupanSearch, useKevikepanSearch } from "../api/queries";
-import { isSuperAdmin } from "../model";
+import { canManageGerejawi, isSuperAdmin } from "../model";
 
 export function meta() {
   return [{ title: "Kevikepan — Domus" }];
@@ -20,9 +20,12 @@ export function meta() {
 
 export default function KevikepanListPage() {
   const { data: me, isLoading: meLoading } = useMe();
-  const canManage = isSuperAdmin(me?.roles);
+  const canManage = canManageGerejawi(me?.roles);
+  const superAdmin = isSuperAdmin(me?.roles);
   const [searchParams, setSearchParams] = useSearchParams();
-  const keuskupanId = searchParams.get("keuskupanId") ?? "";
+  const keuskupanId =
+    searchParams.get("keuskupanId") ??
+    (!superAdmin ? (me?.activeKeuskupanId ?? "") : "");
   const [q, setQ] = useState("");
   const [activeFilter, setActiveFilter] = useState<"" | "true" | "false">("");
   const debouncedQ = useDebouncedValue(q);

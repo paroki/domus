@@ -30,14 +30,15 @@ import { InductiveDangerZone, InductivePageHeader } from "~/shared/ui/iui";
 import {
   useAdminDeleteUser,
   useAdminUpdateUser,
-  useRemoveParokiMember,
-  useUpdateParokiMember,
+  useRemoveTenantMember,
+  useUpdateTenantMember,
 } from "../api/actions";
 import {
   useDirectoryManagedOrgUsers,
   useDirectoryParokiMembers,
   useMe,
   useUserDetail,
+  useUserKeuskupanMemberships,
   useUserOrgMemberships,
   useUserParokiMemberships,
 } from "../api/queries";
@@ -47,6 +48,7 @@ import {
   canManageUsers,
   getAvailableUserDetailTabs,
   isCantusAdmin,
+  isKeuskupanAdmin,
   isOrgAdmin,
   isParokiAdmin,
   isSuperAdmin,
@@ -68,10 +70,12 @@ type PendingConfirm =
   | { kind: "demoteSuperAdmin" }
   | { kind: "revokeCantusAdmin" }
   | { kind: "disableUser" }
-  | { kind: "demoteParokiAdmin"; parokiId: string; parokiName: string }
-  | { kind: "revokeUmatAdmin"; parokiId: string; parokiName: string }
-  | { kind: "revokeLiturgiAdmin"; parokiId: string; parokiName: string }
-  | { kind: "removeParokiMember"; parokiId: string; parokiName: string };
+  | { kind: "demoteParokiAdmin"; tenantId: string; parokiName: string }
+  | { kind: "revokeUmatAdmin"; tenantId: string; parokiName: string }
+  | { kind: "revokeLiturgiAdmin"; tenantId: string; parokiName: string }
+  | { kind: "removeParokiMember"; tenantId: string; parokiName: string }
+  | { kind: "demoteKeuskupanAdmin"; tenantId: string; keuskupanName: string }
+  | { kind: "removeKeuskupanMember"; tenantId: string; keuskupanName: string };
 
 function formatDate(iso?: string | null): string | null {
   if (!iso) return null;
@@ -93,13 +97,20 @@ export default function UserDetailPage() {
   const { data: me } = useMe();
   const allowedCaller = canManageUsers(me);
   const superAdminCaller = isSuperAdmin(me);
+  const keuskupanAdminCaller = isKeuskupanAdmin(me);
   const parokiAdminCaller = isParokiAdmin(me);
   const umatAdminCaller = isUmatAdmin(me);
+  const canAccessKeuskupanDirectory = superAdminCaller || keuskupanAdminCaller;
   const canAccessParokiDirectory =
-    superAdminCaller || parokiAdminCaller || umatAdminCaller;
-  const canDelegateParokiRole = superAdminCaller || parokiAdminCaller;
+    superAdminCaller ||
+    keuskupanAdminCaller ||
+    parokiAdminCaller ||
+    umatAdminCaller;
+  const canDelegateParokiRole =
+    superAdminCaller || keuskupanAdminCaller || parokiAdminCaller;
   const orgAdminCaller = isOrgAdmin(me);
   const activeParokiId = me?.activeParokiId ?? "";
+  const activeKeuskupanId = me?.activeKeuskupanId ?? "";
 
   const navPreview = (
     location.state as { userPreview?: UserDirectoryPreview } | null
@@ -172,6 +183,25 @@ export default function UserDetailPage() {
         (orgAdminCaller && orgFallbackQuery.isLoading));
 
   const {
+    keuskupan: allKeuskupan,
+    memberships: allKeuskupanMemberships,
+    isLoading: keuskupanLoading,
+  } = useUserKeuskupanMemberships(
+    user?.id,
+    user?.email,
+    Boolean(canAccessKeuskupanDirectory && user?.id && user?.email),
+  );
+
+  const keuskupanList = superAdminCaller
+    ? allKeuskupan
+    : allKeuskupan.filter((k) => k.id === activeKeuskupanId);
+  const keuskupanMemberships = superAdminCaller
+    ? allKeuskupanMemberships
+    : allKeuskupanMemberships.filter(
+        (m) => m.keuskupan.id === activeKeuskupanId,
+      );
+
+  const {
     paroki: allParoki,
     memberships: allParokiMemberships,
     isLoading: parokiLoading,
@@ -183,10 +213,16 @@ export default function UserDetailPage() {
 
   const parokiList = superAdminCaller
     ? allParoki
-    : allParoki.filter((p) => p.id === activeParokiId);
+    : keuskupanAdminCaller
+      ? allParoki.filter((p) => p.keuskupanId === activeKeuskupanId)
+      : allParoki.filter((p) => p.id === activeParokiId);
   const parokiMemberships = superAdminCaller
     ? allParokiMemberships
-    : allParokiMemberships.filter((m) => m.paroki.id === activeParokiId);
+    : keuskupanAdminCaller
+      ? allParokiMemberships.filter(
+          (m) => m.paroki.keuskupanId === activeKeuskupanId,
+        )
+      : allParokiMemberships.filter((m) => m.paroki.id === activeParokiId);
 
   const {
     orgs,
@@ -201,8 +237,8 @@ export default function UserDetailPage() {
 
   const updateUser = useAdminUpdateUser();
   const deleteUser = useAdminDeleteUser();
-  const updateParokiMember = useUpdateParokiMember();
-  const removeParokiMember = useRemoveParokiMember();
+  const updateParokiMember = useUpdateTenantMember();
+  const removeParokiMember = useRemoveTenantMember();
 
   const [editingProfile, setEditingProfile] = useState(false);
   const [name, setName] = useState("");
@@ -235,6 +271,13 @@ export default function UserDetailPage() {
     setName(user.name ?? "");
     setPhone(user.phone ?? "");
   }, [user]);
+
+  const joinedKeuskupanIds = new Set(
+    keuskupanMemberships.map((m) => m.keuskupan.id),
+  );
+  const availableKeuskupan = keuskupanList.filter(
+    (k) => !joinedKeuskupanIds.has(k.id),
+  );
 
   const joinedParokiIds = new Set(parokiMemberships.map((m) => m.paroki.id));
   const availableParoki = parokiList.filter((p) => !joinedParokiIds.has(p.id));
@@ -326,7 +369,7 @@ export default function UserDetailPage() {
   }
 
   async function executeUpdateParokiRole(
-    parokiId: string,
+    tenantId: string,
     body: {
       role?: "admin" | "member";
       umatAdmin?: boolean;
@@ -336,7 +379,7 @@ export default function UserDetailPage() {
     setFeedback(null);
     try {
       await updateParokiMember.mutateAsync({
-        parokiId,
+        tenantId,
         userId,
         body,
       });
@@ -397,7 +440,7 @@ export default function UserDetailPage() {
       }
       if (action.kind === "demoteParokiAdmin") {
         await updateParokiMember.mutateAsync({
-          parokiId: action.parokiId,
+          tenantId: action.tenantId,
           userId,
           body: { role: "member" },
         });
@@ -409,7 +452,7 @@ export default function UserDetailPage() {
       }
       if (action.kind === "revokeUmatAdmin") {
         await updateParokiMember.mutateAsync({
-          parokiId: action.parokiId,
+          tenantId: action.tenantId,
           userId,
           body: { umatAdmin: false },
         });
@@ -421,7 +464,7 @@ export default function UserDetailPage() {
       }
       if (action.kind === "revokeLiturgiAdmin") {
         await updateParokiMember.mutateAsync({
-          parokiId: action.parokiId,
+          tenantId: action.tenantId,
           userId,
           body: { liturgiAdmin: false },
         });
@@ -433,7 +476,30 @@ export default function UserDetailPage() {
       }
       if (action.kind === "removeParokiMember") {
         await removeParokiMember.mutateAsync({
-          parokiId: action.parokiId,
+          tenantId: action.tenantId,
+          userId,
+        });
+        setFeedback({
+          tone: "success",
+          message: t("users.parishMemberRemoved", { name: userDisplayName }),
+        });
+        return;
+      }
+      if (action.kind === "demoteKeuskupanAdmin") {
+        await updateParokiMember.mutateAsync({
+          tenantId: action.tenantId,
+          userId,
+          body: { role: "member" },
+        });
+        setFeedback({
+          tone: "success",
+          message: t("users.parishMemberUpdated", { name: userDisplayName }),
+        });
+        return;
+      }
+      if (action.kind === "removeKeuskupanMember") {
+        await removeParokiMember.mutateAsync({
+          tenantId: action.tenantId,
           userId,
         });
         setFeedback({
@@ -515,6 +581,18 @@ export default function UserDetailPage() {
           })} (${pendingConfirm.parokiName})`,
           confirmLabel: t("users.deleteUser"),
         };
+      case "demoteKeuskupanAdmin":
+        return {
+          title: "Cabut Peran Admin Keuskupan?",
+          description: `${userDisplayName} akan diturunkan menjadi anggota biasa (${pendingConfirm.keuskupanName}).`,
+          confirmLabel: "Cabut Admin Keuskupan",
+        };
+      case "removeKeuskupanMember":
+        return {
+          title: "Keluarkan dari Keuskupan?",
+          description: `${userDisplayName} akan dihapus dari keanggotaan ${pendingConfirm.keuskupanName}.`,
+          confirmLabel: "Keluarkan",
+        };
     }
   })();
 
@@ -524,7 +602,13 @@ export default function UserDetailPage() {
     icon: typeof UserCog;
     count?: number;
   }> = [
-    { id: "profile", label: t("users.tabProfile"), icon: UserCog },
+    { id: "overview", label: t("users.tabOverview"), icon: UserCog },
+    {
+      id: "keuskupan",
+      label: t("users.tabKeuskupan"),
+      icon: Building2,
+      count: keuskupanLoading ? undefined : keuskupanMemberships.length,
+    },
     {
       id: "paroki",
       label: t("users.tabParish"),
@@ -678,7 +762,7 @@ export default function UserDetailPage() {
         })}
       </div>
 
-      {activeTab === "profile" && (
+      {activeTab === "overview" && (
         <div
           role="tabpanel"
           id="user-tabpanel-profile"
@@ -932,6 +1016,118 @@ export default function UserDetailPage() {
         </div>
       )}
 
+      {activeTab === "keuskupan" && (
+        <div
+          role="tabpanel"
+          id="user-tabpanel-keuskupan"
+          aria-labelledby="user-tab-keuskupan"
+        >
+          <Card className="p-6">
+            <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h2 className="flex items-center gap-2 text-lg font-bold text-fg">
+                  <Building2 aria-hidden className="size-5 text-primary" />
+                  Keanggotaan Keuskupan
+                </h2>
+                <p className="mt-0.5 text-sm text-muted">
+                  Kelola peran admin atau anggota pengguna di workspace
+                  keuskupan.
+                </p>
+              </div>
+              {availableKeuskupan.length > 0 && (
+                <Link
+                  to={USER_ROUTES.keuskupanNew(userId)}
+                  className={buttonClass("primary")}
+                >
+                  <Plus aria-hidden className="size-4" />
+                  {t("users.addToKeuskupan")}
+                </Link>
+              )}
+            </div>
+
+            <div className="divide-y divide-line rounded-lg border border-line">
+              {keuskupanLoading ? (
+                <p className="p-4 text-sm text-muted">{t("auth.loading")}</p>
+              ) : keuskupanMemberships.length === 0 ? (
+                <p className="p-4 text-sm text-muted">
+                  Belum terdaftar di keuskupan manapun.
+                </p>
+              ) : (
+                keuskupanMemberships.map(({ keuskupan, tenant, member }) => {
+                  const isAdmin = member.role === "admin";
+                  const tenantId = tenant.id ?? "";
+                  return (
+                    <div
+                      key={keuskupan.id}
+                      className="flex flex-wrap items-center justify-between gap-3 p-4"
+                    >
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-sm font-bold text-fg">
+                          {keuskupan.nama}
+                        </span>
+                        <Badge tone={isAdmin ? "warning" : "neutral"}>
+                          {isAdmin ? "Admin Keuskupan" : t("users.roleMember")}
+                        </Badge>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        {isAdmin ? (
+                          <Button
+                            variant="outline"
+                            className="h-9 px-3 text-xs"
+                            disabled={updateParokiMember.isPending}
+                            onClick={() =>
+                              tenantId &&
+                              setPendingConfirm({
+                                kind: "demoteKeuskupanAdmin",
+                                tenantId,
+                                keuskupanName: keuskupan.nama ?? "",
+                              })
+                            }
+                          >
+                            Cabut Admin
+                          </Button>
+                        ) : (
+                          <Button
+                            variant="outline"
+                            className="h-9 px-3 text-xs"
+                            disabled={updateParokiMember.isPending}
+                            onClick={() =>
+                              tenantId &&
+                              executeUpdateParokiRole(tenantId, {
+                                role: "admin",
+                              })
+                            }
+                          >
+                            <ShieldCheck aria-hidden className="size-3.5" />
+                            Jadikan Admin Keuskupan
+                          </Button>
+                        )}
+                        <Button
+                          variant="danger"
+                          className="h-9 px-3"
+                          disabled={removeParokiMember.isPending}
+                          onClick={() =>
+                            tenantId &&
+                            setPendingConfirm({
+                              kind: "removeKeuskupanMember",
+                              tenantId,
+                              keuskupanName: keuskupan.nama ?? "",
+                            })
+                          }
+                        >
+                          <Trash2 aria-hidden className="size-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </Card>
+        </div>
+      )}
+
       {activeTab === "paroki" && (
         <div
           role="tabpanel"
@@ -968,8 +1164,9 @@ export default function UserDetailPage() {
                   {t("users.noParishesJoined")}
                 </p>
               ) : (
-                parokiMemberships.map(({ paroki, member }) => {
+                parokiMemberships.map(({ paroki, tenant, member }) => {
                   const isAdmin = member.role === "admin";
+                  const tenantId = tenant.id ?? "";
                   return (
                     <div
                       key={paroki.id}
@@ -1003,10 +1200,10 @@ export default function UserDetailPage() {
                             className="h-9 px-3 text-xs"
                             disabled={updateParokiMember.isPending}
                             onClick={() =>
-                              paroki.id &&
+                              tenantId &&
                               setPendingConfirm({
                                 kind: "revokeUmatAdmin",
-                                parokiId: paroki.id,
+                                tenantId,
                                 parokiName: paroki.nama ?? "",
                               })
                             }
@@ -1019,8 +1216,8 @@ export default function UserDetailPage() {
                             className="h-9 px-3 text-xs"
                             disabled={updateParokiMember.isPending}
                             onClick={() =>
-                              paroki.id &&
-                              executeUpdateParokiRole(paroki.id, {
+                              tenantId &&
+                              executeUpdateParokiRole(tenantId, {
                                 umatAdmin: true,
                               })
                             }
@@ -1037,10 +1234,10 @@ export default function UserDetailPage() {
                               className="h-9 px-3 text-xs"
                               disabled={updateParokiMember.isPending}
                               onClick={() =>
-                                paroki.id &&
+                                tenantId &&
                                 setPendingConfirm({
                                   kind: "revokeLiturgiAdmin",
-                                  parokiId: paroki.id,
+                                  tenantId,
                                   parokiName: paroki.nama ?? "",
                                 })
                               }
@@ -1053,8 +1250,8 @@ export default function UserDetailPage() {
                               className="h-9 px-3 text-xs"
                               disabled={updateParokiMember.isPending}
                               onClick={() =>
-                                paroki.id &&
-                                executeUpdateParokiRole(paroki.id, {
+                                tenantId &&
+                                executeUpdateParokiRole(tenantId, {
                                   liturgiAdmin: true,
                                 })
                               }
@@ -1071,10 +1268,10 @@ export default function UserDetailPage() {
                               className="h-9 px-3 text-xs"
                               disabled={updateParokiMember.isPending}
                               onClick={() =>
-                                paroki.id &&
+                                tenantId &&
                                 setPendingConfirm({
                                   kind: "demoteParokiAdmin",
-                                  parokiId: paroki.id,
+                                  tenantId,
                                   parokiName: paroki.nama ?? "",
                                 })
                               }
@@ -1087,8 +1284,8 @@ export default function UserDetailPage() {
                               className="h-9 px-3 text-xs"
                               disabled={updateParokiMember.isPending}
                               onClick={() =>
-                                paroki.id &&
-                                executeUpdateParokiRole(paroki.id, {
+                                tenantId &&
+                                executeUpdateParokiRole(tenantId, {
                                   role: "admin",
                                 })
                               }
@@ -1104,10 +1301,10 @@ export default function UserDetailPage() {
                             className="h-9 px-3"
                             disabled={removeParokiMember.isPending}
                             onClick={() =>
-                              paroki.id &&
+                              tenantId &&
                               setPendingConfirm({
                                 kind: "removeParokiMember",
-                                parokiId: paroki.id,
+                                tenantId,
                                 parokiName: paroki.nama ?? "",
                               })
                             }

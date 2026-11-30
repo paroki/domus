@@ -3,6 +3,8 @@ import type {
   SearchOrgMembersRequest,
   SearchParokiMembersRequest,
   SearchSessionsRequest,
+  SearchTenantMembersRequest,
+  SearchTenantsRequest,
   SearchTokensRequest,
   SearchUsersRequest,
 } from "./types";
@@ -21,7 +23,14 @@ export const userKeys = {
   list: (params?: Omit<SearchUsersRequest, "cursor">) =>
     [...userKeys.all, "list", params ?? {}] as const,
   detail: (id: string) => [...userKeys.all, "detail", id] as const,
+  keuskupan: (q?: string) => [...userKeys.all, "keuskupan", q ?? ""] as const,
   paroki: (q?: string) => [...userKeys.all, "paroki", q ?? ""] as const,
+  tenants: (params?: Omit<SearchTenantsRequest, "cursor">) =>
+    [...userKeys.all, "tenants", params ?? {}] as const,
+  tenantMembers: (
+    tenantId: string,
+    params?: Omit<SearchTenantMembersRequest, "cursor">,
+  ) => [...userKeys.all, "tenantMembers", tenantId, params ?? {}] as const,
   parokiMembers: (
     parokiId: string,
     params?: Omit<SearchParokiMembersRequest, "cursor">,
