@@ -2,7 +2,6 @@ import {
   BookOpen,
   Bot,
   Building2,
-  Church,
   Cpu,
   HardDrive,
   type LucideIcon,
@@ -20,10 +19,9 @@ import type {
 export const ROLE_SUPER_ADMIN = "user:super-admin";
 export const ROLE_KEUSKUPAN_ADMIN = "tenant:keuskupan-admin";
 export const ROLE_PAROKI_ADMIN = "tenant:paroki-admin";
-export const ROLE_PAROKI_ADMIN_LEGACY = "ref:paroki-admin";
 
 export interface SettingsHubItem {
-  id: "gerejawi" | "sipil" | "paroki" | "lookups" | "system";
+  id: "gerejawi" | "sipil" | "lookups" | "system";
   path: string;
   title: string;
   description: string;
@@ -52,27 +50,13 @@ export const SETTINGS_HUBS: SettingsHubItem[] = [
     roles: [ROLE_SUPER_ADMIN],
   },
   {
-    id: "paroki",
-    path: "/settings/paroki",
-    title: "Administrasi Paroki",
-    description: "Profil paroki aktif, wilayah/stasi, dan lingkungan.",
-    plate: 3,
-    icon: Church,
-    roles: [ROLE_PAROKI_ADMIN, ROLE_PAROKI_ADMIN_LEGACY],
-  },
-  {
     id: "lookups",
     path: "/settings/lookups",
     title: "Kamus Referensi",
     description: "Daftar nilai referensi global maupun khusus paroki.",
     plate: 4,
     icon: BookOpen,
-    roles: [
-      ROLE_SUPER_ADMIN,
-      ROLE_KEUSKUPAN_ADMIN,
-      ROLE_PAROKI_ADMIN,
-      ROLE_PAROKI_ADMIN_LEGACY,
-    ],
+    roles: [ROLE_SUPER_ADMIN, ROLE_KEUSKUPAN_ADMIN, ROLE_PAROKI_ADMIN],
   },
   {
     id: "system",

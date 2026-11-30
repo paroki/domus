@@ -75,36 +75,6 @@ export default [
     "./features/ref/pages/KelurahanFormPage.tsx",
     { id: "ref-kelurahan-edit" },
   ),
-  route("settings/paroki", "./features/ref/pages/ParokiHubPage.tsx"),
-  route(
-    "settings/paroki/profile",
-    "./features/ref/pages/ParokiProfilePage.tsx",
-  ),
-  route("settings/paroki/wilayah", "./features/ref/pages/WilayahListPage.tsx"),
-  route(
-    "settings/paroki/wilayah/new",
-    "./features/ref/pages/WilayahFormPage.tsx",
-    { id: "ref-wilayah-new" },
-  ),
-  route(
-    "settings/paroki/wilayah/:id",
-    "./features/ref/pages/WilayahFormPage.tsx",
-    { id: "ref-wilayah-edit" },
-  ),
-  route(
-    "settings/paroki/lingkungan",
-    "./features/ref/pages/LingkunganListPage.tsx",
-  ),
-  route(
-    "settings/paroki/lingkungan/new",
-    "./features/ref/pages/LingkunganFormPage.tsx",
-    { id: "ref-lingkungan-new" },
-  ),
-  route(
-    "settings/paroki/lingkungan/:id",
-    "./features/ref/pages/LingkunganFormPage.tsx",
-    { id: "ref-lingkungan-edit" },
-  ),
   route("settings/lookups", "./features/ref/pages/LookupsPage.tsx"),
   route("settings/lookups/new", "./features/ref/pages/LookupFormPage.tsx", {
     id: "ref-lookup-new",

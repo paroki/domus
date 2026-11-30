@@ -11,7 +11,6 @@ import {
   parseTenantSettingsJson,
   ROLE_KEUSKUPAN_ADMIN,
   ROLE_PAROKI_ADMIN,
-  ROLE_PAROKI_ADMIN_LEGACY,
   ROLE_SUPER_ADMIN,
   slugifyCode,
   tenantScopeLabel,
@@ -27,7 +26,6 @@ test("role helpers detect super, keuskupan, and paroki admins including legacy a
   assert.equal(isKeuskupanAdmin([ROLE_PAROKI_ADMIN]), false);
 
   assert.equal(isParokiAdmin([ROLE_PAROKI_ADMIN]), true);
-  assert.equal(isParokiAdmin([ROLE_PAROKI_ADMIN_LEGACY]), true);
   assert.equal(isParokiAdmin(["umat:admin"]), false);
 
   assert.equal(canAccessTenantWorkspace([ROLE_PAROKI_ADMIN]), true);

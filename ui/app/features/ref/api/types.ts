@@ -31,18 +31,6 @@ export type Paroki = Schemas["domain.ParokiResponse"];
 export type SearchParokiRequest = Schemas["domain.SearchParokiRequest"];
 export type CreateParokiRequest = Schemas["domain.CreateParokiRequest"];
 export type UpdateParokiRequest = Schemas["domain.UpdateParokiRequest"];
-export type UpdateParokiProfileRequest =
-  Schemas["domain.UpdateParokiProfileRequest"];
-
-export type Wilayah = Schemas["domain.WilayahResponse"];
-export type SearchWilayahRequest = Schemas["domain.SearchWilayahRequest"];
-export type CreateWilayahRequest = Schemas["domain.CreateWilayahRequest"];
-export type UpdateWilayahRequest = Schemas["domain.UpdateWilayahRequest"];
-
-export type Lingkungan = Schemas["domain.LingkunganResponse"];
-export type SearchLingkunganRequest = Schemas["domain.SearchLingkunganRequest"];
-export type CreateLingkunganRequest = Schemas["domain.CreateLingkunganRequest"];
-export type UpdateLingkunganRequest = Schemas["domain.UpdateLingkunganRequest"];
 
 export type Lookup = Schemas["domain.LookupResponse"];
 export type SearchLookupsRequest = Schemas["domain.SearchLookupsRequest"];

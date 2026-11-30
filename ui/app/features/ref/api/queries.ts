@@ -14,10 +14,8 @@ import type {
   SearchKeuskupanRequest,
   SearchKevikepanRequest,
   SearchKotaRequest,
-  SearchLingkunganRequest,
   SearchLookupsRequest,
   SearchParokiRequest,
-  SearchWilayahRequest,
 } from "./types";
 
 export function useCurrentIdentity() {
@@ -58,61 +56,6 @@ export function useParokiSearch(
       queryFn: ({ pageParam }) =>
         unwrapMeta(
           api.POST("/ref/paroki/search", {
-            body: { ...filter, cursor: pageParam, limit: filter.limit ?? 50 },
-          }),
-          REF_ERRORS,
-        ),
-      getNextPageParam: (lastPage) =>
-        lastPage.meta?.hasMore ? lastPage.meta.nextCursor : undefined,
-    }),
-  );
-}
-
-export function useCurrentParoki(enabled = true) {
-  return useQuery(
-    queryOptions({
-      queryKey: refKeys.currentParoki(),
-      enabled,
-      queryFn: () => unwrap(api.GET("/ref/paroki/current"), REF_ERRORS),
-      retry: false,
-    }),
-  );
-}
-
-export function useWilayahSearch(
-  filter: Omit<SearchWilayahRequest, "cursor"> = {},
-  enabled = true,
-) {
-  return useInfiniteQuery(
-    infiniteQueryOptions({
-      queryKey: refKeys.wilayah(filter),
-      initialPageParam: undefined as string | undefined,
-      enabled,
-      queryFn: ({ pageParam }) =>
-        unwrapMeta(
-          api.POST("/ref/wilayah/search", {
-            body: { ...filter, cursor: pageParam, limit: filter.limit ?? 50 },
-          }),
-          REF_ERRORS,
-        ),
-      getNextPageParam: (lastPage) =>
-        lastPage.meta?.hasMore ? lastPage.meta.nextCursor : undefined,
-    }),
-  );
-}
-
-export function useLingkunganSearch(
-  filter: Omit<SearchLingkunganRequest, "cursor"> = {},
-  enabled = true,
-) {
-  return useInfiniteQuery(
-    infiniteQueryOptions({
-      queryKey: refKeys.lingkungan(filter),
-      initialPageParam: undefined as string | undefined,
-      enabled,
-      queryFn: ({ pageParam }) =>
-        unwrapMeta(
-          api.POST("/ref/lingkungan/search", {
             body: { ...filter, cursor: pageParam, limit: filter.limit ?? 50 },
           }),
           REF_ERRORS,
@@ -167,34 +110,6 @@ export function useParokiDetail(id: string, enabled = true) {
       queryFn: () =>
         unwrap(
           api.GET("/ref/paroki/{id}", { params: { path: { id } } }),
-          REF_ERRORS,
-        ),
-    }),
-  );
-}
-
-export function useWilayahDetail(id: string, enabled = true) {
-  return useQuery(
-    queryOptions({
-      queryKey: refKeys.wilayahDetail(id),
-      enabled: enabled && Boolean(id),
-      queryFn: () =>
-        unwrap(
-          api.GET("/ref/wilayah/{id}", { params: { path: { id } } }),
-          REF_ERRORS,
-        ),
-    }),
-  );
-}
-
-export function useLingkunganDetail(id: string, enabled = true) {
-  return useQuery(
-    queryOptions({
-      queryKey: refKeys.lingkunganDetail(id),
-      enabled: enabled && Boolean(id),
-      queryFn: () =>
-        unwrap(
-          api.GET("/ref/lingkungan/{id}", { params: { path: { id } } }),
           REF_ERRORS,
         ),
     }),

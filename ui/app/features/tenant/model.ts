@@ -3,7 +3,6 @@ import type { TenantResponse } from "./api/types";
 export const ROLE_SUPER_ADMIN = "user:super-admin";
 export const ROLE_KEUSKUPAN_ADMIN = "tenant:keuskupan-admin";
 export const ROLE_PAROKI_ADMIN = "tenant:paroki-admin";
-export const ROLE_PAROKI_ADMIN_LEGACY = "ref:paroki-admin";
 
 export const TENANT_SCOPE_TYPES = ["keuskupan", "paroki"] as const;
 export type TenantScopeType = (typeof TENANT_SCOPE_TYPES)[number];
@@ -23,10 +22,7 @@ export function isKeuskupanAdmin(roles?: readonly string[]): boolean {
 }
 
 export function isParokiAdmin(roles?: readonly string[]): boolean {
-  return Boolean(
-    roles?.includes(ROLE_PAROKI_ADMIN) ||
-      roles?.includes(ROLE_PAROKI_ADMIN_LEGACY),
-  );
+  return Boolean(roles?.includes(ROLE_PAROKI_ADMIN));
 }
 
 export function canAccessTenantWorkspace(roles?: readonly string[]): boolean {

@@ -7,12 +7,12 @@ export type User = Schemas["domain.UserResponse"];
 export type AuthProviders = Schemas["domain.AuthProvidersResponse"];
 export type Keuskupan = Schemas["domain.KeuskupanResponse"];
 export type Paroki = Schemas["domain.ParokiResponse"];
-export type ParokiMember = Schemas["domain.ParokiMemberResponse"];
-export type AddParokiMemberRequest = Schemas["domain.AddParokiMemberRequest"];
+export type ParokiMember = Schemas["domain.TenantMemberResponse"];
+export type AddParokiMemberRequest = Schemas["domain.AddTenantMemberRequest"];
 export type UpdateParokiMemberRequest =
-  Schemas["domain.UpdateParokiMemberRequest"];
+  Schemas["domain.UpdateTenantMemberRequest"];
 export type SearchParokiMembersRequest =
-  Schemas["domain.SearchParokiMembersRequest"];
+  Schemas["domain.SearchTenantMembersRequest"];
 export type Tenant = Schemas["domain.TenantResponse"];
 export type CreateTenantRequest = Schemas["domain.CreateTenantRequest"];
 export type SearchTenantsRequest = Schemas["domain.SearchTenantsRequest"];
@@ -66,5 +66,5 @@ export type SelfUmatProfile = Schemas["domain.SelfUmatProfile"];
 export type SelfUmatInfo = Schemas["domain.SelfUmatInfo"];
 export type SelfKeluargaInfo = Schemas["domain.SelfKeluargaInfo"];
 export type SelfDokumenMeta = Schemas["domain.SelfDokumenMeta"];
-export type WilayahOption = Schemas["domain.WilayahResponse"];
-export type LingkunganOption = Schemas["domain.LingkunganResponse"];
+export type WilayahOption = Schemas["domain.TenantWilayahResponse"];
+export type LingkunganOption = Schemas["domain.TenantLingkunganResponse"];

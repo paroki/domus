@@ -9,20 +9,15 @@ import type {
   CreateKeuskupanRequest,
   CreateKevikepanRequest,
   CreateKotaRequest,
-  CreateLingkunganRequest,
   CreateLookupRequest,
   CreateParokiRequest,
-  CreateWilayahRequest,
   UpdateKecamatanRequest,
   UpdateKelurahanRequest,
   UpdateKeuskupanRequest,
   UpdateKevikepanRequest,
   UpdateKotaRequest,
-  UpdateLingkunganRequest,
   UpdateLookupRequest,
-  UpdateParokiProfileRequest,
   UpdateParokiRequest,
-  UpdateWilayahRequest,
 } from "./types";
 
 export function useActivateSessionParoki() {
@@ -90,87 +85,12 @@ export function useUpdateParoki() {
   });
 }
 
-export function useUpdateCurrentParokiProfile() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (body: UpdateParokiProfileRequest) =>
-      unwrap(api.PATCH("/ref/paroki/current", { body }), REF_ERRORS),
-    onSuccess: () => qc.invalidateQueries({ queryKey: refKeys.all }),
-  });
-}
-
 export function useDeleteParoki() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: string) =>
       unwrapVoid(
         api.DELETE("/ref/paroki/{id}", { params: { path: { id } } }),
-        REF_ERRORS,
-      ),
-    onSuccess: () => qc.invalidateQueries({ queryKey: refKeys.all }),
-  });
-}
-
-export function useCreateWilayah() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (body: CreateWilayahRequest) =>
-      unwrap(api.POST("/ref/wilayah", { body }), REF_ERRORS),
-    onSuccess: () => qc.invalidateQueries({ queryKey: refKeys.all }),
-  });
-}
-
-export function useUpdateWilayah() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ id, body }: { id: string; body: UpdateWilayahRequest }) =>
-      unwrap(
-        api.PATCH("/ref/wilayah/{id}", { params: { path: { id } }, body }),
-        REF_ERRORS,
-      ),
-    onSuccess: () => qc.invalidateQueries({ queryKey: refKeys.all }),
-  });
-}
-
-export function useDeleteWilayah() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (id: string) =>
-      unwrapVoid(
-        api.DELETE("/ref/wilayah/{id}", { params: { path: { id } } }),
-        REF_ERRORS,
-      ),
-    onSuccess: () => qc.invalidateQueries({ queryKey: refKeys.all }),
-  });
-}
-
-export function useCreateLingkungan() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (body: CreateLingkunganRequest) =>
-      unwrap(api.POST("/ref/lingkungan", { body }), REF_ERRORS),
-    onSuccess: () => qc.invalidateQueries({ queryKey: refKeys.all }),
-  });
-}
-
-export function useUpdateLingkungan() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ id, body }: { id: string; body: UpdateLingkunganRequest }) =>
-      unwrap(
-        api.PATCH("/ref/lingkungan/{id}", { params: { path: { id } }, body }),
-        REF_ERRORS,
-      ),
-    onSuccess: () => qc.invalidateQueries({ queryKey: refKeys.all }),
-  });
-}
-
-export function useDeleteLingkungan() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (id: string) =>
-      unwrapVoid(
-        api.DELETE("/ref/lingkungan/{id}", { params: { path: { id } } }),
         REF_ERRORS,
       ),
     onSuccess: () => qc.invalidateQueries({ queryKey: refKeys.all }),

@@ -193,13 +193,16 @@ export function useUmatParokiMembersList(parokiId: string, enabled = true) {
   return useQuery({
     queryKey: umatKeys.parokiMembers(parokiId),
     enabled: Boolean(parokiId) && enabled,
-    queryFn: () =>
-      unwrap(
-        api.POST("/ref/paroki/{id}/members/search", {
-          params: { path: { id: parokiId } },
+    queryFn: async () => {
+      const t = await unwrap(api.GET("/tenant/current"));
+      if (!t?.id) return [];
+      return unwrap(
+        api.POST("/tenant/tenants/{id}/members/search", {
+          params: { path: { id: t.id } },
           body: { limit: 100 },
         }),
-      ),
+      );
+    },
   });
 }
 

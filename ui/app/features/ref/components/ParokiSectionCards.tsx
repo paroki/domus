@@ -11,18 +11,8 @@ import {
   useLookupsSearch,
   useParokiSearch,
 } from "../api/queries";
-import type {
-  Paroki,
-  UpdateParokiProfileRequest,
-  UpdateParokiRequest,
-} from "../api/types";
-import {
-  DEFAULT_PAROKI_TIMEZONE,
-  formatParokiTimezone,
-  NIL_UUID,
-  PAROKI_TIMEZONES,
-  validateCoordinatePair,
-} from "../model";
+import type { Paroki, UpdateParokiRequest } from "../api/types";
+import { NIL_UUID, validateCoordinatePair } from "../model";
 
 export type ParokiSectionKey = "struktur" | "identitas" | "domisili" | "kontak";
 
@@ -363,29 +353,23 @@ export function ParokiIdentitasCard({
   pending: boolean;
   onEdit: () => void;
   onCancel: () => void;
-  onSave: (body: UpdateParokiProfileRequest) => Promise<void>;
+  onSave: (body: UpdateParokiRequest) => Promise<void>;
 }) {
   const [nama, setNama] = useState(paroki.nama ?? "");
   const [pelindung, setPelindung] = useState(paroki.pelindung ?? "");
   const [pastor, setPastor] = useState(paroki.pastor ?? "");
-  const [logoUrl, setLogoUrl] = useState(paroki.logoUrl ?? "");
-  const [kopSurat, setKopSurat] = useState(paroki.kopSurat ?? "");
 
   useEffect(() => {
     setNama(paroki.nama ?? "");
     setPelindung(paroki.pelindung ?? "");
     setPastor(paroki.pastor ?? "");
-    setLogoUrl(paroki.logoUrl ?? "");
-    setKopSurat(paroki.kopSurat ?? "");
   }, [paroki]);
 
   if (!editing) {
     return (
       <Card className="flex flex-col gap-4 p-4 sm:p-6">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-base font-semibold text-fg">
-            Identitas Gereja &amp; Kop Surat
-          </h2>
+          <h2 className="text-base font-semibold text-fg">Identitas Gereja</h2>
           <Button variant="outline" onClick={onEdit}>
             Ubah
           </Button>
@@ -394,8 +378,6 @@ export function ParokiIdentitasCard({
           <ReadField label="Nama Paroki" value={paroki.nama} />
           <ReadField label="Pelindung" value={paroki.pelindung} />
           <ReadField label="Pastor Paroki" value={paroki.pastor} />
-          <ReadField label="URL Logo" value={paroki.logoUrl} />
-          <ReadField label="Kop Surat" value={paroki.kopSurat} />
         </div>
       </Card>
     );
@@ -403,9 +385,7 @@ export function ParokiIdentitasCard({
 
   return (
     <Card className="flex flex-col gap-4 p-4 sm:p-6">
-      <h2 className="text-base font-semibold text-fg">
-        Ubah Identitas Gereja &amp; Kop Surat
-      </h2>
+      <h2 className="text-base font-semibold text-fg">Ubah Identitas Gereja</h2>
       <form
         onSubmit={async (e) => {
           e.preventDefault();
@@ -413,8 +393,6 @@ export function ParokiIdentitasCard({
             nama: nama.trim(),
             pelindung: pelindung.trim(),
             pastor: pastor.trim(),
-            logoUrl: logoUrl.trim(),
-            kopSurat: kopSurat.trim(),
           });
         }}
         className="flex flex-col gap-4"
@@ -463,34 +441,6 @@ export function ParokiIdentitasCard({
               className="h-11 rounded-lg border border-line bg-canvas px-3 text-base text-fg sm:text-sm"
             />
           </div>
-          <div className="flex flex-col gap-1.5">
-            <label
-              htmlFor="sec-logo"
-              className="text-xs font-semibold text-muted"
-            >
-              URL Logo
-            </label>
-            <input
-              id="sec-logo"
-              value={logoUrl}
-              onChange={(e) => setLogoUrl(e.target.value)}
-              className="h-11 rounded-lg border border-line bg-canvas px-3 text-base text-fg sm:text-sm"
-            />
-          </div>
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <label
-            htmlFor="sec-kopsurat"
-            className="text-xs font-semibold text-muted"
-          >
-            Kop Surat
-          </label>
-          <input
-            id="sec-kopsurat"
-            value={kopSurat}
-            onChange={(e) => setKopSurat(e.target.value)}
-            className="h-10 rounded-lg border border-line bg-canvas px-3 text-sm text-fg"
-          />
         </div>
         <div className="flex flex-col-reverse justify-end gap-2 sm:flex-row">
           <Button
@@ -522,11 +472,8 @@ export function ParokiDomisiliCard({
   pending: boolean;
   onEdit: () => void;
   onCancel: () => void;
-  onSave: (body: UpdateParokiProfileRequest) => Promise<void>;
+  onSave: (body: UpdateParokiRequest) => Promise<void>;
 }) {
-  const [timezone, setTimezone] = useState(
-    paroki.timezone ?? DEFAULT_PAROKI_TIMEZONE,
-  );
   const [kotaId, setKotaId] = useState(paroki.kotaId ?? "");
   const [kecamatanId, setKecamatanId] = useState(paroki.kecamatanId ?? "");
   const [kelurahanId, setKelurahanId] = useState(paroki.kelurahanId ?? "");
@@ -540,7 +487,6 @@ export function ParokiDomisiliCard({
   const [coordError, setCoordError] = useState<string | null>(null);
 
   useEffect(() => {
-    setTimezone(paroki.timezone ?? DEFAULT_PAROKI_TIMEZONE);
     setKotaId(paroki.kotaId ?? "");
     setKecamatanId(paroki.kecamatanId ?? "");
     setKelurahanId(paroki.kelurahanId ?? "");
@@ -576,17 +522,13 @@ export function ParokiDomisiliCard({
       <Card className="flex flex-col gap-4 p-4 sm:p-6">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-base font-semibold text-fg">
-            Domisili Wilayah Sipil, Zona Waktu &amp; Koordinat
+            Domisili Wilayah Sipil &amp; Koordinat
           </h2>
           <Button variant="outline" onClick={onEdit}>
             Ubah
           </Button>
         </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <ReadField
-            label="Zona Waktu"
-            value={`${formatParokiTimezone(paroki.timezone)} (${paroki.timezone ?? DEFAULT_PAROKI_TIMEZONE})`}
-          />
           <ReadField label="Kota / Kabupaten" value={kotaName} />
           <ReadField label="Kecamatan" value={kecName} />
           <ReadField label="Kelurahan / Desa" value={kelName} />
@@ -600,7 +542,7 @@ export function ParokiDomisiliCard({
   return (
     <Card className="flex flex-col gap-4 p-4 sm:p-6">
       <h2 className="text-base font-semibold text-fg">
-        Ubah Domisili Wilayah Sipil, Zona Waktu &amp; Koordinat
+        Ubah Domisili Wilayah Sipil &amp; Koordinat
       </h2>
       {coordError ? (
         <div
@@ -620,7 +562,6 @@ export function ParokiDomisiliCard({
           }
           setCoordError(null);
           await onSave({
-            timezone,
             kotaId: kotaId || NIL_UUID,
             kecamatanId: kecamatanId || NIL_UUID,
             kelurahanId: kelurahanId || NIL_UUID,
@@ -635,26 +576,6 @@ export function ParokiDomisiliCard({
         className="flex flex-col gap-4"
       >
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div className="flex flex-col gap-1.5">
-            <label
-              htmlFor="sec-timezone"
-              className="text-xs font-semibold text-muted"
-            >
-              Zona Waktu
-            </label>
-            <select
-              id="sec-timezone"
-              value={timezone}
-              onChange={(e) => setTimezone(e.target.value)}
-              className="h-11 rounded-lg border border-line bg-canvas px-3 text-base text-fg sm:text-sm"
-            >
-              {PAROKI_TIMEZONES.map((tz) => (
-                <option key={tz.value} value={tz.value}>
-                  {tz.label}
-                </option>
-              ))}
-            </select>
-          </div>
           <div className="flex flex-col gap-1.5">
             <label
               htmlFor="sec-kota"
@@ -829,7 +750,7 @@ export function ParokiKontakCard({
   pending: boolean;
   onEdit: () => void;
   onCancel: () => void;
-  onSave: (body: UpdateParokiProfileRequest) => Promise<void>;
+  onSave: (body: UpdateParokiRequest) => Promise<void>;
 }) {
   const [telepon, setTelepon] = useState(paroki.telepon ?? "");
   const [fax, setFax] = useState(paroki.fax ?? "");

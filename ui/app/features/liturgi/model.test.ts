@@ -44,7 +44,7 @@ test("DEFAULT_LITURGI_SONG_PARTS has 11 standard Mass song parts", () => {
   assert.equal(DEFAULT_LITURGI_SONG_PARTS[10], "Penutup");
 });
 
-test("canManageLiturgiGlobal recognizes liturgi:admin and ref:paroki-admin", () => {
+test("canManageLiturgiGlobal recognizes liturgi:admin and tenant:paroki-admin", () => {
   assert.equal(canManageLiturgiGlobal([ROLE_LITURGI_ADMIN]), true);
   assert.equal(canManageLiturgiGlobal([ROLE_PAROKI_ADMIN]), true);
   assert.equal(canManageLiturgiGlobal(["user:user"]), false);

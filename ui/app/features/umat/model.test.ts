@@ -26,7 +26,7 @@ import {
 
 test("isUmatAdmin checks umat:admin role", () => {
   assert.equal(isUmatAdmin({ roles: [ROLE_UMAT_ADMIN] } as User), true);
-  assert.equal(isUmatAdmin({ roles: ["ref:paroki-admin"] } as User), false);
+  assert.equal(isUmatAdmin({ roles: ["tenant:paroki-admin"] } as User), false);
   assert.equal(isUmatAdmin(null), false);
 });
 

@@ -12,7 +12,7 @@ export const app: AppDef = {
     "user:super-admin",
     "tenant:keuskupan-admin",
     "tenant:paroki-admin",
-    "ref:paroki-admin",
+    "tenant:paroki-admin",
     "umat:admin",
     "org:admin",
   ],

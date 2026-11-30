@@ -15,8 +15,6 @@ import {
 } from "../api/queries";
 import {
   canManageGerejawi,
-  DEFAULT_PAROKI_TIMEZONE,
-  PAROKI_TIMEZONES,
   slugifyCode,
   validateCoordinatePair,
 } from "../model";
@@ -58,11 +56,8 @@ export default function ParokiCreateWizardPage() {
   const [fax, setFax] = useState("");
   const [email, setEmail] = useState("");
   const [website, setWebsite] = useState("");
-  const [logoUrl, setLogoUrl] = useState("");
-  const [kopSurat, setKopSurat] = useState("");
 
-  // Step 3: Domisili Wilayah Sipil, Zona Waktu & Koordinat
-  const [timezone, setTimezone] = useState(DEFAULT_PAROKI_TIMEZONE);
+  // Step 3: Domisili Wilayah Sipil & Koordinat
   const [kotaId, setKotaId] = useState("");
   const [kecamatanId, setKecamatanId] = useState("");
   const [kelurahanId, setKelurahanId] = useState("");
@@ -139,9 +134,6 @@ export default function ParokiCreateWizardPage() {
         fax: fax.trim() || undefined,
         email: email.trim() || undefined,
         website: website.trim() || undefined,
-        logoUrl: logoUrl.trim() || undefined,
-        kopSurat: kopSurat.trim() || undefined,
-        timezone: timezone || DEFAULT_PAROKI_TIMEZONE,
         kotaId: kotaId || undefined,
         kecamatanId: kecamatanId || undefined,
         kelurahanId: kelurahanId || undefined,
@@ -477,34 +469,6 @@ export default function ParokiCreateWizardPage() {
                     className="h-11 rounded-lg border border-line bg-canvas px-3 text-base text-fg focus:border-primary focus:outline-none sm:text-sm"
                   />
                 </div>
-                <div className="flex flex-col gap-1.5">
-                  <label
-                    htmlFor="wiz-logo"
-                    className="text-xs font-semibold text-muted"
-                  >
-                    URL Logo
-                  </label>
-                  <input
-                    id="wiz-logo"
-                    value={logoUrl}
-                    onChange={(e) => setLogoUrl(e.target.value)}
-                    className="h-11 rounded-lg border border-line bg-canvas px-3 text-base text-fg focus:border-primary focus:outline-none sm:text-sm"
-                  />
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <label
-                    htmlFor="wiz-kopsurat"
-                    className="text-xs font-semibold text-muted"
-                  >
-                    Kop Surat
-                  </label>
-                  <input
-                    id="wiz-kopsurat"
-                    value={kopSurat}
-                    onChange={(e) => setKopSurat(e.target.value)}
-                    className="h-11 rounded-lg border border-line bg-canvas px-3 text-base text-fg focus:border-primary focus:outline-none sm:text-sm"
-                  />
-                </div>
               </div>
 
               <div className="flex flex-col-reverse items-stretch justify-between gap-2 pt-2 sm:flex-row sm:items-center">
@@ -537,31 +501,10 @@ export default function ParokiCreateWizardPage() {
 
           {step === 3 ? (
             <InductiveFormSection
-              title="Langkah 3: Domisili Wilayah Sipil, Zona Waktu &amp; Koordinat"
-              description="Atur zona waktu, wilayah administratif sipil, alamat, dan koordinat paroki."
+              title="Langkah 3: Domisili Wilayah Sipil &amp; Koordinat"
+              description="Atur wilayah administratif sipil, alamat, dan koordinat paroki."
             >
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div className="flex flex-col gap-1.5">
-                  <label
-                    htmlFor="wiz-timezone"
-                    className="text-xs font-semibold text-muted"
-                  >
-                    Zona Waktu
-                  </label>
-                  <select
-                    id="wiz-timezone"
-                    value={timezone}
-                    onChange={(e) => setTimezone(e.target.value)}
-                    className="h-11 rounded-lg border border-line bg-canvas px-3 text-base text-fg focus:border-primary focus:outline-none sm:text-sm"
-                  >
-                    {PAROKI_TIMEZONES.map((tz) => (
-                      <option key={tz.value} value={tz.value}>
-                        {tz.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
                 <div className="flex flex-col gap-1.5">
                   <label
                     htmlFor="wiz-kota"

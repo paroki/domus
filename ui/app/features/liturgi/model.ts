@@ -1,15 +1,12 @@
 import type { BadgeTone } from "~/shared/ui/Badge";
 
 export const ROLE_PAROKI_ADMIN = "tenant:paroki-admin";
-export const ROLE_PAROKI_ADMIN_LEGACY = "ref:paroki-admin";
 export const ROLE_LITURGI_ADMIN = "liturgi:admin";
 
 export function canManageLiturgiGlobal(roles?: string[] | null): boolean {
   if (!roles?.length) return false;
   return (
-    roles.includes(ROLE_LITURGI_ADMIN) ||
-    roles.includes(ROLE_PAROKI_ADMIN) ||
-    roles.includes(ROLE_PAROKI_ADMIN_LEGACY)
+    roles.includes(ROLE_LITURGI_ADMIN) || roles.includes(ROLE_PAROKI_ADMIN)
   );
 }
 

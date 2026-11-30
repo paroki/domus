@@ -17,11 +17,7 @@ import {
   useLookupsSearch,
   useParokiSearch,
 } from "../api/queries";
-import {
-  canManageGerejawi,
-  formatParokiTimezone,
-  isSuperAdmin,
-} from "../model";
+import { canManageGerejawi, isSuperAdmin } from "../model";
 
 export function meta() {
   return [{ title: "Paroki — Domus" }];
@@ -246,9 +242,6 @@ export default function ParokiListPage() {
                       {item.kodeResmi ? (
                         <Badge tone="neutral">{item.kodeResmi}</Badge>
                       ) : null}
-                      <Badge tone="neutral">
-                        {formatParokiTimezone(item.timezone)}
-                      </Badge>
                       <Badge tone={item.active ? "success" : "neutral"}>
                         {item.active ? "Aktif" : "Nonaktif"}
                       </Badge>

@@ -12,7 +12,7 @@ import {
   slugifyCode,
 } from "./model";
 
-test("isParokiAdmin checks ref:paroki-admin role", () => {
+test("isParokiAdmin checks tenant:paroki-admin role", () => {
   assert.equal(isParokiAdmin([ROLE_PAROKI_ADMIN]), true);
   assert.equal(isParokiAdmin(["user:user"]), false);
   assert.equal(isParokiAdmin(undefined), false);

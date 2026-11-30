@@ -59,7 +59,7 @@ export default function EventsPage() {
   const parokiTimezone = activeParoki?.timezone || DEFAULT_PAROKI_TIMEZONE;
   const isParokiAdmin = Boolean(
     me?.roles?.includes("tenant:paroki-admin") ||
-      me?.roles?.includes("ref:paroki-admin"),
+      me?.roles?.includes("tenant:paroki-admin"),
   );
 
   const orgsQuery = useEventOrgs(hasParish);

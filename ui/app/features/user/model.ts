@@ -10,7 +10,6 @@ export const ROLE_CANTUS_ADMIN = "cantus:admin";
 export const ROLE_USER = "user:user";
 export const ROLE_KEUSKUPAN_ADMIN = "tenant:keuskupan-admin";
 export const ROLE_PAROKI_ADMIN = "tenant:paroki-admin";
-export const ROLE_PAROKI_ADMIN_LEGACY = "ref:paroki-admin";
 export const ROLE_UMAT_ADMIN = "umat:admin";
 export const ROLE_LITURGI_ADMIN = "liturgi:admin";
 export const ROLE_ORG_ADMIN = "org:admin";
@@ -95,10 +94,7 @@ export const USER_ROUTES = {
 } as const;
 
 function hasParokiAdminRole(roles?: string[] | null): boolean {
-  return Boolean(
-    roles?.includes(ROLE_PAROKI_ADMIN) ||
-      roles?.includes(ROLE_PAROKI_ADMIN_LEGACY),
-  );
+  return Boolean(roles?.includes(ROLE_PAROKI_ADMIN));
 }
 
 export function getAvailableUserDetailTabs(

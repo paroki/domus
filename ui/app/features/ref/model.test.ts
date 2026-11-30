@@ -11,7 +11,6 @@ import {
   LOOKUP_CATEGORIES,
   LOOKUP_CATEGORY_META,
   NIL_UUID,
-  PAROKI_STEPS,
   PAROKI_TIMEZONES,
   ROLE_PAROKI_ADMIN,
   ROLE_SUPER_ADMIN,
@@ -20,7 +19,7 @@ import {
   validateCoordinatePair,
 } from "./model";
 
-test("role helpers detect user:super-admin and ref:paroki-admin", () => {
+test("role helpers detect user:super-admin and tenant:paroki-admin", () => {
   assert.equal(isSuperAdmin([ROLE_SUPER_ADMIN]), true);
   assert.equal(isParokiAdmin([ROLE_PAROKI_ADMIN]), true);
   assert.equal(hasAnyRefAdminRole(["user:user"]), false);
@@ -43,7 +42,7 @@ test("LOOKUP_CATEGORIES contains the 4 non-umat Bahasa Indonesia categories", ()
   );
 });
 
-test("GEREJAWI_STEPS and PAROKI_STEPS point to /settings/* IUI routes", () => {
+test("GEREJAWI_STEPS point to /settings/* IUI routes", () => {
   assert.deepEqual(
     GEREJAWI_STEPS.map((s) => s.path),
     [
@@ -52,15 +51,6 @@ test("GEREJAWI_STEPS and PAROKI_STEPS point to /settings/* IUI routes", () => {
       "/settings/gerejawi/paroki",
     ],
   );
-  assert.deepEqual(
-    PAROKI_STEPS.map((s) => s.path),
-    [
-      "/settings/paroki/profile",
-      "/settings/paroki/wilayah",
-      "/settings/paroki/lingkungan",
-    ],
-  );
-  assert.match(PAROKI_STEPS[0]?.description ?? "", /\/users/);
   assert.doesNotMatch(GEREJAWI_STEPS[2]?.description ?? "", /tunjuk Admin/i);
 });
 

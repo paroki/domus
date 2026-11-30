@@ -38,7 +38,7 @@ export type UpdateLiturgiLaguRequest =
 export type UpsertEventRSVPRequest = Schemas["domain.UpsertEventRSVPRequest"];
 
 export type Paroki = Schemas["domain.ParokiResponse"];
-export type ParokiMember = Schemas["domain.ParokiMemberResponse"];
+export type ParokiMember = Schemas["domain.TenantMemberResponse"];
 export type Organization = Schemas["domain.OrganizationResponse"];
 export type Lookup = Schemas["domain.LookupResponse"];
 

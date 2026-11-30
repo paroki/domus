@@ -21,12 +21,12 @@ import {
 
 test("isSuperAdmin checks user:super-admin role", () => {
   assert.equal(isSuperAdmin(["user:super-admin"]), true);
-  assert.equal(isSuperAdmin(["user:user", "ref:paroki-admin"]), false);
+  assert.equal(isSuperAdmin(["user:user", "tenant:paroki-admin"]), false);
   assert.equal(isSuperAdmin(undefined), false);
 });
 
-test("getVisibleSettingsHubs filters 5 IUI hubs by role", () => {
-  assert.equal(SETTINGS_HUBS.length, 5);
+test("getVisibleSettingsHubs filters 4 IUI hubs by role", () => {
+  assert.equal(SETTINGS_HUBS.length, 4);
   assert.deepEqual(
     getVisibleSettingsHubs(["user:super-admin"]).map((h) => h.id),
     ["gerejawi", "sipil", "lookups", "system"],
@@ -37,11 +37,7 @@ test("getVisibleSettingsHubs filters 5 IUI hubs by role", () => {
   );
   assert.deepEqual(
     getVisibleSettingsHubs(["tenant:paroki-admin"]).map((h) => h.id),
-    ["paroki", "lookups"],
-  );
-  assert.deepEqual(
-    getVisibleSettingsHubs(["ref:paroki-admin"]).map((h) => h.id),
-    ["paroki", "lookups"],
+    ["lookups"],
   );
   assert.deepEqual(getVisibleSettingsHubs(["user:user"]), []);
 });

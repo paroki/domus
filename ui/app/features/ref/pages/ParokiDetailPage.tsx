@@ -1,4 +1,4 @@
-import { Users } from "lucide-react";
+import { Building2, Users } from "lucide-react";
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { useMe } from "~/shared/api/session";
@@ -149,6 +149,14 @@ export default function ParokiDetailPage() {
             onEdit={() => setEditingSection("kontak")}
             onCancel={() => setEditingSection(null)}
             onSave={handleSaveSection}
+          />
+
+          <InductiveStepCard
+            to="/tenant"
+            title="Kelola Workspace Tenant Paroki"
+            description="Aktifkan tenant paroki, atur zona waktu, logo, kop surat, serta wilayah dan lingkungan di workspace Tenant."
+            icon={Building2}
+            plate={3}
           />
 
           <InductiveStepCard

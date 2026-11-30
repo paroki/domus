@@ -10,7 +10,6 @@ import {
 export const ROLE_SUPER_ADMIN = "user:super-admin";
 export const ROLE_KEUSKUPAN_ADMIN = "tenant:keuskupan-admin";
 export const ROLE_PAROKI_ADMIN = "tenant:paroki-admin";
-export const ROLE_PAROKI_ADMIN_LEGACY = "ref:paroki-admin";
 
 export const LOOKUP_CATEGORIES = [
   "status_paroki",
@@ -65,10 +64,7 @@ export function isKeuskupanAdmin(roles?: string[]): boolean {
 }
 
 export function isParokiAdmin(roles?: string[]): boolean {
-  return Boolean(
-    roles?.includes(ROLE_PAROKI_ADMIN) ||
-      roles?.includes(ROLE_PAROKI_ADMIN_LEGACY),
-  );
+  return Boolean(roles?.includes(ROLE_PAROKI_ADMIN));
 }
 
 export function canManageGerejawi(roles?: string[]): boolean {
@@ -120,34 +116,6 @@ export const GEREJAWI_STEPS: HubStepDef[] = [
     title: "Paroki",
     description: "Kelola tenant paroki di bawah keuskupan dan kevikepan.",
     icon: Church,
-    plate: 3,
-  },
-];
-
-export const PAROKI_STEPS: HubStepDef[] = [
-  {
-    id: "profile",
-    path: "/settings/paroki/profile",
-    title: "Profil Paroki",
-    description:
-      "Identitas, domisili, dan kontak paroki aktif (admin & anggota dikelola di /users).",
-    icon: Church,
-    plate: 1,
-  },
-  {
-    id: "wilayah",
-    path: "/settings/paroki/wilayah",
-    title: "Wilayah & Stasi",
-    description: "Kelola wilayah dan stasi pada paroki aktif.",
-    icon: Compass,
-    plate: 2,
-  },
-  {
-    id: "lingkungan",
-    path: "/settings/paroki/lingkungan",
-    title: "Lingkungan",
-    description: "Kelola lingkungan di bawah setiap wilayah/stasi.",
-    icon: MapPin,
     plate: 3,
   },
 ];

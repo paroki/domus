@@ -4,10 +4,8 @@ import type {
   SearchKeuskupanRequest,
   SearchKevikepanRequest,
   SearchKotaRequest,
-  SearchLingkunganRequest,
   SearchLookupsRequest,
   SearchParokiRequest,
-  SearchWilayahRequest,
 } from "./types";
 
 export const refKeys = {
@@ -34,15 +32,6 @@ export const refKeys = {
   paroki: (params?: Omit<SearchParokiRequest, "cursor">) =>
     [...refKeys.all, "paroki", params ?? {}] as const,
   parokiDetail: (id: string) => [...refKeys.all, "paroki-detail", id] as const,
-  currentParoki: () => [...refKeys.all, "current-paroki"] as const,
-  wilayah: (params?: Omit<SearchWilayahRequest, "cursor">) =>
-    [...refKeys.all, "wilayah", params ?? {}] as const,
-  wilayahDetail: (id: string) =>
-    [...refKeys.all, "wilayah-detail", id] as const,
-  lingkungan: (params?: Omit<SearchLingkunganRequest, "cursor">) =>
-    [...refKeys.all, "lingkungan", params ?? {}] as const,
-  lingkunganDetail: (id: string) =>
-    [...refKeys.all, "lingkungan-detail", id] as const,
   lookups: (params?: Omit<SearchLookupsRequest, "cursor">) =>
     [...refKeys.all, "lookups", params ?? {}] as const,
   lookupDetail: (id: string) => [...refKeys.all, "lookup-detail", id] as const,

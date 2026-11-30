@@ -32,7 +32,6 @@ import {
   ROLE_LITURGI_ADMIN,
   ROLE_ORG_ADMIN,
   ROLE_PAROKI_ADMIN,
-  ROLE_PAROKI_ADMIN_LEGACY,
   ROLE_SUPER_ADMIN,
   ROLE_UMAT_ADMIN,
   ROLE_USER,
@@ -105,9 +104,6 @@ test("role helpers and getAvailableUserScopes resolve 4 directory scopes", () =>
   const superUser = { roles: [ROLE_SUPER_ADMIN, ROLE_USER] } as User;
   const keuskupanUser = { roles: [ROLE_KEUSKUPAN_ADMIN, ROLE_USER] } as User;
   const parokiUser = { roles: [ROLE_PAROKI_ADMIN, ROLE_USER] } as User;
-  const legacyParokiUser = {
-    roles: [ROLE_PAROKI_ADMIN_LEGACY, ROLE_USER],
-  } as User;
   const orgUser = { roles: [ROLE_ORG_ADMIN, ROLE_USER] } as User;
   const umatUser = { roles: [ROLE_UMAT_ADMIN, ROLE_USER] } as User;
   const liturgiUser = { roles: [ROLE_LITURGI_ADMIN, ROLE_USER] } as User;
@@ -115,7 +111,6 @@ test("role helpers and getAvailableUserScopes resolve 4 directory scopes", () =>
 
   assert.equal(isKeuskupanAdmin(keuskupanUser), true);
   assert.equal(isParokiAdmin(parokiUser), true);
-  assert.equal(isParokiAdmin(legacyParokiUser), true);
   assert.equal(isUmatAdmin(umatUser), true);
   assert.equal(isLiturgiAdmin(liturgiUser), true);
   assert.equal(isLiturgiAdmin(plainUser), false);
@@ -142,10 +137,6 @@ test("role helpers and getAvailableUserScopes resolve 4 directory scopes", () =>
     "paroki",
   ]);
   assert.deepEqual(getAvailableUserScopes(parokiUser.roles), ["paroki", "org"]);
-  assert.deepEqual(getAvailableUserScopes(legacyParokiUser.roles), [
-    "paroki",
-    "org",
-  ]);
   assert.deepEqual(getAvailableUserScopes(umatUser.roles), ["paroki"]);
   assert.deepEqual(getAvailableUserScopes(orgUser.roles), ["org"]);
   assert.deepEqual(getAvailableUserScopes([ROLE_SUPER_ADMIN, ROLE_ORG_ADMIN]), [
