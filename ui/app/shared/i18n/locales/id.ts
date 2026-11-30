@@ -237,8 +237,10 @@ const id = {
       "Informasi ini digunakan untuk pendataan umat paroki dan pengiriman pengingat sesuai zona waktu Anda.",
     biodataIdentityGroup: "Identitas Diri",
     biodataContactGroup: "Kontak & Zona Waktu",
+    privacyNote:
+      "Data Anda hanya dipakai untuk pelayanan paroki dan tidak dibagikan ke pihak luar.",
     nameLabel: "Nama lengkap",
-    namePlaceholder: "Masukkan nama lengkap sesuai KTP/Baptis",
+    namePlaceholder: "Masukkan nama lengkap Anda",
     phoneLabel: "Nomor telepon (opsional)",
     phonePlaceholder: "08123456789 atau +628123456789",
     phoneHint:
@@ -248,13 +250,14 @@ const id = {
     genderPria: "Pria",
     genderWanita: "Wanita",
     birthDateLabel: "Tanggal lahir",
-    birthDateHint: "Untuk pencocokan data umat dan kelompok usia kategorial.",
+    birthDateHint:
+      "Membantu paroki menyesuaikan kegiatan sesuai kelompok usia Anda.",
     timezoneLabel: "Zona waktu",
     timezoneHint:
       "Agar jadwal Misa dan pengingat tugas tidak dikirim pada jam istirahat.",
     whatsappTitle: "Hubungkan WhatsApp",
     whatsappDescription:
-      "Terima pengingat jadwal Misa, tugas pelayanan, dan masuk cepat tanpa kata sandi lewat WhatsApp.",
+      "Gunakan nomor yang sama atau masukkan nomor WhatsApp aktif Anda untuk menerima pengingat Misa, tugas pelayanan, dan masuk cepat tanpa kata sandi.",
     whatsappLinkedTitle: "WhatsApp sudah terhubung",
     whatsappLinkedNumber: "Nomor terverifikasi: {{phone}}",
     telegramTitle: "Hubungkan Telegram",

@@ -121,9 +121,10 @@ export function WhatsAppLinkForm({
               onChange={(e) => {
                 setPhoneTouched(true);
                 setPhone(e.target.value);
+                if (errorMsg) setErrorMsg(null);
               }}
               placeholder={t("me.whatsappNumberPlaceholder")}
-              className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base text-fg placeholder:text-muted sm:text-sm"
+              className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base text-fg placeholder:text-muted focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25 sm:text-sm"
             />
           </div>
           <div>
@@ -159,9 +160,12 @@ export function WhatsAppLinkForm({
               aria-invalid={Boolean(errorMsg)}
               aria-describedby={errorMsg ? errId : undefined}
               value={code}
-              onChange={(e) => setCode(e.target.value)}
+              onChange={(e) => {
+                setCode(e.target.value);
+                if (errorMsg) setErrorMsg(null);
+              }}
               placeholder={t("auth.otpPlaceholder")}
-              className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-center font-mono text-lg tracking-widest text-fg placeholder:text-muted"
+              className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-center font-mono text-lg tracking-widest text-fg placeholder:text-muted focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25"
             />
           </div>
           <div>

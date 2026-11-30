@@ -238,6 +238,8 @@ export default function OnboardingPage() {
   }
 
   const stepLabel = t(`onboarding.stepLabels.${currentStep}`);
+  const accountIdentity =
+    me?.email || me?.phone || me?.linkedProviders?.[0] || null;
 
   return (
     <div className="flex min-h-dvh flex-col bg-canvas pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
@@ -330,18 +332,25 @@ export default function OnboardingPage() {
                     ))}
                   </div>
                 </div>
-                {me?.email && (
+                {accountIdentity && (
                   <p className="truncate text-xs text-muted">
-                    {t("onboarding.signedInAs", { email: me.email })}
+                    {t("onboarding.signedInAs", { email: accountIdentity })}
                   </p>
                 )}
                 {currentStep === "biodata" && (
                   <>
-                    <h1 className="text-2xl font-bold text-fg">
+                    <h1
+                      ref={stepHeadingRef}
+                      tabIndex={-1}
+                      className="text-2xl font-bold text-fg focus:outline-none"
+                    >
                       {t("onboarding.title")}
                     </h1>
                     <p className="text-sm text-muted">
                       {t("onboarding.subtitle")}
+                    </p>
+                    <p className="text-xs text-muted">
+                      {t("onboarding.privacyNote")}
                     </p>
                   </>
                 )}
@@ -363,19 +372,6 @@ export default function OnboardingPage() {
                   onSubmit={handleBiodataSubmit}
                   className="flex flex-col gap-6"
                 >
-                  <div>
-                    <h2
-                      ref={stepHeadingRef}
-                      tabIndex={-1}
-                      className="text-lg font-bold text-fg focus:outline-none"
-                    >
-                      {t("onboarding.biodataTitle")}
-                    </h2>
-                    <p className="text-sm text-muted">
-                      {t("onboarding.biodataDescription")}
-                    </p>
-                  </div>
-
                   <fieldset className="flex flex-col gap-4 border-t border-line pt-4">
                     <legend className="px-1 text-xs font-semibold uppercase tracking-wide text-muted">
                       {t("onboarding.biodataIdentityGroup")}
@@ -406,7 +402,7 @@ export default function OnboardingPage() {
                           setFieldErrors((f) => ({ ...f, name: undefined }));
                         }}
                         placeholder={t("onboarding.namePlaceholder")}
-                        className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base text-fg placeholder:text-muted sm:text-sm"
+                        className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base text-fg placeholder:text-muted focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25 sm:text-sm"
                       />
                       {fieldErrors.name && (
                         <p id="ob-name-err" className="text-xs text-danger-fg">
@@ -437,7 +433,7 @@ export default function OnboardingPage() {
                           setGender(e.target.value);
                           setFieldErrors((f) => ({ ...f, gender: undefined }));
                         }}
-                        className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base text-fg sm:text-sm"
+                        className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base text-fg focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25 sm:text-sm"
                       >
                         <option value="" disabled>
                           {t("onboarding.genderPlaceholder")}
@@ -491,7 +487,7 @@ export default function OnboardingPage() {
                             birthDate: undefined,
                           }));
                         }}
-                        className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base text-fg sm:text-sm"
+                        className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base text-fg focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25 sm:text-sm"
                       />
                       {fieldErrors.birthDate ? (
                         <p
@@ -537,7 +533,7 @@ export default function OnboardingPage() {
                           setFieldErrors((f) => ({ ...f, phone: undefined }));
                         }}
                         placeholder={t("onboarding.phonePlaceholder")}
-                        className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base text-fg placeholder:text-muted sm:text-sm"
+                        className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base text-fg placeholder:text-muted focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25 sm:text-sm"
                       />
                       {fieldErrors.phone ? (
                         <p id="ob-phone-err" className="text-xs text-danger-fg">
@@ -575,7 +571,7 @@ export default function OnboardingPage() {
                             timezone: undefined,
                           }));
                         }}
-                        className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base text-fg sm:text-sm"
+                        className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base text-fg focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25 sm:text-sm"
                       >
                         {timezoneOptions.map((tz) => (
                           <option key={tz.value} value={tz.value}>

@@ -151,18 +151,28 @@ export function TelegramLinkPanel({
       )}
 
       {!token?.deepLinkUrl ? (
-        <div className="flex items-center gap-3">
-          <Button
-            type="button"
-            disabled={createToken.isPending}
-            onClick={() => void generateToken()}
+        autoStart && createToken.isPending ? (
+          <div
+            role="status"
+            aria-live="polite"
+            className="rounded-lg border border-line bg-canvas px-4 py-3 text-center text-sm font-medium text-muted"
           >
-            <Send aria-hidden className="size-4" />
-            {createToken.isPending
-              ? t("me.telegramGenerating")
-              : t("me.telegramGenerate")}
-          </Button>
-        </div>
+            {t("me.telegramGenerating")}
+          </div>
+        ) : (
+          <div className="flex items-center gap-3">
+            <Button
+              type="button"
+              disabled={createToken.isPending}
+              onClick={() => void generateToken()}
+            >
+              <Send aria-hidden className="size-4" />
+              {createToken.isPending
+                ? t("me.telegramGenerating")
+                : t("me.telegramGenerate")}
+            </Button>
+          </div>
+        )
       ) : (
         <div className="flex flex-col gap-4">
           <p className="text-sm text-muted">
@@ -191,6 +201,19 @@ export function TelegramLinkPanel({
             </p>
           )}
 
+          <div className="flex justify-center">
+            <Button
+              type="button"
+              variant="ghost"
+              disabled={createToken.isPending}
+              onClick={() => void generateToken()}
+              className="w-full sm:w-auto"
+            >
+              <RefreshCw aria-hidden className="size-4" />
+              {t("me.telegramRegenerate")}
+            </Button>
+          </div>
+
           <div className="flex flex-col items-center gap-3 border-t border-line pt-3">
             <button
               type="button"
@@ -216,32 +239,19 @@ export function TelegramLinkPanel({
                   />
                 </div>
 
-                <div className="flex w-full flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-center">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={handleCopy}
-                    className="w-full sm:w-auto"
-                  >
-                    {copied ? (
-                      <Check aria-hidden className="size-4" />
-                    ) : (
-                      <Copy aria-hidden className="size-4" />
-                    )}
-                    {copied ? t("me.telegramCopied") : t("me.telegramCopyLink")}
-                  </Button>
-
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    disabled={createToken.isPending}
-                    onClick={() => void generateToken()}
-                    className="w-full sm:w-auto"
-                  >
-                    <RefreshCw aria-hidden className="size-4" />
-                    {t("me.telegramRegenerate")}
-                  </Button>
-                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={handleCopy}
+                  className="w-full sm:w-auto"
+                >
+                  {copied ? (
+                    <Check aria-hidden className="size-4" />
+                  ) : (
+                    <Copy aria-hidden className="size-4" />
+                  )}
+                  {copied ? t("me.telegramCopied") : t("me.telegramCopyLink")}
+                </Button>
               </div>
             )}
           </div>
