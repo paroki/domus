@@ -4,7 +4,10 @@ import { BasePage } from "../base.page";
 export class HomePage extends BasePage {
   async expectRendered(): Promise<void> {
     await this.page
-      .getByRole("heading", { name: "Selamat datang di Domus" })
+      .getByRole("heading", {
+        level: 1,
+        name: /^(Halo,|Selamat datang di Domus)/,
+      })
       .waitFor({ state: "visible", timeout: 10_000 });
 
     const menus = ["Organisasi", "Kegiatan", "Pengguna"];
@@ -17,7 +20,10 @@ export class HomePage extends BasePage {
 
   async expectVisibleTiles(labels: string[]): Promise<void> {
     await this.page
-      .getByRole("heading", { name: "Selamat datang di Domus" })
+      .getByRole("heading", {
+        level: 1,
+        name: /^(Halo,|Selamat datang di Domus)/,
+      })
       .waitFor({ state: "visible", timeout: 10_000 });
     for (const label of labels) {
       await this.page

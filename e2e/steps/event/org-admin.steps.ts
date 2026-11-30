@@ -12,6 +12,10 @@ Then("I see the events page", async function (this: DomusWorld) {
   await this.pages.event.events.expectLoaded();
 });
 
+When("I show all events", async function (this: DomusWorld) {
+  await this.pages.event.events.toggleMyOrgsOnly(false);
+});
+
 When(
   "I submit an event with title {string} start {string} end {string} visibility {string} location {string}",
   async function (

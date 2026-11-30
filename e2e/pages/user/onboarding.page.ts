@@ -10,7 +10,7 @@ function isoYearsAgo(years: number): string {
 export class OnboardingPage extends BasePage {
   async expectLoaded(): Promise<void> {
     await this.page
-      .getByRole("heading", { name: "Lengkapi Profil Anda" })
+      .getByRole("heading", { name: "Selamat Datang di Domus" })
       .waitFor({ state: "visible", timeout: 10_000 });
     await this.page
       .getByRole("heading", { name: "Data Diri" })
@@ -47,7 +47,7 @@ export class OnboardingPage extends BasePage {
     }
 
     const finishBtn = this.page.getByRole("button", {
-      name: "Simpan & Selesai",
+      name: "Simpan & Masuk ke Beranda",
     });
     if ((await finishBtn.count()) > 0) {
       await finishBtn.click();
@@ -58,7 +58,7 @@ export class OnboardingPage extends BasePage {
           break;
         }
         const skipBtn = this.page.getByRole("button", {
-          name: /Lewati|Selesai/,
+          name: /Lewati|Selesai|Beranda/,
         });
         if ((await skipBtn.count()) > 0) {
           await skipBtn.first().click();

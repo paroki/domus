@@ -22,6 +22,7 @@ Feature: Organization Member Menu Visibility, Read-Only Directory, Event Visibil
     And the sibling organization has a "private" event "Rapat Internal Katekese E2E"
     When I open "/event"
     Then I see the events page
+    And I show all events
     And I do not see the create event button
     And I see event card "Latihan Internal Liturgi E2E" with visibility "Internal Organisasi"
     And I see event card "Seminar Publik Katekese E2E" with visibility "Publik Paroki"
@@ -50,6 +51,7 @@ Feature: Organization Member Menu Visibility, Read-Only Directory, Event Visibil
   Scenario: Parish member submits open RSVP on a parish-level event
     Given the parish has a parish-level event "Kerja Bakti Paroki E2E" with RSVP enabled
     When I open "/event"
+    And I show all events
     And I open event detail "Kerja Bakti Paroki E2E"
     Then I see event detail "Kerja Bakti Paroki E2E"
     When I submit RSVP "Hadir" with note "Siap membantu bersih-bersih gereja"

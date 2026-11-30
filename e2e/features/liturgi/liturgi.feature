@@ -20,6 +20,7 @@ Feature: Parish Liturgy Schedules, 6 Ministries, Officers, and Songs
     And I open "/liturgi"
     Then I see liturgi schedule "Misa Minggu Pagi E2E" in desktop 7-column matrix and mobile card stack
     When I open "/event"
+    And I show all events
     And I open event detail "Misa Minggu Pagi E2E"
     Then I see event liturgi shortcut button
     When I click event liturgi shortcut button
