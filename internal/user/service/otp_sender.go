@@ -92,12 +92,10 @@ type CompositeOTPSender struct {
 	senders map[string]domain.OTPSender
 }
 
-// NewCompositeOTPSender creates a CompositeOTPSender with LogOTPSender as the default email sender.
-func NewCompositeOTPSender(logger *slog.Logger) *CompositeOTPSender {
+// NewCompositeOTPSender creates an empty CompositeOTPSender with no channels enabled by default.
+func NewCompositeOTPSender(_ *slog.Logger) *CompositeOTPSender {
 	return &CompositeOTPSender{
-		senders: map[string]domain.OTPSender{
-			domain.ProviderEmail: NewLogOTPSender(logger),
-		},
+		senders: map[string]domain.OTPSender{},
 	}
 }
 
@@ -135,7 +133,7 @@ func (c *CompositeOTPSender) HasChannel(channel string) bool {
 func (c *CompositeOTPSender) EnabledChannels() []string {
 	c.mu.RLock()
 	defer c.mu.RUnlock()
-	var channels []string
+	channels := []string{}
 	for _, ch := range []string{domain.ProviderEmail, domain.ProviderWhatsApp, domain.ProviderTelegram} {
 		if c.senders[ch] != nil {
 			channels = append(channels, ch)

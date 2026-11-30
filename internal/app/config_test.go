@@ -46,7 +46,7 @@ func TestValidateStartupEnv_AllEmptyLogsWarningsAndSucceeds(t *testing.T) {
 	}
 
 	assert.Equal(t, []any{"APP_SMTP_HOST"}, seen["smtp"]["missing_env"])
-	assert.Contains(t, seen["smtp"]["msg"], "LogOTPSender")
+	assert.Contains(t, seen["smtp"]["msg"], "email OTP channel disabled")
 	assert.Equal(t, []any{"AUTH_GOOGLE_ID", "AUTH_GOOGLE_SECRET"}, seen["oauth_google"]["missing_env"])
 	assert.Equal(t, []any{"AUTH_GITHUB_ID", "AUTH_GITHUB_SECRET"}, seen["oauth_github"]["missing_env"])
 }

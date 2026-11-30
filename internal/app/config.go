@@ -23,7 +23,7 @@ type Config struct {
 	SentryEnvironment string `env:"APP_SENTRY_ENVIRONMENT, default=development"`
 	SentryRelease     string `env:"APP_SENTRY_RELEASE"`
 
-	// SMTP is disabled when APP_SMTP_HOST is empty (falls back to LogOTPSender).
+	// SMTP is disabled when APP_SMTP_HOST is empty (disables email OTP channel).
 	SMTPHost string `env:"APP_SMTP_HOST"`
 	SMTPPort int    `env:"APP_SMTP_PORT, default=587"`
 	SMTPUser string `env:"APP_SMTP_USER"`
@@ -58,7 +58,7 @@ func ValidateStartupEnv(cfg Config, oauth StartupOAuthConfig, logger *slog.Logge
 		cfg.SMTPHost, "APP_SMTP_HOST",
 		cfg.SMTPUser, "APP_SMTP_USER",
 		cfg.SMTPPass, "APP_SMTP_PASS",
-		"optional integration disabled; using LogOTPSender fallback",
+		"optional integration disabled; email OTP channel disabled",
 		logger,
 	)...)
 

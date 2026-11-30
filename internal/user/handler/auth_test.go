@@ -116,6 +116,56 @@ func (s *AuthHandlerSuite) TestGetProviders_DeterministicOrder() {
 	s.Equal([]string{"email"}, res.Data.OTPChannels)
 }
 
+func (s *AuthHandlerSuite) TestGetProviders_UnconfiguredAndPrioritySubsets() {
+	// No OTP senders configured -> otpChannels is [] (never null) and email OTP returns AUTH_CHANNEL_DISABLED.
+	emptyFeature := user.New(s.client, s.enforcer, s.cfg, slog.New(slog.DiscardHandler))
+	s.WithFeatures(emptyFeature)
+
+	s.Request("/api/auth/providers", http.MethodGet, nil)
+	s.OK()
+	res := testutil.DecodeAs[domain.AuthProvidersResponse](&s.ApiTestSuite)
+	s.NotNil(res.Data.OTPChannels)
+	s.Equal([]string{}, res.Data.OTPChannels)
+
+	s.Request("/api/auth/otp", http.MethodPost, domain.RequestOTPRequest{
+		Channel: "email",
+		Target:  "alice@paroki.org",
+	})
+	s.BadRequest()
+	s.Equal("AUTH_CHANNEL_DISABLED", s.GetErrorResponse().Error.Code)
+
+	// WhatsApp + Telegram registered in reverse order -> strictly ordered ["whatsapp", "telegram"].
+	waTgFeature := user.New(
+		s.client,
+		s.enforcer,
+		s.cfg,
+		slog.New(slog.DiscardHandler),
+		user.WithChannelOTPSender("telegram", &stubOTPSender{}),
+		user.WithChannelOTPSender("whatsapp", &stubOTPSender{}),
+	)
+	s.WithFeatures(waTgFeature)
+
+	s.Request("/api/auth/providers", http.MethodGet, nil)
+	s.OK()
+	res = testutil.DecodeAs[domain.AuthProvidersResponse](&s.ApiTestSuite)
+	s.Equal([]string{"whatsapp", "telegram"}, res.Data.OTPChannels)
+
+	// Telegram only -> ["telegram"].
+	tgOnlyFeature := user.New(
+		s.client,
+		s.enforcer,
+		s.cfg,
+		slog.New(slog.DiscardHandler),
+		user.WithChannelOTPSender("telegram", &stubOTPSender{}),
+	)
+	s.WithFeatures(tgOnlyFeature)
+
+	s.Request("/api/auth/providers", http.MethodGet, nil)
+	s.OK()
+	res = testutil.DecodeAs[domain.AuthProvidersResponse](&s.ApiTestSuite)
+	s.Equal([]string{"telegram"}, res.Data.OTPChannels)
+}
+
 func (s *AuthHandlerSuite) TestMultiChannelOTP_DiscoveryValidationAndDisabled() {
 	// Disabled whatsapp/telegram channels return 400 AUTH_CHANNEL_DISABLED.
 	s.Request("/api/auth/otp", http.MethodPost, domain.RequestOTPRequest{

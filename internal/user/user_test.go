@@ -334,13 +334,14 @@ func (s *UserFeatureSuite) TestMCP_PrincipalResolverCookieAndBearer() {
 	s.Contains(initAndPing(false), admin.ID.String())
 }
 
-func (s *UserFeatureSuite) TestMailOTPSender_AndLogFallback() {
-	// Default LogOTPSender fallback (no WithOTPSender) succeeds.
-	fallbackFeature := user.New(s.client, s.enforcer, s.cfg, slog.New(slog.DiscardHandler))
-	s.Require().NoError(fallbackFeature.Bootstrap(context.Background()))
-	s.WithFeatures(fallbackFeature)
+func (s *UserFeatureSuite) TestMailOTPSender_AndDisabledDefault() {
+	// Without WithOTPSender, email OTP channel is disabled and returns 400 AUTH_CHANNEL_DISABLED.
+	noEmailFeature := user.New(s.client, s.enforcer, s.cfg, slog.New(slog.DiscardHandler))
+	s.Require().NoError(noEmailFeature.Bootstrap(context.Background()))
+	s.WithFeatures(noEmailFeature)
 	s.Request("/api/auth/otp", http.MethodPost, domain.RequestOTPRequest{Email: "admin@paroki.org"})
-	s.OK()
+	s.BadRequest()
+	s.Equal("AUTH_CHANNEL_DISABLED", s.GetErrorResponse().Error.Code)
 
 	// MailOTPSender delivers 6-digit OTP over SMTP and rejects non-email channels.
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
