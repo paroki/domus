@@ -467,11 +467,11 @@ func TestOrgSchemas_HierarchyUniquenessAndMixins(t *testing.T) {
 	require.Error(t, err)
 	assert.True(t, ent.IsConstraintError(err))
 
-	// OrgInvite code uniqueness.
+	// OrgInvite code is non-unique at schema level to allow reuse after revoke/expire/exhaust.
 	invite, err := client.OrgInvite.Create().
 		SetParokiID(parokiID).
 		SetOrganization(parent).
-		SetCode("INV-ORG-01").
+		SetCode("inv-org-01").
 		SetExpiresAt(time.Now().Add(24 * time.Hour)).
 		SetCreatedBy(userID).
 		Save(ctx)
@@ -479,15 +479,16 @@ func TestOrgSchemas_HierarchyUniquenessAndMixins(t *testing.T) {
 	assert.Equal(t, 0, invite.UsedCount)
 	assert.Equal(t, orginvite.RoleMember, invite.Role)
 
-	_, err = client.OrgInvite.Create().
+	inviteReuse, err := client.OrgInvite.Create().
 		SetParokiID(parokiID).
 		SetOrganization(child).
-		SetCode("INV-ORG-01").
+		SetCode("inv-org-01").
 		SetExpiresAt(time.Now().Add(24 * time.Hour)).
 		SetCreatedBy(userID).
 		Save(ctx)
-	require.Error(t, err)
-	assert.True(t, ent.IsConstraintError(err))
+	require.NoError(t, err)
+	assert.NotEqual(t, invite.ID, inviteReuse.ID)
+	assert.Equal(t, "inv-org-01", inviteReuse.Code)
 }
 
 func TestNewEntClient_EventAndRSVPSchemas(t *testing.T) {
