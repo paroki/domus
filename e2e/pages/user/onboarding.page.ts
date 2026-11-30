@@ -13,7 +13,7 @@ export class OnboardingPage extends BasePage {
       .getByRole("heading", { name: "Selamat Datang di Domus" })
       .waitFor({ state: "visible", timeout: 10_000 });
     await this.page
-      .getByRole("heading", { name: "Data Diri" })
+      .getByLabel("Nama lengkap")
       .waitFor({ state: "visible", timeout: 10_000 });
   }
 

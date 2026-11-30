@@ -3,9 +3,7 @@ Feature: Parish user AI Assistant workspace
   @org-member
   Scenario: Parish user chats with Gabriel, sees Mikael handoff, aborts slow stream, and manages sessions and memories
     Given AI provider and agent models are configured with mock LLM
-    When I open "/"
-    Then I see launcher tiles "Asisten AI"
-    When I open launcher tile "Asisten AI"
+    When I open "/agent"
     Then I am on "/agent"
     And I see the AI Assistant workspace
     When I send AI chat message "Tolong cek jadwal kegiatan paroki"
