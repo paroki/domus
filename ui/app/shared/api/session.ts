@@ -44,7 +44,7 @@ export function useSwitchParoki() {
   return useMutation({
     mutationFn: async (body: SwitchSessionParokiRequest) => {
       await unwrapVoid(api.PATCH("/me/session", { body }));
-      return body.activeParokiId;
+      return body.activeParokiId ?? null;
     },
     onSuccess: async (parokiId) => {
       setActiveParoki(parokiId);

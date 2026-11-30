@@ -3045,6 +3045,7 @@ export interface components {
       providers?: string[];
     };
     "domain.AuthSessionResponse": {
+      activeKeuskupanId?: string;
       activeParokiId?: string;
       expiresAt?: string;
       user?: components["schemas"]["domain.UserResponse"];
@@ -4255,7 +4256,8 @@ export interface components {
       keys: components["schemas"]["domain.PushSubscriptionKeys"];
     };
     "domain.SwitchSessionParokiRequest": {
-      activeParokiId: string;
+      activeKeuskupanId?: string;
+      activeParokiId?: string;
     };
     "domain.SyncProviderModelsResponse": {
       id?: string;
@@ -4704,6 +4706,7 @@ export interface components {
     "domain.UpdateMeRequest": {
       avatarUrl?: string;
       birthDate?: string;
+      defaultKeuskupanId?: string;
       defaultParokiId?: string;
       email?: string;
       gender?: string;
@@ -4948,6 +4951,7 @@ export interface components {
       tanggal?: string;
     };
     "domain.UserAccountResponse": {
+      activeKeuskupanId?: string;
       activeParokiId?: string;
       avatarUrl?: string;
       createdAt?: string;
@@ -4959,10 +4963,12 @@ export interface components {
       subject?: string;
     };
     "domain.UserResponse": {
+      activeKeuskupanId?: string;
       activeParokiId?: string;
       avatarUrl?: string;
       birthDate?: string;
       createdAt?: string;
+      defaultKeuskupanId?: string;
       defaultParokiId?: string;
       email?: string;
       gender?: string;
@@ -4993,6 +4999,7 @@ export interface components {
       status?: "active" | "disabled";
     };
     "domain.UserSessionResponse": {
+      activeKeuskupanId?: string;
       activeParokiId?: string;
       createdAt?: string;
       expiresAt?: string;
