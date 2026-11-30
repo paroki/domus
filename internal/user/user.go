@@ -535,6 +535,15 @@ func (f *Feature) AuthenticateMiddleware() fiber.Handler {
 			return c.Next()
 		}
 
+		var headerKeuskupanID uuid.UUID
+		if rawKeuskupan := strings.TrimSpace(c.Get("X-Keuskupan-Id")); rawKeuskupan != "" {
+			parsed, err := uuid.Parse(rawKeuskupan)
+			if err != nil {
+				return httpx.BadRequest("Invalid X-Keuskupan-Id header.")
+			}
+			headerKeuskupanID = parsed
+		}
+
 		var headerParokiID uuid.UUID
 		if rawParoki := strings.TrimSpace(c.Get("X-Paroki-Id")); rawParoki != "" {
 			parsed, err := uuid.Parse(rawParoki)
@@ -544,7 +553,7 @@ func (f *Feature) AuthenticateMiddleware() fiber.Handler {
 			headerParokiID = parsed
 		}
 
-		p, err := f.service.ResolveSession(c.Context(), token, headerParokiID)
+		p, err := f.service.ResolveSession(c.Context(), token, headerKeuskupanID, headerParokiID)
 		if err != nil {
 			if errors.Is(err, domain.ErrUserDisabled) {
 				return err
@@ -592,6 +601,14 @@ func (f *Feature) PrincipalResolver() mcpx.PrincipalResolver {
 		if token == "" {
 			return authx.Principal{}, false
 		}
+		var headerKeuskupanID uuid.UUID
+		if rawKeuskupan := strings.TrimSpace(c.Get("X-Keuskupan-Id")); rawKeuskupan != "" {
+			parsed, err := uuid.Parse(rawKeuskupan)
+			if err != nil {
+				return authx.Principal{}, false
+			}
+			headerKeuskupanID = parsed
+		}
 		var headerParokiID uuid.UUID
 		if rawParoki := strings.TrimSpace(c.Get("X-Paroki-Id")); rawParoki != "" {
 			parsed, err := uuid.Parse(rawParoki)
@@ -600,7 +617,7 @@ func (f *Feature) PrincipalResolver() mcpx.PrincipalResolver {
 			}
 			headerParokiID = parsed
 		}
-		p, err := f.service.ResolveSession(c.Context(), token, headerParokiID)
+		p, err := f.service.ResolveSession(c.Context(), token, headerKeuskupanID, headerParokiID)
 		if err != nil {
 			return authx.Principal{}, false
 		}
@@ -652,7 +669,7 @@ func (f *Feature) SwitchSessionParoki(ctx context.Context, userID, sessionID, pa
 	return f.service.SwitchSessionParoki(ctx, authx.Principal{
 		UserID:    userID,
 		SessionID: sessionID,
-	}, parokiID)
+	}, nil, &parokiID)
 }
 
 // CompleteTelegramLink consumes a Telegram deep-link token and links chatID to the owning user.

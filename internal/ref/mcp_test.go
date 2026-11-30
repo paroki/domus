@@ -178,4 +178,16 @@ func TestRefMCPTools(t *testing.T) {
 	require.NoError(t, json.Unmarshal([]byte(tenantKevRes.Content[0].(*mcp.TextContent).Text), &gotTenantKev))
 	require.Len(t, gotTenantKev.Kevikepan, 1)
 	require.Equal(t, kevikepan1.ID.String(), gotTenantKev.Kevikepan[0].ID)
+
+	// ref_list_paroki: filters by keuskupanId and query.
+	parListRes, err := noTenantSess.CallTool(noTenantCtx, &mcp.CallToolParams{
+		Name:      "ref_list_paroki",
+		Arguments: map[string]any{"keuskupanId": keuskupan.ID.String(), "query": "Satu"},
+	})
+	require.NoError(t, err)
+	require.False(t, parListRes.IsError)
+	var gotParList ref.RefListParokiOutput
+	require.NoError(t, json.Unmarshal([]byte(parListRes.Content[0].(*mcp.TextContent).Text), &gotParList))
+	require.Len(t, gotParList.Paroki, 1)
+	require.Equal(t, paroki1.ID.String(), gotParList.Paroki[0].ID)
 }

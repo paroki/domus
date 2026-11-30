@@ -20,6 +20,7 @@ import (
 	"github.com/gofiber/fiber/v3"
 	"github.com/google/uuid"
 	"github.com/paroki/domus/ent"
+	"github.com/paroki/domus/ent/tenant"
 	"github.com/paroki/domus/internal/agent"
 	"github.com/paroki/domus/internal/agent/domain"
 	"github.com/paroki/domus/internal/agent/driver"
@@ -125,7 +126,7 @@ func (s *ChatSuite) SetupTest() {
 
 	memberUser, err := s.userFeature.EnsureUser(ctx, "member@paroki.org", "Member", "", "email", "member@paroki.org")
 	s.Require().NoError(err)
-	_, err = db.ParokiMember.Create().SetParokiID(paroki.ID).SetUserID(memberUser.ID).Save(ctx)
+	_, err = s.refFeature.EnsureParokiMember(ctx, paroki.ID, memberUser.ID)
 	s.Require().NoError(err)
 
 	s.superCookie = s.login("super@paroki.org")
@@ -671,6 +672,8 @@ func (s *ChatSuite) TestChatRetryDoesNotDuplicateUserMessage() {
 func (s *ChatSuite) TestChat_RuntimeContextAndPageContextResolution() {
 	ctx := context.Background()
 	err := s.client.Paroki.UpdateOneID(s.parokiID).SetTimezone("Asia/Jakarta").Exec(ctx)
+	s.Require().NoError(err)
+	err = s.client.Tenant.Update().Where(tenant.ParokiIDEQ(s.parokiID)).SetTimezone("Asia/Jakarta").Exec(ctx)
 	s.Require().NoError(err)
 
 	orgRow, err := s.client.Organization.Create().

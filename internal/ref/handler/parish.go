@@ -150,11 +150,15 @@ func (h *Handler) GetParoki(c fiber.Ctx) error {
 //	@Failure		422		{object}	httpx.Envelope[any]
 //	@Router			/ref/paroki [post]
 func (h *Handler) CreateParoki(c fiber.Ctx) error {
+	p, ok := authx.FromContext(c.Context())
+	if !ok {
+		return httpx.Unauthorized("Authentication is required.")
+	}
 	var req domain.CreateParokiRequest
 	if err := decodeStrictJSON(c, &req); err != nil {
 		return err
 	}
-	res, err := h.service.CreateParoki(c.Context(), req)
+	res, err := h.service.CreateParoki(c.Context(), p, req)
 	if err != nil {
 		return err
 	}
@@ -214,11 +218,15 @@ func (h *Handler) UpdateParoki(c fiber.Ctx) error {
 //	@Failure		409	{object}	httpx.Envelope[any]
 //	@Router			/ref/paroki/{id} [delete]
 func (h *Handler) DeleteParoki(c fiber.Ctx) error {
+	p, ok := authx.FromContext(c.Context())
+	if !ok {
+		return httpx.Unauthorized("Authentication is required.")
+	}
 	id, err := uuid.Parse(c.Params("id"))
 	if err != nil {
 		return httpx.BadRequest("Invalid paroki ID.")
 	}
-	if err := h.service.DeleteParoki(c.Context(), id); err != nil {
+	if err := h.service.DeleteParoki(c.Context(), p, id); err != nil {
 		return err
 	}
 	return httpx.NoContent(c)

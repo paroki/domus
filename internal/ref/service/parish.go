@@ -80,7 +80,10 @@ func (s *Service) GetParokiByCode(ctx context.Context, kode string) (*domain.Par
 }
 
 // CreateParoki creates a Paroki or reactivates a soft-deleted one with the same kode.
-func (s *Service) CreateParoki(ctx context.Context, req domain.CreateParokiRequest) (domain.ParokiResponse, error) {
+func (s *Service) CreateParoki(ctx context.Context, p authx.Principal, req domain.CreateParokiRequest) (domain.ParokiResponse, error) {
+	if err := s.requireKeuskupanDirectoryWrite(p, req.KeuskupanID); err != nil {
+		return domain.ParokiResponse{}, err
+	}
 	kode, err := normalizeKode(req.Kode)
 	if err != nil {
 		return domain.ParokiResponse{}, err
@@ -186,23 +189,38 @@ func (s *Service) CreateParoki(ctx context.Context, req domain.CreateParokiReque
 	return toParokiResponse(out), nil
 }
 
-// UpdateParoki updates a Paroki; super-admins may edit all fields, while paroki admins may edit profile fields only.
+// UpdateParoki updates a Paroki; super-admins and keuskupan-admins may edit directory fields, while paroki admins may edit profile fields only.
 func (s *Service) UpdateParoki(ctx context.Context, p authx.Principal, id uuid.UUID, req domain.UpdateParokiRequest) (domain.ParokiResponse, error) {
-	isSuper, err := s.requireParokiAdminOrSuperAdmin(p, id)
-	if err != nil {
-		return domain.ParokiResponse{}, err
-	}
-	if !isSuper && (req.KeuskupanID != nil || req.KevikepanID != nil || req.IndukID != nil ||
-		req.Kode != nil || req.KodeResmi != nil || req.StatusParoki != nil || req.Active != nil) {
-		return domain.ParokiResponse{}, domain.ErrRefForbidden
-	}
-
 	existing, err := s.repo.FindParokiByID(ctx, id)
 	if ent.IsNotFound(err) {
 		return domain.ParokiResponse{}, domain.ErrParokiNotFound
 	}
 	if err != nil {
 		return domain.ParokiResponse{}, err
+	}
+
+	isSuper := s.isSuperAdmin(p)
+	isKeuskupanAdmin := false
+	if !isSuper {
+		isKeuskupanAdmin, err = s.isKeuskupanAdmin(p, existing.KeuskupanID)
+		if err != nil {
+			return domain.ParokiResponse{}, err
+		}
+		if !isKeuskupanAdmin {
+			isParokiAdmin, err := s.isParokiAdmin(p, id)
+			if err != nil {
+				return domain.ParokiResponse{}, err
+			}
+			if !isParokiAdmin {
+				return domain.ParokiResponse{}, domain.ErrRefForbidden
+			}
+			if req.KeuskupanID != nil || req.KevikepanID != nil || req.IndukID != nil ||
+				req.Kode != nil || req.KodeResmi != nil || req.StatusParoki != nil || req.Active != nil {
+				return domain.ParokiResponse{}, domain.ErrRefForbidden
+			}
+		} else if req.KeuskupanID != nil && *req.KeuskupanID != existing.KeuskupanID {
+			return domain.ParokiResponse{}, domain.ErrRefForbidden
+		}
 	}
 
 	effKeuskupanID := existing.KeuskupanID
@@ -396,14 +414,21 @@ func (s *Service) UpdateCurrentParokiProfile(ctx context.Context, p authx.Princi
 	if err != nil {
 		return domain.ParokiResponse{}, err
 	}
+	if err := s.repo.SyncParokiTenantProfileIfExists(ctx, updated); err != nil {
+		return domain.ParokiResponse{}, err
+	}
 	return toParokiResponse(updated), nil
 }
 
 // DeleteParoki soft-deletes a Paroki if it has no non-deleted child master-data rows.
-func (s *Service) DeleteParoki(ctx context.Context, id uuid.UUID) error {
-	if _, err := s.repo.FindParokiByID(ctx, id); ent.IsNotFound(err) {
+func (s *Service) DeleteParoki(ctx context.Context, p authx.Principal, id uuid.UUID) error {
+	existing, err := s.repo.FindParokiByID(ctx, id)
+	if ent.IsNotFound(err) {
 		return domain.ErrParokiNotFound
 	} else if err != nil {
+		return err
+	}
+	if err := s.requireKeuskupanDirectoryWrite(p, existing.KeuskupanID); err != nil {
 		return err
 	}
 
@@ -495,7 +520,8 @@ func (s *Service) AddParokiMember(
 			return domain.ParokiMemberResponse{}, domain.ErrRefForbidden
 		}
 	}
-	if _, err := s.repo.FindParokiByID(ctx, parokiID); ent.IsNotFound(err) {
+	par, err := s.repo.FindParokiByID(ctx, parokiID)
+	if ent.IsNotFound(err) {
 		return domain.ParokiMemberResponse{}, domain.ErrParokiNotFound
 	} else if err != nil {
 		return domain.ParokiMemberResponse{}, err
@@ -557,6 +583,13 @@ func (s *Service) AddParokiMember(
 
 	var created *ent.ParokiMember
 	err = s.repo.WithTx(ctx, func(txRepo *repo.Repository) error {
+		t, tErr := txRepo.EnsureActiveParokiTenant(ctx, par)
+		if tErr != nil {
+			return tErr
+		}
+		if tErr := txRepo.UpsertTenantMember(ctx, t.ID, targetUserID, role, umatAdmin, liturgiAdmin); tErr != nil {
+			return tErr
+		}
 		if _, err := txRepo.FindParokiMember(ctx, parokiID, targetUserID); err == nil {
 			return domain.ErrParokiMemberConflict
 		} else if !ent.IsNotFound(err) {
@@ -583,6 +616,9 @@ func (s *Service) AddParokiMember(
 		sub := authz.UserSubject(targetUserID)
 		dom := authz.ParokiDomain(parokiID)
 		if role == string(parokimember.RoleAdmin) {
+			if err := s.enforcer.AssignRole(ctx, sub, roleTenantParokiAdmin, dom); err != nil {
+				return domain.ParokiMemberResponse{}, err
+			}
 			if err := s.enforcer.AssignRole(ctx, sub, roleParokiAdmin, dom); err != nil {
 				return domain.ParokiMemberResponse{}, err
 			}
@@ -663,6 +699,9 @@ func (s *Service) UpdateParokiMember(
 		if err != nil {
 			return err
 		}
+		if err := txRepo.UpdateTenantMemberIfExists(ctx, parokiID, targetUserID, req.Role, req.UmatAdmin, req.LiturgiAdmin); err != nil {
+			return err
+		}
 		updated = u
 		return nil
 	})
@@ -675,10 +714,16 @@ func (s *Service) UpdateParokiMember(
 		dom := authz.ParokiDomain(parokiID)
 		if req.Role != nil {
 			if *req.Role == string(parokimember.RoleAdmin) {
+				if err := s.enforcer.AssignRole(ctx, sub, roleTenantParokiAdmin, dom); err != nil {
+					return domain.ParokiMemberResponse{}, err
+				}
 				if err := s.enforcer.AssignRole(ctx, sub, roleParokiAdmin, dom); err != nil {
 					return domain.ParokiMemberResponse{}, err
 				}
 			} else {
+				if err := s.enforcer.RevokeRole(ctx, sub, roleTenantParokiAdmin, dom); err != nil {
+					return domain.ParokiMemberResponse{}, err
+				}
 				if err := s.enforcer.RevokeRole(ctx, sub, roleParokiAdmin, dom); err != nil {
 					return domain.ParokiMemberResponse{}, err
 				}
@@ -740,6 +785,9 @@ func (s *Service) RemoveParokiMember(ctx context.Context, p authx.Principal, par
 		wasUmatAdmin = existing.UmatAdmin
 		wasLiturgiAdmin = existing.LiturgiAdmin
 
+		if err := txRepo.DeleteTenantMemberIfExists(ctx, parokiID, targetUserID); err != nil {
+			return err
+		}
 		return txRepo.DeleteParokiMember(ctx, existing.ID)
 	})
 	if err != nil {
@@ -749,6 +797,9 @@ func (s *Service) RemoveParokiMember(ctx context.Context, p authx.Principal, par
 		sub := authz.UserSubject(targetUserID)
 		dom := authz.ParokiDomain(parokiID)
 		if wasAdmin {
+			if err := s.enforcer.RevokeRole(ctx, sub, roleTenantParokiAdmin, dom); err != nil {
+				return err
+			}
 			if err := s.enforcer.RevokeRole(ctx, sub, roleParokiAdmin, dom); err != nil {
 				return err
 			}

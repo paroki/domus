@@ -15,6 +15,20 @@ import (
 // RefGetParokiInput is the input schema for ref_get_paroki.
 type RefGetParokiInput struct{}
 
+// RefListParokiInput is the input schema for ref_list_paroki.
+type RefListParokiInput struct {
+	KeuskupanID string `json:"keuskupanId,omitempty"`
+	KevikepanID string `json:"kevikepanId,omitempty"`
+	Query       string `json:"query,omitempty"`
+	Active      *bool  `json:"active,omitempty"`
+	Limit       int    `json:"limit,omitempty"`
+}
+
+// RefListParokiOutput is the output schema for ref_list_paroki.
+type RefListParokiOutput struct {
+	Paroki []MCPRefParoki `json:"paroki"`
+}
+
 // MCPRefParoki is the MCP-safe representation of a Paroki.
 type MCPRefParoki struct {
 	ID           string    `json:"id"`
@@ -158,6 +172,11 @@ func (f *Feature) RegisterMCP(s *mcp.Server) {
 	}, f.mcpRefGetParoki)
 
 	mcp.AddTool(s, &mcp.Tool{
+		Name:        "ref_list_paroki",
+		Description: "List paroki directory entries with optional keuskupanId/kevikepanId/query/active filters.",
+	}, f.mcpRefListParoki)
+
+	mcp.AddTool(s, &mcp.Tool{
 		Name:        "ref_list_kevikepan",
 		Description: "List kevikepan for a keuskupan or the caller's active paroki's keuskupan.",
 	}, f.mcpRefListKevikepan)
@@ -187,7 +206,11 @@ func (f *Feature) mcpRefGetParoki(ctx context.Context, _ *mcp.CallToolRequest, _
 	if err != nil {
 		return nil, MCPRefParoki{}, err
 	}
-	return nil, MCPRefParoki{
+	return nil, toMCPRefParoki(*res), nil
+}
+
+func toMCPRefParoki(res domain.ParokiResponse) MCPRefParoki {
+	return MCPRefParoki{
 		ID:           res.ID.String(),
 		KeuskupanID:  res.KeuskupanID.String(),
 		KevikepanID:  optUUIDString(res.KevikepanID),
@@ -214,7 +237,59 @@ func (f *Feature) mcpRefGetParoki(ctx context.Context, _ *mcp.CallToolRequest, _
 		Active:       res.Active,
 		CreatedAt:    res.CreatedAt,
 		UpdatedAt:    res.UpdatedAt,
-	}, nil
+	}
+}
+
+func (f *Feature) mcpRefListParoki(ctx context.Context, _ *mcp.CallToolRequest, in RefListParokiInput) (*mcp.CallToolResult, RefListParokiOutput, error) {
+	p, err := f.requireMCPGlobalAccess(ctx, PermParoki, authz.ActionRead)
+	if err != nil {
+		return nil, RefListParokiOutput{}, err
+	}
+	var filter domain.ParokiSearchFilter
+	hasFilter := false
+	if in.KeuskupanID != "" {
+		kid, err := uuid.Parse(in.KeuskupanID)
+		if err != nil {
+			return nil, RefListParokiOutput{}, httpx.BadRequest("Invalid keuskupanId.")
+		}
+		filter.KeuskupanID = &kid
+		hasFilter = true
+	}
+	if in.KevikepanID != "" {
+		kvid, err := uuid.Parse(in.KevikepanID)
+		if err != nil {
+			return nil, RefListParokiOutput{}, httpx.BadRequest("Invalid kevikepanId.")
+		}
+		filter.KevikepanID = &kvid
+		hasFilter = true
+	}
+	if in.Active != nil {
+		filter.Active = in.Active
+		hasFilter = true
+	}
+	var filterPtr *domain.ParokiSearchFilter
+	if hasFilter {
+		filterPtr = &filter
+	}
+	items, _, err := f.service.SearchParoki(
+		ctx,
+		p,
+		domain.SearchParokiRequest{
+			Q:      in.Query,
+			Filter: filterPtr,
+		},
+		nil,
+		nil,
+		clampMCPLimit(in.Limit, 50, 100),
+	)
+	if err != nil {
+		return nil, RefListParokiOutput{}, err
+	}
+	out := make([]MCPRefParoki, 0, len(items))
+	for _, p := range items {
+		out = append(out, toMCPRefParoki(p))
+	}
+	return nil, RefListParokiOutput{Paroki: out}, nil
 }
 
 func optUUIDString(id *uuid.UUID) *string {

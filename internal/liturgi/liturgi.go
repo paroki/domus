@@ -17,6 +17,7 @@ import (
 	"github.com/paroki/domus/internal/org"
 	"github.com/paroki/domus/internal/platform/authz"
 	"github.com/paroki/domus/internal/ref"
+	"github.com/paroki/domus/internal/tenant"
 	"github.com/paroki/domus/internal/user"
 )
 
@@ -82,18 +83,28 @@ func (a cantusReaderAdapter) GetCantus(ctx context.Context, id uuid.UUID) (*serv
 }
 
 type refReaderAdapter struct {
-	refs *ref.Feature
+	refs    *ref.Feature
+	tenants *tenant.Feature
 }
 
 func (a refReaderAdapter) GetParokiTimezone(ctx context.Context, parokiID uuid.UUID) (string, error) {
-	p, err := a.refs.GetParoki(ctx, parokiID)
-	if err != nil {
-		return "", err
+	if a.tenants != nil {
+		return a.tenants.GetParokiTimezone(ctx, parokiID)
 	}
-	return p.Timezone, nil
+	if a.refs != nil {
+		p, err := a.refs.GetParoki(ctx, parokiID)
+		if err != nil {
+			return "", err
+		}
+		return p.Timezone, nil
+	}
+	return service.DefaultParokiTimezone, nil
 }
 
 func (a refReaderAdapter) HasActiveLookup(ctx context.Context, parokiID uuid.UUID, category, code string) (bool, error) {
+	if a.refs == nil {
+		return false, nil
+	}
 	return a.refs.HasActiveLookup(ctx, parokiID, category, code)
 }
 
@@ -135,8 +146,9 @@ func (a userNotifierAdapter) CleanupExpiredNotificationLogs(ctx context.Context,
 type Option func(*options)
 
 type options struct {
-	cantus *cantus.Feature
-	refs   *ref.Feature
+	cantus  *cantus.Feature
+	refs    *ref.Feature
+	tenants *tenant.Feature
 }
 
 // WithCantus wires the cantus.Feature for resolving cantusId song metadata.
@@ -146,10 +158,17 @@ func WithCantus(c *cantus.Feature) Option {
 	}
 }
 
-// WithRef wires the ref.Feature for reading parish timezone and liturgi_song_part lookups.
+// WithRef wires the ref.Feature for reading liturgi_song_part lookups.
 func WithRef(r *ref.Feature) Option {
 	return func(o *options) {
 		o.refs = r
+	}
+}
+
+// WithTenant wires the tenant.Feature for reading parish timezone.
+func WithTenant(t *tenant.Feature) Option {
+	return func(o *options) {
+		o.tenants = t
 	}
 }
 
@@ -177,8 +196,8 @@ func New(db *ent.Client, enforcer *authz.Enforcer, users *user.Feature, orgs *or
 	if o.cantus != nil {
 		svc.SetCantus(cantusReaderAdapter{cantus: o.cantus})
 	}
-	if o.refs != nil {
-		svc.SetRef(refReaderAdapter{refs: o.refs})
+	if o.refs != nil || o.tenants != nil {
+		svc.SetRef(refReaderAdapter{refs: o.refs, tenants: o.tenants})
 	}
 	if users != nil {
 		svc.SetNotifier(userNotifierAdapter{users: users})
@@ -240,14 +259,14 @@ func (f *Feature) RegisterPermissions(ctx context.Context, e *authz.Enforcer) er
 		{user.RoleUser, PermLagu, authz.ActionRead},
 		{user.RoleUser, PermPetugas, authz.ActionWrite},
 		{user.RoleUser, PermLagu, authz.ActionWrite},
-		{ref.RoleParokiAdmin, PermSchedules, authz.ActionRead},
-		{ref.RoleParokiAdmin, PermSchedules, authz.ActionWrite},
-		{ref.RoleParokiAdmin, PermMinistries, authz.ActionRead},
-		{ref.RoleParokiAdmin, PermMinistries, authz.ActionWrite},
-		{ref.RoleParokiAdmin, PermPetugas, authz.ActionRead},
-		{ref.RoleParokiAdmin, PermPetugas, authz.ActionWrite},
-		{ref.RoleParokiAdmin, PermLagu, authz.ActionRead},
-		{ref.RoleParokiAdmin, PermLagu, authz.ActionWrite},
+		{tenant.RoleParokiAdmin, PermSchedules, authz.ActionRead},
+		{tenant.RoleParokiAdmin, PermSchedules, authz.ActionWrite},
+		{tenant.RoleParokiAdmin, PermMinistries, authz.ActionRead},
+		{tenant.RoleParokiAdmin, PermMinistries, authz.ActionWrite},
+		{tenant.RoleParokiAdmin, PermPetugas, authz.ActionRead},
+		{tenant.RoleParokiAdmin, PermPetugas, authz.ActionWrite},
+		{tenant.RoleParokiAdmin, PermLagu, authz.ActionRead},
+		{tenant.RoleParokiAdmin, PermLagu, authz.ActionWrite},
 		{RoleAdmin, PermSchedules, authz.ActionRead},
 		{RoleAdmin, PermSchedules, authz.ActionWrite},
 		{RoleAdmin, PermMinistries, authz.ActionRead},

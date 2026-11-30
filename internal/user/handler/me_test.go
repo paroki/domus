@@ -13,7 +13,8 @@ import (
 	"github.com/gofiber/fiber/v3"
 	"github.com/google/uuid"
 	"github.com/paroki/domus/ent"
-	"github.com/paroki/domus/ent/parokimember"
+	"github.com/paroki/domus/ent/tenant"
+	"github.com/paroki/domus/ent/tenantmember"
 	entuser "github.com/paroki/domus/ent/user"
 	"github.com/paroki/domus/ent/useraccount"
 	"github.com/paroki/domus/ent/userotp"
@@ -126,13 +127,15 @@ func (s *MeHandlerSuite) TestSwitchSessionParoki_AndMultiDeviceSessions() {
 	s.Require().NoError(err)
 	p, err := s.client.Paroki.Create().SetKeuskupanID(d.ID).SetKode("p-01").SetNama("Paroki 1").Save(ctx)
 	s.Require().NoError(err)
-	_, err = s.client.ParokiMember.Create().SetParokiID(p.ID).SetUserID(u.ID).SetRole(parokimember.RoleMember).Save(ctx)
+	t, err := s.client.Tenant.Create().SetScopeType(tenant.ScopeTypeParoki).SetKeuskupanID(d.ID).SetParokiID(p.ID).SetStatus(tenant.StatusActive).Save(ctx)
+	s.Require().NoError(err)
+	_, err = s.client.TenantMember.Create().SetTenantID(t.ID).SetUserID(u.ID).SetRole(tenantmember.RoleMember).Save(ctx)
 	s.Require().NoError(err)
 
 	// Switch session paroki on device 1
 	parokiID := p.ID
 	s.SetCookie(cookie1)
-	s.Request("/api/me/session", http.MethodPatch, domain.SwitchSessionParokiRequest{ActiveParokiID: parokiID})
+	s.Request("/api/me/session", http.MethodPatch, domain.SwitchSessionParokiRequest{ActiveParokiID: &parokiID})
 	s.NoContent()
 
 	// Verify User.default_paroki_id initialized
@@ -225,25 +228,31 @@ func (s *MeHandlerSuite) TestParokiMembershipEnforcement_SwitchAndHeader() {
 	s.Require().NoError(err)
 	inactiveParoki, err := s.client.Paroki.Create().SetKeuskupanID(d.ID).SetKode("p-ina").SetNama("Inactive Paroki").SetActive(false).Save(ctx)
 	s.Require().NoError(err)
+	tMem, err := s.client.Tenant.Create().SetScopeType(tenant.ScopeTypeParoki).SetKeuskupanID(d.ID).SetParokiID(memberParoki.ID).SetStatus(tenant.StatusActive).Save(ctx)
+	s.Require().NoError(err)
+	_, err = s.client.Tenant.Create().SetScopeType(tenant.ScopeTypeParoki).SetKeuskupanID(d.ID).SetParokiID(otherParoki.ID).SetStatus(tenant.StatusActive).Save(ctx)
+	s.Require().NoError(err)
+	tIna, err := s.client.Tenant.Create().SetScopeType(tenant.ScopeTypeParoki).SetKeuskupanID(d.ID).SetParokiID(inactiveParoki.ID).SetStatus(tenant.StatusActive).Save(ctx)
+	s.Require().NoError(err)
 
 	regularUser, regularCookie := s.loginUser("regular@paroki.org", "Regular User", "Browser/1")
-	_, err = s.client.ParokiMember.Create().SetParokiID(memberParoki.ID).SetUserID(regularUser.ID).SetRole(parokimember.RoleMember).Save(ctx)
+	_, err = s.client.TenantMember.Create().SetTenantID(tMem.ID).SetUserID(regularUser.ID).SetRole(tenantmember.RoleMember).Save(ctx)
 	s.Require().NoError(err)
-	_, err = s.client.ParokiMember.Create().SetParokiID(inactiveParoki.ID).SetUserID(regularUser.ID).SetRole(parokimember.RoleMember).Save(ctx)
+	_, err = s.client.TenantMember.Create().SetTenantID(tIna.ID).SetUserID(regularUser.ID).SetRole(tenantmember.RoleMember).Save(ctx)
 	s.Require().NoError(err)
 
 	s.SetCookie(regularCookie)
 
 	// Non-member paroki switch -> 403
-	s.Request("/api/me/session", http.MethodPatch, domain.SwitchSessionParokiRequest{ActiveParokiID: otherParoki.ID})
+	s.Request("/api/me/session", http.MethodPatch, domain.SwitchSessionParokiRequest{ActiveParokiID: &otherParoki.ID})
 	s.Forbidden()
 
 	// Inactive paroki switch -> 403
-	s.Request("/api/me/session", http.MethodPatch, domain.SwitchSessionParokiRequest{ActiveParokiID: inactiveParoki.ID})
+	s.Request("/api/me/session", http.MethodPatch, domain.SwitchSessionParokiRequest{ActiveParokiID: &inactiveParoki.ID})
 	s.Forbidden()
 
 	// Member of active paroki switch -> 204
-	s.Request("/api/me/session", http.MethodPatch, domain.SwitchSessionParokiRequest{ActiveParokiID: memberParoki.ID})
+	s.Request("/api/me/session", http.MethodPatch, domain.SwitchSessionParokiRequest{ActiveParokiID: &memberParoki.ID})
 	s.NoContent()
 
 	// X-Paroki-Id for non-member paroki -> 403
@@ -262,7 +271,7 @@ func (s *MeHandlerSuite) TestParokiMembershipEnforcement_SwitchAndHeader() {
 	adminUser, adminCookie := s.loginUser("super@paroki.org", "Super Admin", "Browser/1")
 	s.Require().NoError(s.enforcer.AssignRole(ctx, authz.UserSubject(adminUser.ID), domain.RoleSuperAdmin, authz.DomainGlobal))
 	s.SetCookie(adminCookie)
-	s.Request("/api/me/session", http.MethodPatch, domain.SwitchSessionParokiRequest{ActiveParokiID: otherParoki.ID})
+	s.Request("/api/me/session", http.MethodPatch, domain.SwitchSessionParokiRequest{ActiveParokiID: &otherParoki.ID})
 	s.NoContent()
 }
 
@@ -686,7 +695,9 @@ func (s *MeHandlerSuite) TestPersonalAccessTokens_LifecycleAndBearerAuth() {
 	s.Require().NoError(err)
 	p, err := s.client.Paroki.Create().SetKeuskupanID(d.ID).SetKode("p-pat").SetNama("Paroki PAT").Save(ctx)
 	s.Require().NoError(err)
-	_, err = s.client.ParokiMember.Create().SetParokiID(p.ID).SetUserID(u.ID).SetRole(parokimember.RoleMember).Save(ctx)
+	t, err := s.client.Tenant.Create().SetScopeType(tenant.ScopeTypeParoki).SetKeuskupanID(d.ID).SetParokiID(p.ID).SetStatus(tenant.StatusActive).Save(ctx)
+	s.Require().NoError(err)
+	_, err = s.client.TenantMember.Create().SetTenantID(t.ID).SetUserID(u.ID).SetRole(tenantmember.RoleMember).Save(ctx)
 	s.Require().NoError(err)
 
 	// Whitespace-only name returns 422 VALIDATION_ERROR.
@@ -834,10 +845,17 @@ func (s *MeHandlerSuite) TestGetMe_LazyHealsStaleOrDeactivatedParoki() {
 	u, err := s.feature.EnsureUser(ctx, "heal@paroki.org", "Heal User", "", "email", "heal@paroki.org")
 	s.Require().NoError(err)
 	for _, pid := range []uuid.UUID{p1.ID, p2.ID} {
-		_, err = s.client.ParokiMember.Create().
+		t, err := s.client.Tenant.Create().
+			SetScopeType(tenant.ScopeTypeParoki).
+			SetKeuskupanID(keuskupan.ID).
 			SetParokiID(pid).
+			SetStatus(tenant.StatusActive).
+			Save(ctx)
+		s.Require().NoError(err)
+		_, err = s.client.TenantMember.Create().
+			SetTenantID(t.ID).
 			SetUserID(u.ID).
-			SetRole("member").
+			SetRole(tenantmember.RoleMember).
 			Save(ctx)
 		s.Require().NoError(err)
 	}
@@ -867,4 +885,55 @@ func (s *MeHandlerSuite) TestGetMe_LazyHealsStaleOrDeactivatedParoki() {
 	s.Require().NoError(err)
 	s.Require().NotNil(uEnt.DefaultParokiID)
 	s.Equal(p2.ID, *uEnt.DefaultParokiID)
+}
+
+func (s *MeHandlerSuite) TestHierarchicalSession_DioceseWorkspaceAndKeuskupanAdmin() {
+	ctx := context.Background()
+	k1, err := s.client.Keuskupan.Create().SetKode("kaj-h").SetNama("KAJ Hier").Save(ctx)
+	s.Require().NoError(err)
+	k2, err := s.client.Keuskupan.Create().SetKode("kbg-h").SetNama("Keuskupan Bogor Hier").Save(ctx)
+	s.Require().NoError(err)
+	p1, err := s.client.Paroki.Create().SetKeuskupanID(k1.ID).SetKode("p1-h").SetNama("Paroki 1").Save(ctx)
+	s.Require().NoError(err)
+	_, err = s.client.Tenant.Create().SetScopeType(tenant.ScopeTypeKeuskupan).SetKeuskupanID(k1.ID).SetStatus(tenant.StatusActive).Save(ctx)
+	s.Require().NoError(err)
+	_, err = s.client.Tenant.Create().SetScopeType(tenant.ScopeTypeKeuskupan).SetKeuskupanID(k2.ID).SetStatus(tenant.StatusActive).Save(ctx)
+	s.Require().NoError(err)
+	_, err = s.client.Tenant.Create().SetScopeType(tenant.ScopeTypeParoki).SetKeuskupanID(k1.ID).SetParokiID(p1.ID).SetStatus(tenant.StatusActive).Save(ctx)
+	s.Require().NoError(err)
+
+	kAdmin, kCookie := s.loginUser("kadmin@paroki.org", "Keuskupan Admin", "Browser/1")
+	s.Require().NoError(s.enforcer.AssignRole(ctx, authz.UserSubject(kAdmin.ID), "tenant:keuskupan-admin", authz.KeuskupanDomain(k1.ID)))
+
+	s.SetCookie(kCookie)
+
+	// Switch to diocese workspace mode (activeKeuskupanId only, activeParokiId == nil) -> 204
+	s.Request("/api/me/session", http.MethodPatch, domain.SwitchSessionParokiRequest{ActiveKeuskupanID: &k1.ID})
+	s.NoContent()
+
+	s.Request("/api/me", http.MethodGet, nil)
+	s.OK()
+	meDiocese := testutil.DecodeAs[domain.UserResponse](&s.ApiTestSuite).Data
+	s.Require().NotNil(meDiocese.ActiveKeuskupanID)
+	s.Equal(k1.ID, *meDiocese.ActiveKeuskupanID)
+	s.Nil(meDiocese.ActiveParokiID)
+	s.Contains(meDiocese.Roles, "tenant:keuskupan-admin")
+
+	// Switch to parish inside k1 (even without TenantMember on p1) -> 204, sets both activeKeuskupanId and activeParokiId
+	s.Request("/api/me/session", http.MethodPatch, domain.SwitchSessionParokiRequest{ActiveParokiID: &p1.ID})
+	s.NoContent()
+
+	s.Request("/api/me", http.MethodGet, nil)
+	s.OK()
+	meParoki := testutil.DecodeAs[domain.UserResponse](&s.ApiTestSuite).Data
+	s.Require().NotNil(meParoki.ActiveKeuskupanID)
+	s.Equal(k1.ID, *meParoki.ActiveKeuskupanID)
+	s.Require().NotNil(meParoki.ActiveParokiID)
+	s.Equal(p1.ID, *meParoki.ActiveParokiID)
+
+	// X-Keuskupan-Id header for non-member diocese k2 -> 403
+	s.SetHeader("X-Keuskupan-Id", k2.ID.String())
+	s.Request("/api/me", http.MethodGet, nil)
+	s.Forbidden()
+	s.Headers.Del("X-Keuskupan-Id")
 }

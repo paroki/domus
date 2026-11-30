@@ -12,7 +12,6 @@ import (
 	"github.com/paroki/domus/internal/platform/authx"
 	"github.com/paroki/domus/internal/platform/authz"
 	"github.com/paroki/domus/internal/platform/httpx"
-	"github.com/paroki/domus/internal/ref"
 	"github.com/paroki/domus/internal/umat/domain"
 	"github.com/paroki/domus/internal/umat/repo"
 )
@@ -652,7 +651,7 @@ func (s *Service) canLookupUmat(ctx context.Context, p authx.Principal) (bool, e
 		if isUmatAdm {
 			return true, nil
 		}
-		isParokiAdm, err := s.enforcer.HasRoleInDomain(sub, ref.RoleParokiAdmin, dom)
+		isParokiAdm, err := s.enforcer.HasRoleInDomain(sub, "tenant:paroki-admin", dom)
 		if err != nil {
 			return false, err
 		}

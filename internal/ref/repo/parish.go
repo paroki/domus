@@ -19,6 +19,8 @@ import (
 	"github.com/paroki/domus/ent/organization"
 	"github.com/paroki/domus/ent/paroki"
 	"github.com/paroki/domus/ent/parokimember"
+	"github.com/paroki/domus/ent/tenant"
+	"github.com/paroki/domus/ent/tenantmember"
 	"github.com/paroki/domus/ent/umat"
 	"github.com/paroki/domus/ent/umatreferensi"
 	"github.com/paroki/domus/ent/umatsakramen"
@@ -352,10 +354,149 @@ func (r *Repository) HasParokiChildren(ctx context.Context, parokiID uuid.UUID) 
 	if has, err := r.client.LiturgiLagu.Query().Where(liturgilagu.ParokiIDEQ(parokiID)).Exist(ctx); err != nil || has {
 		return has, err
 	}
+	if has, err := r.client.Tenant.Query().Where(tenant.ParokiIDEQ(parokiID), tenant.DeletedAtIsNil()).Exist(ctx); err != nil || has {
+		return has, err
+	}
 	return r.client.UmatSakramen.Query().Where(umatsakramen.Or(
 		umatsakramen.ParokiIDEQ(parokiID),
 		umatsakramen.ParokiSakramenIDEQ(parokiID),
 	)).Exist(ctx)
+}
+
+// EnsureActiveParokiTenant finds or creates an active paroki-scoped Tenant row for p.
+func (r *Repository) EnsureActiveParokiTenant(ctx context.Context, p *ent.Paroki) (*ent.Tenant, error) {
+	t, err := r.client.Tenant.Query().
+		Where(
+			tenant.ScopeTypeEQ(tenant.ScopeTypeParoki),
+			tenant.ParokiIDEQ(p.ID),
+			tenant.DeletedAtIsNil(),
+		).
+		First(ctx)
+	if err == nil {
+		return t, nil
+	}
+	if !ent.IsNotFound(err) {
+		return nil, err
+	}
+	tz := p.Timezone
+	if tz == "" {
+		tz = "Asia/Makassar"
+	}
+	cre := r.client.Tenant.Create().
+		SetScopeType(tenant.ScopeTypeParoki).
+		SetKeuskupanID(p.KeuskupanID).
+		SetParokiID(p.ID).
+		SetStatus(tenant.StatusActive).
+		SetTimezone(tz)
+	if p.LogoURL != nil && *p.LogoURL != "" {
+		cre.SetLogoURL(*p.LogoURL)
+	}
+	if p.KopSurat != nil && *p.KopSurat != "" {
+		cre.SetKopSurat(*p.KopSurat)
+	}
+	return cre.Save(ctx)
+}
+
+// UpsertTenantMember idempotently creates or updates a TenantMember row for (tenantID, userID).
+func (r *Repository) UpsertTenantMember(ctx context.Context, tenantID, userID uuid.UUID, role string, umatAdmin, liturgiAdmin bool) error {
+	existing, err := r.client.TenantMember.Query().
+		Where(tenantmember.TenantIDEQ(tenantID), tenantmember.UserIDEQ(userID)).
+		First(ctx)
+	if err == nil {
+		return r.client.TenantMember.UpdateOneID(existing.ID).
+			SetRole(tenantmember.Role(role)).
+			SetUmatAdmin(umatAdmin).
+			SetLiturgiAdmin(liturgiAdmin).
+			Exec(ctx)
+	}
+	if !ent.IsNotFound(err) {
+		return err
+	}
+	return r.client.TenantMember.Create().
+		SetTenantID(tenantID).
+		SetUserID(userID).
+		SetRole(tenantmember.Role(role)).
+		SetUmatAdmin(umatAdmin).
+		SetLiturgiAdmin(liturgiAdmin).
+		Exec(ctx)
+}
+
+// UpdateTenantMemberIfExists syncs role/flags to TenantMember when the paroki Tenant and member exist.
+func (r *Repository) UpdateTenantMemberIfExists(ctx context.Context, parokiID, userID uuid.UUID, role *string, umatAdmin, liturgiAdmin *bool) error {
+	t, err := r.client.Tenant.Query().
+		Where(tenant.ScopeTypeEQ(tenant.ScopeTypeParoki), tenant.ParokiIDEQ(parokiID), tenant.DeletedAtIsNil()).
+		First(ctx)
+	if ent.IsNotFound(err) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	tm, err := r.client.TenantMember.Query().
+		Where(tenantmember.TenantIDEQ(t.ID), tenantmember.UserIDEQ(userID)).
+		First(ctx)
+	if ent.IsNotFound(err) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	upd := r.client.TenantMember.UpdateOneID(tm.ID)
+	if role != nil {
+		upd.SetRole(tenantmember.Role(*role))
+	}
+	if umatAdmin != nil {
+		upd.SetUmatAdmin(*umatAdmin)
+	}
+	if liturgiAdmin != nil {
+		upd.SetLiturgiAdmin(*liturgiAdmin)
+	}
+	return upd.Exec(ctx)
+}
+
+// DeleteTenantMemberIfExists removes TenantMember when the paroki Tenant and member exist.
+func (r *Repository) DeleteTenantMemberIfExists(ctx context.Context, parokiID, userID uuid.UUID) error {
+	t, err := r.client.Tenant.Query().
+		Where(tenant.ScopeTypeEQ(tenant.ScopeTypeParoki), tenant.ParokiIDEQ(parokiID), tenant.DeletedAtIsNil()).
+		First(ctx)
+	if ent.IsNotFound(err) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	_, err = r.client.TenantMember.Delete().
+		Where(tenantmember.TenantIDEQ(t.ID), tenantmember.UserIDEQ(userID)).
+		Exec(ctx)
+	return err
+}
+
+// SyncParokiTenantProfileIfExists updates operational profile fields on the paroki Tenant when it exists.
+func (r *Repository) SyncParokiTenantProfileIfExists(ctx context.Context, p *ent.Paroki) error {
+	t, err := r.client.Tenant.Query().
+		Where(tenant.ScopeTypeEQ(tenant.ScopeTypeParoki), tenant.ParokiIDEQ(p.ID), tenant.DeletedAtIsNil()).
+		First(ctx)
+	if ent.IsNotFound(err) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	upd := r.client.Tenant.UpdateOneID(t.ID)
+	if p.Timezone != "" {
+		upd.SetTimezone(p.Timezone)
+	}
+	if p.LogoURL == nil || *p.LogoURL == "" {
+		upd.ClearLogoURL()
+	} else {
+		upd.SetLogoURL(*p.LogoURL)
+	}
+	if p.KopSurat == nil || *p.KopSurat == "" {
+		upd.ClearKopSurat()
+	} else {
+		upd.SetKopSurat(*p.KopSurat)
+	}
+	return upd.Exec(ctx)
 }
 
 // SearchParokiMembers returns paginated ParokiMember rows along with a User lookup map.

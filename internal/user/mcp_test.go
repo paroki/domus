@@ -12,6 +12,7 @@ import (
 	"github.com/paroki/domus/internal/platform/authz"
 	"github.com/paroki/domus/internal/platform/mcpx"
 	"github.com/paroki/domus/internal/ref"
+	"github.com/paroki/domus/internal/tenant"
 	"github.com/paroki/domus/internal/user"
 	"github.com/paroki/domus/testutil"
 	"github.com/stretchr/testify/require"
@@ -33,9 +34,10 @@ func TestUserMCPTools(t *testing.T) {
 	}
 	userFeature := user.New(db, enforcer, userCfg, slog.New(slog.DiscardHandler))
 	refFeature := ref.New(db, enforcer, userFeature)
-	userFeature.SetParokiMemberDirectory(refFeature)
+	tenantFeature := tenant.New(db, enforcer, userFeature, refFeature)
+	userFeature.SetParokiMemberDirectory(tenantFeature)
 
-	require.NoError(t, authz.RegisterFeatures(ctx, enforcer, userFeature, refFeature))
+	require.NoError(t, authz.RegisterFeatures(ctx, enforcer, userFeature, refFeature, tenantFeature))
 	require.NoError(t, userFeature.Bootstrap(ctx))
 
 	superUser, err := userFeature.EnsureUser(ctx, "super@paroki.org", "Super Admin", "", "email", "super@paroki.org")
@@ -50,11 +52,11 @@ func TestUserMCPTools(t *testing.T) {
 	paroki, err := db.Paroki.Create().SetKeuskupanID(keuskupan.ID).SetKode("p1").SetNama("Paroki Satu").Save(ctx)
 	require.NoError(t, err)
 
-	_, err = refFeature.EnsureParokiMember(ctx, paroki.ID, regularUser.ID)
+	_, err = tenantFeature.EnsureParokiMember(ctx, paroki.ID, regularUser.ID)
 	require.NoError(t, err)
-	_, err = refFeature.EnsureParokiMember(ctx, paroki.ID, parokiAdmin.ID)
+	_, err = tenantFeature.EnsureParokiMember(ctx, paroki.ID, parokiAdmin.ID)
 	require.NoError(t, err)
-	require.NoError(t, enforcer.AssignRole(ctx, authz.UserSubject(parokiAdmin.ID), ref.RoleParokiAdmin, authz.ParokiDomain(paroki.ID)))
+	require.NoError(t, enforcer.AssignRole(ctx, authz.UserSubject(parokiAdmin.ID), tenant.RoleParokiAdmin, authz.ParokiDomain(paroki.ID)))
 
 	srv := mcpx.NewServer("domus", userFeature, refFeature)
 

@@ -9,10 +9,12 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"github.com/google/uuid"
 	"github.com/paroki/domus/ent"
+	"github.com/paroki/domus/ent/keuskupan"
 	"github.com/paroki/domus/ent/organization"
 	"github.com/paroki/domus/ent/orgmember"
 	"github.com/paroki/domus/ent/paroki"
-	"github.com/paroki/domus/ent/parokimember"
+	"github.com/paroki/domus/ent/tenant"
+	"github.com/paroki/domus/ent/tenantmember"
 	"github.com/paroki/domus/ent/user"
 	"github.com/paroki/domus/ent/useraccount"
 	"github.com/paroki/domus/ent/userotp"
@@ -247,7 +249,7 @@ func (r *Repository) CreateSession(
 	ctx context.Context,
 	userID uuid.UUID,
 	tokenHash, userAgent, ipAddress string,
-	activeParokiID *uuid.UUID,
+	activeKeuskupanID, activeParokiID *uuid.UUID,
 	expiresAt time.Time,
 ) (*ent.UserSession, error) {
 	cre := r.client.UserSession.Create().
@@ -256,7 +258,10 @@ func (r *Repository) CreateSession(
 		SetUserAgent(userAgent).
 		SetIPAddress(ipAddress).
 		SetExpiresAt(expiresAt)
-	if activeParokiID != nil {
+	if activeKeuskupanID != nil && *activeKeuskupanID != uuid.Nil {
+		cre.SetActiveKeuskupanID(*activeKeuskupanID)
+	}
+	if activeParokiID != nil && *activeParokiID != uuid.Nil {
 		cre.SetActiveParokiID(*activeParokiID)
 	}
 	return cre.Save(ctx)
@@ -342,40 +347,120 @@ func (r *Repository) UpdateAccountLastUsed(ctx context.Context, id uuid.UUID, at
 		Exec(ctx)
 }
 
-// UpdateAccountActiveParoki sets active_paroki_id on a UserAccount.
-func (r *Repository) UpdateAccountActiveParoki(ctx context.Context, id, parokiID uuid.UUID) error {
-	return r.client.UserAccount.UpdateOneID(id).
-		SetActiveParokiID(parokiID).
-		Exec(ctx)
+// UpdateAccountActiveTenant sets active_keuskupan_id and active_paroki_id on a UserAccount.
+func (r *Repository) UpdateAccountActiveTenant(ctx context.Context, id uuid.UUID, keuskupanID, parokiID *uuid.UUID) error {
+	upd := r.client.UserAccount.UpdateOneID(id)
+	if keuskupanID != nil && *keuskupanID != uuid.Nil {
+		upd.SetActiveKeuskupanID(*keuskupanID)
+	} else {
+		upd.ClearActiveKeuskupanID()
+	}
+	if parokiID != nil && *parokiID != uuid.Nil {
+		upd.SetActiveParokiID(*parokiID)
+	} else {
+		upd.ClearActiveParokiID()
+	}
+	return upd.Exec(ctx)
 }
 
-// SetUserDefaultParokiIfNil sets default_paroki_id on User only if currently nil.
-func (r *Repository) SetUserDefaultParokiIfNil(ctx context.Context, userID, parokiID uuid.UUID) error {
-	_, err := r.client.User.Update().
-		Where(user.IDEQ(userID), user.DefaultParokiIDIsNil()).
-		SetDefaultParokiID(parokiID).
-		Save(ctx)
+// SetUserDefaultTenantIfNil sets default_keuskupan_id and default_paroki_id on User only if both are currently nil.
+func (r *Repository) SetUserDefaultTenantIfNil(ctx context.Context, userID uuid.UUID, keuskupanID, parokiID *uuid.UUID) error {
+	upd := r.client.User.Update().
+		Where(user.IDEQ(userID), user.DefaultKeuskupanIDIsNil(), user.DefaultParokiIDIsNil())
+	if keuskupanID != nil && *keuskupanID != uuid.Nil {
+		upd.SetDefaultKeuskupanID(*keuskupanID)
+	}
+	if parokiID != nil && *parokiID != uuid.Nil {
+		upd.SetDefaultParokiID(*parokiID)
+	}
+	_, err := upd.Save(ctx)
 	return err
 }
 
-// IsActiveParoki reports whether parokiID refers to an active, non-deleted Paroki.
-func (r *Repository) IsActiveParoki(ctx context.Context, parokiID uuid.UUID) (bool, error) {
-	return r.client.Paroki.Query().
+// GetActiveParokiKeuskupanID returns the keuskupan_id and true if parokiID has an active non-deleted paroki Tenant
+// linked to an active non-deleted Paroki row.
+func (r *Repository) GetActiveParokiKeuskupanID(ctx context.Context, parokiID uuid.UUID) (uuid.UUID, bool, error) {
+	t, err := r.client.Tenant.Query().
 		Where(
-			paroki.IDEQ(parokiID),
-			paroki.DeletedAtIsNil(),
-			paroki.ActiveEQ(true),
+			tenant.DeletedAtIsNil(),
+			tenant.ScopeTypeEQ(tenant.ScopeTypeParoki),
+			tenant.ParokiIDEQ(parokiID),
+			tenant.StatusEQ(tenant.StatusActive),
+		).
+		First(ctx)
+	if ent.IsNotFound(err) {
+		return uuid.Nil, false, nil
+	}
+	if err != nil {
+		return uuid.Nil, false, err
+	}
+	activeParoki, err := r.client.Paroki.Query().
+		Where(paroki.IDEQ(parokiID), paroki.DeletedAtIsNil(), paroki.ActiveEQ(true)).
+		Exist(ctx)
+	if err != nil || !activeParoki {
+		return uuid.Nil, false, err
+	}
+	return t.KeuskupanID, true, nil
+}
+
+// IsActiveParoki reports whether parokiID refers to an active, non-deleted paroki Tenant and Paroki.
+func (r *Repository) IsActiveParoki(ctx context.Context, parokiID uuid.UUID) (bool, error) {
+	_, ok, err := r.GetActiveParokiKeuskupanID(ctx, parokiID)
+	return ok, err
+}
+
+// IsActiveKeuskupan reports whether keuskupanID refers to an active, non-deleted keuskupan Tenant and Keuskupan.
+func (r *Repository) IsActiveKeuskupan(ctx context.Context, keuskupanID uuid.UUID) (bool, error) {
+	ok, err := r.client.Tenant.Query().
+		Where(
+			tenant.DeletedAtIsNil(),
+			tenant.ScopeTypeEQ(tenant.ScopeTypeKeuskupan),
+			tenant.KeuskupanIDEQ(keuskupanID),
+			tenant.StatusEQ(tenant.StatusActive),
+		).
+		Exist(ctx)
+	if err != nil || !ok {
+		return false, err
+	}
+	return r.client.Keuskupan.Query().
+		Where(keuskupan.IDEQ(keuskupanID), keuskupan.DeletedAtIsNil(), keuskupan.ActiveEQ(true)).
+		Exist(ctx)
+}
+
+// IsActiveParokiMember reports whether userID is a TenantMember of an active, non-deleted paroki Tenant.
+func (r *Repository) IsActiveParokiMember(ctx context.Context, userID, parokiID uuid.UUID) (bool, error) {
+	active, err := r.IsActiveParoki(ctx, parokiID)
+	if err != nil || !active {
+		return false, err
+	}
+	return r.client.TenantMember.Query().
+		Where(
+			tenantmember.UserIDEQ(userID),
+			tenantmember.HasTenantWith(
+				tenant.DeletedAtIsNil(),
+				tenant.ScopeTypeEQ(tenant.ScopeTypeParoki),
+				tenant.ParokiIDEQ(parokiID),
+				tenant.StatusEQ(tenant.StatusActive),
+			),
 		).
 		Exist(ctx)
 }
 
-// IsActiveParokiMember reports whether userID is a member of an active, non-deleted Paroki.
-func (r *Repository) IsActiveParokiMember(ctx context.Context, userID, parokiID uuid.UUID) (bool, error) {
-	return r.client.ParokiMember.Query().
+// IsActiveKeuskupanMember reports whether userID is a TenantMember of an active, non-deleted keuskupan Tenant.
+func (r *Repository) IsActiveKeuskupanMember(ctx context.Context, userID, keuskupanID uuid.UUID) (bool, error) {
+	active, err := r.IsActiveKeuskupan(ctx, keuskupanID)
+	if err != nil || !active {
+		return false, err
+	}
+	return r.client.TenantMember.Query().
 		Where(
-			parokimember.UserIDEQ(userID),
-			parokimember.ParokiIDEQ(parokiID),
-			parokimember.HasParokiWith(paroki.DeletedAtIsNil(), paroki.ActiveEQ(true)),
+			tenantmember.UserIDEQ(userID),
+			tenantmember.HasTenantWith(
+				tenant.DeletedAtIsNil(),
+				tenant.ScopeTypeEQ(tenant.ScopeTypeKeuskupan),
+				tenant.KeuskupanIDEQ(keuskupanID),
+				tenant.StatusEQ(tenant.StatusActive),
+			),
 		).
 		Exist(ctx)
 }
@@ -387,30 +472,68 @@ func (r *Repository) ParokiExists(ctx context.Context, parokiID uuid.UUID) (bool
 		Exist(ctx)
 }
 
-// FindFirstActiveMemberParokiID returns the first active, non-deleted Paroki ID where userID is a member.
-func (r *Repository) FindFirstActiveMemberParokiID(ctx context.Context, userID uuid.UUID) (*uuid.UUID, error) {
-	m, err := r.client.ParokiMember.Query().
-		Where(
-			parokimember.UserIDEQ(userID),
-			parokimember.HasParokiWith(paroki.DeletedAtIsNil(), paroki.ActiveEQ(true)),
-		).
-		Order(parokimember.ByCreatedAt(sql.OrderAsc()), parokimember.ByID(sql.OrderAsc())).
-		First(ctx)
-	if ent.IsNotFound(err) {
-		return nil, nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	id := m.ParokiID
-	return &id, nil
+// KeuskupanExists reports whether a Keuskupan row with keuskupanID exists in the database.
+func (r *Repository) KeuskupanExists(ctx context.Context, keuskupanID uuid.UUID) (bool, error) {
+	return r.client.Keuskupan.Query().
+		Where(keuskupan.IDEQ(keuskupanID)).
+		Exist(ctx)
 }
 
-// FindFirstActiveParokiID returns the first active, non-deleted Paroki ID in the system.
-func (r *Repository) FindFirstActiveParokiID(ctx context.Context) (*uuid.UUID, error) {
-	p, err := r.client.Paroki.Query().
+// FindFirstActiveMemberParoki returns the first active, non-deleted paroki Tenant (keuskupanID, parokiID) where userID is a member.
+func (r *Repository) FindFirstActiveMemberParoki(ctx context.Context, userID uuid.UUID) (*uuid.UUID, *uuid.UUID, error) {
+	activeParokiIDs, err := r.client.Paroki.Query().
 		Where(paroki.DeletedAtIsNil(), paroki.ActiveEQ(true)).
-		Order(paroki.ByCreatedAt(sql.OrderAsc()), paroki.ByID(sql.OrderAsc())).
+		IDs(ctx)
+	if err != nil || len(activeParokiIDs) == 0 {
+		return nil, nil, err
+	}
+	m, err := r.client.TenantMember.Query().
+		Where(
+			tenantmember.UserIDEQ(userID),
+			tenantmember.HasTenantWith(
+				tenant.DeletedAtIsNil(),
+				tenant.ScopeTypeEQ(tenant.ScopeTypeParoki),
+				tenant.StatusEQ(tenant.StatusActive),
+				tenant.ParokiIDIn(activeParokiIDs...),
+			),
+		).
+		WithTenant().
+		Order(tenantmember.ByCreatedAt(sql.OrderAsc()), tenantmember.ByID(sql.OrderAsc())).
+		First(ctx)
+	if ent.IsNotFound(err) {
+		return nil, nil, nil
+	}
+	if err != nil {
+		return nil, nil, err
+	}
+	if m.Edges.Tenant == nil || m.Edges.Tenant.ParokiID == nil {
+		return nil, nil, nil
+	}
+	kID := m.Edges.Tenant.KeuskupanID
+	pID := *m.Edges.Tenant.ParokiID
+	return &kID, &pID, nil
+}
+
+// FindFirstActiveMemberKeuskupanID returns the first active, non-deleted keuskupan Tenant keuskupan_id where userID is a member.
+func (r *Repository) FindFirstActiveMemberKeuskupanID(ctx context.Context, userID uuid.UUID) (*uuid.UUID, error) {
+	activeKeuskupanIDs, err := r.client.Keuskupan.Query().
+		Where(keuskupan.DeletedAtIsNil(), keuskupan.ActiveEQ(true)).
+		IDs(ctx)
+	if err != nil || len(activeKeuskupanIDs) == 0 {
+		return nil, err
+	}
+	m, err := r.client.TenantMember.Query().
+		Where(
+			tenantmember.UserIDEQ(userID),
+			tenantmember.HasTenantWith(
+				tenant.DeletedAtIsNil(),
+				tenant.ScopeTypeEQ(tenant.ScopeTypeKeuskupan),
+				tenant.StatusEQ(tenant.StatusActive),
+				tenant.KeuskupanIDIn(activeKeuskupanIDs...),
+			),
+		).
+		WithTenant().
+		Order(tenantmember.ByCreatedAt(sql.OrderAsc()), tenantmember.ByID(sql.OrderAsc())).
 		First(ctx)
 	if ent.IsNotFound(err) {
 		return nil, nil
@@ -418,15 +541,85 @@ func (r *Repository) FindFirstActiveParokiID(ctx context.Context) (*uuid.UUID, e
 	if err != nil {
 		return nil, err
 	}
-	id := p.ID
-	return &id, nil
+	if m.Edges.Tenant == nil {
+		return nil, nil
+	}
+	kID := m.Edges.Tenant.KeuskupanID
+	return &kID, nil
 }
 
-// SetUserDefaultParoki sets default_paroki_id on User unconditionally.
-func (r *Repository) SetUserDefaultParoki(ctx context.Context, userID, parokiID uuid.UUID) error {
-	return r.client.User.UpdateOneID(userID).
-		SetDefaultParokiID(parokiID).
-		Exec(ctx)
+// FindFirstActiveParoki returns the first active, non-deleted paroki Tenant (keuskupanID, parokiID) in the system.
+func (r *Repository) FindFirstActiveParoki(ctx context.Context) (*uuid.UUID, *uuid.UUID, error) {
+	activeParokiIDs, err := r.client.Paroki.Query().
+		Where(paroki.DeletedAtIsNil(), paroki.ActiveEQ(true)).
+		IDs(ctx)
+	if err != nil || len(activeParokiIDs) == 0 {
+		return nil, nil, err
+	}
+	t, err := r.client.Tenant.Query().
+		Where(
+			tenant.DeletedAtIsNil(),
+			tenant.ScopeTypeEQ(tenant.ScopeTypeParoki),
+			tenant.StatusEQ(tenant.StatusActive),
+			tenant.ParokiIDIn(activeParokiIDs...),
+		).
+		Order(tenant.ByCreatedAt(sql.OrderAsc()), tenant.ByID(sql.OrderAsc())).
+		First(ctx)
+	if ent.IsNotFound(err) {
+		return nil, nil, nil
+	}
+	if err != nil {
+		return nil, nil, err
+	}
+	if t.ParokiID == nil {
+		return nil, nil, nil
+	}
+	kID := t.KeuskupanID
+	pID := *t.ParokiID
+	return &kID, &pID, nil
+}
+
+// FindFirstActiveKeuskupanID returns the first active, non-deleted keuskupan Tenant keuskupan_id in the system.
+func (r *Repository) FindFirstActiveKeuskupanID(ctx context.Context) (*uuid.UUID, error) {
+	activeKeuskupanIDs, err := r.client.Keuskupan.Query().
+		Where(keuskupan.DeletedAtIsNil(), keuskupan.ActiveEQ(true)).
+		IDs(ctx)
+	if err != nil || len(activeKeuskupanIDs) == 0 {
+		return nil, err
+	}
+	t, err := r.client.Tenant.Query().
+		Where(
+			tenant.DeletedAtIsNil(),
+			tenant.ScopeTypeEQ(tenant.ScopeTypeKeuskupan),
+			tenant.StatusEQ(tenant.StatusActive),
+			tenant.KeuskupanIDIn(activeKeuskupanIDs...),
+		).
+		Order(tenant.ByCreatedAt(sql.OrderAsc()), tenant.ByID(sql.OrderAsc())).
+		First(ctx)
+	if ent.IsNotFound(err) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	kID := t.KeuskupanID
+	return &kID, nil
+}
+
+// SetUserDefaultTenant sets default_keuskupan_id and default_paroki_id on User unconditionally.
+func (r *Repository) SetUserDefaultTenant(ctx context.Context, userID uuid.UUID, keuskupanID, parokiID *uuid.UUID) error {
+	upd := r.client.User.UpdateOneID(userID)
+	if keuskupanID != nil && *keuskupanID != uuid.Nil {
+		upd.SetDefaultKeuskupanID(*keuskupanID)
+	} else {
+		upd.ClearDefaultKeuskupanID()
+	}
+	if parokiID != nil && *parokiID != uuid.Nil {
+		upd.SetDefaultParokiID(*parokiID)
+	} else {
+		upd.ClearDefaultParokiID()
+	}
+	return upd.Exec(ctx)
 }
 
 // SetUserPhone updates phone on a User.
@@ -492,6 +685,7 @@ func (r *Repository) UpdateUser(
 	birthDate *string,
 	avatarURL *string,
 	timezone *string,
+	defaultKeuskupanID *uuid.UUID,
 	defaultParokiID *uuid.UUID,
 	status *user.Status,
 	onboarded *bool,
@@ -538,6 +732,13 @@ func (r *Repository) UpdateUser(
 	if timezone != nil {
 		upd.SetTimezone(*timezone)
 	}
+	if defaultKeuskupanID != nil {
+		if *defaultKeuskupanID == uuid.Nil {
+			upd.ClearDefaultKeuskupanID()
+		} else {
+			upd.SetDefaultKeuskupanID(*defaultKeuskupanID)
+		}
+	}
 	if defaultParokiID != nil {
 		if *defaultParokiID == uuid.Nil {
 			upd.ClearDefaultParokiID()
@@ -576,12 +777,21 @@ func (r *Repository) SoftDeleteUser(ctx context.Context, id uuid.UUID, deletedAt
 		Exec(ctx)
 }
 
-// UpdateSessionActiveParoki updates active_paroki_id on a UserSession owned by userID.
-func (r *Repository) UpdateSessionActiveParoki(ctx context.Context, sessionID, userID, parokiID uuid.UUID) error {
-	n, err := r.client.UserSession.Update().
-		Where(usersession.IDEQ(sessionID), usersession.UserIDEQ(userID)).
-		SetActiveParokiID(parokiID).
-		Save(ctx)
+// UpdateSessionActiveTenant updates active_keuskupan_id and active_paroki_id on a UserSession owned by userID.
+func (r *Repository) UpdateSessionActiveTenant(ctx context.Context, sessionID, userID uuid.UUID, keuskupanID, parokiID *uuid.UUID) error {
+	upd := r.client.UserSession.Update().
+		Where(usersession.IDEQ(sessionID), usersession.UserIDEQ(userID))
+	if keuskupanID != nil && *keuskupanID != uuid.Nil {
+		upd.SetActiveKeuskupanID(*keuskupanID)
+	} else {
+		upd.ClearActiveKeuskupanID()
+	}
+	if parokiID != nil && *parokiID != uuid.Nil {
+		upd.SetActiveParokiID(*parokiID)
+	} else {
+		upd.ClearActiveParokiID()
+	}
+	n, err := upd.Save(ctx)
 	if err != nil {
 		return err
 	}

@@ -84,7 +84,7 @@ func (h *Handler) SwitchSessionParoki(c fiber.Ctx) error {
 	if err := decodeStrictJSON(c, &req); err != nil {
 		return err
 	}
-	if err := h.service.SwitchSessionParoki(c.Context(), p, req.ActiveParokiID); err != nil {
+	if err := h.service.SwitchSessionParoki(c.Context(), p, req.ActiveKeuskupanID, req.ActiveParokiID); err != nil {
 		return err
 	}
 	return httpx.NoContent(c)

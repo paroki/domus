@@ -17,7 +17,7 @@ import (
 )
 
 const (
-	roleParokiAdmin = "ref:paroki-admin"
+	roleParokiAdmin = "tenant:paroki-admin"
 	roleOrgAdmin    = "org:admin"
 	roleOrgMember   = "org:member"
 )
@@ -71,6 +71,11 @@ type Service struct {
 // SetUmatReader attaches an optional UmatReader to the org Service.
 func (s *Service) SetUmatReader(u UmatReader) {
 	s.umats = u
+}
+
+// SetRefValidator overrides the RefValidator on the org Service.
+func (s *Service) SetRefValidator(r RefValidator) {
+	s.refs = r
 }
 
 // New constructs an org Service.

@@ -149,12 +149,20 @@ func (s *Service) CreateLookup(ctx context.Context, p authx.Principal, req domai
 		if p.ParokiID == uuid.Nil {
 			return domain.LookupResponse{}, authx.ErrTenantRequired
 		}
-		isAdmin, err := s.isParokiAdmin(p, p.ParokiID)
-		if err != nil {
-			return domain.LookupResponse{}, err
-		}
-		if !isAdmin {
-			return domain.LookupResponse{}, domain.ErrRefForbidden
+		if !s.isSuperAdmin(p) {
+			isAdmin, err := s.isParokiAdmin(p, p.ParokiID)
+			if err != nil {
+				return domain.LookupResponse{}, err
+			}
+			if !isAdmin {
+				isKeuskupanAdmin, kerr := s.isKeuskupanAdminForParoki(ctx, p, p.ParokiID)
+				if kerr != nil {
+					return domain.LookupResponse{}, kerr
+				}
+				if !isKeuskupanAdmin {
+					return domain.LookupResponse{}, domain.ErrRefForbidden
+				}
+			}
 		}
 		pid := p.ParokiID
 		parokiID = &pid
@@ -215,7 +223,7 @@ func (s *Service) UpdateLookup(ctx context.Context, p authx.Principal, id uuid.U
 	if err != nil {
 		return domain.LookupResponse{}, err
 	}
-	if err := s.authorizeLookupWrite(p, existing); err != nil {
+	if err := s.authorizeLookupWrite(ctx, p, existing); err != nil {
 		return domain.LookupResponse{}, err
 	}
 
@@ -275,30 +283,47 @@ func (s *Service) DeleteLookup(ctx context.Context, p authx.Principal, id uuid.U
 	if err != nil {
 		return err
 	}
-	if err := s.authorizeLookupWrite(p, existing); err != nil {
+	if err := s.authorizeLookupWrite(ctx, p, existing); err != nil {
 		return err
 	}
 	return s.repo.SoftDeleteLookup(ctx, id, time.Now().UTC())
 }
 
-func (s *Service) authorizeLookupWrite(p authx.Principal, row *ent.Lookup) error {
+func (s *Service) authorizeLookupWrite(ctx context.Context, p authx.Principal, row *ent.Lookup) error {
 	if row.ParokiID == nil {
 		if !s.isSuperAdmin(p) {
 			return domain.ErrRefForbidden
 		}
 		return nil
 	}
-	if p.ParokiID == uuid.Nil {
+	if p.ParokiID == uuid.Nil && !s.isSuperAdmin(p) {
+		isKeuskupanAdmin, err := s.isKeuskupanAdminForParoki(ctx, p, *row.ParokiID)
+		if err != nil {
+			return err
+		}
+		if isKeuskupanAdmin {
+			return nil
+		}
 		return authx.ErrTenantRequired
 	}
-	if *row.ParokiID != p.ParokiID {
+	if p.ParokiID != uuid.Nil && *row.ParokiID != p.ParokiID {
 		return domain.ErrLookupNotFound
 	}
-	isAdmin, err := s.isParokiAdmin(p, p.ParokiID)
+	if s.isSuperAdmin(p) {
+		return nil
+	}
+	isAdmin, err := s.isParokiAdmin(p, *row.ParokiID)
 	if err != nil {
 		return err
 	}
-	if !isAdmin {
+	if isAdmin {
+		return nil
+	}
+	isKeuskupanAdmin, err := s.isKeuskupanAdminForParoki(ctx, p, *row.ParokiID)
+	if err != nil {
+		return err
+	}
+	if !isKeuskupanAdmin {
 		return domain.ErrRefForbidden
 	}
 	return nil

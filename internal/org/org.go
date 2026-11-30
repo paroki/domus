@@ -12,6 +12,7 @@ import (
 	"github.com/paroki/domus/internal/org/service"
 	"github.com/paroki/domus/internal/platform/authz"
 	"github.com/paroki/domus/internal/ref"
+	"github.com/paroki/domus/internal/tenant"
 	"github.com/paroki/domus/internal/umat"
 	"github.com/paroki/domus/internal/user"
 )
@@ -82,6 +83,25 @@ func (a refValidatorAdapter) EnsureParokiMember(ctx context.Context, parokiID, u
 	return err
 }
 
+type tenantValidatorAdapter struct {
+	tenants *tenant.Feature
+}
+
+func (a tenantValidatorAdapter) ValidateWilayahInParoki(ctx context.Context, parokiID, wilayahID uuid.UUID) error {
+	_, err := a.tenants.ValidateWilayahInParoki(ctx, parokiID, wilayahID)
+	return err
+}
+
+func (a tenantValidatorAdapter) ValidateLingkunganInParoki(ctx context.Context, parokiID, lingkunganID uuid.UUID) error {
+	_, err := a.tenants.ValidateLingkunganInParoki(ctx, parokiID, lingkunganID)
+	return err
+}
+
+func (a tenantValidatorAdapter) EnsureParokiMember(ctx context.Context, parokiID, userID uuid.UUID) error {
+	_, err := a.tenants.EnsureParokiMember(ctx, parokiID, userID)
+	return err
+}
+
 // Feature wires organization management and cross-feature helpers.
 type Feature struct {
 	service *service.Service
@@ -98,6 +118,15 @@ func WithUmat(u *umat.Feature) Option {
 	return func(f *Feature) {
 		if u != nil {
 			f.service.SetUmatReader(u)
+		}
+	}
+}
+
+// WithTenant wires the tenant Feature for territory validation and member sync.
+func WithTenant(t *tenant.Feature) Option {
+	return func(f *Feature) {
+		if t != nil {
+			f.service.SetRefValidator(tenantValidatorAdapter{tenants: t})
 		}
 	}
 }
@@ -168,8 +197,8 @@ func (f *Feature) RegisterPermissions(ctx context.Context, e *authz.Enforcer) er
 		act  authz.Action
 	}{
 		{user.RoleUser, PermOrgs, authz.ActionRead},
-		{ref.RoleParokiAdmin, PermOrgs, authz.ActionRead},
-		{ref.RoleParokiAdmin, PermOrgs, authz.ActionWrite},
+		{tenant.RoleParokiAdmin, PermOrgs, authz.ActionRead},
+		{tenant.RoleParokiAdmin, PermOrgs, authz.ActionWrite},
 		{RoleAdmin, PermOrgs, authz.ActionRead},
 		{RoleAdmin, PermOrgs, authz.ActionWrite},
 		{RoleAdmin, PermMembers, authz.ActionRead},

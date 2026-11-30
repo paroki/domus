@@ -12,7 +12,7 @@ import (
 
 const (
 	roleOrgAdmin     = "org:admin"
-	roleParokiAdmin  = "ref:paroki-admin"
+	roleParokiAdmin  = "tenant:paroki-admin"
 	roleLiturgiAdmin = "liturgi:admin"
 )
 

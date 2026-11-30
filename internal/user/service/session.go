@@ -16,12 +16,12 @@ import (
 )
 
 // ResolveSession validates a raw session token or Personal Access Token (dms_*) and returns an authx.Principal.
-func (s *Service) ResolveSession(ctx context.Context, rawToken string, headerParokiID uuid.UUID) (authx.Principal, error) {
+func (s *Service) ResolveSession(ctx context.Context, rawToken string, headerKeuskupanID, headerParokiID uuid.UUID) (authx.Principal, error) {
 	if rawToken == "" {
 		return authx.Principal{}, domain.ErrSessionInvalid
 	}
 	if strings.HasPrefix(rawToken, "dms_") {
-		return s.resolvePAT(ctx, rawToken, headerParokiID)
+		return s.resolvePAT(ctx, rawToken, headerKeuskupanID, headerParokiID)
 	}
 
 	sess, u, err := s.repo.FindSessionWithUserByTokenHash(ctx, sha256Hex(rawToken))
@@ -44,7 +44,7 @@ func (s *Service) ResolveSession(ctx context.Context, rawToken string, headerPar
 		return authx.Principal{}, domain.ErrUserDisabled
 	}
 
-	parokiID, roles, err := s.resolveTenantAccess(ctx, u, headerParokiID, sess.ActiveParokiID, sess.ID)
+	keuskupanID, parokiID, roles, err := s.resolveTenantAccess(ctx, u, headerKeuskupanID, headerParokiID, sess.ActiveKeuskupanID, sess.ActiveParokiID, sess.ID)
 	if err != nil {
 		return authx.Principal{}, err
 	}
@@ -54,17 +54,18 @@ func (s *Service) ResolveSession(ctx context.Context, rawToken string, headerPar
 	}
 
 	return authx.Principal{
-		UserID:    u.ID,
-		SessionID: sess.ID,
-		Email:     u.Email,
-		Name:      u.Name,
-		ParokiID:  parokiID,
-		Roles:     roles,
-		Channel:   "web",
+		UserID:      u.ID,
+		SessionID:   sess.ID,
+		Email:       u.Email,
+		Name:        u.Name,
+		ParokiID:    parokiID,
+		KeuskupanID: keuskupanID,
+		Roles:       roles,
+		Channel:     "web",
 	}, nil
 }
 
-func (s *Service) resolvePAT(ctx context.Context, rawToken string, headerParokiID uuid.UUID) (authx.Principal, error) {
+func (s *Service) resolvePAT(ctx context.Context, rawToken string, headerKeuskupanID, headerParokiID uuid.UUID) (authx.Principal, error) {
 	tok, u, err := s.repo.FindTokenWithUserByTokenHash(ctx, sha256Hex(rawToken))
 	if ent.IsNotFound(err) {
 		return authx.Principal{}, domain.ErrSessionInvalid
@@ -85,7 +86,7 @@ func (s *Service) resolvePAT(ctx context.Context, rawToken string, headerParokiI
 		return authx.Principal{}, domain.ErrUserDisabled
 	}
 
-	parokiID, roles, err := s.resolveTenantAccess(ctx, u, headerParokiID, nil, uuid.Nil)
+	keuskupanID, parokiID, roles, err := s.resolveTenantAccess(ctx, u, headerKeuskupanID, headerParokiID, nil, nil, uuid.Nil)
 	if err != nil {
 		return authx.Principal{}, err
 	}
@@ -95,56 +96,72 @@ func (s *Service) resolvePAT(ctx context.Context, rawToken string, headerParokiI
 	}
 
 	return authx.Principal{
-		UserID:   u.ID,
-		Email:    u.Email,
-		Name:     u.Name,
-		ParokiID: parokiID,
-		Roles:    roles,
-		Channel:  "api",
+		UserID:      u.ID,
+		Email:       u.Email,
+		Name:        u.Name,
+		ParokiID:    parokiID,
+		KeuskupanID: keuskupanID,
+		Roles:       roles,
+		Channel:     "api",
 	}, nil
 }
 
-func (s *Service) resolveTenantAccess(ctx context.Context, u *ent.User, headerParokiID uuid.UUID, activeParokiID *uuid.UUID, sessionID uuid.UUID) (uuid.UUID, []string, error) {
-	parokiID := headerParokiID
-	if headerParokiID != uuid.Nil {
-		isSuper, err := s.hasSuperAdminRole(u.ID)
+func (s *Service) resolveTenantAccess(
+	ctx context.Context,
+	u *ent.User,
+	headerKeuskupanID, headerParokiID uuid.UUID,
+	activeKeuskupanID, activeParokiID *uuid.UUID,
+	sessionID uuid.UUID,
+) (*uuid.UUID, uuid.UUID, []string, error) {
+	var (
+		keuskupanID *uuid.UUID
+		parokiID    uuid.UUID
+	)
+	switch {
+	case headerParokiID != uuid.Nil:
+		kID, err := s.guardParokiAccessWithKeuskupan(ctx, u.ID, headerParokiID)
 		if err != nil {
-			return uuid.Nil, nil, err
+			return nil, uuid.Nil, nil, err
 		}
-		if !isSuper {
-			ok, err := s.repo.IsActiveParokiMember(ctx, u.ID, headerParokiID)
-			if err != nil {
-				return uuid.Nil, nil, err
-			}
-			if !ok {
-				return uuid.Nil, nil, errx.Forbidden("FORBIDDEN", "User is not a member of this paroki.")
-			}
+		if headerKeuskupanID != uuid.Nil && kID != uuid.Nil && headerKeuskupanID != kID {
+			return nil, uuid.Nil, nil, errx.Forbidden("FORBIDDEN", "Paroki does not belong to the requested keuskupan.")
 		}
-	} else {
-		effective, updateScoped, updateDefault, err := s.resolveOrHealParokiID(ctx, s.repo, u, activeParokiID)
+		parokiID = headerParokiID
+		if kID != uuid.Nil {
+			keuskupanID = &kID
+		}
+	case headerKeuskupanID != uuid.Nil:
+		if err := s.guardKeuskupanAccess(ctx, u.ID, headerKeuskupanID); err != nil {
+			return nil, uuid.Nil, nil, err
+		}
+		kID := headerKeuskupanID
+		keuskupanID = &kID
+	default:
+		effK, effP, updateScoped, updateDefault, err := s.resolveOrHealTenantContext(ctx, s.repo, u, activeKeuskupanID, activeParokiID)
 		if err != nil {
-			return uuid.Nil, nil, err
+			return nil, uuid.Nil, nil, err
 		}
-		if effective != nil {
-			parokiID = *effective
-			if updateScoped && sessionID != uuid.Nil {
-				if err := s.repo.UpdateSessionActiveParoki(ctx, sessionID, u.ID, parokiID); err != nil {
-					return uuid.Nil, nil, err
-				}
+		keuskupanID = effK
+		if effP != nil {
+			parokiID = *effP
+		}
+		if updateScoped && sessionID != uuid.Nil {
+			if err := s.repo.UpdateSessionActiveTenant(ctx, sessionID, u.ID, effK, effP); err != nil {
+				return nil, uuid.Nil, nil, err
 			}
-			if updateDefault {
-				if err := s.repo.SetUserDefaultParoki(ctx, u.ID, parokiID); err != nil {
-					return uuid.Nil, nil, err
-				}
+		}
+		if updateDefault {
+			if err := s.repo.SetUserDefaultTenant(ctx, u.ID, effK, effP); err != nil {
+				return nil, uuid.Nil, nil, err
 			}
 		}
 	}
 
-	roles, err := s.loadRoles(ctx, u.ID, parokiID)
+	roles, err := s.loadRoles(ctx, u.ID, keuskupanID, parokiID)
 	if err != nil {
-		return uuid.Nil, nil, err
+		return nil, uuid.Nil, nil, err
 	}
-	return parokiID, roles, nil
+	return keuskupanID, parokiID, roles, nil
 }
 
 // ResolveByChannel resolves a linked channel identity (e.g. telegram, whatsapp) into an authx.Principal.
@@ -171,39 +188,51 @@ func (s *Service) ResolveByChannel(ctx context.Context, provider, subject string
 		return authx.Principal{}, err
 	}
 
-	parokiID := overrideParokiID
-	if overrideParokiID == uuid.Nil {
-		effective, updateScoped, updateDefault, err := s.resolveOrHealParokiID(ctx, s.repo, u, acc.ActiveParokiID)
+	var (
+		keuskupanID *uuid.UUID
+		parokiID    uuid.UUID
+	)
+	if overrideParokiID != uuid.Nil {
+		parokiID = overrideParokiID
+		if kID, ok, kerr := s.repo.GetActiveParokiKeuskupanID(ctx, overrideParokiID); kerr != nil {
+			return authx.Principal{}, kerr
+		} else if ok && kID != uuid.Nil {
+			keuskupanID = &kID
+		}
+	} else {
+		effK, effP, updateScoped, updateDefault, err := s.resolveOrHealTenantContext(ctx, s.repo, u, acc.ActiveKeuskupanID, acc.ActiveParokiID)
 		if err != nil {
 			return authx.Principal{}, err
 		}
-		if effective != nil {
-			parokiID = *effective
-			if updateScoped {
-				if err := s.repo.UpdateAccountActiveParoki(ctx, acc.ID, parokiID); err != nil {
-					return authx.Principal{}, err
-				}
+		keuskupanID = effK
+		if effP != nil {
+			parokiID = *effP
+		}
+		if updateScoped {
+			if err := s.repo.UpdateAccountActiveTenant(ctx, acc.ID, effK, effP); err != nil {
+				return authx.Principal{}, err
 			}
-			if updateDefault {
-				if err := s.repo.SetUserDefaultParoki(ctx, u.ID, parokiID); err != nil {
-					return authx.Principal{}, err
-				}
+		}
+		if updateDefault {
+			if err := s.repo.SetUserDefaultTenant(ctx, u.ID, effK, effP); err != nil {
+				return authx.Principal{}, err
 			}
 		}
 	}
 
-	roles, err := s.loadRoles(ctx, u.ID, parokiID)
+	roles, err := s.loadRoles(ctx, u.ID, keuskupanID, parokiID)
 	if err != nil {
 		return authx.Principal{}, err
 	}
 
 	return authx.Principal{
-		UserID:   u.ID,
-		Email:    u.Email,
-		Name:     u.Name,
-		ParokiID: parokiID,
-		Roles:    roles,
-		Channel:  provider,
+		UserID:      u.ID,
+		Email:       u.Email,
+		Name:        u.Name,
+		ParokiID:    parokiID,
+		KeuskupanID: keuskupanID,
+		Roles:       roles,
+		Channel:     provider,
 	}, nil
 }
 
@@ -221,11 +250,18 @@ func (s *Service) SwitchChannelParoki(ctx context.Context, provider, subject str
 		return err
 	}
 
+	var kPtr *uuid.UUID
+	if kID, ok, kerr := s.repo.GetActiveParokiKeuskupanID(ctx, parokiID); kerr != nil {
+		return kerr
+	} else if ok && kID != uuid.Nil {
+		kPtr = &kID
+	}
+
 	return s.repo.WithTx(ctx, func(txRepo *repo.Repository) error {
-		if err := txRepo.UpdateAccountActiveParoki(ctx, acc.ID, parokiID); err != nil {
+		if err := txRepo.UpdateAccountActiveTenant(ctx, acc.ID, kPtr, &parokiID); err != nil {
 			return err
 		}
-		return txRepo.SetUserDefaultParokiIfNil(ctx, acc.UserID, parokiID)
+		return txRepo.SetUserDefaultTenantIfNil(ctx, acc.UserID, kPtr, &parokiID)
 	})
 }
 
@@ -281,27 +317,73 @@ func (s *Service) hasSuperAdminRole(userID uuid.UUID) (bool, error) {
 	return s.enforcer.HasRoleInDomain(authz.UserSubject(userID), domain.RoleSuperAdmin, authz.DomainGlobal)
 }
 
-func (s *Service) guardParokiAccess(ctx context.Context, userID, parokiID uuid.UUID) error {
+func (s *Service) hasKeuskupanAdminRole(userID, keuskupanID uuid.UUID) (bool, error) {
+	if s.enforcer == nil || keuskupanID == uuid.Nil {
+		return false, nil
+	}
+	return s.enforcer.HasRoleInDomain(authz.UserSubject(userID), "tenant:keuskupan-admin", authz.KeuskupanDomain(keuskupanID))
+}
+
+func (s *Service) guardParokiAccessWithKeuskupan(ctx context.Context, userID, parokiID uuid.UUID) (uuid.UUID, error) {
+	kID, active, err := s.repo.GetActiveParokiKeuskupanID(ctx, parokiID)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	if !active {
+		return uuid.Nil, errx.Forbidden("FORBIDDEN", "Paroki not found or inactive.")
+	}
+	isSuper, err := s.hasSuperAdminRole(userID)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	if isSuper {
+		return kID, nil
+	}
+	isKeuskupanAdmin, err := s.hasKeuskupanAdminRole(userID, kID)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	if isKeuskupanAdmin {
+		return kID, nil
+	}
+	ok, err := s.repo.IsActiveParokiMember(ctx, userID, parokiID)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	if !ok {
+		return uuid.Nil, errx.Forbidden("FORBIDDEN", "User is not a member of this paroki.")
+	}
+	return kID, nil
+}
+
+func (s *Service) guardKeuskupanAccess(ctx context.Context, userID, keuskupanID uuid.UUID) error {
+	active, err := s.repo.IsActiveKeuskupan(ctx, keuskupanID)
+	if err != nil {
+		return err
+	}
+	if !active {
+		return errx.Forbidden("FORBIDDEN", "Keuskupan not found or inactive.")
+	}
 	isSuper, err := s.hasSuperAdminRole(userID)
 	if err != nil {
 		return err
 	}
 	if isSuper {
-		ok, err := s.repo.IsActiveParoki(ctx, parokiID)
-		if err != nil {
-			return err
-		}
-		if !ok {
-			return errx.Forbidden("FORBIDDEN", "Paroki not found or inactive.")
-		}
 		return nil
 	}
-	ok, err := s.repo.IsActiveParokiMember(ctx, userID, parokiID)
+	isKeuskupanAdmin, err := s.hasKeuskupanAdminRole(userID, keuskupanID)
+	if err != nil {
+		return err
+	}
+	if isKeuskupanAdmin {
+		return nil
+	}
+	ok, err := s.repo.IsActiveKeuskupanMember(ctx, userID, keuskupanID)
 	if err != nil {
 		return err
 	}
 	if !ok {
-		return errx.Forbidden("FORBIDDEN", "User is not a member of this paroki.")
+		return errx.Forbidden("FORBIDDEN", "User is not a member of this keuskupan.")
 	}
 	return nil
 }
@@ -313,24 +395,40 @@ func (s *Service) loadGlobalRoles(userID uuid.UUID) ([]string, error) {
 	return s.enforcer.RolesForUserInDomain(authz.UserSubject(userID), authz.DomainGlobal)
 }
 
-func (s *Service) loadRoles(ctx context.Context, userID, parokiID uuid.UUID) ([]string, error) {
+func (s *Service) loadRoles(ctx context.Context, userID uuid.UUID, keuskupanID *uuid.UUID, parokiID uuid.UUID) ([]string, error) {
 	globalRoles, err := s.loadGlobalRoles(userID)
 	if err != nil {
 		return nil, err
 	}
-	if s.enforcer == nil || parokiID == uuid.Nil {
+	if s.enforcer == nil {
 		return globalRoles, nil
 	}
-	parokiRoles, err := s.enforcer.RolesForUserInDomain(authz.UserSubject(userID), authz.ParokiDomain(parokiID))
-	if err != nil {
-		return nil, err
+
+	var keuskupanRoles []string
+	if keuskupanID != nil && *keuskupanID != uuid.Nil {
+		keuskupanRoles, err = s.enforcer.RolesForUserInDomain(authz.UserSubject(userID), authz.KeuskupanDomain(*keuskupanID))
+		if err != nil {
+			return nil, err
+		}
 	}
-	isOrgAdmin, err := s.repo.IsActiveOrgAdminInParoki(ctx, userID, parokiID)
-	if err != nil {
-		return nil, err
+
+	var (
+		parokiRoles []string
+		isOrgAdmin  bool
+	)
+	if parokiID != uuid.Nil {
+		parokiRoles, err = s.enforcer.RolesForUserInDomain(authz.UserSubject(userID), authz.ParokiDomain(parokiID))
+		if err != nil {
+			return nil, err
+		}
+		isOrgAdmin, err = s.repo.IsActiveOrgAdminInParoki(ctx, userID, parokiID)
+		if err != nil {
+			return nil, err
+		}
 	}
-	seen := make(map[string]struct{}, len(globalRoles)+len(parokiRoles)+1)
-	merged := make([]string, 0, len(globalRoles)+len(parokiRoles)+1)
+
+	seen := make(map[string]struct{}, len(globalRoles)+len(keuskupanRoles)+len(parokiRoles)+1)
+	merged := make([]string, 0, len(globalRoles)+len(keuskupanRoles)+len(parokiRoles)+1)
 	appendRole := func(r string) {
 		if _, ok := seen[r]; !ok {
 			seen[r] = struct{}{}
@@ -338,6 +436,9 @@ func (s *Service) loadRoles(ctx context.Context, userID, parokiID uuid.UUID) ([]
 		}
 	}
 	for _, r := range globalRoles {
+		appendRole(r)
+	}
+	for _, r := range keuskupanRoles {
 		appendRole(r)
 	}
 	for _, r := range parokiRoles {
@@ -357,91 +458,181 @@ func normalizeChannelSubject(provider, rawSubject string) (string, error) {
 	return subject, nil
 }
 
-func (s *Service) resolveOrHealParokiID(
+func (s *Service) resolveOrHealTenantContext(
 	ctx context.Context,
 	r *repo.Repository,
 	u *ent.User,
-	scopedParokiID *uuid.UUID,
-) (*uuid.UUID, bool, bool, error) {
+	scopedKeuskupanID, scopedParokiID *uuid.UUID,
+) (*uuid.UUID, *uuid.UUID, bool, bool, error) {
 	isSuper, err := s.hasSuperAdminRole(u.ID)
 	if err != nil {
-		return nil, false, false, err
+		return nil, nil, false, false, err
 	}
 
 	var (
 		fallbackLoaded bool
-		fallbackID     *uuid.UUID
+		fallbackK      *uuid.UUID
+		fallbackP      *uuid.UUID
 	)
-	getFallback := func() (*uuid.UUID, error) {
+	getFallback := func() (*uuid.UUID, *uuid.UUID, error) {
 		if fallbackLoaded {
-			return fallbackID, nil
+			return fallbackK, fallbackP, nil
 		}
 		fallbackLoaded = true
-		id, ferr := r.FindFirstActiveMemberParokiID(ctx, u.ID)
+		kID, pID, ferr := r.FindFirstActiveMemberParoki(ctx, u.ID)
 		if ferr != nil {
-			return nil, ferr
+			return nil, nil, ferr
 		}
-		if id != nil && *id != uuid.Nil {
-			fallbackID = id
-			return fallbackID, nil
+		if pID != nil && *pID != uuid.Nil {
+			fallbackK, fallbackP = kID, pID
+			return fallbackK, fallbackP, nil
+		}
+		kID, ferr = r.FindFirstActiveMemberKeuskupanID(ctx, u.ID)
+		if ferr != nil {
+			return nil, nil, ferr
+		}
+		if kID != nil && *kID != uuid.Nil {
+			fallbackK = kID
+			return fallbackK, nil, nil
 		}
 		if isSuper {
-			id, ferr = r.FindFirstActiveParokiID(ctx)
+			kID, pID, ferr = r.FindFirstActiveParoki(ctx)
 			if ferr != nil {
-				return nil, ferr
+				return nil, nil, ferr
 			}
-			if id != nil && *id != uuid.Nil {
-				fallbackID = id
+			if pID != nil && *pID != uuid.Nil {
+				fallbackK, fallbackP = kID, pID
+				return fallbackK, fallbackP, nil
+			}
+			kID, ferr = r.FindFirstActiveKeuskupanID(ctx)
+			if ferr != nil {
+				return nil, nil, ferr
+			}
+			if kID != nil && *kID != uuid.Nil {
+				fallbackK = kID
 			}
 		}
-		return fallbackID, nil
+		return fallbackK, fallbackP, nil
 	}
 
-	isValidCandidate := func(parokiID uuid.UUID) (bool, error) {
+	isValidParokiCandidate := func(parokiID uuid.UUID) (uuid.UUID, bool, error) {
 		exists, err := r.ParokiExists(ctx, parokiID)
+		if err != nil {
+			return uuid.Nil, false, err
+		}
+		if exists {
+			kID, active, err := r.GetActiveParokiKeuskupanID(ctx, parokiID)
+			if err != nil || !active {
+				return uuid.Nil, false, err
+			}
+			if isSuper {
+				return kID, true, nil
+			}
+			isKeuskupanAdmin, err := s.hasKeuskupanAdminRole(u.ID, kID)
+			if err != nil {
+				return uuid.Nil, false, err
+			}
+			if isKeuskupanAdmin {
+				return kID, true, nil
+			}
+			ok, err := r.IsActiveParokiMember(ctx, u.ID, parokiID)
+			return kID, ok, err
+		}
+		fbK, fbP, err := getFallback()
+		if err != nil {
+			return uuid.Nil, false, err
+		}
+		// Preserve synthetic UUIDs in isolated unit tests when no real active Tenant fallback exists.
+		return uuid.Nil, fbK == nil && fbP == nil, nil
+	}
+
+	isValidKeuskupanCandidate := func(keuskupanID uuid.UUID) (bool, error) {
+		exists, err := r.KeuskupanExists(ctx, keuskupanID)
 		if err != nil {
 			return false, err
 		}
 		if exists {
-			if isSuper {
-				return r.IsActiveParoki(ctx, parokiID)
+			active, err := r.IsActiveKeuskupan(ctx, keuskupanID)
+			if err != nil || !active {
+				return false, err
 			}
-			return r.IsActiveParokiMember(ctx, u.ID, parokiID)
+			if isSuper {
+				return true, nil
+			}
+			isKeuskupanAdmin, err := s.hasKeuskupanAdminRole(u.ID, keuskupanID)
+			if err != nil {
+				return false, err
+			}
+			if isKeuskupanAdmin {
+				return true, nil
+			}
+			return r.IsActiveKeuskupanMember(ctx, u.ID, keuskupanID)
 		}
-		fb, err := getFallback()
+		fbK, fbP, err := getFallback()
 		if err != nil {
 			return false, err
 		}
-		// Preserve synthetic UUIDs in isolated unit tests when no real active Paroki fallback exists.
-		return fb == nil, nil
+		return fbK == nil && fbP == nil, nil
+	}
+
+	kPtr := func(id uuid.UUID) *uuid.UUID {
+		if id == uuid.Nil {
+			return nil
+		}
+		return &id
 	}
 
 	if scopedParokiID != nil && *scopedParokiID != uuid.Nil {
-		ok, err := isValidCandidate(*scopedParokiID)
+		kID, ok, err := isValidParokiCandidate(*scopedParokiID)
 		if err != nil {
-			return nil, false, false, err
+			return nil, nil, false, false, err
 		}
 		if ok {
-			return scopedParokiID, false, false, nil
+			outK := kPtr(kID)
+			if outK == nil {
+				outK = scopedKeuskupanID
+			}
+			needHealK := kID != uuid.Nil && (scopedKeuskupanID == nil || *scopedKeuskupanID != kID)
+			return outK, scopedParokiID, needHealK, false, nil
+		}
+	} else if scopedKeuskupanID != nil && *scopedKeuskupanID != uuid.Nil {
+		ok, err := isValidKeuskupanCandidate(*scopedKeuskupanID)
+		if err != nil {
+			return nil, nil, false, false, err
+		}
+		if ok {
+			return scopedKeuskupanID, nil, false, false, nil
 		}
 	}
 
 	if u.DefaultParokiID != nil && *u.DefaultParokiID != uuid.Nil {
-		ok, err := isValidCandidate(*u.DefaultParokiID)
+		kID, ok, err := isValidParokiCandidate(*u.DefaultParokiID)
 		if err != nil {
-			return nil, false, false, err
+			return nil, nil, false, false, err
 		}
 		if ok {
-			return u.DefaultParokiID, true, false, nil
+			outK := kPtr(kID)
+			if outK == nil {
+				outK = u.DefaultKeuskupanID
+			}
+			return outK, u.DefaultParokiID, true, false, nil
+		}
+	} else if u.DefaultKeuskupanID != nil && *u.DefaultKeuskupanID != uuid.Nil {
+		ok, err := isValidKeuskupanCandidate(*u.DefaultKeuskupanID)
+		if err != nil {
+			return nil, nil, false, false, err
+		}
+		if ok {
+			return u.DefaultKeuskupanID, nil, true, false, nil
 		}
 	}
 
-	fb, err := getFallback()
+	fbK, fbP, err := getFallback()
 	if err != nil {
-		return nil, false, false, err
+		return nil, nil, false, false, err
 	}
-	if fb != nil && *fb != uuid.Nil {
-		return fb, true, true, nil
+	if (fbK != nil && *fbK != uuid.Nil) || (fbP != nil && *fbP != uuid.Nil) {
+		return fbK, fbP, true, true, nil
 	}
-	return nil, false, false, nil
+	return nil, nil, false, false, nil
 }

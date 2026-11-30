@@ -15,7 +15,7 @@ import (
 	"github.com/paroki/domus/internal/platform/authz"
 )
 
-const roleParokiAdmin = "ref:paroki-admin"
+const roleParokiAdmin = "tenant:paroki-admin"
 
 // OrgInfo holds minimal organization metadata needed by the liturgi service.
 type OrgInfo struct {

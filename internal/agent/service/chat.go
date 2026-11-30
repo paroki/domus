@@ -18,6 +18,7 @@ import (
 	"github.com/paroki/domus/ent/keluarga"
 	"github.com/paroki/domus/ent/organization"
 	"github.com/paroki/domus/ent/paroki"
+	"github.com/paroki/domus/ent/tenant"
 	"github.com/paroki/domus/ent/umat"
 	entuser "github.com/paroki/domus/ent/user"
 	"github.com/paroki/domus/internal/agent/domain"
@@ -214,6 +215,14 @@ func (s *Service) PrepareChat(ctx context.Context, p authx.Principal, req domain
 		if pr, err := s.db.Paroki.Query().Where(paroki.IDEQ(p.ParokiID)).Only(ctx); err == nil {
 			parokiName = pr.Nama
 			parokiTZ = strings.TrimSpace(pr.Timezone)
+		}
+		if t, err := s.db.Tenant.Query().Where(
+			tenant.DeletedAtIsNil(),
+			tenant.ScopeTypeEQ(tenant.ScopeTypeParoki),
+			tenant.ParokiIDEQ(p.ParokiID),
+			tenant.StatusEQ(tenant.StatusActive),
+		).Only(ctx); err == nil && strings.TrimSpace(t.Timezone) != "" {
+			parokiTZ = strings.TrimSpace(t.Timezone)
 		}
 	}
 	parokiLoc, resolvedParokiTZ := loadTimezoneOrDefault(parokiTZ, defaultParokiTimezone)

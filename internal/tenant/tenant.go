@@ -252,6 +252,31 @@ func (f *Feature) ListTenantMembers(ctx context.Context, p user.Principal, tenan
 	return rows, nil
 }
 
+// ListParokiMembers implements user.ParokiMemberDirectory by listing members of parokiID's active Tenant.
+func (f *Feature) ListParokiMembers(ctx context.Context, p user.Principal, parokiID uuid.UUID, query, role string, limit int) ([]user.ParokiMemberItem, error) {
+	t, err := f.GetTenantByParokiID(ctx, parokiID)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := f.ListTenantMembers(ctx, p, t.ID, query, role, limit)
+	if err != nil {
+		return nil, err
+	}
+	items := make([]user.ParokiMemberItem, 0, len(rows))
+	for _, r := range rows {
+		items = append(items, user.ParokiMemberItem{
+			ID:       r.ID.String(),
+			ParokiID: parokiID.String(),
+			UserID:   r.UserID.String(),
+			Email:    r.Email,
+			Name:     r.Name,
+			Phone:    r.Phone,
+			Role:     r.Role,
+		})
+	}
+	return items, nil
+}
+
 // HasActiveTenantForKeuskupan reports whether an active non-deleted keuskupan tenant exists.
 func (f *Feature) HasActiveTenantForKeuskupan(ctx context.Context, keuskupanID uuid.UUID) (bool, error) {
 	return f.service.HasActiveTenantForKeuskupan(ctx, keuskupanID)

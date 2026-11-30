@@ -16,6 +16,7 @@ import (
 	"github.com/paroki/domus/internal/platform/authx"
 	"github.com/paroki/domus/internal/platform/authz"
 	"github.com/paroki/domus/internal/ref"
+	"github.com/paroki/domus/internal/tenant"
 	"github.com/paroki/domus/internal/user"
 )
 
@@ -85,23 +86,39 @@ func (a orgReaderAdapter) ListUserOrgs(ctx context.Context, parokiID, userID uui
 }
 
 type parokiReaderAdapter struct {
-	refs *ref.Feature
+	refs    *ref.Feature
+	tenants *tenant.Feature
 }
 
 func (a parokiReaderAdapter) GetParoki(ctx context.Context, parokiID uuid.UUID) (*service.ParokiInfo, error) {
-	p, err := a.refs.GetParoki(ctx, parokiID)
-	if err != nil {
-		return nil, err
+	info := &service.ParokiInfo{
+		ID:       parokiID,
+		Timezone: service.DefaultParokiTimezone,
 	}
-	return &service.ParokiInfo{
-		ID:       p.ID,
-		Kode:     p.Kode,
-		Nama:     p.Nama,
-		Timezone: p.Timezone,
-	}, nil
+	if a.refs != nil {
+		p, err := a.refs.GetParoki(ctx, parokiID)
+		if err != nil {
+			return nil, err
+		}
+		info.ID = p.ID
+		info.Kode = p.Kode
+		info.Nama = p.Nama
+		if p.Timezone != "" {
+			info.Timezone = p.Timezone
+		}
+	}
+	if a.tenants != nil {
+		if tz, err := a.tenants.GetParokiTimezone(ctx, parokiID); err == nil && tz != "" {
+			info.Timezone = tz
+		}
+	}
+	return info, nil
 }
 
 func (a parokiReaderAdapter) HasActiveLookup(ctx context.Context, parokiID uuid.UUID, category, code string) (bool, error) {
+	if a.refs == nil {
+		return false, nil
+	}
 	return a.refs.HasActiveLookup(ctx, parokiID, category, code)
 }
 
@@ -143,13 +160,21 @@ func (a userNotifierAdapter) CleanupExpiredNotificationLogs(ctx context.Context,
 type Option func(*options)
 
 type options struct {
-	refs *ref.Feature
+	refs    *ref.Feature
+	tenants *tenant.Feature
 }
 
-// WithRef wires the ref.Feature for reading parish metadata such as timezone.
+// WithRef wires the ref.Feature for reading parish metadata and lookups.
 func WithRef(refs *ref.Feature) Option {
 	return func(o *options) {
 		o.refs = refs
+	}
+}
+
+// WithTenant wires the tenant.Feature for reading parish timezone.
+func WithTenant(tenants *tenant.Feature) Option {
+	return func(o *options) {
+		o.tenants = tenants
 	}
 }
 
@@ -175,7 +200,7 @@ func New(db *ent.Client, enforcer *authz.Enforcer, users *user.Feature, orgs *or
 		orgReader = orgReaderAdapter{orgs: orgs}
 	}
 	var parokiReader service.ParokiReader
-	if o.refs != nil {
+	if o.refs != nil || o.tenants != nil {
 		parokiReader = parokiReaderAdapter(o)
 	}
 	svc := service.New(r, enforcer, orgReader, parokiReader, service.Config{
@@ -260,10 +285,10 @@ func (f *Feature) RegisterPermissions(ctx context.Context, e *authz.Enforcer) er
 		{user.RoleUser, PermEvents, authz.ActionRead},
 		{user.RoleUser, PermRSVPs, authz.ActionRead},
 		{user.RoleUser, PermRSVPs, authz.ActionWrite},
-		{ref.RoleParokiAdmin, PermEvents, authz.ActionRead},
-		{ref.RoleParokiAdmin, PermEvents, authz.ActionWrite},
-		{ref.RoleParokiAdmin, PermRSVPs, authz.ActionRead},
-		{ref.RoleParokiAdmin, PermRSVPs, authz.ActionWrite},
+		{tenant.RoleParokiAdmin, PermEvents, authz.ActionRead},
+		{tenant.RoleParokiAdmin, PermEvents, authz.ActionWrite},
+		{tenant.RoleParokiAdmin, PermRSVPs, authz.ActionRead},
+		{tenant.RoleParokiAdmin, PermRSVPs, authz.ActionWrite},
 		{org.RoleAdmin, PermEvents, authz.ActionRead},
 		{org.RoleAdmin, PermEvents, authz.ActionWrite},
 		{org.RoleAdmin, PermRSVPs, authz.ActionRead},

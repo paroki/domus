@@ -86,21 +86,21 @@ func newServeCmd() *cobra.Command {
 			userFeature := user.New(db, enforcer, userCfg, logger, userOpts...)
 			refFeature := ref.New(db, enforcer, userFeature)
 			tenantFeature := tenant.New(db, enforcer, userFeature, refFeature)
-			userFeature.SetParokiMemberDirectory(refFeature)
-			umatFeature := umat.New(db, enforcer, userFeature, refFeature, cipher)
+			userFeature.SetParokiMemberDirectory(tenantFeature)
+			umatFeature := umat.New(db, enforcer, userFeature, refFeature, cipher, umat.WithTenant(tenantFeature))
 			cantusFeature := cantus.New(db, enforcer, userFeature)
 			orgCfg, err := org.GetConfig(ctx)
 			if err != nil {
 				return err
 			}
-			orgFeature := org.New(db, enforcer, userFeature, refFeature, orgCfg, org.WithUmat(umatFeature))
+			orgFeature := org.New(db, enforcer, userFeature, refFeature, orgCfg, org.WithUmat(umatFeature), org.WithTenant(tenantFeature))
 			userFeature.SetInviteJoiner(orgFeature)
 			eventCfg, err := event.GetConfig(ctx)
 			if err != nil {
 				return err
 			}
-			eventFeature := event.New(db, enforcer, userFeature, orgFeature, eventCfg, event.WithRef(refFeature))
-			liturgiFeature := liturgi.New(db, enforcer, userFeature, orgFeature, eventFeature, liturgi.WithCantus(cantusFeature), liturgi.WithRef(refFeature))
+			eventFeature := event.New(db, enforcer, userFeature, orgFeature, eventCfg, event.WithRef(refFeature), event.WithTenant(tenantFeature))
+			liturgiFeature := liturgi.New(db, enforcer, userFeature, orgFeature, eventFeature, liturgi.WithCantus(cantusFeature), liturgi.WithRef(refFeature), liturgi.WithTenant(tenantFeature))
 			cantusFeature.SetInUseChecker(liturgiFeature.IsCantusInUse)
 			settingStore := setting.NewStore(db, setting.WithCipher(cipher))
 			agentFeature := agent.New(

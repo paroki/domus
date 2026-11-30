@@ -9,7 +9,8 @@ import (
 	"github.com/paroki/domus/ent"
 	"github.com/paroki/domus/ent/eventrsvp"
 	"github.com/paroki/domus/ent/orgmember"
-	"github.com/paroki/domus/ent/parokimember"
+	"github.com/paroki/domus/ent/tenant"
+	"github.com/paroki/domus/ent/tenantmember"
 	"github.com/paroki/domus/ent/user"
 )
 
@@ -89,30 +90,48 @@ func (r *Repository) FindUserRSVPsForEvents(ctx context.Context, eventIDs []uuid
 	return out, nil
 }
 
-// IsParokiMember reports whether userID has a ParokiMember row in parokiID.
+// IsParokiMember reports whether userID has a TenantMember row on the active paroki Tenant for parokiID.
 func (r *Repository) IsParokiMember(ctx context.Context, parokiID, userID uuid.UUID) (bool, error) {
-	return r.client.ParokiMember.Query().
-		Where(parokimember.ParokiIDEQ(parokiID), parokimember.UserIDEQ(userID)).
-		Exist(ctx)
-}
-
-// IsParokiAdmin reports whether userID has an admin ParokiMember row in parokiID.
-func (r *Repository) IsParokiAdmin(ctx context.Context, parokiID, userID uuid.UUID) (bool, error) {
-	return r.client.ParokiMember.Query().
+	return r.client.TenantMember.Query().
 		Where(
-			parokimember.ParokiIDEQ(parokiID),
-			parokimember.UserIDEQ(userID),
-			parokimember.RoleEQ(parokimember.RoleAdmin),
+			tenantmember.UserIDEQ(userID),
+			tenantmember.HasTenantWith(
+				tenant.DeletedAtIsNil(),
+				tenant.ScopeTypeEQ(tenant.ScopeTypeParoki),
+				tenant.ParokiIDEQ(parokiID),
+				tenant.StatusEQ(tenant.StatusActive),
+			),
 		).
 		Exist(ctx)
 }
 
-// CountActiveParokiMembers returns the number of ParokiMember rows in parokiID whose User is not deleted.
+// IsParokiAdmin reports whether userID has an admin TenantMember row on the active paroki Tenant for parokiID.
+func (r *Repository) IsParokiAdmin(ctx context.Context, parokiID, userID uuid.UUID) (bool, error) {
+	return r.client.TenantMember.Query().
+		Where(
+			tenantmember.UserIDEQ(userID),
+			tenantmember.RoleEQ(tenantmember.RoleAdmin),
+			tenantmember.HasTenantWith(
+				tenant.DeletedAtIsNil(),
+				tenant.ScopeTypeEQ(tenant.ScopeTypeParoki),
+				tenant.ParokiIDEQ(parokiID),
+				tenant.StatusEQ(tenant.StatusActive),
+			),
+		).
+		Exist(ctx)
+}
+
+// CountActiveParokiMembers returns the number of TenantMember rows in parokiID whose User is not deleted.
 func (r *Repository) CountActiveParokiMembers(ctx context.Context, parokiID uuid.UUID) (int, error) {
 	var userIDs []uuid.UUID
-	err := r.client.ParokiMember.Query().
-		Where(parokimember.ParokiIDEQ(parokiID)).
-		Select(parokimember.FieldUserID).
+	err := r.client.TenantMember.Query().
+		Where(tenantmember.HasTenantWith(
+			tenant.DeletedAtIsNil(),
+			tenant.ScopeTypeEQ(tenant.ScopeTypeParoki),
+			tenant.ParokiIDEQ(parokiID),
+			tenant.StatusEQ(tenant.StatusActive),
+		)).
+		Select(tenantmember.FieldUserID).
 		Scan(ctx, &userIDs)
 	if err != nil {
 		return 0, err

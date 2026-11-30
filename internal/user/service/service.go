@@ -277,35 +277,41 @@ func (s *Service) createSessionWithID(ctx context.Context, r *repo.Repository, u
 	if err != nil {
 		return "", uuid.Nil, nil, err
 	}
-	effectiveParokiID, _, updateDefault, err := s.resolveOrHealParokiID(ctx, r, u, nil)
+	effectiveKeuskupanID, effectiveParokiID, _, updateDefault, err := s.resolveOrHealTenantContext(ctx, r, u, nil, nil)
 	if err != nil {
 		return "", uuid.Nil, nil, err
 	}
-	if updateDefault && effectiveParokiID != nil {
-		if err := r.SetUserDefaultParoki(ctx, u.ID, *effectiveParokiID); err != nil {
+	if updateDefault && (effectiveKeuskupanID != nil || effectiveParokiID != nil) {
+		if err := r.SetUserDefaultTenant(ctx, u.ID, effectiveKeuskupanID, effectiveParokiID); err != nil {
 			return "", uuid.Nil, nil, err
 		}
+		u.DefaultKeuskupanID = effectiveKeuskupanID
 		u.DefaultParokiID = effectiveParokiID
 	}
 	expiresAt := time.Now().UTC().Add(s.cfg.SessionTTL)
-	sess, err := r.CreateSession(ctx, u.ID, sha256Hex(rawToken), userAgent, ipAddress, effectiveParokiID, expiresAt)
+	sess, err := r.CreateSession(ctx, u.ID, sha256Hex(rawToken), userAgent, ipAddress, effectiveKeuskupanID, effectiveParokiID, expiresAt)
 	if err != nil {
 		return "", uuid.Nil, nil, err
 	}
-	resp, err := s.buildAuthSessionResponse(ctx, r, u, effectiveParokiID, expiresAt)
+	resp, err := s.buildAuthSessionResponse(ctx, r, u, effectiveKeuskupanID, effectiveParokiID, expiresAt)
 	if err != nil {
 		return "", uuid.Nil, nil, err
 	}
 	return rawToken, sess.ID, resp, nil
 }
 
-func (s *Service) buildAuthSessionResponse(ctx context.Context, r *repo.Repository, u *ent.User, parokiIDPtr *uuid.UUID, expiresAt time.Time) (*domain.AuthSessionResponse, error) {
+func (s *Service) buildAuthSessionResponse(ctx context.Context, r *repo.Repository, u *ent.User, keuskupanIDPtr, parokiIDPtr *uuid.UUID, expiresAt time.Time) (*domain.AuthSessionResponse, error) {
 	userResp := toUserResponse(u)
 	var activeParokiID uuid.UUID
 	if parokiIDPtr != nil {
 		activeParokiID = *parokiIDPtr
+		if (keuskupanIDPtr == nil || *keuskupanIDPtr == uuid.Nil) && activeParokiID != uuid.Nil {
+			if kID, ok, kerr := r.GetActiveParokiKeuskupanID(ctx, activeParokiID); kerr == nil && ok && kID != uuid.Nil {
+				keuskupanIDPtr = &kID
+			}
+		}
 	}
-	roles, err := s.loadRoles(ctx, u.ID, activeParokiID)
+	roles, err := s.loadRoles(ctx, u.ID, keuskupanIDPtr, activeParokiID)
 	if err != nil {
 		return nil, err
 	}
@@ -316,11 +322,13 @@ func (s *Service) buildAuthSessionResponse(ctx context.Context, r *repo.Reposito
 	userResp.Roles = roles
 	userResp.RoleDetails = s.describeRoles(roles)
 	userResp.LinkedProviders = providers
+	userResp.ActiveKeuskupanID = keuskupanIDPtr
 	userResp.ActiveParokiID = parokiIDPtr
 	return &domain.AuthSessionResponse{
-		User:           userResp,
-		ActiveParokiID: parokiIDPtr,
-		ExpiresAt:      expiresAt,
+		User:              userResp,
+		ActiveKeuskupanID: keuskupanIDPtr,
+		ActiveParokiID:    parokiIDPtr,
+		ExpiresAt:         expiresAt,
 	}, nil
 }
 
@@ -380,25 +388,26 @@ func toUserResponse(u *ent.User) domain.UserResponse {
 		tz = "Asia/Makassar"
 	}
 	return domain.UserResponse{
-		ID:              u.ID,
-		Email:           u.Email,
-		Name:            u.Name,
-		Phone:           u.Phone,
-		Gender:          gender,
-		BirthDate:       u.BirthDate,
-		AvatarURL:       u.AvatarURL,
-		Timezone:        tz,
-		NotifyPush:      u.NotifyPush,
-		NotifyWhatsapp:  u.NotifyWhatsapp,
-		NotifyTelegram:  u.NotifyTelegram,
-		Status:          string(u.Status),
-		Onboarded:       u.Onboarded,
-		Verified:        u.Verified,
-		VerifiedAt:      u.VerifiedAt,
-		IsCantusAdmin:   u.CantusAdmin,
-		DefaultParokiID: u.DefaultParokiID,
-		LastLoginAt:     u.LastLoginAt,
-		CreatedAt:       u.CreatedAt,
-		UpdatedAt:       u.UpdatedAt,
+		ID:                 u.ID,
+		Email:              u.Email,
+		Name:               u.Name,
+		Phone:              u.Phone,
+		Gender:             gender,
+		BirthDate:          u.BirthDate,
+		AvatarURL:          u.AvatarURL,
+		Timezone:           tz,
+		NotifyPush:         u.NotifyPush,
+		NotifyWhatsapp:     u.NotifyWhatsapp,
+		NotifyTelegram:     u.NotifyTelegram,
+		Status:             string(u.Status),
+		Onboarded:          u.Onboarded,
+		Verified:           u.Verified,
+		VerifiedAt:         u.VerifiedAt,
+		IsCantusAdmin:      u.CantusAdmin,
+		DefaultKeuskupanID: u.DefaultKeuskupanID,
+		DefaultParokiID:    u.DefaultParokiID,
+		LastLoginAt:        u.LastLoginAt,
+		CreatedAt:          u.CreatedAt,
+		UpdatedAt:          u.UpdatedAt,
 	}
 }

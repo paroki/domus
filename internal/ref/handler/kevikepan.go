@@ -3,6 +3,7 @@ package handler
 import (
 	"github.com/gofiber/fiber/v3"
 	"github.com/google/uuid"
+	"github.com/paroki/domus/internal/platform/authx"
 	"github.com/paroki/domus/internal/platform/httpx"
 	"github.com/paroki/domus/internal/ref/domain"
 )
@@ -90,11 +91,15 @@ func (h *Handler) GetKevikepan(c fiber.Ctx) error {
 //	@Failure		422		{object}	httpx.Envelope[any]
 //	@Router			/ref/kevikepan [post]
 func (h *Handler) CreateKevikepan(c fiber.Ctx) error {
+	p, ok := authx.FromContext(c.Context())
+	if !ok {
+		return httpx.Unauthorized("Authentication is required.")
+	}
 	var req domain.CreateKevikepanRequest
 	if err := decodeStrictJSON(c, &req); err != nil {
 		return err
 	}
-	res, err := h.service.CreateKevikepan(c.Context(), req)
+	res, err := h.service.CreateKevikepan(c.Context(), p, req)
 	if err != nil {
 		return err
 	}
@@ -120,6 +125,10 @@ func (h *Handler) CreateKevikepan(c fiber.Ctx) error {
 //	@Failure		422		{object}	httpx.Envelope[any]
 //	@Router			/ref/kevikepan/{id} [patch]
 func (h *Handler) UpdateKevikepan(c fiber.Ctx) error {
+	p, ok := authx.FromContext(c.Context())
+	if !ok {
+		return httpx.Unauthorized("Authentication is required.")
+	}
 	id, err := uuid.Parse(c.Params("id"))
 	if err != nil {
 		return httpx.BadRequest("Invalid kevikepan ID.")
@@ -128,7 +137,7 @@ func (h *Handler) UpdateKevikepan(c fiber.Ctx) error {
 	if err := decodeStrictJSON(c, &req); err != nil {
 		return err
 	}
-	res, err := h.service.UpdateKevikepan(c.Context(), id, req)
+	res, err := h.service.UpdateKevikepan(c.Context(), p, id, req)
 	if err != nil {
 		return err
 	}
@@ -149,11 +158,15 @@ func (h *Handler) UpdateKevikepan(c fiber.Ctx) error {
 //	@Failure		404	{object}	httpx.Envelope[any]
 //	@Router			/ref/kevikepan/{id} [delete]
 func (h *Handler) DeleteKevikepan(c fiber.Ctx) error {
+	p, ok := authx.FromContext(c.Context())
+	if !ok {
+		return httpx.Unauthorized("Authentication is required.")
+	}
 	id, err := uuid.Parse(c.Params("id"))
 	if err != nil {
 		return httpx.BadRequest("Invalid kevikepan ID.")
 	}
-	if err := h.service.DeleteKevikepan(c.Context(), id); err != nil {
+	if err := h.service.DeleteKevikepan(c.Context(), p, id); err != nil {
 		return err
 	}
 	return httpx.NoContent(c)

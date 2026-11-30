@@ -15,6 +15,7 @@ import (
 	"github.com/paroki/domus/internal/platform/crypt"
 	"github.com/paroki/domus/internal/ref"
 	refdomain "github.com/paroki/domus/internal/ref/domain"
+	"github.com/paroki/domus/internal/tenant"
 	"github.com/paroki/domus/internal/umat"
 	"github.com/paroki/domus/internal/umat/domain"
 	"github.com/paroki/domus/internal/user"
@@ -68,10 +69,11 @@ func (s *UmatSuite) SetupTest() {
 	}
 	s.userFeature = user.New(s.client, s.enforcer, userCfg, slog.New(slog.DiscardHandler), user.WithOTPSender(s.sender))
 	s.refFeature = ref.New(s.client, s.enforcer, s.userFeature)
-	s.umatFeature = umat.New(s.client, s.enforcer, s.userFeature, s.refFeature, cipher)
+	tenantFeature := tenant.New(s.client, s.enforcer, s.userFeature, s.refFeature)
+	s.umatFeature = umat.New(s.client, s.enforcer, s.userFeature, s.refFeature, cipher, umat.WithTenant(tenantFeature))
 
 	ctx := context.Background()
-	s.Require().NoError(authz.RegisterFeatures(ctx, s.enforcer, s.userFeature, s.refFeature, s.umatFeature))
+	s.Require().NoError(authz.RegisterFeatures(ctx, s.enforcer, s.userFeature, s.refFeature, tenantFeature, s.umatFeature))
 	s.Require().NoError(s.userFeature.Bootstrap(ctx))
 
 	s.WithFeatures(s.userFeature, s.refFeature, s.umatFeature)
@@ -216,7 +218,7 @@ func (s *UmatSuite) TestUmatAdminRBAC_LeastPrivilegeAndGetMeEnrichment() {
 	ctx := context.Background()
 
 	s.Require().NoError(s.enforcer.AssignRole(ctx, superSub, user.RoleSuperAdmin, authz.DomainGlobal))
-	s.Require().NoError(s.enforcer.AssignRole(ctx, parokiAdminSub, ref.RoleParokiAdmin, dom))
+	s.Require().NoError(s.enforcer.AssignRole(ctx, parokiAdminSub, tenant.RoleParokiAdmin, dom))
 	s.Require().NoError(s.enforcer.AssignRole(ctx, umatAdminSub, umat.RoleAdmin, dom))
 
 	for _, perm := range []string{umat.PermKeluarga, umat.PermUmat} {
@@ -673,7 +675,7 @@ func (s *UmatSuite) TestUmatLookup_RBAC_PIIFree_AndDeleteInUseGuard() {
 	s.Require().NoError(err)
 	_, err = s.refFeature.EnsureParokiMember(ctx, par.ID, pAdmin.ID)
 	s.Require().NoError(err)
-	s.Require().NoError(s.enforcer.AssignRole(ctx, authz.UserSubject(pAdmin.ID), ref.RoleParokiAdmin, authz.ParokiDomain(par.ID)))
+	s.Require().NoError(s.enforcer.AssignRole(ctx, authz.UserSubject(pAdmin.ID), tenant.RoleParokiAdmin, authz.ParokiDomain(par.ID)))
 
 	uAdmin, err := s.userFeature.EnsureUser(ctx, "umatadmin@paroki.org", "Umat Admin", "", "email", "umatadmin@paroki.org")
 	s.Require().NoError(err)
@@ -831,7 +833,7 @@ func (s *UmatSuite) TestUmatReferensi_CRUD_Merge_RBAC_AndInUseGuard() {
 	}
 
 	s.Require().NoError(s.enforcer.AssignRole(ctx, authz.UserSubject(uAdminUser.ID), umat.RoleAdmin, authz.ParokiDomain(paroki.ID)))
-	s.Require().NoError(s.enforcer.AssignRole(ctx, authz.UserSubject(pAdminUser.ID), ref.RoleParokiAdmin, authz.ParokiDomain(paroki.ID)))
+	s.Require().NoError(s.enforcer.AssignRole(ctx, authz.UserSubject(pAdminUser.ID), tenant.RoleParokiAdmin, authz.ParokiDomain(paroki.ID)))
 
 	// 1. Super-admin creates global referensi; super-admin cannot write parish-scoped referensi (G8).
 	s.SetHeader("X-Paroki-Id", paroki.ID.String())

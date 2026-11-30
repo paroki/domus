@@ -8,6 +8,7 @@ import (
 	"github.com/paroki/domus/ent"
 	"github.com/paroki/domus/ent/keuskupan"
 	"github.com/paroki/domus/ent/paroki"
+	"github.com/paroki/domus/ent/tenant"
 	"github.com/paroki/domus/ent/umatsakramen"
 )
 
@@ -161,6 +162,13 @@ func (r *Repository) HasParokiByKeuskupan(ctx context.Context, keuskupanID uuid.
 func (r *Repository) HasUmatSakramenByKeuskupan(ctx context.Context, keuskupanID uuid.UUID) (bool, error) {
 	return r.client.UmatSakramen.Query().
 		Where(umatsakramen.KeuskupanIDEQ(keuskupanID)).
+		Exist(ctx)
+}
+
+// HasTenantByKeuskupan reports whether any non-deleted Tenant references keuskupanID.
+func (r *Repository) HasTenantByKeuskupan(ctx context.Context, keuskupanID uuid.UUID) (bool, error) {
+	return r.client.Tenant.Query().
+		Where(tenant.KeuskupanIDEQ(keuskupanID), tenant.DeletedAtIsNil()).
 		Exist(ctx)
 }
 

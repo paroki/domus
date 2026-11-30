@@ -16,10 +16,12 @@ import (
 )
 
 const (
-	roleSuperAdmin   = "user:super-admin"
-	roleParokiAdmin  = "ref:paroki-admin"
-	roleUmatAdmin    = "umat:admin"
-	roleLiturgiAdmin = "liturgi:admin"
+	roleSuperAdmin        = "user:super-admin"
+	roleParokiAdmin       = "ref:paroki-admin"
+	roleTenantParokiAdmin = "tenant:paroki-admin"
+	roleKeuskupanAdmin    = "tenant:keuskupan-admin"
+	roleUmatAdmin         = "umat:admin"
+	roleLiturgiAdmin      = "liturgi:admin"
 )
 
 var (
@@ -76,7 +78,8 @@ func (s *Service) ValidateLingkunganInParoki(ctx context.Context, parokiID, ling
 
 // EnsureParokiMember idempotently ensures userID is a member of parokiID.
 func (s *Service) EnsureParokiMember(ctx context.Context, parokiID, userID uuid.UUID) (*domain.ParokiMemberResponse, error) {
-	if _, err := s.repo.FindParokiByID(ctx, parokiID); ent.IsNotFound(err) {
+	par, err := s.repo.FindParokiByID(ctx, parokiID)
+	if ent.IsNotFound(err) {
 		return nil, domain.ErrParokiNotFound
 	} else if err != nil {
 		return nil, err
@@ -92,6 +95,13 @@ func (s *Service) EnsureParokiMember(ctx context.Context, parokiID, userID uuid.
 
 	var pm *ent.ParokiMember
 	err = s.repo.WithTx(ctx, func(txRepo *repo.Repository) error {
+		t, tErr := txRepo.EnsureActiveParokiTenant(ctx, par)
+		if tErr != nil {
+			return tErr
+		}
+		if tErr := txRepo.UpsertTenantMember(ctx, t.ID, userID, string(parokimember.RoleMember), false, false); tErr != nil {
+			return tErr
+		}
 		existing, findErr := txRepo.FindParokiMember(ctx, parokiID, userID)
 		if findErr == nil {
 			pm = existing
@@ -144,7 +154,48 @@ func (s *Service) isParokiAdmin(p authx.Principal, parokiID uuid.UUID) (bool, er
 	if s.enforcer == nil || p.UserID == uuid.Nil || parokiID == uuid.Nil {
 		return false, nil
 	}
-	return s.enforcer.HasRoleInDomain(authz.UserSubject(p.UserID), roleParokiAdmin, authz.ParokiDomain(parokiID))
+	sub := authz.UserSubject(p.UserID)
+	dom := authz.ParokiDomain(parokiID)
+	hasTenantAdmin, err := s.enforcer.HasRoleInDomain(sub, roleTenantParokiAdmin, dom)
+	if err != nil || hasTenantAdmin {
+		return hasTenantAdmin, err
+	}
+	return s.enforcer.HasRoleInDomain(sub, roleParokiAdmin, dom)
+}
+
+func (s *Service) isKeuskupanAdmin(p authx.Principal, keuskupanID uuid.UUID) (bool, error) {
+	if s.enforcer == nil || p.UserID == uuid.Nil || keuskupanID == uuid.Nil {
+		return false, nil
+	}
+	return s.enforcer.HasRoleInDomain(authz.UserSubject(p.UserID), roleKeuskupanAdmin, authz.KeuskupanDomain(keuskupanID))
+}
+
+func (s *Service) isKeuskupanAdminForParoki(ctx context.Context, p authx.Principal, parokiID uuid.UUID) (bool, error) {
+	if s.enforcer == nil || p.UserID == uuid.Nil || parokiID == uuid.Nil {
+		return false, nil
+	}
+	par, err := s.repo.FindParokiByID(ctx, parokiID)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return false, nil
+		}
+		return false, err
+	}
+	return s.isKeuskupanAdmin(p, par.KeuskupanID)
+}
+
+func (s *Service) requireKeuskupanDirectoryWrite(p authx.Principal, keuskupanID uuid.UUID) error {
+	if s.isSuperAdmin(p) {
+		return nil
+	}
+	ok, err := s.isKeuskupanAdmin(p, keuskupanID)
+	if err != nil {
+		return err
+	}
+	if !ok {
+		return domain.ErrRefForbidden
+	}
+	return nil
 }
 
 func (s *Service) isUmatAdmin(p authx.Principal, parokiID uuid.UUID) (bool, error) {

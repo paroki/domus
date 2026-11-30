@@ -693,7 +693,7 @@ func (s *Service) IsKeuskupanMember(ctx context.Context, keuskupanID, userID uui
 
 // EnsureParokiMember idempotently ensures userID is a member of parokiID's tenant.
 func (s *Service) EnsureParokiMember(ctx context.Context, parokiID, userID uuid.UUID) (*domain.TenantMemberResponse, error) {
-	t, err := s.repo.FindTenantByParokiID(ctx, parokiID)
+	t, err := s.repo.EnsureActiveParokiTenant(ctx, parokiID)
 	if ent.IsNotFound(err) {
 		return nil, domain.ErrTenantNotFound
 	}
@@ -744,6 +744,11 @@ func (s *Service) ensureTenantMember(ctx context.Context, t *ent.Tenant, userID 
 		created, createErr := txRepo.CreateTenantMember(ctx, t.ID, userID, tenantmember.RoleMember, false, false)
 		if createErr != nil {
 			return createErr
+		}
+		if t.ScopeType == tenant.ScopeTypeParoki && t.ParokiID != nil && *t.ParokiID != uuid.Nil {
+			if err := txRepo.EnsureLegacyParokiMember(ctx, *t.ParokiID, userID, string(tenantmember.RoleMember), false, false); err != nil {
+				return err
+			}
 		}
 		if err := s.setUserDefaultContextIfNil(ctx, txRepo, userID, t); err != nil {
 			return err

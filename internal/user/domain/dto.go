@@ -61,7 +61,9 @@ type UserResponse struct {
 	NomorInduk            *string                `json:"nomorInduk,omitempty"`
 	IsCantusAdmin         bool                   `json:"isCantusAdmin"`
 	LinkedProviders       []string               `json:"linkedProviders,omitempty"`
+	ActiveKeuskupanID     *uuid.UUID             `json:"activeKeuskupanId,omitempty"`
 	ActiveParokiID        *uuid.UUID             `json:"activeParokiId,omitempty"`
+	DefaultKeuskupanID    *uuid.UUID             `json:"defaultKeuskupanId,omitempty"`
 	DefaultParokiID       *uuid.UUID             `json:"defaultParokiId,omitempty"`
 	Roles                 []string               `json:"roles,omitempty"`
 	RoleDetails           []authz.RoleDescriptor `json:"roleDetails,omitempty"`
@@ -72,25 +74,27 @@ type UserResponse struct {
 
 // AuthSessionResponse is returned upon successful OTP verification.
 type AuthSessionResponse struct {
-	User           UserResponse `json:"user"`
-	ActiveParokiID *uuid.UUID   `json:"activeParokiId,omitempty"`
-	ExpiresAt      time.Time    `json:"expiresAt"`
+	User              UserResponse `json:"user"`
+	ActiveKeuskupanID *uuid.UUID   `json:"activeKeuskupanId,omitempty"`
+	ActiveParokiID    *uuid.UUID   `json:"activeParokiId,omitempty"`
+	ExpiresAt         time.Time    `json:"expiresAt"`
 }
 
 // UpdateMeRequest updates the authenticated user's profile fields.
 type UpdateMeRequest struct {
-	Email           *string    `json:"email,omitempty"`
-	Name            *string    `json:"name,omitempty" validate:"omitempty,min=1"`
-	Phone           *string    `json:"phone,omitempty"`
-	Gender          *string    `json:"gender,omitempty"`
-	BirthDate       *string    `json:"birthDate,omitempty"`
-	AvatarURL       *string    `json:"avatarUrl,omitempty" validate:"omitempty,url"`
-	Timezone        *string    `json:"timezone,omitempty"`
-	DefaultParokiID *uuid.UUID `json:"defaultParokiId,omitempty"`
-	Onboarded       *bool      `json:"onboarded,omitempty"`
-	NotifyPush      *bool      `json:"notifyPush,omitempty"`
-	NotifyWhatsapp  *bool      `json:"notifyWhatsapp,omitempty"`
-	NotifyTelegram  *bool      `json:"notifyTelegram,omitempty"`
+	Email              *string    `json:"email,omitempty"`
+	Name               *string    `json:"name,omitempty" validate:"omitempty,min=1"`
+	Phone              *string    `json:"phone,omitempty"`
+	Gender             *string    `json:"gender,omitempty"`
+	BirthDate          *string    `json:"birthDate,omitempty"`
+	AvatarURL          *string    `json:"avatarUrl,omitempty" validate:"omitempty,url"`
+	Timezone           *string    `json:"timezone,omitempty"`
+	DefaultKeuskupanID *uuid.UUID `json:"defaultKeuskupanId,omitempty"`
+	DefaultParokiID    *uuid.UUID `json:"defaultParokiId,omitempty"`
+	Onboarded          *bool      `json:"onboarded,omitempty"`
+	NotifyPush         *bool      `json:"notifyPush,omitempty"`
+	NotifyWhatsapp     *bool      `json:"notifyWhatsapp,omitempty"`
+	NotifyTelegram     *bool      `json:"notifyTelegram,omitempty"`
 }
 
 // LinkAccountOTPRequest requests a 6-digit OTP to link a WhatsApp account to the current user.
@@ -113,21 +117,23 @@ type TelegramLinkTokenResponse struct {
 	ExpiresInSeconds int    `json:"expiresInSeconds"`
 }
 
-// SwitchSessionParokiRequest updates the active paroki on the current web session.
+// SwitchSessionParokiRequest updates the active keuskupan/paroki on the current web session.
 type SwitchSessionParokiRequest struct {
-	ActiveParokiID uuid.UUID `json:"activeParokiId" validate:"required"`
+	ActiveKeuskupanID *uuid.UUID `json:"activeKeuskupanId,omitempty"`
+	ActiveParokiID    *uuid.UUID `json:"activeParokiId,omitempty"`
 }
 
 // UserSessionResponse is the public API representation of an active UserSession (never exposes token_hash).
 type UserSessionResponse struct {
-	ID             uuid.UUID  `json:"id"`
-	UserAgent      string     `json:"userAgent"`
-	IPAddress      string     `json:"ipAddress"`
-	ActiveParokiID *uuid.UUID `json:"activeParokiId,omitempty"`
-	IsCurrent      bool       `json:"isCurrent"`
-	LastActiveAt   time.Time  `json:"lastActiveAt"`
-	ExpiresAt      time.Time  `json:"expiresAt"`
-	CreatedAt      time.Time  `json:"createdAt"`
+	ID                uuid.UUID  `json:"id"`
+	UserAgent         string     `json:"userAgent"`
+	IPAddress         string     `json:"ipAddress"`
+	ActiveKeuskupanID *uuid.UUID `json:"activeKeuskupanId,omitempty"`
+	ActiveParokiID    *uuid.UUID `json:"activeParokiId,omitempty"`
+	IsCurrent         bool       `json:"isCurrent"`
+	LastActiveAt      time.Time  `json:"lastActiveAt"`
+	ExpiresAt         time.Time  `json:"expiresAt"`
+	CreatedAt         time.Time  `json:"createdAt"`
 }
 
 // SearchSessionsRequest holds cursor pagination parameters for listing user sessions.
@@ -138,15 +144,16 @@ type SearchSessionsRequest struct {
 
 // UserAccountResponse is the public API representation of a linked UserAccount.
 type UserAccountResponse struct {
-	ID             uuid.UUID  `json:"id"`
-	Provider       string     `json:"provider"`
-	Subject        string     `json:"subject"`
-	Email          *string    `json:"email,omitempty"`
-	DisplayName    *string    `json:"displayName,omitempty"`
-	AvatarURL      *string    `json:"avatarUrl,omitempty"`
-	ActiveParokiID *uuid.UUID `json:"activeParokiId,omitempty"`
-	LastUsedAt     *time.Time `json:"lastUsedAt,omitempty"`
-	CreatedAt      time.Time  `json:"createdAt"`
+	ID                uuid.UUID  `json:"id"`
+	Provider          string     `json:"provider"`
+	Subject           string     `json:"subject"`
+	Email             *string    `json:"email,omitempty"`
+	DisplayName       *string    `json:"displayName,omitempty"`
+	AvatarURL         *string    `json:"avatarUrl,omitempty"`
+	ActiveKeuskupanID *uuid.UUID `json:"activeKeuskupanId,omitempty"`
+	ActiveParokiID    *uuid.UUID `json:"activeParokiId,omitempty"`
+	LastUsedAt        *time.Time `json:"lastUsedAt,omitempty"`
+	CreatedAt         time.Time  `json:"createdAt"`
 }
 
 // SearchAccountsRequest holds cursor pagination parameters for listing linked accounts.

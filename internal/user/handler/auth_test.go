@@ -18,6 +18,8 @@ import (
 	"github.com/gofiber/fiber/v3"
 	"github.com/google/uuid"
 	"github.com/paroki/domus/ent"
+	"github.com/paroki/domus/ent/tenant"
+	"github.com/paroki/domus/ent/tenantmember"
 	entuser "github.com/paroki/domus/ent/user"
 	"github.com/paroki/domus/ent/useraccount"
 	"github.com/paroki/domus/ent/userotp"
@@ -780,19 +782,36 @@ func (s *AuthHandlerSuite) TestOTPVerify_AutoResolvesFirstActiveParokiForMemberA
 		Save(ctx)
 	s.Require().NoError(err)
 
-	// Member user: member of p2 (created later) and p1 (created earlier) -> selects p1
-	member := s.createTestUser("member@paroki.org", "Member User", entuser.StatusActive)
-	_, err = s.client.ParokiMember.Create().
+	t2, err := s.client.Tenant.Create().
+		SetScopeType(tenant.ScopeTypeParoki).
+		SetKeuskupanID(keuskupan.ID).
 		SetParokiID(p2.ID).
-		SetUserID(member.ID).
-		SetRole("member").
+		SetStatus(tenant.StatusActive).
 		SetCreatedAt(time.Now().UTC().Add(-1 * time.Hour)).
 		Save(ctx)
 	s.Require().NoError(err)
-	_, err = s.client.ParokiMember.Create().
+	t1, err := s.client.Tenant.Create().
+		SetScopeType(tenant.ScopeTypeParoki).
+		SetKeuskupanID(keuskupan.ID).
 		SetParokiID(p1.ID).
+		SetStatus(tenant.StatusActive).
+		SetCreatedAt(time.Now().UTC().Add(-2 * time.Hour)).
+		Save(ctx)
+	s.Require().NoError(err)
+
+	// Member user: member of p2 (created later) and p1 (created earlier) -> selects p1
+	member := s.createTestUser("member@paroki.org", "Member User", entuser.StatusActive)
+	_, err = s.client.TenantMember.Create().
+		SetTenantID(t2.ID).
 		SetUserID(member.ID).
-		SetRole("member").
+		SetRole(tenantmember.RoleMember).
+		SetCreatedAt(time.Now().UTC().Add(-1 * time.Hour)).
+		Save(ctx)
+	s.Require().NoError(err)
+	_, err = s.client.TenantMember.Create().
+		SetTenantID(t1.ID).
+		SetUserID(member.ID).
+		SetRole(tenantmember.RoleMember).
 		SetCreatedAt(time.Now().UTC().Add(-2 * time.Hour)).
 		Save(ctx)
 	s.Require().NoError(err)

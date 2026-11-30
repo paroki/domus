@@ -15,6 +15,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/paroki/domus/ent"
+	"github.com/paroki/domus/ent/tenant"
 	"github.com/paroki/domus/internal/agent"
 	"github.com/paroki/domus/internal/agent/domain"
 	"github.com/paroki/domus/internal/agent/driver"
@@ -243,6 +244,10 @@ func (s *AgentHandlerSuite) TestSessionsAndMemoriesHTTP() {
 	s.Require().NoError(err)
 	paroki2, err := s.client.Paroki.Create().SetKeuskupanID(keuskupan.ID).SetKode("p2").SetNama("Paroki 2").Save(ctx)
 	s.Require().NoError(err)
+	t1, err := s.client.Tenant.Create().SetScopeType(tenant.ScopeTypeParoki).SetKeuskupanID(keuskupan.ID).SetParokiID(paroki1.ID).SetStatus(tenant.StatusActive).Save(ctx)
+	s.Require().NoError(err)
+	t2, err := s.client.Tenant.Create().SetScopeType(tenant.ScopeTypeParoki).SetKeuskupanID(keuskupan.ID).SetParokiID(paroki2.ID).SetStatus(tenant.StatusActive).Save(ctx)
+	s.Require().NoError(err)
 
 	superCookie := s.login("super@paroki.org")
 	s.SetCookie(superCookie)
@@ -304,11 +309,11 @@ func (s *AgentHandlerSuite) TestSessionsAndMemoriesHTTP() {
 	otherUser, err := s.userFeature.EnsureUser(ctx, "other@paroki.org", "Other", "", "email", "other@paroki.org")
 	s.Require().NoError(err)
 
-	_, err = s.client.ParokiMember.Create().SetParokiID(paroki1.ID).SetUserID(memberUser.ID).Save(ctx)
+	_, err = s.client.TenantMember.Create().SetTenantID(t1.ID).SetUserID(memberUser.ID).Save(ctx)
 	s.Require().NoError(err)
-	_, err = s.client.ParokiMember.Create().SetParokiID(paroki2.ID).SetUserID(memberUser.ID).Save(ctx)
+	_, err = s.client.TenantMember.Create().SetTenantID(t2.ID).SetUserID(memberUser.ID).Save(ctx)
 	s.Require().NoError(err)
-	_, err = s.client.ParokiMember.Create().SetParokiID(paroki1.ID).SetUserID(otherUser.ID).Save(ctx)
+	_, err = s.client.TenantMember.Create().SetTenantID(t1.ID).SetUserID(otherUser.ID).Save(ctx)
 	s.Require().NoError(err)
 
 	// User without paroki membership and without X-Paroki-Id -> 400 TENANT_REQUIRED

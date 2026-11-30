@@ -9,6 +9,7 @@ import (
 	"github.com/paroki/domus/internal/platform/authz"
 	"github.com/paroki/domus/internal/platform/crypt"
 	"github.com/paroki/domus/internal/ref"
+	"github.com/paroki/domus/internal/tenant"
 	"github.com/paroki/domus/internal/umat/domain"
 	"github.com/paroki/domus/internal/umat/handler"
 	"github.com/paroki/domus/internal/umat/repo"
@@ -27,6 +28,79 @@ var (
 	PermReferensi = domain.PermReferensi
 )
 
+// Option configures optional dependencies on the umat Feature.
+type Option func(*options)
+
+type options struct {
+	tenants *tenant.Feature
+}
+
+// WithTenant wires the tenant.Feature for territory validation and parish membership checks.
+func WithTenant(t *tenant.Feature) Option {
+	return func(o *options) {
+		o.tenants = t
+	}
+}
+
+type tenantRefAdapter struct {
+	refs    *ref.Feature
+	tenants *tenant.Feature
+}
+
+func (a tenantRefAdapter) ValidateWilayahInParoki(ctx context.Context, parokiID, wilayahID uuid.UUID) (*ref.Wilayah, error) {
+	w, err := a.tenants.ValidateWilayahInParoki(ctx, parokiID, wilayahID)
+	if err != nil {
+		return nil, err
+	}
+	return &ref.Wilayah{
+		ID:       w.ID,
+		ParokiID: w.ParokiID,
+		Jenis:    w.Jenis,
+		Kode:     w.Kode,
+		Nama:     w.Nama,
+		Active:   w.Active,
+	}, nil
+}
+
+func (a tenantRefAdapter) ValidateLingkunganInParoki(ctx context.Context, parokiID, lingkunganID uuid.UUID) (*ref.Lingkungan, error) {
+	l, err := a.tenants.ValidateLingkunganInParoki(ctx, parokiID, lingkunganID)
+	if err != nil {
+		return nil, err
+	}
+	return &ref.Lingkungan{
+		ID:        l.ID,
+		ParokiID:  l.ParokiID,
+		WilayahID: l.WilayahID,
+		Kode:      l.Kode,
+		Nama:      l.Nama,
+		Active:    l.Active,
+	}, nil
+}
+
+func (a tenantRefAdapter) ValidateKota(ctx context.Context, kotaID uuid.UUID) (*ref.Kota, error) {
+	return a.refs.ValidateKota(ctx, kotaID)
+}
+
+func (a tenantRefAdapter) ValidateKecamatan(ctx context.Context, kotaID, kecamatanID uuid.UUID) (*ref.Kecamatan, error) {
+	return a.refs.ValidateKecamatan(ctx, kotaID, kecamatanID)
+}
+
+func (a tenantRefAdapter) ValidateKelurahan(ctx context.Context, kecamatanID, kelurahanID uuid.UUID) (*ref.Kelurahan, error) {
+	return a.refs.ValidateKelurahan(ctx, kecamatanID, kelurahanID)
+}
+
+func (a tenantRefAdapter) HasParokiMember(ctx context.Context, parokiID, userID uuid.UUID) (bool, error) {
+	return a.tenants.HasParokiMember(ctx, parokiID, userID)
+}
+
+func (a tenantRefAdapter) GetKeuskupan(ctx context.Context, id uuid.UUID) (*ref.Keuskupan, error) {
+	return a.refs.GetKeuskupan(ctx, id)
+}
+
+func (a tenantRefAdapter) GetParoki(ctx context.Context, parokiID uuid.UUID) (*ref.Paroki, error) {
+	return a.refs.GetParoki(ctx, parokiID)
+}
+
 // Feature wires parishioner (umat) and household (keluarga) administration.
 type Feature struct {
 	service  *service.Service
@@ -37,10 +111,18 @@ type Feature struct {
 }
 
 // New constructs the umat Feature.
-func New(db *ent.Client, enforcer *authz.Enforcer, users *user.Feature, refs *ref.Feature, cipher *crypt.Cipher) *Feature {
+func New(db *ent.Client, enforcer *authz.Enforcer, users *user.Feature, refs *ref.Feature, cipher *crypt.Cipher, opts ...Option) *Feature {
+	var o options
+	for _, opt := range opts {
+		if opt != nil {
+			opt(&o)
+		}
+	}
 	r := repo.New(db)
 	var refReader service.RefReader
-	if refs != nil {
+	if o.tenants != nil {
+		refReader = tenantRefAdapter{refs: refs, tenants: o.tenants}
+	} else if refs != nil {
 		refReader = refs
 	}
 	svc := service.New(r, enforcer, refReader, cipher)

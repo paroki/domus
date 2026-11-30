@@ -9,7 +9,8 @@ import (
 	"github.com/paroki/domus/ent/event"
 	"github.com/paroki/domus/ent/liturgipetugas"
 	"github.com/paroki/domus/ent/orgmember"
-	"github.com/paroki/domus/ent/parokimember"
+	"github.com/paroki/domus/ent/tenant"
+	"github.com/paroki/domus/ent/tenantmember"
 	"github.com/paroki/domus/ent/user"
 )
 
@@ -165,8 +166,16 @@ func (r *Repository) DeletePetugas(ctx context.Context, id uuid.UUID) error {
 
 // GetActiveUserNameInParoki returns the display name of userID if non-deleted and a member of parokiID.
 func (r *Repository) GetActiveUserNameInParoki(ctx context.Context, parokiID, userID uuid.UUID) (string, bool, error) {
-	isMember, err := r.client.ParokiMember.Query().
-		Where(parokimember.ParokiIDEQ(parokiID), parokimember.UserIDEQ(userID)).
+	isMember, err := r.client.TenantMember.Query().
+		Where(
+			tenantmember.UserIDEQ(userID),
+			tenantmember.HasTenantWith(
+				tenant.DeletedAtIsNil(),
+				tenant.ScopeTypeEQ(tenant.ScopeTypeParoki),
+				tenant.ParokiIDEQ(parokiID),
+				tenant.StatusEQ(tenant.StatusActive),
+			),
+		).
 		Exist(ctx)
 	if err != nil || !isMember {
 		return "", false, err

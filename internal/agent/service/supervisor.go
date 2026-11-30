@@ -142,14 +142,14 @@ func buildSupervisorRunner(ctx context.Context, cfg supervisorConfig) (*adk.Runn
 		},
 		{
 			name:   "rafael",
-			desc:   "Parish organization, reference master data, and user directory specialist. Handles org_*, ref_*, and user_* tools.",
+			desc:   "Parish organization, tenant workspace, reference master data, and user directory specialist. Handles org_*, ref_*, tenant_*, and user_* tools.",
 			model:  cfg.RafaelModel,
 			prompt: cfg.RafaelPrompt,
 			tools:  cfg.RafaelTools,
 		},
 		{
 			name:   "yosef",
-			desc:   "Buku Induk Keluarga & Data Umat specialist. Handles umat_* and read-only territorial ref_get_paroki, ref_list_wilayah, ref_list_lingkungan.",
+			desc:   "Buku Induk Keluarga & Data Umat specialist. Handles umat_* and read-only territorial tenant_get_current, tenant_list_wilayah, tenant_list_lingkungan, ref_get_paroki, ref_list_wilayah, ref_list_lingkungan.",
 			model:  cfg.YosefModel,
 			prompt: cfg.YosefPrompt,
 			tools:  cfg.YosefTools,

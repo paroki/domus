@@ -1309,6 +1309,7 @@ func (s *RefFeatureSuite) TestParokiMember_LiturgiAdminDelegationAndRefInUse() {
 	s.Equal("REF_IN_USE", s.GetErrorResponse().Error.Code)
 
 	s.Require().NoError(s.client.UmatReferensi.DeleteOneID(umatRef.ID).Exec(ctx))
+	s.Require().NoError(s.client.Tenant.Update().SetDeletedAt(time.Now().UTC()).Exec(ctx))
 	s.Request("/api/ref/paroki/"+paroki.ID.String(), http.MethodDelete, nil)
 	s.NoContent()
 }
@@ -1435,6 +1436,8 @@ func (s *RefFeatureSuite) TestRefDeleteGuards_UmatReferences() {
 		s.NoContent()
 	}
 	s.loginViaOTP("admin@paroki.org")
+	s.Require().NoError(s.client.Tenant.Update().SetDeletedAt(time.Now().UTC()).Exec(ctx))
+	s.SetHeader("X-Paroki-Id", "")
 	for _, path := range []string{
 		"/api/ref/kelurahan/" + kel.ID.String(),
 		"/api/ref/kecamatan/" + kec.ID.String(),
@@ -1445,4 +1448,70 @@ func (s *RefFeatureSuite) TestRefDeleteGuards_UmatReferences() {
 		s.Request(path, http.MethodDelete, nil)
 		s.NoContent()
 	}
+}
+
+func (s *RefFeatureSuite) TestKeuskupanAdmin_DirectoryAuthorityAndTenantDeleteGuards() {
+	ctx := context.Background()
+	s.loginViaOTP("admin@paroki.org")
+
+	s.Request("/api/ref/keuskupan", http.MethodPost, domain.CreateKeuskupanRequest{Kode: "kaj-ka", Nama: "KAJ"})
+	s.Created()
+	k1 := testutil.DecodeAs[domain.KeuskupanResponse](s).Data
+
+	s.Request("/api/ref/keuskupan", http.MethodPost, domain.CreateKeuskupanRequest{Kode: "kbg-ka", Nama: "Bogor"})
+	s.Created()
+	k2 := testutil.DecodeAs[domain.KeuskupanResponse](s).Data
+
+	kAdmin, err := s.userFeature.EnsureUser(ctx, "kadmin@paroki.org", "Keuskupan Admin", "", "email", "kadmin@paroki.org")
+	s.Require().NoError(err)
+	_, err = s.client.Tenant.Create().SetScopeType("keuskupan").SetKeuskupanID(k1.ID).SetStatus("active").Save(ctx)
+	s.Require().NoError(err)
+	s.Require().NoError(s.enforcer.AssignRole(ctx, authz.UserSubject(kAdmin.ID), "tenant:keuskupan-admin", authz.KeuskupanDomain(k1.ID)))
+
+	// DeleteKeuskupan is blocked by active Tenant -> 409 REF_IN_USE
+	s.Request("/api/ref/keuskupan/"+k1.ID.String(), http.MethodDelete, nil)
+	s.Conflict()
+	s.Equal("REF_IN_USE", s.GetErrorResponse().Error.Code)
+
+	s.loginViaOTP("kadmin@paroki.org")
+	s.SetHeader("X-Keuskupan-Id", k1.ID.String())
+	defer s.SetHeader("X-Keuskupan-Id", "")
+
+	// keuskupan-admin can create/update/delete kevikepan in k1
+	s.Request("/api/ref/kevikepan", http.MethodPost, domain.CreateKevikepanRequest{
+		KeuskupanID: k1.ID,
+		Kode:        "vik-pusat",
+		Nama:        "Kevikepan Pusat",
+	})
+	s.Created()
+	kev := testutil.DecodeAs[domain.KevikepanResponse](s).Data
+
+	// keuskupan-admin CANNOT create kevikepan in k2 -> 403
+	s.Request("/api/ref/kevikepan", http.MethodPost, domain.CreateKevikepanRequest{
+		KeuskupanID: k2.ID,
+		Kode:        "vik-k2",
+		Nama:        "Kevikepan K2",
+	})
+	s.Forbidden()
+
+	// keuskupan-admin can create and update paroki in k1
+	s.Request("/api/ref/paroki", http.MethodPost, domain.CreateParokiRequest{
+		KeuskupanID: k1.ID,
+		KevikepanID: &kev.ID,
+		Kode:        "p-ka",
+		Nama:        "Paroki KA",
+	})
+	s.Created()
+	par := testutil.DecodeAs[domain.ParokiResponse](s).Data
+
+	s.Request("/api/ref/paroki/"+par.ID.String(), http.MethodPatch, domain.UpdateParokiRequest{
+		Nama: new("Paroki KA Updated"),
+	})
+	s.OK()
+
+	// keuskupan-admin can delete paroki and kevikepan in k1
+	s.Request("/api/ref/paroki/"+par.ID.String(), http.MethodDelete, nil)
+	s.NoContent()
+	s.Request("/api/ref/kevikepan/"+kev.ID.String(), http.MethodDelete, nil)
+	s.NoContent()
 }

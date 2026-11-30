@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/paroki/domus/internal/platform/authx"
 	"github.com/paroki/domus/internal/platform/authz"
 	"github.com/paroki/domus/internal/ref/domain"
 	"github.com/paroki/domus/internal/ref/repo"
@@ -37,12 +38,14 @@ func TestDeleteParoki_AgentChildrenGuard(t *testing.T) {
 		Save(ctx)
 	require.NoError(t, err)
 
-	err = svc.DeleteParoki(ctx, p1.ID)
+	superAdmin := authx.Principal{UserID: userID, Roles: []string{"user:super-admin"}}
+
+	err = svc.DeleteParoki(ctx, superAdmin, p1.ID)
 	require.ErrorIs(t, err, domain.ErrInUse)
 
 	// Soft-deleting the session unblocks paroki soft-delete
 	require.NoError(t, db.AgentSession.UpdateOneID(sess.ID).SetDeletedAt(time.Now().UTC()).Exec(ctx))
-	require.NoError(t, svc.DeleteParoki(ctx, p1.ID))
+	require.NoError(t, svc.DeleteParoki(ctx, superAdmin, p1.ID))
 
 	// 2. Paroki with AgentMemory -> 409 REF_IN_USE
 	p2, err := db.Paroki.Create().SetKeuskupanID(keuskupan.ID).SetKode("p2").SetNama("Paroki 2").Save(ctx)
@@ -54,6 +57,6 @@ func TestDeleteParoki_AgentChildrenGuard(t *testing.T) {
 		Save(ctx)
 	require.NoError(t, err)
 
-	err = svc.DeleteParoki(ctx, p2.ID)
+	err = svc.DeleteParoki(ctx, superAdmin, p2.ID)
 	require.ErrorIs(t, err, domain.ErrInUse)
 }

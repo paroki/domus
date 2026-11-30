@@ -172,6 +172,7 @@ func (s *Service) UpdateMe(ctx context.Context, p authx.Principal, req domain.Up
 			birthDatePtr,
 			avatarPtr,
 			timezonePtr,
+			req.DefaultKeuskupanID,
 			req.DefaultParokiID,
 			nil,
 			req.Onboarded,
@@ -200,7 +201,7 @@ func (s *Service) UpdateMe(ctx context.Context, p authx.Principal, req domain.Up
 }
 
 func (s *Service) enrichMeResponse(ctx context.Context, u *ent.User, p authx.Principal) (domain.UserResponse, error) {
-	roles, err := s.loadRoles(ctx, u.ID, p.ParokiID)
+	roles, err := s.loadRoles(ctx, u.ID, p.KeuskupanID, p.ParokiID)
 	if err != nil {
 		return domain.UserResponse{}, err
 	}
@@ -214,6 +215,10 @@ func (s *Service) enrichMeResponse(ctx context.Context, u *ent.User, p authx.Pri
 	res.LinkedProviders = providers
 	if count, countErr := s.repo.CountPushSubscriptionsByUserID(ctx, u.ID); countErr == nil {
 		res.PushSubscriptionCount = count
+	}
+	if p.HasKeuskupan() {
+		kid := *p.KeuskupanID
+		res.ActiveKeuskupanID = &kid
 	}
 	if p.ParokiID != uuid.Nil {
 		pid := p.ParokiID
@@ -232,22 +237,48 @@ func (s *Service) enrichMeResponse(ctx context.Context, u *ent.User, p authx.Pri
 	return res, nil
 }
 
-// SwitchSessionParoki updates active_paroki_id on the current session and initializes User.default_paroki_id if nil.
-func (s *Service) SwitchSessionParoki(ctx context.Context, p authx.Principal, parokiID uuid.UUID) error {
+// SwitchSessionParoki updates active_keuskupan_id and active_paroki_id on the current session and initializes user defaults if nil.
+func (s *Service) SwitchSessionParoki(ctx context.Context, p authx.Principal, keuskupanID, parokiID *uuid.UUID) error {
 	if p.SessionID == uuid.Nil {
 		return domain.ErrSessionNotFound
 	}
-	if err := s.guardParokiAccess(ctx, p.UserID, parokiID); err != nil {
-		return err
+	var (
+		targetK *uuid.UUID
+		targetP *uuid.UUID
+	)
+	switch {
+	case parokiID != nil && *parokiID != uuid.Nil:
+		kID, err := s.guardParokiAccessWithKeuskupan(ctx, p.UserID, *parokiID)
+		if err != nil {
+			return err
+		}
+		if keuskupanID != nil && *keuskupanID != uuid.Nil && kID != uuid.Nil && *keuskupanID != kID {
+			return domain.ValidationError("activeKeuskupanId", "MISMATCH", "activeKeuskupanId does not match activeParokiId's diocese.")
+		}
+		pid := *parokiID
+		targetP = &pid
+		if kID != uuid.Nil {
+			targetK = &kID
+		}
+	case keuskupanID != nil && *keuskupanID != uuid.Nil:
+		if err := s.guardKeuskupanAccess(ctx, p.UserID, *keuskupanID); err != nil {
+			return err
+		}
+		kid := *keuskupanID
+		targetK = &kid
+		targetP = nil
+	default:
+		return domain.ValidationError("activeParokiId", "REQUIRED", "Either activeKeuskupanId or activeParokiId is required.")
 	}
+
 	return s.repo.WithTx(ctx, func(txRepo *repo.Repository) error {
-		if err := txRepo.UpdateSessionActiveParoki(ctx, p.SessionID, p.UserID, parokiID); err != nil {
+		if err := txRepo.UpdateSessionActiveTenant(ctx, p.SessionID, p.UserID, targetK, targetP); err != nil {
 			if ent.IsNotFound(err) {
 				return domain.ErrSessionNotFound
 			}
 			return err
 		}
-		return txRepo.SetUserDefaultParokiIfNil(ctx, p.UserID, parokiID)
+		return txRepo.SetUserDefaultTenantIfNil(ctx, p.UserID, targetK, targetP)
 	})
 }
 
@@ -270,14 +301,15 @@ func (s *Service) SearchMySessions(
 	items := make([]domain.UserSessionResponse, 0, len(rows))
 	for _, row := range rows {
 		items = append(items, domain.UserSessionResponse{
-			ID:             row.ID,
-			UserAgent:      row.UserAgent,
-			IPAddress:      row.IPAddress,
-			ActiveParokiID: row.ActiveParokiID,
-			IsCurrent:      p.SessionID != uuid.Nil && row.ID == p.SessionID,
-			LastActiveAt:   row.LastActiveAt,
-			ExpiresAt:      row.ExpiresAt,
-			CreatedAt:      row.CreatedAt,
+			ID:                row.ID,
+			UserAgent:         row.UserAgent,
+			IPAddress:         row.IPAddress,
+			ActiveKeuskupanID: row.ActiveKeuskupanID,
+			ActiveParokiID:    row.ActiveParokiID,
+			IsCurrent:         p.SessionID != uuid.Nil && row.ID == p.SessionID,
+			LastActiveAt:      row.LastActiveAt,
+			ExpiresAt:         row.ExpiresAt,
+			CreatedAt:         row.CreatedAt,
 		})
 	}
 	return items, hasMore, nil
@@ -404,15 +436,16 @@ func (s *Service) SearchMyAccounts(
 
 func toUserAccountResponse(row *ent.UserAccount) domain.UserAccountResponse {
 	return domain.UserAccountResponse{
-		ID:             row.ID,
-		Provider:       row.Provider,
-		Subject:        row.Subject,
-		Email:          row.Email,
-		DisplayName:    row.DisplayName,
-		AvatarURL:      row.AvatarURL,
-		ActiveParokiID: row.ActiveParokiID,
-		LastUsedAt:     row.LastUsedAt,
-		CreatedAt:      row.CreatedAt,
+		ID:                row.ID,
+		Provider:          row.Provider,
+		Subject:           row.Subject,
+		Email:             row.Email,
+		DisplayName:       row.DisplayName,
+		AvatarURL:         row.AvatarURL,
+		ActiveKeuskupanID: row.ActiveKeuskupanID,
+		ActiveParokiID:    row.ActiveParokiID,
+		LastUsedAt:        row.LastUsedAt,
+		CreatedAt:         row.CreatedAt,
 	}
 }
 

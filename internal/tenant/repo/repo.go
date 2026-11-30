@@ -7,6 +7,9 @@ import (
 	"github.com/google/uuid"
 	"github.com/paroki/domus/ent"
 	"github.com/paroki/domus/ent/lingkungan"
+	"github.com/paroki/domus/ent/paroki"
+	"github.com/paroki/domus/ent/parokimember"
+	"github.com/paroki/domus/ent/tenant"
 	"github.com/paroki/domus/ent/user"
 	"github.com/paroki/domus/ent/wilayah"
 )
@@ -81,4 +84,66 @@ func (r *Repository) FindLingkunganInParoki(ctx context.Context, parokiID, lingk
 	return r.client.Lingkungan.Query().
 		Where(lingkungan.IDEQ(lingkunganID), lingkungan.ParokiIDEQ(parokiID), lingkungan.DeletedAtIsNil()).
 		Only(ctx)
+}
+
+// FindParokiByID returns a non-deleted Paroki by ID.
+func (r *Repository) FindParokiByID(ctx context.Context, parokiID uuid.UUID) (*ent.Paroki, error) {
+	return r.client.Paroki.Query().
+		Where(paroki.IDEQ(parokiID), paroki.DeletedAtIsNil()).
+		Only(ctx)
+}
+
+// EnsureActiveParokiTenant finds or creates an active paroki-scoped Tenant for parokiID.
+func (r *Repository) EnsureActiveParokiTenant(ctx context.Context, parokiID uuid.UUID) (*ent.Tenant, error) {
+	t, err := r.client.Tenant.Query().
+		Where(
+			tenant.ScopeTypeEQ(tenant.ScopeTypeParoki),
+			tenant.ParokiIDEQ(parokiID),
+			tenant.DeletedAtIsNil(),
+		).
+		First(ctx)
+	if err == nil {
+		return t, nil
+	}
+	if !ent.IsNotFound(err) {
+		return nil, err
+	}
+	p, err := r.FindParokiByID(ctx, parokiID)
+	if err != nil {
+		return nil, err
+	}
+	tz := p.Timezone
+	if tz == "" {
+		tz = "Asia/Makassar"
+	}
+	cre := r.client.Tenant.Create().
+		SetScopeType(tenant.ScopeTypeParoki).
+		SetKeuskupanID(p.KeuskupanID).
+		SetParokiID(p.ID).
+		SetStatus(tenant.StatusActive).
+		SetTimezone(tz)
+	if p.LogoURL != nil && *p.LogoURL != "" {
+		cre.SetLogoURL(*p.LogoURL)
+	}
+	if p.KopSurat != nil && *p.KopSurat != "" {
+		cre.SetKopSurat(*p.KopSurat)
+	}
+	return cre.Save(ctx)
+}
+
+// EnsureLegacyParokiMember idempotently creates a ParokiMember row for compatibility with legacy queries.
+func (r *Repository) EnsureLegacyParokiMember(ctx context.Context, parokiID, userID uuid.UUID, role string, umatAdmin, liturgiAdmin bool) error {
+	exists, err := r.client.ParokiMember.Query().
+		Where(parokimember.ParokiIDEQ(parokiID), parokimember.UserIDEQ(userID)).
+		Exist(ctx)
+	if err != nil || exists {
+		return err
+	}
+	return r.client.ParokiMember.Create().
+		SetParokiID(parokiID).
+		SetUserID(userID).
+		SetRole(parokimember.Role(role)).
+		SetUmatAdmin(umatAdmin).
+		SetLiturgiAdmin(liturgiAdmin).
+		Exec(ctx)
 }

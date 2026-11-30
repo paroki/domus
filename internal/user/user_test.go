@@ -21,6 +21,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/paroki/domus/ent"
 	"github.com/paroki/domus/ent/orgmember"
+	"github.com/paroki/domus/ent/tenant"
+	"github.com/paroki/domus/ent/tenantmember"
 	entuser "github.com/paroki/domus/ent/user"
 	"github.com/paroki/domus/ent/usersession"
 	"github.com/paroki/domus/internal/platform/authx"
@@ -189,7 +191,13 @@ func (s *UserFeatureSuite) TestMiddleware_CookieBearerTenantAndDisabled() {
 	s.Equal("BAD_REQUEST", s.GetErrorResponse().Error.Code)
 
 	// Valid X-Paroki-Id -> 200 with ParokiID
-	parokiID := uuid.Must(uuid.NewV7())
+	kTest, err := s.client.Keuskupan.Create().SetKode("kaj-mw").SetNama("KAJ MW").Save(ctx)
+	s.Require().NoError(err)
+	pTest, err := s.client.Paroki.Create().SetKeuskupanID(kTest.ID).SetKode("p-mw").SetNama("Paroki MW").Save(ctx)
+	s.Require().NoError(err)
+	_, err = s.client.Tenant.Create().SetScopeType(tenant.ScopeTypeParoki).SetKeuskupanID(kTest.ID).SetParokiID(pTest.ID).SetStatus(tenant.StatusActive).Save(ctx)
+	s.Require().NoError(err)
+	parokiID := pTest.ID
 	s.SetHeader("X-Paroki-Id", parokiID.String())
 	s.RequestWithToken("/api/test/tenant", http.MethodGet, nil, cookie.Value)
 	s.OK()
@@ -198,7 +206,7 @@ func (s *UserFeatureSuite) TestMiddleware_CookieBearerTenantAndDisabled() {
 
 	// Disable user -> 403 USER_DISABLED & all sessions hard-deleted
 	s.Headers.Del("X-Paroki-Id")
-	_, err := s.client.User.Update().
+	_, err = s.client.User.Update().
 		Where(entuser.EmailEQ("admin@paroki.org")).
 		SetStatus(entuser.StatusDisabled).
 		Save(ctx)
@@ -468,10 +476,17 @@ func (s *UserFeatureSuite) TestAuthRolesAndMeOrgAdminResolution() {
 	parokiID := paroki1.ID
 	otherParokiID := paroki2.ID
 	for _, pid := range []uuid.UUID{parokiID, otherParokiID} {
-		_, err = s.client.ParokiMember.Create().
+		t, err := s.client.Tenant.Create().
+			SetScopeType(tenant.ScopeTypeParoki).
+			SetKeuskupanID(keuskupan.ID).
 			SetParokiID(pid).
+			SetStatus(tenant.StatusActive).
+			Save(ctx)
+		s.Require().NoError(err)
+		_, err = s.client.TenantMember.Create().
+			SetTenantID(t.ID).
 			SetUserID(uResp.ID).
-			SetRole("member").
+			SetRole(tenantmember.RoleMember).
 			Save(ctx)
 		s.Require().NoError(err)
 	}
@@ -1032,10 +1047,17 @@ func (s *UserFeatureSuite) TestResolveByChannel_AutoResolveAndLazyHeal() {
 	s.Require().NoError(err)
 
 	for _, pid := range []uuid.UUID{p1.ID, p2.ID} {
-		_, err = s.client.ParokiMember.Create().
+		t, err := s.client.Tenant.Create().
+			SetScopeType(tenant.ScopeTypeParoki).
+			SetKeuskupanID(keuskupan.ID).
 			SetParokiID(pid).
+			SetStatus(tenant.StatusActive).
+			Save(ctx)
+		s.Require().NoError(err)
+		_, err = s.client.TenantMember.Create().
+			SetTenantID(t.ID).
 			SetUserID(uResp.ID).
-			SetRole("member").
+			SetRole(tenantmember.RoleMember).
 			Save(ctx)
 		s.Require().NoError(err)
 	}

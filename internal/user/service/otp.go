@@ -177,7 +177,7 @@ func (s *Service) VerifyOTP(ctx context.Context, req domain.VerifyOTPRequest, us
 		if err == nil {
 			updatedUser = reloaded
 		}
-		resp, err = s.buildAuthSessionResponse(ctx, s.repo, updatedUser, &parokiID, resp.ExpiresAt)
+		resp, err = s.buildAuthSessionResponse(ctx, s.repo, updatedUser, nil, &parokiID, resp.ExpiresAt)
 		if err != nil {
 			return "", nil, err
 		}

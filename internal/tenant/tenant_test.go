@@ -480,8 +480,6 @@ func (s *TenantSuite) TestTerritory_WilayahAndLingkungan() {
 
 	_, err = s.refFeature.EnsureParokiMember(ctx, p.ID, regularUser.ID)
 	s.Require().NoError(err)
-	_, err = s.refFeature.EnsureParokiMember(ctx, p.ID, pAdminUser.ID)
-	s.Require().NoError(err)
 
 	s.Request(fmt.Sprintf("/api/tenant/tenants/%s/members", pTenant.ID), http.MethodPost, domain.AddTenantMemberRequest{
 		UserID: &pAdminUser.ID,

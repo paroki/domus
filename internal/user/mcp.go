@@ -11,8 +11,9 @@ import (
 )
 
 const (
-	roleParokiAdmin = "ref:paroki-admin"
-	roleUmatAdmin   = "umat:admin"
+	roleParokiAdmin    = "tenant:paroki-admin"
+	roleKeuskupanAdmin = "tenant:keuskupan-admin"
+	roleUmatAdmin      = "umat:admin"
 )
 
 // UserGetMeInput is the input schema for user_get_me.
@@ -20,15 +21,16 @@ type UserGetMeInput struct{}
 
 // MCPUserMe is the MCP-safe representation of the authenticated user's profile.
 type MCPUserMe struct {
-	ID             string   `json:"id"`
-	Email          string   `json:"email"`
-	Name           string   `json:"name"`
-	Phone          *string  `json:"phone,omitempty"`
-	Gender         *string  `json:"gender,omitempty"`
-	BirthDate      *string  `json:"birthDate,omitempty"`
-	Timezone       string   `json:"timezone"`
-	ActiveParokiID *string  `json:"activeParokiId,omitempty"`
-	Roles          []string `json:"roles,omitempty"`
+	ID                string   `json:"id"`
+	Email             string   `json:"email"`
+	Name              string   `json:"name"`
+	Phone             *string  `json:"phone,omitempty"`
+	Gender            *string  `json:"gender,omitempty"`
+	BirthDate         *string  `json:"birthDate,omitempty"`
+	Timezone          string   `json:"timezone"`
+	ActiveKeuskupanID *string  `json:"activeKeuskupanId,omitempty"`
+	ActiveParokiID    *string  `json:"activeParokiId,omitempty"`
+	Roles             []string `json:"roles,omitempty"`
 }
 
 // UserListParokiMembersInput is the input schema for user_list_paroki_members.
@@ -52,7 +54,7 @@ func (f *Feature) RegisterMCP(s *mcp.Server) {
 
 	mcp.AddTool(s, &mcp.Tool{
 		Name:        "user_list_paroki_members",
-		Description: "List members of the caller's active paroki (requires user:super-admin or ref:paroki-admin).",
+		Description: "List members of the caller's active paroki (requires user:super-admin, tenant:keuskupan-admin, tenant:paroki-admin, or umat:admin).",
 	}, f.mcpUserListParokiMembers)
 }
 
@@ -65,21 +67,27 @@ func (f *Feature) mcpUserGetMe(ctx context.Context, _ *mcp.CallToolRequest, _ Us
 	if err != nil {
 		return nil, MCPUserMe{}, err
 	}
+	var activeKeuskupanID *string
+	if res.ActiveKeuskupanID != nil {
+		s := res.ActiveKeuskupanID.String()
+		activeKeuskupanID = &s
+	}
 	var activeParokiID *string
 	if res.ActiveParokiID != nil {
 		s := res.ActiveParokiID.String()
 		activeParokiID = &s
 	}
 	return nil, MCPUserMe{
-		ID:             res.ID.String(),
-		Email:          res.Email,
-		Name:           res.Name,
-		Phone:          res.Phone,
-		Gender:         res.Gender,
-		BirthDate:      res.BirthDate,
-		Timezone:       res.Timezone,
-		ActiveParokiID: activeParokiID,
-		Roles:          res.Roles,
+		ID:                res.ID.String(),
+		Email:             res.Email,
+		Name:              res.Name,
+		Phone:             res.Phone,
+		Gender:            res.Gender,
+		BirthDate:         res.BirthDate,
+		Timezone:          res.Timezone,
+		ActiveKeuskupanID: activeKeuskupanID,
+		ActiveParokiID:    activeParokiID,
+		Roles:             res.Roles,
 	}, nil
 }
 
@@ -102,11 +110,18 @@ func (f *Feature) mcpUserListParokiMembers(ctx context.Context, _ *mcp.CallToolR
 	if err != nil {
 		return nil, UserListParokiMembersOutput{}, err
 	}
+	isKeuskupanAdmin := false
+	if tp.HasKeuskupan() {
+		isKeuskupanAdmin, err = f.enforcer.HasRoleInDomain(sub, roleKeuskupanAdmin, tp.KeuskupanDomain())
+		if err != nil {
+			return nil, UserListParokiMembersOutput{}, err
+		}
+	}
 	isUmatAdmin, err := f.enforcer.HasRoleInDomain(sub, roleUmatAdmin, authz.ParokiDomain(tp.ParokiID))
 	if err != nil {
 		return nil, UserListParokiMembersOutput{}, err
 	}
-	if !isSuperAdmin && !isParokiAdmin && !isUmatAdmin {
+	if !isSuperAdmin && !isParokiAdmin && !isKeuskupanAdmin && !isUmatAdmin {
 		return nil, UserListParokiMembersOutput{}, httpx.Forbidden("Forbidden.")
 	}
 	if f.parokiMembers == nil {

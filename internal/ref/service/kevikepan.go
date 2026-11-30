@@ -7,6 +7,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/paroki/domus/ent"
+	"github.com/paroki/domus/internal/platform/authx"
 	"github.com/paroki/domus/internal/ref/domain"
 	"github.com/paroki/domus/internal/ref/repo"
 )
@@ -53,7 +54,10 @@ func (s *Service) GetKevikepan(ctx context.Context, id uuid.UUID) (domain.Kevike
 }
 
 // CreateKevikepan creates a Kevikepan or reactivates a soft-deleted one with the same (keuskupan_id, kode).
-func (s *Service) CreateKevikepan(ctx context.Context, req domain.CreateKevikepanRequest) (domain.KevikepanResponse, error) {
+func (s *Service) CreateKevikepan(ctx context.Context, p authx.Principal, req domain.CreateKevikepanRequest) (domain.KevikepanResponse, error) {
+	if err := s.requireKeuskupanDirectoryWrite(p, req.KeuskupanID); err != nil {
+		return domain.KevikepanResponse{}, err
+	}
 	if _, err := s.repo.FindKeuskupanByID(ctx, req.KeuskupanID); ent.IsNotFound(err) {
 		return domain.KevikepanResponse{}, domain.ErrKeuskupanNotFound
 	} else if err != nil {
@@ -107,7 +111,7 @@ func (s *Service) CreateKevikepan(ctx context.Context, req domain.CreateKevikepa
 }
 
 // UpdateKevikepan updates mutable fields of a non-deleted Kevikepan.
-func (s *Service) UpdateKevikepan(ctx context.Context, id uuid.UUID, req domain.UpdateKevikepanRequest) (domain.KevikepanResponse, error) {
+func (s *Service) UpdateKevikepan(ctx context.Context, p authx.Principal, id uuid.UUID, req domain.UpdateKevikepanRequest) (domain.KevikepanResponse, error) {
 	existing, err := s.repo.FindKevikepanByID(ctx, id)
 	if ent.IsNotFound(err) {
 		return domain.KevikepanResponse{}, domain.ErrKevikepanNotFound
@@ -115,9 +119,15 @@ func (s *Service) UpdateKevikepan(ctx context.Context, id uuid.UUID, req domain.
 	if err != nil {
 		return domain.KevikepanResponse{}, err
 	}
+	if err := s.requireKeuskupanDirectoryWrite(p, existing.KeuskupanID); err != nil {
+		return domain.KevikepanResponse{}, err
+	}
 
 	targetKeuskupanID := existing.KeuskupanID
 	if req.KeuskupanID != nil && *req.KeuskupanID != existing.KeuskupanID {
+		if err := s.requireKeuskupanDirectoryWrite(p, *req.KeuskupanID); err != nil {
+			return domain.KevikepanResponse{}, err
+		}
 		if _, err := s.repo.FindKeuskupanByID(ctx, *req.KeuskupanID); ent.IsNotFound(err) {
 			return domain.KevikepanResponse{}, domain.ErrKeuskupanNotFound
 		} else if err != nil {
@@ -173,10 +183,14 @@ func (s *Service) UpdateKevikepan(ctx context.Context, id uuid.UUID, req domain.
 }
 
 // DeleteKevikepan soft-deletes a non-deleted Kevikepan if no non-deleted paroki references it.
-func (s *Service) DeleteKevikepan(ctx context.Context, id uuid.UUID) error {
-	if _, err := s.repo.FindKevikepanByID(ctx, id); ent.IsNotFound(err) {
+func (s *Service) DeleteKevikepan(ctx context.Context, p authx.Principal, id uuid.UUID) error {
+	existing, err := s.repo.FindKevikepanByID(ctx, id)
+	if ent.IsNotFound(err) {
 		return domain.ErrKevikepanNotFound
 	} else if err != nil {
+		return err
+	}
+	if err := s.requireKeuskupanDirectoryWrite(p, existing.KeuskupanID); err != nil {
 		return err
 	}
 	inUse, err := s.repo.HasParokiByKevikepan(ctx, id)

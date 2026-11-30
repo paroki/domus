@@ -250,6 +250,9 @@
             },
             "domain.AuthSessionResponse": {
                 "properties": {
+                    "activeKeuskupanId": {
+                        "type": "string"
+                    },
                     "activeParokiId": {
                         "type": "string"
                     },
@@ -3996,13 +3999,13 @@
             },
             "domain.SwitchSessionParokiRequest": {
                 "properties": {
+                    "activeKeuskupanId": {
+                        "type": "string"
+                    },
                     "activeParokiId": {
                         "type": "string"
                     }
                 },
-                "required": [
-                    "activeParokiId"
-                ],
                 "type": "object"
             },
             "domain.SyncProviderModelsResponse": {
@@ -5358,6 +5361,9 @@
                     "birthDate": {
                         "type": "string"
                     },
+                    "defaultKeuskupanId": {
+                        "type": "string"
+                    },
                     "defaultParokiId": {
                         "type": "string"
                     },
@@ -6047,6 +6053,9 @@
             },
             "domain.UserAccountResponse": {
                 "properties": {
+                    "activeKeuskupanId": {
+                        "type": "string"
+                    },
                     "activeParokiId": {
                         "type": "string"
                     },
@@ -6079,6 +6088,9 @@
             },
             "domain.UserResponse": {
                 "properties": {
+                    "activeKeuskupanId": {
+                        "type": "string"
+                    },
                     "activeParokiId": {
                         "type": "string"
                     },
@@ -6089,6 +6101,9 @@
                         "type": "string"
                     },
                     "createdAt": {
+                        "type": "string"
+                    },
+                    "defaultKeuskupanId": {
                         "type": "string"
                     },
                     "defaultParokiId": {
@@ -6192,6 +6207,9 @@
             },
             "domain.UserSessionResponse": {
                 "properties": {
+                    "activeKeuskupanId": {
+                        "type": "string"
+                    },
                     "activeParokiId": {
                         "type": "string"
                     },

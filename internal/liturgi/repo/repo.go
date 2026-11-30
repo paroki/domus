@@ -10,8 +10,9 @@ import (
 	"github.com/paroki/domus/ent/liturgiministry"
 	"github.com/paroki/domus/ent/liturgipetugas"
 	"github.com/paroki/domus/ent/organization"
-	"github.com/paroki/domus/ent/parokimember"
 	"github.com/paroki/domus/ent/predicate"
+	"github.com/paroki/domus/ent/tenant"
+	"github.com/paroki/domus/ent/tenantmember"
 	"github.com/paroki/domus/ent/user"
 )
 
@@ -127,8 +128,16 @@ func (r *Repository) IsActiveUserInParoki(ctx context.Context, parokiID, userID 
 	if err != nil || !userExists {
 		return false, err
 	}
-	return r.client.ParokiMember.Query().
-		Where(parokimember.ParokiIDEQ(parokiID), parokimember.UserIDEQ(userID)).
+	return r.client.TenantMember.Query().
+		Where(
+			tenantmember.UserIDEQ(userID),
+			tenantmember.HasTenantWith(
+				tenant.DeletedAtIsNil(),
+				tenant.ScopeTypeEQ(tenant.ScopeTypeParoki),
+				tenant.ParokiIDEQ(parokiID),
+				tenant.StatusEQ(tenant.StatusActive),
+			),
+		).
 		Exist(ctx)
 }
 
