@@ -52,9 +52,9 @@ Feature: Organization Admin menu visibility, /users roster CRUD, profile, and in
     And I see read-only org roster with member "Admin Organisasi E2E"
     When I update organization description to "Tim pelayanan liturgi dan tata perayaan ekaristi"
     Then I see organization description "Tim pelayanan liturgi dan tata perayaan ekaristi"
-    When I create org invite with role "Anggota (member)" max uses 5
-    Then I see org invite with status "Aktif" usage "Terpakai: 0 / 5"
-    When I revoke the org invite
+    When I create org invite with custom code "pkrbt-e2e" role "Anggota (member)" max uses 5
+    Then I see org invite with code "pkrbt-e2e" status "Aktif" usage "Terpakai: 0 / 5"
+    When I revoke the org invite "pkrbt-e2e"
     Then I see org invite with status "Dicabut"
 
   @org-admin

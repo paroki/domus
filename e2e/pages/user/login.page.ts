@@ -16,6 +16,29 @@ export class LoginPage extends BasePage {
     await this.page.getByRole("button", { name: "Kirim Kode OTP" }).click();
   }
 
+  async requestEmailOtpWithInvite(input: {
+    email: string;
+    inviteCode: string;
+    name?: string;
+  }): Promise<void> {
+    const toggle = this.page.getByRole("button", {
+      name: "Punya kode undangan organisasi?",
+    });
+    if ((await toggle.count()) > 0) {
+      await toggle.click();
+    }
+    await this.page
+      .getByLabel("Kode Undangan (opsional)")
+      .fill(input.inviteCode);
+    if (input.name) {
+      await this.page
+        .getByLabel("Nama lengkap (untuk pengguna baru)")
+        .fill(input.name);
+    }
+    await this.page.getByLabel("Alamat email").fill(input.email);
+    await this.page.getByRole("button", { name: "Kirim Kode OTP" }).click();
+  }
+
   async submitOtpCode(code: string): Promise<void> {
     await this.page.getByLabel("Kode OTP").fill(code);
     await this.page.getByRole("button", { name: "Masuk" }).click();

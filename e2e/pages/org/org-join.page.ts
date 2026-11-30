@@ -2,6 +2,11 @@ import assert from "node:assert/strict";
 import { BasePage } from "../base.page";
 
 export class OrgJoinPage extends BasePage {
+  async submitCodeEntry(code: string): Promise<void> {
+    await this.page.getByLabel("Kode Undangan").fill(code);
+    await this.page.getByRole("button", { name: "Cek Kode Undangan" }).click();
+  }
+
   async expectPreviewLoaded(
     orgName: string,
     options?: {

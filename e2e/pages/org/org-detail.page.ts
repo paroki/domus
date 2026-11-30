@@ -10,7 +10,7 @@ export class OrgDetailPage extends BasePage {
 
   private inviteRows() {
     return this.page.locator("div.divide-y > div").filter({
-      has: this.page.getByRole("button", { name: "Salin Tautan" }),
+      has: this.page.getByRole("button", { name: "Salin Kode" }),
     });
   }
 
@@ -99,15 +99,19 @@ export class OrgDetailPage extends BasePage {
   }
 
   async createInvite(input: {
+    code?: string;
     roleLabel?: "Anggota (member)" | "Admin Organisasi (admin)";
     ttlLabel?: string;
     maxUses?: number;
   }): Promise<void> {
-    await this.page.getByRole("link", { name: "Buat Tautan Undangan" }).click();
+    await this.page.getByRole("link", { name: "Buat Kode Undangan" }).click();
     await this.page
-      .getByRole("heading", { name: "Buat Tautan Undangan" })
+      .getByRole("heading", { name: "Buat Kode Undangan" })
       .waitFor({ state: "visible", timeout: 10_000 });
 
+    if (input.code !== undefined) {
+      await this.page.getByLabel("Kode Undangan (opsional)").fill(input.code);
+    }
     if (input.roleLabel) {
       await this.page
         .getByLabel("Peran Anggota")
@@ -123,11 +127,9 @@ export class OrgDetailPage extends BasePage {
         .getByPlaceholder("Maks. pakai (opsional)")
         .fill(String(input.maxUses));
     }
+    await this.page.getByRole("button", { name: "Buat Kode Undangan" }).click();
     await this.page
-      .getByRole("button", { name: "Buat Tautan Undangan" })
-      .click();
-    await this.page
-      .getByRole("heading", { name: "Tautan Undangan", exact: true })
+      .getByRole("heading", { name: "Kode Undangan", exact: true })
       .waitFor({ state: "visible", timeout: 10_000 });
   }
 
@@ -150,10 +152,10 @@ export class OrgDetailPage extends BasePage {
   async revokeInvite(code?: string): Promise<void> {
     const rows = this.inviteRows();
     const scope = code ? rows.filter({ hasText: code }) : rows;
-    await scope.first().getByRole("button", { name: "Cabut Tautan" }).click();
+    await scope.first().getByRole("button", { name: "Cabut Kode" }).click();
     await this.page
       .getByRole("dialog")
-      .getByRole("button", { name: "Cabut Tautan" })
+      .getByRole("button", { name: "Cabut Kode" })
       .click();
   }
 

@@ -49,6 +49,60 @@ Given(
 );
 
 Given(
+  "an organization {string} has an active member invite with code {string}",
+  async function (this: DomusWorld, orgName: string, customCode: string) {
+    const setupClient = new TestClient();
+    const { paroki, org } = await bootstrapOrgAdminSession(setupClient, {
+      orgName,
+    });
+    setupClient.setParokiId(paroki.id);
+    const invRes = await setupClient.post<{
+      data?: { id?: string; code?: string };
+    }>(`/orgs/${org.id}/invites`, {
+      code: customCode,
+      role: "member",
+      ttlSeconds: 86400,
+    });
+    assert.equal(invRes.status, 201);
+    const code = invRes.data?.data?.code;
+    assert.ok(code, "Expected invite code");
+    currentInviteCode = code;
+    this.activeOrgId = org.id;
+    this.activeOrgName = org.name;
+  },
+);
+
+When(
+  "I submit invite code {string} on the join page",
+  async function (this: DomusWorld, code: string) {
+    await this.pages.org.join.submitCodeEntry(code);
+  },
+);
+
+When(
+  "I request email OTP on login for {string} with invite code {string} and name {string}",
+  async function (
+    this: DomusWorld,
+    email: string,
+    inviteCode: string,
+    name: string,
+  ) {
+    await this.pages.user.login.requestEmailOtpWithInvite({
+      email,
+      inviteCode,
+      name,
+    });
+  },
+);
+
+When(
+  "I submit OTP code {string} on login",
+  async function (this: DomusWorld, code: string) {
+    await this.pages.user.login.submitOtpCode(code);
+  },
+);
+
+Given(
   "an organization {string} has a revoked invite",
   async function (this: DomusWorld, orgName: string) {
     const setupClient = new TestClient();

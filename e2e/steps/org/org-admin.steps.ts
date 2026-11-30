@@ -167,6 +167,22 @@ When(
   },
 );
 
+When(
+  "I create org invite with custom code {string} role {string} max uses {int}",
+  async function (
+    this: DomusWorld,
+    code: string,
+    roleLabel: string,
+    maxUses: number,
+  ) {
+    await this.pages.org.detail.createInvite({
+      code,
+      roleLabel: roleLabel as "Anggota (member)" | "Admin Organisasi (admin)",
+      maxUses,
+    });
+  },
+);
+
 Then(
   "I see org invite with status {string} usage {string}",
   async function (this: DomusWorld, statusLabel: string, maxUsesText: string) {
@@ -177,9 +193,32 @@ Then(
   },
 );
 
+Then(
+  "I see org invite with code {string} status {string} usage {string}",
+  async function (
+    this: DomusWorld,
+    expectedCode: string,
+    statusLabel: string,
+    maxUsesText: string,
+  ) {
+    const code = await this.pages.org.detail.expectInviteVisible({
+      statusLabel,
+      maxUsesText,
+    });
+    assert.equal(code, expectedCode);
+  },
+);
+
 When("I revoke the org invite", async function (this: DomusWorld) {
   await this.pages.org.detail.revokeInvite();
 });
+
+When(
+  "I revoke the org invite {string}",
+  async function (this: DomusWorld, code: string) {
+    await this.pages.org.detail.revokeInvite(code);
+  },
+);
 
 Then(
   "I see org invite with status {string}",

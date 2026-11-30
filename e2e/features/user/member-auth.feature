@@ -37,6 +37,21 @@ Feature: Invite-only login guard, guest invite sign-up, onboarding, and profile 
     When I open the organization invite link
     Then I see revoked invite message "Tautan undangan ini berstatus Dicabut dan tidak dapat digunakan lagi."
 
+  Scenario: Guest enters invite code on /org/join and is routed to preview
+    Given an organization "Komunitas Kode E2E" has an active member invite with code "melayani-e2e"
+    When I open "/org/join"
+    And I submit invite code "MELAYANI-E2E" on the join page
+    Then I see invite preview for "Komunitas Kode E2E" with role "Anggota"
+
+  Scenario: Guest requests email OTP with invite code on /login
+    Given an organization "Komunitas Login E2E" has an active member invite with code "pkrbt-login"
+    When I open "/login"
+    Then I see the login page
+    When I request email OTP on login for "tamu.login.kode@domus.test" with invite code "pkrbt-login" and name "Tamu Login Kode"
+    And a deterministic OTP "123456" is seeded for "tamu.login.kode@domus.test"
+    And I submit OTP code "123456" on login
+    Then I am redirected to onboarding
+
   @authenticated
   Scenario: Authenticated user updates profile, revokes secondary session, verifies last account guard, and logs out
     Given a secondary session exists for "user@domus.test"
