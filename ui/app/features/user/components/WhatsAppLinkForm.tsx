@@ -1,5 +1,5 @@
 import { MessageCircle } from "lucide-react";
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiError } from "~/shared/api/client";
 import { Button } from "~/shared/ui/Button";
@@ -18,14 +18,33 @@ export function WhatsAppLinkForm({
   submitLabel,
 }: WhatsAppLinkFormProps) {
   const { t } = useTranslation();
+  const baseId = useId();
+  const phoneId = `${baseId}-phone`;
+  const otpId = `${baseId}-otp`;
+  const errId = `${baseId}-err`;
+
   const requestOTP = useRequestLinkAccountOTP();
   const verifyLink = useVerifyLinkAccount();
 
   const [step, setStep] = useState<"phone" | "code">("phone");
   const [phone, setPhone] = useState(initialPhone);
+  const [phoneTouched, setPhoneTouched] = useState(false);
   const [code, setCode] = useState("");
   const [cooldown, setCooldown] = useState(0);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const alertRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!phoneTouched && initialPhone && !phone) {
+      setPhone(initialPhone);
+    }
+  }, [initialPhone, phone, phoneTouched]);
+
+  useEffect(() => {
+    if (errorMsg) {
+      alertRef.current?.focus();
+    }
+  }, [errorMsg]);
 
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -75,8 +94,11 @@ export function WhatsAppLinkForm({
     <div className="flex flex-col gap-3">
       {errorMsg && (
         <div
+          ref={alertRef}
+          id={errId}
+          tabIndex={-1}
           role="alert"
-          className="rounded-lg bg-danger-bg px-3.5 py-2.5 text-sm font-medium text-danger-fg"
+          className="rounded-lg bg-danger-bg px-3.5 py-2.5 text-sm font-medium text-danger-fg focus:outline-none"
         >
           {errorMsg}
         </div>
@@ -84,18 +106,26 @@ export function WhatsAppLinkForm({
 
       {step === "phone" ? (
         <form onSubmit={handleRequestOTP} className="flex flex-col gap-3">
-          <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-            {t("me.whatsappNumberLabel")}
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor={phoneId} className="text-sm font-medium text-fg">
+              {t("me.whatsappNumberLabel")}
+            </label>
             <input
+              id={phoneId}
               type="tel"
               required
               autoComplete="tel"
+              aria-invalid={Boolean(errorMsg)}
+              aria-describedby={errorMsg ? errId : undefined}
               value={phone}
-              onChange={(e) => setPhone(e.target.value)}
+              onChange={(e) => {
+                setPhoneTouched(true);
+                setPhone(e.target.value);
+              }}
               placeholder={t("me.whatsappNumberPlaceholder")}
-              className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-fg placeholder:text-muted"
+              className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base text-fg placeholder:text-muted sm:text-sm"
             />
-          </label>
+          </div>
           <div>
             <Button
               type="submit"
@@ -114,21 +144,26 @@ export function WhatsAppLinkForm({
           <p className="text-sm text-muted">
             {t("me.whatsappOtpSentTo", { target: phone.trim() })}
           </p>
-          <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-            {t("auth.otpLabel")}
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor={otpId} className="text-sm font-medium text-fg">
+              {t("auth.otpLabel")}
+            </label>
             <input
+              id={otpId}
               type="text"
               inputMode="numeric"
               pattern="[0-9]{6}"
               maxLength={6}
               required
               autoComplete="one-time-code"
+              aria-invalid={Boolean(errorMsg)}
+              aria-describedby={errorMsg ? errId : undefined}
               value={code}
               onChange={(e) => setCode(e.target.value)}
               placeholder={t("auth.otpPlaceholder")}
               className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-center font-mono text-lg tracking-widest text-fg placeholder:text-muted"
             />
-          </label>
+          </div>
           <div>
             <Button
               type="submit"

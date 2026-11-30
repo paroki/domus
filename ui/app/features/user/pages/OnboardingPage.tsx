@@ -1,4 +1,4 @@
-import { ArrowLeft, Bell, CheckCircle2, LogOut } from "lucide-react";
+import { ArrowLeft, CheckCircle2, LogOut } from "lucide-react";
 import {
   type FormEvent,
   useCallback,
@@ -11,7 +11,6 @@ import { useTranslation } from "react-i18next";
 import { Navigate, useNavigate, useSearchParams } from "react-router";
 import { ApiError } from "~/shared/api/client";
 import i18n from "~/shared/i18n";
-import { usePushSubscription } from "~/shared/pwa/usePushSubscription";
 import { Badge } from "~/shared/ui/Badge";
 import { Button } from "~/shared/ui/Button";
 import { Card } from "~/shared/ui/Card";
@@ -20,8 +19,8 @@ import {
   detectBrowserTimezone,
   getTimezoneOptions,
 } from "~/shared/util/timezone";
-import { useLogout, useSubscribePush, useUpdateMe } from "../api/actions";
-import { useAuthProviders, useMe, useVapidPublicKey } from "../api/queries";
+import { useLogout, useUpdateMe } from "../api/actions";
+import { useAuthProviders, useMe } from "../api/queries";
 import { TelegramLinkPanel } from "../components/TelegramLinkPanel";
 import { WhatsAppLinkForm } from "../components/WhatsAppLinkForm";
 import {
@@ -48,19 +47,15 @@ export default function OnboardingPage() {
   const [params, setSearchParams] = useSearchParams();
   const nextPath = sanitizeRedirect(params.get("next"));
 
-  const { data: me } = useMe();
-  const providersQuery = useAuthProviders();
-  const vapidQuery = useVapidPublicKey();
-  const updateMe = useUpdateMe();
-  const subscribePush = useSubscribePush();
-  const logout = useLogout();
   const {
-    isSupported: pushSupported,
-    permission: pushPermission,
-    isSubscribed: pushSubscribed,
-    loading: pushLoading,
-    subscribeBrowser,
-  } = usePushSubscription();
+    data: me,
+    isLoading: meLoading,
+    isError: meError,
+    refetch: refetchMe,
+  } = useMe();
+  const providersQuery = useAuthProviders();
+  const updateMe = useUpdateMe();
+  const logout = useLogout();
 
   const [initialLinked, setInitialLinked] = useState<string[] | null>(null);
   const [name, setName] = useState("");
@@ -74,6 +69,7 @@ export default function OnboardingPage() {
   const initializedRef = useRef(false);
   const completingRef = useRef(false);
   const stepHeadingRef = useRef<HTMLHeadingElement>(null);
+  const alertRef = useRef<HTMLDivElement>(null);
   const prevStepRef = useRef<OnboardingStep | null>(null);
 
   useEffect(() => {
@@ -142,6 +138,7 @@ export default function OnboardingPage() {
 
   useEffect(() => {
     if (prevStepRef.current !== null && prevStepRef.current !== currentStep) {
+      window.scrollTo({ top: 0, behavior: "smooth" });
       stepHeadingRef.current?.focus();
     }
     prevStepRef.current = currentStep;
@@ -185,8 +182,19 @@ export default function OnboardingPage() {
     if (Object.keys(nextFieldErrors).length > 0) {
       setFieldErrors(nextFieldErrors);
       setErrorMsg(err.details[0]?.message ?? err.message);
+      const firstKey = (
+        ["name", "gender", "birthDate", "phone", "timezone"] as const
+      ).find((k) => Boolean(nextFieldErrors[k]));
+      if (firstKey) {
+        const inputId =
+          firstKey === "birthDate" ? "ob-birthdate" : `ob-${firstKey}`;
+        requestAnimationFrame(() => {
+          document.getElementById(inputId)?.focus();
+        });
+      }
     } else {
       setErrorMsg(err.message);
+      requestAnimationFrame(() => alertRef.current?.focus());
     }
   }
 
@@ -229,60 +237,7 @@ export default function OnboardingPage() {
     if (prevStep) goToStep(prevStep);
   }
 
-  async function handleEnablePush() {
-    setErrorMsg(null);
-    try {
-      const vapidKey = vapidQuery.data?.publicKey;
-      if (!vapidKey) return;
-      const sub = await subscribeBrowser(vapidKey);
-      await subscribePush.mutateAsync(sub);
-    } catch (err) {
-      setErrorMsg(
-        err instanceof ApiError
-          ? (err.details[0]?.message ?? err.message)
-          : err instanceof Error
-            ? err.message
-            : t("auth.genericError"),
-      );
-    }
-  }
-
-  const showPushOptIn =
-    isFinalStep &&
-    pushSupported &&
-    pushPermission !== "denied" &&
-    Boolean(vapidQuery.data?.publicKey);
-
   const stepLabel = t(`onboarding.stepLabels.${currentStep}`);
-
-  const pushOptInSection = showPushOptIn ? (
-    <div className="flex flex-col gap-3 rounded-xl border border-line bg-canvas p-4">
-      <div>
-        <p className="text-sm font-semibold text-fg">
-          {t("onboarding.pushOptInTitle")}
-        </p>
-        <p className="mt-0.5 text-xs text-muted">
-          {t("onboarding.pushOptInDescription")}
-        </p>
-      </div>
-      <div>
-        {pushSubscribed ? (
-          <Badge tone="success">{t("onboarding.pushOptInDone")}</Badge>
-        ) : (
-          <Button
-            type="button"
-            variant="outline"
-            disabled={pushLoading || subscribePush.isPending}
-            onClick={() => void handleEnablePush()}
-            className="w-full sm:w-auto"
-          >
-            <Bell aria-hidden className="size-4" />
-            {t("onboarding.pushOptInAction")}
-          </Button>
-        )}
-      </div>
-    </div>
-  ) : null;
 
   return (
     <div className="flex min-h-dvh flex-col bg-canvas pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
@@ -314,13 +269,32 @@ export default function OnboardingPage() {
 
       <main className="flex flex-1 items-start justify-center px-4 pt-6 pb-10 sm:pt-12">
         <Card className="w-full max-w-lg p-6 sm:p-8">
-          {providersQuery.isLoading ? (
+          {meLoading || providersQuery.isLoading ? (
             <div
               role="status"
               aria-live="polite"
               className="py-12 text-center text-sm font-medium text-muted"
             >
               {t("onboarding.loading")}
+            </div>
+          ) : meError || providersQuery.isError ? (
+            <div className="flex flex-col items-center gap-4 py-8 text-center">
+              <div
+                role="alert"
+                className="w-full rounded-lg bg-danger-bg px-3.5 py-2.5 text-sm font-medium text-danger-fg"
+              >
+                {t("onboarding.loadError")}
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  void refetchMe();
+                  void providersQuery.refetch();
+                }}
+              >
+                {t("onboarding.retry")}
+              </Button>
             </div>
           ) : (
             <div className="flex flex-col gap-6">
@@ -356,16 +330,29 @@ export default function OnboardingPage() {
                     ))}
                   </div>
                 </div>
-                <h1 className="text-2xl font-bold text-fg">
-                  {t("onboarding.title")}
-                </h1>
-                <p className="text-sm text-muted">{t("onboarding.subtitle")}</p>
+                {me?.email && (
+                  <p className="truncate text-xs text-muted">
+                    {t("onboarding.signedInAs", { email: me.email })}
+                  </p>
+                )}
+                {currentStep === "biodata" && (
+                  <>
+                    <h1 className="text-2xl font-bold text-fg">
+                      {t("onboarding.title")}
+                    </h1>
+                    <p className="text-sm text-muted">
+                      {t("onboarding.subtitle")}
+                    </p>
+                  </>
+                )}
               </div>
 
               {errorMsg && (
                 <div
+                  ref={alertRef}
+                  tabIndex={-1}
                   role="alert"
-                  className="rounded-lg bg-danger-bg px-3.5 py-2.5 text-sm font-medium text-danger-fg"
+                  className="rounded-lg bg-danger-bg px-3.5 py-2.5 text-sm font-medium text-danger-fg focus:outline-none"
                 >
                   {errorMsg}
                 </div>
@@ -419,7 +406,7 @@ export default function OnboardingPage() {
                           setFieldErrors((f) => ({ ...f, name: undefined }));
                         }}
                         placeholder={t("onboarding.namePlaceholder")}
-                        className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-fg placeholder:text-muted"
+                        className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base text-fg placeholder:text-muted sm:text-sm"
                       />
                       {fieldErrors.name && (
                         <p id="ob-name-err" className="text-xs text-danger-fg">
@@ -450,7 +437,7 @@ export default function OnboardingPage() {
                           setGender(e.target.value);
                           setFieldErrors((f) => ({ ...f, gender: undefined }));
                         }}
-                        className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-fg"
+                        className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base text-fg sm:text-sm"
                       >
                         <option value="" disabled>
                           {t("onboarding.genderPlaceholder")}
@@ -504,7 +491,7 @@ export default function OnboardingPage() {
                             birthDate: undefined,
                           }));
                         }}
-                        className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-fg"
+                        className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base text-fg sm:text-sm"
                       />
                       {fieldErrors.birthDate ? (
                         <p
@@ -550,7 +537,7 @@ export default function OnboardingPage() {
                           setFieldErrors((f) => ({ ...f, phone: undefined }));
                         }}
                         placeholder={t("onboarding.phonePlaceholder")}
-                        className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-fg placeholder:text-muted"
+                        className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base text-fg placeholder:text-muted sm:text-sm"
                       />
                       {fieldErrors.phone ? (
                         <p id="ob-phone-err" className="text-xs text-danger-fg">
@@ -588,7 +575,7 @@ export default function OnboardingPage() {
                             timezone: undefined,
                           }));
                         }}
-                        className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-fg"
+                        className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base text-fg sm:text-sm"
                       >
                         {timezoneOptions.map((tz) => (
                           <option key={tz.value} value={tz.value}>
@@ -627,14 +614,14 @@ export default function OnboardingPage() {
               {currentStep === "whatsapp" && (
                 <div className="flex flex-col gap-4">
                   <div>
-                    <h2
+                    <h1
                       ref={stepHeadingRef}
                       tabIndex={-1}
-                      className="text-lg font-bold text-fg focus:outline-none"
+                      className="text-xl font-bold text-fg focus:outline-none"
                     >
                       {t("onboarding.whatsappTitle")}
-                    </h2>
-                    <p className="text-sm text-muted">
+                    </h1>
+                    <p className="mt-1 text-sm text-muted">
                       {t("onboarding.whatsappDescription")}
                     </p>
                   </div>
@@ -663,15 +650,18 @@ export default function OnboardingPage() {
                       )}
                     </div>
                   ) : (
-                    <WhatsAppLinkForm
-                      initialPhone={phone || me?.phone || ""}
-                      onLinked={(acc) => {
-                        if (acc.subject) setPhone(acc.subject);
-                      }}
-                    />
+                    <>
+                      <WhatsAppLinkForm
+                        initialPhone={phone || me?.phone || ""}
+                        onLinked={(acc) => {
+                          if (acc.subject) setPhone(acc.subject);
+                        }}
+                      />
+                      <p className="text-xs text-muted">
+                        {t("onboarding.channelsLaterHint")}
+                      </p>
+                    </>
                   )}
-
-                  {pushOptInSection}
 
                   <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:items-center sm:justify-between">
                     <Button
@@ -696,44 +686,46 @@ export default function OnboardingPage() {
                           : t("onboarding.next")}
                       </Button>
                     ) : (
-                      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                        {!isFinalStep && (
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            disabled={updateMe.isPending}
-                            onClick={() => void completeOnboarding()}
-                            className="w-full sm:w-auto"
-                          >
-                            {t("onboarding.skipChannels")}
-                          </Button>
-                        )}
-                        <Button
-                          type="button"
-                          variant="outline"
-                          disabled={updateMe.isPending}
-                          onClick={advanceOrFinish}
-                          className="w-full sm:w-auto"
-                        >
-                          {t("onboarding.skip")}
-                        </Button>
-                      </div>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        disabled={updateMe.isPending}
+                        onClick={advanceOrFinish}
+                        className="w-full sm:w-auto"
+                      >
+                        {t("onboarding.skipStep", {
+                          channel: t("onboarding.stepLabels.whatsapp"),
+                        })}
+                      </Button>
                     )}
                   </div>
+
+                  {!whatsappLinked && !isFinalStep && (
+                    <div className="text-center">
+                      <button
+                        type="button"
+                        disabled={updateMe.isPending}
+                        onClick={() => void completeOnboarding()}
+                        className="min-h-11 px-2 text-xs font-medium text-muted underline-offset-4 hover:text-fg hover:underline"
+                      >
+                        {t("onboarding.skipAllLink")}
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
 
               {currentStep === "telegram" && (
                 <div className="flex flex-col gap-4">
                   <div>
-                    <h2
+                    <h1
                       ref={stepHeadingRef}
                       tabIndex={-1}
-                      className="text-lg font-bold text-fg focus:outline-none"
+                      className="text-xl font-bold text-fg focus:outline-none"
                     >
                       {t("onboarding.telegramTitle")}
-                    </h2>
-                    <p className="text-sm text-muted">
+                    </h1>
+                    <p className="mt-1 text-sm text-muted">
                       {t("onboarding.telegramDescription")}
                     </p>
                   </div>
@@ -756,10 +748,13 @@ export default function OnboardingPage() {
                       </div>
                     </div>
                   ) : (
-                    <TelegramLinkPanel autoStart />
+                    <>
+                      <TelegramLinkPanel autoStart />
+                      <p className="text-xs text-muted">
+                        {t("onboarding.channelsLaterHint")}
+                      </p>
+                    </>
                   )}
-
-                  {pushOptInSection}
 
                   <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:items-center sm:justify-between">
                     <Button
@@ -783,7 +778,9 @@ export default function OnboardingPage() {
                     >
                       {telegramLinked
                         ? t("onboarding.finish")
-                        : t("onboarding.skipChannels")}
+                        : t("onboarding.skipStep", {
+                            channel: t("onboarding.stepLabels.telegram"),
+                          })}
                     </Button>
                   </div>
                 </div>

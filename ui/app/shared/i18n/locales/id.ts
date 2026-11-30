@@ -177,6 +177,8 @@ const id = {
     telegramQrAlt: "Kode QR untuk menghubungkan akun Telegram",
     telegramShowAlt: "Gunakan perangkat lain atau kode QR",
     telegramHideAlt: "Sembunyikan opsi perangkat lain",
+    telegramCopyFailed:
+      "Tidak dapat menyalin otomatis. Silakan ketuk tombol Buka Telegram atau pindai kode QR.",
     tokensTitle: "Token Akses Pribadi",
     tokensSubtitle:
       "Gunakan token akses pribadi untuk autentikasi CLI, klien MCP, atau otomasi API tanpa cookie browser.",
@@ -216,11 +218,16 @@ const id = {
       telegram: "Telegram",
     },
     loading: "Memuat profil paroki Anda…",
+    loadError: "Gagal memuat data profil atau kanal masuk. Silakan coba lagi.",
+    retry: "Coba Lagi",
+    signedInAs: "Masuk sebagai {{email}}",
     logout: "Keluar",
     previous: "Sebelumnya",
     next: "Lanjut",
-    skip: "Lewati",
-    skipChannels: "Lewati untuk sekarang",
+    skipStep: "Lewati {{channel}}",
+    skipAllLink: "Lewati semua kanal, masuk ke beranda",
+    channelsLaterHint:
+      "Kanal pengingat dapat dihubungkan atau diubah kapan saja melalui Profil & Keamanan.",
     finish: "Selesai & Masuk ke Beranda",
     saveAndContinue: "Simpan & Lanjut",
     saveAndFinish: "Simpan & Masuk ke Beranda",
@@ -256,11 +263,6 @@ const id = {
     telegramLinkedSuccess: "Telegram berhasil terhubung!",
     telegramReadyHint:
       "Anda siap menerima pengingat paroki. Klik tombol di bawah untuk masuk ke beranda.",
-    pushOptInTitle: "Notifikasi Browser (Opsional)",
-    pushOptInDescription:
-      "Aktifkan notifikasi perangkat agar pengingat tugas Misa tetap muncul meski chat sedang senyap.",
-    pushOptInAction: "Aktifkan Notifikasi",
-    pushOptInDone: "Notifikasi browser aktif",
   },
   users: {
     title: "Direktori Pengguna",

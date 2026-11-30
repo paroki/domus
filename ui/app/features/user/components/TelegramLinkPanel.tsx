@@ -129,12 +129,13 @@ export function TelegramLinkPanel({
 
   async function handleCopy() {
     if (!token?.deepLinkUrl) return;
+    setErrorMsg(null);
     try {
       await navigator.clipboard.writeText(token.deepLinkUrl);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      // Clipboard API unavailable; user can still click the link or scan QR.
+      setErrorMsg(t("me.telegramCopyFailed"));
     }
   }
 
