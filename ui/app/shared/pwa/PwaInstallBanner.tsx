@@ -36,8 +36,8 @@ export function PwaInstallBanner() {
   return (
     <>
       {visible && (
-        <div className="fixed inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 mx-auto max-w-lg px-4">
-          <Card className="flex items-center justify-between gap-3 border-primary/20 p-3.5 shadow-lg">
+        <div className="mx-auto w-full max-w-4xl">
+          <Card className="flex items-center justify-between gap-3 border-primary/20 p-3.5">
             <div className="flex min-w-0 flex-1 items-center gap-3">
               <img
                 src="/logo-192.png"

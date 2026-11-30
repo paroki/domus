@@ -80,7 +80,7 @@ test("ConfirmDialog renders mobile-first card padding and stacked full-width but
   assert.ok(html.includes("w-full sm:w-auto"));
 });
 
-test("PwaInstallBanner renders safe-area bottom offset and 44px dismiss target", () => {
+test("PwaInstallBanner renders inline card and 44px dismiss target", () => {
   setDeferredInstallPrompt({
     prompt: async () => {},
     userChoice: Promise.resolve({ outcome: "dismissed" }),
@@ -88,7 +88,7 @@ test("PwaInstallBanner renders safe-area bottom offset and 44px dismiss target",
 
   try {
     const html = renderToString(<PwaInstallBanner />);
-    assert.ok(html.includes("bottom-[max(1rem,env(safe-area-inset-bottom))]"));
+    assert.ok(!html.includes("fixed inset-x-0"));
     assert.ok(html.includes("min-w-0 flex-1"));
     assert.ok(html.includes("size-11"));
   } finally {

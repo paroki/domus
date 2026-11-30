@@ -1,25 +1,44 @@
 const id = {
   home: {
     title: "Selamat datang di Domus",
-    subtitle: "Administrasi paroki, terdigitalisasi.",
+    greeting: "Halo, {{name}}",
+    subtitle: "Pelayanan dan administrasi paroki dalam satu tempat.",
     menuLabel: "Menu aplikasi",
+    groupParish: "Pelayanan & Komunitas",
+    groupAdmin: "Administrasi & Pengaturan",
+    noParishTitle: "Pilih paroki aktif",
+    noParishHint:
+      "Pilih paroki di bawah ini untuk membuka menu pelayanan dan asisten Gabriel.",
+    noParishesAvailable: "Belum ada paroki yang terhubung ke akun Anda.",
+    needsParishBadge: "Perlu paroki",
+    loadError: "Gagal memuat data sesi atau daftar paroki.",
+    retry: "Coba Lagi",
+    loading: "Memuat menu…",
     empty: 'Menu "{{q}}" tidak ditemukan.',
   },
   header: {
     homeLabel: "Domus, beranda",
+    homeLink: "Beranda",
     searchLabel: "Cari menu",
     searchPlaceholder: "Cari menu…",
     account: "Akun saya",
     profileSecurity: "Profil & Keamanan",
     logout: "Keluar",
     selectParish: "Pilih Paroki",
+    loadingParish: "Memuat paroki…",
     parishSwitcher: "Pindah paroki aktif",
+    parishSearchPlaceholder: "Cari paroki…",
+    parishLoadMore: "Muat lebih banyak",
+    parishSwitchError: "Gagal mengganti paroki. Silakan coba lagi.",
   },
   theme: {
-    modeLabel: "Mode tampilan: {{mode}}. Klik untuk mengganti.",
+    sectionLabel: "Tampilan & Tema",
+    modeLabel: "Mode tampilan: {{mode}}. Klik untuk mengganti ke {{next}}.",
     mode: { system: "Ikuti sistem", light: "Terang", dark: "Gelap" },
-    colorLabel: "Warna tema: {{theme}}. Klik untuk mengganti.",
+    colorLabel: "Warna tema: {{theme}}. Klik untuk mengganti ke {{next}}.",
     color: { green: "Hijau Sakristi", terracotta: "Terakota" },
+    nextHint: "→ {{next}}",
+    changed: "{{value}} dipilih",
   },
   underConstruction: {
     badge: "Segera hadir",
@@ -35,7 +54,7 @@ const id = {
     },
     event: {
       name: "Kegiatan",
-      description: "Jadwal misa dan kegiatan paroki.",
+      description: "Agenda kegiatan, pertemuan, dan RSVP paroki.",
     },
     liturgi: {
       name: "Liturgi",
@@ -57,7 +76,7 @@ const id = {
     cantus: {
       name: "Nyanyian",
       description:
-        "Katalog lagu liturgi, mazmur tanggapan, dan bait pengantar Injil",
+        "Katalog lagu liturgi, mazmur tanggapan, dan bait pengantar Injil.",
     },
     agent: {
       name: "Asisten AI",
@@ -65,8 +84,7 @@ const id = {
     },
     settings: {
       name: "Pengaturan",
-      description:
-        "Konfigurasi integrasi sistem, Telegram Bot, dan WhatsApp (GOWA).",
+      description: "Pengaturan paroki, notifikasi perangkat, dan kanal pesan.",
     },
   },
   auth: {

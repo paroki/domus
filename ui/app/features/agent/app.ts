@@ -6,6 +6,6 @@ export const app: AppDef = {
   id: "agent",
   path: "/agent",
   order: 5,
-  plate: 1,
+  plate: 5,
   icon: Bot,
 };
