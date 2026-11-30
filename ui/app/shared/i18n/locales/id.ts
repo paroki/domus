@@ -807,12 +807,16 @@ const id = {
       whatsapp: "WhatsApp",
       aiProvider: "AI Provider",
       aiAgent: "AI Agent",
+      s3: "S3 Storage",
     },
     channels: {
       telegramTitle: "Pengaturan Telegram",
       telegramSubtitle: "Konfigurasi token bot dan integrasi Telegram.",
       whatsappTitle: "Pengaturan WhatsApp",
       whatsappSubtitle: "Konfigurasi integrasi GOWA WhatsApp.",
+      s3Title: "Pengaturan S3 Storage",
+      s3Subtitle:
+        "Konfigurasi penyimpanan objek S3 untuk unggahan berkas media Cantus.",
       notConfiguredGroup: "Grup pengaturan kanal belum tersedia.",
     },
     providers: {

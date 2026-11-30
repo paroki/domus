@@ -124,7 +124,7 @@ test("parseProviderModels and filterModelsByCapability handle valid and malforme
 test("SETTINGS_LAUNCHERS, indexSettingsByKey, and buildSettingsDraft work", () => {
   assert.deepEqual(
     SETTINGS_LAUNCHERS.map((item) => item.id),
-    ["telegram", "whatsapp", "aiProvider", "aiAgent"],
+    ["telegram", "whatsapp", "aiProvider", "aiAgent", "s3"],
   );
   const descriptions = SETTINGS_LAUNCHERS.map((item) => item.description);
   assert.ok(descriptions.every((d) => d.trim().length > 0));
@@ -196,4 +196,12 @@ test("AGENT_MODEL_KEYS and AGENT_PROMPT_KEYS include yosef, gregorius, and sesil
     "agent.prompt.sesilia",
     "agent.prompt.memory_extractor",
   ]);
+});
+
+test("SETTINGS_LAUNCHERS and CHANNEL_GROUP_NAMES include s3", () => {
+  const s3Launcher = SETTINGS_LAUNCHERS.find((l) => l.id === "s3");
+  assert.ok(s3Launcher);
+  assert.equal(s3Launcher.path, "/settings/system/s3");
+  assert.equal(s3Launcher.plate, 5);
+  assert.equal(CHANNEL_GROUP_NAMES.s3, "S3 Storage");
 });

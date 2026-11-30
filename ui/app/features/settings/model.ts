@@ -4,6 +4,7 @@ import {
   Building2,
   Church,
   Cpu,
+  HardDrive,
   type LucideIcon,
   MapPin,
   MessageCircle,
@@ -86,7 +87,7 @@ export function getVisibleSettingsHubs(
 }
 
 export interface SettingsLauncherItem {
-  id: "telegram" | "whatsapp" | "aiProvider" | "aiAgent";
+  id: "telegram" | "whatsapp" | "aiProvider" | "aiAgent" | "s3";
   path: string;
   description: string;
   plate: 1 | 2 | 3 | 4 | 5 | 6;
@@ -122,6 +123,14 @@ export const SETTINGS_LAUNCHERS: SettingsLauncherItem[] = [
     plate: 4,
     icon: Bot,
   },
+  {
+    id: "s3",
+    path: "/settings/system/s3",
+    description:
+      "Konfigurasi penyimpanan objek S3 untuk unggahan media Cantus.",
+    plate: 5,
+    icon: HardDrive,
+  },
 ];
 
 export const AGENT_MODEL_KEYS = [
@@ -148,6 +157,7 @@ export const AGENT_PROMPT_KEYS = [
 export const CHANNEL_GROUP_NAMES = {
   telegram: "Telegram Bot",
   whatsapp: "GOWA (WhatsApp)",
+  s3: "S3 Storage",
 } as const;
 
 export type LLMProviderType = "gemini" | "anthropic" | "openai" | "openrouter";

@@ -1,4 +1,9 @@
+import type { CantusMedia } from "./api/types";
+
 export const ROLE_CANTUS_ADMIN = "cantus:admin";
+
+export const CANTUS_MEDIA_ACCEPT =
+  "image/jpeg,image/png,image/webp,application/pdf,audio/mpeg,audio/mp4,audio/ogg,audio/wav,audio/webm,video/mp4,video/webm,.mp3,.m4a,.ogg,.wav,.mp4,.webm";
 
 export const CANTUS_JENIS_OPTIONS = [
   { value: "lagu", label: "Lagu Liturgi" },
@@ -257,4 +262,21 @@ export function buildCantusKredit(
   setOrDelete("syair", form.syair);
   setOrDelete("aransemen", form.aransemen);
   return next;
+}
+
+export function cleanCantusMediaList(media: CantusMedia[]): CantusMedia[] {
+  return media
+    .map((m) => ({
+      type: m.type,
+      ...(m.title?.trim() ? { title: m.title.trim() } : {}),
+      ...(m.s3Key?.trim() ? { s3Key: m.s3Key.trim() } : {}),
+      ...(m.viewUrl?.trim() ? { viewUrl: m.viewUrl.trim() } : {}),
+      ...(m.downloadUrl?.trim() ? { downloadUrl: m.downloadUrl.trim() } : {}),
+    }))
+    .filter((m) => Boolean(m.s3Key || m.viewUrl || m.downloadUrl));
+}
+
+export function defaultCantusMediaTitleFromFilename(filename: string): string {
+  const base = filename.trim().split(/[/\\]/).pop() ?? "";
+  return base.replace(/\.[^.]+$/, "");
 }

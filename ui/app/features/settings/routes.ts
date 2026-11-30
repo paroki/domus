@@ -29,4 +29,5 @@ export default [
     "settings/system/ai-agent",
     "./features/settings/pages/AIAgentPage.tsx",
   ),
+  route("settings/system/s3", "./features/settings/pages/S3StoragePage.tsx"),
 ] satisfies RouteConfig;

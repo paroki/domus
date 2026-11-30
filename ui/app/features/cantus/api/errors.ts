@@ -6,6 +6,12 @@ const CANTUS_ERROR_MESSAGES: Record<string, string> = {
   CANTUS_CODE_CONFLICT: "Slug nyanyian sudah digunakan oleh entri lain.",
   CANTUS_IN_USE:
     "Nyanyian ini sedang digunakan pada jadwal kegiatan dan tidak dapat dihapus.",
+  CANTUS_STORAGE_UNCONFIGURED:
+    "Penyimpanan S3 belum dikonfigurasi di Pengaturan Sistem.",
+  INVALID_MIME:
+    "Format berkas tidak didukung. Gunakan JPG, PNG, WebP, PDF, MP3, M4A, OGG, WAV, MP4, atau WebM.",
+  FILE_TOO_LARGE: "Ukuran berkas melebihi batas maksimum 20 MiB.",
+  INVALID_S3_KEY: "Kunci S3 tidak valid.",
   INVALID_CURSOR: "Kursor halaman tidak valid.",
 };
 

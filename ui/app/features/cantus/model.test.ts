@@ -5,6 +5,8 @@ import {
   buildLaguMeta,
   buildMazmurMeta,
   cantusJenisLabel,
+  cleanCantusMediaList,
+  defaultCantusMediaTitleFromFilename,
   isCantusAdmin,
   normalizeTagList,
   parseCantusDirectoryFilters,
@@ -135,6 +137,34 @@ test("parseCantusKredit and buildCantusKredit preserve extra keys", () => {
   assert.equal(parsed.lagu, "Antonius");
   assert.equal(parsed.syair, "Tim PS");
   assert.equal(parsed.aransemen, undefined);
+});
+
+test("cleanCantusMediaList preserves s3Key without manual URLs and filters empty rows", () => {
+  const cleaned = cleanCantusMediaList([
+    { type: "pdf", title: "  Partitur ", s3Key: " cantus/2026/05/a.pdf " },
+    { type: "audio", title: "Kosong", viewUrl: "", downloadUrl: "" },
+    {
+      type: "video",
+      viewUrl: " https://example.com/v.mp4 ",
+      downloadUrl: " https://example.com/d.mp4 ",
+    },
+  ]);
+  assert.deepEqual(cleaned, [
+    { type: "pdf", title: "Partitur", s3Key: "cantus/2026/05/a.pdf" },
+    {
+      type: "video",
+      viewUrl: "https://example.com/v.mp4",
+      downloadUrl: "https://example.com/d.mp4",
+    },
+  ]);
+});
+
+test("defaultCantusMediaTitleFromFilename strips extension", () => {
+  assert.equal(
+    defaultCantusMediaTitleFromFilename("Partitur SATB.pdf"),
+    "Partitur SATB",
+  );
+  assert.equal(defaultCantusMediaTitleFromFilename("lagu.mp3"), "lagu");
 });
 
 test("parseMazmurMeta supports array bait", () => {

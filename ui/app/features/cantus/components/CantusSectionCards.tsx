@@ -27,6 +27,8 @@ import {
   CANTUS_SIKLUS_OPTIONS,
   CANTUS_SUMBER_SUGGESTIONS,
   cantusJenisLabel,
+  cleanCantusMediaList,
+  defaultCantusMediaTitleFromFilename,
   normalizeTagList,
   parseCantusKredit,
   parseLaguMeta,
@@ -34,6 +36,7 @@ import {
   validateCantusMediaURL,
   validateCantusSlug,
 } from "../model";
+import { CantusMediaUploadButton } from "./CantusMediaUploadButton";
 
 export type CantusSectionKey = "identity" | "lyrics" | "kredit" | "media";
 
@@ -253,14 +256,7 @@ export function CantusSectionCards({
         return;
       }
     }
-    const cleaned = media
-      .map((m) => ({
-        type: m.type,
-        ...(m.title?.trim() ? { title: m.title.trim() } : {}),
-        ...(m.viewUrl?.trim() ? { viewUrl: m.viewUrl.trim() } : {}),
-        ...(m.downloadUrl?.trim() ? { downloadUrl: m.downloadUrl.trim() } : {}),
-      }))
-      .filter((m) => m.title || m.viewUrl || m.downloadUrl);
+    const cleaned = cleanCantusMediaList(media);
 
     try {
       await updateCantus.mutateAsync({
@@ -923,7 +919,33 @@ export function CantusSectionCards({
                     className="h-11 rounded-lg border border-line bg-canvas px-3 text-base text-fg sm:text-sm"
                   />
                 </label>
-                <div className="sm:col-span-2">
+                <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
+                  <CantusMediaUploadButton
+                    title={m.title}
+                    onUploaded={(res, filename) => {
+                      onFeedback(null);
+                      setMedia((prev) =>
+                        prev.map((row, i) =>
+                          i === idx
+                            ? {
+                                ...row,
+                                type: res.type,
+                                s3Key: res.s3Key,
+                                viewUrl: res.viewUrl,
+                                downloadUrl: res.downloadUrl,
+                                title:
+                                  row.title?.trim() ||
+                                  res.title?.trim() ||
+                                  defaultCantusMediaTitleFromFilename(filename),
+                              }
+                            : row,
+                        ),
+                      );
+                    }}
+                    onError={(message) =>
+                      onFeedback({ tone: "error", message })
+                    }
+                  />
                   <Button
                     type="button"
                     variant="outline"
@@ -935,6 +957,11 @@ export function CantusSectionCards({
                     <Trash2 aria-hidden className="size-4" />
                     Hapus Media
                   </Button>
+                  {m.s3Key && (
+                    <span className="truncate font-mono text-xs text-muted">
+                      S3: {m.s3Key}
+                    </span>
+                  )}
                 </div>
               </div>
             ))}

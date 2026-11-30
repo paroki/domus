@@ -49,3 +49,26 @@ export function useDeleteCantus() {
     },
   });
 }
+
+export interface UploadCantusMediaInput {
+  file: File;
+  title?: string;
+}
+
+export function useUploadCantusMedia() {
+  return useMutation({
+    mutationFn: (input: UploadCantusMediaInput) => {
+      const formData = new FormData();
+      formData.append("file", input.file);
+      if (input.title?.trim()) {
+        formData.append("title", input.title.trim());
+      }
+      return unwrap(
+        api.POST("/cantus/media/upload", {
+          body: formData as never,
+          bodySerializer: (b) => b as unknown as FormData,
+        }),
+      );
+    },
+  });
+}

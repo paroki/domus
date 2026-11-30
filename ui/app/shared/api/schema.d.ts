@@ -384,6 +384,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/cantus/media/upload": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Upload cantus media
+     * @description Uploads an image, PDF, audio, or video file to S3 and returns the resolved S3 key and URLs.
+     */
+    post: operations["uploadCantusMedia"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/cantus/search": {
     parameters: {
       query?: never;
@@ -4420,6 +4440,15 @@ export interface components {
       nama?: string;
       teleponKoordinator?: string;
     };
+    "domain.UploadCantusMediaResponse": {
+      downloadUrl?: string;
+      mimeType?: string;
+      s3Key?: string;
+      sizeBytes?: number;
+      title?: string;
+      type?: string;
+      viewUrl?: string;
+    };
     "domain.UpsertEventRSVPRequest": {
       note?: string;
       /** @enum {string} */
@@ -4932,6 +4961,11 @@ export interface components {
     };
     "httpx.Envelope-domain_UmatSakramenResponse": {
       data?: components["schemas"]["domain.UmatSakramenResponse"];
+      error?: components["schemas"]["httpx.ErrorPayload"];
+      meta?: components["schemas"]["httpx.Meta"];
+    };
+    "httpx.Envelope-domain_UploadCantusMediaResponse": {
+      data?: components["schemas"]["domain.UploadCantusMediaResponse"];
       error?: components["schemas"]["httpx.ErrorPayload"];
       meta?: components["schemas"]["httpx.Meta"];
     };
@@ -6250,6 +6284,75 @@ export interface operations {
       };
       /** @description Conflict */
       409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+    };
+  };
+  uploadCantusMedia: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Media file (max 20 MiB) */
+    requestBody?: {
+      content: {
+        "multipart/form-data": {
+          /**
+           * Format: binary
+           * @description Media file (max 20 MiB)
+           */
+          file: string;
+          /** @description Optional media title */
+          title?: string;
+        };
+      };
+    };
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-domain_UploadCantusMediaResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
         headers: {
           [name: string]: unknown;
         };

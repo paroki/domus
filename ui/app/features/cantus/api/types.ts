@@ -10,3 +10,5 @@ export type CreateCantusRequest =
   components["schemas"]["domain.CreateCantusRequest"];
 export type UpdateCantusRequest =
   components["schemas"]["domain.UpdateCantusRequest"];
+export type UploadCantusMediaResponse =
+  components["schemas"]["domain.UploadCantusMediaResponse"];
