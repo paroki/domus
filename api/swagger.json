@@ -5407,6 +5407,32 @@
                 },
                 "type": "object"
             },
+            "domain.UploadCantusMediaResponse": {
+                "properties": {
+                    "downloadUrl": {
+                        "type": "string"
+                    },
+                    "mimeType": {
+                        "type": "string"
+                    },
+                    "s3Key": {
+                        "type": "string"
+                    },
+                    "sizeBytes": {
+                        "type": "integer"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "type": {
+                        "type": "string"
+                    },
+                    "viewUrl": {
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
             "domain.UpsertEventRSVPRequest": {
                 "properties": {
                     "note": {
@@ -7001,6 +7027,20 @@
                 "properties": {
                     "data": {
                         "$ref": "#/components/schemas/domain.UmatSakramenResponse"
+                    },
+                    "error": {
+                        "$ref": "#/components/schemas/httpx.ErrorPayload"
+                    },
+                    "meta": {
+                        "$ref": "#/components/schemas/httpx.Meta"
+                    }
+                },
+                "type": "object"
+            },
+            "httpx.Envelope-domain_UploadCantusMediaResponse": {
+                "properties": {
+                    "data": {
+                        "$ref": "#/components/schemas/domain.UploadCantusMediaResponse"
                     },
                     "error": {
                         "$ref": "#/components/schemas/httpx.ErrorPayload"
@@ -8748,6 +8788,92 @@
                     }
                 },
                 "summary": "Create cantus",
+                "tags": [
+                    "Cantus"
+                ]
+            }
+        },
+        "/cantus/media/upload": {
+            "post": {
+                "description": "Uploads an image, PDF, audio, or video file to S3 and returns the resolved S3 key and URLs.",
+                "operationId": "uploadCantusMedia",
+                "requestBody": {
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "properties": {
+                                    "file": {
+                                        "description": "Media file (max 20 MiB)",
+                                        "format": "binary",
+                                        "type": "string"
+                                    },
+                                    "title": {
+                                        "description": "Optional media title",
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "file"
+                                ],
+                                "type": "object"
+                            }
+                        }
+                    },
+                    "description": "Media file (max 20 MiB)"
+                },
+                "responses": {
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-domain_UploadCantusMediaResponse"
+                                }
+                            }
+                        },
+                        "description": "Created"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Bad Request"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Forbidden"
+                    },
+                    "422": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Unprocessable Entity"
+                    }
+                },
+                "summary": "Upload cantus media",
                 "tags": [
                     "Cantus"
                 ]

@@ -2,7 +2,10 @@ package service
 
 import (
 	"context"
+	"fmt"
+	"net/http"
 	"net/url"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"sync"
@@ -15,6 +18,7 @@ import (
 	"github.com/paroki/domus/internal/cantus/domain"
 	"github.com/paroki/domus/internal/cantus/repo"
 	"github.com/paroki/domus/internal/platform/authz"
+	"github.com/paroki/domus/internal/platform/s3x"
 )
 
 var slugRegex = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{1,63}$`)
@@ -28,6 +32,7 @@ type Service struct {
 	enforcer     *authz.Enforcer
 	mu           sync.RWMutex
 	inUseChecker InUseChecker
+	s3Client     *s3x.Client
 }
 
 // New constructs a Service backed by r and enforcer.
@@ -49,6 +54,19 @@ func (s *Service) getInUseChecker() InUseChecker {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 	return s.inUseChecker
+}
+
+// SetS3Client sets or clears the active S3 client used for cantus media uploads and URL resolution.
+func (s *Service) SetS3Client(c *s3x.Client) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.s3Client = c
+}
+
+func (s *Service) getS3Client() *s3x.Client {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return s.s3Client
 }
 
 // CanManage reports whether userID holds write permission on cantus:cantus in the global domain.
@@ -88,9 +106,10 @@ func (s *Service) Search(
 		rows = rows[:limit]
 	}
 	canManage := s.CanManage(ctx, actorID)
+	s3Client := s.getS3Client()
 	items := make([]domain.CantusResponse, 0, len(rows))
 	for _, row := range rows {
-		items = append(items, toResponse(row, canManage))
+		items = append(items, toResponse(row, canManage, s3Client))
 	}
 	return items, hasMore, nil
 }
@@ -104,7 +123,7 @@ func (s *Service) Get(ctx context.Context, actorID, id uuid.UUID) (domain.Cantus
 	if err != nil {
 		return domain.CantusResponse{}, err
 	}
-	return toResponse(row, s.CanManage(ctx, actorID)), nil
+	return toResponse(row, s.CanManage(ctx, actorID), s.getS3Client()), nil
 }
 
 // GetBySlug fetches a single non-deleted cantus entry by normalized slug.
@@ -120,7 +139,7 @@ func (s *Service) GetBySlug(ctx context.Context, actorID uuid.UUID, slug string)
 	if err != nil {
 		return domain.CantusResponse{}, err
 	}
-	return toResponse(row, s.CanManage(ctx, actorID)), nil
+	return toResponse(row, s.CanManage(ctx, actorID), s.getS3Client()), nil
 }
 
 // Create creates a new cantus entry or reactivates a soft-deleted entry sharing the same slug.
@@ -192,7 +211,7 @@ func (s *Service) Create(ctx context.Context, actorID uuid.UUID, req domain.Crea
 	if err != nil {
 		return domain.CantusResponse{}, err
 	}
-	return toResponse(saved, s.CanManage(ctx, actorID)), nil
+	return toResponse(saved, s.CanManage(ctx, actorID), s.getS3Client()), nil
 }
 
 // Update partially updates a non-deleted cantus entry.
@@ -291,7 +310,7 @@ func (s *Service) Update(ctx context.Context, actorID, id uuid.UUID, req domain.
 	if err != nil {
 		return domain.CantusResponse{}, err
 	}
-	return toResponse(updated, s.CanManage(ctx, actorID)), nil
+	return toResponse(updated, s.CanManage(ctx, actorID), s.getS3Client()), nil
 }
 
 // Delete soft-deletes a cantus entry after checking any registered InUseChecker hook.
@@ -312,6 +331,91 @@ func (s *Service) Delete(ctx context.Context, id uuid.UUID) error {
 		}
 	}
 	return s.repo.SoftDelete(ctx, id, time.Now().UTC())
+}
+
+// UploadMedia validates and uploads a cantus media file to S3 object storage.
+func (s *Service) UploadMedia(ctx context.Context, filename, title string, data []byte) (domain.UploadCantusMediaResponse, error) {
+	client := s.getS3Client()
+	if client == nil {
+		return domain.UploadCantusMediaResponse{}, domain.ErrCantusStorageUnconfigured
+	}
+	if len(data) == 0 {
+		return domain.UploadCantusMediaResponse{}, domain.ValidationError("file", "REQUIRED", "File is required.")
+	}
+	if len(data) > domain.MaxCantusMediaBytes {
+		return domain.UploadCantusMediaResponse{}, domain.ValidationError("file", "FILE_TOO_LARGE", "File exceeds 20 MiB maximum size.")
+	}
+
+	mediaType, mimeType, ext, ok := detectCantusMIME(filename, data)
+	if !ok {
+		return domain.UploadCantusMediaResponse{}, domain.ValidationError("file", "INVALID_MIME", "Unsupported media file type.")
+	}
+
+	now := time.Now().UTC()
+	key := fmt.Sprintf("cantus/%04d/%02d/%s%s", now.Year(), now.Month(), uuid.NewString(), ext)
+	if err := client.PutObject(ctx, key, data, mimeType); err != nil {
+		return domain.UploadCantusMediaResponse{}, err
+	}
+	viewURL, downloadURL, err := client.ResolveURLs(key, time.Hour)
+	if err != nil {
+		return domain.UploadCantusMediaResponse{}, err
+	}
+
+	return domain.UploadCantusMediaResponse{
+		Type:        mediaType,
+		Title:       strings.TrimSpace(title),
+		S3Key:       key,
+		ViewURL:     viewURL,
+		DownloadURL: downloadURL,
+		MimeType:    mimeType,
+		SizeBytes:   int64(len(data)),
+	}, nil
+}
+
+var cantusExtMIMEFallback = map[string]string{
+	".mp3":  "audio/mpeg",
+	".m4a":  "audio/mp4",
+	".ogg":  "audio/ogg",
+	".wav":  "audio/wav",
+	".mp4":  "video/mp4",
+	".webm": "video/webm",
+}
+
+type cantusMIMEMapping struct {
+	mediaType string
+	ext       string
+}
+
+var cantusAllowedMIME = map[string]cantusMIMEMapping{
+	"image/jpeg":      {mediaType: domain.MediaTypeImage, ext: ".jpg"},
+	"image/png":       {mediaType: domain.MediaTypeImage, ext: ".png"},
+	"image/webp":      {mediaType: domain.MediaTypeImage, ext: ".webp"},
+	"application/pdf": {mediaType: domain.MediaTypePDF, ext: ".pdf"},
+	"audio/mpeg":      {mediaType: domain.MediaTypeAudio, ext: ".mp3"},
+	"audio/mp4":       {mediaType: domain.MediaTypeAudio, ext: ".m4a"},
+	"audio/ogg":       {mediaType: domain.MediaTypeAudio, ext: ".ogg"},
+	"audio/wav":       {mediaType: domain.MediaTypeAudio, ext: ".wav"},
+	"audio/x-wav":     {mediaType: domain.MediaTypeAudio, ext: ".wav"},
+	"audio/webm":      {mediaType: domain.MediaTypeAudio, ext: ".webm"},
+	"video/mp4":       {mediaType: domain.MediaTypeVideo, ext: ".mp4"},
+	"video/webm":      {mediaType: domain.MediaTypeVideo, ext: ".webm"},
+}
+
+func detectCantusMIME(filename string, data []byte) (mediaType, mimeType, ext string, ok bool) {
+	detected := http.DetectContentType(data[:min(512, len(data))])
+	if semi := strings.IndexByte(detected, ';'); semi >= 0 {
+		detected = strings.TrimSpace(detected[:semi])
+	}
+	if detected == "application/octet-stream" {
+		if fallback, found := cantusExtMIMEFallback[strings.ToLower(filepath.Ext(filename))]; found {
+			detected = fallback
+		}
+	}
+	m, found := cantusAllowedMIME[detected]
+	if !found {
+		return "", "", "", false
+	}
+	return m.mediaType, detected, m.ext, true
 }
 
 func validateSlug(raw string) (string, error) {
@@ -359,12 +463,21 @@ func validateAndConvertMedia(items []domain.CantusMedia) ([]schema.CantusMediaIt
 				return nil, err
 			}
 		}
+		s3Key := strings.TrimSpace(m.S3Key)
+		if s3Key != "" {
+			if strings.HasPrefix(s3Key, "/") || strings.Contains(s3Key, "..") {
+				return nil, domain.ValidationError("media", "INVALID_S3_KEY", "s3Key must be a relative key without leading slash or path traversal.")
+			}
+		}
+		if s3Key == "" && viewURL == "" && downloadURL == "" {
+			return nil, domain.ValidationError("media", "MEDIA_URL_OR_KEY_REQUIRED", "Media item requires s3Key, viewUrl, or downloadUrl.")
+		}
 		out = append(out, schema.CantusMediaItem{
 			Type:        mType,
 			Title:       strings.TrimSpace(m.Title),
 			ViewURL:     viewURL,
 			DownloadURL: downloadURL,
-			S3Key:       strings.TrimSpace(m.S3Key),
+			S3Key:       s3Key,
 		})
 	}
 	return out, nil
@@ -427,7 +540,7 @@ func normalizeKredit(k map[string]string) map[string]string {
 	return out
 }
 
-func toResponse(c *ent.Cantus, canManage bool) domain.CantusResponse {
+func toResponse(c *ent.Cantus, canManage bool, s3Client *s3x.Client) domain.CantusResponse {
 	tags := c.Tag
 	if tags == nil {
 		tags = []string{}
@@ -436,11 +549,19 @@ func toResponse(c *ent.Cantus, canManage bool) domain.CantusResponse {
 	if len(c.Media) > 0 {
 		media = make([]domain.CantusMedia, 0, len(c.Media))
 		for _, m := range c.Media {
+			viewURL := m.ViewURL
+			downloadURL := m.DownloadURL
+			if m.S3Key != "" && s3Client != nil {
+				if v, d, err := s3Client.ResolveURLs(m.S3Key, time.Hour); err == nil {
+					viewURL = v
+					downloadURL = d
+				}
+			}
 			media = append(media, domain.CantusMedia{
 				Type:        m.Type,
 				Title:       m.Title,
-				ViewURL:     m.ViewURL,
-				DownloadURL: m.DownloadURL,
+				ViewURL:     viewURL,
+				DownloadURL: downloadURL,
 				S3Key:       m.S3Key,
 			})
 		}

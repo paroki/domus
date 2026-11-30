@@ -23,7 +23,21 @@ const (
 	MediaTypePDF   = "pdf"
 	MediaTypeAudio = "audio"
 	MediaTypeVideo = "video"
+
+	// MaxCantusMediaBytes is the maximum allowed size (20 MiB) for uploaded cantus media files.
+	MaxCantusMediaBytes = 20 * 1024 * 1024
 )
+
+// UploadCantusMediaResponse represents the result of uploading a cantus media file to S3.
+type UploadCantusMediaResponse struct {
+	Type        string `json:"type"`
+	Title       string `json:"title,omitempty"`
+	S3Key       string `json:"s3Key"`
+	ViewURL     string `json:"viewUrl"`
+	DownloadURL string `json:"downloadUrl"`
+	MimeType    string `json:"mimeType"`
+	SizeBytes   int64  `json:"sizeBytes"`
+}
 
 // CantusMedia represents a single media attachment on a cantus entry.
 type CantusMedia struct {

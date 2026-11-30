@@ -35,10 +35,59 @@ func (h *Handler) Register(
 ) {
 	group := api.Group("/cantus", auth, requireAuth)
 	group.Post("/search", requireRead, h.Search)
+	group.Post("/media/upload", requireWrite, h.UploadMedia)
 	group.Get("/:id", requireRead, h.Get)
 	group.Post("/", requireWrite, h.Create)
 	group.Patch("/:id", requireWrite, h.Update)
 	group.Delete("/:id", requireWrite, h.Delete)
+}
+
+// UploadMedia uploads a cantus media file to S3 object storage.
+//
+//	@Summary		Upload cantus media
+//	@Description	Uploads an image, PDF, audio, or video file to S3 and returns the resolved S3 key and URLs.
+//	@ID				uploadCantusMedia
+//	@Tags			Cantus
+//	@Accept			mpfd
+//	@Produce		json
+//	@Param			file	formData	file	true	"Media file (max 20 MiB)"
+//	@Param			title	formData	string	false	"Optional media title"
+//	@Success		201		{object}	httpx.Envelope[domain.UploadCantusMediaResponse]
+//	@Failure		400		{object}	httpx.Envelope[any]
+//	@Failure		401		{object}	httpx.Envelope[any]
+//	@Failure		403		{object}	httpx.Envelope[any]
+//	@Failure		422		{object}	httpx.Envelope[any]
+//	@Router			/cantus/media/upload [post]
+func (h *Handler) UploadMedia(c fiber.Ctx) error {
+	fh, err := c.FormFile("file")
+	if err != nil || fh == nil {
+		return domain.ValidationError("file", "REQUIRED", "File is required.")
+	}
+	if fh.Size > domain.MaxCantusMediaBytes {
+		return domain.ValidationError("file", "FILE_TOO_LARGE", "File exceeds 20 MiB maximum size.")
+	}
+	f, err := fh.Open()
+	if err != nil {
+		return httpx.BadRequest("Failed to read uploaded file.")
+	}
+	defer func() { _ = f.Close() }()
+
+	data, err := io.ReadAll(io.LimitReader(f, domain.MaxCantusMediaBytes+1))
+	if err != nil {
+		return httpx.BadRequest("Failed to read uploaded file.")
+	}
+	if len(data) == 0 {
+		return domain.ValidationError("file", "REQUIRED", "File is required.")
+	}
+	if len(data) > domain.MaxCantusMediaBytes {
+		return domain.ValidationError("file", "FILE_TOO_LARGE", "File exceeds 20 MiB maximum size.")
+	}
+
+	res, err := h.service.UploadMedia(c.Context(), fh.Filename, c.FormValue("title"), data)
+	if err != nil {
+		return err
+	}
+	return httpx.Created(c, res)
 }
 
 // Search searches the global cantus catalog.

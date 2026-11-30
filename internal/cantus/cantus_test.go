@@ -4,8 +4,11 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"io"
 	"log/slog"
 	"net/http"
+	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -14,6 +17,7 @@ import (
 	"github.com/paroki/domus/internal/cantus"
 	"github.com/paroki/domus/internal/cantus/domain"
 	"github.com/paroki/domus/internal/platform/authz"
+	"github.com/paroki/domus/internal/platform/setting"
 	"github.com/paroki/domus/internal/user"
 	"github.com/paroki/domus/testutil"
 	"github.com/stretchr/testify/suite"
@@ -350,4 +354,168 @@ func (s *CantusFeatureSuite) TestSearch_FiltersTagContainmentAndCursor() {
 	})
 	s.BadRequest()
 	s.Equal("INVALID_CURSOR", s.GetErrorResponse().Error.Code)
+}
+
+func (s *CantusFeatureSuite) TestS3SettingsValidationAndUpload() {
+	ctx := context.Background()
+	_, memberCookie := s.createUserWithRoles("member-s3@paroki.org", "Member", false)
+	_, cantusAdminCookie := s.createUserWithRoles("admin-s3@paroki.org", "Cantus Admin", true)
+
+	// Unconfigured S3 -> 422 CANTUS_STORAGE_UNCONFIGURED
+	s.SetCookie(cantusAdminCookie)
+	s.RequestMultipart("/api/cantus/media/upload", http.MethodPost, "file", "partitur.pdf", []byte("%PDF-1.4\n%test\n"))
+	s.UnprocessableEntity()
+	s.Equal("CANTUS_STORAGE_UNCONFIGURED", s.GetErrorResponse().Error.Code)
+
+	// Non-admin -> 403 CANTUS_FORBIDDEN
+	s.ClearCookies()
+	s.SetCookie(memberCookie)
+	s.RequestMultipart("/api/cantus/media/upload", http.MethodPost, "file", "partitur.pdf", []byte("%PDF-1.4\n%test\n"))
+	s.Forbidden()
+	s.Equal("CANTUS_FORBIDDEN", s.GetErrorResponse().Error.Code)
+
+	// Register S3 settings and test validation
+	store := setting.NewStore(s.client)
+	s.cantusFeature.RegisterSettings(store)
+	s.Require().NoError(store.Load(ctx))
+
+	// Partial config fails validation
+	_, err := store.Update(ctx, map[string]string{
+		cantus.SettingS3Endpoint: "https://s3.example.com",
+	})
+	s.Require().Error(err)
+
+	// Invalid URL fails validation
+	_, err = store.Update(ctx, map[string]string{
+		cantus.SettingS3Endpoint:        "ftp://s3.example.com",
+		cantus.SettingS3Bucket:          "domus-media",
+		cantus.SettingS3AccessKeyID:     "ak",
+		cantus.SettingS3SecretAccessKey: "sk",
+	})
+	s.Require().Error(err)
+
+	// Valid config pointing to httptest server
+	var putCount int
+	var lastPutPath string
+	var lastPutBody []byte
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPut {
+			putCount++
+			lastPutPath = r.URL.Path
+			lastPutBody, _ = io.ReadAll(r.Body)
+			w.WriteHeader(http.StatusOK)
+			return
+		}
+		w.WriteHeader(http.StatusNotFound)
+	}))
+	defer srv.Close()
+
+	_, err = store.Update(ctx, map[string]string{
+		cantus.SettingS3Endpoint:        srv.URL,
+		cantus.SettingS3Region:          "us-east-1",
+		cantus.SettingS3Bucket:          "domus-media",
+		cantus.SettingS3AccessKeyID:     "AKIA123",
+		cantus.SettingS3SecretAccessKey: "secret123",
+	})
+	s.Require().NoError(err)
+
+	// Upload PDF
+	s.ClearCookies()
+	s.SetCookie(cantusAdminCookie)
+	pdfBytes := []byte("%PDF-1.4\n1 0 obj\n<<>>\nendobj\n")
+	s.RequestMultipart("/api/cantus/media/upload", http.MethodPost, "file", "partitur.pdf", pdfBytes)
+	s.Created()
+	upRes := testutil.DecodeAs[domain.UploadCantusMediaResponse](&s.ApiTestSuite).Data
+	s.Equal("pdf", upRes.Type)
+	s.Equal("application/pdf", upRes.MimeType)
+	s.True(strings.HasPrefix(upRes.S3Key, "cantus/"))
+	s.True(strings.HasSuffix(upRes.S3Key, ".pdf"))
+	s.Contains(upRes.ViewURL, "X-Amz-Signature=")
+	s.Contains(upRes.DownloadURL, "response-content-disposition=attachment")
+	s.Equal(1, putCount)
+	s.Equal("/domus-media/"+upRes.S3Key, lastPutPath)
+	s.Equal(pdfBytes, lastPutBody)
+
+	// Upload MP3 with octet-stream fallback
+	mp3Bytes := []byte{0x00, 0x01, 0x02, 0x03, 0x04, 0x05}
+	s.RequestMultipart("/api/cantus/media/upload", http.MethodPost, "file", "lagu.mp3", mp3Bytes)
+	s.Created()
+	mp3Res := testutil.DecodeAs[domain.UploadCantusMediaResponse](&s.ApiTestSuite).Data
+	s.Equal("audio", mp3Res.Type)
+	s.Equal("audio/mpeg", mp3Res.MimeType)
+	s.True(strings.HasSuffix(mp3Res.S3Key, ".mp3"))
+
+	// Invalid MIME -> 422 VALIDATION_ERROR (INVALID_MIME)
+	s.RequestMultipart("/api/cantus/media/upload", http.MethodPost, "file", "notes.txt", []byte("plain text file"))
+	s.UnprocessableEntity()
+	errRes := s.GetErrorResponse()
+	s.Equal("VALIDATION_ERROR", errRes.Error.Code)
+	s.Require().NotEmpty(errRes.Error.Details)
+	s.Equal("INVALID_MIME", errRes.Error.Details[0].Code)
+}
+
+func (s *CantusFeatureSuite) TestCantusS3KeyValidationAndURLHydration() {
+	ctx := context.Background()
+	_, cantusAdminCookie := s.createUserWithRoles("admin-hydrate@paroki.org", "Cantus Admin", true)
+	s.SetCookie(cantusAdminCookie)
+
+	// Leading slash in s3Key -> 422 INVALID_S3_KEY
+	s.Request("/api/cantus", http.MethodPost, map[string]any{
+		"slug":  "ps-bad-key-1",
+		"jenis": "lagu",
+		"judul": "Bad Key 1",
+		"media": []map[string]any{
+			{"type": "pdf", "s3Key": "/cantus/2026/05/a.pdf"},
+		},
+	})
+	s.UnprocessableEntity()
+	s.Equal("INVALID_S3_KEY", s.GetErrorResponse().Error.Details[0].Code)
+
+	// Path traversal in s3Key -> 422 INVALID_S3_KEY
+	s.Request("/api/cantus", http.MethodPost, map[string]any{
+		"slug":  "ps-bad-key-2",
+		"jenis": "lagu",
+		"judul": "Bad Key 2",
+		"media": []map[string]any{
+			{"type": "pdf", "s3Key": "cantus/../secret.pdf"},
+		},
+	})
+	s.UnprocessableEntity()
+	s.Equal("INVALID_S3_KEY", s.GetErrorResponse().Error.Details[0].Code)
+
+	// Configure S3 with PublicBaseURL and verify URL hydration on Create & Get
+	store := setting.NewStore(s.client)
+	s.cantusFeature.RegisterSettings(store)
+	s.Require().NoError(store.Load(ctx))
+	_, err := store.Update(ctx, map[string]string{
+		cantus.SettingS3Endpoint:        "https://s3.example.com",
+		cantus.SettingS3Region:          "us-east-1",
+		cantus.SettingS3Bucket:          "domus-media",
+		cantus.SettingS3AccessKeyID:     "AKIA123",
+		cantus.SettingS3SecretAccessKey: "secret123",
+		cantus.SettingS3PublicBaseURL:   "https://cdn.example.com",
+	})
+	s.Require().NoError(err)
+
+	s.Request("/api/cantus", http.MethodPost, map[string]any{
+		"slug":  "ps-s3-hydrated",
+		"jenis": "lagu",
+		"judul": "Lagu Dengan S3",
+		"media": []map[string]any{
+			{"type": "pdf", "title": "Partitur", "s3Key": "cantus/2026/05/partitur.pdf"},
+		},
+	})
+	s.Created()
+	created := s.GetResponse().Data
+	s.Require().Len(created.Media, 1)
+	s.Equal("cantus/2026/05/partitur.pdf", created.Media[0].S3Key)
+	s.Equal("https://cdn.example.com/cantus/2026/05/partitur.pdf", created.Media[0].ViewURL)
+	s.Equal("https://cdn.example.com/cantus/2026/05/partitur.pdf", created.Media[0].DownloadURL)
+
+	// Also verify Get hydrates URLs
+	s.Request("/api/cantus/"+created.ID.String(), http.MethodGet, nil)
+	s.OK()
+	fetched := s.GetResponse().Data
+	s.Require().Len(fetched.Media, 1)
+	s.Equal("https://cdn.example.com/cantus/2026/05/partitur.pdf", fetched.Media[0].ViewURL)
 }

@@ -24,7 +24,7 @@ func GetFiber(_ Config, logger *slog.Logger, features ...Feature) *fiber.App {
 		ReadTimeout:      10 * time.Second,
 		WriteTimeout:     0, // ponytail: 0 avoids cutting off long-lived SSE streams; chatTurnTimeout bounds agent turns
 		IdleTimeout:      60 * time.Second,
-		BodyLimit:        4 * 1024 * 1024,
+		BodyLimit:        25 * 1024 * 1024,
 		ProxyHeader:      fiber.HeaderXForwardedFor,
 		TrustProxy:       true,
 		TrustProxyConfig: fiber.TrustProxyConfig{Private: true, Loopback: true},
