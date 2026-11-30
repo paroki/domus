@@ -400,7 +400,7 @@ func (s *Service) SearchTenantMembers(
 		return nil, false, err
 	}
 
-	allowed, err := s.canViewTenantMembers(p, t)
+	allowed, err := s.canViewTenantMembers(ctx, p, t)
 	if err != nil {
 		return nil, false, err
 	}
@@ -768,7 +768,7 @@ func (s *Service) setUserDefaultContextIfNil(ctx context.Context, txRepo *repo.R
 	return nil
 }
 
-func (s *Service) canViewTenantMembers(p authx.Principal, t *ent.Tenant) (bool, error) {
+func (s *Service) canViewTenantMembers(ctx context.Context, p authx.Principal, t *ent.Tenant) (bool, error) {
 	if ok, err := s.canManageTenant(p, t); err != nil || ok {
 		return ok, err
 	}
@@ -776,7 +776,18 @@ func (s *Service) canViewTenantMembers(p authx.Principal, t *ent.Tenant) (bool, 
 		if ok, err := s.isUmatAdmin(p, *t.ParokiID); err != nil || ok {
 			return ok, err
 		}
-		return s.isLiturgiAdmin(p, *t.ParokiID)
+		if ok, err := s.isLiturgiAdmin(p, *t.ParokiID); err != nil || ok {
+			return ok, err
+		}
+	}
+	if p.UserID != uuid.Nil {
+		_, err := s.repo.FindTenantMember(ctx, t.ID, p.UserID)
+		if err == nil {
+			return true, nil
+		}
+		if !ent.IsNotFound(err) {
+			return false, err
+		}
 	}
 	return false, nil
 }
