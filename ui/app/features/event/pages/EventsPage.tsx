@@ -27,6 +27,7 @@ import {
   type EventVisibility,
   eventTypeLabel,
   formatEventRange,
+  formatRecurrenceBadge,
   lifecycleMeta,
   mergeEventTypeOptions,
   type RSVPStatus,
@@ -259,6 +260,7 @@ export default function EventsPage() {
             const myRsvpMeta = ev.myRsvp
               ? rsvpStatusMeta(ev.myRsvp.status ?? "")
               : null;
+            const recurrenceBadge = formatRecurrenceBadge(ev);
 
             return (
               <Card key={ev.id} className="space-y-3 p-4 sm:p-6">
@@ -277,6 +279,9 @@ export default function EventsPage() {
                       )}
                       <Badge tone={visMeta.tone}>{visMeta.label}</Badge>
                       <Badge tone={lcMeta.tone}>{lcMeta.label}</Badge>
+                      {recurrenceBadge && (
+                        <Badge tone="neutral">{recurrenceBadge}</Badge>
+                      )}
                       {myRsvpMeta && (
                         <Badge tone={myRsvpMeta.tone}>
                           RSVP Anda: {myRsvpMeta.label}

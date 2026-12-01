@@ -31,10 +31,12 @@ import {
 import {
   computeEventLifecycle,
   DEFAULT_PAROKI_TIMEZONE,
+  type EventScope,
   type EventVisibility,
   eventTypeLabel,
   formatEventRange,
   formatParokiTimezoneShort,
+  formatRecurrenceBadge,
   fromLocalDatetimeInputValue,
   lifecycleMeta,
   mergeEventTypeOptions,
@@ -104,6 +106,9 @@ export default function EventDetailPage() {
   const [pendingCancelToggle, setPendingCancelToggle] = useState(false);
   const [pendingDeleteEvent, setPendingDeleteEvent] = useState(false);
   const [pendingDeleteRsvp, setPendingDeleteRsvp] = useState(false);
+  const [editScope, setEditScope] = useState<EventScope>("single");
+  const [cancelScope, setCancelScope] = useState<EventScope>("single");
+  const [deleteScope, setDeleteScope] = useState<EventScope>("single");
 
   useEffect(() => {
     if (!ev) return;
@@ -118,6 +123,9 @@ export default function EventDetailPage() {
     setRsvpDeadline(toLocalDatetimeInputValue(ev.rsvpDeadline, parokiTimezone));
     setClearRsvpDeadline(false);
     setRsvpNote(ev.myRsvp?.note ?? "");
+    setEditScope("single");
+    setCancelScope("single");
+    setDeleteScope("single");
   }, [ev, parokiTimezone]);
 
   if (!hasParish) {
@@ -168,6 +176,7 @@ export default function EventDetailPage() {
   const rsvpRows = rsvpsQuery.data?.pages.flatMap((p) => p.data ?? []) ?? [];
   const myRsvpMeta = ev.myRsvp ? rsvpStatusMeta(ev.myRsvp.status ?? "") : null;
   const isCancelled = ev.status === "cancelled";
+  const recurrenceBadge = formatRecurrenceBadge(ev);
 
   async function handleSaveEdit(e: FormEvent) {
     e.preventDefault();
@@ -187,6 +196,7 @@ export default function EventDetailPage() {
           !clearRsvpDeadline && rsvpDeadline
             ? fromLocalDatetimeInputValue(rsvpDeadline, parokiTimezone)
             : undefined,
+        scope: ev?.seriesId ? editScope : undefined,
       });
       setEditing(false);
     } catch (err) {
@@ -199,7 +209,10 @@ export default function EventDetailPage() {
     const nextStatus = ev.status === "cancelled" ? "scheduled" : "cancelled";
     setActionError(null);
     try {
-      await updateEvent.mutateAsync({ status: nextStatus });
+      await updateEvent.mutateAsync({
+        status: nextStatus,
+        scope: ev.seriesId ? cancelScope : undefined,
+      });
       setPendingCancelToggle(false);
     } catch (err) {
       setActionError(resolveEventError(err));
@@ -208,9 +221,13 @@ export default function EventDetailPage() {
   }
 
   async function confirmDeleteEvent() {
+    if (!ev) return;
     setActionError(null);
     try {
-      await deleteEvent.mutateAsync(eventId);
+      await deleteEvent.mutateAsync({
+        eventId,
+        scope: ev.seriesId ? deleteScope : undefined,
+      });
       navigate("/event", { replace: true });
     } catch (err) {
       setActionError(resolveEventError(err));
@@ -283,6 +300,7 @@ export default function EventDetailPage() {
             )}
             <Badge tone={visMeta.tone}>{visMeta.label}</Badge>
             <Badge tone={lcMeta.tone}>{lcMeta.label}</Badge>
+            {recurrenceBadge && <Badge tone="neutral">{recurrenceBadge}</Badge>}
           </div>
 
           {canManage && !editing && (
@@ -469,6 +487,34 @@ export default function EventDetailPage() {
               />
               Aktifkan konfirmasi kehadiran (RSVP)
             </label>
+
+            {Boolean(ev.seriesId) && (
+              <fieldset className="space-y-2 rounded-lg border border-line p-3">
+                <legend className="px-1 text-xs font-semibold text-muted">
+                  {t("event.scopeLabel")}
+                </legend>
+                <div className="flex flex-col gap-2 sm:flex-row sm:gap-4">
+                  <label className="flex cursor-pointer items-center gap-2 text-sm text-fg">
+                    <input
+                      type="radio"
+                      name="editScope"
+                      checked={editScope === "single"}
+                      onChange={() => setEditScope("single")}
+                    />
+                    {t("event.scopeSingle")}
+                  </label>
+                  <label className="flex cursor-pointer items-center gap-2 text-sm text-fg">
+                    <input
+                      type="radio"
+                      name="editScope"
+                      checked={editScope === "future"}
+                      onChange={() => setEditScope("future")}
+                    />
+                    {t("event.scopeFuture")}
+                  </label>
+                </div>
+              </fieldset>
+            )}
 
             <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
               <Button
@@ -776,7 +822,33 @@ export default function EventDetailPage() {
         pending={updateEvent.isPending}
         onConfirm={confirmToggleCancel}
         onCancel={() => setPendingCancelToggle(false)}
-      />
+      >
+        {Boolean(ev.seriesId) && (
+          <div className="mt-4 space-y-2">
+            <p className="text-xs font-semibold text-muted">
+              {t("event.scopeLabel")}
+            </p>
+            <label className="flex cursor-pointer items-center gap-2 text-sm text-fg">
+              <input
+                type="radio"
+                name="cancelScope"
+                checked={cancelScope === "single"}
+                onChange={() => setCancelScope("single")}
+              />
+              {t("event.scopeSingle")}
+            </label>
+            <label className="flex cursor-pointer items-center gap-2 text-sm text-fg">
+              <input
+                type="radio"
+                name="cancelScope"
+                checked={cancelScope === "future"}
+                onChange={() => setCancelScope("future")}
+              />
+              {t("event.scopeFuture")}
+            </label>
+          </div>
+        )}
+      </ConfirmDialog>
 
       <ConfirmDialog
         open={pendingDeleteEvent}
@@ -787,7 +859,33 @@ export default function EventDetailPage() {
         pending={deleteEvent.isPending}
         onConfirm={confirmDeleteEvent}
         onCancel={() => setPendingDeleteEvent(false)}
-      />
+      >
+        {Boolean(ev.seriesId) && (
+          <div className="mt-4 space-y-2">
+            <p className="text-xs font-semibold text-muted">
+              {t("event.scopeLabel")}
+            </p>
+            <label className="flex cursor-pointer items-center gap-2 text-sm text-fg">
+              <input
+                type="radio"
+                name="deleteScope"
+                checked={deleteScope === "single"}
+                onChange={() => setDeleteScope("single")}
+              />
+              {t("event.scopeSingle")}
+            </label>
+            <label className="flex cursor-pointer items-center gap-2 text-sm text-fg">
+              <input
+                type="radio"
+                name="deleteScope"
+                checked={deleteScope === "future"}
+                onChange={() => setDeleteScope("future")}
+              />
+              {t("event.scopeFuture")}
+            </label>
+          </div>
+        )}
+      </ConfirmDialog>
 
       <ConfirmDialog
         open={pendingDeleteRsvp}

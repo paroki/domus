@@ -9,9 +9,11 @@ import {
   eventTypeLabel,
   formatEventRange,
   formatParokiTimezoneShort,
+  formatRecurrenceBadge,
   fromLocalDatetimeInputValue,
   lifecycleMeta,
   mergeEventTypeOptions,
+  recurrenceFreqLabel,
   rsvpStatusMeta,
   toLocalDatetimeInputValue,
   visibilityMeta,
@@ -170,4 +172,20 @@ test("event type helpers merge built-in defaults and custom lookups", () => {
 test("event routes register /event/new before /event/:eventId", () => {
   const paths = eventRoutes.map((r) => r.path);
   assert.deepEqual(paths, ["event", "event/new", "event/:eventId"]);
+});
+
+test("recurrence helpers format Indonesian frequency labels and series badges", () => {
+  assert.equal(recurrenceFreqLabel("daily"), "Harian");
+  assert.equal(recurrenceFreqLabel("weekly"), "Mingguan");
+  assert.equal(recurrenceFreqLabel("monthly"), "Bulanan");
+  assert.equal(
+    formatRecurrenceBadge({
+      seriesId: "s-1",
+      recurrenceFreq: "weekly",
+      seriesIndex: 2,
+      seriesCount: 12,
+    }),
+    "Mingguan · #2/12",
+  );
+  assert.equal(formatRecurrenceBadge({ recurrenceFreq: "weekly" }), null);
 });

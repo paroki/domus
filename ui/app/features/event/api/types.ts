@@ -7,6 +7,8 @@ export type EventSearchFilter =
   components["schemas"]["domain.EventSearchFilter"];
 export type CreateEventRequest =
   components["schemas"]["domain.CreateEventRequest"];
+export type EventRecurrenceInput =
+  components["schemas"]["domain.EventRecurrenceInput"];
 export type UpdateEventRequest =
   components["schemas"]["domain.UpdateEventRequest"];
 

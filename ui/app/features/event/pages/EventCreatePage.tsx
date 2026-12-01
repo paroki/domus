@@ -22,7 +22,9 @@ import {
   type EventVisibility,
   formatParokiTimezoneShort,
   fromLocalDatetimeInputValue,
+  MAX_RECURRENCE_OCCURRENCES,
   mergeEventTypeOptions,
+  type RecurrenceFreq,
 } from "../model";
 import type { Route } from "./+types/EventCreatePage";
 
@@ -65,6 +67,12 @@ export default function EventCreatePage() {
   const [visibility, setVisibility] = useState<EventVisibility>("public");
   const [rsvpEnabled, setRsvpEnabled] = useState(true);
   const [rsvpDeadline, setRsvpDeadline] = useState("");
+  const [isRecurring, setIsRecurring] = useState(false);
+  const [recFreq, setRecFreq] = useState<RecurrenceFreq>("weekly");
+  const [recInterval, setRecInterval] = useState(1);
+  const [recEndMode, setRecEndMode] = useState<"count" | "until">("count");
+  const [recCount, setRecCount] = useState(4);
+  const [recUntil, setRecUntil] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
 
   const createEvent = useCreateEvent();
@@ -93,6 +101,17 @@ export default function EventCreatePage() {
         rsvpEnabled,
         rsvpDeadline: rsvpDeadline
           ? fromLocalDatetimeInputValue(rsvpDeadline, parokiTimezone)
+          : undefined,
+        recurrence: isRecurring
+          ? {
+              freq: recFreq,
+              interval: recInterval,
+              count: recEndMode === "count" ? recCount : undefined,
+              until:
+                recEndMode === "until" && recUntil
+                  ? fromLocalDatetimeInputValue(recUntil, parokiTimezone)
+                  : undefined,
+            }
           : undefined,
       });
       navigate(created?.id ? `/event/${created.id}` : "/event", {
@@ -301,6 +320,113 @@ export default function EventCreatePage() {
               ? "Aktifkan konfirmasi kehadiran (RSVP) umat paroki"
               : "Aktifkan konfirmasi kehadiran (RSVP) anggota organisasi"}
           </label>
+        </InductiveFormSection>
+
+        <InductiveFormSection
+          title={t("event.recurrenceTitle")}
+          description="Buat rangkaian jadwal berulang otomatis (maksimal 52 pertemuan)."
+        >
+          <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-medium text-fg">
+            <input
+              type="checkbox"
+              checked={isRecurring}
+              onChange={(e) => setIsRecurring(e.target.checked)}
+              className="size-4 rounded border-line"
+            />
+            {t("event.recurrenceToggle")}
+          </label>
+
+          {isRecurring && (
+            <div className="grid gap-4 pt-2 sm:grid-cols-2">
+              <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
+                {t("event.recurrenceFreqLabel")}
+                <select
+                  value={recFreq}
+                  onChange={(e) => setRecFreq(e.target.value as RecurrenceFreq)}
+                  className="h-11 w-full rounded-lg border border-line bg-canvas px-3 text-sm text-fg"
+                >
+                  <option value="daily">Harian</option>
+                  <option value="weekly">Mingguan</option>
+                  <option value="monthly">Bulanan</option>
+                </select>
+              </label>
+
+              <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
+                {t("event.recurrenceIntervalLabel")}
+                <input
+                  type="number"
+                  min={1}
+                  max={12}
+                  value={recInterval}
+                  onChange={(e) =>
+                    setRecInterval(
+                      Math.max(1, Math.min(12, Number(e.target.value) || 1)),
+                    )
+                  }
+                  className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                />
+              </label>
+
+              <div className="flex flex-col gap-2 sm:col-span-2">
+                <div className="flex flex-wrap gap-4">
+                  <label className="flex cursor-pointer items-center gap-2 text-sm text-fg">
+                    <input
+                      type="radio"
+                      name="recEndMode"
+                      checked={recEndMode === "count"}
+                      onChange={() => setRecEndMode("count")}
+                    />
+                    {t("event.recurrenceEndModeCount")}
+                  </label>
+                  <label className="flex cursor-pointer items-center gap-2 text-sm text-fg">
+                    <input
+                      type="radio"
+                      name="recEndMode"
+                      checked={recEndMode === "until"}
+                      onChange={() => setRecEndMode("until")}
+                    />
+                    {t("event.recurrenceEndModeUntil")}
+                  </label>
+                </div>
+
+                {recEndMode === "count" ? (
+                  <label className="flex flex-col gap-1.5 text-sm font-medium text-fg sm:max-w-xs">
+                    {t("event.recurrenceCountLabel")}
+                    <input
+                      type="number"
+                      min={2}
+                      max={MAX_RECURRENCE_OCCURRENCES}
+                      value={recCount}
+                      onChange={(e) =>
+                        setRecCount(
+                          Math.max(
+                            2,
+                            Math.min(
+                              MAX_RECURRENCE_OCCURRENCES,
+                              Number(e.target.value) || 2,
+                            ),
+                          ),
+                        )
+                      }
+                      className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                      required
+                    />
+                  </label>
+                ) : (
+                  <label className="flex flex-col gap-1.5 text-sm font-medium text-fg sm:max-w-xs">
+                    {t("event.recurrenceUntilLabel")} ({tzShort})
+                    <input
+                      type="datetime-local"
+                      value={recUntil}
+                      onChange={(e) => setRecUntil(e.target.value)}
+                      className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                      required
+                    />
+                  </label>
+                )}
+              </div>
+            </div>
+          )}
         </InductiveFormSection>
 
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">

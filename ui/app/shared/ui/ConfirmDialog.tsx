@@ -1,4 +1,4 @@
-import { useEffect, useId } from "react";
+import { type ReactNode, useEffect, useId } from "react";
 import { Button, type ButtonVariant } from "./Button";
 import { Card } from "./Card";
 
@@ -10,6 +10,7 @@ interface ConfirmDialogProps {
   cancelLabel?: string;
   confirmVariant?: ButtonVariant;
   pending?: boolean;
+  children?: ReactNode;
   onConfirm: () => void;
   onCancel: () => void;
 }
@@ -22,6 +23,7 @@ export function ConfirmDialog({
   cancelLabel = "Batal",
   confirmVariant = "danger",
   pending = false,
+  children,
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
@@ -56,6 +58,7 @@ export function ConfirmDialog({
         <p id={descId} className="mt-2 text-sm text-muted">
           {description}
         </p>
+        {children}
         <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <Button
             variant="outline"

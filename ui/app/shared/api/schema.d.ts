@@ -3029,6 +3029,7 @@ export interface components {
       jenis?: string;
       location?: string;
       orgId?: string;
+      recurrence?: components["schemas"]["domain.EventRecurrenceInput"];
       rsvpDeadline?: string;
       rsvpEnabled?: boolean;
       startAt: string;
@@ -3350,6 +3351,13 @@ export interface components {
       totalResponded?: number;
       unresponded?: number;
     };
+    "domain.EventRecurrenceInput": {
+      count?: number;
+      /** @enum {string} */
+      freq: "daily" | "weekly" | "monthly";
+      interval?: number;
+      until?: string;
+    };
     "domain.EventResponse": {
       canManage?: boolean;
       canRsvp?: boolean;
@@ -3367,10 +3375,16 @@ export interface components {
       orgKind?: string;
       orgName?: string;
       parokiId?: string;
+      recurrenceFreq?: string;
+      recurrenceInterval?: number;
+      recurrenceUntil?: string;
       rsvpDeadline?: string;
       rsvpEnabled?: boolean;
       rsvpOpen?: boolean;
       rsvpSummary?: components["schemas"]["domain.EventRSVPSummaryResponse"];
+      seriesCount?: number;
+      seriesId?: string;
+      seriesIndex?: number;
       startAt?: string;
       status?: string;
       title?: string;
@@ -3383,6 +3397,7 @@ export interface components {
       myOrgsOnly?: boolean;
       orgId?: string;
       parokiWideOnly?: boolean;
+      seriesId?: string;
       /** @enum {string} */
       status?: "scheduled" | "cancelled";
       to?: string;
@@ -4556,6 +4571,8 @@ export interface components {
       location?: string;
       rsvpDeadline?: string;
       rsvpEnabled?: boolean;
+      /** @enum {string} */
+      scope?: "single" | "future";
       startAt?: string;
       /** @enum {string} */
       status?: "scheduled" | "cancelled";
@@ -7284,7 +7301,10 @@ export interface operations {
   };
   deleteEvent: {
     parameters: {
-      query?: never;
+      query?: {
+        /** @description Delete scope: single (default) or future */
+        scope?: string;
+      };
       header?: never;
       path: {
         /** @description Event UUID */
@@ -7337,11 +7357,23 @@ export interface operations {
           "application/json": components["schemas"]["httpx.Envelope-any"];
         };
       };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
     };
   };
   updateEvent: {
     parameters: {
-      query?: never;
+      query?: {
+        /** @description Update scope: single (default) or future */
+        scope?: string;
+      };
       header?: never;
       path: {
         /** @description Event UUID */

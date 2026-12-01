@@ -30,9 +30,20 @@ export function useUpdateEvent(eventId: string) {
 export function useDeleteEvent() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (eventId: string) =>
+    mutationFn: ({
+      eventId,
+      scope,
+    }: {
+      eventId: string;
+      scope?: "single" | "future";
+    }) =>
       unwrapVoid(
-        api.DELETE("/events/{id}", { params: { path: { id: eventId } } }),
+        api.DELETE("/events/{id}", {
+          params: {
+            path: { id: eventId },
+            query: scope ? { scope } : undefined,
+          },
+        }),
       ),
     onSuccess: () => qc.invalidateQueries({ queryKey: eventKeys.all }),
   });

@@ -4,6 +4,37 @@ export type EventLifecycle = "upcoming" | "ongoing" | "completed" | "cancelled";
 export type EventVisibility = "public" | "private";
 export type EventStatus = "scheduled" | "cancelled";
 export type RSVPStatus = "going" | "maybe" | "not_going";
+export type RecurrenceFreq = "daily" | "weekly" | "monthly";
+export type EventScope = "single" | "future";
+
+export const MAX_RECURRENCE_OCCURRENCES = 52;
+
+export function recurrenceFreqLabel(freq?: string): string {
+  switch (freq) {
+    case "daily":
+      return "Harian";
+    case "weekly":
+      return "Mingguan";
+    case "monthly":
+      return "Bulanan";
+    default:
+      return freq || "";
+  }
+}
+
+export function formatRecurrenceBadge(event: {
+  seriesId?: string;
+  recurrenceFreq?: string;
+  seriesIndex?: number;
+  seriesCount?: number;
+}): string | null {
+  if (!event.seriesId || !event.recurrenceFreq) return null;
+  const label = recurrenceFreqLabel(event.recurrenceFreq);
+  if (event.seriesIndex && event.seriesCount) {
+    return `${label} · #${event.seriesIndex}/${event.seriesCount}`;
+  }
+  return label;
+}
 
 export interface EventTypeOption {
   code: string;

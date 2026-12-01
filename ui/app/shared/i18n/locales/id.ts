@@ -633,6 +633,17 @@ const id = {
     liturgiShortcutDescription:
       "Penugasan 6 bidang petugas liturgi dan daftar lagu perayaan untuk Misa ini dikelola melalui fitur Liturgi.",
     liturgiShortcutCta: "Lihat Petugas & Lagu Liturgi",
+    recurrenceTitle: "Pengulangan Jadwal",
+    recurrenceToggle: "Jadikan kegiatan berulang",
+    recurrenceFreqLabel: "Frekuensi",
+    recurrenceIntervalLabel: "Setiap (interval)",
+    recurrenceEndModeCount: "Jumlah Pertemuan",
+    recurrenceEndModeUntil: "Sampai Tanggal",
+    recurrenceCountLabel: "Jumlah (2–52)",
+    recurrenceUntilLabel: "Berakhir Pada",
+    scopeLabel: "Cakupan Perubahan",
+    scopeSingle: "Hanya kegiatan ini",
+    scopeFuture: "Kegiatan ini dan semua jadwal berikutnya",
   },
   liturgi: {
     title: "Perayaan Liturgi & Jadwal Misa",
