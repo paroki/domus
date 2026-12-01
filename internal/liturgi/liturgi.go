@@ -23,11 +23,11 @@ import (
 
 // Feature-owned Casbin role and resource permissions.
 var (
-	RoleAdmin      = domain.RoleAdmin
-	PermSchedules  = domain.PermSchedules
-	PermMinistries = domain.PermMinistries
-	PermPetugas    = domain.PermPetugas
-	PermLagu       = domain.PermLagu
+	RoleAdmin   = domain.RoleAdmin
+	PermJadwal  = domain.PermJadwal
+	PermBidang  = domain.PermBidang
+	PermPetugas = domain.PermPetugas
+	PermLagu    = domain.PermLagu
 )
 
 type orgReaderAdapter struct {
@@ -225,8 +225,8 @@ func (f *Feature) Register(api fiber.Router) {
 		f.users.AuthenticateMiddleware(),
 		f.users.RequireAuth(),
 		requireTenantMiddleware(),
-		f.users.Require(PermMinistries, authz.ActionRead),
-		f.users.Require(PermSchedules, authz.ActionRead),
+		f.users.Require(PermBidang, authz.ActionRead),
+		f.users.Require(PermJadwal, authz.ActionRead),
 	)
 }
 
@@ -246,24 +246,24 @@ func (f *Feature) RegisterPermissions(ctx context.Context, e *authz.Enforcer) er
 		perm string
 		act  authz.Action
 	}{
-		{user.RoleUser, PermSchedules, authz.ActionRead},
-		{user.RoleUser, PermMinistries, authz.ActionRead},
+		{user.RoleUser, PermJadwal, authz.ActionRead},
+		{user.RoleUser, PermBidang, authz.ActionRead},
 		{user.RoleUser, PermPetugas, authz.ActionRead},
 		{user.RoleUser, PermLagu, authz.ActionRead},
 		{user.RoleUser, PermPetugas, authz.ActionWrite},
 		{user.RoleUser, PermLagu, authz.ActionWrite},
-		{tenant.RoleParokiAdmin, PermSchedules, authz.ActionRead},
-		{tenant.RoleParokiAdmin, PermSchedules, authz.ActionWrite},
-		{tenant.RoleParokiAdmin, PermMinistries, authz.ActionRead},
-		{tenant.RoleParokiAdmin, PermMinistries, authz.ActionWrite},
+		{tenant.RoleParokiAdmin, PermJadwal, authz.ActionRead},
+		{tenant.RoleParokiAdmin, PermJadwal, authz.ActionWrite},
+		{tenant.RoleParokiAdmin, PermBidang, authz.ActionRead},
+		{tenant.RoleParokiAdmin, PermBidang, authz.ActionWrite},
 		{tenant.RoleParokiAdmin, PermPetugas, authz.ActionRead},
 		{tenant.RoleParokiAdmin, PermPetugas, authz.ActionWrite},
 		{tenant.RoleParokiAdmin, PermLagu, authz.ActionRead},
 		{tenant.RoleParokiAdmin, PermLagu, authz.ActionWrite},
-		{RoleAdmin, PermSchedules, authz.ActionRead},
-		{RoleAdmin, PermSchedules, authz.ActionWrite},
-		{RoleAdmin, PermMinistries, authz.ActionRead},
-		{RoleAdmin, PermMinistries, authz.ActionWrite},
+		{RoleAdmin, PermJadwal, authz.ActionRead},
+		{RoleAdmin, PermJadwal, authz.ActionWrite},
+		{RoleAdmin, PermBidang, authz.ActionRead},
+		{RoleAdmin, PermBidang, authz.ActionWrite},
 		{RoleAdmin, PermPetugas, authz.ActionRead},
 		{RoleAdmin, PermPetugas, authz.ActionWrite},
 		{RoleAdmin, PermLagu, authz.ActionRead},

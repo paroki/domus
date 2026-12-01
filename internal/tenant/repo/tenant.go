@@ -12,8 +12,8 @@ import (
 	"github.com/paroki/domus/ent/keluarga"
 	"github.com/paroki/domus/ent/keuskupan"
 	"github.com/paroki/domus/ent/lingkungan"
+	"github.com/paroki/domus/ent/liturgibidang"
 	"github.com/paroki/domus/ent/liturgilagu"
-	"github.com/paroki/domus/ent/liturgiministry"
 	"github.com/paroki/domus/ent/liturgipetugas"
 	"github.com/paroki/domus/ent/lookup"
 	"github.com/paroki/domus/ent/organization"
@@ -275,7 +275,7 @@ func (r *Repository) HasParokiDependencies(ctx context.Context, parokiID uuid.UU
 	if has, err := r.client.Umat.Query().Where(umat.ParokiIDEQ(parokiID), umat.DeletedAtIsNil()).Exist(ctx); err != nil || has {
 		return has, err
 	}
-	if has, err := r.client.LiturgiMinistry.Query().Where(liturgiministry.ParokiIDEQ(parokiID)).Exist(ctx); err != nil || has {
+	if has, err := r.client.LiturgiBidang.Query().Where(liturgibidang.ParokiIDEQ(parokiID)).Exist(ctx); err != nil || has {
 		return has, err
 	}
 	if has, err := r.client.LiturgiPetugas.Query().Where(liturgipetugas.ParokiIDEQ(parokiID)).Exist(ctx); err != nil || has {

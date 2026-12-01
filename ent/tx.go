@@ -42,10 +42,10 @@ type Tx struct {
 	Kota *KotaClient
 	// Lingkungan is the client for interacting with the Lingkungan builders.
 	Lingkungan *LingkunganClient
+	// LiturgiBidang is the client for interacting with the LiturgiBidang builders.
+	LiturgiBidang *LiturgiBidangClient
 	// LiturgiLagu is the client for interacting with the LiturgiLagu builders.
 	LiturgiLagu *LiturgiLaguClient
-	// LiturgiMinistry is the client for interacting with the LiturgiMinistry builders.
-	LiturgiMinistry *LiturgiMinistryClient
 	// LiturgiPetugas is the client for interacting with the LiturgiPetugas builders.
 	LiturgiPetugas *LiturgiPetugasClient
 	// Lookup is the client for interacting with the Lookup builders.
@@ -238,8 +238,8 @@ func (tx *Tx) init() {
 	tx.Kevikepan = NewKevikepanClient(tx.config)
 	tx.Kota = NewKotaClient(tx.config)
 	tx.Lingkungan = NewLingkunganClient(tx.config)
+	tx.LiturgiBidang = NewLiturgiBidangClient(tx.config)
 	tx.LiturgiLagu = NewLiturgiLaguClient(tx.config)
-	tx.LiturgiMinistry = NewLiturgiMinistryClient(tx.config)
 	tx.LiturgiPetugas = NewLiturgiPetugasClient(tx.config)
 	tx.Lookup = NewLookupClient(tx.config)
 	tx.OrgInvite = NewOrgInviteClient(tx.config)

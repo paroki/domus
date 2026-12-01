@@ -8,7 +8,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/paroki/domus/ent"
 	"github.com/paroki/domus/ent/event"
-	"github.com/paroki/domus/ent/liturgiministry"
+	"github.com/paroki/domus/ent/liturgibidang"
 	"github.com/paroki/domus/ent/liturgipetugas"
 	"github.com/paroki/domus/ent/organization"
 	"github.com/paroki/domus/ent/orgmember"
@@ -177,7 +177,7 @@ func (r *Repository) HasChildOrgs(ctx context.Context, orgID uuid.UUID) (bool, e
 		Exist(ctx)
 }
 
-// HasOrgEvents reports whether any non-deleted Event, LiturgiMinistry, or active-event LiturgiPetugas references orgID.
+// HasOrgEvents reports whether any non-deleted Event, LiturgiBidang, or active-event LiturgiPetugas references orgID.
 func (r *Repository) HasOrgEvents(ctx context.Context, orgID uuid.UUID) (bool, error) {
 	hasOwned, err := r.client.Event.Query().
 		Where(event.OrgIDEQ(orgID), event.DeletedAtIsNil()).
@@ -185,11 +185,11 @@ func (r *Repository) HasOrgEvents(ctx context.Context, orgID uuid.UUID) (bool, e
 	if err != nil || hasOwned {
 		return hasOwned, err
 	}
-	hasMinistry, err := r.client.LiturgiMinistry.Query().
-		Where(liturgiministry.OrgIDEQ(orgID)).
+	hasBidang, err := r.client.LiturgiBidang.Query().
+		Where(liturgibidang.OrgIDEQ(orgID)).
 		Exist(ctx)
-	if err != nil || hasMinistry {
-		return hasMinistry, err
+	if err != nil || hasBidang {
+		return hasBidang, err
 	}
 	rows, err := r.client.LiturgiPetugas.Query().
 		Where(liturgipetugas.Or(

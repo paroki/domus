@@ -9,28 +9,28 @@ import (
 	"github.com/google/uuid"
 )
 
-// LiturgiMinistry configures the organization and leader for one of the 6 parish liturgical ministry roles.
-type LiturgiMinistry struct {
+// LiturgiBidang configures the organization and leader for one of the 6 parish liturgical bidang roles.
+type LiturgiBidang struct {
 	ent.Schema
 }
 
-// Annotations returns the table annotations for LiturgiMinistry.
-func (LiturgiMinistry) Annotations() []schema.Annotation {
+// Annotations returns the table annotations for LiturgiBidang.
+func (LiturgiBidang) Annotations() []schema.Annotation {
 	return []schema.Annotation{
-		entsql.Annotation{Table: "liturgi_ministries"},
+		entsql.Annotation{Table: "liturgi_bidang"},
 	}
 }
 
-// Mixin returns the shared mixins for LiturgiMinistry.
-func (LiturgiMinistry) Mixin() []ent.Mixin {
+// Mixin returns the shared mixins for LiturgiBidang.
+func (LiturgiBidang) Mixin() []ent.Mixin {
 	return []ent.Mixin{
 		IDMixin{},
 		AuditMixin{},
 	}
 }
 
-// Fields returns the fields of the LiturgiMinistry entity.
-func (LiturgiMinistry) Fields() []ent.Field {
+// Fields returns the fields of the LiturgiBidang entity.
+func (LiturgiBidang) Fields() []ent.Field {
 	return []ent.Field{
 		field.UUID("paroki_id", uuid.UUID{}),
 		field.Enum("role_slug").Values("lektor", "mazmur", "pembagi-komuni", "misdinar", "organis", "kor"),
@@ -39,8 +39,8 @@ func (LiturgiMinistry) Fields() []ent.Field {
 	}
 }
 
-// Indexes returns the indexes for the LiturgiMinistry entity.
-func (LiturgiMinistry) Indexes() []ent.Index {
+// Indexes returns the indexes for the LiturgiBidang entity.
+func (LiturgiBidang) Indexes() []ent.Index {
 	return []ent.Index{
 		index.Fields("paroki_id", "role_slug").Unique(),
 		index.Fields("org_id"),

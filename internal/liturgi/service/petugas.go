@@ -7,7 +7,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/paroki/domus/ent"
-	"github.com/paroki/domus/ent/liturgiministry"
+	"github.com/paroki/domus/ent/liturgibidang"
 	"github.com/paroki/domus/ent/liturgipetugas"
 	"github.com/paroki/domus/internal/event"
 	"github.com/paroki/domus/internal/liturgi/domain"
@@ -20,7 +20,7 @@ func (s *Service) canManageRole(ctx context.Context, p authx.Principal, roleSlug
 	if err != nil || isAdmin {
 		return isAdmin, err
 	}
-	ministry, err := s.repo.FindMinistry(ctx, p.ParokiID, liturgiministry.RoleSlug(roleSlug))
+	ministry, err := s.repo.FindBidang(ctx, p.ParokiID, liturgibidang.RoleSlug(roleSlug))
 	if err != nil {
 		if ent.IsNotFound(err) {
 			return false, nil
@@ -42,7 +42,7 @@ func (s *Service) ensureMassScheduleExists(ctx context.Context, p authx.Principa
 		return event.Event{}, mapEventError(err)
 	}
 	if !isParishMassEvent(ev) {
-		return event.Event{}, domain.ErrScheduleNotFound
+		return event.Event{}, domain.ErrJadwalNotFound
 	}
 	return ev, nil
 }
@@ -104,7 +104,7 @@ func (s *Service) CreatePetugas(
 	eventID uuid.UUID,
 	req domain.CreateLiturgiPetugasRequest,
 ) (domain.LiturgiPetugasResponse, error) {
-	if !domain.IsValidMinistryRole(req.Role) {
+	if !domain.IsValidBidangRole(req.Role) {
 		return domain.LiturgiPetugasResponse{}, domain.ValidationError("role", "INVALID_ROLE_SLUG", "Invalid ministry role slug.")
 	}
 	allowed, err := s.canManageRole(ctx, p, req.Role)
@@ -198,7 +198,7 @@ func (s *Service) UpdatePetugas(
 
 	var upd repo.UpdatePetugasInput
 	if req.Role != nil {
-		if !domain.IsValidMinistryRole(*req.Role) {
+		if !domain.IsValidBidangRole(*req.Role) {
 			return domain.LiturgiPetugasResponse{}, domain.ValidationError("role", "INVALID_ROLE_SLUG", "Invalid ministry role slug.")
 		}
 		if *req.Role != string(existing.Role) {
@@ -430,12 +430,12 @@ func (s *Service) RespondPetugas(
 	return toPetugasResponse(updated, true, canEdit, true, canEdit && hasProposedSubstitute(updated)), nil
 }
 
-// ApproveSubstitute atomically promotes a proposed substitute onto the active assignment.
-func (s *Service) ApproveSubstitute(
+// ApprovePengganti atomically promotes a proposed substitute onto the active assignment.
+func (s *Service) ApprovePengganti(
 	ctx context.Context,
 	p authx.Principal,
 	eventID, petugasID uuid.UUID,
-	req domain.ApproveLiturgiSubstituteRequest,
+	req domain.ApproveLiturgiPenggantiRequest,
 ) (domain.LiturgiPetugasResponse, error) {
 	ev, err := s.ensureMassScheduleExists(ctx, p, eventID)
 	if err != nil {

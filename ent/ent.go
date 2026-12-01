@@ -27,8 +27,8 @@ import (
 	"github.com/paroki/domus/ent/kevikepan"
 	"github.com/paroki/domus/ent/kota"
 	"github.com/paroki/domus/ent/lingkungan"
+	"github.com/paroki/domus/ent/liturgibidang"
 	"github.com/paroki/domus/ent/liturgilagu"
-	"github.com/paroki/domus/ent/liturgiministry"
 	"github.com/paroki/domus/ent/liturgipetugas"
 	"github.com/paroki/domus/ent/lookup"
 	"github.com/paroki/domus/ent/organization"
@@ -127,8 +127,8 @@ func checkColumn(t, c string) error {
 			kevikepan.Table:            kevikepan.ValidColumn,
 			kota.Table:                 kota.ValidColumn,
 			lingkungan.Table:           lingkungan.ValidColumn,
+			liturgibidang.Table:        liturgibidang.ValidColumn,
 			liturgilagu.Table:          liturgilagu.ValidColumn,
-			liturgiministry.Table:      liturgiministry.ValidColumn,
 			liturgipetugas.Table:       liturgipetugas.ValidColumn,
 			lookup.Table:               lookup.ValidColumn,
 			orginvite.Table:            orginvite.ValidColumn,

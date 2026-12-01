@@ -24,7 +24,7 @@ import (
 //	@Failure		403		{object}	httpx.Envelope[any]
 //	@Failure		404		{object}	httpx.Envelope[any]
 //	@Failure		422		{object}	httpx.Envelope[any]
-//	@Router			/liturgi/schedules/{eventId}/lagu [post]
+//	@Router			/liturgi/jadwal/{eventId}/lagu [post]
 func (h *Handler) CreateLagu(c fiber.Ctx) error {
 	p, ok := authx.UserContext(c.Context())
 	if !ok {
@@ -62,7 +62,7 @@ func (h *Handler) CreateLagu(c fiber.Ctx) error {
 //	@Failure		403		{object}	httpx.Envelope[any]
 //	@Failure		404		{object}	httpx.Envelope[any]
 //	@Failure		422		{object}	httpx.Envelope[any]
-//	@Router			/liturgi/schedules/{eventId}/lagu/{laguId} [patch]
+//	@Router			/liturgi/jadwal/{eventId}/lagu/{laguId} [patch]
 func (h *Handler) UpdateLagu(c fiber.Ctx) error {
 	p, ok := authx.UserContext(c.Context())
 	if !ok {
@@ -101,7 +101,7 @@ func (h *Handler) UpdateLagu(c fiber.Ctx) error {
 //	@Failure		401	{object}	httpx.Envelope[any]
 //	@Failure		403	{object}	httpx.Envelope[any]
 //	@Failure		404	{object}	httpx.Envelope[any]
-//	@Router			/liturgi/schedules/{eventId}/lagu/{laguId} [delete]
+//	@Router			/liturgi/jadwal/{eventId}/lagu/{laguId} [delete]
 func (h *Handler) DeleteLagu(c fiber.Ctx) error {
 	p, ok := authx.UserContext(c.Context())
 	if !ok {

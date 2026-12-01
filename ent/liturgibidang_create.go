@@ -11,24 +11,24 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
-	"github.com/paroki/domus/ent/liturgiministry"
+	"github.com/paroki/domus/ent/liturgibidang"
 )
 
-// LiturgiMinistryCreate is the builder for creating a LiturgiMinistry entity.
-type LiturgiMinistryCreate struct {
+// LiturgiBidangCreate is the builder for creating a LiturgiBidang entity.
+type LiturgiBidangCreate struct {
 	config
-	mutation *LiturgiMinistryMutation
+	mutation *LiturgiBidangMutation
 	hooks    []Hook
 }
 
 // SetCreatedAt sets the "created_at" field.
-func (_c *LiturgiMinistryCreate) SetCreatedAt(v time.Time) *LiturgiMinistryCreate {
+func (_c *LiturgiBidangCreate) SetCreatedAt(v time.Time) *LiturgiBidangCreate {
 	_c.mutation.SetCreatedAt(v)
 	return _c
 }
 
 // SetNillableCreatedAt sets the "created_at" field if the given value is not nil.
-func (_c *LiturgiMinistryCreate) SetNillableCreatedAt(v *time.Time) *LiturgiMinistryCreate {
+func (_c *LiturgiBidangCreate) SetNillableCreatedAt(v *time.Time) *LiturgiBidangCreate {
 	if v != nil {
 		_c.SetCreatedAt(*v)
 	}
@@ -36,13 +36,13 @@ func (_c *LiturgiMinistryCreate) SetNillableCreatedAt(v *time.Time) *LiturgiMini
 }
 
 // SetUpdatedAt sets the "updated_at" field.
-func (_c *LiturgiMinistryCreate) SetUpdatedAt(v time.Time) *LiturgiMinistryCreate {
+func (_c *LiturgiBidangCreate) SetUpdatedAt(v time.Time) *LiturgiBidangCreate {
 	_c.mutation.SetUpdatedAt(v)
 	return _c
 }
 
 // SetNillableUpdatedAt sets the "updated_at" field if the given value is not nil.
-func (_c *LiturgiMinistryCreate) SetNillableUpdatedAt(v *time.Time) *LiturgiMinistryCreate {
+func (_c *LiturgiBidangCreate) SetNillableUpdatedAt(v *time.Time) *LiturgiBidangCreate {
 	if v != nil {
 		_c.SetUpdatedAt(*v)
 	}
@@ -50,13 +50,13 @@ func (_c *LiturgiMinistryCreate) SetNillableUpdatedAt(v *time.Time) *LiturgiMini
 }
 
 // SetCreatedBy sets the "created_by" field.
-func (_c *LiturgiMinistryCreate) SetCreatedBy(v uuid.UUID) *LiturgiMinistryCreate {
+func (_c *LiturgiBidangCreate) SetCreatedBy(v uuid.UUID) *LiturgiBidangCreate {
 	_c.mutation.SetCreatedBy(v)
 	return _c
 }
 
 // SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
-func (_c *LiturgiMinistryCreate) SetNillableCreatedBy(v *uuid.UUID) *LiturgiMinistryCreate {
+func (_c *LiturgiBidangCreate) SetNillableCreatedBy(v *uuid.UUID) *LiturgiBidangCreate {
 	if v != nil {
 		_c.SetCreatedBy(*v)
 	}
@@ -64,13 +64,13 @@ func (_c *LiturgiMinistryCreate) SetNillableCreatedBy(v *uuid.UUID) *LiturgiMini
 }
 
 // SetUpdatedBy sets the "updated_by" field.
-func (_c *LiturgiMinistryCreate) SetUpdatedBy(v uuid.UUID) *LiturgiMinistryCreate {
+func (_c *LiturgiBidangCreate) SetUpdatedBy(v uuid.UUID) *LiturgiBidangCreate {
 	_c.mutation.SetUpdatedBy(v)
 	return _c
 }
 
 // SetNillableUpdatedBy sets the "updated_by" field if the given value is not nil.
-func (_c *LiturgiMinistryCreate) SetNillableUpdatedBy(v *uuid.UUID) *LiturgiMinistryCreate {
+func (_c *LiturgiBidangCreate) SetNillableUpdatedBy(v *uuid.UUID) *LiturgiBidangCreate {
 	if v != nil {
 		_c.SetUpdatedBy(*v)
 	}
@@ -78,25 +78,25 @@ func (_c *LiturgiMinistryCreate) SetNillableUpdatedBy(v *uuid.UUID) *LiturgiMini
 }
 
 // SetParokiID sets the "paroki_id" field.
-func (_c *LiturgiMinistryCreate) SetParokiID(v uuid.UUID) *LiturgiMinistryCreate {
+func (_c *LiturgiBidangCreate) SetParokiID(v uuid.UUID) *LiturgiBidangCreate {
 	_c.mutation.SetParokiID(v)
 	return _c
 }
 
 // SetRoleSlug sets the "role_slug" field.
-func (_c *LiturgiMinistryCreate) SetRoleSlug(v liturgiministry.RoleSlug) *LiturgiMinistryCreate {
+func (_c *LiturgiBidangCreate) SetRoleSlug(v liturgibidang.RoleSlug) *LiturgiBidangCreate {
 	_c.mutation.SetRoleSlug(v)
 	return _c
 }
 
 // SetOrgID sets the "org_id" field.
-func (_c *LiturgiMinistryCreate) SetOrgID(v uuid.UUID) *LiturgiMinistryCreate {
+func (_c *LiturgiBidangCreate) SetOrgID(v uuid.UUID) *LiturgiBidangCreate {
 	_c.mutation.SetOrgID(v)
 	return _c
 }
 
 // SetNillableOrgID sets the "org_id" field if the given value is not nil.
-func (_c *LiturgiMinistryCreate) SetNillableOrgID(v *uuid.UUID) *LiturgiMinistryCreate {
+func (_c *LiturgiBidangCreate) SetNillableOrgID(v *uuid.UUID) *LiturgiBidangCreate {
 	if v != nil {
 		_c.SetOrgID(*v)
 	}
@@ -104,13 +104,13 @@ func (_c *LiturgiMinistryCreate) SetNillableOrgID(v *uuid.UUID) *LiturgiMinistry
 }
 
 // SetLeaderUserID sets the "leader_user_id" field.
-func (_c *LiturgiMinistryCreate) SetLeaderUserID(v uuid.UUID) *LiturgiMinistryCreate {
+func (_c *LiturgiBidangCreate) SetLeaderUserID(v uuid.UUID) *LiturgiBidangCreate {
 	_c.mutation.SetLeaderUserID(v)
 	return _c
 }
 
 // SetNillableLeaderUserID sets the "leader_user_id" field if the given value is not nil.
-func (_c *LiturgiMinistryCreate) SetNillableLeaderUserID(v *uuid.UUID) *LiturgiMinistryCreate {
+func (_c *LiturgiBidangCreate) SetNillableLeaderUserID(v *uuid.UUID) *LiturgiBidangCreate {
 	if v != nil {
 		_c.SetLeaderUserID(*v)
 	}
@@ -118,26 +118,26 @@ func (_c *LiturgiMinistryCreate) SetNillableLeaderUserID(v *uuid.UUID) *LiturgiM
 }
 
 // SetID sets the "id" field.
-func (_c *LiturgiMinistryCreate) SetID(v uuid.UUID) *LiturgiMinistryCreate {
+func (_c *LiturgiBidangCreate) SetID(v uuid.UUID) *LiturgiBidangCreate {
 	_c.mutation.SetID(v)
 	return _c
 }
 
 // SetNillableID sets the "id" field if the given value is not nil.
-func (_c *LiturgiMinistryCreate) SetNillableID(v *uuid.UUID) *LiturgiMinistryCreate {
+func (_c *LiturgiBidangCreate) SetNillableID(v *uuid.UUID) *LiturgiBidangCreate {
 	if v != nil {
 		_c.SetID(*v)
 	}
 	return _c
 }
 
-// Mutation returns the LiturgiMinistryMutation object of the builder.
-func (_c *LiturgiMinistryCreate) Mutation() *LiturgiMinistryMutation {
+// Mutation returns the LiturgiBidangMutation object of the builder.
+func (_c *LiturgiBidangCreate) Mutation() *LiturgiBidangMutation {
 	return _c.mutation
 }
 
-// Save creates the LiturgiMinistry in the database.
-func (_c *LiturgiMinistryCreate) Save(ctx context.Context) (*LiturgiMinistry, error) {
+// Save creates the LiturgiBidang in the database.
+func (_c *LiturgiBidangCreate) Save(ctx context.Context) (*LiturgiBidang, error) {
 	if err := _c.defaults(); err != nil {
 		return nil, err
 	}
@@ -145,7 +145,7 @@ func (_c *LiturgiMinistryCreate) Save(ctx context.Context) (*LiturgiMinistry, er
 }
 
 // SaveX calls Save and panics if Save returns an error.
-func (_c *LiturgiMinistryCreate) SaveX(ctx context.Context) *LiturgiMinistry {
+func (_c *LiturgiBidangCreate) SaveX(ctx context.Context) *LiturgiBidang {
 	v, err := _c.Save(ctx)
 	if err != nil {
 		panic(err)
@@ -154,67 +154,67 @@ func (_c *LiturgiMinistryCreate) SaveX(ctx context.Context) *LiturgiMinistry {
 }
 
 // Exec executes the query.
-func (_c *LiturgiMinistryCreate) Exec(ctx context.Context) error {
+func (_c *LiturgiBidangCreate) Exec(ctx context.Context) error {
 	_, err := _c.Save(ctx)
 	return err
 }
 
 // ExecX is like Exec, but panics if an error occurs.
-func (_c *LiturgiMinistryCreate) ExecX(ctx context.Context) {
+func (_c *LiturgiBidangCreate) ExecX(ctx context.Context) {
 	if err := _c.Exec(ctx); err != nil {
 		panic(err)
 	}
 }
 
 // defaults sets the default values of the builder before save.
-func (_c *LiturgiMinistryCreate) defaults() error {
+func (_c *LiturgiBidangCreate) defaults() error {
 	if _, ok := _c.mutation.CreatedAt(); !ok {
-		if liturgiministry.DefaultCreatedAt == nil {
-			return fmt.Errorf("ent: uninitialized liturgiministry.DefaultCreatedAt (forgotten import ent/runtime?)")
+		if liturgibidang.DefaultCreatedAt == nil {
+			return fmt.Errorf("ent: uninitialized liturgibidang.DefaultCreatedAt (forgotten import ent/runtime?)")
 		}
-		v := liturgiministry.DefaultCreatedAt()
+		v := liturgibidang.DefaultCreatedAt()
 		_c.mutation.SetCreatedAt(v)
 	}
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
-		if liturgiministry.DefaultUpdatedAt == nil {
-			return fmt.Errorf("ent: uninitialized liturgiministry.DefaultUpdatedAt (forgotten import ent/runtime?)")
+		if liturgibidang.DefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized liturgibidang.DefaultUpdatedAt (forgotten import ent/runtime?)")
 		}
-		v := liturgiministry.DefaultUpdatedAt()
+		v := liturgibidang.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
 	}
 	if _, ok := _c.mutation.ID(); !ok {
-		if liturgiministry.DefaultID == nil {
-			return fmt.Errorf("ent: uninitialized liturgiministry.DefaultID (forgotten import ent/runtime?)")
+		if liturgibidang.DefaultID == nil {
+			return fmt.Errorf("ent: uninitialized liturgibidang.DefaultID (forgotten import ent/runtime?)")
 		}
-		v := liturgiministry.DefaultID()
+		v := liturgibidang.DefaultID()
 		_c.mutation.SetID(v)
 	}
 	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
-func (_c *LiturgiMinistryCreate) check() error {
+func (_c *LiturgiBidangCreate) check() error {
 	if _, ok := _c.mutation.CreatedAt(); !ok {
-		return &ValidationError{Name: "created_at", err: errors.New(`ent: missing required field "LiturgiMinistry.created_at"`)}
+		return &ValidationError{Name: "created_at", err: errors.New(`ent: missing required field "LiturgiBidang.created_at"`)}
 	}
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
-		return &ValidationError{Name: "updated_at", err: errors.New(`ent: missing required field "LiturgiMinistry.updated_at"`)}
+		return &ValidationError{Name: "updated_at", err: errors.New(`ent: missing required field "LiturgiBidang.updated_at"`)}
 	}
 	if _, ok := _c.mutation.ParokiID(); !ok {
-		return &ValidationError{Name: "paroki_id", err: errors.New(`ent: missing required field "LiturgiMinistry.paroki_id"`)}
+		return &ValidationError{Name: "paroki_id", err: errors.New(`ent: missing required field "LiturgiBidang.paroki_id"`)}
 	}
 	if _, ok := _c.mutation.RoleSlug(); !ok {
-		return &ValidationError{Name: "role_slug", err: errors.New(`ent: missing required field "LiturgiMinistry.role_slug"`)}
+		return &ValidationError{Name: "role_slug", err: errors.New(`ent: missing required field "LiturgiBidang.role_slug"`)}
 	}
 	if v, ok := _c.mutation.RoleSlug(); ok {
-		if err := liturgiministry.RoleSlugValidator(v); err != nil {
-			return &ValidationError{Name: "role_slug", err: fmt.Errorf(`ent: validator failed for field "LiturgiMinistry.role_slug": %w`, err)}
+		if err := liturgibidang.RoleSlugValidator(v); err != nil {
+			return &ValidationError{Name: "role_slug", err: fmt.Errorf(`ent: validator failed for field "LiturgiBidang.role_slug": %w`, err)}
 		}
 	}
 	return nil
 }
 
-func (_c *LiturgiMinistryCreate) sqlSave(ctx context.Context) (*LiturgiMinistry, error) {
+func (_c *LiturgiBidangCreate) sqlSave(ctx context.Context) (*LiturgiBidang, error) {
 	if err := _c.check(); err != nil {
 		return nil, err
 	}
@@ -237,71 +237,71 @@ func (_c *LiturgiMinistryCreate) sqlSave(ctx context.Context) (*LiturgiMinistry,
 	return _node, nil
 }
 
-func (_c *LiturgiMinistryCreate) createSpec() (*LiturgiMinistry, *sqlgraph.CreateSpec) {
+func (_c *LiturgiBidangCreate) createSpec() (*LiturgiBidang, *sqlgraph.CreateSpec) {
 	var (
-		_node = &LiturgiMinistry{config: _c.config}
-		_spec = sqlgraph.NewCreateSpec(liturgiministry.Table, sqlgraph.NewFieldSpec(liturgiministry.FieldID, field.TypeUUID))
+		_node = &LiturgiBidang{config: _c.config}
+		_spec = sqlgraph.NewCreateSpec(liturgibidang.Table, sqlgraph.NewFieldSpec(liturgibidang.FieldID, field.TypeUUID))
 	)
 	if id, ok := _c.mutation.ID(); ok {
 		_node.ID = id
 		_spec.ID.Value = &id
 	}
 	if value, ok := _c.mutation.CreatedAt(); ok {
-		_spec.SetField(liturgiministry.FieldCreatedAt, field.TypeTime, value)
+		_spec.SetField(liturgibidang.FieldCreatedAt, field.TypeTime, value)
 		_node.CreatedAt = value
 	}
 	if value, ok := _c.mutation.UpdatedAt(); ok {
-		_spec.SetField(liturgiministry.FieldUpdatedAt, field.TypeTime, value)
+		_spec.SetField(liturgibidang.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
 	}
 	if value, ok := _c.mutation.CreatedBy(); ok {
-		_spec.SetField(liturgiministry.FieldCreatedBy, field.TypeUUID, value)
+		_spec.SetField(liturgibidang.FieldCreatedBy, field.TypeUUID, value)
 		_node.CreatedBy = &value
 	}
 	if value, ok := _c.mutation.UpdatedBy(); ok {
-		_spec.SetField(liturgiministry.FieldUpdatedBy, field.TypeUUID, value)
+		_spec.SetField(liturgibidang.FieldUpdatedBy, field.TypeUUID, value)
 		_node.UpdatedBy = &value
 	}
 	if value, ok := _c.mutation.ParokiID(); ok {
-		_spec.SetField(liturgiministry.FieldParokiID, field.TypeUUID, value)
+		_spec.SetField(liturgibidang.FieldParokiID, field.TypeUUID, value)
 		_node.ParokiID = value
 	}
 	if value, ok := _c.mutation.RoleSlug(); ok {
-		_spec.SetField(liturgiministry.FieldRoleSlug, field.TypeEnum, value)
+		_spec.SetField(liturgibidang.FieldRoleSlug, field.TypeEnum, value)
 		_node.RoleSlug = value
 	}
 	if value, ok := _c.mutation.OrgID(); ok {
-		_spec.SetField(liturgiministry.FieldOrgID, field.TypeUUID, value)
+		_spec.SetField(liturgibidang.FieldOrgID, field.TypeUUID, value)
 		_node.OrgID = &value
 	}
 	if value, ok := _c.mutation.LeaderUserID(); ok {
-		_spec.SetField(liturgiministry.FieldLeaderUserID, field.TypeUUID, value)
+		_spec.SetField(liturgibidang.FieldLeaderUserID, field.TypeUUID, value)
 		_node.LeaderUserID = &value
 	}
 	return _node, _spec
 }
 
-// LiturgiMinistryCreateBulk is the builder for creating many LiturgiMinistry entities in bulk.
-type LiturgiMinistryCreateBulk struct {
+// LiturgiBidangCreateBulk is the builder for creating many LiturgiBidang entities in bulk.
+type LiturgiBidangCreateBulk struct {
 	config
 	err      error
-	builders []*LiturgiMinistryCreate
+	builders []*LiturgiBidangCreate
 }
 
-// Save creates the LiturgiMinistry entities in the database.
-func (_c *LiturgiMinistryCreateBulk) Save(ctx context.Context) ([]*LiturgiMinistry, error) {
+// Save creates the LiturgiBidang entities in the database.
+func (_c *LiturgiBidangCreateBulk) Save(ctx context.Context) ([]*LiturgiBidang, error) {
 	if _c.err != nil {
 		return nil, _c.err
 	}
 	specs := make([]*sqlgraph.CreateSpec, len(_c.builders))
-	nodes := make([]*LiturgiMinistry, len(_c.builders))
+	nodes := make([]*LiturgiBidang, len(_c.builders))
 	mutators := make([]Mutator, len(_c.builders))
 	for i := range _c.builders {
 		func(i int, root context.Context) {
 			builder := _c.builders[i]
 			builder.defaults()
 			var mut Mutator = MutateFunc(func(ctx context.Context, m Mutation) (Value, error) {
-				mutation, ok := m.(*LiturgiMinistryMutation)
+				mutation, ok := m.(*LiturgiBidangMutation)
 				if !ok {
 					return nil, fmt.Errorf("unexpected mutation type %T", m)
 				}
@@ -344,7 +344,7 @@ func (_c *LiturgiMinistryCreateBulk) Save(ctx context.Context) ([]*LiturgiMinist
 }
 
 // SaveX is like Save, but panics if an error occurs.
-func (_c *LiturgiMinistryCreateBulk) SaveX(ctx context.Context) []*LiturgiMinistry {
+func (_c *LiturgiBidangCreateBulk) SaveX(ctx context.Context) []*LiturgiBidang {
 	v, err := _c.Save(ctx)
 	if err != nil {
 		panic(err)
@@ -353,13 +353,13 @@ func (_c *LiturgiMinistryCreateBulk) SaveX(ctx context.Context) []*LiturgiMinist
 }
 
 // Exec executes the query.
-func (_c *LiturgiMinistryCreateBulk) Exec(ctx context.Context) error {
+func (_c *LiturgiBidangCreateBulk) Exec(ctx context.Context) error {
 	_, err := _c.Save(ctx)
 	return err
 }
 
 // ExecX is like Exec, but panics if an error occurs.
-func (_c *LiturgiMinistryCreateBulk) ExecX(ctx context.Context) {
+func (_c *LiturgiBidangCreateBulk) ExecX(ctx context.Context) {
 	if err := _c.Exec(ctx); err != nil {
 		panic(err)
 	}

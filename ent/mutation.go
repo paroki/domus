@@ -27,8 +27,8 @@ import (
 	"github.com/paroki/domus/ent/kevikepan"
 	"github.com/paroki/domus/ent/kota"
 	"github.com/paroki/domus/ent/lingkungan"
+	"github.com/paroki/domus/ent/liturgibidang"
 	"github.com/paroki/domus/ent/liturgilagu"
-	"github.com/paroki/domus/ent/liturgiministry"
 	"github.com/paroki/domus/ent/liturgipetugas"
 	"github.com/paroki/domus/ent/lookup"
 	"github.com/paroki/domus/ent/organization"
@@ -80,8 +80,8 @@ const (
 	TypeKevikepan            = "Kevikepan"
 	TypeKota                 = "Kota"
 	TypeLingkungan           = "Lingkungan"
+	TypeLiturgiBidang        = "LiturgiBidang"
 	TypeLiturgiLagu          = "LiturgiLagu"
-	TypeLiturgiMinistry      = "LiturgiMinistry"
 	TypeLiturgiPetugas       = "LiturgiPetugas"
 	TypeLookup               = "Lookup"
 	TypeOrgInvite            = "OrgInvite"
@@ -18081,6 +18081,795 @@ func (m *LingkunganMutation) ResetEdge(name string) error {
 	return fmt.Errorf("unknown Lingkungan edge %s", name)
 }
 
+// LiturgiBidangMutation represents an operation that mutates the LiturgiBidang nodes in the graph.
+type LiturgiBidangMutation struct {
+	config
+	op             Op
+	typ            string
+	id             *uuid.UUID
+	created_at     *time.Time
+	updated_at     *time.Time
+	created_by     *uuid.UUID
+	updated_by     *uuid.UUID
+	paroki_id      *uuid.UUID
+	role_slug      *liturgibidang.RoleSlug
+	org_id         *uuid.UUID
+	leader_user_id *uuid.UUID
+	clearedFields  map[string]struct{}
+	done           bool
+	oldValue       func(context.Context) (*LiturgiBidang, error)
+	predicates     []predicate.LiturgiBidang
+}
+
+var _ ent.Mutation = (*LiturgiBidangMutation)(nil)
+
+// liturgibidangOption allows management of the mutation configuration using functional options.
+type liturgibidangOption func(*LiturgiBidangMutation)
+
+// newLiturgiBidangMutation creates new mutation for the LiturgiBidang entity.
+func newLiturgiBidangMutation(c config, op Op, opts ...liturgibidangOption) *LiturgiBidangMutation {
+	m := &LiturgiBidangMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeLiturgiBidang,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withLiturgiBidangID sets the ID field of the mutation.
+func withLiturgiBidangID(id uuid.UUID) liturgibidangOption {
+	return func(m *LiturgiBidangMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *LiturgiBidang
+		)
+		m.oldValue = func(ctx context.Context) (*LiturgiBidang, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().LiturgiBidang.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withLiturgiBidang sets the old LiturgiBidang of the mutation.
+func withLiturgiBidang(node *LiturgiBidang) liturgibidangOption {
+	return func(m *LiturgiBidangMutation) {
+		m.oldValue = func(context.Context) (*LiturgiBidang, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m LiturgiBidangMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m LiturgiBidangMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of LiturgiBidang entities.
+func (m *LiturgiBidangMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *LiturgiBidangMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *LiturgiBidangMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().LiturgiBidang.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *LiturgiBidangMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *LiturgiBidangMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the LiturgiBidang entity.
+// If the LiturgiBidang object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *LiturgiBidangMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *LiturgiBidangMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *LiturgiBidangMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *LiturgiBidangMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the LiturgiBidang entity.
+// If the LiturgiBidang object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *LiturgiBidangMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *LiturgiBidangMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (m *LiturgiBidangMutation) SetCreatedBy(u uuid.UUID) {
+	m.created_by = &u
+}
+
+// CreatedBy returns the value of the "created_by" field in the mutation.
+func (m *LiturgiBidangMutation) CreatedBy() (r uuid.UUID, exists bool) {
+	v := m.created_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedBy returns the old "created_by" field's value of the LiturgiBidang entity.
+// If the LiturgiBidang object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *LiturgiBidangMutation) OldCreatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedBy: %w", err)
+	}
+	return oldValue.CreatedBy, nil
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (m *LiturgiBidangMutation) ClearCreatedBy() {
+	m.created_by = nil
+	m.clearedFields[liturgibidang.FieldCreatedBy] = struct{}{}
+}
+
+// CreatedByCleared returns if the "created_by" field was cleared in this mutation.
+func (m *LiturgiBidangMutation) CreatedByCleared() bool {
+	_, ok := m.clearedFields[liturgibidang.FieldCreatedBy]
+	return ok
+}
+
+// ResetCreatedBy resets all changes to the "created_by" field.
+func (m *LiturgiBidangMutation) ResetCreatedBy() {
+	m.created_by = nil
+	delete(m.clearedFields, liturgibidang.FieldCreatedBy)
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (m *LiturgiBidangMutation) SetUpdatedBy(u uuid.UUID) {
+	m.updated_by = &u
+}
+
+// UpdatedBy returns the value of the "updated_by" field in the mutation.
+func (m *LiturgiBidangMutation) UpdatedBy() (r uuid.UUID, exists bool) {
+	v := m.updated_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedBy returns the old "updated_by" field's value of the LiturgiBidang entity.
+// If the LiturgiBidang object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *LiturgiBidangMutation) OldUpdatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedBy: %w", err)
+	}
+	return oldValue.UpdatedBy, nil
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (m *LiturgiBidangMutation) ClearUpdatedBy() {
+	m.updated_by = nil
+	m.clearedFields[liturgibidang.FieldUpdatedBy] = struct{}{}
+}
+
+// UpdatedByCleared returns if the "updated_by" field was cleared in this mutation.
+func (m *LiturgiBidangMutation) UpdatedByCleared() bool {
+	_, ok := m.clearedFields[liturgibidang.FieldUpdatedBy]
+	return ok
+}
+
+// ResetUpdatedBy resets all changes to the "updated_by" field.
+func (m *LiturgiBidangMutation) ResetUpdatedBy() {
+	m.updated_by = nil
+	delete(m.clearedFields, liturgibidang.FieldUpdatedBy)
+}
+
+// SetParokiID sets the "paroki_id" field.
+func (m *LiturgiBidangMutation) SetParokiID(u uuid.UUID) {
+	m.paroki_id = &u
+}
+
+// ParokiID returns the value of the "paroki_id" field in the mutation.
+func (m *LiturgiBidangMutation) ParokiID() (r uuid.UUID, exists bool) {
+	v := m.paroki_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldParokiID returns the old "paroki_id" field's value of the LiturgiBidang entity.
+// If the LiturgiBidang object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *LiturgiBidangMutation) OldParokiID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldParokiID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldParokiID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldParokiID: %w", err)
+	}
+	return oldValue.ParokiID, nil
+}
+
+// ResetParokiID resets all changes to the "paroki_id" field.
+func (m *LiturgiBidangMutation) ResetParokiID() {
+	m.paroki_id = nil
+}
+
+// SetRoleSlug sets the "role_slug" field.
+func (m *LiturgiBidangMutation) SetRoleSlug(ls liturgibidang.RoleSlug) {
+	m.role_slug = &ls
+}
+
+// RoleSlug returns the value of the "role_slug" field in the mutation.
+func (m *LiturgiBidangMutation) RoleSlug() (r liturgibidang.RoleSlug, exists bool) {
+	v := m.role_slug
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRoleSlug returns the old "role_slug" field's value of the LiturgiBidang entity.
+// If the LiturgiBidang object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *LiturgiBidangMutation) OldRoleSlug(ctx context.Context) (v liturgibidang.RoleSlug, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRoleSlug is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRoleSlug requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRoleSlug: %w", err)
+	}
+	return oldValue.RoleSlug, nil
+}
+
+// ResetRoleSlug resets all changes to the "role_slug" field.
+func (m *LiturgiBidangMutation) ResetRoleSlug() {
+	m.role_slug = nil
+}
+
+// SetOrgID sets the "org_id" field.
+func (m *LiturgiBidangMutation) SetOrgID(u uuid.UUID) {
+	m.org_id = &u
+}
+
+// OrgID returns the value of the "org_id" field in the mutation.
+func (m *LiturgiBidangMutation) OrgID() (r uuid.UUID, exists bool) {
+	v := m.org_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOrgID returns the old "org_id" field's value of the LiturgiBidang entity.
+// If the LiturgiBidang object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *LiturgiBidangMutation) OldOrgID(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOrgID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOrgID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOrgID: %w", err)
+	}
+	return oldValue.OrgID, nil
+}
+
+// ClearOrgID clears the value of the "org_id" field.
+func (m *LiturgiBidangMutation) ClearOrgID() {
+	m.org_id = nil
+	m.clearedFields[liturgibidang.FieldOrgID] = struct{}{}
+}
+
+// OrgIDCleared returns if the "org_id" field was cleared in this mutation.
+func (m *LiturgiBidangMutation) OrgIDCleared() bool {
+	_, ok := m.clearedFields[liturgibidang.FieldOrgID]
+	return ok
+}
+
+// ResetOrgID resets all changes to the "org_id" field.
+func (m *LiturgiBidangMutation) ResetOrgID() {
+	m.org_id = nil
+	delete(m.clearedFields, liturgibidang.FieldOrgID)
+}
+
+// SetLeaderUserID sets the "leader_user_id" field.
+func (m *LiturgiBidangMutation) SetLeaderUserID(u uuid.UUID) {
+	m.leader_user_id = &u
+}
+
+// LeaderUserID returns the value of the "leader_user_id" field in the mutation.
+func (m *LiturgiBidangMutation) LeaderUserID() (r uuid.UUID, exists bool) {
+	v := m.leader_user_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLeaderUserID returns the old "leader_user_id" field's value of the LiturgiBidang entity.
+// If the LiturgiBidang object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *LiturgiBidangMutation) OldLeaderUserID(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLeaderUserID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLeaderUserID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLeaderUserID: %w", err)
+	}
+	return oldValue.LeaderUserID, nil
+}
+
+// ClearLeaderUserID clears the value of the "leader_user_id" field.
+func (m *LiturgiBidangMutation) ClearLeaderUserID() {
+	m.leader_user_id = nil
+	m.clearedFields[liturgibidang.FieldLeaderUserID] = struct{}{}
+}
+
+// LeaderUserIDCleared returns if the "leader_user_id" field was cleared in this mutation.
+func (m *LiturgiBidangMutation) LeaderUserIDCleared() bool {
+	_, ok := m.clearedFields[liturgibidang.FieldLeaderUserID]
+	return ok
+}
+
+// ResetLeaderUserID resets all changes to the "leader_user_id" field.
+func (m *LiturgiBidangMutation) ResetLeaderUserID() {
+	m.leader_user_id = nil
+	delete(m.clearedFields, liturgibidang.FieldLeaderUserID)
+}
+
+// Where appends a list predicates to the LiturgiBidangMutation builder.
+func (m *LiturgiBidangMutation) Where(ps ...predicate.LiturgiBidang) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the LiturgiBidangMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *LiturgiBidangMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.LiturgiBidang, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *LiturgiBidangMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *LiturgiBidangMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (LiturgiBidang).
+func (m *LiturgiBidangMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *LiturgiBidangMutation) Fields() []string {
+	fields := make([]string, 0, 8)
+	if m.created_at != nil {
+		fields = append(fields, liturgibidang.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, liturgibidang.FieldUpdatedAt)
+	}
+	if m.created_by != nil {
+		fields = append(fields, liturgibidang.FieldCreatedBy)
+	}
+	if m.updated_by != nil {
+		fields = append(fields, liturgibidang.FieldUpdatedBy)
+	}
+	if m.paroki_id != nil {
+		fields = append(fields, liturgibidang.FieldParokiID)
+	}
+	if m.role_slug != nil {
+		fields = append(fields, liturgibidang.FieldRoleSlug)
+	}
+	if m.org_id != nil {
+		fields = append(fields, liturgibidang.FieldOrgID)
+	}
+	if m.leader_user_id != nil {
+		fields = append(fields, liturgibidang.FieldLeaderUserID)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *LiturgiBidangMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case liturgibidang.FieldCreatedAt:
+		return m.CreatedAt()
+	case liturgibidang.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case liturgibidang.FieldCreatedBy:
+		return m.CreatedBy()
+	case liturgibidang.FieldUpdatedBy:
+		return m.UpdatedBy()
+	case liturgibidang.FieldParokiID:
+		return m.ParokiID()
+	case liturgibidang.FieldRoleSlug:
+		return m.RoleSlug()
+	case liturgibidang.FieldOrgID:
+		return m.OrgID()
+	case liturgibidang.FieldLeaderUserID:
+		return m.LeaderUserID()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *LiturgiBidangMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case liturgibidang.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case liturgibidang.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case liturgibidang.FieldCreatedBy:
+		return m.OldCreatedBy(ctx)
+	case liturgibidang.FieldUpdatedBy:
+		return m.OldUpdatedBy(ctx)
+	case liturgibidang.FieldParokiID:
+		return m.OldParokiID(ctx)
+	case liturgibidang.FieldRoleSlug:
+		return m.OldRoleSlug(ctx)
+	case liturgibidang.FieldOrgID:
+		return m.OldOrgID(ctx)
+	case liturgibidang.FieldLeaderUserID:
+		return m.OldLeaderUserID(ctx)
+	}
+	return nil, fmt.Errorf("unknown LiturgiBidang field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *LiturgiBidangMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case liturgibidang.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case liturgibidang.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case liturgibidang.FieldCreatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedBy(v)
+		return nil
+	case liturgibidang.FieldUpdatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedBy(v)
+		return nil
+	case liturgibidang.FieldParokiID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetParokiID(v)
+		return nil
+	case liturgibidang.FieldRoleSlug:
+		v, ok := value.(liturgibidang.RoleSlug)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRoleSlug(v)
+		return nil
+	case liturgibidang.FieldOrgID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOrgID(v)
+		return nil
+	case liturgibidang.FieldLeaderUserID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLeaderUserID(v)
+		return nil
+	}
+	return fmt.Errorf("unknown LiturgiBidang field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *LiturgiBidangMutation) AddedFields() []string {
+	return nil
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *LiturgiBidangMutation) AddedField(name string) (ent.Value, bool) {
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *LiturgiBidangMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown LiturgiBidang numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *LiturgiBidangMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(liturgibidang.FieldCreatedBy) {
+		fields = append(fields, liturgibidang.FieldCreatedBy)
+	}
+	if m.FieldCleared(liturgibidang.FieldUpdatedBy) {
+		fields = append(fields, liturgibidang.FieldUpdatedBy)
+	}
+	if m.FieldCleared(liturgibidang.FieldOrgID) {
+		fields = append(fields, liturgibidang.FieldOrgID)
+	}
+	if m.FieldCleared(liturgibidang.FieldLeaderUserID) {
+		fields = append(fields, liturgibidang.FieldLeaderUserID)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *LiturgiBidangMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *LiturgiBidangMutation) ClearField(name string) error {
+	switch name {
+	case liturgibidang.FieldCreatedBy:
+		m.ClearCreatedBy()
+		return nil
+	case liturgibidang.FieldUpdatedBy:
+		m.ClearUpdatedBy()
+		return nil
+	case liturgibidang.FieldOrgID:
+		m.ClearOrgID()
+		return nil
+	case liturgibidang.FieldLeaderUserID:
+		m.ClearLeaderUserID()
+		return nil
+	}
+	return fmt.Errorf("unknown LiturgiBidang nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *LiturgiBidangMutation) ResetField(name string) error {
+	switch name {
+	case liturgibidang.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case liturgibidang.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case liturgibidang.FieldCreatedBy:
+		m.ResetCreatedBy()
+		return nil
+	case liturgibidang.FieldUpdatedBy:
+		m.ResetUpdatedBy()
+		return nil
+	case liturgibidang.FieldParokiID:
+		m.ResetParokiID()
+		return nil
+	case liturgibidang.FieldRoleSlug:
+		m.ResetRoleSlug()
+		return nil
+	case liturgibidang.FieldOrgID:
+		m.ResetOrgID()
+		return nil
+	case liturgibidang.FieldLeaderUserID:
+		m.ResetLeaderUserID()
+		return nil
+	}
+	return fmt.Errorf("unknown LiturgiBidang field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *LiturgiBidangMutation) AddedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *LiturgiBidangMutation) AddedIDs(name string) []ent.Value {
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *LiturgiBidangMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *LiturgiBidangMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *LiturgiBidangMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *LiturgiBidangMutation) EdgeCleared(name string) bool {
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *LiturgiBidangMutation) ClearEdge(name string) error {
+	return fmt.Errorf("unknown LiturgiBidang unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *LiturgiBidangMutation) ResetEdge(name string) error {
+	return fmt.Errorf("unknown LiturgiBidang edge %s", name)
+}
+
 // LiturgiLaguMutation represents an operation that mutates the LiturgiLagu nodes in the graph.
 type LiturgiLaguMutation struct {
 	config
@@ -19285,795 +20074,6 @@ func (m *LiturgiLaguMutation) ClearEdge(name string) error {
 // It returns an error if the edge is not defined in the schema.
 func (m *LiturgiLaguMutation) ResetEdge(name string) error {
 	return fmt.Errorf("unknown LiturgiLagu edge %s", name)
-}
-
-// LiturgiMinistryMutation represents an operation that mutates the LiturgiMinistry nodes in the graph.
-type LiturgiMinistryMutation struct {
-	config
-	op             Op
-	typ            string
-	id             *uuid.UUID
-	created_at     *time.Time
-	updated_at     *time.Time
-	created_by     *uuid.UUID
-	updated_by     *uuid.UUID
-	paroki_id      *uuid.UUID
-	role_slug      *liturgiministry.RoleSlug
-	org_id         *uuid.UUID
-	leader_user_id *uuid.UUID
-	clearedFields  map[string]struct{}
-	done           bool
-	oldValue       func(context.Context) (*LiturgiMinistry, error)
-	predicates     []predicate.LiturgiMinistry
-}
-
-var _ ent.Mutation = (*LiturgiMinistryMutation)(nil)
-
-// liturgiministryOption allows management of the mutation configuration using functional options.
-type liturgiministryOption func(*LiturgiMinistryMutation)
-
-// newLiturgiMinistryMutation creates new mutation for the LiturgiMinistry entity.
-func newLiturgiMinistryMutation(c config, op Op, opts ...liturgiministryOption) *LiturgiMinistryMutation {
-	m := &LiturgiMinistryMutation{
-		config:        c,
-		op:            op,
-		typ:           TypeLiturgiMinistry,
-		clearedFields: make(map[string]struct{}),
-	}
-	for _, opt := range opts {
-		opt(m)
-	}
-	return m
-}
-
-// withLiturgiMinistryID sets the ID field of the mutation.
-func withLiturgiMinistryID(id uuid.UUID) liturgiministryOption {
-	return func(m *LiturgiMinistryMutation) {
-		var (
-			err   error
-			once  sync.Once
-			value *LiturgiMinistry
-		)
-		m.oldValue = func(ctx context.Context) (*LiturgiMinistry, error) {
-			once.Do(func() {
-				if m.done {
-					err = errors.New("querying old values post mutation is not allowed")
-				} else {
-					value, err = m.Client().LiturgiMinistry.Get(ctx, id)
-				}
-			})
-			return value, err
-		}
-		m.id = &id
-	}
-}
-
-// withLiturgiMinistry sets the old LiturgiMinistry of the mutation.
-func withLiturgiMinistry(node *LiturgiMinistry) liturgiministryOption {
-	return func(m *LiturgiMinistryMutation) {
-		m.oldValue = func(context.Context) (*LiturgiMinistry, error) {
-			return node, nil
-		}
-		m.id = &node.ID
-	}
-}
-
-// Client returns a new `ent.Client` from the mutation. If the mutation was
-// executed in a transaction (ent.Tx), a transactional client is returned.
-func (m LiturgiMinistryMutation) Client() *Client {
-	client := &Client{config: m.config}
-	client.init()
-	return client
-}
-
-// Tx returns an `ent.Tx` for mutations that were executed in transactions;
-// it returns an error otherwise.
-func (m LiturgiMinistryMutation) Tx() (*Tx, error) {
-	if _, ok := m.driver.(*txDriver); !ok {
-		return nil, errors.New("ent: mutation is not running in a transaction")
-	}
-	tx := &Tx{config: m.config}
-	tx.init()
-	return tx, nil
-}
-
-// SetID sets the value of the id field. Note that this
-// operation is only accepted on creation of LiturgiMinistry entities.
-func (m *LiturgiMinistryMutation) SetID(id uuid.UUID) {
-	m.id = &id
-}
-
-// ID returns the ID value in the mutation. Note that the ID is only available
-// if it was provided to the builder or after it was returned from the database.
-func (m *LiturgiMinistryMutation) ID() (id uuid.UUID, exists bool) {
-	if m.id == nil {
-		return
-	}
-	return *m.id, true
-}
-
-// IDs queries the database and returns the entity ids that match the mutation's predicate.
-// That means, if the mutation is applied within a transaction with an isolation level such
-// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
-// or updated by the mutation.
-func (m *LiturgiMinistryMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
-	switch {
-	case m.op.Is(OpUpdateOne | OpDeleteOne):
-		id, exists := m.ID()
-		if exists {
-			return []uuid.UUID{id}, nil
-		}
-		fallthrough
-	case m.op.Is(OpUpdate | OpDelete):
-		return m.Client().LiturgiMinistry.Query().Where(m.predicates...).IDs(ctx)
-	default:
-		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
-	}
-}
-
-// SetCreatedAt sets the "created_at" field.
-func (m *LiturgiMinistryMutation) SetCreatedAt(t time.Time) {
-	m.created_at = &t
-}
-
-// CreatedAt returns the value of the "created_at" field in the mutation.
-func (m *LiturgiMinistryMutation) CreatedAt() (r time.Time, exists bool) {
-	v := m.created_at
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldCreatedAt returns the old "created_at" field's value of the LiturgiMinistry entity.
-// If the LiturgiMinistry object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *LiturgiMinistryMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
-	}
-	return oldValue.CreatedAt, nil
-}
-
-// ResetCreatedAt resets all changes to the "created_at" field.
-func (m *LiturgiMinistryMutation) ResetCreatedAt() {
-	m.created_at = nil
-}
-
-// SetUpdatedAt sets the "updated_at" field.
-func (m *LiturgiMinistryMutation) SetUpdatedAt(t time.Time) {
-	m.updated_at = &t
-}
-
-// UpdatedAt returns the value of the "updated_at" field in the mutation.
-func (m *LiturgiMinistryMutation) UpdatedAt() (r time.Time, exists bool) {
-	v := m.updated_at
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldUpdatedAt returns the old "updated_at" field's value of the LiturgiMinistry entity.
-// If the LiturgiMinistry object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *LiturgiMinistryMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
-	}
-	return oldValue.UpdatedAt, nil
-}
-
-// ResetUpdatedAt resets all changes to the "updated_at" field.
-func (m *LiturgiMinistryMutation) ResetUpdatedAt() {
-	m.updated_at = nil
-}
-
-// SetCreatedBy sets the "created_by" field.
-func (m *LiturgiMinistryMutation) SetCreatedBy(u uuid.UUID) {
-	m.created_by = &u
-}
-
-// CreatedBy returns the value of the "created_by" field in the mutation.
-func (m *LiturgiMinistryMutation) CreatedBy() (r uuid.UUID, exists bool) {
-	v := m.created_by
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldCreatedBy returns the old "created_by" field's value of the LiturgiMinistry entity.
-// If the LiturgiMinistry object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *LiturgiMinistryMutation) OldCreatedBy(ctx context.Context) (v *uuid.UUID, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldCreatedBy is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldCreatedBy requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldCreatedBy: %w", err)
-	}
-	return oldValue.CreatedBy, nil
-}
-
-// ClearCreatedBy clears the value of the "created_by" field.
-func (m *LiturgiMinistryMutation) ClearCreatedBy() {
-	m.created_by = nil
-	m.clearedFields[liturgiministry.FieldCreatedBy] = struct{}{}
-}
-
-// CreatedByCleared returns if the "created_by" field was cleared in this mutation.
-func (m *LiturgiMinistryMutation) CreatedByCleared() bool {
-	_, ok := m.clearedFields[liturgiministry.FieldCreatedBy]
-	return ok
-}
-
-// ResetCreatedBy resets all changes to the "created_by" field.
-func (m *LiturgiMinistryMutation) ResetCreatedBy() {
-	m.created_by = nil
-	delete(m.clearedFields, liturgiministry.FieldCreatedBy)
-}
-
-// SetUpdatedBy sets the "updated_by" field.
-func (m *LiturgiMinistryMutation) SetUpdatedBy(u uuid.UUID) {
-	m.updated_by = &u
-}
-
-// UpdatedBy returns the value of the "updated_by" field in the mutation.
-func (m *LiturgiMinistryMutation) UpdatedBy() (r uuid.UUID, exists bool) {
-	v := m.updated_by
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldUpdatedBy returns the old "updated_by" field's value of the LiturgiMinistry entity.
-// If the LiturgiMinistry object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *LiturgiMinistryMutation) OldUpdatedBy(ctx context.Context) (v *uuid.UUID, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldUpdatedBy is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldUpdatedBy requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldUpdatedBy: %w", err)
-	}
-	return oldValue.UpdatedBy, nil
-}
-
-// ClearUpdatedBy clears the value of the "updated_by" field.
-func (m *LiturgiMinistryMutation) ClearUpdatedBy() {
-	m.updated_by = nil
-	m.clearedFields[liturgiministry.FieldUpdatedBy] = struct{}{}
-}
-
-// UpdatedByCleared returns if the "updated_by" field was cleared in this mutation.
-func (m *LiturgiMinistryMutation) UpdatedByCleared() bool {
-	_, ok := m.clearedFields[liturgiministry.FieldUpdatedBy]
-	return ok
-}
-
-// ResetUpdatedBy resets all changes to the "updated_by" field.
-func (m *LiturgiMinistryMutation) ResetUpdatedBy() {
-	m.updated_by = nil
-	delete(m.clearedFields, liturgiministry.FieldUpdatedBy)
-}
-
-// SetParokiID sets the "paroki_id" field.
-func (m *LiturgiMinistryMutation) SetParokiID(u uuid.UUID) {
-	m.paroki_id = &u
-}
-
-// ParokiID returns the value of the "paroki_id" field in the mutation.
-func (m *LiturgiMinistryMutation) ParokiID() (r uuid.UUID, exists bool) {
-	v := m.paroki_id
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldParokiID returns the old "paroki_id" field's value of the LiturgiMinistry entity.
-// If the LiturgiMinistry object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *LiturgiMinistryMutation) OldParokiID(ctx context.Context) (v uuid.UUID, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldParokiID is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldParokiID requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldParokiID: %w", err)
-	}
-	return oldValue.ParokiID, nil
-}
-
-// ResetParokiID resets all changes to the "paroki_id" field.
-func (m *LiturgiMinistryMutation) ResetParokiID() {
-	m.paroki_id = nil
-}
-
-// SetRoleSlug sets the "role_slug" field.
-func (m *LiturgiMinistryMutation) SetRoleSlug(ls liturgiministry.RoleSlug) {
-	m.role_slug = &ls
-}
-
-// RoleSlug returns the value of the "role_slug" field in the mutation.
-func (m *LiturgiMinistryMutation) RoleSlug() (r liturgiministry.RoleSlug, exists bool) {
-	v := m.role_slug
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldRoleSlug returns the old "role_slug" field's value of the LiturgiMinistry entity.
-// If the LiturgiMinistry object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *LiturgiMinistryMutation) OldRoleSlug(ctx context.Context) (v liturgiministry.RoleSlug, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldRoleSlug is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldRoleSlug requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldRoleSlug: %w", err)
-	}
-	return oldValue.RoleSlug, nil
-}
-
-// ResetRoleSlug resets all changes to the "role_slug" field.
-func (m *LiturgiMinistryMutation) ResetRoleSlug() {
-	m.role_slug = nil
-}
-
-// SetOrgID sets the "org_id" field.
-func (m *LiturgiMinistryMutation) SetOrgID(u uuid.UUID) {
-	m.org_id = &u
-}
-
-// OrgID returns the value of the "org_id" field in the mutation.
-func (m *LiturgiMinistryMutation) OrgID() (r uuid.UUID, exists bool) {
-	v := m.org_id
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldOrgID returns the old "org_id" field's value of the LiturgiMinistry entity.
-// If the LiturgiMinistry object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *LiturgiMinistryMutation) OldOrgID(ctx context.Context) (v *uuid.UUID, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldOrgID is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldOrgID requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldOrgID: %w", err)
-	}
-	return oldValue.OrgID, nil
-}
-
-// ClearOrgID clears the value of the "org_id" field.
-func (m *LiturgiMinistryMutation) ClearOrgID() {
-	m.org_id = nil
-	m.clearedFields[liturgiministry.FieldOrgID] = struct{}{}
-}
-
-// OrgIDCleared returns if the "org_id" field was cleared in this mutation.
-func (m *LiturgiMinistryMutation) OrgIDCleared() bool {
-	_, ok := m.clearedFields[liturgiministry.FieldOrgID]
-	return ok
-}
-
-// ResetOrgID resets all changes to the "org_id" field.
-func (m *LiturgiMinistryMutation) ResetOrgID() {
-	m.org_id = nil
-	delete(m.clearedFields, liturgiministry.FieldOrgID)
-}
-
-// SetLeaderUserID sets the "leader_user_id" field.
-func (m *LiturgiMinistryMutation) SetLeaderUserID(u uuid.UUID) {
-	m.leader_user_id = &u
-}
-
-// LeaderUserID returns the value of the "leader_user_id" field in the mutation.
-func (m *LiturgiMinistryMutation) LeaderUserID() (r uuid.UUID, exists bool) {
-	v := m.leader_user_id
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldLeaderUserID returns the old "leader_user_id" field's value of the LiturgiMinistry entity.
-// If the LiturgiMinistry object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *LiturgiMinistryMutation) OldLeaderUserID(ctx context.Context) (v *uuid.UUID, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldLeaderUserID is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldLeaderUserID requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldLeaderUserID: %w", err)
-	}
-	return oldValue.LeaderUserID, nil
-}
-
-// ClearLeaderUserID clears the value of the "leader_user_id" field.
-func (m *LiturgiMinistryMutation) ClearLeaderUserID() {
-	m.leader_user_id = nil
-	m.clearedFields[liturgiministry.FieldLeaderUserID] = struct{}{}
-}
-
-// LeaderUserIDCleared returns if the "leader_user_id" field was cleared in this mutation.
-func (m *LiturgiMinistryMutation) LeaderUserIDCleared() bool {
-	_, ok := m.clearedFields[liturgiministry.FieldLeaderUserID]
-	return ok
-}
-
-// ResetLeaderUserID resets all changes to the "leader_user_id" field.
-func (m *LiturgiMinistryMutation) ResetLeaderUserID() {
-	m.leader_user_id = nil
-	delete(m.clearedFields, liturgiministry.FieldLeaderUserID)
-}
-
-// Where appends a list predicates to the LiturgiMinistryMutation builder.
-func (m *LiturgiMinistryMutation) Where(ps ...predicate.LiturgiMinistry) {
-	m.predicates = append(m.predicates, ps...)
-}
-
-// WhereP appends storage-level predicates to the LiturgiMinistryMutation builder. Using this method,
-// users can use type-assertion to append predicates that do not depend on any generated package.
-func (m *LiturgiMinistryMutation) WhereP(ps ...func(*sql.Selector)) {
-	p := make([]predicate.LiturgiMinistry, len(ps))
-	for i := range ps {
-		p[i] = ps[i]
-	}
-	m.Where(p...)
-}
-
-// Op returns the operation name.
-func (m *LiturgiMinistryMutation) Op() Op {
-	return m.op
-}
-
-// SetOp allows setting the mutation operation.
-func (m *LiturgiMinistryMutation) SetOp(op Op) {
-	m.op = op
-}
-
-// Type returns the node type of this mutation (LiturgiMinistry).
-func (m *LiturgiMinistryMutation) Type() string {
-	return m.typ
-}
-
-// Fields returns all fields that were changed during this mutation. Note that in
-// order to get all numeric fields that were incremented/decremented, call
-// AddedFields().
-func (m *LiturgiMinistryMutation) Fields() []string {
-	fields := make([]string, 0, 8)
-	if m.created_at != nil {
-		fields = append(fields, liturgiministry.FieldCreatedAt)
-	}
-	if m.updated_at != nil {
-		fields = append(fields, liturgiministry.FieldUpdatedAt)
-	}
-	if m.created_by != nil {
-		fields = append(fields, liturgiministry.FieldCreatedBy)
-	}
-	if m.updated_by != nil {
-		fields = append(fields, liturgiministry.FieldUpdatedBy)
-	}
-	if m.paroki_id != nil {
-		fields = append(fields, liturgiministry.FieldParokiID)
-	}
-	if m.role_slug != nil {
-		fields = append(fields, liturgiministry.FieldRoleSlug)
-	}
-	if m.org_id != nil {
-		fields = append(fields, liturgiministry.FieldOrgID)
-	}
-	if m.leader_user_id != nil {
-		fields = append(fields, liturgiministry.FieldLeaderUserID)
-	}
-	return fields
-}
-
-// Field returns the value of a field with the given name. The second boolean
-// return value indicates that this field was not set, or was not defined in the
-// schema.
-func (m *LiturgiMinistryMutation) Field(name string) (ent.Value, bool) {
-	switch name {
-	case liturgiministry.FieldCreatedAt:
-		return m.CreatedAt()
-	case liturgiministry.FieldUpdatedAt:
-		return m.UpdatedAt()
-	case liturgiministry.FieldCreatedBy:
-		return m.CreatedBy()
-	case liturgiministry.FieldUpdatedBy:
-		return m.UpdatedBy()
-	case liturgiministry.FieldParokiID:
-		return m.ParokiID()
-	case liturgiministry.FieldRoleSlug:
-		return m.RoleSlug()
-	case liturgiministry.FieldOrgID:
-		return m.OrgID()
-	case liturgiministry.FieldLeaderUserID:
-		return m.LeaderUserID()
-	}
-	return nil, false
-}
-
-// OldField returns the old value of the field from the database. An error is
-// returned if the mutation operation is not UpdateOne, or the query to the
-// database failed.
-func (m *LiturgiMinistryMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
-	switch name {
-	case liturgiministry.FieldCreatedAt:
-		return m.OldCreatedAt(ctx)
-	case liturgiministry.FieldUpdatedAt:
-		return m.OldUpdatedAt(ctx)
-	case liturgiministry.FieldCreatedBy:
-		return m.OldCreatedBy(ctx)
-	case liturgiministry.FieldUpdatedBy:
-		return m.OldUpdatedBy(ctx)
-	case liturgiministry.FieldParokiID:
-		return m.OldParokiID(ctx)
-	case liturgiministry.FieldRoleSlug:
-		return m.OldRoleSlug(ctx)
-	case liturgiministry.FieldOrgID:
-		return m.OldOrgID(ctx)
-	case liturgiministry.FieldLeaderUserID:
-		return m.OldLeaderUserID(ctx)
-	}
-	return nil, fmt.Errorf("unknown LiturgiMinistry field %s", name)
-}
-
-// SetField sets the value of a field with the given name. It returns an error if
-// the field is not defined in the schema, or if the type mismatched the field
-// type.
-func (m *LiturgiMinistryMutation) SetField(name string, value ent.Value) error {
-	switch name {
-	case liturgiministry.FieldCreatedAt:
-		v, ok := value.(time.Time)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetCreatedAt(v)
-		return nil
-	case liturgiministry.FieldUpdatedAt:
-		v, ok := value.(time.Time)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetUpdatedAt(v)
-		return nil
-	case liturgiministry.FieldCreatedBy:
-		v, ok := value.(uuid.UUID)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetCreatedBy(v)
-		return nil
-	case liturgiministry.FieldUpdatedBy:
-		v, ok := value.(uuid.UUID)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetUpdatedBy(v)
-		return nil
-	case liturgiministry.FieldParokiID:
-		v, ok := value.(uuid.UUID)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetParokiID(v)
-		return nil
-	case liturgiministry.FieldRoleSlug:
-		v, ok := value.(liturgiministry.RoleSlug)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetRoleSlug(v)
-		return nil
-	case liturgiministry.FieldOrgID:
-		v, ok := value.(uuid.UUID)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetOrgID(v)
-		return nil
-	case liturgiministry.FieldLeaderUserID:
-		v, ok := value.(uuid.UUID)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetLeaderUserID(v)
-		return nil
-	}
-	return fmt.Errorf("unknown LiturgiMinistry field %s", name)
-}
-
-// AddedFields returns all numeric fields that were incremented/decremented during
-// this mutation.
-func (m *LiturgiMinistryMutation) AddedFields() []string {
-	return nil
-}
-
-// AddedField returns the numeric value that was incremented/decremented on a field
-// with the given name. The second boolean return value indicates that this field
-// was not set, or was not defined in the schema.
-func (m *LiturgiMinistryMutation) AddedField(name string) (ent.Value, bool) {
-	return nil, false
-}
-
-// AddField adds the value to the field with the given name. It returns an error if
-// the field is not defined in the schema, or if the type mismatched the field
-// type.
-func (m *LiturgiMinistryMutation) AddField(name string, value ent.Value) error {
-	switch name {
-	}
-	return fmt.Errorf("unknown LiturgiMinistry numeric field %s", name)
-}
-
-// ClearedFields returns all nullable fields that were cleared during this
-// mutation.
-func (m *LiturgiMinistryMutation) ClearedFields() []string {
-	var fields []string
-	if m.FieldCleared(liturgiministry.FieldCreatedBy) {
-		fields = append(fields, liturgiministry.FieldCreatedBy)
-	}
-	if m.FieldCleared(liturgiministry.FieldUpdatedBy) {
-		fields = append(fields, liturgiministry.FieldUpdatedBy)
-	}
-	if m.FieldCleared(liturgiministry.FieldOrgID) {
-		fields = append(fields, liturgiministry.FieldOrgID)
-	}
-	if m.FieldCleared(liturgiministry.FieldLeaderUserID) {
-		fields = append(fields, liturgiministry.FieldLeaderUserID)
-	}
-	return fields
-}
-
-// FieldCleared returns a boolean indicating if a field with the given name was
-// cleared in this mutation.
-func (m *LiturgiMinistryMutation) FieldCleared(name string) bool {
-	_, ok := m.clearedFields[name]
-	return ok
-}
-
-// ClearField clears the value of the field with the given name. It returns an
-// error if the field is not defined in the schema.
-func (m *LiturgiMinistryMutation) ClearField(name string) error {
-	switch name {
-	case liturgiministry.FieldCreatedBy:
-		m.ClearCreatedBy()
-		return nil
-	case liturgiministry.FieldUpdatedBy:
-		m.ClearUpdatedBy()
-		return nil
-	case liturgiministry.FieldOrgID:
-		m.ClearOrgID()
-		return nil
-	case liturgiministry.FieldLeaderUserID:
-		m.ClearLeaderUserID()
-		return nil
-	}
-	return fmt.Errorf("unknown LiturgiMinistry nullable field %s", name)
-}
-
-// ResetField resets all changes in the mutation for the field with the given name.
-// It returns an error if the field is not defined in the schema.
-func (m *LiturgiMinistryMutation) ResetField(name string) error {
-	switch name {
-	case liturgiministry.FieldCreatedAt:
-		m.ResetCreatedAt()
-		return nil
-	case liturgiministry.FieldUpdatedAt:
-		m.ResetUpdatedAt()
-		return nil
-	case liturgiministry.FieldCreatedBy:
-		m.ResetCreatedBy()
-		return nil
-	case liturgiministry.FieldUpdatedBy:
-		m.ResetUpdatedBy()
-		return nil
-	case liturgiministry.FieldParokiID:
-		m.ResetParokiID()
-		return nil
-	case liturgiministry.FieldRoleSlug:
-		m.ResetRoleSlug()
-		return nil
-	case liturgiministry.FieldOrgID:
-		m.ResetOrgID()
-		return nil
-	case liturgiministry.FieldLeaderUserID:
-		m.ResetLeaderUserID()
-		return nil
-	}
-	return fmt.Errorf("unknown LiturgiMinistry field %s", name)
-}
-
-// AddedEdges returns all edge names that were set/added in this mutation.
-func (m *LiturgiMinistryMutation) AddedEdges() []string {
-	edges := make([]string, 0, 0)
-	return edges
-}
-
-// AddedIDs returns all IDs (to other nodes) that were added for the given edge
-// name in this mutation.
-func (m *LiturgiMinistryMutation) AddedIDs(name string) []ent.Value {
-	return nil
-}
-
-// RemovedEdges returns all edge names that were removed in this mutation.
-func (m *LiturgiMinistryMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 0)
-	return edges
-}
-
-// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
-// the given name in this mutation.
-func (m *LiturgiMinistryMutation) RemovedIDs(name string) []ent.Value {
-	return nil
-}
-
-// ClearedEdges returns all edge names that were cleared in this mutation.
-func (m *LiturgiMinistryMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 0)
-	return edges
-}
-
-// EdgeCleared returns a boolean which indicates if the edge with the given name
-// was cleared in this mutation.
-func (m *LiturgiMinistryMutation) EdgeCleared(name string) bool {
-	return false
-}
-
-// ClearEdge clears the value of the edge with the given name. It returns an error
-// if that edge is not defined in the schema.
-func (m *LiturgiMinistryMutation) ClearEdge(name string) error {
-	return fmt.Errorf("unknown LiturgiMinistry unique edge %s", name)
-}
-
-// ResetEdge resets all changes to the edge with the given name in this mutation.
-// It returns an error if the edge is not defined in the schema.
-func (m *LiturgiMinistryMutation) ResetEdge(name string) error {
-	return fmt.Errorf("unknown LiturgiMinistry edge %s", name)
 }
 
 // LiturgiPetugasMutation represents an operation that mutates the LiturgiPetugas nodes in the graph.

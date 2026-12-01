@@ -24,7 +24,7 @@ import (
 //	@Failure		403		{object}	httpx.Envelope[any]
 //	@Failure		404		{object}	httpx.Envelope[any]
 //	@Failure		422		{object}	httpx.Envelope[any]
-//	@Router			/liturgi/schedules/{eventId}/petugas [post]
+//	@Router			/liturgi/jadwal/{eventId}/petugas [post]
 func (h *Handler) CreatePetugas(c fiber.Ctx) error {
 	p, ok := authx.UserContext(c.Context())
 	if !ok {
@@ -62,7 +62,7 @@ func (h *Handler) CreatePetugas(c fiber.Ctx) error {
 //	@Failure		403			{object}	httpx.Envelope[any]
 //	@Failure		404			{object}	httpx.Envelope[any]
 //	@Failure		422			{object}	httpx.Envelope[any]
-//	@Router			/liturgi/schedules/{eventId}/petugas/{petugasId} [patch]
+//	@Router			/liturgi/jadwal/{eventId}/petugas/{petugasId} [patch]
 func (h *Handler) UpdatePetugas(c fiber.Ctx) error {
 	p, ok := authx.UserContext(c.Context())
 	if !ok {
@@ -104,7 +104,7 @@ func (h *Handler) UpdatePetugas(c fiber.Ctx) error {
 //	@Failure		403			{object}	httpx.Envelope[any]
 //	@Failure		404			{object}	httpx.Envelope[any]
 //	@Failure		422			{object}	httpx.Envelope[any]
-//	@Router			/liturgi/schedules/{eventId}/petugas/{petugasId}/respond [patch]
+//	@Router			/liturgi/jadwal/{eventId}/petugas/{petugasId}/respond [patch]
 func (h *Handler) RespondPetugas(c fiber.Ctx) error {
 	p, ok := authx.UserContext(c.Context())
 	if !ok {
@@ -129,25 +129,25 @@ func (h *Handler) RespondPetugas(c fiber.Ctx) error {
 	return httpx.OK(c, res)
 }
 
-// ApproveSubstitute atomically promotes a proposed substitute onto the active assignment.
+// ApprovePengganti atomically promotes a proposed substitute onto the active assignment.
 //
 //	@Summary		Approve proposed substitute
-//	@Description	Atomically promotes the proposed substitute onto the active officer assignment (requires ministry management permission).
-//	@ID				approveLiturgiSubstitute
+//	@Description	Atomically promotes the proposed substitute onto the active officer assignment (requires bidang management permission).
+//	@ID				approveLiturgiPengganti
 //	@Tags			Liturgi
 //	@Accept			json
 //	@Produce		json
 //	@Param			eventId		path		string									true	"Mass schedule event UUID"
 //	@Param			petugasId	path		string									true	"Officer assignment UUID"
-//	@Param			body		body		domain.ApproveLiturgiSubstituteRequest	false	"Substitute approval options"
+//	@Param			body		body		domain.ApproveLiturgiPenggantiRequest	false	"Substitute approval options"
 //	@Success		200			{object}	httpx.Envelope[domain.LiturgiPetugasResponse]
 //	@Failure		400			{object}	httpx.Envelope[any]
 //	@Failure		401			{object}	httpx.Envelope[any]
 //	@Failure		403			{object}	httpx.Envelope[any]
 //	@Failure		404			{object}	httpx.Envelope[any]
 //	@Failure		422			{object}	httpx.Envelope[any]
-//	@Router			/liturgi/schedules/{eventId}/petugas/{petugasId}/approve-substitute [post]
-func (h *Handler) ApproveSubstitute(c fiber.Ctx) error {
+//	@Router			/liturgi/jadwal/{eventId}/petugas/{petugasId}/approve-pengganti [post]
+func (h *Handler) ApprovePengganti(c fiber.Ctx) error {
 	p, ok := authx.UserContext(c.Context())
 	if !ok {
 		return httpx.Unauthorized("Authentication is required.")
@@ -160,11 +160,11 @@ func (h *Handler) ApproveSubstitute(c fiber.Ctx) error {
 	if err != nil {
 		return httpx.BadRequest("Invalid petugas ID.")
 	}
-	var req domain.ApproveLiturgiSubstituteRequest
+	var req domain.ApproveLiturgiPenggantiRequest
 	if err := decodeEmptyOrStrictJSON(c, &req); err != nil {
 		return err
 	}
-	res, err := h.service.ApproveSubstitute(c.Context(), p, eventID, petugasID, req)
+	res, err := h.service.ApprovePengganti(c.Context(), p, eventID, petugasID, req)
 	if err != nil {
 		return err
 	}
@@ -185,7 +185,7 @@ func (h *Handler) ApproveSubstitute(c fiber.Ctx) error {
 //	@Failure		401	{object}	httpx.Envelope[any]
 //	@Failure		403	{object}	httpx.Envelope[any]
 //	@Failure		404	{object}	httpx.Envelope[any]
-//	@Router			/liturgi/schedules/{eventId}/petugas/{petugasId} [delete]
+//	@Router			/liturgi/jadwal/{eventId}/petugas/{petugasId} [delete]
 func (h *Handler) DeletePetugas(c fiber.Ctx) error {
 	p, ok := authx.UserContext(c.Context())
 	if !ok {

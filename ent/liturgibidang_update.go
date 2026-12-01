@@ -12,37 +12,37 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
-	"github.com/paroki/domus/ent/liturgiministry"
+	"github.com/paroki/domus/ent/liturgibidang"
 	"github.com/paroki/domus/ent/predicate"
 )
 
-// LiturgiMinistryUpdate is the builder for updating LiturgiMinistry entities.
-type LiturgiMinistryUpdate struct {
+// LiturgiBidangUpdate is the builder for updating LiturgiBidang entities.
+type LiturgiBidangUpdate struct {
 	config
 	hooks    []Hook
-	mutation *LiturgiMinistryMutation
+	mutation *LiturgiBidangMutation
 }
 
-// Where appends a list predicates to the LiturgiMinistryUpdate builder.
-func (_u *LiturgiMinistryUpdate) Where(ps ...predicate.LiturgiMinistry) *LiturgiMinistryUpdate {
+// Where appends a list predicates to the LiturgiBidangUpdate builder.
+func (_u *LiturgiBidangUpdate) Where(ps ...predicate.LiturgiBidang) *LiturgiBidangUpdate {
 	_u.mutation.Where(ps...)
 	return _u
 }
 
 // SetUpdatedAt sets the "updated_at" field.
-func (_u *LiturgiMinistryUpdate) SetUpdatedAt(v time.Time) *LiturgiMinistryUpdate {
+func (_u *LiturgiBidangUpdate) SetUpdatedAt(v time.Time) *LiturgiBidangUpdate {
 	_u.mutation.SetUpdatedAt(v)
 	return _u
 }
 
 // SetCreatedBy sets the "created_by" field.
-func (_u *LiturgiMinistryUpdate) SetCreatedBy(v uuid.UUID) *LiturgiMinistryUpdate {
+func (_u *LiturgiBidangUpdate) SetCreatedBy(v uuid.UUID) *LiturgiBidangUpdate {
 	_u.mutation.SetCreatedBy(v)
 	return _u
 }
 
 // SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
-func (_u *LiturgiMinistryUpdate) SetNillableCreatedBy(v *uuid.UUID) *LiturgiMinistryUpdate {
+func (_u *LiturgiBidangUpdate) SetNillableCreatedBy(v *uuid.UUID) *LiturgiBidangUpdate {
 	if v != nil {
 		_u.SetCreatedBy(*v)
 	}
@@ -50,19 +50,19 @@ func (_u *LiturgiMinistryUpdate) SetNillableCreatedBy(v *uuid.UUID) *LiturgiMini
 }
 
 // ClearCreatedBy clears the value of the "created_by" field.
-func (_u *LiturgiMinistryUpdate) ClearCreatedBy() *LiturgiMinistryUpdate {
+func (_u *LiturgiBidangUpdate) ClearCreatedBy() *LiturgiBidangUpdate {
 	_u.mutation.ClearCreatedBy()
 	return _u
 }
 
 // SetUpdatedBy sets the "updated_by" field.
-func (_u *LiturgiMinistryUpdate) SetUpdatedBy(v uuid.UUID) *LiturgiMinistryUpdate {
+func (_u *LiturgiBidangUpdate) SetUpdatedBy(v uuid.UUID) *LiturgiBidangUpdate {
 	_u.mutation.SetUpdatedBy(v)
 	return _u
 }
 
 // SetNillableUpdatedBy sets the "updated_by" field if the given value is not nil.
-func (_u *LiturgiMinistryUpdate) SetNillableUpdatedBy(v *uuid.UUID) *LiturgiMinistryUpdate {
+func (_u *LiturgiBidangUpdate) SetNillableUpdatedBy(v *uuid.UUID) *LiturgiBidangUpdate {
 	if v != nil {
 		_u.SetUpdatedBy(*v)
 	}
@@ -70,19 +70,19 @@ func (_u *LiturgiMinistryUpdate) SetNillableUpdatedBy(v *uuid.UUID) *LiturgiMini
 }
 
 // ClearUpdatedBy clears the value of the "updated_by" field.
-func (_u *LiturgiMinistryUpdate) ClearUpdatedBy() *LiturgiMinistryUpdate {
+func (_u *LiturgiBidangUpdate) ClearUpdatedBy() *LiturgiBidangUpdate {
 	_u.mutation.ClearUpdatedBy()
 	return _u
 }
 
 // SetParokiID sets the "paroki_id" field.
-func (_u *LiturgiMinistryUpdate) SetParokiID(v uuid.UUID) *LiturgiMinistryUpdate {
+func (_u *LiturgiBidangUpdate) SetParokiID(v uuid.UUID) *LiturgiBidangUpdate {
 	_u.mutation.SetParokiID(v)
 	return _u
 }
 
 // SetNillableParokiID sets the "paroki_id" field if the given value is not nil.
-func (_u *LiturgiMinistryUpdate) SetNillableParokiID(v *uuid.UUID) *LiturgiMinistryUpdate {
+func (_u *LiturgiBidangUpdate) SetNillableParokiID(v *uuid.UUID) *LiturgiBidangUpdate {
 	if v != nil {
 		_u.SetParokiID(*v)
 	}
@@ -90,13 +90,13 @@ func (_u *LiturgiMinistryUpdate) SetNillableParokiID(v *uuid.UUID) *LiturgiMinis
 }
 
 // SetRoleSlug sets the "role_slug" field.
-func (_u *LiturgiMinistryUpdate) SetRoleSlug(v liturgiministry.RoleSlug) *LiturgiMinistryUpdate {
+func (_u *LiturgiBidangUpdate) SetRoleSlug(v liturgibidang.RoleSlug) *LiturgiBidangUpdate {
 	_u.mutation.SetRoleSlug(v)
 	return _u
 }
 
 // SetNillableRoleSlug sets the "role_slug" field if the given value is not nil.
-func (_u *LiturgiMinistryUpdate) SetNillableRoleSlug(v *liturgiministry.RoleSlug) *LiturgiMinistryUpdate {
+func (_u *LiturgiBidangUpdate) SetNillableRoleSlug(v *liturgibidang.RoleSlug) *LiturgiBidangUpdate {
 	if v != nil {
 		_u.SetRoleSlug(*v)
 	}
@@ -104,13 +104,13 @@ func (_u *LiturgiMinistryUpdate) SetNillableRoleSlug(v *liturgiministry.RoleSlug
 }
 
 // SetOrgID sets the "org_id" field.
-func (_u *LiturgiMinistryUpdate) SetOrgID(v uuid.UUID) *LiturgiMinistryUpdate {
+func (_u *LiturgiBidangUpdate) SetOrgID(v uuid.UUID) *LiturgiBidangUpdate {
 	_u.mutation.SetOrgID(v)
 	return _u
 }
 
 // SetNillableOrgID sets the "org_id" field if the given value is not nil.
-func (_u *LiturgiMinistryUpdate) SetNillableOrgID(v *uuid.UUID) *LiturgiMinistryUpdate {
+func (_u *LiturgiBidangUpdate) SetNillableOrgID(v *uuid.UUID) *LiturgiBidangUpdate {
 	if v != nil {
 		_u.SetOrgID(*v)
 	}
@@ -118,19 +118,19 @@ func (_u *LiturgiMinistryUpdate) SetNillableOrgID(v *uuid.UUID) *LiturgiMinistry
 }
 
 // ClearOrgID clears the value of the "org_id" field.
-func (_u *LiturgiMinistryUpdate) ClearOrgID() *LiturgiMinistryUpdate {
+func (_u *LiturgiBidangUpdate) ClearOrgID() *LiturgiBidangUpdate {
 	_u.mutation.ClearOrgID()
 	return _u
 }
 
 // SetLeaderUserID sets the "leader_user_id" field.
-func (_u *LiturgiMinistryUpdate) SetLeaderUserID(v uuid.UUID) *LiturgiMinistryUpdate {
+func (_u *LiturgiBidangUpdate) SetLeaderUserID(v uuid.UUID) *LiturgiBidangUpdate {
 	_u.mutation.SetLeaderUserID(v)
 	return _u
 }
 
 // SetNillableLeaderUserID sets the "leader_user_id" field if the given value is not nil.
-func (_u *LiturgiMinistryUpdate) SetNillableLeaderUserID(v *uuid.UUID) *LiturgiMinistryUpdate {
+func (_u *LiturgiBidangUpdate) SetNillableLeaderUserID(v *uuid.UUID) *LiturgiBidangUpdate {
 	if v != nil {
 		_u.SetLeaderUserID(*v)
 	}
@@ -138,18 +138,18 @@ func (_u *LiturgiMinistryUpdate) SetNillableLeaderUserID(v *uuid.UUID) *LiturgiM
 }
 
 // ClearLeaderUserID clears the value of the "leader_user_id" field.
-func (_u *LiturgiMinistryUpdate) ClearLeaderUserID() *LiturgiMinistryUpdate {
+func (_u *LiturgiBidangUpdate) ClearLeaderUserID() *LiturgiBidangUpdate {
 	_u.mutation.ClearLeaderUserID()
 	return _u
 }
 
-// Mutation returns the LiturgiMinistryMutation object of the builder.
-func (_u *LiturgiMinistryUpdate) Mutation() *LiturgiMinistryMutation {
+// Mutation returns the LiturgiBidangMutation object of the builder.
+func (_u *LiturgiBidangUpdate) Mutation() *LiturgiBidangMutation {
 	return _u.mutation
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
-func (_u *LiturgiMinistryUpdate) Save(ctx context.Context) (int, error) {
+func (_u *LiturgiBidangUpdate) Save(ctx context.Context) (int, error) {
 	if err := _u.defaults(); err != nil {
 		return 0, err
 	}
@@ -157,7 +157,7 @@ func (_u *LiturgiMinistryUpdate) Save(ctx context.Context) (int, error) {
 }
 
 // SaveX is like Save, but panics if an error occurs.
-func (_u *LiturgiMinistryUpdate) SaveX(ctx context.Context) int {
+func (_u *LiturgiBidangUpdate) SaveX(ctx context.Context) int {
 	affected, err := _u.Save(ctx)
 	if err != nil {
 		panic(err)
@@ -166,45 +166,45 @@ func (_u *LiturgiMinistryUpdate) SaveX(ctx context.Context) int {
 }
 
 // Exec executes the query.
-func (_u *LiturgiMinistryUpdate) Exec(ctx context.Context) error {
+func (_u *LiturgiBidangUpdate) Exec(ctx context.Context) error {
 	_, err := _u.Save(ctx)
 	return err
 }
 
 // ExecX is like Exec, but panics if an error occurs.
-func (_u *LiturgiMinistryUpdate) ExecX(ctx context.Context) {
+func (_u *LiturgiBidangUpdate) ExecX(ctx context.Context) {
 	if err := _u.Exec(ctx); err != nil {
 		panic(err)
 	}
 }
 
 // defaults sets the default values of the builder before save.
-func (_u *LiturgiMinistryUpdate) defaults() error {
+func (_u *LiturgiBidangUpdate) defaults() error {
 	if _, ok := _u.mutation.UpdatedAt(); !ok {
-		if liturgiministry.UpdateDefaultUpdatedAt == nil {
-			return fmt.Errorf("ent: uninitialized liturgiministry.UpdateDefaultUpdatedAt (forgotten import ent/runtime?)")
+		if liturgibidang.UpdateDefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized liturgibidang.UpdateDefaultUpdatedAt (forgotten import ent/runtime?)")
 		}
-		v := liturgiministry.UpdateDefaultUpdatedAt()
+		v := liturgibidang.UpdateDefaultUpdatedAt()
 		_u.mutation.SetUpdatedAt(v)
 	}
 	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
-func (_u *LiturgiMinistryUpdate) check() error {
+func (_u *LiturgiBidangUpdate) check() error {
 	if v, ok := _u.mutation.RoleSlug(); ok {
-		if err := liturgiministry.RoleSlugValidator(v); err != nil {
-			return &ValidationError{Name: "role_slug", err: fmt.Errorf(`ent: validator failed for field "LiturgiMinistry.role_slug": %w`, err)}
+		if err := liturgibidang.RoleSlugValidator(v); err != nil {
+			return &ValidationError{Name: "role_slug", err: fmt.Errorf(`ent: validator failed for field "LiturgiBidang.role_slug": %w`, err)}
 		}
 	}
 	return nil
 }
 
-func (_u *LiturgiMinistryUpdate) sqlSave(ctx context.Context) (_node int, err error) {
+func (_u *LiturgiBidangUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if err := _u.check(); err != nil {
 		return _node, err
 	}
-	_spec := sqlgraph.NewUpdateSpec(liturgiministry.Table, liturgiministry.Columns, sqlgraph.NewFieldSpec(liturgiministry.FieldID, field.TypeUUID))
+	_spec := sqlgraph.NewUpdateSpec(liturgibidang.Table, liturgibidang.Columns, sqlgraph.NewFieldSpec(liturgibidang.FieldID, field.TypeUUID))
 	if ps := _u.mutation.predicates; len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
 			for i := range ps {
@@ -213,41 +213,41 @@ func (_u *LiturgiMinistryUpdate) sqlSave(ctx context.Context) (_node int, err er
 		}
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
-		_spec.SetField(liturgiministry.FieldUpdatedAt, field.TypeTime, value)
+		_spec.SetField(liturgibidang.FieldUpdatedAt, field.TypeTime, value)
 	}
 	if value, ok := _u.mutation.CreatedBy(); ok {
-		_spec.SetField(liturgiministry.FieldCreatedBy, field.TypeUUID, value)
+		_spec.SetField(liturgibidang.FieldCreatedBy, field.TypeUUID, value)
 	}
 	if _u.mutation.CreatedByCleared() {
-		_spec.ClearField(liturgiministry.FieldCreatedBy, field.TypeUUID)
+		_spec.ClearField(liturgibidang.FieldCreatedBy, field.TypeUUID)
 	}
 	if value, ok := _u.mutation.UpdatedBy(); ok {
-		_spec.SetField(liturgiministry.FieldUpdatedBy, field.TypeUUID, value)
+		_spec.SetField(liturgibidang.FieldUpdatedBy, field.TypeUUID, value)
 	}
 	if _u.mutation.UpdatedByCleared() {
-		_spec.ClearField(liturgiministry.FieldUpdatedBy, field.TypeUUID)
+		_spec.ClearField(liturgibidang.FieldUpdatedBy, field.TypeUUID)
 	}
 	if value, ok := _u.mutation.ParokiID(); ok {
-		_spec.SetField(liturgiministry.FieldParokiID, field.TypeUUID, value)
+		_spec.SetField(liturgibidang.FieldParokiID, field.TypeUUID, value)
 	}
 	if value, ok := _u.mutation.RoleSlug(); ok {
-		_spec.SetField(liturgiministry.FieldRoleSlug, field.TypeEnum, value)
+		_spec.SetField(liturgibidang.FieldRoleSlug, field.TypeEnum, value)
 	}
 	if value, ok := _u.mutation.OrgID(); ok {
-		_spec.SetField(liturgiministry.FieldOrgID, field.TypeUUID, value)
+		_spec.SetField(liturgibidang.FieldOrgID, field.TypeUUID, value)
 	}
 	if _u.mutation.OrgIDCleared() {
-		_spec.ClearField(liturgiministry.FieldOrgID, field.TypeUUID)
+		_spec.ClearField(liturgibidang.FieldOrgID, field.TypeUUID)
 	}
 	if value, ok := _u.mutation.LeaderUserID(); ok {
-		_spec.SetField(liturgiministry.FieldLeaderUserID, field.TypeUUID, value)
+		_spec.SetField(liturgibidang.FieldLeaderUserID, field.TypeUUID, value)
 	}
 	if _u.mutation.LeaderUserIDCleared() {
-		_spec.ClearField(liturgiministry.FieldLeaderUserID, field.TypeUUID)
+		_spec.ClearField(liturgibidang.FieldLeaderUserID, field.TypeUUID)
 	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
-			err = &NotFoundError{liturgiministry.Label}
+			err = &NotFoundError{liturgibidang.Label}
 		} else if sqlgraph.IsConstraintError(err) {
 			err = &ConstraintError{msg: err.Error(), wrap: err}
 		}
@@ -257,28 +257,28 @@ func (_u *LiturgiMinistryUpdate) sqlSave(ctx context.Context) (_node int, err er
 	return _node, nil
 }
 
-// LiturgiMinistryUpdateOne is the builder for updating a single LiturgiMinistry entity.
-type LiturgiMinistryUpdateOne struct {
+// LiturgiBidangUpdateOne is the builder for updating a single LiturgiBidang entity.
+type LiturgiBidangUpdateOne struct {
 	config
 	fields   []string
 	hooks    []Hook
-	mutation *LiturgiMinistryMutation
+	mutation *LiturgiBidangMutation
 }
 
 // SetUpdatedAt sets the "updated_at" field.
-func (_u *LiturgiMinistryUpdateOne) SetUpdatedAt(v time.Time) *LiturgiMinistryUpdateOne {
+func (_u *LiturgiBidangUpdateOne) SetUpdatedAt(v time.Time) *LiturgiBidangUpdateOne {
 	_u.mutation.SetUpdatedAt(v)
 	return _u
 }
 
 // SetCreatedBy sets the "created_by" field.
-func (_u *LiturgiMinistryUpdateOne) SetCreatedBy(v uuid.UUID) *LiturgiMinistryUpdateOne {
+func (_u *LiturgiBidangUpdateOne) SetCreatedBy(v uuid.UUID) *LiturgiBidangUpdateOne {
 	_u.mutation.SetCreatedBy(v)
 	return _u
 }
 
 // SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
-func (_u *LiturgiMinistryUpdateOne) SetNillableCreatedBy(v *uuid.UUID) *LiturgiMinistryUpdateOne {
+func (_u *LiturgiBidangUpdateOne) SetNillableCreatedBy(v *uuid.UUID) *LiturgiBidangUpdateOne {
 	if v != nil {
 		_u.SetCreatedBy(*v)
 	}
@@ -286,19 +286,19 @@ func (_u *LiturgiMinistryUpdateOne) SetNillableCreatedBy(v *uuid.UUID) *LiturgiM
 }
 
 // ClearCreatedBy clears the value of the "created_by" field.
-func (_u *LiturgiMinistryUpdateOne) ClearCreatedBy() *LiturgiMinistryUpdateOne {
+func (_u *LiturgiBidangUpdateOne) ClearCreatedBy() *LiturgiBidangUpdateOne {
 	_u.mutation.ClearCreatedBy()
 	return _u
 }
 
 // SetUpdatedBy sets the "updated_by" field.
-func (_u *LiturgiMinistryUpdateOne) SetUpdatedBy(v uuid.UUID) *LiturgiMinistryUpdateOne {
+func (_u *LiturgiBidangUpdateOne) SetUpdatedBy(v uuid.UUID) *LiturgiBidangUpdateOne {
 	_u.mutation.SetUpdatedBy(v)
 	return _u
 }
 
 // SetNillableUpdatedBy sets the "updated_by" field if the given value is not nil.
-func (_u *LiturgiMinistryUpdateOne) SetNillableUpdatedBy(v *uuid.UUID) *LiturgiMinistryUpdateOne {
+func (_u *LiturgiBidangUpdateOne) SetNillableUpdatedBy(v *uuid.UUID) *LiturgiBidangUpdateOne {
 	if v != nil {
 		_u.SetUpdatedBy(*v)
 	}
@@ -306,19 +306,19 @@ func (_u *LiturgiMinistryUpdateOne) SetNillableUpdatedBy(v *uuid.UUID) *LiturgiM
 }
 
 // ClearUpdatedBy clears the value of the "updated_by" field.
-func (_u *LiturgiMinistryUpdateOne) ClearUpdatedBy() *LiturgiMinistryUpdateOne {
+func (_u *LiturgiBidangUpdateOne) ClearUpdatedBy() *LiturgiBidangUpdateOne {
 	_u.mutation.ClearUpdatedBy()
 	return _u
 }
 
 // SetParokiID sets the "paroki_id" field.
-func (_u *LiturgiMinistryUpdateOne) SetParokiID(v uuid.UUID) *LiturgiMinistryUpdateOne {
+func (_u *LiturgiBidangUpdateOne) SetParokiID(v uuid.UUID) *LiturgiBidangUpdateOne {
 	_u.mutation.SetParokiID(v)
 	return _u
 }
 
 // SetNillableParokiID sets the "paroki_id" field if the given value is not nil.
-func (_u *LiturgiMinistryUpdateOne) SetNillableParokiID(v *uuid.UUID) *LiturgiMinistryUpdateOne {
+func (_u *LiturgiBidangUpdateOne) SetNillableParokiID(v *uuid.UUID) *LiturgiBidangUpdateOne {
 	if v != nil {
 		_u.SetParokiID(*v)
 	}
@@ -326,13 +326,13 @@ func (_u *LiturgiMinistryUpdateOne) SetNillableParokiID(v *uuid.UUID) *LiturgiMi
 }
 
 // SetRoleSlug sets the "role_slug" field.
-func (_u *LiturgiMinistryUpdateOne) SetRoleSlug(v liturgiministry.RoleSlug) *LiturgiMinistryUpdateOne {
+func (_u *LiturgiBidangUpdateOne) SetRoleSlug(v liturgibidang.RoleSlug) *LiturgiBidangUpdateOne {
 	_u.mutation.SetRoleSlug(v)
 	return _u
 }
 
 // SetNillableRoleSlug sets the "role_slug" field if the given value is not nil.
-func (_u *LiturgiMinistryUpdateOne) SetNillableRoleSlug(v *liturgiministry.RoleSlug) *LiturgiMinistryUpdateOne {
+func (_u *LiturgiBidangUpdateOne) SetNillableRoleSlug(v *liturgibidang.RoleSlug) *LiturgiBidangUpdateOne {
 	if v != nil {
 		_u.SetRoleSlug(*v)
 	}
@@ -340,13 +340,13 @@ func (_u *LiturgiMinistryUpdateOne) SetNillableRoleSlug(v *liturgiministry.RoleS
 }
 
 // SetOrgID sets the "org_id" field.
-func (_u *LiturgiMinistryUpdateOne) SetOrgID(v uuid.UUID) *LiturgiMinistryUpdateOne {
+func (_u *LiturgiBidangUpdateOne) SetOrgID(v uuid.UUID) *LiturgiBidangUpdateOne {
 	_u.mutation.SetOrgID(v)
 	return _u
 }
 
 // SetNillableOrgID sets the "org_id" field if the given value is not nil.
-func (_u *LiturgiMinistryUpdateOne) SetNillableOrgID(v *uuid.UUID) *LiturgiMinistryUpdateOne {
+func (_u *LiturgiBidangUpdateOne) SetNillableOrgID(v *uuid.UUID) *LiturgiBidangUpdateOne {
 	if v != nil {
 		_u.SetOrgID(*v)
 	}
@@ -354,19 +354,19 @@ func (_u *LiturgiMinistryUpdateOne) SetNillableOrgID(v *uuid.UUID) *LiturgiMinis
 }
 
 // ClearOrgID clears the value of the "org_id" field.
-func (_u *LiturgiMinistryUpdateOne) ClearOrgID() *LiturgiMinistryUpdateOne {
+func (_u *LiturgiBidangUpdateOne) ClearOrgID() *LiturgiBidangUpdateOne {
 	_u.mutation.ClearOrgID()
 	return _u
 }
 
 // SetLeaderUserID sets the "leader_user_id" field.
-func (_u *LiturgiMinistryUpdateOne) SetLeaderUserID(v uuid.UUID) *LiturgiMinistryUpdateOne {
+func (_u *LiturgiBidangUpdateOne) SetLeaderUserID(v uuid.UUID) *LiturgiBidangUpdateOne {
 	_u.mutation.SetLeaderUserID(v)
 	return _u
 }
 
 // SetNillableLeaderUserID sets the "leader_user_id" field if the given value is not nil.
-func (_u *LiturgiMinistryUpdateOne) SetNillableLeaderUserID(v *uuid.UUID) *LiturgiMinistryUpdateOne {
+func (_u *LiturgiBidangUpdateOne) SetNillableLeaderUserID(v *uuid.UUID) *LiturgiBidangUpdateOne {
 	if v != nil {
 		_u.SetLeaderUserID(*v)
 	}
@@ -374,31 +374,31 @@ func (_u *LiturgiMinistryUpdateOne) SetNillableLeaderUserID(v *uuid.UUID) *Litur
 }
 
 // ClearLeaderUserID clears the value of the "leader_user_id" field.
-func (_u *LiturgiMinistryUpdateOne) ClearLeaderUserID() *LiturgiMinistryUpdateOne {
+func (_u *LiturgiBidangUpdateOne) ClearLeaderUserID() *LiturgiBidangUpdateOne {
 	_u.mutation.ClearLeaderUserID()
 	return _u
 }
 
-// Mutation returns the LiturgiMinistryMutation object of the builder.
-func (_u *LiturgiMinistryUpdateOne) Mutation() *LiturgiMinistryMutation {
+// Mutation returns the LiturgiBidangMutation object of the builder.
+func (_u *LiturgiBidangUpdateOne) Mutation() *LiturgiBidangMutation {
 	return _u.mutation
 }
 
-// Where appends a list predicates to the LiturgiMinistryUpdate builder.
-func (_u *LiturgiMinistryUpdateOne) Where(ps ...predicate.LiturgiMinistry) *LiturgiMinistryUpdateOne {
+// Where appends a list predicates to the LiturgiBidangUpdate builder.
+func (_u *LiturgiBidangUpdateOne) Where(ps ...predicate.LiturgiBidang) *LiturgiBidangUpdateOne {
 	_u.mutation.Where(ps...)
 	return _u
 }
 
 // Select allows selecting one or more fields (columns) of the returned entity.
 // The default is selecting all fields defined in the entity schema.
-func (_u *LiturgiMinistryUpdateOne) Select(field string, fields ...string) *LiturgiMinistryUpdateOne {
+func (_u *LiturgiBidangUpdateOne) Select(field string, fields ...string) *LiturgiBidangUpdateOne {
 	_u.fields = append([]string{field}, fields...)
 	return _u
 }
 
-// Save executes the query and returns the updated LiturgiMinistry entity.
-func (_u *LiturgiMinistryUpdateOne) Save(ctx context.Context) (*LiturgiMinistry, error) {
+// Save executes the query and returns the updated LiturgiBidang entity.
+func (_u *LiturgiBidangUpdateOne) Save(ctx context.Context) (*LiturgiBidang, error) {
 	if err := _u.defaults(); err != nil {
 		return nil, err
 	}
@@ -406,7 +406,7 @@ func (_u *LiturgiMinistryUpdateOne) Save(ctx context.Context) (*LiturgiMinistry,
 }
 
 // SaveX is like Save, but panics if an error occurs.
-func (_u *LiturgiMinistryUpdateOne) SaveX(ctx context.Context) *LiturgiMinistry {
+func (_u *LiturgiBidangUpdateOne) SaveX(ctx context.Context) *LiturgiBidang {
 	node, err := _u.Save(ctx)
 	if err != nil {
 		panic(err)
@@ -415,58 +415,58 @@ func (_u *LiturgiMinistryUpdateOne) SaveX(ctx context.Context) *LiturgiMinistry 
 }
 
 // Exec executes the query on the entity.
-func (_u *LiturgiMinistryUpdateOne) Exec(ctx context.Context) error {
+func (_u *LiturgiBidangUpdateOne) Exec(ctx context.Context) error {
 	_, err := _u.Save(ctx)
 	return err
 }
 
 // ExecX is like Exec, but panics if an error occurs.
-func (_u *LiturgiMinistryUpdateOne) ExecX(ctx context.Context) {
+func (_u *LiturgiBidangUpdateOne) ExecX(ctx context.Context) {
 	if err := _u.Exec(ctx); err != nil {
 		panic(err)
 	}
 }
 
 // defaults sets the default values of the builder before save.
-func (_u *LiturgiMinistryUpdateOne) defaults() error {
+func (_u *LiturgiBidangUpdateOne) defaults() error {
 	if _, ok := _u.mutation.UpdatedAt(); !ok {
-		if liturgiministry.UpdateDefaultUpdatedAt == nil {
-			return fmt.Errorf("ent: uninitialized liturgiministry.UpdateDefaultUpdatedAt (forgotten import ent/runtime?)")
+		if liturgibidang.UpdateDefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized liturgibidang.UpdateDefaultUpdatedAt (forgotten import ent/runtime?)")
 		}
-		v := liturgiministry.UpdateDefaultUpdatedAt()
+		v := liturgibidang.UpdateDefaultUpdatedAt()
 		_u.mutation.SetUpdatedAt(v)
 	}
 	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
-func (_u *LiturgiMinistryUpdateOne) check() error {
+func (_u *LiturgiBidangUpdateOne) check() error {
 	if v, ok := _u.mutation.RoleSlug(); ok {
-		if err := liturgiministry.RoleSlugValidator(v); err != nil {
-			return &ValidationError{Name: "role_slug", err: fmt.Errorf(`ent: validator failed for field "LiturgiMinistry.role_slug": %w`, err)}
+		if err := liturgibidang.RoleSlugValidator(v); err != nil {
+			return &ValidationError{Name: "role_slug", err: fmt.Errorf(`ent: validator failed for field "LiturgiBidang.role_slug": %w`, err)}
 		}
 	}
 	return nil
 }
 
-func (_u *LiturgiMinistryUpdateOne) sqlSave(ctx context.Context) (_node *LiturgiMinistry, err error) {
+func (_u *LiturgiBidangUpdateOne) sqlSave(ctx context.Context) (_node *LiturgiBidang, err error) {
 	if err := _u.check(); err != nil {
 		return _node, err
 	}
-	_spec := sqlgraph.NewUpdateSpec(liturgiministry.Table, liturgiministry.Columns, sqlgraph.NewFieldSpec(liturgiministry.FieldID, field.TypeUUID))
+	_spec := sqlgraph.NewUpdateSpec(liturgibidang.Table, liturgibidang.Columns, sqlgraph.NewFieldSpec(liturgibidang.FieldID, field.TypeUUID))
 	id, ok := _u.mutation.ID()
 	if !ok {
-		return nil, &ValidationError{Name: "id", err: errors.New(`ent: missing "LiturgiMinistry.id" for update`)}
+		return nil, &ValidationError{Name: "id", err: errors.New(`ent: missing "LiturgiBidang.id" for update`)}
 	}
 	_spec.Node.ID.Value = id
 	if fields := _u.fields; len(fields) > 0 {
 		_spec.Node.Columns = make([]string, 0, len(fields))
-		_spec.Node.Columns = append(_spec.Node.Columns, liturgiministry.FieldID)
+		_spec.Node.Columns = append(_spec.Node.Columns, liturgibidang.FieldID)
 		for _, f := range fields {
-			if !liturgiministry.ValidColumn(f) {
+			if !liturgibidang.ValidColumn(f) {
 				return nil, &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 			}
-			if f != liturgiministry.FieldID {
+			if f != liturgibidang.FieldID {
 				_spec.Node.Columns = append(_spec.Node.Columns, f)
 			}
 		}
@@ -479,44 +479,44 @@ func (_u *LiturgiMinistryUpdateOne) sqlSave(ctx context.Context) (_node *Liturgi
 		}
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
-		_spec.SetField(liturgiministry.FieldUpdatedAt, field.TypeTime, value)
+		_spec.SetField(liturgibidang.FieldUpdatedAt, field.TypeTime, value)
 	}
 	if value, ok := _u.mutation.CreatedBy(); ok {
-		_spec.SetField(liturgiministry.FieldCreatedBy, field.TypeUUID, value)
+		_spec.SetField(liturgibidang.FieldCreatedBy, field.TypeUUID, value)
 	}
 	if _u.mutation.CreatedByCleared() {
-		_spec.ClearField(liturgiministry.FieldCreatedBy, field.TypeUUID)
+		_spec.ClearField(liturgibidang.FieldCreatedBy, field.TypeUUID)
 	}
 	if value, ok := _u.mutation.UpdatedBy(); ok {
-		_spec.SetField(liturgiministry.FieldUpdatedBy, field.TypeUUID, value)
+		_spec.SetField(liturgibidang.FieldUpdatedBy, field.TypeUUID, value)
 	}
 	if _u.mutation.UpdatedByCleared() {
-		_spec.ClearField(liturgiministry.FieldUpdatedBy, field.TypeUUID)
+		_spec.ClearField(liturgibidang.FieldUpdatedBy, field.TypeUUID)
 	}
 	if value, ok := _u.mutation.ParokiID(); ok {
-		_spec.SetField(liturgiministry.FieldParokiID, field.TypeUUID, value)
+		_spec.SetField(liturgibidang.FieldParokiID, field.TypeUUID, value)
 	}
 	if value, ok := _u.mutation.RoleSlug(); ok {
-		_spec.SetField(liturgiministry.FieldRoleSlug, field.TypeEnum, value)
+		_spec.SetField(liturgibidang.FieldRoleSlug, field.TypeEnum, value)
 	}
 	if value, ok := _u.mutation.OrgID(); ok {
-		_spec.SetField(liturgiministry.FieldOrgID, field.TypeUUID, value)
+		_spec.SetField(liturgibidang.FieldOrgID, field.TypeUUID, value)
 	}
 	if _u.mutation.OrgIDCleared() {
-		_spec.ClearField(liturgiministry.FieldOrgID, field.TypeUUID)
+		_spec.ClearField(liturgibidang.FieldOrgID, field.TypeUUID)
 	}
 	if value, ok := _u.mutation.LeaderUserID(); ok {
-		_spec.SetField(liturgiministry.FieldLeaderUserID, field.TypeUUID, value)
+		_spec.SetField(liturgibidang.FieldLeaderUserID, field.TypeUUID, value)
 	}
 	if _u.mutation.LeaderUserIDCleared() {
-		_spec.ClearField(liturgiministry.FieldLeaderUserID, field.TypeUUID)
+		_spec.ClearField(liturgibidang.FieldLeaderUserID, field.TypeUUID)
 	}
-	_node = &LiturgiMinistry{config: _u.config}
+	_node = &LiturgiBidang{config: _u.config}
 	_spec.Assign = _node.assignValues
 	_spec.ScanValues = _node.scanValues
 	if err = sqlgraph.UpdateNode(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
-			err = &NotFoundError{liturgiministry.Label}
+			err = &NotFoundError{liturgibidang.Label}
 		} else if sqlgraph.IsConstraintError(err) {
 			err = &ConstraintError{msg: err.Error(), wrap: err}
 		}

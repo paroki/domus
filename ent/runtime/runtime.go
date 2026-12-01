@@ -21,8 +21,8 @@ import (
 	"github.com/paroki/domus/ent/kevikepan"
 	"github.com/paroki/domus/ent/kota"
 	"github.com/paroki/domus/ent/lingkungan"
+	"github.com/paroki/domus/ent/liturgibidang"
 	"github.com/paroki/domus/ent/liturgilagu"
-	"github.com/paroki/domus/ent/liturgiministry"
 	"github.com/paroki/domus/ent/liturgipetugas"
 	"github.com/paroki/domus/ent/lookup"
 	"github.com/paroki/domus/ent/organization"
@@ -560,6 +560,29 @@ func init() {
 	lingkunganDescID := lingkunganMixinFields0[0].Descriptor()
 	// lingkungan.DefaultID holds the default value on creation for the id field.
 	lingkungan.DefaultID = lingkunganDescID.Default.(func() uuid.UUID)
+	liturgibidangMixin := schema.LiturgiBidang{}.Mixin()
+	liturgibidangMixinHooks1 := liturgibidangMixin[1].Hooks()
+	liturgibidang.Hooks[0] = liturgibidangMixinHooks1[0]
+	liturgibidangMixinFields0 := liturgibidangMixin[0].Fields()
+	_ = liturgibidangMixinFields0
+	liturgibidangMixinFields1 := liturgibidangMixin[1].Fields()
+	_ = liturgibidangMixinFields1
+	liturgibidangFields := schema.LiturgiBidang{}.Fields()
+	_ = liturgibidangFields
+	// liturgibidangDescCreatedAt is the schema descriptor for created_at field.
+	liturgibidangDescCreatedAt := liturgibidangMixinFields1[0].Descriptor()
+	// liturgibidang.DefaultCreatedAt holds the default value on creation for the created_at field.
+	liturgibidang.DefaultCreatedAt = liturgibidangDescCreatedAt.Default.(func() time.Time)
+	// liturgibidangDescUpdatedAt is the schema descriptor for updated_at field.
+	liturgibidangDescUpdatedAt := liturgibidangMixinFields1[1].Descriptor()
+	// liturgibidang.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	liturgibidang.DefaultUpdatedAt = liturgibidangDescUpdatedAt.Default.(func() time.Time)
+	// liturgibidang.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	liturgibidang.UpdateDefaultUpdatedAt = liturgibidangDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// liturgibidangDescID is the schema descriptor for id field.
+	liturgibidangDescID := liturgibidangMixinFields0[0].Descriptor()
+	// liturgibidang.DefaultID holds the default value on creation for the id field.
+	liturgibidang.DefaultID = liturgibidangDescID.Default.(func() uuid.UUID)
 	liturgilaguMixin := schema.LiturgiLagu{}.Mixin()
 	liturgilaguMixinHooks1 := liturgilaguMixin[1].Hooks()
 	liturgilagu.Hooks[0] = liturgilaguMixinHooks1[0]
@@ -595,29 +618,6 @@ func init() {
 	liturgilaguDescID := liturgilaguMixinFields0[0].Descriptor()
 	// liturgilagu.DefaultID holds the default value on creation for the id field.
 	liturgilagu.DefaultID = liturgilaguDescID.Default.(func() uuid.UUID)
-	liturgiministryMixin := schema.LiturgiMinistry{}.Mixin()
-	liturgiministryMixinHooks1 := liturgiministryMixin[1].Hooks()
-	liturgiministry.Hooks[0] = liturgiministryMixinHooks1[0]
-	liturgiministryMixinFields0 := liturgiministryMixin[0].Fields()
-	_ = liturgiministryMixinFields0
-	liturgiministryMixinFields1 := liturgiministryMixin[1].Fields()
-	_ = liturgiministryMixinFields1
-	liturgiministryFields := schema.LiturgiMinistry{}.Fields()
-	_ = liturgiministryFields
-	// liturgiministryDescCreatedAt is the schema descriptor for created_at field.
-	liturgiministryDescCreatedAt := liturgiministryMixinFields1[0].Descriptor()
-	// liturgiministry.DefaultCreatedAt holds the default value on creation for the created_at field.
-	liturgiministry.DefaultCreatedAt = liturgiministryDescCreatedAt.Default.(func() time.Time)
-	// liturgiministryDescUpdatedAt is the schema descriptor for updated_at field.
-	liturgiministryDescUpdatedAt := liturgiministryMixinFields1[1].Descriptor()
-	// liturgiministry.DefaultUpdatedAt holds the default value on creation for the updated_at field.
-	liturgiministry.DefaultUpdatedAt = liturgiministryDescUpdatedAt.Default.(func() time.Time)
-	// liturgiministry.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
-	liturgiministry.UpdateDefaultUpdatedAt = liturgiministryDescUpdatedAt.UpdateDefault.(func() time.Time)
-	// liturgiministryDescID is the schema descriptor for id field.
-	liturgiministryDescID := liturgiministryMixinFields0[0].Descriptor()
-	// liturgiministry.DefaultID holds the default value on creation for the id field.
-	liturgiministry.DefaultID = liturgiministryDescID.Default.(func() uuid.UUID)
 	liturgipetugasMixin := schema.LiturgiPetugas{}.Mixin()
 	liturgipetugasMixinHooks1 := liturgipetugasMixin[1].Hooks()
 	liturgipetugas.Hooks[0] = liturgipetugasMixinHooks1[0]

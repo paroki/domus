@@ -218,11 +218,11 @@ func (s *LiturgiFeatureSuite) TestMinistries_ListOrder_PatchRBAC_AndCanManage() 
 	// 1. Any member sees all 6 canonical ministries in fixed order even when unconfigured.
 	s.loginViaOTP("member@paroki.org")
 	s.SetHeader("X-Paroki-Id", seed.parokiID.String())
-	s.Request("/api/liturgi/ministries", http.MethodGet, nil)
+	s.Request("/api/liturgi/bidang", http.MethodGet, nil)
 	s.OK()
-	items := testutil.DecodeAs[[]domain.LiturgiMinistryResponse](s).Data
+	items := testutil.DecodeAs[[]domain.LiturgiBidangResponse](s).Data
 	s.Require().Len(items, 6)
-	s.Equal(domain.MinistryRoles, []string{
+	s.Equal(domain.BidangRoles, []string{
 		items[0].RoleSlug,
 		items[1].RoleSlug,
 		items[2].RoleSlug,
@@ -237,7 +237,7 @@ func (s *LiturgiFeatureSuite) TestMinistries_ListOrder_PatchRBAC_AndCanManage() 
 	}
 
 	// 2. Regular member or orgadmin CANNOT PATCH ministry -> 403 LITURGI_FORBIDDEN.
-	s.Request("/api/liturgi/ministries/lektor", http.MethodPatch, domain.UpdateLiturgiMinistryRequest{
+	s.Request("/api/liturgi/bidang/lektor", http.MethodPatch, domain.UpdateLiturgiBidangRequest{
 		LeaderUserID: &seed.leaderID,
 	})
 	s.Forbidden()
@@ -247,40 +247,40 @@ func (s *LiturgiFeatureSuite) TestMinistries_ListOrder_PatchRBAC_AndCanManage() 
 	s.loginViaOTP("litadmin@paroki.org")
 	s.SetHeader("X-Paroki-Id", seed.parokiID.String())
 
-	s.Request("/api/liturgi/ministries/invalid-role", http.MethodPatch, domain.UpdateLiturgiMinistryRequest{})
+	s.Request("/api/liturgi/bidang/invalid-role", http.MethodPatch, domain.UpdateLiturgiBidangRequest{})
 	s.UnprocessableEntity()
 	s.Equal("VALIDATION_ERROR", s.GetErrorResponse().Error.Code)
 
 	badID := uuid.New()
-	s.Request("/api/liturgi/ministries/lektor", http.MethodPatch, domain.UpdateLiturgiMinistryRequest{
+	s.Request("/api/liturgi/bidang/lektor", http.MethodPatch, domain.UpdateLiturgiBidangRequest{
 		OrgID: &badID,
 	})
 	s.UnprocessableEntity()
 	s.Equal("VALIDATION_ERROR", s.GetErrorResponse().Error.Code)
 
-	s.Request("/api/liturgi/ministries/lektor", http.MethodPatch, domain.UpdateLiturgiMinistryRequest{
+	s.Request("/api/liturgi/bidang/lektor", http.MethodPatch, domain.UpdateLiturgiBidangRequest{
 		LeaderUserID: &badID,
 	})
 	s.UnprocessableEntity()
 	s.Equal("VALIDATION_ERROR", s.GetErrorResponse().Error.Code)
 
 	// 4. liturgi:admin assigns leaderUserId to lektor and orgId to kor.
-	s.Request("/api/liturgi/ministries/lektor", http.MethodPatch, domain.UpdateLiturgiMinistryRequest{
+	s.Request("/api/liturgi/bidang/lektor", http.MethodPatch, domain.UpdateLiturgiBidangRequest{
 		LeaderUserID: &seed.leaderID,
 	})
 	s.OK()
-	lektorRes := testutil.DecodeAs[domain.LiturgiMinistryResponse](s).Data
+	lektorRes := testutil.DecodeAs[domain.LiturgiBidangResponse](s).Data
 	s.Require().NotNil(lektorRes.LeaderUserID)
 	s.Equal(seed.leaderID, *lektorRes.LeaderUserID)
 	s.Require().NotNil(lektorRes.LeaderName)
 	s.Equal("Koordinator Lektor", *lektorRes.LeaderName)
 	s.True(lektorRes.CanManage)
 
-	s.Request("/api/liturgi/ministries/kor", http.MethodPatch, domain.UpdateLiturgiMinistryRequest{
+	s.Request("/api/liturgi/bidang/kor", http.MethodPatch, domain.UpdateLiturgiBidangRequest{
 		OrgID: &seed.orgID,
 	})
 	s.OK()
-	korRes := testutil.DecodeAs[domain.LiturgiMinistryResponse](s).Data
+	korRes := testutil.DecodeAs[domain.LiturgiBidangResponse](s).Data
 	s.Require().NotNil(korRes.OrgID)
 	s.Equal(seed.orgID, *korRes.OrgID)
 	s.Require().NotNil(korRes.OrgName)
@@ -289,18 +289,18 @@ func (s *LiturgiFeatureSuite) TestMinistries_ListOrder_PatchRBAC_AndCanManage() 
 	// 5. leader@paroki.org sees canManage=true only for lektor.
 	s.loginViaOTP("leader@paroki.org")
 	s.SetHeader("X-Paroki-Id", seed.parokiID.String())
-	s.Request("/api/liturgi/ministries", http.MethodGet, nil)
+	s.Request("/api/liturgi/bidang", http.MethodGet, nil)
 	s.OK()
-	leaderList := testutil.DecodeAs[[]domain.LiturgiMinistryResponse](s).Data
+	leaderList := testutil.DecodeAs[[]domain.LiturgiBidangResponse](s).Data
 	s.True(leaderList[0].CanManage)  // lektor
 	s.False(leaderList[5].CanManage) // kor
 
 	// 6. orgadmin@paroki.org sees canManage=true only for kor.
 	s.loginViaOTP("orgadmin@paroki.org")
 	s.SetHeader("X-Paroki-Id", seed.parokiID.String())
-	s.Request("/api/liturgi/ministries", http.MethodGet, nil)
+	s.Request("/api/liturgi/bidang", http.MethodGet, nil)
 	s.OK()
-	orgAdminList := testutil.DecodeAs[[]domain.LiturgiMinistryResponse](s).Data
+	orgAdminList := testutil.DecodeAs[[]domain.LiturgiBidangResponse](s).Data
 	s.False(orgAdminList[0].CanManage) // lektor
 	s.True(orgAdminList[5].CanManage)  // kor
 
@@ -308,11 +308,11 @@ func (s *LiturgiFeatureSuite) TestMinistries_ListOrder_PatchRBAC_AndCanManage() 
 	s.loginViaOTP("litadmin@paroki.org")
 	s.SetHeader("X-Paroki-Id", seed.parokiID.String())
 	clearTrue := true
-	s.Request("/api/liturgi/ministries/lektor", http.MethodPatch, domain.UpdateLiturgiMinistryRequest{
+	s.Request("/api/liturgi/bidang/lektor", http.MethodPatch, domain.UpdateLiturgiBidangRequest{
 		ClearLeaderUserID: &clearTrue,
 	})
 	s.OK()
-	cleared := testutil.DecodeAs[domain.LiturgiMinistryResponse](s).Data
+	cleared := testutil.DecodeAs[domain.LiturgiBidangResponse](s).Data
 	s.Nil(cleared.LeaderUserID)
 	s.Nil(cleared.LeaderName)
 }
@@ -326,11 +326,11 @@ func (s *LiturgiFeatureSuite) TestSchedules_CRUD_SearchFilters_AndEventRSVPCompa
 	// Configure kor org + lektor leader for manageableRoles & canManageLagu assertions.
 	s.loginViaOTP("litadmin@paroki.org")
 	s.SetHeader("X-Paroki-Id", seed.parokiID.String())
-	s.Request("/api/liturgi/ministries/lektor", http.MethodPatch, domain.UpdateLiturgiMinistryRequest{
+	s.Request("/api/liturgi/bidang/lektor", http.MethodPatch, domain.UpdateLiturgiBidangRequest{
 		LeaderUserID: &seed.leaderID,
 	})
 	s.OK()
-	s.Request("/api/liturgi/ministries/kor", http.MethodPatch, domain.UpdateLiturgiMinistryRequest{
+	s.Request("/api/liturgi/bidang/kor", http.MethodPatch, domain.UpdateLiturgiBidangRequest{
 		OrgID: &seed.orgID,
 	})
 	s.OK()
@@ -338,7 +338,7 @@ func (s *LiturgiFeatureSuite) TestSchedules_CRUD_SearchFilters_AndEventRSVPCompa
 	// 1. Regular member CANNOT create schedule -> 403 LITURGI_FORBIDDEN.
 	s.loginViaOTP("member@paroki.org")
 	s.SetHeader("X-Paroki-Id", seed.parokiID.String())
-	s.Request("/api/liturgi/schedules", http.MethodPost, domain.CreateLiturgiScheduleRequest{
+	s.Request("/api/liturgi/jadwal", http.MethodPost, domain.CreateLiturgiJadwalRequest{
 		Title:   "Unauthorized Mass",
 		StartAt: startAt,
 		EndAt:   endAt,
@@ -349,7 +349,7 @@ func (s *LiturgiFeatureSuite) TestSchedules_CRUD_SearchFilters_AndEventRSVPCompa
 	// 2. liturgi:admin invalid time range -> 400 LITURGI_INVALID_TIME_RANGE.
 	s.loginViaOTP("litadmin@paroki.org")
 	s.SetHeader("X-Paroki-Id", seed.parokiID.String())
-	s.Request("/api/liturgi/schedules", http.MethodPost, domain.CreateLiturgiScheduleRequest{
+	s.Request("/api/liturgi/jadwal", http.MethodPost, domain.CreateLiturgiJadwalRequest{
 		Title:   "Bad Mass",
 		StartAt: endAt,
 		EndAt:   startAt,
@@ -358,7 +358,7 @@ func (s *LiturgiFeatureSuite) TestSchedules_CRUD_SearchFilters_AndEventRSVPCompa
 	s.Equal("LITURGI_INVALID_TIME_RANGE", s.GetErrorResponse().Error.Code)
 
 	// 3. liturgi:admin creates parish Mass schedule -> stored in events (org_id=NULL, jenis="misa", public, rsvp_enabled=true).
-	s.Request("/api/liturgi/schedules", http.MethodPost, domain.CreateLiturgiScheduleRequest{
+	s.Request("/api/liturgi/jadwal", http.MethodPost, domain.CreateLiturgiJadwalRequest{
 		Title:       "Misa Minggu Pagi",
 		Description: new("Misa pagi bahasa Indonesia"),
 		Location:    new("Gereja Katedral"),
@@ -366,7 +366,7 @@ func (s *LiturgiFeatureSuite) TestSchedules_CRUD_SearchFilters_AndEventRSVPCompa
 		EndAt:       endAt,
 	})
 	s.Created()
-	sched := testutil.DecodeAs[domain.LiturgiScheduleResponse](s).Data
+	sched := testutil.DecodeAs[domain.LiturgiJadwalResponse](s).Data
 	s.Equal("Misa Minggu Pagi", sched.Title)
 	s.Equal("public", sched.Visibility)
 	s.True(sched.RsvpEnabled)
@@ -375,7 +375,7 @@ func (s *LiturgiFeatureSuite) TestSchedules_CRUD_SearchFilters_AndEventRSVPCompa
 	s.True(sched.CanManageLagu)
 	s.Len(sched.ManageableRoles, 6)
 
-	// 4. Non-misa parish event is NOT accessible via /api/liturgi/schedules/:eventId -> 404 LITURGI_SCHEDULE_NOT_FOUND.
+	// 4. Non-misa parish event is NOT accessible via /api/liturgi/jadwal/:eventId -> 404 LITURGI_JADWAL_NOT_FOUND.
 	s.loginViaOTP("padmin@paroki.org")
 	s.SetHeader("X-Paroki-Id", seed.parokiID.String())
 	s.Request("/api/events", http.MethodPost, eventdomain.CreateEventRequest{
@@ -387,9 +387,9 @@ func (s *LiturgiFeatureSuite) TestSchedules_CRUD_SearchFilters_AndEventRSVPCompa
 	s.Created()
 	rapatEv := testutil.DecodeAs[eventdomain.EventResponse](s).Data
 
-	s.Request("/api/liturgi/schedules/"+rapatEv.ID.String(), http.MethodGet, nil)
+	s.Request("/api/liturgi/jadwal/"+rapatEv.ID.String(), http.MethodGet, nil)
 	s.NotFound()
-	s.Equal("LITURGI_SCHEDULE_NOT_FOUND", s.GetErrorResponse().Error.Code)
+	s.Equal("LITURGI_JADWAL_NOT_FOUND", s.GetErrorResponse().Error.Code)
 
 	// 5. Mass schedule appears in /api/events/search and supports /api/events/:id/rsvp.
 	s.loginViaOTP("member@paroki.org")
@@ -440,9 +440,9 @@ func (s *LiturgiFeatureSuite) TestSchedules_CRUD_SearchFilters_AndEventRSVPCompa
 	s.Require().NoError(err)
 
 	// Member sees myRsvp, rsvpSummary, petugas[0].canConfirm=true, lagu, and canManageSchedule=false.
-	s.Request("/api/liturgi/schedules/"+sched.ID.String(), http.MethodGet, nil)
+	s.Request("/api/liturgi/jadwal/"+sched.ID.String(), http.MethodGet, nil)
 	s.OK()
-	detail := testutil.DecodeAs[domain.LiturgiScheduleResponse](s).Data
+	detail := testutil.DecodeAs[domain.LiturgiJadwalResponse](s).Data
 	s.False(detail.CanManageSchedule)
 	s.False(detail.CanManageLagu)
 	s.Empty(detail.ManageableRoles)
@@ -460,9 +460,9 @@ func (s *LiturgiFeatureSuite) TestSchedules_CRUD_SearchFilters_AndEventRSVPCompa
 	// orgadmin@paroki.org sees manageableRoles=["kor"] and canManageLagu=true.
 	s.loginViaOTP("orgadmin@paroki.org")
 	s.SetHeader("X-Paroki-Id", seed.parokiID.String())
-	s.Request("/api/liturgi/schedules/"+sched.ID.String(), http.MethodGet, nil)
+	s.Request("/api/liturgi/jadwal/"+sched.ID.String(), http.MethodGet, nil)
 	s.OK()
-	orgView := testutil.DecodeAs[domain.LiturgiScheduleResponse](s).Data
+	orgView := testutil.DecodeAs[domain.LiturgiJadwalResponse](s).Data
 	s.Equal([]string{"kor"}, orgView.ManageableRoles)
 	s.True(orgView.CanManageLagu)
 	s.True(orgView.Petugas[0].CanConfirm) // kor org admin
@@ -471,42 +471,42 @@ func (s *LiturgiFeatureSuite) TestSchedules_CRUD_SearchFilters_AndEventRSVPCompa
 	s.loginViaOTP("member@paroki.org")
 	s.SetHeader("X-Paroki-Id", seed.parokiID.String())
 	tTrue := true
-	s.Request("/api/liturgi/schedules/search", http.MethodPost, domain.SearchLiturgiSchedulesRequest{
-		Filter: &domain.LiturgiScheduleSearchFilter{
+	s.Request("/api/liturgi/jadwal/search", http.MethodPost, domain.SearchLiturgiJadwalRequest{
+		Filter: &domain.LiturgiJadwalSearchFilter{
 			AssignedToMe: &tTrue,
 			HasDeclined:  &tTrue,
 			Role:         "lektor",
 		},
 	})
 	s.OK()
-	searchRes := testutil.DecodeAs[[]domain.LiturgiScheduleResponse](s).Data
+	searchRes := testutil.DecodeAs[[]domain.LiturgiJadwalResponse](s).Data
 	s.Require().Len(searchRes, 1)
 	s.Equal(sched.ID, searchRes[0].ID)
 
-	s.Request("/api/liturgi/schedules/search", http.MethodPost, domain.SearchLiturgiSchedulesRequest{
-		Filter: &domain.LiturgiScheduleSearchFilter{
+	s.Request("/api/liturgi/jadwal/search", http.MethodPost, domain.SearchLiturgiJadwalRequest{
+		Filter: &domain.LiturgiJadwalSearchFilter{
 			AssignedOrgID: &seed.orgID,
 			Role:          "mazmur",
 		},
 	})
 	s.OK()
-	s.Empty(testutil.DecodeAs[[]domain.LiturgiScheduleResponse](s).Data)
+	s.Empty(testutil.DecodeAs[[]domain.LiturgiJadwalResponse](s).Data)
 
 	// 8. liturgi:admin updates and deletes schedule.
 	s.loginViaOTP("litadmin@paroki.org")
 	s.SetHeader("X-Paroki-Id", seed.parokiID.String())
-	s.Request("/api/liturgi/schedules/"+sched.ID.String(), http.MethodPatch, domain.UpdateLiturgiScheduleRequest{
+	s.Request("/api/liturgi/jadwal/"+sched.ID.String(), http.MethodPatch, domain.UpdateLiturgiJadwalRequest{
 		Title: new("Misa Minggu Sore"),
 	})
 	s.OK()
-	s.Equal("Misa Minggu Sore", testutil.DecodeAs[domain.LiturgiScheduleResponse](s).Data.Title)
+	s.Equal("Misa Minggu Sore", testutil.DecodeAs[domain.LiturgiJadwalResponse](s).Data.Title)
 
-	s.Request("/api/liturgi/schedules/"+sched.ID.String(), http.MethodDelete, nil)
+	s.Request("/api/liturgi/jadwal/"+sched.ID.String(), http.MethodDelete, nil)
 	s.NoContent()
 
-	s.Request("/api/liturgi/schedules/"+sched.ID.String(), http.MethodGet, nil)
+	s.Request("/api/liturgi/jadwal/"+sched.ID.String(), http.MethodGet, nil)
 	s.NotFound()
-	s.Equal("LITURGI_SCHEDULE_NOT_FOUND", s.GetErrorResponse().Error.Code)
+	s.Equal("LITURGI_JADWAL_NOT_FOUND", s.GetErrorResponse().Error.Code)
 }
 
 func (s *LiturgiFeatureSuite) TestPetugasLifecycleAndPermissions() {
@@ -525,7 +525,7 @@ func (s *LiturgiFeatureSuite) TestPetugasLifecycleAndPermissions() {
 	// Configure lektor ministry leader = leader@paroki.org.
 	s.loginViaOTP("litadmin@paroki.org")
 	s.SetHeader("X-Paroki-Id", seed.parokiID.String())
-	s.Request("/api/liturgi/ministries/lektor", http.MethodPatch, domain.UpdateLiturgiMinistryRequest{
+	s.Request("/api/liturgi/bidang/lektor", http.MethodPatch, domain.UpdateLiturgiBidangRequest{
 		LeaderUserID: &seed.leaderID,
 	})
 	s.OK()
@@ -533,18 +533,18 @@ func (s *LiturgiFeatureSuite) TestPetugasLifecycleAndPermissions() {
 	// Create Mass schedule.
 	startAt := time.Now().UTC().Add(48 * time.Hour).Truncate(time.Second)
 	endAt := startAt.Add(90 * time.Minute)
-	s.Request("/api/liturgi/schedules", http.MethodPost, domain.CreateLiturgiScheduleRequest{
+	s.Request("/api/liturgi/jadwal", http.MethodPost, domain.CreateLiturgiJadwalRequest{
 		Title:   "Misa Harian",
 		StartAt: startAt,
 		EndAt:   endAt,
 	})
 	s.Created()
-	schedID := testutil.DecodeAs[domain.LiturgiScheduleResponse](s).Data.ID
+	schedID := testutil.DecodeAs[domain.LiturgiJadwalResponse](s).Data.ID
 
 	// Lektor leader cannot manage misdinar -> 403 LITURGI_FORBIDDEN.
 	s.loginViaOTP("leader@paroki.org")
 	s.SetHeader("X-Paroki-Id", seed.parokiID.String())
-	s.Request("/api/liturgi/schedules/"+schedID.String()+"/petugas", http.MethodPost, domain.CreateLiturgiPetugasRequest{
+	s.Request("/api/liturgi/jadwal/"+schedID.String()+"/petugas", http.MethodPost, domain.CreateLiturgiPetugasRequest{
 		Role: "misdinar",
 		Name: "Misdinar Tamu",
 	})
@@ -552,7 +552,7 @@ func (s *LiturgiFeatureSuite) TestPetugasLifecycleAndPermissions() {
 	s.Equal("LITURGI_FORBIDDEN", s.GetErrorResponse().Error.Code)
 
 	// Mutual exclusion: userId + orgId -> 422 VALIDATION_ERROR.
-	s.Request("/api/liturgi/schedules/"+schedID.String()+"/petugas", http.MethodPost, domain.CreateLiturgiPetugasRequest{
+	s.Request("/api/liturgi/jadwal/"+schedID.String()+"/petugas", http.MethodPost, domain.CreateLiturgiPetugasRequest{
 		Role:   "lektor",
 		UserID: &seed.memberID,
 		OrgID:  &seed.orgID,
@@ -561,7 +561,7 @@ func (s *LiturgiFeatureSuite) TestPetugasLifecycleAndPermissions() {
 	s.Equal("VALIDATION_ERROR", s.GetErrorResponse().Error.Code)
 
 	// 1. User mode: auto-fills name from user.
-	s.Request("/api/liturgi/schedules/"+schedID.String()+"/petugas", http.MethodPost, domain.CreateLiturgiPetugasRequest{
+	s.Request("/api/liturgi/jadwal/"+schedID.String()+"/petugas", http.MethodPost, domain.CreateLiturgiPetugasRequest{
 		Role:   "lektor",
 		UserID: &seed.memberID,
 	})
@@ -574,7 +574,7 @@ func (s *LiturgiFeatureSuite) TestPetugasLifecycleAndPermissions() {
 	s.False(pUser.CanApproveSubstitute)
 
 	// 2. Org mode: auto-fills name from org.
-	s.Request("/api/liturgi/schedules/"+schedID.String()+"/petugas", http.MethodPost, domain.CreateLiturgiPetugasRequest{
+	s.Request("/api/liturgi/jadwal/"+schedID.String()+"/petugas", http.MethodPost, domain.CreateLiturgiPetugasRequest{
 		Role:  "lektor",
 		OrgID: &seed.orgID,
 	})
@@ -583,7 +583,7 @@ func (s *LiturgiFeatureSuite) TestPetugasLifecycleAndPermissions() {
 	s.Equal("Seksi Paduan Suara", pOrg.Name)
 
 	// 3. Manual name mode.
-	s.Request("/api/liturgi/schedules/"+schedID.String()+"/petugas", http.MethodPost, domain.CreateLiturgiPetugasRequest{
+	s.Request("/api/liturgi/jadwal/"+schedID.String()+"/petugas", http.MethodPost, domain.CreateLiturgiPetugasRequest{
 		Role: "lektor",
 		Name: "Lektor Tamu",
 	})
@@ -594,7 +594,7 @@ func (s *LiturgiFeatureSuite) TestPetugasLifecycleAndPermissions() {
 	// Unrelated user cannot respond -> 403 LITURGI_FORBIDDEN.
 	s.loginViaOTP("sub@paroki.org")
 	s.SetHeader("X-Paroki-Id", seed.parokiID.String())
-	s.Request("/api/liturgi/schedules/"+schedID.String()+"/petugas/"+pUser.ID.String()+"/respond", http.MethodPatch, domain.RespondLiturgiPetugasRequest{
+	s.Request("/api/liturgi/jadwal/"+schedID.String()+"/petugas/"+pUser.ID.String()+"/respond", http.MethodPatch, domain.RespondLiturgiPetugasRequest{
 		Status: "confirmed",
 	})
 	s.Forbidden()
@@ -603,7 +603,7 @@ func (s *LiturgiFeatureSuite) TestPetugasLifecycleAndPermissions() {
 	// Assigned user confirms -> respondedAt & respondedBy populated.
 	s.loginViaOTP("member@paroki.org")
 	s.SetHeader("X-Paroki-Id", seed.parokiID.String())
-	s.Request("/api/liturgi/schedules/"+schedID.String()+"/petugas/"+pUser.ID.String()+"/respond", http.MethodPatch, domain.RespondLiturgiPetugasRequest{
+	s.Request("/api/liturgi/jadwal/"+schedID.String()+"/petugas/"+pUser.ID.String()+"/respond", http.MethodPatch, domain.RespondLiturgiPetugasRequest{
 		Status: "confirmed",
 	})
 	s.OK()
@@ -614,7 +614,7 @@ func (s *LiturgiFeatureSuite) TestPetugasLifecycleAndPermissions() {
 	s.Equal(seed.memberID, *confirmed.RespondedBy)
 
 	// Assigned user declines with mutually exclusive substituteUserId + substituteOrgId -> 422 MUTUALLY_EXCLUSIVE.
-	s.Request("/api/liturgi/schedules/"+schedID.String()+"/petugas/"+pUser.ID.String()+"/respond", http.MethodPatch, domain.RespondLiturgiPetugasRequest{
+	s.Request("/api/liturgi/jadwal/"+schedID.String()+"/petugas/"+pUser.ID.String()+"/respond", http.MethodPatch, domain.RespondLiturgiPetugasRequest{
 		Status:           "declined",
 		SubstituteUserID: &subID,
 		SubstituteOrgID:  &seed.orgID,
@@ -623,7 +623,7 @@ func (s *LiturgiFeatureSuite) TestPetugasLifecycleAndPermissions() {
 	s.Equal("VALIDATION_ERROR", s.GetErrorResponse().Error.Code)
 
 	// Assigned user declines with substituteUserId -> auto-fills substituteName.
-	s.Request("/api/liturgi/schedules/"+schedID.String()+"/petugas/"+pUser.ID.String()+"/respond", http.MethodPatch, domain.RespondLiturgiPetugasRequest{
+	s.Request("/api/liturgi/jadwal/"+schedID.String()+"/petugas/"+pUser.ID.String()+"/respond", http.MethodPatch, domain.RespondLiturgiPetugasRequest{
 		Status:           "declined",
 		SubstituteUserID: &subID,
 		Note:             new("Sedang di luar kota"),
@@ -639,7 +639,7 @@ func (s *LiturgiFeatureSuite) TestPetugasLifecycleAndPermissions() {
 	// Leader approves substitute with markConfirmed=true.
 	s.loginViaOTP("leader@paroki.org")
 	s.SetHeader("X-Paroki-Id", seed.parokiID.String())
-	s.Request("/api/liturgi/schedules/"+schedID.String()+"/petugas/"+pUser.ID.String()+"/approve-substitute", http.MethodPost, domain.ApproveLiturgiSubstituteRequest{
+	s.Request("/api/liturgi/jadwal/"+schedID.String()+"/petugas/"+pUser.ID.String()+"/approve-pengganti", http.MethodPost, domain.ApproveLiturgiPenggantiRequest{
 		MarkConfirmed: true,
 	})
 	s.OK()
@@ -652,12 +652,12 @@ func (s *LiturgiFeatureSuite) TestPetugasLifecycleAndPermissions() {
 	s.Nil(approved.SubstituteName)
 
 	// Approve substitute when none exists -> 422 SUBSTITUTE_REQUIRED.
-	s.Request("/api/liturgi/schedules/"+schedID.String()+"/petugas/"+pUser.ID.String()+"/approve-substitute", http.MethodPost, domain.ApproveLiturgiSubstituteRequest{})
+	s.Request("/api/liturgi/jadwal/"+schedID.String()+"/petugas/"+pUser.ID.String()+"/approve-pengganti", http.MethodPost, domain.ApproveLiturgiPenggantiRequest{})
 	s.UnprocessableEntity()
 	s.Equal("VALIDATION_ERROR", s.GetErrorResponse().Error.Code)
 
 	// Reassign via PATCH resets respondedAt/respondedBy and status to assigned.
-	s.Request("/api/liturgi/schedules/"+schedID.String()+"/petugas/"+pUser.ID.String(), http.MethodPatch, domain.UpdateLiturgiPetugasRequest{
+	s.Request("/api/liturgi/jadwal/"+schedID.String()+"/petugas/"+pUser.ID.String(), http.MethodPatch, domain.UpdateLiturgiPetugasRequest{
 		UserID: &seed.memberID,
 	})
 	s.OK()
@@ -668,7 +668,7 @@ func (s *LiturgiFeatureSuite) TestPetugasLifecycleAndPermissions() {
 	s.Equal("Umat Biasa", reassigned.Name)
 
 	// Delete manual assignment.
-	s.Request("/api/liturgi/schedules/"+schedID.String()+"/petugas/"+pManual.ID.String(), http.MethodDelete, nil)
+	s.Request("/api/liturgi/jadwal/"+schedID.String()+"/petugas/"+pManual.ID.String(), http.MethodDelete, nil)
 	s.NoContent()
 }
 
@@ -703,20 +703,20 @@ func (s *LiturgiFeatureSuite) TestLaguCantusIntegrationAnd409InUse() {
 	s.loginViaOTP("litadmin@paroki.org")
 	s.SetHeader("X-Paroki-Id", seed.parokiID.String())
 	startAt := time.Now().UTC().Add(48 * time.Hour).Truncate(time.Second)
-	s.Request("/api/liturgi/schedules", http.MethodPost, domain.CreateLiturgiScheduleRequest{
+	s.Request("/api/liturgi/jadwal", http.MethodPost, domain.CreateLiturgiJadwalRequest{
 		Title:   "Misa Minggu",
 		StartAt: startAt,
 		EndAt:   startAt.Add(time.Hour),
 	})
 	s.Created()
-	schedID := testutil.DecodeAs[domain.LiturgiScheduleResponse](s).Data.ID
+	schedID := testutil.DecodeAs[domain.LiturgiJadwalResponse](s).Data.ID
 
-	s.Request("/api/liturgi/schedules/"+schedID.String()+"/petugas", http.MethodPost, domain.CreateLiturgiPetugasRequest{
+	s.Request("/api/liturgi/jadwal/"+schedID.String()+"/petugas", http.MethodPost, domain.CreateLiturgiPetugasRequest{
 		Role:   "lektor",
 		UserID: &seed.memberID,
 	})
 	s.Created()
-	s.Request("/api/liturgi/schedules/"+schedID.String()+"/petugas", http.MethodPost, domain.CreateLiturgiPetugasRequest{
+	s.Request("/api/liturgi/jadwal/"+schedID.String()+"/petugas", http.MethodPost, domain.CreateLiturgiPetugasRequest{
 		Role:   "organis",
 		UserID: &organisID,
 	})
@@ -725,7 +725,7 @@ func (s *LiturgiFeatureSuite) TestLaguCantusIntegrationAnd409InUse() {
 	// Lektor officer cannot manage lagu -> 403 LITURGI_FORBIDDEN.
 	s.loginViaOTP("member@paroki.org")
 	s.SetHeader("X-Paroki-Id", seed.parokiID.String())
-	s.Request("/api/liturgi/schedules/"+schedID.String()+"/lagu", http.MethodPost, domain.CreateLiturgiLaguRequest{
+	s.Request("/api/liturgi/jadwal/"+schedID.String()+"/lagu", http.MethodPost, domain.CreateLiturgiLaguRequest{
 		Bagian:   "kyrie",
 		CantusID: &cantusID,
 	})
@@ -735,7 +735,7 @@ func (s *LiturgiFeatureSuite) TestLaguCantusIntegrationAnd409InUse() {
 	// Assigned organis officer can add lagu with cantusId auto-fill.
 	s.loginViaOTP("organis@paroki.org")
 	s.SetHeader("X-Paroki-Id", seed.parokiID.String())
-	s.Request("/api/liturgi/schedules/"+schedID.String()+"/lagu", http.MethodPost, domain.CreateLiturgiLaguRequest{
+	s.Request("/api/liturgi/jadwal/"+schedID.String()+"/lagu", http.MethodPost, domain.CreateLiturgiLaguRequest{
 		Bagian:   "kyrie",
 		CantusID: &cantusID,
 		Urutan:   new(2),
@@ -759,7 +759,7 @@ func (s *LiturgiFeatureSuite) TestLaguCantusIntegrationAnd409InUse() {
 	// Delete the lagu entry, then Cantus delete succeeds.
 	s.loginViaOTP("organis@paroki.org")
 	s.SetHeader("X-Paroki-Id", seed.parokiID.String())
-	s.Request("/api/liturgi/schedules/"+schedID.String()+"/lagu/"+lagu.ID.String(), http.MethodDelete, nil)
+	s.Request("/api/liturgi/jadwal/"+schedID.String()+"/lagu/"+lagu.ID.String(), http.MethodDelete, nil)
 	s.NoContent()
 
 	s.loginViaOTP("litadmin@paroki.org")
@@ -774,7 +774,7 @@ func (s *LiturgiFeatureSuite) TestLiturgiNotificationsAndReminders() {
 	// Configure lektor leader = leader@paroki.org.
 	s.loginViaOTP("litadmin@paroki.org")
 	s.SetHeader("X-Paroki-Id", seed.parokiID.String())
-	s.Request("/api/liturgi/ministries/lektor", http.MethodPatch, domain.UpdateLiturgiMinistryRequest{
+	s.Request("/api/liturgi/bidang/lektor", http.MethodPatch, domain.UpdateLiturgiBidangRequest{
 		LeaderUserID: &seed.leaderID,
 	})
 	s.OK()
@@ -783,16 +783,16 @@ func (s *LiturgiFeatureSuite) TestLiturgiNotificationsAndReminders() {
 	s.Require().NoError(err)
 	// Mass starts at 10:00 WIB -> h-24h is 10:00 WIB (outside quiet hours), h-1h is 09:00 WIB (outside quiet hours).
 	startAt := time.Date(2030, 6, 15, 10, 0, 0, 0, jktLoc).UTC()
-	s.Request("/api/liturgi/schedules", http.MethodPost, domain.CreateLiturgiScheduleRequest{
+	s.Request("/api/liturgi/jadwal", http.MethodPost, domain.CreateLiturgiJadwalRequest{
 		Title:   "Misa Kudus",
 		StartAt: startAt,
 		EndAt:   startAt.Add(time.Hour),
 	})
 	s.Created()
-	schedID := testutil.DecodeAs[domain.LiturgiScheduleResponse](s).Data.ID
+	schedID := testutil.DecodeAs[domain.LiturgiJadwalResponse](s).Data.ID
 
 	// Assign member@paroki.org -> triggers liturgi_assigned.
-	s.Request("/api/liturgi/schedules/"+schedID.String()+"/petugas", http.MethodPost, domain.CreateLiturgiPetugasRequest{
+	s.Request("/api/liturgi/jadwal/"+schedID.String()+"/petugas", http.MethodPost, domain.CreateLiturgiPetugasRequest{
 		Role:   "lektor",
 		UserID: &seed.memberID,
 	})
@@ -811,7 +811,7 @@ func (s *LiturgiFeatureSuite) TestLiturgiNotificationsAndReminders() {
 	// Member declines with substitute -> triggers liturgi_substitute_proposed to leader.
 	s.loginViaOTP("member@paroki.org")
 	s.SetHeader("X-Paroki-Id", seed.parokiID.String())
-	s.Request("/api/liturgi/schedules/"+schedID.String()+"/petugas/"+petugasID.String()+"/respond", http.MethodPatch, domain.RespondLiturgiPetugasRequest{
+	s.Request("/api/liturgi/jadwal/"+schedID.String()+"/petugas/"+petugasID.String()+"/respond", http.MethodPatch, domain.RespondLiturgiPetugasRequest{
 		Status:           "declined",
 		SubstituteUserID: &seed.orgAdminID,
 	})
@@ -829,7 +829,7 @@ func (s *LiturgiFeatureSuite) TestLiturgiNotificationsAndReminders() {
 	// Leader approves substitute -> triggers liturgi_substitute_approved to orgAdminID and memberID.
 	s.loginViaOTP("leader@paroki.org")
 	s.SetHeader("X-Paroki-Id", seed.parokiID.String())
-	s.Request("/api/liturgi/schedules/"+schedID.String()+"/petugas/"+petugasID.String()+"/approve-substitute", http.MethodPost, domain.ApproveLiturgiSubstituteRequest{
+	s.Request("/api/liturgi/jadwal/"+schedID.String()+"/petugas/"+petugasID.String()+"/approve-pengganti", http.MethodPost, domain.ApproveLiturgiPenggantiRequest{
 		MarkConfirmed: true,
 	})
 	s.OK()
@@ -859,7 +859,7 @@ func (s *LiturgiFeatureSuite) TestLiturgiNotificationsAndReminders() {
 	s.loginViaOTP("litadmin@paroki.org")
 	s.SetHeader("X-Paroki-Id", seed.parokiID.String())
 	newStart := startAt.Add(30 * time.Minute)
-	s.Request("/api/liturgi/schedules/"+schedID.String(), http.MethodPatch, domain.UpdateLiturgiScheduleRequest{
+	s.Request("/api/liturgi/jadwal/"+schedID.String(), http.MethodPatch, domain.UpdateLiturgiJadwalRequest{
 		StartAt: &newStart,
 		EndAt:   new(newStart.Add(time.Hour)),
 	})

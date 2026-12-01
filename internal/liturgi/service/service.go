@@ -7,7 +7,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/paroki/domus/ent"
-	"github.com/paroki/domus/ent/liturgiministry"
+	"github.com/paroki/domus/ent/liturgibidang"
 	"github.com/paroki/domus/internal/event"
 	"github.com/paroki/domus/internal/liturgi/domain"
 	"github.com/paroki/domus/internal/liturgi/repo"
@@ -132,14 +132,14 @@ func (s *Service) isOrgAdminCached(ctx context.Context, userID, orgID uuid.UUID,
 	return v, nil
 }
 
-// ListMinistries returns all 6 liturgical ministries in canonical order for the active paroki.
-func (s *Service) ListMinistries(ctx context.Context, p authx.Principal) ([]domain.LiturgiMinistryResponse, error) {
-	rows, err := s.repo.ListMinistries(ctx, p.ParokiID)
+// ListBidang returns all 6 liturgical bidang in canonical order for the active paroki.
+func (s *Service) ListBidang(ctx context.Context, p authx.Principal) ([]domain.LiturgiBidangResponse, error) {
+	rows, err := s.repo.ListBidang(ctx, p.ParokiID)
 	if err != nil {
 		return nil, err
 	}
 
-	bySlug := make(map[string]*ent.LiturgiMinistry, len(rows))
+	bySlug := make(map[string]*ent.LiturgiBidang, len(rows))
 	orgIDs := make([]uuid.UUID, 0, len(rows))
 	userIDs := make([]uuid.UUID, 0, len(rows))
 	for _, row := range rows {
@@ -166,10 +166,10 @@ func (s *Service) ListMinistries(ctx context.Context, p authx.Principal) ([]doma
 	}
 
 	orgAdminCache := make(map[uuid.UUID]bool)
-	out := make([]domain.LiturgiMinistryResponse, 0, len(domain.MinistryRoles))
-	for _, slug := range domain.MinistryRoles {
+	out := make([]domain.LiturgiBidangResponse, 0, len(domain.BidangRoles))
+	for _, slug := range domain.BidangRoles {
 		row := bySlug[slug]
-		res := domain.LiturgiMinistryResponse{
+		res := domain.LiturgiBidangResponse{
 			ParokiID:  p.ParokiID,
 			RoleSlug:  slug,
 			CanManage: isAdmin,
@@ -213,22 +213,22 @@ func (s *Service) ListMinistries(ctx context.Context, p authx.Principal) ([]doma
 	return out, nil
 }
 
-// UpdateMinistry configures the organization and/or leader user for one of the 6 liturgical ministry roles.
-func (s *Service) UpdateMinistry(
+// UpdateBidang configures the organization and/or leader user for one of the 6 liturgical bidang roles.
+func (s *Service) UpdateBidang(
 	ctx context.Context,
 	p authx.Principal,
 	roleSlug string,
-	req domain.UpdateLiturgiMinistryRequest,
-) (domain.LiturgiMinistryResponse, error) {
+	req domain.UpdateLiturgiBidangRequest,
+) (domain.LiturgiBidangResponse, error) {
 	isAdmin, err := s.isLiturgiOrParokiAdmin(p)
 	if err != nil {
-		return domain.LiturgiMinistryResponse{}, err
+		return domain.LiturgiBidangResponse{}, err
 	}
 	if !isAdmin {
-		return domain.LiturgiMinistryResponse{}, domain.ErrForbidden
+		return domain.LiturgiBidangResponse{}, domain.ErrForbidden
 	}
-	if !domain.IsValidMinistryRole(roleSlug) {
-		return domain.LiturgiMinistryResponse{}, domain.ValidationError("roleSlug", "INVALID_ROLE_SLUG", "Invalid ministry role slug.")
+	if !domain.IsValidBidangRole(roleSlug) {
+		return domain.LiturgiBidangResponse{}, domain.ValidationError("roleSlug", "INVALID_ROLE_SLUG", "Invalid bidang role slug.")
 	}
 
 	clearOrg := req.ClearOrgID != nil && *req.ClearOrgID
@@ -237,10 +237,10 @@ func (s *Service) UpdateMinistry(
 	var orgID *uuid.UUID
 	if !clearOrg && req.OrgID != nil && *req.OrgID != uuid.Nil {
 		if s.orgs == nil {
-			return domain.LiturgiMinistryResponse{}, domain.ValidationError("orgId", "NOT_FOUND", "Organization not found in active parish.")
+			return domain.LiturgiBidangResponse{}, domain.ValidationError("orgId", "NOT_FOUND", "Organization not found in active parish.")
 		}
 		if _, err := s.orgs.GetOrganization(ctx, p.ParokiID, *req.OrgID); err != nil {
-			return domain.LiturgiMinistryResponse{}, domain.ValidationError("orgId", "NOT_FOUND", "Organization not found in active parish.")
+			return domain.LiturgiBidangResponse{}, domain.ValidationError("orgId", "NOT_FOUND", "Organization not found in active parish.")
 		}
 		id := *req.OrgID
 		orgID = &id
@@ -250,48 +250,48 @@ func (s *Service) UpdateMinistry(
 	if !clearLeader && req.LeaderUserID != nil && *req.LeaderUserID != uuid.Nil {
 		ok, err := s.repo.IsActiveUserInParoki(ctx, p.ParokiID, *req.LeaderUserID)
 		if err != nil {
-			return domain.LiturgiMinistryResponse{}, err
+			return domain.LiturgiBidangResponse{}, err
 		}
 		if !ok {
-			return domain.LiturgiMinistryResponse{}, domain.ValidationError("leaderUserId", "NOT_FOUND", "Leader user must be an active member of the active parish.")
+			return domain.LiturgiBidangResponse{}, domain.ValidationError("leaderUserId", "NOT_FOUND", "Leader user must be an active member of the active parish.")
 		}
 		id := *req.LeaderUserID
 		leaderUserID = &id
 	}
 
-	if _, err := s.repo.UpsertMinistry(
+	if _, err := s.repo.UpsertBidang(
 		ctx,
 		p.ParokiID,
-		liturgiministry.RoleSlug(roleSlug),
+		liturgibidang.RoleSlug(roleSlug),
 		orgID,
 		clearOrg,
 		leaderUserID,
 		clearLeader,
 	); err != nil {
-		return domain.LiturgiMinistryResponse{}, err
+		return domain.LiturgiBidangResponse{}, err
 	}
 
-	all, err := s.ListMinistries(ctx, p)
+	all, err := s.ListBidang(ctx, p)
 	if err != nil {
-		return domain.LiturgiMinistryResponse{}, err
+		return domain.LiturgiBidangResponse{}, err
 	}
 	for _, item := range all {
 		if item.RoleSlug == roleSlug {
 			return item, nil
 		}
 	}
-	return domain.LiturgiMinistryResponse{}, nil
+	return domain.LiturgiBidangResponse{}, nil
 }
 
-// SearchSchedules returns paginated parish-level Mass schedules enriched with ministry permissions, petugas, and lagu.
-func (s *Service) SearchSchedules(
+// SearchJadwal returns paginated parish-level Mass schedules enriched with bidang permissions, petugas, and lagu.
+func (s *Service) SearchJadwal(
 	ctx context.Context,
 	p authx.Principal,
-	req domain.SearchLiturgiSchedulesRequest,
+	req domain.SearchLiturgiJadwalRequest,
 	cursorAt *time.Time,
 	cursorID *uuid.UUID,
 	limit int,
-) ([]domain.LiturgiScheduleResponse, bool, error) {
+) ([]domain.LiturgiJadwalResponse, bool, error) {
 	parokiWide := true
 	evFilter := &event.EventSearchFilter{
 		ParokiWideOnly: &parokiWide,
@@ -343,37 +343,37 @@ func (s *Service) SearchSchedules(
 		return nil, false, mapEventError(err)
 	}
 
-	out, err := s.enrichSchedules(ctx, p, events)
+	out, err := s.enrichJadwal(ctx, p, events)
 	if err != nil {
 		return nil, false, err
 	}
 	return out, hasMore, nil
 }
 
-// GetSchedule returns a single parish-level Mass schedule by eventId.
-func (s *Service) GetSchedule(ctx context.Context, p authx.Principal, eventID uuid.UUID) (domain.LiturgiScheduleResponse, error) {
+// GetJadwal returns a single parish-level Mass schedule by eventId.
+func (s *Service) GetJadwal(ctx context.Context, p authx.Principal, eventID uuid.UUID) (domain.LiturgiJadwalResponse, error) {
 	ev, err := s.events.GetEvent(ctx, p, eventID)
 	if err != nil {
-		return domain.LiturgiScheduleResponse{}, mapEventError(err)
+		return domain.LiturgiJadwalResponse{}, mapEventError(err)
 	}
 	if !isParishMassEvent(ev) {
-		return domain.LiturgiScheduleResponse{}, domain.ErrScheduleNotFound
+		return domain.LiturgiJadwalResponse{}, domain.ErrJadwalNotFound
 	}
-	items, err := s.enrichSchedules(ctx, p, []event.Event{ev})
+	items, err := s.enrichJadwal(ctx, p, []event.Event{ev})
 	if err != nil {
-		return domain.LiturgiScheduleResponse{}, err
+		return domain.LiturgiJadwalResponse{}, err
 	}
 	return items[0], nil
 }
 
-// CreateSchedule creates a new parish-level Mass schedule in events (org_id = NULL, jenis = "misa", visibility = "public").
-func (s *Service) CreateSchedule(ctx context.Context, p authx.Principal, req domain.CreateLiturgiScheduleRequest) (domain.LiturgiScheduleResponse, error) {
+// CreateJadwal creates a new parish-level Mass schedule in events (org_id = NULL, jenis = "misa", visibility = "public").
+func (s *Service) CreateJadwal(ctx context.Context, p authx.Principal, req domain.CreateLiturgiJadwalRequest) (domain.LiturgiJadwalResponse, error) {
 	isAdmin, err := s.isLiturgiOrParokiAdmin(p)
 	if err != nil {
-		return domain.LiturgiScheduleResponse{}, err
+		return domain.LiturgiJadwalResponse{}, err
 	}
 	if !isAdmin {
-		return domain.LiturgiScheduleResponse{}, domain.ErrForbidden
+		return domain.LiturgiJadwalResponse{}, domain.ErrForbidden
 	}
 
 	misa := "misa"
@@ -389,31 +389,31 @@ func (s *Service) CreateSchedule(ctx context.Context, p authx.Principal, req dom
 		RsvpDeadline: req.RsvpDeadline,
 	})
 	if err != nil {
-		return domain.LiturgiScheduleResponse{}, mapEventError(err)
+		return domain.LiturgiJadwalResponse{}, mapEventError(err)
 	}
-	items, err := s.enrichSchedules(ctx, p, []event.Event{ev})
+	items, err := s.enrichJadwal(ctx, p, []event.Event{ev})
 	if err != nil {
-		return domain.LiturgiScheduleResponse{}, err
+		return domain.LiturgiJadwalResponse{}, err
 	}
 	return items[0], nil
 }
 
-// UpdateSchedule updates an existing parish-level Mass schedule.
-func (s *Service) UpdateSchedule(ctx context.Context, p authx.Principal, eventID uuid.UUID, req domain.UpdateLiturgiScheduleRequest) (domain.LiturgiScheduleResponse, error) {
+// UpdateJadwal updates an existing parish-level Mass schedule.
+func (s *Service) UpdateJadwal(ctx context.Context, p authx.Principal, eventID uuid.UUID, req domain.UpdateLiturgiJadwalRequest) (domain.LiturgiJadwalResponse, error) {
 	isAdmin, err := s.isLiturgiOrParokiAdmin(p)
 	if err != nil {
-		return domain.LiturgiScheduleResponse{}, err
+		return domain.LiturgiJadwalResponse{}, err
 	}
 	if !isAdmin {
-		return domain.LiturgiScheduleResponse{}, domain.ErrForbidden
+		return domain.LiturgiJadwalResponse{}, domain.ErrForbidden
 	}
 
 	existing, err := s.events.GetEvent(ctx, p, eventID)
 	if err != nil {
-		return domain.LiturgiScheduleResponse{}, mapEventError(err)
+		return domain.LiturgiJadwalResponse{}, mapEventError(err)
 	}
 	if !isParishMassEvent(existing) {
-		return domain.LiturgiScheduleResponse{}, domain.ErrScheduleNotFound
+		return domain.LiturgiJadwalResponse{}, domain.ErrJadwalNotFound
 	}
 
 	ev, err := s.events.UpdateEvent(ctx, p, eventID, event.UpdateEventRequest{
@@ -428,17 +428,17 @@ func (s *Service) UpdateSchedule(ctx context.Context, p authx.Principal, eventID
 		Status:            req.Status,
 	})
 	if err != nil {
-		return domain.LiturgiScheduleResponse{}, mapEventError(err)
+		return domain.LiturgiJadwalResponse{}, mapEventError(err)
 	}
-	items, err := s.enrichSchedules(ctx, p, []event.Event{ev})
+	items, err := s.enrichJadwal(ctx, p, []event.Event{ev})
 	if err != nil {
-		return domain.LiturgiScheduleResponse{}, err
+		return domain.LiturgiJadwalResponse{}, err
 	}
 	return items[0], nil
 }
 
-// DeleteSchedule soft-deletes a parish-level Mass schedule.
-func (s *Service) DeleteSchedule(ctx context.Context, p authx.Principal, eventID uuid.UUID) error {
+// DeleteJadwal soft-deletes a parish-level Mass schedule.
+func (s *Service) DeleteJadwal(ctx context.Context, p authx.Principal, eventID uuid.UUID) error {
 	isAdmin, err := s.isLiturgiOrParokiAdmin(p)
 	if err != nil {
 		return err
@@ -452,17 +452,17 @@ func (s *Service) DeleteSchedule(ctx context.Context, p authx.Principal, eventID
 		return mapEventError(err)
 	}
 	if !isParishMassEvent(existing) {
-		return domain.ErrScheduleNotFound
+		return domain.ErrJadwalNotFound
 	}
 	return mapEventError(s.events.DeleteEvent(ctx, p, eventID))
 }
 
-func (s *Service) enrichSchedules(ctx context.Context, p authx.Principal, events []event.Event) ([]domain.LiturgiScheduleResponse, error) {
+func (s *Service) enrichJadwal(ctx context.Context, p authx.Principal, events []event.Event) ([]domain.LiturgiJadwalResponse, error) {
 	if len(events) == 0 {
-		return []domain.LiturgiScheduleResponse{}, nil
+		return []domain.LiturgiJadwalResponse{}, nil
 	}
 
-	ministries, err := s.ListMinistries(ctx, p)
+	ministries, err := s.ListBidang(ctx, p)
 	if err != nil {
 		return nil, err
 	}
@@ -539,7 +539,7 @@ func (s *Service) enrichSchedules(ctx context.Context, p authx.Principal, events
 		laguByEvent[row.EventID] = append(laguByEvent[row.EventID], toLaguResponse(row))
 	}
 
-	out := make([]domain.LiturgiScheduleResponse, 0, len(events))
+	out := make([]domain.LiturgiJadwalResponse, 0, len(events))
 	for _, ev := range events {
 		pList := petugasByEvent[ev.ID]
 		if pList == nil {
@@ -580,7 +580,7 @@ func (s *Service) enrichSchedules(ctx context.Context, p authx.Principal, events
 			}
 			rsvpSummary = &sum
 		}
-		out = append(out, domain.LiturgiScheduleResponse{
+		out = append(out, domain.LiturgiJadwalResponse{
 			ID:                ev.ID,
 			ParokiID:          ev.ParokiID,
 			CreatedBy:         ev.CreatedBy,
@@ -619,7 +619,7 @@ func mapEventError(err error) error {
 	}
 	switch {
 	case errors.Is(err, event.ErrEventNotFound):
-		return domain.ErrScheduleNotFound
+		return domain.ErrJadwalNotFound
 	case errors.Is(err, event.ErrInvalidTimeRange):
 		return domain.ErrInvalidTimeRange
 	case errors.Is(err, event.ErrForbidden):

@@ -531,13 +531,13 @@ func TestNewEntClient_EventAndRSVPSchemas(t *testing.T) {
 	require.NotNil(t, parishEv.Jenis)
 	assert.Equal(t, "misa", *parishEv.Jenis)
 
-	ministry, err := client.LiturgiMinistry.Create().
+	bidang, err := client.LiturgiBidang.Create().
 		SetParokiID(parokiID).
 		SetRoleSlug("organis").
 		SetLeaderUserID(userID).
 		Save(ctx)
 	require.NoError(t, err)
-	assert.Equal(t, 7, int(ministry.ID.Version()))
+	assert.Equal(t, 7, int(bidang.ID.Version()))
 
 	petugas, err := client.LiturgiPetugas.Create().
 		SetParokiID(parokiID).

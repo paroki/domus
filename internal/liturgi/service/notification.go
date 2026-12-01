@@ -10,7 +10,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/paroki/domus/ent"
-	"github.com/paroki/domus/ent/liturgiministry"
+	"github.com/paroki/domus/ent/liturgibidang"
 	"github.com/paroki/domus/internal/event"
 )
 
@@ -88,7 +88,7 @@ func (s *Service) notifySubstituteProposed(ctx context.Context, actorID uuid.UUI
 	if s.notifier == nil || row == nil {
 		return
 	}
-	ministry, err := s.repo.FindMinistry(ctx, ev.ParokiID, liturgiministry.RoleSlug(row.Role))
+	ministry, err := s.repo.FindBidang(ctx, ev.ParokiID, liturgibidang.RoleSlug(row.Role))
 	if err != nil {
 		return
 	}

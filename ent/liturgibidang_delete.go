@@ -8,30 +8,30 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
-	"github.com/paroki/domus/ent/liturgiministry"
+	"github.com/paroki/domus/ent/liturgibidang"
 	"github.com/paroki/domus/ent/predicate"
 )
 
-// LiturgiMinistryDelete is the builder for deleting a LiturgiMinistry entity.
-type LiturgiMinistryDelete struct {
+// LiturgiBidangDelete is the builder for deleting a LiturgiBidang entity.
+type LiturgiBidangDelete struct {
 	config
 	hooks    []Hook
-	mutation *LiturgiMinistryMutation
+	mutation *LiturgiBidangMutation
 }
 
-// Where appends a list predicates to the LiturgiMinistryDelete builder.
-func (_d *LiturgiMinistryDelete) Where(ps ...predicate.LiturgiMinistry) *LiturgiMinistryDelete {
+// Where appends a list predicates to the LiturgiBidangDelete builder.
+func (_d *LiturgiBidangDelete) Where(ps ...predicate.LiturgiBidang) *LiturgiBidangDelete {
 	_d.mutation.Where(ps...)
 	return _d
 }
 
 // Exec executes the deletion query and returns how many vertices were deleted.
-func (_d *LiturgiMinistryDelete) Exec(ctx context.Context) (int, error) {
+func (_d *LiturgiBidangDelete) Exec(ctx context.Context) (int, error) {
 	return withHooks(ctx, _d.sqlExec, _d.mutation, _d.hooks)
 }
 
 // ExecX is like Exec, but panics if an error occurs.
-func (_d *LiturgiMinistryDelete) ExecX(ctx context.Context) int {
+func (_d *LiturgiBidangDelete) ExecX(ctx context.Context) int {
 	n, err := _d.Exec(ctx)
 	if err != nil {
 		panic(err)
@@ -39,8 +39,8 @@ func (_d *LiturgiMinistryDelete) ExecX(ctx context.Context) int {
 	return n
 }
 
-func (_d *LiturgiMinistryDelete) sqlExec(ctx context.Context) (int, error) {
-	_spec := sqlgraph.NewDeleteSpec(liturgiministry.Table, sqlgraph.NewFieldSpec(liturgiministry.FieldID, field.TypeUUID))
+func (_d *LiturgiBidangDelete) sqlExec(ctx context.Context) (int, error) {
+	_spec := sqlgraph.NewDeleteSpec(liturgibidang.Table, sqlgraph.NewFieldSpec(liturgibidang.FieldID, field.TypeUUID))
 	if ps := _d.mutation.predicates; len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
 			for i := range ps {
@@ -56,32 +56,32 @@ func (_d *LiturgiMinistryDelete) sqlExec(ctx context.Context) (int, error) {
 	return affected, err
 }
 
-// LiturgiMinistryDeleteOne is the builder for deleting a single LiturgiMinistry entity.
-type LiturgiMinistryDeleteOne struct {
-	_d *LiturgiMinistryDelete
+// LiturgiBidangDeleteOne is the builder for deleting a single LiturgiBidang entity.
+type LiturgiBidangDeleteOne struct {
+	_d *LiturgiBidangDelete
 }
 
-// Where appends a list predicates to the LiturgiMinistryDelete builder.
-func (_d *LiturgiMinistryDeleteOne) Where(ps ...predicate.LiturgiMinistry) *LiturgiMinistryDeleteOne {
+// Where appends a list predicates to the LiturgiBidangDelete builder.
+func (_d *LiturgiBidangDeleteOne) Where(ps ...predicate.LiturgiBidang) *LiturgiBidangDeleteOne {
 	_d._d.mutation.Where(ps...)
 	return _d
 }
 
 // Exec executes the deletion query.
-func (_d *LiturgiMinistryDeleteOne) Exec(ctx context.Context) error {
+func (_d *LiturgiBidangDeleteOne) Exec(ctx context.Context) error {
 	n, err := _d._d.Exec(ctx)
 	switch {
 	case err != nil:
 		return err
 	case n == 0:
-		return &NotFoundError{liturgiministry.Label}
+		return &NotFoundError{liturgibidang.Label}
 	default:
 		return nil
 	}
 }
 
 // ExecX is like Exec, but panics if an error occurs.
-func (_d *LiturgiMinistryDeleteOne) ExecX(ctx context.Context) {
+func (_d *LiturgiBidangDeleteOne) ExecX(ctx context.Context) {
 	if err := _d.Exec(ctx); err != nil {
 		panic(err)
 	}

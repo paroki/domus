@@ -11,15 +11,15 @@ import (
 
 // Feature-owned Casbin role and resource permissions.
 var (
-	RoleAdmin      = authz.Role("liturgi", "admin")
-	PermSchedules  = authz.Permission("liturgi", "schedules")
-	PermMinistries = authz.Permission("liturgi", "ministries")
-	PermPetugas    = authz.Permission("liturgi", "petugas")
-	PermLagu       = authz.Permission("liturgi", "lagu")
+	RoleAdmin   = authz.Role("liturgi", "admin")
+	PermJadwal  = authz.Permission("liturgi", "jadwal")
+	PermBidang  = authz.Permission("liturgi", "bidang")
+	PermPetugas = authz.Permission("liturgi", "petugas")
+	PermLagu    = authz.Permission("liturgi", "lagu")
 )
 
-// MinistryRoles is the fixed canonical order of the 6 liturgical ministry roles.
-var MinistryRoles = []string{
+// BidangRoles is the fixed canonical order of the 6 liturgical bidang roles.
+var BidangRoles = []string{
 	"lektor",
 	"mazmur",
 	"pembagi-komuni",
@@ -28,13 +28,13 @@ var MinistryRoles = []string{
 	"kor",
 }
 
-// IsValidMinistryRole reports whether slug is one of the 6 canonical ministry roles.
-func IsValidMinistryRole(slug string) bool {
-	return slices.Contains(MinistryRoles, slug)
+// IsValidBidangRole reports whether slug is one of the 6 canonical bidang roles.
+func IsValidBidangRole(slug string) bool {
+	return slices.Contains(BidangRoles, slug)
 }
 
-// LiturgiMinistryResponse is the public API representation of a parish liturgical ministry configuration.
-type LiturgiMinistryResponse struct {
+// LiturgiBidangResponse is the public API representation of a parish liturgical bidang configuration.
+type LiturgiBidangResponse struct {
 	ID           *uuid.UUID `json:"id,omitempty"`
 	ParokiID     uuid.UUID  `json:"parokiId"`
 	RoleSlug     string     `json:"roleSlug"`
@@ -48,8 +48,8 @@ type LiturgiMinistryResponse struct {
 	UpdatedAt    *time.Time `json:"updatedAt,omitempty"`
 }
 
-// UpdateLiturgiMinistryRequest updates the assigned organization and/or leader user for a ministry role.
-type UpdateLiturgiMinistryRequest struct {
+// UpdateLiturgiBidangRequest updates the assigned organization and/or leader user for a bidang role.
+type UpdateLiturgiBidangRequest struct {
 	OrgID             *uuid.UUID `json:"orgId,omitempty"`
 	ClearOrgID        *bool      `json:"clearOrgId,omitempty"`
 	LeaderUserID      *uuid.UUID `json:"leaderUserId,omitempty"`
@@ -126,8 +126,8 @@ type LiturgiRSVPSummaryResponse struct {
 	Unresponded        int       `json:"unresponded"`
 }
 
-// LiturgiScheduleResponse is the public API representation of a parish Mass schedule.
-type LiturgiScheduleResponse struct {
+// LiturgiJadwalResponse is the public API representation of a parish Mass schedule.
+type LiturgiJadwalResponse struct {
 	ID                uuid.UUID                   `json:"id"`
 	ParokiID          uuid.UUID                   `json:"parokiId"`
 	CreatedBy         uuid.UUID                   `json:"createdBy"`
@@ -153,8 +153,8 @@ type LiturgiScheduleResponse struct {
 	UpdatedAt         time.Time                   `json:"updatedAt"`
 }
 
-// LiturgiScheduleSearchFilter filters parish Mass schedule search results.
-type LiturgiScheduleSearchFilter struct {
+// LiturgiJadwalSearchFilter filters parish Mass schedule search results.
+type LiturgiJadwalSearchFilter struct {
 	From          *time.Time `json:"from,omitempty"`
 	To            *time.Time `json:"to,omitempty"`
 	Status        string     `json:"status,omitempty" validate:"omitempty,oneof=scheduled cancelled"`
@@ -164,16 +164,16 @@ type LiturgiScheduleSearchFilter struct {
 	HasDeclined   *bool      `json:"hasDeclined,omitempty"`
 }
 
-// SearchLiturgiSchedulesRequest searches parish Mass schedules in the active paroki.
-type SearchLiturgiSchedulesRequest struct {
-	Q      string                       `json:"q,omitempty"`
-	Filter *LiturgiScheduleSearchFilter `json:"filter,omitempty"`
-	Cursor string                       `json:"cursor,omitempty"`
-	Limit  int                          `json:"limit,omitempty" validate:"omitempty,min=1,max=100"`
+// SearchLiturgiJadwalRequest searches parish Mass schedules in the active paroki.
+type SearchLiturgiJadwalRequest struct {
+	Q      string                     `json:"q,omitempty"`
+	Filter *LiturgiJadwalSearchFilter `json:"filter,omitempty"`
+	Cursor string                     `json:"cursor,omitempty"`
+	Limit  int                        `json:"limit,omitempty" validate:"omitempty,min=1,max=100"`
 }
 
-// CreateLiturgiScheduleRequest creates a new parish-level Mass schedule.
-type CreateLiturgiScheduleRequest struct {
+// CreateLiturgiJadwalRequest creates a new parish-level Mass schedule.
+type CreateLiturgiJadwalRequest struct {
 	Title        string     `json:"title" validate:"required,min=1"`
 	Description  *string    `json:"description,omitempty"`
 	Location     *string    `json:"location,omitempty"`
@@ -183,8 +183,8 @@ type CreateLiturgiScheduleRequest struct {
 	RsvpDeadline *time.Time `json:"rsvpDeadline,omitempty"`
 }
 
-// UpdateLiturgiScheduleRequest updates an existing parish-level Mass schedule.
-type UpdateLiturgiScheduleRequest struct {
+// UpdateLiturgiJadwalRequest updates an existing parish-level Mass schedule.
+type UpdateLiturgiJadwalRequest struct {
 	Title             *string    `json:"title,omitempty" validate:"omitempty,min=1"`
 	Description       *string    `json:"description,omitempty"`
 	Location          *string    `json:"location,omitempty"`
@@ -259,8 +259,8 @@ type RespondLiturgiPetugasRequest struct {
 	SubstituteName   *string    `json:"substituteName,omitempty"`
 }
 
-// ApproveLiturgiSubstituteRequest promotes a proposed substitute onto the active assignment.
-type ApproveLiturgiSubstituteRequest struct {
+// ApproveLiturgiPenggantiRequest promotes a proposed substitute onto the active assignment.
+type ApproveLiturgiPenggantiRequest struct {
 	MarkConfirmed bool `json:"markConfirmed"`
 }
 

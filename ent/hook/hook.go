@@ -189,6 +189,18 @@ func (f LingkunganFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, 
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.LingkunganMutation", m)
 }
 
+// The LiturgiBidangFunc type is an adapter to allow the use of ordinary
+// function as LiturgiBidang mutator.
+type LiturgiBidangFunc func(context.Context, *ent.LiturgiBidangMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f LiturgiBidangFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.LiturgiBidangMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.LiturgiBidangMutation", m)
+}
+
 // The LiturgiLaguFunc type is an adapter to allow the use of ordinary
 // function as LiturgiLagu mutator.
 type LiturgiLaguFunc func(context.Context, *ent.LiturgiLaguMutation) (ent.Value, error)
@@ -199,18 +211,6 @@ func (f LiturgiLaguFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value,
 		return f(ctx, mv)
 	}
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.LiturgiLaguMutation", m)
-}
-
-// The LiturgiMinistryFunc type is an adapter to allow the use of ordinary
-// function as LiturgiMinistry mutator.
-type LiturgiMinistryFunc func(context.Context, *ent.LiturgiMinistryMutation) (ent.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f LiturgiMinistryFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
-	if mv, ok := m.(*ent.LiturgiMinistryMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.LiturgiMinistryMutation", m)
 }
 
 // The LiturgiPetugasFunc type is an adapter to allow the use of ordinary

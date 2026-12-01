@@ -6,8 +6,8 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"github.com/google/uuid"
 	"github.com/paroki/domus/ent"
+	"github.com/paroki/domus/ent/liturgibidang"
 	"github.com/paroki/domus/ent/liturgilagu"
-	"github.com/paroki/domus/ent/liturgiministry"
 	"github.com/paroki/domus/ent/liturgipetugas"
 	"github.com/paroki/domus/ent/organization"
 	"github.com/paroki/domus/ent/predicate"
@@ -26,39 +26,39 @@ func New(client *ent.Client) *Repository {
 	return &Repository{client: client}
 }
 
-// ListMinistries returns all LiturgiMinistry rows for parokiID.
-func (r *Repository) ListMinistries(ctx context.Context, parokiID uuid.UUID) ([]*ent.LiturgiMinistry, error) {
-	return r.client.LiturgiMinistry.Query().
-		Where(liturgiministry.ParokiIDEQ(parokiID)).
+// ListBidang returns all LiturgiBidang rows for parokiID.
+func (r *Repository) ListBidang(ctx context.Context, parokiID uuid.UUID) ([]*ent.LiturgiBidang, error) {
+	return r.client.LiturgiBidang.Query().
+		Where(liturgibidang.ParokiIDEQ(parokiID)).
 		All(ctx)
 }
 
-// FindMinistry returns the LiturgiMinistry row for (parokiID, roleSlug), if any.
-func (r *Repository) FindMinistry(ctx context.Context, parokiID uuid.UUID, roleSlug liturgiministry.RoleSlug) (*ent.LiturgiMinistry, error) {
-	return r.client.LiturgiMinistry.Query().
+// FindBidang returns the LiturgiBidang row for (parokiID, roleSlug), if any.
+func (r *Repository) FindBidang(ctx context.Context, parokiID uuid.UUID, roleSlug liturgibidang.RoleSlug) (*ent.LiturgiBidang, error) {
+	return r.client.LiturgiBidang.Query().
 		Where(
-			liturgiministry.ParokiIDEQ(parokiID),
-			liturgiministry.RoleSlugEQ(roleSlug),
+			liturgibidang.ParokiIDEQ(parokiID),
+			liturgibidang.RoleSlugEQ(roleSlug),
 		).
 		Only(ctx)
 }
 
-// UpsertMinistry creates or updates a LiturgiMinistry row for (parokiID, roleSlug).
-func (r *Repository) UpsertMinistry(
+// UpsertBidang creates or updates a LiturgiBidang row for (parokiID, roleSlug).
+func (r *Repository) UpsertBidang(
 	ctx context.Context,
 	parokiID uuid.UUID,
-	roleSlug liturgiministry.RoleSlug,
+	roleSlug liturgibidang.RoleSlug,
 	orgID *uuid.UUID,
 	clearOrg bool,
 	leaderUserID *uuid.UUID,
 	clearLeader bool,
-) (*ent.LiturgiMinistry, error) {
-	existing, err := r.FindMinistry(ctx, parokiID, roleSlug)
+) (*ent.LiturgiBidang, error) {
+	existing, err := r.FindBidang(ctx, parokiID, roleSlug)
 	if err != nil && !ent.IsNotFound(err) {
 		return nil, err
 	}
 	if existing == nil {
-		q := r.client.LiturgiMinistry.Create().
+		q := r.client.LiturgiBidang.Create().
 			SetParokiID(parokiID).
 			SetRoleSlug(roleSlug)
 		if orgID != nil && !clearOrg {
@@ -70,7 +70,7 @@ func (r *Repository) UpsertMinistry(
 		return q.Save(ctx)
 	}
 
-	upd := r.client.LiturgiMinistry.UpdateOneID(existing.ID)
+	upd := r.client.LiturgiBidang.UpdateOneID(existing.ID)
 	if clearOrg {
 		upd.ClearOrgID()
 	} else if orgID != nil {

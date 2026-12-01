@@ -31,8 +31,8 @@ import (
 	"github.com/paroki/domus/ent/kevikepan"
 	"github.com/paroki/domus/ent/kota"
 	"github.com/paroki/domus/ent/lingkungan"
+	"github.com/paroki/domus/ent/liturgibidang"
 	"github.com/paroki/domus/ent/liturgilagu"
-	"github.com/paroki/domus/ent/liturgiministry"
 	"github.com/paroki/domus/ent/liturgipetugas"
 	"github.com/paroki/domus/ent/lookup"
 	"github.com/paroki/domus/ent/organization"
@@ -93,10 +93,10 @@ type Client struct {
 	Kota *KotaClient
 	// Lingkungan is the client for interacting with the Lingkungan builders.
 	Lingkungan *LingkunganClient
+	// LiturgiBidang is the client for interacting with the LiturgiBidang builders.
+	LiturgiBidang *LiturgiBidangClient
 	// LiturgiLagu is the client for interacting with the LiturgiLagu builders.
 	LiturgiLagu *LiturgiLaguClient
-	// LiturgiMinistry is the client for interacting with the LiturgiMinistry builders.
-	LiturgiMinistry *LiturgiMinistryClient
 	// LiturgiPetugas is the client for interacting with the LiturgiPetugas builders.
 	LiturgiPetugas *LiturgiPetugasClient
 	// Lookup is the client for interacting with the Lookup builders.
@@ -169,8 +169,8 @@ func (c *Client) init() {
 	c.Kevikepan = NewKevikepanClient(c.config)
 	c.Kota = NewKotaClient(c.config)
 	c.Lingkungan = NewLingkunganClient(c.config)
+	c.LiturgiBidang = NewLiturgiBidangClient(c.config)
 	c.LiturgiLagu = NewLiturgiLaguClient(c.config)
-	c.LiturgiMinistry = NewLiturgiMinistryClient(c.config)
 	c.LiturgiPetugas = NewLiturgiPetugasClient(c.config)
 	c.Lookup = NewLookupClient(c.config)
 	c.OrgInvite = NewOrgInviteClient(c.config)
@@ -301,8 +301,8 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		Kevikepan:            NewKevikepanClient(cfg),
 		Kota:                 NewKotaClient(cfg),
 		Lingkungan:           NewLingkunganClient(cfg),
+		LiturgiBidang:        NewLiturgiBidangClient(cfg),
 		LiturgiLagu:          NewLiturgiLaguClient(cfg),
-		LiturgiMinistry:      NewLiturgiMinistryClient(cfg),
 		LiturgiPetugas:       NewLiturgiPetugasClient(cfg),
 		Lookup:               NewLookupClient(cfg),
 		OrgInvite:            NewOrgInviteClient(cfg),
@@ -360,8 +360,8 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		Kevikepan:            NewKevikepanClient(cfg),
 		Kota:                 NewKotaClient(cfg),
 		Lingkungan:           NewLingkunganClient(cfg),
+		LiturgiBidang:        NewLiturgiBidangClient(cfg),
 		LiturgiLagu:          NewLiturgiLaguClient(cfg),
-		LiturgiMinistry:      NewLiturgiMinistryClient(cfg),
 		LiturgiPetugas:       NewLiturgiPetugasClient(cfg),
 		Lookup:               NewLookupClient(cfg),
 		OrgInvite:            NewOrgInviteClient(cfg),
@@ -416,12 +416,12 @@ func (c *Client) Use(hooks ...Hook) {
 	for _, n := range []interface{ Use(...Hook) }{
 		c.AgentMemory, c.AgentMessage, c.AgentProvider, c.AgentSession, c.Cantus,
 		c.CasbinRule, c.Event, c.EventRSVP, c.Kecamatan, c.Keluarga, c.Kelurahan,
-		c.Keuskupan, c.Kevikepan, c.Kota, c.Lingkungan, c.LiturgiLagu,
-		c.LiturgiMinistry, c.LiturgiPetugas, c.Lookup, c.OrgInvite, c.OrgJabatan,
-		c.OrgMember, c.OrgPeriode, c.Organization, c.Paroki, c.Setting, c.Tenant,
-		c.TenantMember, c.Umat, c.UmatDokumen, c.UmatReferensi, c.UmatSakramen, c.User,
-		c.UserAccount, c.UserNotificationLog, c.UserOTP, c.UserPushSubscription,
-		c.UserSession, c.UserToken, c.Wilayah,
+		c.Keuskupan, c.Kevikepan, c.Kota, c.Lingkungan, c.LiturgiBidang, c.LiturgiLagu,
+		c.LiturgiPetugas, c.Lookup, c.OrgInvite, c.OrgJabatan, c.OrgMember,
+		c.OrgPeriode, c.Organization, c.Paroki, c.Setting, c.Tenant, c.TenantMember,
+		c.Umat, c.UmatDokumen, c.UmatReferensi, c.UmatSakramen, c.User, c.UserAccount,
+		c.UserNotificationLog, c.UserOTP, c.UserPushSubscription, c.UserSession,
+		c.UserToken, c.Wilayah,
 	} {
 		n.Use(hooks...)
 	}
@@ -433,12 +433,12 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 	for _, n := range []interface{ Intercept(...Interceptor) }{
 		c.AgentMemory, c.AgentMessage, c.AgentProvider, c.AgentSession, c.Cantus,
 		c.CasbinRule, c.Event, c.EventRSVP, c.Kecamatan, c.Keluarga, c.Kelurahan,
-		c.Keuskupan, c.Kevikepan, c.Kota, c.Lingkungan, c.LiturgiLagu,
-		c.LiturgiMinistry, c.LiturgiPetugas, c.Lookup, c.OrgInvite, c.OrgJabatan,
-		c.OrgMember, c.OrgPeriode, c.Organization, c.Paroki, c.Setting, c.Tenant,
-		c.TenantMember, c.Umat, c.UmatDokumen, c.UmatReferensi, c.UmatSakramen, c.User,
-		c.UserAccount, c.UserNotificationLog, c.UserOTP, c.UserPushSubscription,
-		c.UserSession, c.UserToken, c.Wilayah,
+		c.Keuskupan, c.Kevikepan, c.Kota, c.Lingkungan, c.LiturgiBidang, c.LiturgiLagu,
+		c.LiturgiPetugas, c.Lookup, c.OrgInvite, c.OrgJabatan, c.OrgMember,
+		c.OrgPeriode, c.Organization, c.Paroki, c.Setting, c.Tenant, c.TenantMember,
+		c.Umat, c.UmatDokumen, c.UmatReferensi, c.UmatSakramen, c.User, c.UserAccount,
+		c.UserNotificationLog, c.UserOTP, c.UserPushSubscription, c.UserSession,
+		c.UserToken, c.Wilayah,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -477,10 +477,10 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.Kota.mutate(ctx, m)
 	case *LingkunganMutation:
 		return c.Lingkungan.mutate(ctx, m)
+	case *LiturgiBidangMutation:
+		return c.LiturgiBidang.mutate(ctx, m)
 	case *LiturgiLaguMutation:
 		return c.LiturgiLagu.mutate(ctx, m)
-	case *LiturgiMinistryMutation:
-		return c.LiturgiMinistry.mutate(ctx, m)
 	case *LiturgiPetugasMutation:
 		return c.LiturgiPetugas.mutate(ctx, m)
 	case *LookupMutation:
@@ -2925,6 +2925,140 @@ func (c *LingkunganClient) mutate(ctx context.Context, m *LingkunganMutation) (V
 	}
 }
 
+// LiturgiBidangClient is a client for the LiturgiBidang schema.
+type LiturgiBidangClient struct {
+	config
+}
+
+// NewLiturgiBidangClient returns a client for the LiturgiBidang from the given config.
+func NewLiturgiBidangClient(c config) *LiturgiBidangClient {
+	return &LiturgiBidangClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `liturgibidang.Hooks(f(g(h())))`.
+func (c *LiturgiBidangClient) Use(hooks ...Hook) {
+	c.hooks.LiturgiBidang = append(c.hooks.LiturgiBidang, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `liturgibidang.Intercept(f(g(h())))`.
+func (c *LiturgiBidangClient) Intercept(interceptors ...Interceptor) {
+	c.inters.LiturgiBidang = append(c.inters.LiturgiBidang, interceptors...)
+}
+
+// Create returns a builder for creating a LiturgiBidang entity.
+func (c *LiturgiBidangClient) Create() *LiturgiBidangCreate {
+	mutation := newLiturgiBidangMutation(c.config, OpCreate)
+	return &LiturgiBidangCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of LiturgiBidang entities.
+func (c *LiturgiBidangClient) CreateBulk(builders ...*LiturgiBidangCreate) *LiturgiBidangCreateBulk {
+	return &LiturgiBidangCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *LiturgiBidangClient) MapCreateBulk(slice any, setFunc func(*LiturgiBidangCreate, int)) *LiturgiBidangCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &LiturgiBidangCreateBulk{err: fmt.Errorf("calling to LiturgiBidangClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*LiturgiBidangCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &LiturgiBidangCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for LiturgiBidang.
+func (c *LiturgiBidangClient) Update() *LiturgiBidangUpdate {
+	mutation := newLiturgiBidangMutation(c.config, OpUpdate)
+	return &LiturgiBidangUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *LiturgiBidangClient) UpdateOne(_m *LiturgiBidang) *LiturgiBidangUpdateOne {
+	mutation := newLiturgiBidangMutation(c.config, OpUpdateOne, withLiturgiBidang(_m))
+	return &LiturgiBidangUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *LiturgiBidangClient) UpdateOneID(id uuid.UUID) *LiturgiBidangUpdateOne {
+	mutation := newLiturgiBidangMutation(c.config, OpUpdateOne, withLiturgiBidangID(id))
+	return &LiturgiBidangUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for LiturgiBidang.
+func (c *LiturgiBidangClient) Delete() *LiturgiBidangDelete {
+	mutation := newLiturgiBidangMutation(c.config, OpDelete)
+	return &LiturgiBidangDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *LiturgiBidangClient) DeleteOne(_m *LiturgiBidang) *LiturgiBidangDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *LiturgiBidangClient) DeleteOneID(id uuid.UUID) *LiturgiBidangDeleteOne {
+	builder := c.Delete().Where(liturgibidang.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &LiturgiBidangDeleteOne{builder}
+}
+
+// Query returns a query builder for LiturgiBidang.
+func (c *LiturgiBidangClient) Query() *LiturgiBidangQuery {
+	return &LiturgiBidangQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeLiturgiBidang},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a LiturgiBidang entity by its id.
+func (c *LiturgiBidangClient) Get(ctx context.Context, id uuid.UUID) (*LiturgiBidang, error) {
+	return c.Query().Where(liturgibidang.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *LiturgiBidangClient) GetX(ctx context.Context, id uuid.UUID) *LiturgiBidang {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *LiturgiBidangClient) Hooks() []Hook {
+	hooks := c.hooks.LiturgiBidang
+	return append(hooks[:len(hooks):len(hooks)], liturgibidang.Hooks[:]...)
+}
+
+// Interceptors returns the client interceptors.
+func (c *LiturgiBidangClient) Interceptors() []Interceptor {
+	return c.inters.LiturgiBidang
+}
+
+func (c *LiturgiBidangClient) mutate(ctx context.Context, m *LiturgiBidangMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&LiturgiBidangCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&LiturgiBidangUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&LiturgiBidangUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&LiturgiBidangDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown LiturgiBidang mutation op: %q", m.Op())
+	}
+}
+
 // LiturgiLaguClient is a client for the LiturgiLagu schema.
 type LiturgiLaguClient struct {
 	config
@@ -3056,140 +3190,6 @@ func (c *LiturgiLaguClient) mutate(ctx context.Context, m *LiturgiLaguMutation) 
 		return (&LiturgiLaguDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown LiturgiLagu mutation op: %q", m.Op())
-	}
-}
-
-// LiturgiMinistryClient is a client for the LiturgiMinistry schema.
-type LiturgiMinistryClient struct {
-	config
-}
-
-// NewLiturgiMinistryClient returns a client for the LiturgiMinistry from the given config.
-func NewLiturgiMinistryClient(c config) *LiturgiMinistryClient {
-	return &LiturgiMinistryClient{config: c}
-}
-
-// Use adds a list of mutation hooks to the hooks stack.
-// A call to `Use(f, g, h)` equals to `liturgiministry.Hooks(f(g(h())))`.
-func (c *LiturgiMinistryClient) Use(hooks ...Hook) {
-	c.hooks.LiturgiMinistry = append(c.hooks.LiturgiMinistry, hooks...)
-}
-
-// Intercept adds a list of query interceptors to the interceptors stack.
-// A call to `Intercept(f, g, h)` equals to `liturgiministry.Intercept(f(g(h())))`.
-func (c *LiturgiMinistryClient) Intercept(interceptors ...Interceptor) {
-	c.inters.LiturgiMinistry = append(c.inters.LiturgiMinistry, interceptors...)
-}
-
-// Create returns a builder for creating a LiturgiMinistry entity.
-func (c *LiturgiMinistryClient) Create() *LiturgiMinistryCreate {
-	mutation := newLiturgiMinistryMutation(c.config, OpCreate)
-	return &LiturgiMinistryCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// CreateBulk returns a builder for creating a bulk of LiturgiMinistry entities.
-func (c *LiturgiMinistryClient) CreateBulk(builders ...*LiturgiMinistryCreate) *LiturgiMinistryCreateBulk {
-	return &LiturgiMinistryCreateBulk{config: c.config, builders: builders}
-}
-
-// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
-// a builder and applies setFunc on it.
-func (c *LiturgiMinistryClient) MapCreateBulk(slice any, setFunc func(*LiturgiMinistryCreate, int)) *LiturgiMinistryCreateBulk {
-	rv := reflect.ValueOf(slice)
-	if rv.Kind() != reflect.Slice {
-		return &LiturgiMinistryCreateBulk{err: fmt.Errorf("calling to LiturgiMinistryClient.MapCreateBulk with wrong type %T, need slice", slice)}
-	}
-	builders := make([]*LiturgiMinistryCreate, rv.Len())
-	for i := 0; i < rv.Len(); i++ {
-		builders[i] = c.Create()
-		setFunc(builders[i], i)
-	}
-	return &LiturgiMinistryCreateBulk{config: c.config, builders: builders}
-}
-
-// Update returns an update builder for LiturgiMinistry.
-func (c *LiturgiMinistryClient) Update() *LiturgiMinistryUpdate {
-	mutation := newLiturgiMinistryMutation(c.config, OpUpdate)
-	return &LiturgiMinistryUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOne returns an update builder for the given entity.
-func (c *LiturgiMinistryClient) UpdateOne(_m *LiturgiMinistry) *LiturgiMinistryUpdateOne {
-	mutation := newLiturgiMinistryMutation(c.config, OpUpdateOne, withLiturgiMinistry(_m))
-	return &LiturgiMinistryUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOneID returns an update builder for the given id.
-func (c *LiturgiMinistryClient) UpdateOneID(id uuid.UUID) *LiturgiMinistryUpdateOne {
-	mutation := newLiturgiMinistryMutation(c.config, OpUpdateOne, withLiturgiMinistryID(id))
-	return &LiturgiMinistryUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// Delete returns a delete builder for LiturgiMinistry.
-func (c *LiturgiMinistryClient) Delete() *LiturgiMinistryDelete {
-	mutation := newLiturgiMinistryMutation(c.config, OpDelete)
-	return &LiturgiMinistryDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// DeleteOne returns a builder for deleting the given entity.
-func (c *LiturgiMinistryClient) DeleteOne(_m *LiturgiMinistry) *LiturgiMinistryDeleteOne {
-	return c.DeleteOneID(_m.ID)
-}
-
-// DeleteOneID returns a builder for deleting the given entity by its id.
-func (c *LiturgiMinistryClient) DeleteOneID(id uuid.UUID) *LiturgiMinistryDeleteOne {
-	builder := c.Delete().Where(liturgiministry.ID(id))
-	builder.mutation.id = &id
-	builder.mutation.op = OpDeleteOne
-	return &LiturgiMinistryDeleteOne{builder}
-}
-
-// Query returns a query builder for LiturgiMinistry.
-func (c *LiturgiMinistryClient) Query() *LiturgiMinistryQuery {
-	return &LiturgiMinistryQuery{
-		config: c.config,
-		ctx:    &QueryContext{Type: TypeLiturgiMinistry},
-		inters: c.Interceptors(),
-	}
-}
-
-// Get returns a LiturgiMinistry entity by its id.
-func (c *LiturgiMinistryClient) Get(ctx context.Context, id uuid.UUID) (*LiturgiMinistry, error) {
-	return c.Query().Where(liturgiministry.ID(id)).Only(ctx)
-}
-
-// GetX is like Get, but panics if an error occurs.
-func (c *LiturgiMinistryClient) GetX(ctx context.Context, id uuid.UUID) *LiturgiMinistry {
-	obj, err := c.Get(ctx, id)
-	if err != nil {
-		panic(err)
-	}
-	return obj
-}
-
-// Hooks returns the client hooks.
-func (c *LiturgiMinistryClient) Hooks() []Hook {
-	hooks := c.hooks.LiturgiMinistry
-	return append(hooks[:len(hooks):len(hooks)], liturgiministry.Hooks[:]...)
-}
-
-// Interceptors returns the client interceptors.
-func (c *LiturgiMinistryClient) Interceptors() []Interceptor {
-	return c.inters.LiturgiMinistry
-}
-
-func (c *LiturgiMinistryClient) mutate(ctx context.Context, m *LiturgiMinistryMutation) (Value, error) {
-	switch m.Op() {
-	case OpCreate:
-		return (&LiturgiMinistryCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdate:
-		return (&LiturgiMinistryUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdateOne:
-		return (&LiturgiMinistryUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpDelete, OpDeleteOne:
-		return (&LiturgiMinistryDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
-	default:
-		return nil, fmt.Errorf("ent: unknown LiturgiMinistry mutation op: %q", m.Op())
 	}
 }
 
@@ -6920,7 +6920,7 @@ type (
 	hooks struct {
 		AgentMemory, AgentMessage, AgentProvider, AgentSession, Cantus, CasbinRule,
 		Event, EventRSVP, Kecamatan, Keluarga, Kelurahan, Keuskupan, Kevikepan, Kota,
-		Lingkungan, LiturgiLagu, LiturgiMinistry, LiturgiPetugas, Lookup, OrgInvite,
+		Lingkungan, LiturgiBidang, LiturgiLagu, LiturgiPetugas, Lookup, OrgInvite,
 		OrgJabatan, OrgMember, OrgPeriode, Organization, Paroki, Setting, Tenant,
 		TenantMember, Umat, UmatDokumen, UmatReferensi, UmatSakramen, User,
 		UserAccount, UserNotificationLog, UserOTP, UserPushSubscription, UserSession,
@@ -6929,7 +6929,7 @@ type (
 	inters struct {
 		AgentMemory, AgentMessage, AgentProvider, AgentSession, Cantus, CasbinRule,
 		Event, EventRSVP, Kecamatan, Keluarga, Kelurahan, Keuskupan, Kevikepan, Kota,
-		Lingkungan, LiturgiLagu, LiturgiMinistry, LiturgiPetugas, Lookup, OrgInvite,
+		Lingkungan, LiturgiBidang, LiturgiLagu, LiturgiPetugas, Lookup, OrgInvite,
 		OrgJabatan, OrgMember, OrgPeriode, Organization, Paroki, Setting, Tenant,
 		TenantMember, Umat, UmatDokumen, UmatReferensi, UmatSakramen, User,
 		UserAccount, UserNotificationLog, UserOTP, UserPushSubscription, UserSession,

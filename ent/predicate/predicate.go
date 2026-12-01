@@ -51,11 +51,11 @@ type Kota func(*sql.Selector)
 // Lingkungan is the predicate function for lingkungan builders.
 type Lingkungan func(*sql.Selector)
 
+// LiturgiBidang is the predicate function for liturgibidang builders.
+type LiturgiBidang func(*sql.Selector)
+
 // LiturgiLagu is the predicate function for liturgilagu builders.
 type LiturgiLagu func(*sql.Selector)
-
-// LiturgiMinistry is the predicate function for liturgiministry builders.
-type LiturgiMinistry func(*sql.Selector)
 
 // LiturgiPetugas is the predicate function for liturgipetugas builders.
 type LiturgiPetugas func(*sql.Selector)

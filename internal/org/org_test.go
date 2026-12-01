@@ -828,8 +828,8 @@ func (s *OrgFeatureSuite) TestDeleteOrganization_InUseWithEvent() {
 		Exec(ctx)
 	s.Require().NoError(err)
 
-	// Active LiturgiMinistry referencing orgRow.ID blocks deletion with 409 ORG_IN_USE.
-	ministryRow, err := s.client.LiturgiMinistry.Create().
+	// Active LiturgiBidang referencing orgRow.ID blocks deletion with 409 ORG_IN_USE.
+	bidangRow, err := s.client.LiturgiBidang.Create().
 		SetParokiID(parokiID).
 		SetRoleSlug("kor").
 		SetOrgID(orgRow.ID).
@@ -840,7 +840,7 @@ func (s *OrgFeatureSuite) TestDeleteOrganization_InUseWithEvent() {
 	s.Conflict()
 	s.Equal("ORG_IN_USE", s.GetErrorResponse().Error.Code)
 
-	err = s.client.LiturgiMinistry.DeleteOneID(ministryRow.ID).Exec(ctx)
+	err = s.client.LiturgiBidang.DeleteOneID(bidangRow.ID).Exec(ctx)
 	s.Require().NoError(err)
 
 	// Active LiturgiPetugas referencing orgRow.ID on a non-deleted Event blocks deletion with 409 ORG_IN_USE.

@@ -10,11 +10,11 @@ import (
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
 	"github.com/google/uuid"
-	"github.com/paroki/domus/ent/liturgiministry"
+	"github.com/paroki/domus/ent/liturgibidang"
 )
 
-// LiturgiMinistry is the model entity for the LiturgiMinistry schema.
-type LiturgiMinistry struct {
+// LiturgiBidang is the model entity for the LiturgiBidang schema.
+type LiturgiBidang struct {
 	config `json:"-"`
 	// ID of the ent.
 	ID uuid.UUID `json:"id,omitempty"`
@@ -29,7 +29,7 @@ type LiturgiMinistry struct {
 	// ParokiID holds the value of the "paroki_id" field.
 	ParokiID uuid.UUID `json:"paroki_id,omitempty"`
 	// RoleSlug holds the value of the "role_slug" field.
-	RoleSlug liturgiministry.RoleSlug `json:"role_slug,omitempty"`
+	RoleSlug liturgibidang.RoleSlug `json:"role_slug,omitempty"`
 	// OrgID holds the value of the "org_id" field.
 	OrgID *uuid.UUID `json:"org_id,omitempty"`
 	// LeaderUserID holds the value of the "leader_user_id" field.
@@ -38,17 +38,17 @@ type LiturgiMinistry struct {
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
-func (*LiturgiMinistry) scanValues(columns []string) ([]any, error) {
+func (*LiturgiBidang) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case liturgiministry.FieldCreatedBy, liturgiministry.FieldUpdatedBy, liturgiministry.FieldOrgID, liturgiministry.FieldLeaderUserID:
+		case liturgibidang.FieldCreatedBy, liturgibidang.FieldUpdatedBy, liturgibidang.FieldOrgID, liturgibidang.FieldLeaderUserID:
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
-		case liturgiministry.FieldRoleSlug:
+		case liturgibidang.FieldRoleSlug:
 			values[i] = new(sql.NullString)
-		case liturgiministry.FieldCreatedAt, liturgiministry.FieldUpdatedAt:
+		case liturgibidang.FieldCreatedAt, liturgibidang.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
-		case liturgiministry.FieldID, liturgiministry.FieldParokiID:
+		case liturgibidang.FieldID, liturgibidang.FieldParokiID:
 			values[i] = new(uuid.UUID)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -58,65 +58,65 @@ func (*LiturgiMinistry) scanValues(columns []string) ([]any, error) {
 }
 
 // assignValues assigns the values that were returned from sql.Rows (after scanning)
-// to the LiturgiMinistry fields.
-func (_m *LiturgiMinistry) assignValues(columns []string, values []any) error {
+// to the LiturgiBidang fields.
+func (_m *LiturgiBidang) assignValues(columns []string, values []any) error {
 	if m, n := len(values), len(columns); m < n {
 		return fmt.Errorf("mismatch number of scan values: %d != %d", m, n)
 	}
 	for i := range columns {
 		switch columns[i] {
-		case liturgiministry.FieldID:
+		case liturgibidang.FieldID:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field id", values[i])
 			} else if value != nil {
 				_m.ID = *value
 			}
-		case liturgiministry.FieldCreatedAt:
+		case liturgibidang.FieldCreatedAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field created_at", values[i])
 			} else if value.Valid {
 				_m.CreatedAt = value.Time
 			}
-		case liturgiministry.FieldUpdatedAt:
+		case liturgibidang.FieldUpdatedAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field updated_at", values[i])
 			} else if value.Valid {
 				_m.UpdatedAt = value.Time
 			}
-		case liturgiministry.FieldCreatedBy:
+		case liturgibidang.FieldCreatedBy:
 			if value, ok := values[i].(*sql.NullScanner); !ok {
 				return fmt.Errorf("unexpected type %T for field created_by", values[i])
 			} else if value.Valid {
 				_m.CreatedBy = new(uuid.UUID)
 				*_m.CreatedBy = *value.S.(*uuid.UUID)
 			}
-		case liturgiministry.FieldUpdatedBy:
+		case liturgibidang.FieldUpdatedBy:
 			if value, ok := values[i].(*sql.NullScanner); !ok {
 				return fmt.Errorf("unexpected type %T for field updated_by", values[i])
 			} else if value.Valid {
 				_m.UpdatedBy = new(uuid.UUID)
 				*_m.UpdatedBy = *value.S.(*uuid.UUID)
 			}
-		case liturgiministry.FieldParokiID:
+		case liturgibidang.FieldParokiID:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field paroki_id", values[i])
 			} else if value != nil {
 				_m.ParokiID = *value
 			}
-		case liturgiministry.FieldRoleSlug:
+		case liturgibidang.FieldRoleSlug:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field role_slug", values[i])
 			} else if value.Valid {
-				_m.RoleSlug = liturgiministry.RoleSlug(value.String)
+				_m.RoleSlug = liturgibidang.RoleSlug(value.String)
 			}
-		case liturgiministry.FieldOrgID:
+		case liturgibidang.FieldOrgID:
 			if value, ok := values[i].(*sql.NullScanner); !ok {
 				return fmt.Errorf("unexpected type %T for field org_id", values[i])
 			} else if value.Valid {
 				_m.OrgID = new(uuid.UUID)
 				*_m.OrgID = *value.S.(*uuid.UUID)
 			}
-		case liturgiministry.FieldLeaderUserID:
+		case liturgibidang.FieldLeaderUserID:
 			if value, ok := values[i].(*sql.NullScanner); !ok {
 				return fmt.Errorf("unexpected type %T for field leader_user_id", values[i])
 			} else if value.Valid {
@@ -130,34 +130,34 @@ func (_m *LiturgiMinistry) assignValues(columns []string, values []any) error {
 	return nil
 }
 
-// Value returns the ent.Value that was dynamically selected and assigned to the LiturgiMinistry.
+// Value returns the ent.Value that was dynamically selected and assigned to the LiturgiBidang.
 // This includes values selected through modifiers, order, etc.
-func (_m *LiturgiMinistry) Value(name string) (ent.Value, error) {
+func (_m *LiturgiBidang) Value(name string) (ent.Value, error) {
 	return _m.selectValues.Get(name)
 }
 
-// Update returns a builder for updating this LiturgiMinistry.
-// Note that you need to call LiturgiMinistry.Unwrap() before calling this method if this LiturgiMinistry
+// Update returns a builder for updating this LiturgiBidang.
+// Note that you need to call LiturgiBidang.Unwrap() before calling this method if this LiturgiBidang
 // was returned from a transaction, and the transaction was committed or rolled back.
-func (_m *LiturgiMinistry) Update() *LiturgiMinistryUpdateOne {
-	return NewLiturgiMinistryClient(_m.config).UpdateOne(_m)
+func (_m *LiturgiBidang) Update() *LiturgiBidangUpdateOne {
+	return NewLiturgiBidangClient(_m.config).UpdateOne(_m)
 }
 
-// Unwrap unwraps the LiturgiMinistry entity that was returned from a transaction after it was closed,
+// Unwrap unwraps the LiturgiBidang entity that was returned from a transaction after it was closed,
 // so that all future queries will be executed through the driver which created the transaction.
-func (_m *LiturgiMinistry) Unwrap() *LiturgiMinistry {
+func (_m *LiturgiBidang) Unwrap() *LiturgiBidang {
 	_tx, ok := _m.config.driver.(*txDriver)
 	if !ok {
-		panic("ent: LiturgiMinistry is not a transactional entity")
+		panic("ent: LiturgiBidang is not a transactional entity")
 	}
 	_m.config.driver = _tx.drv
 	return _m
 }
 
 // String implements the fmt.Stringer.
-func (_m *LiturgiMinistry) String() string {
+func (_m *LiturgiBidang) String() string {
 	var builder strings.Builder
-	builder.WriteString("LiturgiMinistry(")
+	builder.WriteString("LiturgiBidang(")
 	builder.WriteString(fmt.Sprintf("id=%v, ", _m.ID))
 	builder.WriteString("created_at=")
 	builder.WriteString(_m.CreatedAt.Format(time.ANSIC))
@@ -194,5 +194,5 @@ func (_m *LiturgiMinistry) String() string {
 	return builder.String()
 }
 
-// LiturgiMinistries is a parsable slice of LiturgiMinistry.
-type LiturgiMinistries []*LiturgiMinistry
+// LiturgiBidangs is a parsable slice of LiturgiBidang.
+type LiturgiBidangs []*LiturgiBidang

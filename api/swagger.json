@@ -191,7 +191,7 @@
                 },
                 "type": "object"
             },
-            "domain.ApproveLiturgiSubstituteRequest": {
+            "domain.ApproveLiturgiPenggantiRequest": {
                 "properties": {
                     "markConfirmed": {
                         "type": "boolean"
@@ -729,6 +729,38 @@
                 ],
                 "type": "object"
             },
+            "domain.CreateLiturgiJadwalRequest": {
+                "properties": {
+                    "description": {
+                        "type": "string"
+                    },
+                    "endAt": {
+                        "type": "string"
+                    },
+                    "location": {
+                        "type": "string"
+                    },
+                    "rsvpDeadline": {
+                        "type": "string"
+                    },
+                    "rsvpEnabled": {
+                        "type": "boolean"
+                    },
+                    "startAt": {
+                        "type": "string"
+                    },
+                    "title": {
+                        "minLength": 1,
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "endAt",
+                    "startAt",
+                    "title"
+                ],
+                "type": "object"
+            },
             "domain.CreateLiturgiLaguRequest": {
                 "properties": {
                     "bagian": {
@@ -795,38 +827,6 @@
                 },
                 "required": [
                     "role"
-                ],
-                "type": "object"
-            },
-            "domain.CreateLiturgiScheduleRequest": {
-                "properties": {
-                    "description": {
-                        "type": "string"
-                    },
-                    "endAt": {
-                        "type": "string"
-                    },
-                    "location": {
-                        "type": "string"
-                    },
-                    "rsvpDeadline": {
-                        "type": "string"
-                    },
-                    "rsvpEnabled": {
-                        "type": "boolean"
-                    },
-                    "startAt": {
-                        "type": "string"
-                    },
-                    "title": {
-                        "minLength": 1,
-                        "type": "string"
-                    }
-                },
-                "required": [
-                    "endAt",
-                    "startAt",
-                    "title"
                 ],
                 "type": "object"
             },
@@ -2048,6 +2048,160 @@
                 ],
                 "type": "object"
             },
+            "domain.LiturgiBidangResponse": {
+                "properties": {
+                    "canManage": {
+                        "type": "boolean"
+                    },
+                    "createdAt": {
+                        "type": "string"
+                    },
+                    "id": {
+                        "type": "string"
+                    },
+                    "leaderEmail": {
+                        "type": "string"
+                    },
+                    "leaderName": {
+                        "type": "string"
+                    },
+                    "leaderUserId": {
+                        "type": "string"
+                    },
+                    "orgId": {
+                        "type": "string"
+                    },
+                    "orgName": {
+                        "type": "string"
+                    },
+                    "parokiId": {
+                        "type": "string"
+                    },
+                    "roleSlug": {
+                        "type": "string"
+                    },
+                    "updatedAt": {
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
+            "domain.LiturgiJadwalResponse": {
+                "properties": {
+                    "canManageLagu": {
+                        "type": "boolean"
+                    },
+                    "canManageSchedule": {
+                        "type": "boolean"
+                    },
+                    "canRsvp": {
+                        "type": "boolean"
+                    },
+                    "createdAt": {
+                        "type": "string"
+                    },
+                    "createdBy": {
+                        "type": "string"
+                    },
+                    "description": {
+                        "type": "string"
+                    },
+                    "endAt": {
+                        "type": "string"
+                    },
+                    "id": {
+                        "type": "string"
+                    },
+                    "lagu": {
+                        "items": {
+                            "$ref": "#/components/schemas/domain.LiturgiLaguResponse"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    },
+                    "location": {
+                        "type": "string"
+                    },
+                    "manageableRoles": {
+                        "items": {
+                            "type": "string"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    },
+                    "myRsvp": {
+                        "$ref": "#/components/schemas/domain.LiturgiRSVPResponse"
+                    },
+                    "parokiId": {
+                        "type": "string"
+                    },
+                    "petugas": {
+                        "items": {
+                            "$ref": "#/components/schemas/domain.LiturgiPetugasResponse"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    },
+                    "rsvpDeadline": {
+                        "type": "string"
+                    },
+                    "rsvpEnabled": {
+                        "type": "boolean"
+                    },
+                    "rsvpOpen": {
+                        "type": "boolean"
+                    },
+                    "rsvpSummary": {
+                        "$ref": "#/components/schemas/domain.LiturgiRSVPSummaryResponse"
+                    },
+                    "startAt": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "type": "string"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "updatedAt": {
+                        "type": "string"
+                    },
+                    "visibility": {
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
+            "domain.LiturgiJadwalSearchFilter": {
+                "properties": {
+                    "assignedOrgId": {
+                        "type": "string"
+                    },
+                    "assignedToMe": {
+                        "type": "boolean"
+                    },
+                    "from": {
+                        "type": "string"
+                    },
+                    "hasDeclined": {
+                        "type": "boolean"
+                    },
+                    "role": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "enum": [
+                            "scheduled",
+                            "cancelled"
+                        ],
+                        "type": "string"
+                    },
+                    "to": {
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
             "domain.LiturgiLaguResponse": {
                 "properties": {
                     "bagian": {
@@ -2088,44 +2242,6 @@
                     },
                     "urutan": {
                         "type": "integer"
-                    }
-                },
-                "type": "object"
-            },
-            "domain.LiturgiMinistryResponse": {
-                "properties": {
-                    "canManage": {
-                        "type": "boolean"
-                    },
-                    "createdAt": {
-                        "type": "string"
-                    },
-                    "id": {
-                        "type": "string"
-                    },
-                    "leaderEmail": {
-                        "type": "string"
-                    },
-                    "leaderName": {
-                        "type": "string"
-                    },
-                    "leaderUserId": {
-                        "type": "string"
-                    },
-                    "orgId": {
-                        "type": "string"
-                    },
-                    "orgName": {
-                        "type": "string"
-                    },
-                    "parokiId": {
-                        "type": "string"
-                    },
-                    "roleSlug": {
-                        "type": "string"
-                    },
-                    "updatedAt": {
-                        "type": "string"
                     }
                 },
                 "type": "object"
@@ -2264,122 +2380,6 @@
                     },
                     "unresponded": {
                         "type": "integer"
-                    }
-                },
-                "type": "object"
-            },
-            "domain.LiturgiScheduleResponse": {
-                "properties": {
-                    "canManageLagu": {
-                        "type": "boolean"
-                    },
-                    "canManageSchedule": {
-                        "type": "boolean"
-                    },
-                    "canRsvp": {
-                        "type": "boolean"
-                    },
-                    "createdAt": {
-                        "type": "string"
-                    },
-                    "createdBy": {
-                        "type": "string"
-                    },
-                    "description": {
-                        "type": "string"
-                    },
-                    "endAt": {
-                        "type": "string"
-                    },
-                    "id": {
-                        "type": "string"
-                    },
-                    "lagu": {
-                        "items": {
-                            "$ref": "#/components/schemas/domain.LiturgiLaguResponse"
-                        },
-                        "type": "array",
-                        "uniqueItems": false
-                    },
-                    "location": {
-                        "type": "string"
-                    },
-                    "manageableRoles": {
-                        "items": {
-                            "type": "string"
-                        },
-                        "type": "array",
-                        "uniqueItems": false
-                    },
-                    "myRsvp": {
-                        "$ref": "#/components/schemas/domain.LiturgiRSVPResponse"
-                    },
-                    "parokiId": {
-                        "type": "string"
-                    },
-                    "petugas": {
-                        "items": {
-                            "$ref": "#/components/schemas/domain.LiturgiPetugasResponse"
-                        },
-                        "type": "array",
-                        "uniqueItems": false
-                    },
-                    "rsvpDeadline": {
-                        "type": "string"
-                    },
-                    "rsvpEnabled": {
-                        "type": "boolean"
-                    },
-                    "rsvpOpen": {
-                        "type": "boolean"
-                    },
-                    "rsvpSummary": {
-                        "$ref": "#/components/schemas/domain.LiturgiRSVPSummaryResponse"
-                    },
-                    "startAt": {
-                        "type": "string"
-                    },
-                    "status": {
-                        "type": "string"
-                    },
-                    "title": {
-                        "type": "string"
-                    },
-                    "updatedAt": {
-                        "type": "string"
-                    },
-                    "visibility": {
-                        "type": "string"
-                    }
-                },
-                "type": "object"
-            },
-            "domain.LiturgiScheduleSearchFilter": {
-                "properties": {
-                    "assignedOrgId": {
-                        "type": "string"
-                    },
-                    "assignedToMe": {
-                        "type": "boolean"
-                    },
-                    "from": {
-                        "type": "string"
-                    },
-                    "hasDeclined": {
-                        "type": "boolean"
-                    },
-                    "role": {
-                        "type": "string"
-                    },
-                    "status": {
-                        "enum": [
-                            "scheduled",
-                            "cancelled"
-                        ],
-                        "type": "string"
-                    },
-                    "to": {
-                        "type": "string"
                     }
                 },
                 "type": "object"
@@ -3295,13 +3295,13 @@
                 },
                 "type": "object"
             },
-            "domain.SearchLiturgiSchedulesRequest": {
+            "domain.SearchLiturgiJadwalRequest": {
                 "properties": {
                     "cursor": {
                         "type": "string"
                     },
                     "filter": {
-                        "$ref": "#/components/schemas/domain.LiturgiScheduleSearchFilter"
+                        "$ref": "#/components/schemas/domain.LiturgiJadwalSearchFilter"
                     },
                     "limit": {
                         "maximum": 100,
@@ -5017,6 +5017,60 @@
                 },
                 "type": "object"
             },
+            "domain.UpdateLiturgiBidangRequest": {
+                "properties": {
+                    "clearLeaderUserId": {
+                        "type": "boolean"
+                    },
+                    "clearOrgId": {
+                        "type": "boolean"
+                    },
+                    "leaderUserId": {
+                        "type": "string"
+                    },
+                    "orgId": {
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
+            "domain.UpdateLiturgiJadwalRequest": {
+                "properties": {
+                    "clearRsvpDeadline": {
+                        "type": "boolean"
+                    },
+                    "description": {
+                        "type": "string"
+                    },
+                    "endAt": {
+                        "type": "string"
+                    },
+                    "location": {
+                        "type": "string"
+                    },
+                    "rsvpDeadline": {
+                        "type": "string"
+                    },
+                    "rsvpEnabled": {
+                        "type": "boolean"
+                    },
+                    "startAt": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "enum": [
+                            "scheduled",
+                            "cancelled"
+                        ],
+                        "type": "string"
+                    },
+                    "title": {
+                        "minLength": 1,
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
             "domain.UpdateLiturgiLaguRequest": {
                 "properties": {
                     "bagian": {
@@ -5045,23 +5099,6 @@
                     },
                     "urutan": {
                         "type": "integer"
-                    }
-                },
-                "type": "object"
-            },
-            "domain.UpdateLiturgiMinistryRequest": {
-                "properties": {
-                    "clearLeaderUserId": {
-                        "type": "boolean"
-                    },
-                    "clearOrgId": {
-                        "type": "boolean"
-                    },
-                    "leaderUserId": {
-                        "type": "string"
-                    },
-                    "orgId": {
-                        "type": "string"
                     }
                 },
                 "type": "object"
@@ -5101,43 +5138,6 @@
                         "type": "integer"
                     },
                     "userId": {
-                        "type": "string"
-                    }
-                },
-                "type": "object"
-            },
-            "domain.UpdateLiturgiScheduleRequest": {
-                "properties": {
-                    "clearRsvpDeadline": {
-                        "type": "boolean"
-                    },
-                    "description": {
-                        "type": "string"
-                    },
-                    "endAt": {
-                        "type": "string"
-                    },
-                    "location": {
-                        "type": "string"
-                    },
-                    "rsvpDeadline": {
-                        "type": "string"
-                    },
-                    "rsvpEnabled": {
-                        "type": "boolean"
-                    },
-                    "startAt": {
-                        "type": "string"
-                    },
-                    "status": {
-                        "enum": [
-                            "scheduled",
-                            "cancelled"
-                        ],
-                        "type": "string"
-                    },
-                    "title": {
-                        "minLength": 1,
                         "type": "string"
                     }
                 },
@@ -6311,11 +6311,11 @@
                 },
                 "type": "object"
             },
-            "httpx.Envelope-array_domain_LiturgiMinistryResponse": {
+            "httpx.Envelope-array_domain_LiturgiBidangResponse": {
                 "properties": {
                     "data": {
                         "items": {
-                            "$ref": "#/components/schemas/domain.LiturgiMinistryResponse"
+                            "$ref": "#/components/schemas/domain.LiturgiBidangResponse"
                         },
                         "type": "array",
                         "uniqueItems": false
@@ -6329,11 +6329,11 @@
                 },
                 "type": "object"
             },
-            "httpx.Envelope-array_domain_LiturgiScheduleResponse": {
+            "httpx.Envelope-array_domain_LiturgiJadwalResponse": {
                 "properties": {
                     "data": {
                         "items": {
-                            "$ref": "#/components/schemas/domain.LiturgiScheduleResponse"
+                            "$ref": "#/components/schemas/domain.LiturgiJadwalResponse"
                         },
                         "type": "array",
                         "uniqueItems": false
@@ -6921,6 +6921,34 @@
                 },
                 "type": "object"
             },
+            "httpx.Envelope-domain_LiturgiBidangResponse": {
+                "properties": {
+                    "data": {
+                        "$ref": "#/components/schemas/domain.LiturgiBidangResponse"
+                    },
+                    "error": {
+                        "$ref": "#/components/schemas/httpx.ErrorPayload"
+                    },
+                    "meta": {
+                        "$ref": "#/components/schemas/httpx.Meta"
+                    }
+                },
+                "type": "object"
+            },
+            "httpx.Envelope-domain_LiturgiJadwalResponse": {
+                "properties": {
+                    "data": {
+                        "$ref": "#/components/schemas/domain.LiturgiJadwalResponse"
+                    },
+                    "error": {
+                        "$ref": "#/components/schemas/httpx.ErrorPayload"
+                    },
+                    "meta": {
+                        "$ref": "#/components/schemas/httpx.Meta"
+                    }
+                },
+                "type": "object"
+            },
             "httpx.Envelope-domain_LiturgiLaguResponse": {
                 "properties": {
                     "data": {
@@ -6935,38 +6963,10 @@
                 },
                 "type": "object"
             },
-            "httpx.Envelope-domain_LiturgiMinistryResponse": {
-                "properties": {
-                    "data": {
-                        "$ref": "#/components/schemas/domain.LiturgiMinistryResponse"
-                    },
-                    "error": {
-                        "$ref": "#/components/schemas/httpx.ErrorPayload"
-                    },
-                    "meta": {
-                        "$ref": "#/components/schemas/httpx.Meta"
-                    }
-                },
-                "type": "object"
-            },
             "httpx.Envelope-domain_LiturgiPetugasResponse": {
                 "properties": {
                     "data": {
                         "$ref": "#/components/schemas/domain.LiturgiPetugasResponse"
-                    },
-                    "error": {
-                        "$ref": "#/components/schemas/httpx.ErrorPayload"
-                    },
-                    "meta": {
-                        "$ref": "#/components/schemas/httpx.Meta"
-                    }
-                },
-                "type": "object"
-            },
-            "httpx.Envelope-domain_LiturgiScheduleResponse": {
-                "properties": {
-                    "data": {
-                        "$ref": "#/components/schemas/domain.LiturgiScheduleResponse"
                     },
                     "error": {
                         "$ref": "#/components/schemas/httpx.ErrorPayload"
@@ -10181,16 +10181,16 @@
                 ]
             }
         },
-        "/liturgi/ministries": {
+        "/liturgi/bidang": {
             "get": {
-                "description": "Returns the 6 canonical parish liturgical ministries (lektor, mazmur, pembagi-komuni, misdinar, organis, kor) in fixed order with org/leader metadata and canManage flags.",
-                "operationId": "listLiturgiMinistries",
+                "description": "Returns the 6 canonical parish liturgical bidang (lektor, mazmur, pembagi-komuni, misdinar, organis, kor) in fixed order with org/leader metadata and canManage flags.",
+                "operationId": "listLiturgiBidang",
                 "responses": {
                     "200": {
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-array_domain_LiturgiMinistryResponse"
+                                    "$ref": "#/components/schemas/httpx.Envelope-array_domain_LiturgiBidangResponse"
                                 }
                             }
                         },
@@ -10217,19 +10217,19 @@
                         "description": "Forbidden"
                     }
                 },
-                "summary": "List liturgical ministries",
+                "summary": "List liturgical bidang",
                 "tags": [
                     "Liturgi"
                 ]
             }
         },
-        "/liturgi/ministries/{roleSlug}": {
+        "/liturgi/bidang/{roleSlug}": {
             "patch": {
-                "description": "Configures the assigned organization and/or leader user for one of the 6 parish liturgical ministry roles (requires liturgi:admin or tenant:paroki-admin).",
-                "operationId": "updateLiturgiMinistry",
+                "description": "Configures the assigned organization and/or leader user for one of the 6 parish liturgical bidang roles (requires liturgi:admin or tenant:paroki-admin).",
+                "operationId": "updateLiturgiBidang",
                 "parameters": [
                     {
-                        "description": "Ministry role slug (lektor, mazmur, pembagi-komuni, misdinar, organis, kor)",
+                        "description": "Bidang role slug (lektor, mazmur, pembagi-komuni, misdinar, organis, kor)",
                         "in": "path",
                         "name": "roleSlug",
                         "required": true,
@@ -10242,13 +10242,13 @@
                     "content": {
                         "application/json": {
                             "schema": {
-                                "$ref": "#/components/schemas/domain.UpdateLiturgiMinistryRequest",
+                                "$ref": "#/components/schemas/domain.UpdateLiturgiBidangRequest",
                                 "summary": "body",
-                                "description": "Ministry update payload"
+                                "description": "Bidang update payload"
                             }
                         }
                     },
-                    "description": "Ministry update payload",
+                    "description": "Bidang update payload",
                     "required": true
                 },
                 "responses": {
@@ -10256,7 +10256,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-domain_LiturgiMinistryResponse"
+                                    "$ref": "#/components/schemas/httpx.Envelope-domain_LiturgiBidangResponse"
                                 }
                             }
                         },
@@ -10303,21 +10303,21 @@
                         "description": "Unprocessable Entity"
                     }
                 },
-                "summary": "Update liturgical ministry",
+                "summary": "Update liturgical bidang",
                 "tags": [
                     "Liturgi"
                 ]
             }
         },
-        "/liturgi/schedules": {
+        "/liturgi/jadwal": {
             "post": {
                 "description": "Creates a parish-level Mass schedule in events (org_id=NULL, jenis=misa, visibility=public, rsvp_enabled=true default).",
-                "operationId": "createLiturgiSchedule",
+                "operationId": "createLiturgiJadwal",
                 "requestBody": {
                     "content": {
                         "application/json": {
                             "schema": {
-                                "$ref": "#/components/schemas/domain.CreateLiturgiScheduleRequest",
+                                "$ref": "#/components/schemas/domain.CreateLiturgiJadwalRequest",
                                 "summary": "body",
                                 "description": "Mass schedule payload"
                             }
@@ -10331,7 +10331,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-domain_LiturgiScheduleResponse"
+                                    "$ref": "#/components/schemas/httpx.Envelope-domain_LiturgiJadwalResponse"
                                 }
                             }
                         },
@@ -10384,15 +10384,15 @@
                 ]
             }
         },
-        "/liturgi/schedules/search": {
+        "/liturgi/jadwal/search": {
             "post": {
                 "description": "Searches parish-level Mass schedules (events with org_id=NULL and jenis=misa) with petugas and lagu lists.",
-                "operationId": "searchLiturgiSchedules",
+                "operationId": "searchLiturgiJadwal",
                 "requestBody": {
                     "content": {
                         "application/json": {
                             "schema": {
-                                "$ref": "#/components/schemas/domain.SearchLiturgiSchedulesRequest",
+                                "$ref": "#/components/schemas/domain.SearchLiturgiJadwalRequest",
                                 "summary": "body",
                                 "description": "Search parameters"
                             }
@@ -10405,7 +10405,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-array_domain_LiturgiScheduleResponse"
+                                    "$ref": "#/components/schemas/httpx.Envelope-array_domain_LiturgiJadwalResponse"
                                 }
                             }
                         },
@@ -10448,10 +10448,10 @@
                 ]
             }
         },
-        "/liturgi/schedules/{eventId}": {
+        "/liturgi/jadwal/{eventId}": {
             "delete": {
                 "description": "Soft-deletes a parish-level Mass schedule (requires liturgi:admin or tenant:paroki-admin).",
-                "operationId": "deleteLiturgiSchedule",
+                "operationId": "deleteLiturgiJadwal",
                 "parameters": [
                     {
                         "description": "Mass schedule event UUID",
@@ -10514,8 +10514,8 @@
                 ]
             },
             "get": {
-                "description": "Returns a single parish-level Mass schedule with petugas, lagu, RSVP summary, and ministry permissions.",
-                "operationId": "getLiturgiSchedule",
+                "description": "Returns a single parish-level Mass schedule with petugas, lagu, RSVP summary, and bidang permissions.",
+                "operationId": "getLiturgiJadwal",
                 "parameters": [
                     {
                         "description": "Mass schedule event UUID",
@@ -10532,7 +10532,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-domain_LiturgiScheduleResponse"
+                                    "$ref": "#/components/schemas/httpx.Envelope-domain_LiturgiJadwalResponse"
                                 }
                             }
                         },
@@ -10586,7 +10586,7 @@
             },
             "patch": {
                 "description": "Updates an existing parish-level Mass schedule (requires liturgi:admin or tenant:paroki-admin).",
-                "operationId": "updateLiturgiSchedule",
+                "operationId": "updateLiturgiJadwal",
                 "parameters": [
                     {
                         "description": "Mass schedule event UUID",
@@ -10602,7 +10602,7 @@
                     "content": {
                         "application/json": {
                             "schema": {
-                                "$ref": "#/components/schemas/domain.UpdateLiturgiScheduleRequest",
+                                "$ref": "#/components/schemas/domain.UpdateLiturgiJadwalRequest",
                                 "summary": "body",
                                 "description": "Mass schedule update payload"
                             }
@@ -10616,7 +10616,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-domain_LiturgiScheduleResponse"
+                                    "$ref": "#/components/schemas/httpx.Envelope-domain_LiturgiJadwalResponse"
                                 }
                             }
                         },
@@ -10679,7 +10679,7 @@
                 ]
             }
         },
-        "/liturgi/schedules/{eventId}/lagu": {
+        "/liturgi/jadwal/{eventId}/lagu": {
             "post": {
                 "description": "Adds a liturgical song entry (optionally linked to cantusId with auto-filled metadata) to a Mass schedule.",
                 "operationId": "createLiturgiLagu",
@@ -10775,7 +10775,7 @@
                 ]
             }
         },
-        "/liturgi/schedules/{eventId}/lagu/{laguId}": {
+        "/liturgi/jadwal/{eventId}/lagu/{laguId}": {
             "delete": {
                 "description": "Removes a liturgical song entry from a Mass schedule.",
                 "operationId": "deleteLiturgiLagu",
@@ -10953,7 +10953,7 @@
                 ]
             }
         },
-        "/liturgi/schedules/{eventId}/petugas": {
+        "/liturgi/jadwal/{eventId}/petugas": {
             "post": {
                 "description": "Creates a liturgical officer assignment for a Mass schedule (requires liturgi:admin, tenant:paroki-admin, or ministry leader/org:admin for the role).",
                 "operationId": "createLiturgiPetugas",
@@ -11049,7 +11049,7 @@
                 ]
             }
         },
-        "/liturgi/schedules/{eventId}/petugas/{petugasId}": {
+        "/liturgi/jadwal/{eventId}/petugas/{petugasId}": {
             "delete": {
                 "description": "Removes an officer assignment from a Mass schedule (requires ministry management permission).",
                 "operationId": "deleteLiturgiPetugas",
@@ -11227,10 +11227,10 @@
                 ]
             }
         },
-        "/liturgi/schedules/{eventId}/petugas/{petugasId}/approve-substitute": {
+        "/liturgi/jadwal/{eventId}/petugas/{petugasId}/approve-pengganti": {
             "post": {
-                "description": "Atomically promotes the proposed substitute onto the active officer assignment (requires ministry management permission).",
-                "operationId": "approveLiturgiSubstitute",
+                "description": "Atomically promotes the proposed substitute onto the active officer assignment (requires bidang management permission).",
+                "operationId": "approveLiturgiPengganti",
                 "parameters": [
                     {
                         "description": "Mass schedule event UUID",
@@ -11255,7 +11255,7 @@
                     "content": {
                         "application/json": {
                             "schema": {
-                                "$ref": "#/components/schemas/domain.ApproveLiturgiSubstituteRequest",
+                                "$ref": "#/components/schemas/domain.ApproveLiturgiPenggantiRequest",
                                 "summary": "body",
                                 "description": "Substitute approval options"
                             }
@@ -11331,7 +11331,7 @@
                 ]
             }
         },
-        "/liturgi/schedules/{eventId}/petugas/{petugasId}/respond": {
+        "/liturgi/jadwal/{eventId}/petugas/{petugasId}/respond": {
             "patch": {
                 "description": "Records officer confirmation or decline (optionally proposing a substitute) for an assigned officer, assigned org admin, or ministry leader.",
                 "operationId": "respondLiturgiPetugas",

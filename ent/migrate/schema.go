@@ -632,6 +632,41 @@ var (
 			},
 		},
 	}
+	// LiturgiBidangColumns holds the columns for the "liturgi_bidang" table.
+	LiturgiBidangColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "paroki_id", Type: field.TypeUUID},
+		{Name: "role_slug", Type: field.TypeEnum, Enums: []string{"lektor", "mazmur", "pembagi-komuni", "misdinar", "organis", "kor"}},
+		{Name: "org_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "leader_user_id", Type: field.TypeUUID, Nullable: true},
+	}
+	// LiturgiBidangTable holds the schema information for the "liturgi_bidang" table.
+	LiturgiBidangTable = &schema.Table{
+		Name:       "liturgi_bidang",
+		Columns:    LiturgiBidangColumns,
+		PrimaryKey: []*schema.Column{LiturgiBidangColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "liturgibidang_paroki_id_role_slug",
+				Unique:  true,
+				Columns: []*schema.Column{LiturgiBidangColumns[5], LiturgiBidangColumns[6]},
+			},
+			{
+				Name:    "liturgibidang_org_id",
+				Unique:  false,
+				Columns: []*schema.Column{LiturgiBidangColumns[7]},
+			},
+			{
+				Name:    "liturgibidang_paroki_id_leader_user_id",
+				Unique:  false,
+				Columns: []*schema.Column{LiturgiBidangColumns[5], LiturgiBidangColumns[8]},
+			},
+		},
+	}
 	// LiturgiLaguColumns holds the columns for the "liturgi_lagu" table.
 	LiturgiLaguColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
@@ -670,41 +705,6 @@ var (
 				Name:    "liturgilagu_cantus_id",
 				Unique:  false,
 				Columns: []*schema.Column{LiturgiLaguColumns[9]},
-			},
-		},
-	}
-	// LiturgiMinistriesColumns holds the columns for the "liturgi_ministries" table.
-	LiturgiMinistriesColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeUUID},
-		{Name: "created_at", Type: field.TypeTime},
-		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
-		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
-		{Name: "paroki_id", Type: field.TypeUUID},
-		{Name: "role_slug", Type: field.TypeEnum, Enums: []string{"lektor", "mazmur", "pembagi-komuni", "misdinar", "organis", "kor"}},
-		{Name: "org_id", Type: field.TypeUUID, Nullable: true},
-		{Name: "leader_user_id", Type: field.TypeUUID, Nullable: true},
-	}
-	// LiturgiMinistriesTable holds the schema information for the "liturgi_ministries" table.
-	LiturgiMinistriesTable = &schema.Table{
-		Name:       "liturgi_ministries",
-		Columns:    LiturgiMinistriesColumns,
-		PrimaryKey: []*schema.Column{LiturgiMinistriesColumns[0]},
-		Indexes: []*schema.Index{
-			{
-				Name:    "liturgiministry_paroki_id_role_slug",
-				Unique:  true,
-				Columns: []*schema.Column{LiturgiMinistriesColumns[5], LiturgiMinistriesColumns[6]},
-			},
-			{
-				Name:    "liturgiministry_org_id",
-				Unique:  false,
-				Columns: []*schema.Column{LiturgiMinistriesColumns[7]},
-			},
-			{
-				Name:    "liturgiministry_paroki_id_leader_user_id",
-				Unique:  false,
-				Columns: []*schema.Column{LiturgiMinistriesColumns[5], LiturgiMinistriesColumns[8]},
 			},
 		},
 	}
@@ -1857,8 +1857,8 @@ var (
 		KevikepanTable,
 		KotaTable,
 		LingkunganTable,
+		LiturgiBidangTable,
 		LiturgiLaguTable,
-		LiturgiMinistriesTable,
 		LiturgiPetugasTable,
 		LookupsTable,
 		OrgInvitesTable,
@@ -1934,11 +1934,11 @@ func init() {
 	LingkunganTable.Annotation = &entsql.Annotation{
 		Table: "lingkungan",
 	}
+	LiturgiBidangTable.Annotation = &entsql.Annotation{
+		Table: "liturgi_bidang",
+	}
 	LiturgiLaguTable.Annotation = &entsql.Annotation{
 		Table: "liturgi_lagu",
-	}
-	LiturgiMinistriesTable.Annotation = &entsql.Annotation{
-		Table: "liturgi_ministries",
 	}
 	LiturgiPetugasTable.Annotation = &entsql.Annotation{
 		Table: "liturgi_petugas",
