@@ -75,6 +75,10 @@ Environment variables from values.config.
   value: {{ $c.logLevel | quote }}
 - name: APP_AUTO_MIGRATE
   value: {{ $c.autoMigrate | quote }}
+{{- with $c.corsOrigins }}
+- name: APP_CORS_ORIGINS
+  value: {{ . | quote }}
+{{- end }}
 {{- with .Values.config.user }}
 {{- with .superAdminEmail }}
 - name: USER_SUPER_ADMIN_EMAIL

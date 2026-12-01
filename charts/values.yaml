@@ -27,6 +27,8 @@ config:
   logLevel: info
   # -- Enable Ent schema auto-migration on startup (APP_AUTO_MIGRATE). Set true only in pre-release/staging.
   autoMigrate: false
+  # -- Optional comma-separated extra CORS origins (APP_CORS_ORIGINS).
+  corsOrigins: ""
   user:
     # -- Bootstrap super admin email (USER_SUPER_ADMIN_EMAIL).
     superAdminEmail: ""
