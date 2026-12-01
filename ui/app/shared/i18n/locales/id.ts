@@ -362,6 +362,7 @@ const id = {
     timezoneLabel: "Zona waktu",
     timezoneHint:
       "Agar jadwal Misa dan pengingat tugas tidak dikirim pada jam istirahat.",
+    timezoneChange: "Ubah",
     parokiLabel: "Paroki",
     parokiPlaceholder: "Pilih paroki Anda",
     parokiHint:
@@ -371,6 +372,9 @@ const id = {
     aiSubtitle:
       "Asisten AI paroki Anda siap mengenal panggilan dan gaya bahasa yang paling nyaman untuk Anda.",
     aiConnecting: "Menghubungkan dengan Gabriel…",
+    aiTyping: "Gabriel sedang mengetik…",
+    aiReadyRedirect: "Profil Anda siap! Mengarahkan ke Domus…",
+    aiInputLabel: "Balas Gabriel",
     aiError:
       "Gabriel sedang tidak dapat dihubungi saat ini. Anda bisa mencoba lagi atau langsung masuk ke Domus.",
     aiFallbackSkip: "Lewati sementara & masuk ke Domus",

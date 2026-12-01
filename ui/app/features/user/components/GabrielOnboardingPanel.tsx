@@ -1,3 +1,4 @@
+import { ArrowLeft, CheckCircle2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "~/shared/ui/Button";
@@ -23,12 +24,14 @@ interface ChatMessage {
 interface GabrielOnboardingPanelProps {
   onComplete: (targetPath?: string) => Promise<void> | void;
   onFallbackSkip: () => Promise<void> | void;
+  onPrevious?: () => void;
   completing?: boolean;
 }
 
 export function GabrielOnboardingPanel({
   onComplete,
   onFallbackSkip,
+  onPrevious,
   completing = false,
 }: GabrielOnboardingPanelProps) {
   const { t } = useTranslation();
@@ -39,9 +42,11 @@ export function GabrielOnboardingPanel({
   const [question, setQuestion] = useState<QuestionData | null>(null);
   const [customInput, setCustomInput] = useState("");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [readyPath, setReadyPath] = useState<string | null>(null);
   const [lastMsg, setLastMsg] = useState(
     "Halo Gabriel, saya pengguna baru dan ingin memulai onboarding.",
   );
+  const redirectTimerRef = useRef<number | null>(null);
 
   const startedRef = useRef(false);
   const abortRef = useRef<AbortController | null>(null);
@@ -164,7 +169,10 @@ export function GabrielOnboardingPanel({
                     accText = "";
                     setStreamingText("");
                   }
-                  await onComplete(nav.path);
+                  setReadyPath(nav.path);
+                  redirectTimerRef.current = window.setTimeout(() => {
+                    void onComplete(nav.path);
+                  }, 700);
                   return;
                 }
                 break;
@@ -210,12 +218,20 @@ export function GabrielOnboardingPanel({
     );
     return () => {
       abortRef.current?.abort();
+      if (redirectTimerRef.current !== null) {
+        window.clearTimeout(redirectTimerRef.current);
+      }
     };
   }, [sendTurn]);
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex max-h-80 flex-col gap-3 overflow-y-auto rounded-xl border border-line bg-canvas p-4">
+      <div
+        role="log"
+        aria-live="polite"
+        aria-relevant="additions"
+        className="flex max-h-80 flex-col gap-3 overflow-y-auto rounded-xl border border-line bg-canvas p-4"
+      >
         {messages.length === 0 && !streamingText && streaming && !errorMsg && (
           <p className="text-sm text-muted">{t("onboarding.aiConnecting")}</p>
         )}
@@ -238,9 +254,33 @@ export function GabrielOnboardingPanel({
             {streamingText}
           </div>
         )}
+
+        {messages.length > 0 && streaming && !streamingText && !errorMsg && (
+          <div className="flex items-center gap-2 self-start rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm text-muted">
+            <span className="inline-flex items-center gap-1" aria-hidden>
+              <span className="size-1.5 animate-pulse rounded-full bg-muted motion-reduce:animate-none" />
+              <span className="size-1.5 animate-pulse rounded-full bg-muted [animation-delay:150ms] motion-reduce:animate-none" />
+              <span className="size-1.5 animate-pulse rounded-full bg-muted [animation-delay:300ms] motion-reduce:animate-none" />
+            </span>
+            <span>{t("onboarding.aiTyping")}</span>
+          </div>
+        )}
       </div>
 
-      {question && !streaming && (
+      {readyPath && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="flex items-center justify-between gap-3 rounded-xl border border-line bg-success-bg p-4 text-sm font-medium text-success-fg"
+        >
+          <div className="flex items-center gap-2">
+            <CheckCircle2 aria-hidden className="size-5 shrink-0" />
+            <span>{t("onboarding.aiReadyRedirect")}</span>
+          </div>
+        </div>
+      )}
+
+      {question && !streaming && !readyPath && (
         <div className="flex flex-col gap-3 rounded-xl border border-primary/30 bg-primary/5 p-4">
           {question.question && (
             <p className="text-sm font-medium text-fg">{question.question}</p>
@@ -274,8 +314,13 @@ export function GabrielOnboardingPanel({
                 type="text"
                 value={customInput}
                 onChange={(e) => setCustomInput(e.target.value)}
+                aria-label={
+                  question.question ||
+                  question.placeholder ||
+                  t("onboarding.aiInputLabel")
+                }
                 placeholder={question.placeholder ?? "Ketik jawaban Anda…"}
-                className="h-10 flex-1 rounded-lg border border-line bg-canvas px-3 text-sm text-fg placeholder:text-muted focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25"
+                className="h-11 flex-1 rounded-lg border border-line bg-canvas px-3 text-base text-fg placeholder:text-muted focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25 sm:text-sm"
               />
               <Button
                 type="submit"
@@ -288,7 +333,7 @@ export function GabrielOnboardingPanel({
         </div>
       )}
 
-      {!question && !streaming && !errorMsg && (
+      {!question && !streaming && !errorMsg && !readyPath && (
         <form
           className="flex gap-2"
           onSubmit={(e) => {
@@ -302,8 +347,9 @@ export function GabrielOnboardingPanel({
             type="text"
             value={customInput}
             onChange={(e) => setCustomInput(e.target.value)}
+            aria-label={t("onboarding.aiInputLabel")}
             placeholder="Balas Gabriel…"
-            className="h-10 flex-1 rounded-lg border border-line bg-canvas px-3 text-sm text-fg placeholder:text-muted focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25"
+            className="h-11 flex-1 rounded-lg border border-line bg-canvas px-3 text-base text-fg placeholder:text-muted focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25 sm:text-sm"
           />
           <Button type="submit" disabled={!customInput.trim() || completing}>
             {t("onboarding.next")}
@@ -334,8 +380,22 @@ export function GabrielOnboardingPanel({
         </div>
       )}
 
-      {!errorMsg && (
-        <div className="flex justify-end">
+      {!errorMsg && !readyPath && (
+        <div className="flex flex-col-reverse gap-3 pt-1 sm:flex-row sm:items-center sm:justify-between">
+          {onPrevious ? (
+            <Button
+              type="button"
+              variant="ghost"
+              disabled={completing}
+              onClick={onPrevious}
+              className="w-full sm:w-auto"
+            >
+              <ArrowLeft aria-hidden className="size-4" />
+              {t("onboarding.previous")}
+            </Button>
+          ) : (
+            <span />
+          )}
           <button
             type="button"
             disabled={completing}

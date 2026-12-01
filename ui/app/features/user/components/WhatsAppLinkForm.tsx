@@ -161,7 +161,7 @@ export function WhatsAppLinkForm({
               aria-describedby={errorMsg ? errId : undefined}
               value={code}
               onChange={(e) => {
-                setCode(e.target.value);
+                setCode(e.target.value.replace(/\D/g, "").slice(0, 6));
                 if (errorMsg) setErrorMsg(null);
               }}
               placeholder={t("auth.otpPlaceholder")}
