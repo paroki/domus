@@ -105,11 +105,6 @@ func Name(v string) predicate.LiturgiPetugas {
 	return predicate.LiturgiPetugas(sql.FieldEQ(FieldName, v))
 }
 
-// Urutan applies equality check predicate on the "urutan" field. It's identical to UrutanEQ.
-func Urutan(v int) predicate.LiturgiPetugas {
-	return predicate.LiturgiPetugas(sql.FieldEQ(FieldUrutan, v))
-}
-
 // Note applies equality check predicate on the "note" field. It's identical to NoteEQ.
 func Note(v string) predicate.LiturgiPetugas {
 	return predicate.LiturgiPetugas(sql.FieldEQ(FieldNote, v))
@@ -658,46 +653,6 @@ func NameEqualFold(v string) predicate.LiturgiPetugas {
 // NameContainsFold applies the ContainsFold predicate on the "name" field.
 func NameContainsFold(v string) predicate.LiturgiPetugas {
 	return predicate.LiturgiPetugas(sql.FieldContainsFold(FieldName, v))
-}
-
-// UrutanEQ applies the EQ predicate on the "urutan" field.
-func UrutanEQ(v int) predicate.LiturgiPetugas {
-	return predicate.LiturgiPetugas(sql.FieldEQ(FieldUrutan, v))
-}
-
-// UrutanNEQ applies the NEQ predicate on the "urutan" field.
-func UrutanNEQ(v int) predicate.LiturgiPetugas {
-	return predicate.LiturgiPetugas(sql.FieldNEQ(FieldUrutan, v))
-}
-
-// UrutanIn applies the In predicate on the "urutan" field.
-func UrutanIn(vs ...int) predicate.LiturgiPetugas {
-	return predicate.LiturgiPetugas(sql.FieldIn(FieldUrutan, vs...))
-}
-
-// UrutanNotIn applies the NotIn predicate on the "urutan" field.
-func UrutanNotIn(vs ...int) predicate.LiturgiPetugas {
-	return predicate.LiturgiPetugas(sql.FieldNotIn(FieldUrutan, vs...))
-}
-
-// UrutanGT applies the GT predicate on the "urutan" field.
-func UrutanGT(v int) predicate.LiturgiPetugas {
-	return predicate.LiturgiPetugas(sql.FieldGT(FieldUrutan, v))
-}
-
-// UrutanGTE applies the GTE predicate on the "urutan" field.
-func UrutanGTE(v int) predicate.LiturgiPetugas {
-	return predicate.LiturgiPetugas(sql.FieldGTE(FieldUrutan, v))
-}
-
-// UrutanLT applies the LT predicate on the "urutan" field.
-func UrutanLT(v int) predicate.LiturgiPetugas {
-	return predicate.LiturgiPetugas(sql.FieldLT(FieldUrutan, v))
-}
-
-// UrutanLTE applies the LTE predicate on the "urutan" field.
-func UrutanLTE(v int) predicate.LiturgiPetugas {
-	return predicate.LiturgiPetugas(sql.FieldLTE(FieldUrutan, v))
 }
 
 // StatusEQ applies the EQ predicate on the "status" field.

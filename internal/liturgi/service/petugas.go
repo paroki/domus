@@ -142,11 +142,6 @@ func (s *Service) CreatePetugas(
 		}
 	}
 
-	urutan := 0
-	if req.Urutan != nil {
-		urutan = *req.Urutan
-	}
-
 	created, err := s.repo.CreatePetugas(ctx, repo.CreatePetugasInput{
 		ParokiID:    p.ParokiID,
 		EventID:     eventID,
@@ -155,7 +150,6 @@ func (s *Service) CreatePetugas(
 		UserID:      uid,
 		OrgID:       oid,
 		Name:        name,
-		Urutan:      urutan,
 		Status:      status,
 		Note:        trimOptionalPtr(req.Note),
 		RespondedAt: respondedAt,
@@ -230,10 +224,6 @@ func (s *Service) UpdatePetugas(
 			upd.Note = &v
 		}
 	}
-	if req.Urutan != nil {
-		upd.Urutan = req.Urutan
-	}
-
 	hasReqUser := req.UserID != nil && *req.UserID != uuid.Nil
 	hasReqOrg := req.OrgID != nil && *req.OrgID != uuid.Nil
 	if hasReqUser && hasReqOrg {

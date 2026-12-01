@@ -39,7 +39,6 @@ func (LiturgiPetugas) Fields() []ent.Field {
 		field.UUID("user_id", uuid.UUID{}).Optional().Nillable(),
 		field.UUID("org_id", uuid.UUID{}).Optional().Nillable(),
 		field.String("name").NotEmpty(),
-		field.Int("urutan").Default(0),
 		field.Enum("status").Values("assigned", "confirmed", "declined").Default("assigned"),
 		field.String("note").Optional().Nillable(),
 		field.Time("responded_at").Optional().Nillable(),
@@ -53,7 +52,7 @@ func (LiturgiPetugas) Fields() []ent.Field {
 // Indexes returns the indexes for the LiturgiPetugas entity.
 func (LiturgiPetugas) Indexes() []ent.Index {
 	return []ent.Index{
-		index.Fields("event_id", "role", "urutan"),
+		index.Fields("event_id", "role"),
 		index.Fields("paroki_id", "event_id"),
 		index.Fields("paroki_id", "user_id"),
 		index.Fields("paroki_id", "org_id"),

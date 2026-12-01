@@ -414,7 +414,6 @@ func (s *LiturgiFeatureSuite) TestSchedules_CRUD_SearchFilters_AndEventRSVPCompa
 		SetRole("lektor").
 		SetUserID(seed.memberID).
 		SetName("Umat Biasa").
-		SetUrutan(1).
 		SetStatus("declined").
 		Save(ctx)
 	s.Require().NoError(err)
@@ -425,7 +424,6 @@ func (s *LiturgiFeatureSuite) TestSchedules_CRUD_SearchFilters_AndEventRSVPCompa
 		SetRole("kor").
 		SetOrgID(seed.orgID).
 		SetName("Seksi Paduan Suara").
-		SetUrutan(1).
 		SetStatus("assigned").
 		Save(ctx)
 	s.Require().NoError(err)
@@ -466,6 +464,26 @@ func (s *LiturgiFeatureSuite) TestSchedules_CRUD_SearchFilters_AndEventRSVPCompa
 	s.Equal([]string{"kor"}, orgView.ManageableRoles)
 	s.True(orgView.CanManageLagu)
 	s.True(orgView.Petugas[0].CanConfirm) // kor org admin
+
+	// Verify ListPetugasForEvents orders by role ASC, created_at ASC.
+	_, err = s.client.LiturgiPetugas.Create().
+		SetParokiID(seed.parokiID).
+		SetEventID(sched.ID).
+		SetRole("lektor").
+		SetName("Lektor Kedua").
+		SetStatus("assigned").
+		Save(ctx)
+	s.Require().NoError(err)
+
+	s.Request("/api/liturgi/jadwal/"+sched.ID.String(), http.MethodGet, nil)
+	s.OK()
+	orderedView := testutil.DecodeAs[domain.LiturgiJadwalResponse](s).Data
+	s.Require().Len(orderedView.Petugas, 3)
+	s.Equal("kor", orderedView.Petugas[0].Role)
+	s.Equal("lektor", orderedView.Petugas[1].Role)
+	s.Equal("Umat Biasa", orderedView.Petugas[1].Name)
+	s.Equal("lektor", orderedView.Petugas[2].Role)
+	s.Equal("Lektor Kedua", orderedView.Petugas[2].Name)
 
 	// 7. SearchSchedules filters: assignedToMe, assignedOrgId, hasDeclined, role.
 	s.loginViaOTP("member@paroki.org")

@@ -201,7 +201,7 @@ func (r *Repository) ListMatchingEventIDsForPetugas(ctx context.Context, in Petu
 	return ids, nil
 }
 
-// ListPetugasForEvents returns all LiturgiPetugas rows for eventIDs ordered by role ASC, urutan ASC, created_at ASC.
+// ListPetugasForEvents returns all LiturgiPetugas rows for eventIDs ordered by role ASC, created_at ASC.
 func (r *Repository) ListPetugasForEvents(ctx context.Context, eventIDs []uuid.UUID) ([]*ent.LiturgiPetugas, error) {
 	if len(eventIDs) == 0 {
 		return []*ent.LiturgiPetugas{}, nil
@@ -210,7 +210,6 @@ func (r *Repository) ListPetugasForEvents(ctx context.Context, eventIDs []uuid.U
 		Where(liturgipetugas.EventIDIn(eventIDs...)).
 		Order(
 			liturgipetugas.ByRole(sql.OrderAsc()),
-			liturgipetugas.ByUrutan(sql.OrderAsc()),
 			liturgipetugas.ByCreatedAt(sql.OrderAsc()),
 		).
 		All(ctx)

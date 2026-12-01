@@ -23,7 +23,6 @@ type CreatePetugasInput struct {
 	UserID      *uuid.UUID
 	OrgID       *uuid.UUID
 	Name        string
-	Urutan      int
 	Status      liturgipetugas.Status
 	Note        *string
 	RespondedAt *time.Time
@@ -40,7 +39,6 @@ type UpdatePetugasInput struct {
 	OrgID                 *uuid.UUID
 	ClearOrgID            bool
 	Name                  *string
-	Urutan                *int
 	Status                *liturgipetugas.Status
 	Note                  *string
 	ClearNote             bool
@@ -73,7 +71,6 @@ func (r *Repository) CreatePetugas(ctx context.Context, in CreatePetugasInput) (
 		SetEventID(in.EventID).
 		SetRole(in.Role).
 		SetName(in.Name).
-		SetUrutan(in.Urutan).
 		SetStatus(in.Status)
 	if in.SlotLabel != nil {
 		q.SetSlotLabel(*in.SlotLabel)
@@ -119,9 +116,6 @@ func (r *Repository) UpdatePetugas(ctx context.Context, id uuid.UUID, in UpdateP
 	}
 	if in.Name != nil {
 		upd.SetName(*in.Name)
-	}
-	if in.Urutan != nil {
-		upd.SetUrutan(*in.Urutan)
 	}
 	if in.Status != nil {
 		upd.SetStatus(*in.Status)

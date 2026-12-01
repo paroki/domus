@@ -545,7 +545,6 @@ func TestNewEntClient_EventAndRSVPSchemas(t *testing.T) {
 		SetRole("organis").
 		SetUserID(userID).
 		SetName("Budi Organis").
-		SetUrutan(1).
 		Save(ctx)
 	require.NoError(t, err)
 	assert.Equal(t, 7, int(petugas.ID.Version()))

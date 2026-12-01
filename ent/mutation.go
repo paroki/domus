@@ -20093,8 +20093,6 @@ type LiturgiPetugasMutation struct {
 	user_id            *uuid.UUID
 	org_id             *uuid.UUID
 	name               *string
-	urutan             *int
-	addurutan          *int
 	status             *liturgipetugas.Status
 	note               *string
 	responded_at       *time.Time
@@ -20673,62 +20671,6 @@ func (m *LiturgiPetugasMutation) ResetName() {
 	m.name = nil
 }
 
-// SetUrutan sets the "urutan" field.
-func (m *LiturgiPetugasMutation) SetUrutan(i int) {
-	m.urutan = &i
-	m.addurutan = nil
-}
-
-// Urutan returns the value of the "urutan" field in the mutation.
-func (m *LiturgiPetugasMutation) Urutan() (r int, exists bool) {
-	v := m.urutan
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldUrutan returns the old "urutan" field's value of the LiturgiPetugas entity.
-// If the LiturgiPetugas object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *LiturgiPetugasMutation) OldUrutan(ctx context.Context) (v int, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldUrutan is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldUrutan requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldUrutan: %w", err)
-	}
-	return oldValue.Urutan, nil
-}
-
-// AddUrutan adds i to the "urutan" field.
-func (m *LiturgiPetugasMutation) AddUrutan(i int) {
-	if m.addurutan != nil {
-		*m.addurutan += i
-	} else {
-		m.addurutan = &i
-	}
-}
-
-// AddedUrutan returns the value that was added to the "urutan" field in this mutation.
-func (m *LiturgiPetugasMutation) AddedUrutan() (r int, exists bool) {
-	v := m.addurutan
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// ResetUrutan resets all changes to the "urutan" field.
-func (m *LiturgiPetugasMutation) ResetUrutan() {
-	m.urutan = nil
-	m.addurutan = nil
-}
-
 // SetStatus sets the "status" field.
 func (m *LiturgiPetugasMutation) SetStatus(l liturgipetugas.Status) {
 	m.status = &l
@@ -21093,7 +21035,7 @@ func (m *LiturgiPetugasMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *LiturgiPetugasMutation) Fields() []string {
-	fields := make([]string, 0, 19)
+	fields := make([]string, 0, 18)
 	if m.created_at != nil {
 		fields = append(fields, liturgipetugas.FieldCreatedAt)
 	}
@@ -21126,9 +21068,6 @@ func (m *LiturgiPetugasMutation) Fields() []string {
 	}
 	if m.name != nil {
 		fields = append(fields, liturgipetugas.FieldName)
-	}
-	if m.urutan != nil {
-		fields = append(fields, liturgipetugas.FieldUrutan)
 	}
 	if m.status != nil {
 		fields = append(fields, liturgipetugas.FieldStatus)
@@ -21181,8 +21120,6 @@ func (m *LiturgiPetugasMutation) Field(name string) (ent.Value, bool) {
 		return m.OrgID()
 	case liturgipetugas.FieldName:
 		return m.Name()
-	case liturgipetugas.FieldUrutan:
-		return m.Urutan()
 	case liturgipetugas.FieldStatus:
 		return m.Status()
 	case liturgipetugas.FieldNote:
@@ -21228,8 +21165,6 @@ func (m *LiturgiPetugasMutation) OldField(ctx context.Context, name string) (ent
 		return m.OldOrgID(ctx)
 	case liturgipetugas.FieldName:
 		return m.OldName(ctx)
-	case liturgipetugas.FieldUrutan:
-		return m.OldUrutan(ctx)
 	case liturgipetugas.FieldStatus:
 		return m.OldStatus(ctx)
 	case liturgipetugas.FieldNote:
@@ -21330,13 +21265,6 @@ func (m *LiturgiPetugasMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetName(v)
 		return nil
-	case liturgipetugas.FieldUrutan:
-		v, ok := value.(int)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetUrutan(v)
-		return nil
 	case liturgipetugas.FieldStatus:
 		v, ok := value.(liturgipetugas.Status)
 		if !ok {
@@ -21393,21 +21321,13 @@ func (m *LiturgiPetugasMutation) SetField(name string, value ent.Value) error {
 // AddedFields returns all numeric fields that were incremented/decremented during
 // this mutation.
 func (m *LiturgiPetugasMutation) AddedFields() []string {
-	var fields []string
-	if m.addurutan != nil {
-		fields = append(fields, liturgipetugas.FieldUrutan)
-	}
-	return fields
+	return nil
 }
 
 // AddedField returns the numeric value that was incremented/decremented on a field
 // with the given name. The second boolean return value indicates that this field
 // was not set, or was not defined in the schema.
 func (m *LiturgiPetugasMutation) AddedField(name string) (ent.Value, bool) {
-	switch name {
-	case liturgipetugas.FieldUrutan:
-		return m.AddedUrutan()
-	}
 	return nil, false
 }
 
@@ -21416,13 +21336,6 @@ func (m *LiturgiPetugasMutation) AddedField(name string) (ent.Value, bool) {
 // type.
 func (m *LiturgiPetugasMutation) AddField(name string, value ent.Value) error {
 	switch name {
-	case liturgipetugas.FieldUrutan:
-		v, ok := value.(int)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.AddUrutan(v)
-		return nil
 	}
 	return fmt.Errorf("unknown LiturgiPetugas numeric field %s", name)
 }
@@ -21551,9 +21464,6 @@ func (m *LiturgiPetugasMutation) ResetField(name string) error {
 		return nil
 	case liturgipetugas.FieldName:
 		m.ResetName()
-		return nil
-	case liturgipetugas.FieldUrutan:
-		m.ResetUrutan()
 		return nil
 	case liturgipetugas.FieldStatus:
 		m.ResetStatus()

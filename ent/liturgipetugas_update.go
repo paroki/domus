@@ -191,27 +191,6 @@ func (_u *LiturgiPetugasUpdate) SetNillableName(v *string) *LiturgiPetugasUpdate
 	return _u
 }
 
-// SetUrutan sets the "urutan" field.
-func (_u *LiturgiPetugasUpdate) SetUrutan(v int) *LiturgiPetugasUpdate {
-	_u.mutation.ResetUrutan()
-	_u.mutation.SetUrutan(v)
-	return _u
-}
-
-// SetNillableUrutan sets the "urutan" field if the given value is not nil.
-func (_u *LiturgiPetugasUpdate) SetNillableUrutan(v *int) *LiturgiPetugasUpdate {
-	if v != nil {
-		_u.SetUrutan(*v)
-	}
-	return _u
-}
-
-// AddUrutan adds value to the "urutan" field.
-func (_u *LiturgiPetugasUpdate) AddUrutan(v int) *LiturgiPetugasUpdate {
-	_u.mutation.AddUrutan(v)
-	return _u
-}
-
 // SetStatus sets the "status" field.
 func (_u *LiturgiPetugasUpdate) SetStatus(v liturgipetugas.Status) *LiturgiPetugasUpdate {
 	_u.mutation.SetStatus(v)
@@ -470,12 +449,6 @@ func (_u *LiturgiPetugasUpdate) sqlSave(ctx context.Context) (_node int, err err
 	if value, ok := _u.mutation.Name(); ok {
 		_spec.SetField(liturgipetugas.FieldName, field.TypeString, value)
 	}
-	if value, ok := _u.mutation.Urutan(); ok {
-		_spec.SetField(liturgipetugas.FieldUrutan, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.AddedUrutan(); ok {
-		_spec.AddField(liturgipetugas.FieldUrutan, field.TypeInt, value)
-	}
 	if value, ok := _u.mutation.Status(); ok {
 		_spec.SetField(liturgipetugas.FieldStatus, field.TypeEnum, value)
 	}
@@ -694,27 +667,6 @@ func (_u *LiturgiPetugasUpdateOne) SetNillableName(v *string) *LiturgiPetugasUpd
 	if v != nil {
 		_u.SetName(*v)
 	}
-	return _u
-}
-
-// SetUrutan sets the "urutan" field.
-func (_u *LiturgiPetugasUpdateOne) SetUrutan(v int) *LiturgiPetugasUpdateOne {
-	_u.mutation.ResetUrutan()
-	_u.mutation.SetUrutan(v)
-	return _u
-}
-
-// SetNillableUrutan sets the "urutan" field if the given value is not nil.
-func (_u *LiturgiPetugasUpdateOne) SetNillableUrutan(v *int) *LiturgiPetugasUpdateOne {
-	if v != nil {
-		_u.SetUrutan(*v)
-	}
-	return _u
-}
-
-// AddUrutan adds value to the "urutan" field.
-func (_u *LiturgiPetugasUpdateOne) AddUrutan(v int) *LiturgiPetugasUpdateOne {
-	_u.mutation.AddUrutan(v)
 	return _u
 }
 
@@ -1005,12 +957,6 @@ func (_u *LiturgiPetugasUpdateOne) sqlSave(ctx context.Context) (_node *LiturgiP
 	}
 	if value, ok := _u.mutation.Name(); ok {
 		_spec.SetField(liturgipetugas.FieldName, field.TypeString, value)
-	}
-	if value, ok := _u.mutation.Urutan(); ok {
-		_spec.SetField(liturgipetugas.FieldUrutan, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.AddedUrutan(); ok {
-		_spec.AddField(liturgipetugas.FieldUrutan, field.TypeInt, value)
 	}
 	if value, ok := _u.mutation.Status(); ok {
 		_spec.SetField(liturgipetugas.FieldStatus, field.TypeEnum, value)

@@ -641,10 +641,6 @@ func init() {
 	liturgipetugasDescName := liturgipetugasFields[6].Descriptor()
 	// liturgipetugas.NameValidator is a validator for the "name" field. It is called by the builders before save.
 	liturgipetugas.NameValidator = liturgipetugasDescName.Validators[0].(func(string) error)
-	// liturgipetugasDescUrutan is the schema descriptor for urutan field.
-	liturgipetugasDescUrutan := liturgipetugasFields[7].Descriptor()
-	// liturgipetugas.DefaultUrutan holds the default value on creation for the urutan field.
-	liturgipetugas.DefaultUrutan = liturgipetugasDescUrutan.Default.(int)
 	// liturgipetugasDescID is the schema descriptor for id field.
 	liturgipetugasDescID := liturgipetugasMixinFields0[0].Descriptor()
 	// liturgipetugas.DefaultID holds the default value on creation for the id field.

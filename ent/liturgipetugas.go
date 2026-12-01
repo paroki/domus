@@ -40,8 +40,6 @@ type LiturgiPetugas struct {
 	OrgID *uuid.UUID `json:"org_id,omitempty"`
 	// Name holds the value of the "name" field.
 	Name string `json:"name,omitempty"`
-	// Urutan holds the value of the "urutan" field.
-	Urutan int `json:"urutan,omitempty"`
 	// Status holds the value of the "status" field.
 	Status liturgipetugas.Status `json:"status,omitempty"`
 	// Note holds the value of the "note" field.
@@ -66,8 +64,6 @@ func (*LiturgiPetugas) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case liturgipetugas.FieldCreatedBy, liturgipetugas.FieldUpdatedBy, liturgipetugas.FieldUserID, liturgipetugas.FieldOrgID, liturgipetugas.FieldRespondedBy, liturgipetugas.FieldSubstituteUserID, liturgipetugas.FieldSubstituteOrgID:
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
-		case liturgipetugas.FieldUrutan:
-			values[i] = new(sql.NullInt64)
 		case liturgipetugas.FieldRole, liturgipetugas.FieldSlotLabel, liturgipetugas.FieldName, liturgipetugas.FieldStatus, liturgipetugas.FieldNote, liturgipetugas.FieldSubstituteName:
 			values[i] = new(sql.NullString)
 		case liturgipetugas.FieldCreatedAt, liturgipetugas.FieldUpdatedAt, liturgipetugas.FieldRespondedAt:
@@ -165,12 +161,6 @@ func (_m *LiturgiPetugas) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field name", values[i])
 			} else if value.Valid {
 				_m.Name = value.String
-			}
-		case liturgipetugas.FieldUrutan:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field urutan", values[i])
-			} else if value.Valid {
-				_m.Urutan = int(value.Int64)
 			}
 		case liturgipetugas.FieldStatus:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -298,9 +288,6 @@ func (_m *LiturgiPetugas) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("name=")
 	builder.WriteString(_m.Name)
-	builder.WriteString(", ")
-	builder.WriteString("urutan=")
-	builder.WriteString(fmt.Sprintf("%v", _m.Urutan))
 	builder.WriteString(", ")
 	builder.WriteString("status=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Status))

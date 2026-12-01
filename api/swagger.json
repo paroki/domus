@@ -818,9 +818,6 @@
                         ],
                         "type": "string"
                     },
-                    "urutan": {
-                        "type": "integer"
-                    },
                     "userId": {
                         "type": "string"
                     }
@@ -2307,9 +2304,6 @@
                     },
                     "updatedAt": {
                         "type": "string"
-                    },
-                    "urutan": {
-                        "type": "integer"
                     },
                     "userId": {
                         "type": "string"
@@ -5133,9 +5127,6 @@
                             "declined"
                         ],
                         "type": "string"
-                    },
-                    "urutan": {
-                        "type": "integer"
                     },
                     "userId": {
                         "type": "string"

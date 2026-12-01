@@ -722,7 +722,6 @@ var (
 		{Name: "user_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "org_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "name", Type: field.TypeString},
-		{Name: "urutan", Type: field.TypeInt, Default: 0},
 		{Name: "status", Type: field.TypeEnum, Enums: []string{"assigned", "confirmed", "declined"}, Default: "assigned"},
 		{Name: "note", Type: field.TypeString, Nullable: true},
 		{Name: "responded_at", Type: field.TypeTime, Nullable: true},
@@ -738,9 +737,9 @@ var (
 		PrimaryKey: []*schema.Column{LiturgiPetugasColumns[0]},
 		Indexes: []*schema.Index{
 			{
-				Name:    "liturgipetugas_event_id_role_urutan",
+				Name:    "liturgipetugas_event_id_role",
 				Unique:  false,
-				Columns: []*schema.Column{LiturgiPetugasColumns[6], LiturgiPetugasColumns[7], LiturgiPetugasColumns[12]},
+				Columns: []*schema.Column{LiturgiPetugasColumns[6], LiturgiPetugasColumns[7]},
 			},
 			{
 				Name:    "liturgipetugas_paroki_id_event_id",
@@ -760,12 +759,12 @@ var (
 			{
 				Name:    "liturgipetugas_paroki_id_substitute_org_id",
 				Unique:  false,
-				Columns: []*schema.Column{LiturgiPetugasColumns[5], LiturgiPetugasColumns[18]},
+				Columns: []*schema.Column{LiturgiPetugasColumns[5], LiturgiPetugasColumns[17]},
 			},
 			{
 				Name:    "liturgipetugas_paroki_id_status",
 				Unique:  false,
-				Columns: []*schema.Column{LiturgiPetugasColumns[5], LiturgiPetugasColumns[13]},
+				Columns: []*schema.Column{LiturgiPetugasColumns[5], LiturgiPetugasColumns[12]},
 			},
 		},
 	}

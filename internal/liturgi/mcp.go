@@ -35,7 +35,6 @@ type MCPLiturgiPetugas struct {
 	UserID               *string `json:"userId,omitempty"`
 	OrgID                *string `json:"orgId,omitempty"`
 	Name                 string  `json:"name"`
-	Urutan               int     `json:"urutan"`
 	Status               string  `json:"status"`
 	Note                 *string `json:"note,omitempty"`
 	RespondedAt          *string `json:"respondedAt,omitempty"`
@@ -163,7 +162,6 @@ type LiturgiSetPetugasInput struct {
 	OrgID     string  `json:"orgId,omitempty"`
 	ClearOrg  *bool   `json:"clearOrg,omitempty"`
 	Name      *string `json:"name,omitempty"`
-	Urutan    *int    `json:"urutan,omitempty"`
 	Status    *string `json:"status,omitempty"`
 	Note      *string `json:"note,omitempty"`
 }
@@ -497,7 +495,6 @@ func (f *Feature) mcpSetPetugas(ctx context.Context, _ *mcp.CallToolRequest, in 
 				OrgID:     orgID,
 				ClearOrg:  in.ClearOrg,
 				Name:      in.Name,
-				Urutan:    in.Urutan,
 				Status:    in.Status,
 				Note:      in.Note,
 			})
@@ -520,7 +517,6 @@ func (f *Feature) mcpSetPetugas(ctx context.Context, _ *mcp.CallToolRequest, in 
 			UserID:    userID,
 			OrgID:     orgID,
 			Name:      name,
-			Urutan:    in.Urutan,
 			Status:    in.Status,
 			Note:      in.Note,
 		})
@@ -700,7 +696,6 @@ func toMCPLiturgiPetugas(p domain.LiturgiPetugasResponse) MCPLiturgiPetugas {
 		UserID:               uuidPtrStr(p.UserID),
 		OrgID:                uuidPtrStr(p.OrgID),
 		Name:                 p.Name,
-		Urutan:               p.Urutan,
 		Status:               p.Status,
 		Note:                 p.Note,
 		RespondedAt:          respondedAt,

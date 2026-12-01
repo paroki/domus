@@ -143,20 +143,6 @@ func (_c *LiturgiPetugasCreate) SetName(v string) *LiturgiPetugasCreate {
 	return _c
 }
 
-// SetUrutan sets the "urutan" field.
-func (_c *LiturgiPetugasCreate) SetUrutan(v int) *LiturgiPetugasCreate {
-	_c.mutation.SetUrutan(v)
-	return _c
-}
-
-// SetNillableUrutan sets the "urutan" field if the given value is not nil.
-func (_c *LiturgiPetugasCreate) SetNillableUrutan(v *int) *LiturgiPetugasCreate {
-	if v != nil {
-		_c.SetUrutan(*v)
-	}
-	return _c
-}
-
 // SetStatus sets the "status" field.
 func (_c *LiturgiPetugasCreate) SetStatus(v liturgipetugas.Status) *LiturgiPetugasCreate {
 	_c.mutation.SetStatus(v)
@@ -320,10 +306,6 @@ func (_c *LiturgiPetugasCreate) defaults() error {
 		v := liturgipetugas.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
 	}
-	if _, ok := _c.mutation.Urutan(); !ok {
-		v := liturgipetugas.DefaultUrutan
-		_c.mutation.SetUrutan(v)
-	}
 	if _, ok := _c.mutation.Status(); !ok {
 		v := liturgipetugas.DefaultStatus
 		_c.mutation.SetStatus(v)
@@ -367,9 +349,6 @@ func (_c *LiturgiPetugasCreate) check() error {
 		if err := liturgipetugas.NameValidator(v); err != nil {
 			return &ValidationError{Name: "name", err: fmt.Errorf(`ent: validator failed for field "LiturgiPetugas.name": %w`, err)}
 		}
-	}
-	if _, ok := _c.mutation.Urutan(); !ok {
-		return &ValidationError{Name: "urutan", err: errors.New(`ent: missing required field "LiturgiPetugas.urutan"`)}
 	}
 	if _, ok := _c.mutation.Status(); !ok {
 		return &ValidationError{Name: "status", err: errors.New(`ent: missing required field "LiturgiPetugas.status"`)}
@@ -457,10 +436,6 @@ func (_c *LiturgiPetugasCreate) createSpec() (*LiturgiPetugas, *sqlgraph.CreateS
 	if value, ok := _c.mutation.Name(); ok {
 		_spec.SetField(liturgipetugas.FieldName, field.TypeString, value)
 		_node.Name = value
-	}
-	if value, ok := _c.mutation.Urutan(); ok {
-		_spec.SetField(liturgipetugas.FieldUrutan, field.TypeInt, value)
-		_node.Urutan = value
 	}
 	if value, ok := _c.mutation.Status(); ok {
 		_spec.SetField(liturgipetugas.FieldStatus, field.TypeEnum, value)

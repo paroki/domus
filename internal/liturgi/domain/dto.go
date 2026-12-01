@@ -66,7 +66,6 @@ type LiturgiPetugasResponse struct {
 	UserID               *uuid.UUID `json:"userId,omitempty"`
 	OrgID                *uuid.UUID `json:"orgId,omitempty"`
 	Name                 string     `json:"name"`
-	Urutan               int        `json:"urutan"`
 	Status               string     `json:"status"`
 	Note                 *string    `json:"note,omitempty"`
 	RespondedAt          *time.Time `json:"respondedAt,omitempty"`
@@ -231,7 +230,6 @@ type CreateLiturgiPetugasRequest struct {
 	UserID    *uuid.UUID `json:"userId,omitempty"`
 	OrgID     *uuid.UUID `json:"orgId,omitempty"`
 	Name      string     `json:"name,omitempty"`
-	Urutan    *int       `json:"urutan,omitempty"`
 	Status    *string    `json:"status,omitempty" validate:"omitempty,oneof=assigned confirmed declined"`
 	Note      *string    `json:"note,omitempty"`
 }
@@ -245,7 +243,6 @@ type UpdateLiturgiPetugasRequest struct {
 	OrgID     *uuid.UUID `json:"orgId,omitempty"`
 	ClearOrg  *bool      `json:"clearOrg,omitempty"`
 	Name      *string    `json:"name,omitempty"`
-	Urutan    *int       `json:"urutan,omitempty"`
 	Status    *string    `json:"status,omitempty" validate:"omitempty,oneof=assigned confirmed declined"`
 	Note      *string    `json:"note,omitempty"`
 }
