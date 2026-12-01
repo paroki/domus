@@ -9,6 +9,7 @@ var (
 	ErrCantusInUse               = errx.Conflict("CANTUS_IN_USE", "Cantus entry is currently in use and cannot be deleted.")
 	ErrCantusForbidden           = errx.Forbidden("CANTUS_FORBIDDEN", "Cantus admin role is required.")
 	ErrCantusStorageUnconfigured = errx.New(errx.KindValidation, "CANTUS_STORAGE_UNCONFIGURED", "Penyimpanan S3 belum dikonfigurasi di Pengaturan Sistem.")
+	ErrPartiturExtractFailed     = errx.Invalid("CANTUS_PARTITUR_EXTRACT_FAILED", "Failed to extract cantus partitur from PDF.")
 )
 
 // ValidationError constructs a 422 VALIDATION_ERROR domain error for a single field.

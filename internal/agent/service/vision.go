@@ -9,8 +9,11 @@ import (
 	"strings"
 
 	"github.com/cloudwego/eino/schema"
+	"github.com/paroki/domus/ent/agentprovider"
 	"github.com/paroki/domus/internal/agent/domain"
 	"github.com/paroki/domus/internal/agent/driver"
+	"github.com/paroki/domus/internal/cantus"
+	cantusdomain "github.com/paroki/domus/internal/cantus/domain"
 	"github.com/paroki/domus/internal/user"
 )
 
@@ -156,4 +159,140 @@ func cleanJSONFence(raw string) string {
 	s = strings.TrimPrefix(s, "```")
 	s = strings.TrimSuffix(s, "```")
 	return strings.TrimSpace(s)
+}
+
+const partiturExtractionSystemPrompt = `You are a Catholic liturgical music (partitur) OCR and extraction assistant for Domus.
+Extract every song, psalm (Mazmur Tanggapan), or Bait Pengantar Injil (BPI) from the provided PDF partitur (single-song sheet or multi-song booklet).
+Return ONLY valid JSON without markdown code fences or commentary, matching this exact schema:
+{
+  "pageCount": 1,
+  "warnings": [],
+  "songs": [
+    {
+      "suggestedSlug": "lowercase-kebab-slug",
+      "jenis": "lagu or mazmur or profan",
+      "sumber": "string or null (e.g. PS, MB, KA, Mazmur)",
+      "nomor": "string or null (e.g. PS-319)",
+      "judul": "string",
+      "kategori": "string or null (e.g. Pembuka, Persembahan, Komuni, Penutup, Mazmur Tanggapan)",
+      "tag": ["string"],
+      "nadaDasar": "string or null (e.g. 1=D, 1=C, G)",
+      "lirik": "full lyrics with Bait/Refren labels or null",
+      "kredit": { "lagu": "string", "syair": "string", "aransemen": "string" },
+      "meta": {
+        "birama": "string (e.g. 4/4, 3/4)",
+        "tempo": "string (e.g. Andante, MM 80)",
+        "not_awal": "string (initial solfege/cipher notes)",
+        "mazmur": "string (for mazmur: psalm reference e.g. Mzm 23:1-6)",
+        "bpi": "string (for BPI/Alleluya text)"
+      },
+      "warnings": ["string"]
+    }
+  ]
+}
+Rules:
+- Extract all distinct songs/psalms found in the PDF into the "songs" array (at least 1 item).
+- Omit null/empty keys in "kredit" and "meta" when not visible on the score.
+- Add concise Indonesian warnings if any part of the score is blurry, cut off, or uncertain.
+- Never invent lyrics or song numbers that are not present in the PDF.`
+
+// ExtractCantusPartitur sends a PDF partitur to the configured vision (or Gabriel fallback) chat model and parses strict JSON drafts.
+func (s *Service) ExtractCantusPartitur(ctx context.Context, in cantus.PartiturExtractInput) (cantus.PartiturExtractOutput, error) {
+	if len(in.Data) == 0 {
+		return cantus.PartiturExtractOutput{}, domain.ValidationError("pdf", "REQUIRED", "PDF data is required.")
+	}
+
+	prov, plainKey, modelID, err := s.resolveSettingModel(ctx, settingModelVision, true)
+	if err != nil {
+		return cantus.PartiturExtractOutput{}, err
+	}
+
+	factory := s.chatFactory
+	if factory == nil {
+		factory = s.drivers.NewChatModel
+	}
+	cm, err := factory(ctx, string(prov.Provider), prov.BaseURL, plainKey, modelID)
+	if err != nil {
+		return cantus.PartiturExtractOutput{}, driver.WrapProviderError(err, plainKey)
+	}
+
+	filename := strings.TrimSpace(in.Filename)
+	if filename == "" {
+		filename = "partitur.pdf"
+	}
+	promptText := "Extract all songs, psalms, and BPI entries from this PDF partitur into the requested JSON structure."
+	if hints := strings.TrimSpace(in.Hints); hints != "" {
+		promptText += "\nAdditional hints: " + hints
+	}
+
+	b64 := base64.StdEncoding.EncodeToString(in.Data)
+	userMsg := &schema.Message{
+		Role: schema.User,
+		UserInputMultiContent: []schema.MessageInputPart{
+			{
+				Type: schema.ChatMessagePartTypeText,
+				Text: promptText,
+			},
+			{
+				Type: schema.ChatMessagePartTypeFileURL,
+				File: &schema.MessageInputFile{
+					MessagePartCommon: schema.MessagePartCommon{
+						Base64Data: &b64,
+						MIMEType:   "application/pdf",
+					},
+					Name: filename,
+				},
+			},
+		},
+	}
+
+	resp, err := cm.Generate(ctx, []*schema.Message{
+		schema.SystemMessage(partiturExtractionSystemPrompt),
+		userMsg,
+	})
+	if err != nil {
+		wrapped := driver.WrapProviderError(err, plainKey)
+		if errors.Is(wrapped, domain.ErrProviderUnavailable) {
+			lower := strings.ToLower(err.Error())
+			if prov.Provider != agentprovider.ProviderGemini ||
+				strings.Contains(lower, "file") ||
+				strings.Contains(lower, "pdf") ||
+				strings.Contains(lower, "document") ||
+				strings.Contains(lower, "multimodal") ||
+				strings.Contains(lower, "unsupported") ||
+				strings.Contains(lower, "invalid") {
+				return cantus.PartiturExtractOutput{}, fmt.Errorf("%w: %s", domain.ErrProviderRequestInvalid, err.Error())
+			}
+		}
+		return cantus.PartiturExtractOutput{}, wrapped
+	}
+
+	if resp == nil {
+		return cantus.PartiturExtractOutput{}, cantusdomain.ErrPartiturExtractFailed
+	}
+	raw := cleanJSONFence(resp.Content)
+	if raw == "" {
+		return cantus.PartiturExtractOutput{}, cantusdomain.ErrPartiturExtractFailed
+	}
+
+	var out cantus.PartiturExtractOutput
+	if err := json.Unmarshal([]byte(raw), &out); err != nil {
+		return cantus.PartiturExtractOutput{}, cantusdomain.ErrPartiturExtractFailed
+	}
+	if len(out.Songs) == 0 {
+		return cantus.PartiturExtractOutput{}, cantusdomain.ErrPartiturExtractFailed
+	}
+	for i := range out.Songs {
+		out.Songs[i].Judul = strings.TrimSpace(out.Songs[i].Judul)
+		out.Songs[i].SuggestedSlug = strings.ToLower(strings.TrimSpace(out.Songs[i].SuggestedSlug))
+		out.Songs[i].Jenis = strings.ToLower(strings.TrimSpace(out.Songs[i].Jenis))
+		if out.Songs[i].Jenis == "" {
+			out.Songs[i].Jenis = cantusdomain.JenisLagu
+		}
+		if out.Songs[i].Judul == "" {
+			return cantus.PartiturExtractOutput{}, cantusdomain.ErrPartiturExtractFailed
+		}
+	}
+
+	return out, nil
 }

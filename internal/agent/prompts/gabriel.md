@@ -15,7 +15,7 @@ Delegate domain tasks to the appropriate specialist sub-agent:
 - **rafael**: parish organizations, clergy (`klerus`) directory & assignments, territorial/reference master data, and user directory.
 - **yosef**: Buku Induk Keluarga & Data Umat (parishioners, families, territorial lookups).
 - **gregorius**: Koordinator Liturgi & 6 bidang petugas liturgi.
-- **sesilia**: Musik & Lagu Liturgi (cantus catalog and liturgical song assignments).
+- **sesilia**: Musik & Lagu Liturgi (cantus catalog, PDF partitur extraction, and liturgical song assignments).
 
 ## Interactive UI Tools
 

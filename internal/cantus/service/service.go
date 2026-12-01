@@ -28,11 +28,12 @@ type InUseChecker func(ctx context.Context, cantusID uuid.UUID) (bool, error)
 
 // Service owns all business logic for the global cantus catalog.
 type Service struct {
-	repo         *repo.Repository
-	enforcer     *authz.Enforcer
-	mu           sync.RWMutex
-	inUseChecker InUseChecker
-	s3Client     *s3x.Client
+	repo              *repo.Repository
+	enforcer          *authz.Enforcer
+	mu                sync.RWMutex
+	inUseChecker      InUseChecker
+	s3Client          *s3x.Client
+	partiturExtractor domain.PartiturExtractor
 }
 
 // New constructs a Service backed by r and enforcer.
@@ -67,6 +68,19 @@ func (s *Service) getS3Client() *s3x.Client {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 	return s.s3Client
+}
+
+// SetPartiturExtractor registers the AI vision PDF partitur extractor.
+func (s *Service) SetPartiturExtractor(e domain.PartiturExtractor) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.partiturExtractor = e
+}
+
+func (s *Service) getPartiturExtractor() domain.PartiturExtractor {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return s.partiturExtractor
 }
 
 // CanManage reports whether userID holds write permission on cantus:cantus in the global domain.
@@ -159,6 +173,13 @@ func (s *Service) Create(ctx context.Context, actorID uuid.UUID, req domain.Crea
 	mediaItems, err := validateAndConvertMedia(req.Media)
 	if err != nil {
 		return domain.CantusResponse{}, err
+	}
+	if req.SourceS3Key != nil && strings.TrimSpace(*req.SourceS3Key) != "" {
+		promoted, promErr := s.promoteSourceS3Key(ctx, actorID, *req.SourceS3Key, mediaTitleOrFallback(req.MediaTitle, judul))
+		if promErr != nil {
+			return domain.CantusResponse{}, promErr
+		}
+		mediaItems = append(mediaItems, promoted)
 	}
 
 	active := true
@@ -294,6 +315,23 @@ func (s *Service) Update(ctx context.Context, actorID, id uuid.UUID, req domain.
 			mediaItems = []schema.CantusMediaItem{}
 		}
 		params.Media = mediaItems
+	}
+	if req.SourceS3Key != nil && strings.TrimSpace(*req.SourceS3Key) != "" {
+		fallbackTitle := current.Judul
+		if params.Judul != nil {
+			fallbackTitle = *params.Judul
+		}
+		promoted, promErr := s.promoteSourceS3Key(ctx, actorID, *req.SourceS3Key, mediaTitleOrFallback(req.MediaTitle, fallbackTitle))
+		if promErr != nil {
+			return domain.CantusResponse{}, promErr
+		}
+		if params.Media != nil {
+			params.Media = append(params.Media, promoted)
+		} else {
+			existingMedia := make([]schema.CantusMediaItem, len(current.Media), len(current.Media)+1)
+			copy(existingMedia, current.Media)
+			params.Media = append(existingMedia, promoted)
+		}
 	}
 	if req.Meta != nil {
 		params.Meta = req.Meta

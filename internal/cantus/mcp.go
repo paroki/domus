@@ -89,37 +89,63 @@ type MCPGetInput struct {
 
 // MCPCreateInput holds parameters for the cantus_create MCP tool.
 type MCPCreateInput struct {
-	Slug      string               `json:"slug" jsonschema:"Unique lowercase slug"`
-	Jenis     string               `json:"jenis" jsonschema:"Cantus type: lagu, mazmur, or profan"`
-	Sumber    *string              `json:"sumber,omitempty" jsonschema:"Source book"`
-	Nomor     *string              `json:"nomor,omitempty" jsonschema:"Song or psalm number"`
-	Judul     string               `json:"judul" jsonschema:"Song or psalm title"`
-	Kategori  *string              `json:"kategori,omitempty" jsonschema:"Liturgical category"`
-	Tag       []string             `json:"tag,omitempty" jsonschema:"Tags"`
-	NadaDasar *string              `json:"nadaDasar,omitempty" jsonschema:"Base musical key"`
-	Lirik     *string              `json:"lirik,omitempty" jsonschema:"Full lyrics"`
-	Kredit    map[string]string    `json:"kredit,omitempty" jsonschema:"Attribution map (lagu, syair, aransemen)"`
-	Media     []domain.CantusMedia `json:"media,omitempty" jsonschema:"Media attachments"`
-	Meta      map[string]any       `json:"meta,omitempty" jsonschema:"Additional metadata"`
-	Active    *bool                `json:"active,omitempty" jsonschema:"Active status (defaults to true)"`
+	Slug        string               `json:"slug" jsonschema:"Unique lowercase slug"`
+	Jenis       string               `json:"jenis" jsonschema:"Cantus type: lagu, mazmur, or profan"`
+	Sumber      *string              `json:"sumber,omitempty" jsonschema:"Source book"`
+	Nomor       *string              `json:"nomor,omitempty" jsonschema:"Song or psalm number"`
+	Judul       string               `json:"judul" jsonschema:"Song or psalm title"`
+	Kategori    *string              `json:"kategori,omitempty" jsonschema:"Liturgical category"`
+	Tag         []string             `json:"tag,omitempty" jsonschema:"Tags"`
+	NadaDasar   *string              `json:"nadaDasar,omitempty" jsonschema:"Base musical key"`
+	Lirik       *string              `json:"lirik,omitempty" jsonschema:"Full lyrics"`
+	Kredit      map[string]string    `json:"kredit,omitempty" jsonschema:"Attribution map (lagu, syair, aransemen)"`
+	Media       []domain.CantusMedia `json:"media,omitempty" jsonschema:"Media attachments"`
+	Meta        map[string]any       `json:"meta,omitempty" jsonschema:"Additional metadata"`
+	Active      *bool                `json:"active,omitempty" jsonschema:"Active status (defaults to true)"`
+	SourceS3Key *string              `json:"sourceS3Key,omitempty" jsonschema:"Optional S3 key of uploaded PDF (e.g. agent/...) to promote into cantus media"`
+	MediaTitle  *string              `json:"mediaTitle,omitempty" jsonschema:"Optional title for the promoted PDF media attachment"`
 }
 
 // MCPUpdateInput holds parameters for the cantus_update MCP tool.
 type MCPUpdateInput struct {
-	CantusID  string               `json:"cantusId" jsonschema:"Cantus UUID to update"`
-	Slug      *string              `json:"slug,omitempty" jsonschema:"Unique lowercase slug"`
-	Jenis     *string              `json:"jenis,omitempty" jsonschema:"Cantus type: lagu, mazmur, or profan"`
-	Sumber    *string              `json:"sumber,omitempty" jsonschema:"Source book"`
-	Nomor     *string              `json:"nomor,omitempty" jsonschema:"Song or psalm number"`
-	Judul     *string              `json:"judul,omitempty" jsonschema:"Song or psalm title"`
-	Kategori  *string              `json:"kategori,omitempty" jsonschema:"Liturgical category"`
-	Tag       []string             `json:"tag,omitempty" jsonschema:"Tags"`
-	NadaDasar *string              `json:"nadaDasar,omitempty" jsonschema:"Base musical key"`
-	Lirik     *string              `json:"lirik,omitempty" jsonschema:"Full lyrics"`
-	Kredit    map[string]string    `json:"kredit,omitempty" jsonschema:"Attribution map"`
-	Media     []domain.CantusMedia `json:"media,omitempty" jsonschema:"Media attachments"`
-	Meta      map[string]any       `json:"meta,omitempty" jsonschema:"Additional metadata"`
-	Active    *bool                `json:"active,omitempty" jsonschema:"Active status"`
+	CantusID    string               `json:"cantusId" jsonschema:"Cantus UUID to update"`
+	Slug        *string              `json:"slug,omitempty" jsonschema:"Unique lowercase slug"`
+	Jenis       *string              `json:"jenis,omitempty" jsonschema:"Cantus type: lagu, mazmur, or profan"`
+	Sumber      *string              `json:"sumber,omitempty" jsonschema:"Source book"`
+	Nomor       *string              `json:"nomor,omitempty" jsonschema:"Song or psalm number"`
+	Judul       *string              `json:"judul,omitempty" jsonschema:"Song or psalm title"`
+	Kategori    *string              `json:"kategori,omitempty" jsonschema:"Liturgical category"`
+	Tag         []string             `json:"tag,omitempty" jsonschema:"Tags"`
+	NadaDasar   *string              `json:"nadaDasar,omitempty" jsonschema:"Base musical key"`
+	Lirik       *string              `json:"lirik,omitempty" jsonschema:"Full lyrics"`
+	Kredit      map[string]string    `json:"kredit,omitempty" jsonschema:"Attribution map"`
+	Media       []domain.CantusMedia `json:"media,omitempty" jsonschema:"Media attachments"`
+	Meta        map[string]any       `json:"meta,omitempty" jsonschema:"Additional metadata"`
+	Active      *bool                `json:"active,omitempty" jsonschema:"Active status"`
+	SourceS3Key *string              `json:"sourceS3Key,omitempty" jsonschema:"Optional S3 key of uploaded PDF (e.g. agent/...) to promote and append to cantus media"`
+	MediaTitle  *string              `json:"mediaTitle,omitempty" jsonschema:"Optional title for the promoted PDF media attachment"`
+}
+
+// MCPExtractPDFInput holds parameters for the cantus_extract_pdf MCP tool.
+type MCPExtractPDFInput struct {
+	S3Key      string `json:"s3Key,omitempty" jsonschema:"S3 key of an uploaded PDF (agent/<parokiId>/<userId>/...)"`
+	PDFURL     string `json:"pdfUrl,omitempty" jsonschema:"Public HTTP/HTTPS URL of a PDF partitur"`
+	Base64Data string `json:"base64Data,omitempty" jsonschema:"Base64-encoded PDF bytes"`
+	Filename   string `json:"filename,omitempty" jsonschema:"Optional original PDF filename"`
+	Hints      string `json:"hints,omitempty" jsonschema:"Optional extraction hints (e.g. specific song or psalm)"`
+}
+
+// MCPDeleteInput holds parameters for the cantus_delete MCP tool.
+type MCPDeleteInput struct {
+	CantusID string `json:"cantusId,omitempty" jsonschema:"Cantus UUID to soft-delete"`
+	Slug     string `json:"slug,omitempty" jsonschema:"Cantus slug to soft-delete"`
+}
+
+// MCPDeleteOutput holds the result of cantus_delete.
+type MCPDeleteOutput struct {
+	Deleted  bool   `json:"deleted"`
+	CantusID string `json:"cantusId"`
+	Slug     string `json:"slug,omitempty"`
 }
 
 // RegisterMCP registers global cantus_* tools on the MCP server.
@@ -135,6 +161,11 @@ func (f *Feature) RegisterMCP(s *mcp.Server) {
 	}, f.mcpCantusGet)
 
 	mcp.AddTool(s, &mcp.Tool{
+		Name:        "cantus_extract_pdf",
+		Description: "Extract structured cantus song/psalm/BPI drafts from a PDF partitur (requires cantus:admin).",
+	}, f.mcpCantusExtractPDF)
+
+	mcp.AddTool(s, &mcp.Tool{
 		Name:        "cantus_create",
 		Description: "Create a new global cantus entry (requires cantus:admin).",
 	}, f.mcpCantusCreate)
@@ -143,6 +174,11 @@ func (f *Feature) RegisterMCP(s *mcp.Server) {
 		Name:        "cantus_update",
 		Description: "Update an existing global cantus entry by cantusId (requires cantus:admin).",
 	}, f.mcpCantusUpdate)
+
+	mcp.AddTool(s, &mcp.Tool{
+		Name:        "cantus_delete",
+		Description: "Soft-delete a global cantus entry by cantusId or slug (requires cantus:admin).",
+	}, f.mcpCantusDelete)
 }
 
 func (f *Feature) authorizeMCP(ctx context.Context, act authz.Action) (user.Principal, error) {
@@ -240,19 +276,21 @@ func (f *Feature) mcpCantusCreate(ctx context.Context, _ *mcp.CallToolRequest, i
 		return nil, MCPCantusItem{}, err
 	}
 	res, err := f.service.Create(ctx, p.UserID, domain.CreateCantusRequest{
-		Slug:      in.Slug,
-		Jenis:     in.Jenis,
-		Sumber:    in.Sumber,
-		Nomor:     in.Nomor,
-		Judul:     in.Judul,
-		Kategori:  in.Kategori,
-		Tag:       in.Tag,
-		NadaDasar: in.NadaDasar,
-		Lirik:     in.Lirik,
-		Kredit:    in.Kredit,
-		Media:     in.Media,
-		Meta:      in.Meta,
-		Active:    in.Active,
+		Slug:        in.Slug,
+		Jenis:       in.Jenis,
+		Sumber:      in.Sumber,
+		Nomor:       in.Nomor,
+		Judul:       in.Judul,
+		Kategori:    in.Kategori,
+		Tag:         in.Tag,
+		NadaDasar:   in.NadaDasar,
+		Lirik:       in.Lirik,
+		Kredit:      in.Kredit,
+		Media:       in.Media,
+		Meta:        in.Meta,
+		Active:      in.Active,
+		SourceS3Key: in.SourceS3Key,
+		MediaTitle:  in.MediaTitle,
 	})
 	if err != nil {
 		return nil, MCPCantusItem{}, err
@@ -270,22 +308,79 @@ func (f *Feature) mcpCantusUpdate(ctx context.Context, _ *mcp.CallToolRequest, i
 		return nil, MCPCantusItem{}, httpx.BadRequest("Invalid cantusId.")
 	}
 	res, err := f.service.Update(ctx, p.UserID, id, domain.UpdateCantusRequest{
-		Slug:      in.Slug,
-		Jenis:     in.Jenis,
-		Sumber:    in.Sumber,
-		Nomor:     in.Nomor,
-		Judul:     in.Judul,
-		Kategori:  in.Kategori,
-		Tag:       in.Tag,
-		NadaDasar: in.NadaDasar,
-		Lirik:     in.Lirik,
-		Kredit:    in.Kredit,
-		Media:     in.Media,
-		Meta:      in.Meta,
-		Active:    in.Active,
+		Slug:        in.Slug,
+		Jenis:       in.Jenis,
+		Sumber:      in.Sumber,
+		Nomor:       in.Nomor,
+		Judul:       in.Judul,
+		Kategori:    in.Kategori,
+		Tag:         in.Tag,
+		NadaDasar:   in.NadaDasar,
+		Lirik:       in.Lirik,
+		Kredit:      in.Kredit,
+		Media:       in.Media,
+		Meta:        in.Meta,
+		Active:      in.Active,
+		SourceS3Key: in.SourceS3Key,
+		MediaTitle:  in.MediaTitle,
 	})
 	if err != nil {
 		return nil, MCPCantusItem{}, err
 	}
 	return nil, toMCPCantusItem(res), nil
+}
+
+func (f *Feature) mcpCantusExtractPDF(ctx context.Context, _ *mcp.CallToolRequest, in MCPExtractPDFInput) (*mcp.CallToolResult, domain.PartiturExtractOutput, error) {
+	p, err := f.authorizeMCP(ctx, authz.ActionWrite)
+	if err != nil {
+		return nil, domain.PartiturExtractOutput{}, err
+	}
+	out, err := f.service.ExtractPartiturPDF(ctx, p.UserID, domain.ExtractPartiturPDFRequest{
+		S3Key:      in.S3Key,
+		PDFURL:     in.PDFURL,
+		Base64Data: in.Base64Data,
+		Filename:   in.Filename,
+		Hints:      in.Hints,
+	})
+	if err != nil {
+		return nil, domain.PartiturExtractOutput{}, err
+	}
+	return nil, out, nil
+}
+
+func (f *Feature) mcpCantusDelete(ctx context.Context, _ *mcp.CallToolRequest, in MCPDeleteInput) (*mcp.CallToolResult, MCPDeleteOutput, error) {
+	p, err := f.authorizeMCP(ctx, authz.ActionWrite)
+	if err != nil {
+		return nil, MCPDeleteOutput{}, err
+	}
+	var (
+		id   uuid.UUID
+		slug string
+	)
+	if rawID := strings.TrimSpace(in.CantusID); rawID != "" {
+		parsed, parseErr := uuid.Parse(rawID)
+		if parseErr != nil {
+			return nil, MCPDeleteOutput{}, httpx.BadRequest("Invalid cantusId.")
+		}
+		id = parsed
+		slug = strings.TrimSpace(in.Slug)
+	} else if s := strings.TrimSpace(in.Slug); s != "" {
+		found, findErr := f.service.GetBySlug(ctx, p.UserID, s)
+		if findErr != nil {
+			return nil, MCPDeleteOutput{}, findErr
+		}
+		id = found.ID
+		slug = found.Slug
+	} else {
+		return nil, MCPDeleteOutput{}, httpx.BadRequest("Either cantusId or slug is required.")
+	}
+
+	if err := f.service.Delete(ctx, id); err != nil {
+		return nil, MCPDeleteOutput{}, err
+	}
+	return nil, MCPDeleteOutput{
+		Deleted:  true,
+		CantusID: id.String(),
+		Slug:     slug,
+	}, nil
 }

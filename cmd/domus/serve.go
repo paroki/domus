@@ -117,6 +117,7 @@ func newServeCmd() *cobra.Command {
 			)
 			userFeature.SetIdentityExtractor(agentFeature)
 			userFeature.SetCensusVerifier(umatFeature)
+			cantusFeature.SetPartiturExtractor(agentFeature)
 			if err := authz.RegisterFeatures(ctx, enforcer, userFeature, refFeature, klerusFeature, tenantFeature, orgFeature, eventFeature, liturgiFeature, umatFeature, cantusFeature, agentFeature); err != nil {
 				return err
 			}

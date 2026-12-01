@@ -29,8 +29,12 @@ const (
 
 // Re-export cross-feature DTOs and constants.
 type (
-	Cantus      = domain.CantusResponse
-	CantusMedia = domain.CantusMedia
+	Cantus                = domain.CantusResponse
+	CantusMedia           = domain.CantusMedia
+	PartiturExtractInput  = domain.PartiturExtractInput
+	PartiturExtractOutput = domain.PartiturExtractOutput
+	ExtractedCantusDraft  = domain.ExtractedCantusDraft
+	PartiturExtractor     = domain.PartiturExtractor
 )
 
 // Feature-owned Casbin role and resource permission constants.
@@ -123,6 +127,11 @@ func (f *Feature) GetCantus(ctx context.Context, id uuid.UUID) (Cantus, error) {
 // SetInUseChecker registers a callback checked before soft-deleting a cantus entry.
 func (f *Feature) SetInUseChecker(fn func(ctx context.Context, cantusID uuid.UUID) (bool, error)) {
 	f.service.SetInUseChecker(fn)
+}
+
+// SetPartiturExtractor wires the AI vision PDF partitur extractor into the cantus service.
+func (f *Feature) SetPartiturExtractor(e PartiturExtractor) {
+	f.service.SetPartiturExtractor(e)
 }
 
 // RegisterSettings registers S3 Storage descriptors and a hot-reload listener on s.

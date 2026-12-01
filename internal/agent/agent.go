@@ -13,6 +13,7 @@ import (
 	"github.com/paroki/domus/internal/agent/handler"
 	"github.com/paroki/domus/internal/agent/repo"
 	"github.com/paroki/domus/internal/agent/service"
+	"github.com/paroki/domus/internal/cantus"
 	"github.com/paroki/domus/internal/platform/authz"
 	"github.com/paroki/domus/internal/platform/crypt"
 	"github.com/paroki/domus/internal/platform/s3x"
@@ -150,6 +151,11 @@ func (f *Feature) Drivers() *driver.Registry {
 // ExtractIdentityDocument extracts structured identity fields from document images via AI Vision.
 func (f *Feature) ExtractIdentityDocument(ctx context.Context, in user.IdentityExtractInput) (user.IdentityExtraction, error) {
 	return f.service.ExtractIdentityDocument(ctx, in)
+}
+
+// ExtractCantusPartitur extracts structured cantus drafts from a PDF partitur via AI Vision.
+func (f *Feature) ExtractCantusPartitur(ctx context.Context, in cantus.PartiturExtractInput) (cantus.PartiturExtractOutput, error) {
+	return f.service.ExtractCantusPartitur(ctx, in)
 }
 
 // SetChatModelFactory overrides chat model creation (intended for unit tests with fake models).
