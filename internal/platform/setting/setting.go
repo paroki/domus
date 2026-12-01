@@ -478,9 +478,29 @@ func (f *Feature) Update(c fiber.Ctx) error {
 			Message: "values wajib diisi.",
 		})
 	}
-	items, err := f.store.Update(c.Context(), req.Values)
+	items, err := f.store.Update(WithRequestBaseURL(c.Context(), c.BaseURL()), req.Values)
 	if err != nil {
 		return err
 	}
 	return httpx.OK(c, items)
+}
+
+type requestBaseURLKey struct{}
+
+// WithRequestBaseURL attaches the HTTP request's public base URL to ctx for settings OnChange listeners.
+func WithRequestBaseURL(ctx context.Context, baseURL string) context.Context {
+	trimmed := strings.TrimRight(strings.TrimSpace(baseURL), "/")
+	if trimmed == "" {
+		return ctx
+	}
+	return context.WithValue(ctx, requestBaseURLKey{}, trimmed)
+}
+
+// RequestBaseURL returns the HTTP request base URL attached by WithRequestBaseURL, or "".
+func RequestBaseURL(ctx context.Context) string {
+	if ctx == nil {
+		return ""
+	}
+	v, _ := ctx.Value(requestBaseURLKey{}).(string)
+	return v
 }

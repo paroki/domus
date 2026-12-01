@@ -187,3 +187,29 @@ func TestMessageHasMedia_AndEntities(t *testing.T) {
 	require.Len(t, msg.CaptionEntities, 1)
 	assert.Equal(t, "mention", msg.CaptionEntities[0].Type)
 }
+
+func TestClient_SetWebhook(t *testing.T) {
+	var gotPath string
+	var gotBody map[string]any
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotPath = r.URL.Path
+		require.NoError(t, json.NewDecoder(r.Body).Decode(&gotBody))
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"ok":true,"result":true}`))
+	}))
+	defer srv.Close()
+
+	c, err := telegram.New(telegram.Config{
+		BotToken:      "123:abc",
+		WebhookSecret: "sec-123",
+		BaseURL:       srv.URL,
+	})
+	require.NoError(t, err)
+
+	require.NoError(t, c.SetWebhook(context.Background(), "https://domus.example.com/api/telegram/hooks"))
+	assert.Equal(t, "/bot123:abc/setWebhook", gotPath)
+	assert.Equal(t, "https://domus.example.com/api/telegram/hooks", gotBody["url"])
+	assert.Equal(t, "sec-123", gotBody["secret_token"])
+
+	require.Error(t, c.SetWebhook(context.Background(), "not-a-url"))
+}

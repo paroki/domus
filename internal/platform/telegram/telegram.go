@@ -208,6 +208,22 @@ func (c *Client) SendChatAction(ctx context.Context, chatID int64, action string
 	})
 }
 
+// SetWebhook registers webhookURL (and configured secret token, if any) via Telegram Bot API setWebhook.
+func (c *Client) SetWebhook(ctx context.Context, webhookURL string) error {
+	target := strings.TrimSpace(webhookURL)
+	parsed, err := url.Parse(target)
+	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Host == "" {
+		return fmt.Errorf("telegram: invalid webhook URL %q", webhookURL)
+	}
+	payload := map[string]any{
+		"url": target,
+	}
+	if c.webhookSecret != "" {
+		payload["secret_token"] = c.webhookSecret
+	}
+	return c.postJSON(ctx, "setWebhook", payload)
+}
+
 func (c *Client) getJSON(ctx context.Context, method string, out any) error {
 	endpoint := fmt.Sprintf("%s/bot%s/%s", c.baseURL, url.PathEscape(c.botToken), method)
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)

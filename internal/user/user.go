@@ -392,7 +392,7 @@ func (f *Feature) RegisterSettings(s *setting.Store) {
 		Placeholder: "webhook-secret",
 	})
 
-	s.OnChange(func(_ context.Context, values map[string]string) error {
+	s.OnChange(func(ctx context.Context, values map[string]string) error {
 		botToken := strings.TrimSpace(values[SettingTelegramBotToken])
 
 		var tgClient *telegram.Client
@@ -402,6 +402,11 @@ func (f *Feature) RegisterSettings(s *setting.Store) {
 			})
 			if err != nil {
 				return err
+			}
+			if reqBaseURL := setting.RequestBaseURL(ctx); strings.HasPrefix(strings.ToLower(reqBaseURL), "https://") {
+				if err := c.SetWebhook(ctx, reqBaseURL+"/api/telegram/hooks"); err != nil {
+					return err
+				}
 			}
 			tgClient = c
 		}
