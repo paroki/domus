@@ -66,7 +66,6 @@ export default function LiturgiPetugasFormPage() {
   const [userId, setUserId] = useState("");
   const [orgId, setOrgId] = useState("");
   const [manualName, setManualName] = useState("");
-  const [urutan, setUrutan] = useState(0);
   const [note, setNote] = useState("");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -84,7 +83,6 @@ export default function LiturgiPetugasFormPage() {
         setMode("manual");
         setManualName(existingPetugas.name ?? "");
       }
-      setUrutan(existingPetugas.urutan ?? 0);
       setNote(existingPetugas.note ?? "");
       return;
     }
@@ -132,7 +130,6 @@ export default function LiturgiPetugasFormPage() {
           body: {
             role,
             slotLabel: slotLabel.trim(),
-            urutan,
             note: note.trim(),
             userId: mode === "user" ? userId : undefined,
             orgId: mode === "org" ? orgId : undefined,
@@ -145,7 +142,6 @@ export default function LiturgiPetugasFormPage() {
         await createPetugas.mutateAsync({
           role,
           slotLabel: slotLabel.trim() || undefined,
-          urutan,
           note: note.trim() || undefined,
           userId: mode === "user" ? userId : undefined,
           orgId: mode === "org" ? orgId : undefined,
@@ -307,16 +303,6 @@ export default function LiturgiPetugasFormPage() {
                 />
               </label>
             )}
-
-            <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-              {t("liturgi.petugasFieldUrutan")}
-              <input
-                type="number"
-                value={urutan}
-                onChange={(e) => setUrutan(Number(e.target.value) || 0)}
-                className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-base text-fg sm:text-sm"
-              />
-            </label>
 
             <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
               {t("liturgi.petugasFieldNote")}

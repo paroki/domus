@@ -2991,7 +2991,6 @@ export interface components {
       slotLabel?: string;
       /** @enum {string} */
       status?: "assigned" | "confirmed" | "declined";
-      urutan?: number;
       userId?: string;
     };
     "domain.CreateLookupRequest": {
@@ -3477,7 +3476,6 @@ export interface components {
       substituteOrgId?: string;
       substituteUserId?: string;
       updatedAt?: string;
-      urutan?: number;
       userId?: string;
     };
     "domain.LiturgiRSVPResponse": {
@@ -4410,7 +4408,6 @@ export interface components {
       slotLabel?: string;
       /** @enum {string} */
       status?: "assigned" | "confirmed" | "declined";
-      urutan?: number;
       userId?: string;
     };
     "domain.UpdateLookupRequest": {

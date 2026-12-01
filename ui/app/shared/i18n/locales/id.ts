@@ -762,7 +762,6 @@ const id = {
     petugasSelectOrg: "Pilih organisasi / kelompok",
     petugasFieldManualName: "Nama Petugas",
     petugasFieldManualPlaceholder: "Masukkan nama petugas atau kelompok",
-    petugasFieldUrutan: "Urutan Tampil",
     petugasFieldNote: "Catatan Penugasan (opsional)",
     petugasFormSave: "Simpan Petugas",
     petugasRespondTitle: "Konfirmasi Tugas & Usulan Pengganti",
