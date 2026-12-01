@@ -453,6 +453,12 @@ func (s *EventMCPSuite) TestEventMCPTools_ParishEventAndTimezone() {
 	}, superCookies, "", nil))
 
 	// Paroki admin creates a parish-level event with local wall-clock YYYY-MM-DDTHH:MM:SS (Asia/Makassar = +08:00).
+	makassarLoc, err := time.LoadLocation("Asia/Makassar")
+	s.Require().NoError(err)
+	baseDay := time.Now().In(makassarLoc).AddDate(0, 0, 7)
+	day1 := baseDay.Format("2006-01-02")
+	day2 := baseDay.AddDate(0, 0, 1).Format("2006-01-02")
+
 	padminCookies := s.loginCookies("padmin-tz@paroki.org")
 	padminSess := s.initMCPSession(padminCookies, parokiID)
 
@@ -464,15 +470,15 @@ func (s *EventMCPSuite) TestEventMCPTools_ParishEventAndTimezone() {
 			"name": "event_create",
 			"arguments": map[string]any{
 				"title":   "Misa Pagi Paroki",
-				"startAt": "2026-12-01T08:00:00",
-				"endAt":   "2026-12-01T09:30:00",
+				"startAt": day1 + "T08:00:00",
+				"endAt":   day1 + "T09:30:00",
 			},
 		},
 	})
 	s.Contains(createBody, "Misa Pagi Paroki")
 	s.Contains(createBody, `"timezone":"Asia/Makassar"`)
-	s.Contains(createBody, "2026-12-01T08:00:00+08:00")
-	s.Contains(createBody, "2026-12-01T09:30:00+08:00")
+	s.Contains(createBody, day1+"T08:00:00+08:00")
+	s.Contains(createBody, day1+"T09:30:00+08:00")
 
 	// Verify HTTP API stores UTC (08:00 WITA == 00:00 UTC).
 	var evSearchEnv struct{ Data []event.Event }
@@ -481,7 +487,7 @@ func (s *EventMCPSuite) TestEventMCPTools_ParishEventAndTimezone() {
 	}, padminCookies, parokiID, &evSearchEnv))
 	s.Require().Len(evSearchEnv.Data, 1)
 	s.Nil(evSearchEnv.Data[0].OrgID)
-	s.Equal("2026-12-01T00:00:00Z", evSearchEnv.Data[0].StartAt.UTC().Format(time.RFC3339))
+	s.Equal(day1+"T00:00:00Z", evSearchEnv.Data[0].StartAt.UTC().Format(time.RFC3339))
 
 	// Parish member RSVPs via MCP.
 	umatCookies := s.loginCookies("umat-tz@paroki.org")
@@ -507,8 +513,8 @@ func (s *EventMCPSuite) TestEventMCPTools_ParishEventAndTimezone() {
 			"arguments": map[string]any{
 				"title":   "Ibadat Sabda Paroki",
 				"jenis":   "ibadat",
-				"startAt": "2026-12-02T18:00:00",
-				"endAt":   "2026-12-02T19:00:00",
+				"startAt": day2 + "T18:00:00",
+				"endAt":   day2 + "T19:00:00",
 			},
 		},
 	})
