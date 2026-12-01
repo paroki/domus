@@ -1,0 +1,16 @@
+[package]
+name = "domus"
+version = "0.1.0"
+description = "Domus: Parish Administration Digitalized"
+authors = ["Domus Contributors"]
+edition = "2021"
+
+[lib]
+name = "domus_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }

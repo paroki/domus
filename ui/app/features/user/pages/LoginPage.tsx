@@ -8,6 +8,7 @@ import { Button, buttonClass } from "~/shared/ui/Button";
 import { Card } from "~/shared/ui/Card";
 import { useRequestOTP, useVerifyOTP } from "../api/actions";
 import { useAuthProviders } from "../api/queries";
+import { ServerUrlSwitcher } from "../components/ServerUrlSwitcher";
 import {
   type OtpChannel,
   providerLabel,
@@ -367,6 +368,7 @@ export default function LoginPage() {
             )}
           </>
         )}
+        <ServerUrlSwitcher variant="inline" />
       </Card>
     </main>
   );

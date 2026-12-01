@@ -1,6 +1,7 @@
 import createClient from "openapi-fetch";
 import { resolveErrorMessage } from "./errors";
 import type { paths } from "./schema";
+import { getServerUrl, resolveApiUrl } from "./serverUrl";
 
 export interface ApiMeta {
   nextCursor?: string;
@@ -72,7 +73,17 @@ export function getActiveKeuskupanId(): string | null {
 export const setActiveParoki = setActiveParokiId;
 export const getActiveParoki = getActiveParokiId;
 
-export const api = createClient<paths>({ baseUrl: "/api" });
+export const api = createClient<paths>({
+  baseUrl: "/api",
+  fetch: (input: Request) => {
+    if (getServerUrl()) {
+      const parsed = new URL(input.url);
+      const resolved = resolveApiUrl(`${parsed.pathname}${parsed.search}`);
+      return fetch(new Request(resolved, input));
+    }
+    return fetch(input);
+  },
+});
 
 api.use({
   onRequest({ request }) {

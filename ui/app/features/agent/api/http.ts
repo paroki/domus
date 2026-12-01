@@ -6,6 +6,7 @@ import {
   getActiveParokiId,
 } from "~/shared/api/client";
 import { resolveErrorMessage } from "~/shared/api/errors";
+import { resolveApiUrl } from "~/shared/api/serverUrl";
 import { AGENT_ERRORS } from "./errors";
 import type { UploadAgentFileResponse } from "./types";
 
@@ -31,7 +32,7 @@ export async function agentRequest<T>(
     headers.set("X-Paroki-Id", parokiId);
   }
 
-  const response = await fetch(`/api${path}`, {
+  const response = await fetch(resolveApiUrl(`/api${path}`), {
     ...init,
     credentials: "include",
     headers,
@@ -82,7 +83,7 @@ export function uploadAgentFile(
 ): Promise<UploadAgentFileResponse> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
-    xhr.open("POST", "/api/agent/files/upload");
+    xhr.open("POST", resolveApiUrl("/api/agent/files/upload"));
     xhr.withCredentials = true;
 
     const keuskupanId = getActiveKeuskupanId();

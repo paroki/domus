@@ -1078,6 +1078,27 @@ const id = {
     penugasanNewTitle: "Tambah Penugasan Klerus",
     penugasanEditTitle: "Ubah Penugasan Klerus",
   },
+  serverUrl: {
+    title: "Ganti Server Paroki",
+    description:
+      "Atur alamat server Domus paroki Anda. Perubahan berlaku untuk semua permintaan API.",
+    currentLabel: "Server aktif",
+    notConfigured: "Belum diatur",
+    inputLabel: "URL Server Paroki",
+    inputPlaceholder: "https://domus.paroki.org",
+    saveButton: "Simpan & Uji Koneksi",
+    probing: "Menguji koneksi…",
+    resetButton: "Kembalikan Bawaan",
+    cancelButton: "Batal",
+    saved: "Server paroki berhasil disimpan.",
+    resetDone: "Server paroki dikembalikan ke bawaan.",
+    errorEmpty: "Masukkan URL server paroki terlebih dahulu.",
+    errorInvalid: "Format URL tidak valid.",
+    errorInsecure:
+      "URL harus menggunakan https:// (http://localhost hanya diizinkan saat pengembangan).",
+    errorUnreachable: "Server tidak dapat dijangkau. Periksa URL dan koneksi.",
+    errorUnhealthy: "Server merespons status tidak sehat (HTTP {{status}}).",
+  },
 } as const;
 
 export default id;

@@ -5,6 +5,7 @@ import {
   getActiveParokiId,
 } from "~/shared/api/client";
 import { resolveErrorMessage } from "~/shared/api/errors";
+import { resolveApiUrl } from "~/shared/api/serverUrl";
 import { createSSEParser, type SSEFrame } from "../model";
 import { AGENT_ERRORS } from "./errors";
 import type { ChatRequest } from "./types";
@@ -33,7 +34,7 @@ export async function streamAgentChat({
     headers.set("X-Paroki-Id", parokiId);
   }
 
-  const response = await fetch("/api/agent/chat", {
+  const response = await fetch(resolveApiUrl("/api/agent/chat"), {
     method: "POST",
     credentials: "include",
     headers,

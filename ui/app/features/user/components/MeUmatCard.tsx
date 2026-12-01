@@ -2,6 +2,7 @@ import { Eye, EyeOff, FileImage, ShieldCheck, UserCheck } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { getActiveParokiId } from "~/shared/api/client";
+import { resolveApiUrl } from "~/shared/api/serverUrl";
 import { Badge } from "~/shared/ui/Badge";
 import { Button, buttonClass } from "~/shared/ui/Button";
 import { Card } from "~/shared/ui/Card";
@@ -47,7 +48,7 @@ function DokumenPreview({ doc }: { doc: SelfDokumenMeta }) {
         if (parokiId) {
           headers["X-Paroki-Id"] = parokiId;
         }
-        const res = await fetch(`/api/umat/dokumen/${doc.id}`, {
+        const res = await fetch(resolveApiUrl(`/api/umat/dokumen/${doc.id}`), {
           credentials: "include",
           headers,
           signal: controller.signal,

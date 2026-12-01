@@ -13,6 +13,7 @@ import { useMe } from "../api/queries";
 import { AccountList } from "../components/AccountList";
 import { MeUmatCard } from "../components/MeUmatCard";
 import { PwaDeviceCard } from "../components/PwaDeviceCard";
+import { ServerUrlSwitcher } from "../components/ServerUrlSwitcher";
 import { SessionList } from "../components/SessionList";
 import { TokenList } from "../components/TokenList";
 import { getBirthDateBounds, isPlaceholderEmail, USER_GENDERS } from "../model";
@@ -339,6 +340,7 @@ export default function MePage() {
 
       <MeUmatCard verified={me?.verified} />
       <PwaDeviceCard />
+      <ServerUrlSwitcher variant="card" />
       <SessionList />
       <AccountList />
       <TokenList />
