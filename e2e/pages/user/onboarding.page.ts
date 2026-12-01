@@ -60,15 +60,29 @@ export class OnboardingPage extends BasePage {
       await finishBtn.click();
     } else {
       await this.page.getByRole("button", { name: "Simpan & Lanjut" }).click();
-      for (let i = 0; i < 3; i++) {
+      for (let i = 0; i < 4; i++) {
         if (!new URL(this.page.url()).pathname.startsWith("/onboarding")) {
           break;
         }
-        const skipBtn = this.page.getByRole("button", {
-          name: /Lewati|Selesai|Beranda/,
-        });
-        if ((await skipBtn.count()) > 0) {
-          await skipBtn.first().click();
+        const skipBtn = this.page
+          .getByRole("button", { name: /Lewati|Selesai|Beranda/ })
+          .first();
+        try {
+          await Promise.race([
+            this.page.waitForURL(
+              (url) => !url.pathname.startsWith("/onboarding"),
+              { timeout: 5_000 },
+            ),
+            skipBtn.waitFor({ state: "visible", timeout: 5_000 }),
+          ]);
+        } catch {
+          break;
+        }
+        if (!new URL(this.page.url()).pathname.startsWith("/onboarding")) {
+          break;
+        }
+        if (await skipBtn.isVisible()) {
+          await skipBtn.click();
         }
       }
     }
