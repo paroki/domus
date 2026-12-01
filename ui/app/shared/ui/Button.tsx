@@ -4,7 +4,7 @@ export type ButtonVariant = "primary" | "outline" | "ghost" | "danger";
 export type ButtonSize = "md" | "sm";
 
 const base =
-  "inline-flex items-center justify-center rounded-lg font-semibold no-underline transition-colors disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex items-center justify-center rounded-lg font-semibold no-underline transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-50";
 
 const sizes: Record<ButtonSize, string> = {
   md: "h-11 gap-2 px-5 text-sm",
