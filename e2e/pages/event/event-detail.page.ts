@@ -141,7 +141,7 @@ export class EventDetailPage extends BasePage {
     });
     await link.waitFor({ state: "visible", timeout: 10_000 });
     const href = await link.getAttribute("href");
-    if (!href || !href.endsWith("/ics")) {
+    if (!href?.endsWith("/ics")) {
       assert.fail(`expected /ics href, got ${href}`);
     }
     const resp = await this.page.request.get(href);

@@ -163,9 +163,7 @@ export class EventsPage extends BasePage {
   }
 
   async search(query: string): Promise<void> {
-    await this.page
-      .getByPlaceholder("Cari judul, lokasi, atau deskripsi kegiatan…")
-      .fill(query);
+    await this.page.getByPlaceholder(/Cari judul, lokasi/i).fill(query);
   }
 
   async expectEventCardVisible(
