@@ -1,0 +1,24 @@
+# User Domain (`internal/user/domain`)
+
+## Overview
+Defines domain constants, port interfaces (`OTPSender`, `OAuthProvider`, `NotificationSender`, `IdentityExtractor`, `CensusVerifier`), HTTP request/response DTOs, identity verification structs, and sentinel errors for authentication, user profiles, sessions, personal access tokens, linked accounts, push notifications, and self-verification.
+
+## Interface
+- Role and provider constants: `RoleSuperAdmin`, `RoleUser`, `ProviderEmail`, `ProviderGoogle`, `ProviderGitHub`, `ProviderTelegram`, `ProviderWhatsApp` `[model.go:RoleSuperAdmin,RoleUser,ProviderEmail,ProviderGoogle,ProviderGitHub,ProviderTelegram,ProviderWhatsApp]`
+- Domain ports: `OTPSender`, `OAuthUserInfo`, `OAuthProvider`, `NotificationSender`, `IdentityExtractor`, `CensusVerifier` `[model.go:OTPSender,OAuthUserInfo,OAuthProvider]` `[dto.go:NotificationSender]` `[verify.go:IdentityExtractor,CensusVerifier]`
+- Auth & session DTOs: `AuthProvidersResponse`, `RequestOTPRequest`, `RequestOTPResponse`, `VerifyOTPRequest`, `UserResponse`, `AuthSessionResponse`, `AuthExchangeRequest`, `SwitchSessionParokiRequest`, `UserSessionResponse`, `SearchSessionsRequest` `[dto.go:AuthProvidersResponse,RequestOTPRequest,RequestOTPResponse,VerifyOTPRequest,UserResponse,AuthSessionResponse,AuthExchangeRequest,SwitchSessionParokiRequest,UserSessionResponse,SearchSessionsRequest]`
+- Profile, account & PAT DTOs: `UpdateMeRequest`, `LinkAccountOTPRequest`, `VerifyLinkAccountRequest`, `TelegramLinkTokenResponse`, `UserAccountResponse`, `SearchAccountsRequest`, `CreateUserTokenRequest`, `UserTokenResponse`, `CreateUserTokenResponse`, `SearchTokensRequest` `[dto.go:UpdateMeRequest,LinkAccountOTPRequest,VerifyLinkAccountRequest,TelegramLinkTokenResponse,UserAccountResponse,SearchAccountsRequest,CreateUserTokenRequest,UserTokenResponse,CreateUserTokenResponse,SearchTokensRequest]`
+- Admin user & notification DTOs: `UserSearchFilter`, `SearchUsersRequest`, `AdminCreateUserRequest`, `AdminUpdateUserRequest`, `RegisterDeviceTokenRequest`, `DeviceTokenResponse`, `NotificationPayload` `[dto.go:UserSearchFilter,SearchUsersRequest,AdminCreateUserRequest,AdminUpdateUserRequest,RegisterDeviceTokenRequest,DeviceTokenResponse,NotificationPayload]`
+- Verification & self-umat DTOs: `IdentityImageInput`, `IdentityExtractInput`, `ExtractedKTP`, `ExtractedKKMember`, `ExtractedKK`, `IdentityExtraction`, `VerifyPreviewResult`, `VerifyConfirmDocument`, `VerifyConfirmInput`, `VerifyConfirmResult`, `SelfDokumenMeta`, `SelfUmatInfo`, `SelfKeluargaInfo`, `SelfUmatProfile`, `VerifyExtractResponse` `[verify.go:IdentityImageInput,IdentityExtractInput,ExtractedKTP,ExtractedKKMember,ExtractedKK,IdentityExtraction,VerifyPreviewResult,VerifyConfirmDocument,VerifyConfirmInput,VerifyConfirmResult,SelfDokumenMeta,SelfUmatInfo,SelfKeluargaInfo,SelfUmatProfile,VerifyExtractResponse]`
+- Sentinel errors and validation helper: `ErrUserNotFound`, `ErrUserEmailConflict`, `ErrUserDisabled`, `ErrLastSuperAdminRequired`, `ErrOTPInvalid`, `ErrOTPExpired`, `ErrOTPRateLimited`, `ErrOAuthProviderUnknown`, `ErrOAuthStateInvalid`, `ErrOAuthEmailUnverified`, `ErrOAuthExchangeInvalid`, `ErrSessionNotFound`, `ErrTokenNotFound`, `ErrSessionInvalid`, `ErrAccountNotFound`, `ErrLastAccountRequired`, `ErrUserAccountConflict`, `ErrAuthChannelDisabled`, `ErrPushNotConfigured`, `ErrDeviceTokenNotFound`, `ErrVerifyRateLimited`, `ErrVerifyUnavailable`, `ValidationError` `[errors.go:ErrUserNotFound,ErrUserEmailConflict,ErrUserDisabled,ErrLastSuperAdminRequired,ErrOTPInvalid,ErrOTPExpired,ErrOTPRateLimited,ErrOAuthProviderUnknown,ErrOAuthStateInvalid,ErrOAuthEmailUnverified,ErrOAuthExchangeInvalid,ErrSessionNotFound,ErrTokenNotFound,ErrSessionInvalid,ErrAccountNotFound,ErrLastAccountRequired,ErrUserAccountConflict,ErrAuthChannelDisabled,ErrPushNotConfigured,ErrDeviceTokenNotFound,ErrVerifyRateLimited,ErrVerifyUnavailable,ValidationError]`
+
+## Invariants
+- `UserSessionResponse` and `UserTokenResponse` never expose `token_hash` or plaintext tokens; only `CreateUserTokenResponse` carries a one-time plaintext `Token` `[dto.go:UserSessionResponse,UserTokenResponse,CreateUserTokenResponse]`
+- Struct validation tags enforce 6-character OTP codes (`VerifyOTPRequest.Code`, `VerifyLinkAccountRequest.Code`), `whatsapp`-only OTP account linking (`LinkAccountOTPRequest.Channel`, `VerifyLinkAccountRequest.Channel`), `android|ios` push platforms (`RegisterDeviceTokenRequest.Platform`), `1..365` PAT expiration days (`CreateUserTokenRequest.ExpiresInDays`), and `1..100` pagination limits `[dto.go:VerifyOTPRequest,LinkAccountOTPRequest,VerifyLinkAccountRequest,CreateUserTokenRequest,RegisterDeviceTokenRequest,SearchUsersRequest]`
+- `SelfDokumenMeta` represents document metadata only and never includes raw document bytes `[verify.go:SelfDokumenMeta]`
+
+## Side Effects
+- None
+
+## Verification
+- Run: `go test ./internal/user/domain/...`
