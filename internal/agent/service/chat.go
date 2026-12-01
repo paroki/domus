@@ -2,7 +2,9 @@ package service
 
 import (
 	"context"
+	"encoding/base64"
 	"errors"
+	"fmt"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -25,12 +27,14 @@ import (
 	"github.com/paroki/domus/internal/agent/driver"
 	"github.com/paroki/domus/internal/agent/prompts"
 	"github.com/paroki/domus/internal/platform/authx"
+	"github.com/paroki/domus/internal/platform/errx"
 	"github.com/paroki/domus/internal/platform/mcpx"
 )
 
 const (
 	maxChatMessageRunes = 16000
 	maxSessionTitleRune = 60
+	maxInlineTextBytes  = 64 * 1024
 
 	settingModelMikael    = "agent.model.mikael"
 	settingModelRafael    = "agent.model.rafael"
@@ -60,6 +64,7 @@ type ChatTurnPrep struct {
 	LockedSessionID uuid.UUID
 	SessionTitle    string
 	Message         string
+	Attachments     []domain.ChatAttachmentInput
 	GabrielModel    resolvedModelConfig
 	MikaelModel     resolvedModelConfig
 	RafaelModel     resolvedModelConfig
@@ -144,11 +149,15 @@ func (s *Service) unlockSession(id uuid.UUID) {
 func (s *Service) PrepareChat(ctx context.Context, p authx.Principal, req domain.ChatRequest) (*ChatTurnPrep, error) {
 	msg := strings.TrimSpace(req.Message)
 	n := utf8.RuneCountInString(msg)
-	if n == 0 {
+	if n == 0 && len(req.Attachments) == 0 {
 		return nil, domain.ValidationError("message", "REQUIRED", "Message is required.")
 	}
 	if n > maxChatMessageRunes {
 		return nil, domain.ValidationError("message", "MAX_LENGTH", "Message must be at most 16000 characters.")
+	}
+	attachments, err := validateChatAttachments(p, req.Attachments)
+	if err != nil {
+		return nil, err
 	}
 
 	var existingSess *domain.SessionResponse
@@ -256,7 +265,11 @@ func (s *Service) PrepareChat(ctx context.Context, p authx.Principal, req domain
 		}
 		history = ProjectHistory(rows)
 	} else {
-		title = cleanTitle(msg)
+		titleSeed := msg
+		if titleSeed == "" && len(attachments) > 0 {
+			titleSeed = attachments[0].Filename
+		}
+		title = cleanTitle(titleSeed)
 	}
 
 	return &ChatTurnPrep{
@@ -265,6 +278,7 @@ func (s *Service) PrepareChat(ctx context.Context, p authx.Principal, req domain
 		LockedSessionID: lockedID,
 		SessionTitle:    title,
 		Message:         msg,
+		Attachments:     attachments,
 		GabrielModel:    gabrielCfg,
 		MikaelModel:     mikaelCfg,
 		RafaelModel:     rafaelCfg,
@@ -321,8 +335,14 @@ func (s *Service) ExecuteChatStream(prep *ChatTurnPrep, writeEvent func(StreamEv
 	}
 
 	if !prep.SkipAppendUser {
+		var userMeta map[string]any
+		if len(prep.Attachments) > 0 {
+			userMeta = map[string]any{
+				"attachments": prep.Attachments,
+			}
+		}
 		if _, err := s.repo.AppendMessages(bgCtx, prep.Principal.ParokiID, prep.Principal.UserID, sessionID, []domain.AppendMessageInput{
-			{Role: "user", Content: prep.Message},
+			{Role: "user", Content: prep.Message, Meta: userMeta},
 		}); err != nil {
 			_ = writeEvent(StreamEvent{Event: "error", Data: map[string]string{"code": "INTERNAL_ERROR", "message": err.Error()}})
 			return
@@ -455,7 +475,8 @@ func (s *Service) ExecuteChatStream(prep *ChatTurnPrep, writeEvent func(StreamEv
 		return
 	}
 
-	inputMsgs := append(append([]*schema.Message(nil), prep.History...), schema.UserMessage(prep.Message))
+	userMsg := s.buildUserChatMessage(turnCtx, prep)
+	inputMsgs := append(append([]*schema.Message(nil), prep.History...), userMsg)
 	cancelOpt, cancelFn := adk.WithCancel()
 	iter := runner.Run(turnCtx, inputMsgs, cancelOpt)
 
@@ -663,6 +684,156 @@ loop:
 	})
 
 	s.dispatchMemoryExtraction(prep.Principal, sessionID, prep.Message, res.finalText)
+}
+
+// BuildUserChatMessage is exposed for unit testing via buildUserChatMessage.
+func (s *Service) buildUserChatMessage(ctx context.Context, prep *ChatTurnPrep) *schema.Message {
+	if len(prep.Attachments) == 0 {
+		return schema.UserMessage(prep.Message)
+	}
+
+	var metaBlock strings.Builder
+	metaBlock.WriteString("[Attachments]\n")
+
+	var mediaParts []schema.MessageInputPart
+	isGemini := prep.GabrielModel.provider != nil &&
+		domain.ProviderName(prep.GabrielModel.provider.Provider) == domain.ProviderGemini
+	s3Client := s.getS3Client()
+
+	for _, att := range prep.Attachments {
+		var viewURL, downloadURL string
+		if s3Client != nil {
+			if v, d, err := s3Client.ResolveURLs(att.S3Key, time.Hour); err == nil {
+				viewURL = v
+				downloadURL = d
+			}
+		}
+		fmt.Fprintf(&metaBlock, "- filename: %s | mimeType: %s | sizeBytes: %d | s3Key: %s | viewUrl: %s | downloadUrl: %s\n",
+			att.Filename, att.MimeType, att.SizeBytes, att.S3Key, viewURL, downloadURL)
+
+		if s3Client == nil {
+			continue
+		}
+		isText := strings.HasPrefix(att.MimeType, "text/")
+		isImage := strings.HasPrefix(att.MimeType, "image/")
+		isPDFForGemini := att.MimeType == "application/pdf" && isGemini
+		if !isText && !isImage && !isPDFForGemini {
+			continue
+		}
+
+		data, _, err := s3Client.GetObject(ctx, att.S3Key)
+		if err != nil {
+			s.logger.Warn("failed to load chat attachment from S3", "s3Key", att.S3Key, "error", err)
+			continue
+		}
+
+		if isText {
+			truncated := false
+			if len(data) > maxInlineTextBytes {
+				data = data[:maxInlineTextBytes]
+				truncated = true
+			}
+			// Trim trailing incomplete UTF-8 runes if truncated mid-sequence.
+			for len(data) > 0 && !utf8.Valid(data) {
+				data = data[:len(data)-1]
+			}
+			fmt.Fprintf(&metaBlock, "[File Content: %s]\n%s", att.Filename, string(data))
+			if truncated {
+				metaBlock.WriteString("\n... [truncated]")
+			}
+			metaBlock.WriteString("\n[/File Content]\n")
+			continue
+		}
+
+		b64 := base64.StdEncoding.EncodeToString(data)
+		if isImage {
+			mediaParts = append(mediaParts, schema.MessageInputPart{
+				Type: schema.ChatMessagePartTypeImageURL,
+				Image: &schema.MessageInputImage{
+					MessagePartCommon: schema.MessagePartCommon{
+						Base64Data: &b64,
+						MIMEType:   att.MimeType,
+					},
+				},
+			})
+		} else if isPDFForGemini {
+			mediaParts = append(mediaParts, schema.MessageInputPart{
+				Type: schema.ChatMessagePartTypeFileURL,
+				File: &schema.MessageInputFile{
+					MessagePartCommon: schema.MessagePartCommon{
+						Base64Data: &b64,
+						MIMEType:   att.MimeType,
+					},
+					Name: att.Filename,
+				},
+			})
+		}
+	}
+
+	text := metaBlock.String()
+	if prep.Message != "" {
+		text = prep.Message + "\n\n" + text
+	}
+	if len(mediaParts) == 0 {
+		return schema.UserMessage(text)
+	}
+	parts := make([]schema.MessageInputPart, 0, 1+len(mediaParts))
+	parts = append(parts, schema.MessageInputPart{
+		Type: schema.ChatMessagePartTypeText,
+		Text: text,
+	})
+	parts = append(parts, mediaParts...)
+	return &schema.Message{
+		Role:                  schema.User,
+		UserInputMultiContent: parts,
+	}
+}
+
+func validateChatAttachments(p authx.Principal, raw []domain.ChatAttachmentInput) ([]domain.ChatAttachmentInput, error) {
+	if len(raw) == 0 {
+		return nil, nil
+	}
+	if len(raw) > domain.MaxChatAttachments {
+		return nil, domain.ValidationError("attachments", "MAX_ITEMS", "At most 5 attachments are allowed per message.")
+	}
+	expectedPrefix := fmt.Sprintf("agent/%s/%s/", p.ParokiID.String(), p.UserID.String())
+	out := make([]domain.ChatAttachmentInput, 0, len(raw))
+	for _, att := range raw {
+		filename := strings.TrimSpace(att.Filename)
+		mimeType := strings.TrimSpace(att.MimeType)
+		s3Key := strings.TrimSpace(att.S3Key)
+		if filename == "" {
+			return nil, domain.ValidationError("attachments", "REQUIRED", "Attachment filename is required.")
+		}
+		if _, ok := allowedAgentMIMEs[mimeType]; !ok {
+			return nil, domain.ValidationError("attachments", "INVALID_MIME", "Unsupported attachment MIME type.")
+		}
+		if att.SizeBytes <= 0 || att.SizeBytes > domain.MaxAgentFileBytes {
+			return nil, domain.ValidationError("attachments", "INVALID_SIZE", "Attachment size must be between 1 byte and 20 MiB.")
+		}
+		if s3Key == "" || strings.HasPrefix(s3Key, "/") || hasTraversalSegment(s3Key) {
+			return nil, domain.ValidationError("attachments", "INVALID_S3_KEY", "Invalid attachment S3 key.")
+		}
+		if !strings.HasPrefix(s3Key, expectedPrefix) {
+			return nil, errx.Forbidden("FORBIDDEN", "Attachment S3 key does not belong to the current user or tenant.")
+		}
+		out = append(out, domain.ChatAttachmentInput{
+			Filename:  filename,
+			MimeType:  mimeType,
+			SizeBytes: att.SizeBytes,
+			S3Key:     s3Key,
+		})
+	}
+	return out, nil
+}
+
+func hasTraversalSegment(key string) bool {
+	for _, seg := range strings.Split(key, "/") {
+		if seg == ".." || seg == "." {
+			return true
+		}
+	}
+	return false
 }
 
 func (s *Service) resolvePrompt(key, fallback string) string {

@@ -57,6 +57,31 @@ func (s *Service) GetSession(ctx context.Context, p authx.Principal, sessionID u
 	if err != nil {
 		return domain.SessionDetailResponse{}, err
 	}
+	if s3Client := s.getS3Client(); s3Client != nil {
+		for i := range msgs {
+			if msgs[i].Meta == nil {
+				continue
+			}
+			rawAtts, ok := msgs[i].Meta["attachments"].([]any)
+			if !ok {
+				continue
+			}
+			for _, item := range rawAtts {
+				attMap, ok := item.(map[string]any)
+				if !ok {
+					continue
+				}
+				s3Key, _ := attMap["s3Key"].(string)
+				if strings.TrimSpace(s3Key) == "" {
+					continue
+				}
+				if viewURL, downloadURL, err := s3Client.ResolveURLs(s3Key, time.Hour); err == nil {
+					attMap["viewUrl"] = viewURL
+					attMap["downloadUrl"] = downloadURL
+				}
+			}
+		}
+	}
 
 	var effProvID *uuid.UUID
 	var effModelID string

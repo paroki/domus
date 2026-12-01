@@ -15,6 +15,7 @@ import (
 	"github.com/paroki/domus/internal/agent/service"
 	"github.com/paroki/domus/internal/platform/authz"
 	"github.com/paroki/domus/internal/platform/crypt"
+	"github.com/paroki/domus/internal/platform/s3x"
 	"github.com/paroki/domus/internal/platform/setting"
 	"github.com/paroki/domus/internal/user"
 )
@@ -154,6 +155,13 @@ func (f *Feature) ExtractIdentityDocument(ctx context.Context, in user.IdentityE
 // SetChatModelFactory overrides chat model creation (intended for unit tests with fake models).
 func (f *Feature) SetChatModelFactory(fn service.ChatModelFactory) {
 	f.service.SetChatModelFactory(fn)
+}
+
+// SetS3Client sets or clears the active S3 client used for agent chat file uploads.
+func (f *Feature) SetS3Client(c *s3x.Client) {
+	if f.service != nil {
+		f.service.SetS3Client(c)
+	}
 }
 
 // RegisterPermissions registers agent feature policies with the Casbin enforcer.

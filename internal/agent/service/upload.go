@@ -1,0 +1,132 @@
+package service
+
+import (
+	"context"
+	"fmt"
+	"net/http"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/paroki/domus/internal/agent/domain"
+	"github.com/paroki/domus/internal/platform/authx"
+)
+
+var allowedAgentMIMEs = map[string]string{
+	"application/pdf": ".pdf",
+	"image/jpeg":      ".jpg",
+	"image/png":       ".png",
+	"image/webp":      ".webp",
+	"text/plain":      ".txt",
+	"text/markdown":   ".md",
+	"text/csv":        ".csv",
+}
+
+// UploadFile validates a chat attachment and uploads it to S3 under the tenant/user prefix.
+func (s *Service) UploadFile(
+	ctx context.Context,
+	p authx.Principal,
+	filename string,
+	data []byte,
+) (domain.UploadAgentFileResponse, error) {
+	client := s.getS3Client()
+	if client == nil {
+		return domain.UploadAgentFileResponse{}, domain.ErrS3Unavailable
+	}
+	if len(data) == 0 {
+		return domain.UploadAgentFileResponse{}, domain.ValidationError("file", "REQUIRED", "File is required.")
+	}
+	if len(data) > domain.MaxAgentFileBytes {
+		return domain.UploadAgentFileResponse{}, domain.ValidationError("file", "FILE_TOO_LARGE", "File exceeds 20 MiB maximum size.")
+	}
+
+	mimeType, ext, ok := detectAgentFileMIME(filename, data)
+	if !ok {
+		return domain.UploadAgentFileResponse{}, domain.ValidationError("file", "INVALID_MIME", "Unsupported file type.")
+	}
+
+	now := time.Now().UTC()
+	safeName := sanitizeAgentFilename(filename, ext)
+	key := fmt.Sprintf("agent/%s/%s/%04d/%02d/%s-%s",
+		p.ParokiID.String(), p.UserID.String(), now.Year(), now.Month(), uuid.NewString(), safeName)
+
+	if err := client.PutObject(ctx, key, data, mimeType); err != nil {
+		return domain.UploadAgentFileResponse{}, err
+	}
+	viewURL, downloadURL, err := client.ResolveURLs(key, time.Hour)
+	if err != nil {
+		return domain.UploadAgentFileResponse{}, err
+	}
+
+	displayName := strings.TrimSpace(filepath.Base(filename))
+	if displayName == "" || displayName == "." || displayName == "/" {
+		displayName = safeName
+	}
+
+	return domain.UploadAgentFileResponse{
+		Filename:    displayName,
+		MimeType:    mimeType,
+		SizeBytes:   int64(len(data)),
+		S3Key:       key,
+		ViewURL:     viewURL,
+		DownloadURL: downloadURL,
+	}, nil
+}
+
+func detectAgentFileMIME(filename string, data []byte) (mimeType, ext string, ok bool) {
+	detected := http.DetectContentType(data[:min(512, len(data))])
+	if semi := strings.IndexByte(detected, ';'); semi >= 0 {
+		detected = strings.TrimSpace(detected[:semi])
+	}
+	fileExt := strings.ToLower(filepath.Ext(filename))
+	if detected == "text/plain" {
+		switch fileExt {
+		case ".md", ".markdown":
+			detected = "text/markdown"
+		case ".csv":
+			detected = "text/csv"
+		}
+	}
+	defaultExt, found := allowedAgentMIMEs[detected]
+	if !found {
+		return "", "", false
+	}
+	return detected, defaultExt, true
+}
+
+func sanitizeAgentFilename(filename, fallbackExt string) string {
+	base := strings.TrimSpace(filepath.Base(filename))
+	if base == "" || base == "." || base == "/" {
+		return "file" + fallbackExt
+	}
+	ext := filepath.Ext(base)
+	stem := strings.TrimSuffix(base, ext)
+	var b strings.Builder
+	lastDash := false
+	for _, r := range strings.ToLower(stem) {
+		isAlphaNum := (r >= 'a' && r <= 'z') || (r >= '0' && r <= '9')
+		if isAlphaNum || r == '_' {
+			b.WriteRune(r)
+			lastDash = false
+		} else if !lastDash {
+			b.WriteByte('-')
+			lastDash = true
+		}
+	}
+	cleanStem := strings.Trim(b.String(), "-")
+	if cleanStem == "" {
+		cleanStem = "file"
+	}
+	if len(cleanStem) > 64 {
+		cleanStem = strings.TrimRight(cleanStem[:64], "-")
+		if cleanStem == "" {
+			cleanStem = "file"
+		}
+	}
+	cleanExt := strings.ToLower(ext)
+	if cleanExt == "" || len(cleanExt) > 10 {
+		cleanExt = fallbackExt
+	}
+	return cleanStem + cleanExt
+}

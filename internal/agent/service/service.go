@@ -16,6 +16,7 @@ import (
 	"github.com/paroki/domus/internal/agent/repo"
 	"github.com/paroki/domus/internal/platform/crypt"
 	"github.com/paroki/domus/internal/platform/httpx"
+	"github.com/paroki/domus/internal/platform/s3x"
 	"github.com/paroki/domus/internal/platform/setting"
 )
 
@@ -36,6 +37,8 @@ type Service struct {
 	cipher       *crypt.Cipher
 	settings     *setting.Store
 	mcpServer    *mcp.Server
+	s3Mu         sync.RWMutex
+	s3Client     *s3x.Client
 	logger       *slog.Logger
 	chatFactory  ChatModelFactory
 	sessionMu    sync.Mutex
@@ -75,6 +78,19 @@ func (s *Service) SetMCPServer(srv *mcp.Server) {
 // SetChatModelFactory overrides chat model creation (intended for unit tests with fake models).
 func (s *Service) SetChatModelFactory(fn ChatModelFactory) {
 	s.chatFactory = fn
+}
+
+// SetS3Client sets or clears the active S3 client used for agent chat file uploads.
+func (s *Service) SetS3Client(c *s3x.Client) {
+	s.s3Mu.Lock()
+	defer s.s3Mu.Unlock()
+	s.s3Client = c
+}
+
+func (s *Service) getS3Client() *s3x.Client {
+	s.s3Mu.RLock()
+	defer s.s3Mu.RUnlock()
+	return s.s3Client
 }
 
 func (s *Service) resolveSettingModel(ctx context.Context, key string, fallbackToGabriel bool) (*ent.AgentProvider, string, string, error) {

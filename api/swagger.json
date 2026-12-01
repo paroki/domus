@@ -357,8 +357,38 @@
                 },
                 "type": "object"
             },
+            "domain.ChatAttachmentInput": {
+                "properties": {
+                    "filename": {
+                        "type": "string"
+                    },
+                    "mimeType": {
+                        "type": "string"
+                    },
+                    "s3Key": {
+                        "type": "string"
+                    },
+                    "sizeBytes": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "filename",
+                    "mimeType",
+                    "s3Key",
+                    "sizeBytes"
+                ],
+                "type": "object"
+            },
             "domain.ChatRequest": {
                 "properties": {
+                    "attachments": {
+                        "items": {
+                            "$ref": "#/components/schemas/domain.ChatAttachmentInput"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    },
                     "message": {
                         "type": "string"
                     },
@@ -372,9 +402,6 @@
                         "type": "string"
                     }
                 },
-                "required": [
-                    "message"
-                ],
                 "type": "object"
             },
             "domain.CreateAgentProviderRequest": {
@@ -6309,6 +6336,29 @@
                 },
                 "type": "object"
             },
+            "domain.UploadAgentFileResponse": {
+                "properties": {
+                    "downloadUrl": {
+                        "type": "string"
+                    },
+                    "filename": {
+                        "type": "string"
+                    },
+                    "mimeType": {
+                        "type": "string"
+                    },
+                    "s3Key": {
+                        "type": "string"
+                    },
+                    "sizeBytes": {
+                        "type": "integer"
+                    },
+                    "viewUrl": {
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
             "domain.UploadCantusMediaResponse": {
                 "properties": {
                     "downloadUrl": {
@@ -8037,6 +8087,20 @@
                 },
                 "type": "object"
             },
+            "httpx.Envelope-domain_UploadAgentFileResponse": {
+                "properties": {
+                    "data": {
+                        "$ref": "#/components/schemas/domain.UploadAgentFileResponse"
+                    },
+                    "error": {
+                        "$ref": "#/components/schemas/httpx.ErrorPayload"
+                    },
+                    "meta": {
+                        "$ref": "#/components/schemas/httpx.Meta"
+                    }
+                },
+                "type": "object"
+            },
             "httpx.Envelope-domain_UploadCantusMediaResponse": {
                 "properties": {
                     "data": {
@@ -8335,6 +8399,89 @@
                     }
                 },
                 "summary": "Chat with AI assistant (SSE)",
+                "tags": [
+                    "Agent"
+                ]
+            }
+        },
+        "/agent/files/upload": {
+            "post": {
+                "description": "Uploads a PDF, image, or text/markdown/csv file (max 20 MiB) to S3 for agent chat attachments.",
+                "operationId": "uploadAgentFile",
+                "requestBody": {
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "properties": {
+                                    "file": {
+                                        "description": "Attachment file (max 20 MiB)",
+                                        "format": "binary",
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "file"
+                                ],
+                                "type": "object"
+                            }
+                        }
+                    },
+                    "description": "Attachment file (max 20 MiB)",
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-domain_UploadAgentFileResponse"
+                                }
+                            }
+                        },
+                        "description": "Created"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Bad Request"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Forbidden"
+                    },
+                    "422": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Unprocessable Entity"
+                    }
+                },
+                "summary": "Upload agent chat attachment",
                 "tags": [
                     "Agent"
                 ]

@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"mime/multipart"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -28,6 +29,7 @@ import (
 	"github.com/paroki/domus/internal/app"
 	"github.com/paroki/domus/internal/platform/authz"
 	"github.com/paroki/domus/internal/platform/crypt"
+	"github.com/paroki/domus/internal/platform/s3x"
 	"github.com/paroki/domus/internal/platform/setting"
 	"github.com/paroki/domus/internal/ref"
 	tenantfeat "github.com/paroki/domus/internal/tenant"
@@ -947,6 +949,225 @@ func (s *ChatSuite) TestChat_AgentAskUserAndNavigate_SSEAndMetaPersistence() {
 		msgRow, err := s.client.AgentMessage.Get(ctx, msgID)
 		s.Require().NoError(err)
 		s.NotNil(msgRow.Meta["navigation"])
+	})
+}
+
+func (s *ChatSuite) TestUploadFileAndChatAttachments() {
+	ctx := context.Background()
+
+	provBody, _ := json.Marshal(map[string]any{
+		"name":     "Mock OpenAI",
+		"provider": "openai",
+		"baseUrl":  s.llmServer.URL,
+		"apiKey":   "sk-test-secret",
+	})
+	provReq := httptest.NewRequest(http.MethodPost, "/api/agent/providers", bytes.NewReader(provBody))
+	provReq.Header.Set("Content-Type", "application/json")
+	provReq.AddCookie(s.superCookie)
+	provResp, err := s.fiberApp.Test(provReq)
+	s.Require().NoError(err)
+	defer func() { _ = provResp.Body.Close() }()
+	var provEnv struct {
+		Data domain.AgentProviderResponse `json:"data"`
+	}
+	s.Require().NoError(json.NewDecoder(provResp.Body).Decode(&provEnv))
+
+	_, err = s.settings.Update(ctx, map[string]string{
+		"agent.model.gabriel": provEnv.Data.ID.String() + ":gpt-4o",
+	})
+	s.Require().NoError(err)
+
+	buildMultipart := func(filename string, content []byte) (*bytes.Buffer, string) {
+		var buf bytes.Buffer
+		mw := multipart.NewWriter(&buf)
+		fw, err := mw.CreateFormFile("file", filename)
+		s.Require().NoError(err)
+		_, err = fw.Write(content)
+		s.Require().NoError(err)
+		s.Require().NoError(mw.Close())
+		return &buf, mw.FormDataContentType()
+	}
+
+	s.Run("upload without S3 configured returns 400 AGENT_S3_UNAVAILABLE", func() {
+		s.agentFeature.SetS3Client(nil)
+		body, ct := buildMultipart("partitur.pdf", []byte("%PDF-1.4\n%test"))
+		req := httptest.NewRequest(http.MethodPost, "/api/agent/files/upload", body)
+		req.Header.Set("Content-Type", ct)
+		req.AddCookie(s.memberCookie)
+		req.Header.Set("X-Paroki-Id", s.parokiID.String())
+
+		resp, err := s.fiberApp.Test(req, fiber.TestConfig{Timeout: 5 * time.Second})
+		s.Require().NoError(err)
+		defer func() { _ = resp.Body.Close() }()
+		s.Equal(http.StatusBadRequest, resp.StatusCode)
+
+		var env struct {
+			Error *struct {
+				Code string `json:"code"`
+			} `json:"error"`
+		}
+		s.Require().NoError(json.NewDecoder(resp.Body).Decode(&env))
+		s.Require().NotNil(env.Error)
+		s.Equal("AGENT_S3_UNAVAILABLE", env.Error.Code)
+	})
+
+	var s3Mu sync.Mutex
+	s3Objects := make(map[string][]byte)
+	s3Srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		key := strings.TrimPrefix(r.URL.Path, "/domus-media/")
+		switch r.Method {
+		case http.MethodPut:
+			b, _ := io.ReadAll(r.Body)
+			s3Mu.Lock()
+			s3Objects[key] = b
+			s3Mu.Unlock()
+			w.WriteHeader(http.StatusOK)
+		case http.MethodGet:
+			s3Mu.Lock()
+			b, ok := s3Objects[key]
+			s3Mu.Unlock()
+			if !ok {
+				w.WriteHeader(http.StatusNotFound)
+				return
+			}
+			w.Header().Set("Content-Type", "application/pdf")
+			_, _ = w.Write(b)
+		default:
+			w.WriteHeader(http.StatusMethodNotAllowed)
+		}
+	}))
+	s.T().Cleanup(s3Srv.Close)
+
+	s3Client, err := s3x.New(s3x.Config{
+		Endpoint:        s3Srv.URL,
+		Bucket:          "domus-media",
+		AccessKeyID:     "ak",
+		SecretAccessKey: "sk",
+		ForcePathStyle:  true,
+	})
+	s.Require().NoError(err)
+	s.agentFeature.SetS3Client(s3Client)
+	s.T().Cleanup(func() { s.agentFeature.SetS3Client(nil) })
+
+	s.Run("upload disallowed MIME returns 422", func() {
+		body, ct := buildMultipart("bad.html", []byte("<!DOCTYPE html><html><body>x</body></html>"))
+		req := httptest.NewRequest(http.MethodPost, "/api/agent/files/upload", body)
+		req.Header.Set("Content-Type", ct)
+		req.AddCookie(s.memberCookie)
+		req.Header.Set("X-Paroki-Id", s.parokiID.String())
+
+		resp, err := s.fiberApp.Test(req, fiber.TestConfig{Timeout: 5 * time.Second})
+		s.Require().NoError(err)
+		defer func() { _ = resp.Body.Close() }()
+		s.Equal(http.StatusUnprocessableEntity, resp.StatusCode)
+	})
+
+	var uploaded domain.UploadAgentFileResponse
+	s.Run("upload valid PDF returns 201", func() {
+		body, ct := buildMultipart("Partitur Misa.pdf", []byte("%PDF-1.4\n%hello"))
+		req := httptest.NewRequest(http.MethodPost, "/api/agent/files/upload", body)
+		req.Header.Set("Content-Type", ct)
+		req.AddCookie(s.memberCookie)
+		req.Header.Set("X-Paroki-Id", s.parokiID.String())
+
+		resp, err := s.fiberApp.Test(req, fiber.TestConfig{Timeout: 5 * time.Second})
+		s.Require().NoError(err)
+		defer func() { _ = resp.Body.Close() }()
+		s.Equal(http.StatusCreated, resp.StatusCode)
+
+		var env struct {
+			Data domain.UploadAgentFileResponse `json:"data"`
+		}
+		s.Require().NoError(json.NewDecoder(resp.Body).Decode(&env))
+		uploaded = env.Data
+		s.Equal("application/pdf", uploaded.MimeType)
+		s.True(strings.HasPrefix(uploaded.S3Key, "agent/"+s.parokiID.String()+"/"))
+		s.NotEmpty(uploaded.ViewURL)
+		s.NotEmpty(uploaded.DownloadURL)
+	})
+
+	s.Run("chat rejects cross-user s3Key with 403 FORBIDDEN", func() {
+		payload := fmt.Sprintf(`{"message":"cek","attachments":[{"filename":"x.pdf","mimeType":"application/pdf","sizeBytes":10,"s3Key":"agent/%s/%s/2026/12/x.pdf"}]}`,
+			s.parokiID.String(), uuid.NewString())
+		req := httptest.NewRequest(http.MethodPost, "/api/agent/chat", strings.NewReader(payload))
+		req.Header.Set("Content-Type", "application/json")
+		req.AddCookie(s.memberCookie)
+		req.Header.Set("X-Paroki-Id", s.parokiID.String())
+
+		resp, err := s.fiberApp.Test(req, fiber.TestConfig{Timeout: 5 * time.Second})
+		s.Require().NoError(err)
+		defer func() { _ = resp.Body.Close() }()
+		s.Equal(http.StatusForbidden, resp.StatusCode)
+	})
+
+	s.Run("chat allows empty message with valid attachment and persists meta.attachments", func() {
+		s.setLLMHandler(func(w http.ResponseWriter, r *http.Request) {
+			rawBody, _ := io.ReadAll(r.Body)
+			w.Header().Set("Content-Type", "text/event-stream")
+			if strings.Contains(string(rawBody), "Memory Extractor") {
+				writeOpenAITextChunk(w, "[]")
+				return
+			}
+			writeOpenAITextChunk(w, "Lampiran PDF diterima.")
+		})
+
+		chatBody, err := json.Marshal(domain.ChatRequest{
+			Message: "",
+			Attachments: []domain.ChatAttachmentInput{{
+				Filename:  uploaded.Filename,
+				MimeType:  uploaded.MimeType,
+				SizeBytes: uploaded.SizeBytes,
+				S3Key:     uploaded.S3Key,
+			}},
+		})
+		s.Require().NoError(err)
+
+		req := httptest.NewRequest(http.MethodPost, "/api/agent/chat", bytes.NewReader(chatBody))
+		req.Header.Set("Content-Type", "application/json")
+		req.AddCookie(s.memberCookie)
+		req.Header.Set("X-Paroki-Id", s.parokiID.String())
+
+		resp, err := s.fiberApp.Test(req, fiber.TestConfig{Timeout: 10 * time.Second})
+		s.Require().NoError(err)
+		s.Equal(http.StatusOK, resp.StatusCode)
+		events := parseSSEEvents(s.T(), resp.Body)
+		_ = resp.Body.Close()
+
+		var sessionID string
+		for _, ev := range events {
+			if ev.name == "session" {
+				var sd map[string]any
+				s.Require().NoError(json.Unmarshal([]byte(ev.data), &sd))
+				sessionID, _ = sd["sessionId"].(string)
+			}
+		}
+		s.Require().NotEmpty(sessionID)
+
+		getReq := httptest.NewRequest(http.MethodGet, "/api/agent/sessions/"+sessionID, nil)
+		getReq.AddCookie(s.memberCookie)
+		getReq.Header.Set("X-Paroki-Id", s.parokiID.String())
+		getResp, err := s.fiberApp.Test(getReq, fiber.TestConfig{Timeout: 5 * time.Second})
+		s.Require().NoError(err)
+		defer func() { _ = getResp.Body.Close() }()
+		s.Equal(http.StatusOK, getResp.StatusCode)
+
+		var detail struct {
+			Data domain.SessionDetailResponse `json:"data"`
+		}
+		s.Require().NoError(json.NewDecoder(getResp.Body).Decode(&detail))
+		s.Require().GreaterOrEqual(len(detail.Data.Messages), 2)
+		userMsg := detail.Data.Messages[0]
+		s.Equal("user", userMsg.Role)
+		s.Require().NotNil(userMsg.Meta)
+		rawAtts, ok := userMsg.Meta["attachments"].([]any)
+		s.Require().True(ok)
+		s.Require().Len(rawAtts, 1)
+		att0, ok := rawAtts[0].(map[string]any)
+		s.Require().True(ok)
+		s.Equal(uploaded.S3Key, att0["s3Key"])
+		s.NotEmpty(att0["viewUrl"])
+		s.NotEmpty(att0["downloadUrl"])
+		_ = ctx
 	})
 }
 

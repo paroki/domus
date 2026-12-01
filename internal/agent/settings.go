@@ -9,7 +9,17 @@ import (
 	"github.com/google/uuid"
 	"github.com/paroki/domus/ent/agentprovider"
 	"github.com/paroki/domus/internal/agent/prompts"
+	"github.com/paroki/domus/internal/platform/s3x"
 	"github.com/paroki/domus/internal/platform/setting"
+)
+
+const (
+	settingS3Endpoint        = "storage.s3.endpoint"
+	settingS3Region          = "storage.s3.region"
+	settingS3Bucket          = "storage.s3.bucket"
+	settingS3AccessKeyID     = "storage.s3.access_key_id"
+	settingS3SecretAccessKey = "storage.s3.secret_access_key"
+	settingS3PublicBaseURL   = "storage.s3.public_base_url"
 )
 
 // Setting keys for AI agent model routing and persona prompts.
@@ -218,6 +228,34 @@ func (f *Feature) RegisterSettings(s *setting.Store) {
 				return err
 			}
 		}
+
+		endpoint := strings.TrimSpace(values[settingS3Endpoint])
+		region := strings.TrimSpace(values[settingS3Region])
+		bucket := strings.TrimSpace(values[settingS3Bucket])
+		accessKeyID := strings.TrimSpace(values[settingS3AccessKeyID])
+		secretAccessKey := strings.TrimSpace(values[settingS3SecretAccessKey])
+		publicBaseURL := strings.TrimSpace(values[settingS3PublicBaseURL])
+
+		if endpoint == "" && bucket == "" && accessKeyID == "" && secretAccessKey == "" && publicBaseURL == "" {
+			f.SetS3Client(nil)
+			return nil
+		}
+
+		client, err := s3x.New(s3x.Config{
+			Endpoint:        endpoint,
+			Region:          region,
+			Bucket:          bucket,
+			AccessKeyID:     accessKeyID,
+			SecretAccessKey: secretAccessKey,
+			PublicBaseURL:   publicBaseURL,
+			ForcePathStyle:  true,
+		})
+		if err != nil {
+			// Leave S3 unconfigured if partial settings are invalid; cantus/event own S3 validation.
+			f.SetS3Client(nil)
+			return nil
+		}
+		f.SetS3Client(client)
 		return nil
 	})
 }

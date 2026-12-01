@@ -107,6 +107,67 @@ func TestPutObject_ErrorStatus(t *testing.T) {
 	require.Contains(t, err.Error(), "403")
 }
 
+func TestGetObject_PathStyleAndSigV4(t *testing.T) {
+	var gotMethod, gotPath, gotAuth, gotAmzDate, gotContentHash string
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotMethod = r.Method
+		gotPath = r.URL.Path
+		gotAuth = r.Header.Get("Authorization")
+		gotAmzDate = r.Header.Get("x-amz-date")
+		gotContentHash = r.Header.Get("x-amz-content-sha256")
+		w.Header().Set("Content-Type", "application/pdf")
+		_, _ = w.Write([]byte("%PDF-1.4\n"))
+	}))
+	defer srv.Close()
+
+	fixedTime := time.Date(2026, 5, 1, 10, 30, 0, 0, time.UTC)
+	c, err := s3x.New(s3x.Config{
+		Endpoint:        srv.URL,
+		Region:          "ap-southeast-1",
+		Bucket:          "domus-media",
+		AccessKeyID:     "AKIAIOSFODNN7EXAMPLE",
+		SecretAccessKey: "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
+		ForcePathStyle:  true,
+		Now:             func() time.Time { return fixedTime },
+	})
+	require.NoError(t, err)
+
+	data, ct, err := c.GetObject(context.Background(), "agent/1/2/2026/05/doc.pdf")
+	require.NoError(t, err)
+	require.Equal(t, []byte("%PDF-1.4\n"), data)
+	require.Equal(t, "application/pdf", ct)
+	require.Equal(t, http.MethodGet, gotMethod)
+	require.Equal(t, "/domus-media/agent/1/2/2026/05/doc.pdf", gotPath)
+	require.Equal(t, "20260501T103000Z", gotAmzDate)
+	require.Equal(t, "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", gotContentHash)
+	require.True(t, strings.HasPrefix(gotAuth, "AWS4-HMAC-SHA256 Credential=AKIAIOSFODNN7EXAMPLE/20260501/ap-southeast-1/s3/aws4_request,"))
+	require.Contains(t, gotAuth, "SignedHeaders=host;x-amz-content-sha256;x-amz-date")
+}
+
+func TestGetObject_ErrorStatusAndInvalidKey(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		http.Error(w, "NoSuchKey", http.StatusNotFound)
+	}))
+	defer srv.Close()
+
+	c, err := s3x.New(s3x.Config{
+		Endpoint:        srv.URL,
+		Bucket:          "domus-media",
+		AccessKeyID:     "ak",
+		SecretAccessKey: "sk",
+		ForcePathStyle:  true,
+	})
+	require.NoError(t, err)
+
+	_, _, err = c.GetObject(context.Background(), "agent/1/2/missing.pdf")
+	require.Error(t, err)
+	require.Contains(t, err.Error(), "404")
+
+	_, _, err = c.GetObject(context.Background(), "../escape")
+	require.Error(t, err)
+}
+
 func TestPresignAndResolveURLs(t *testing.T) {
 	fixedTime := time.Date(2026, 5, 1, 10, 30, 0, 0, time.UTC)
 

@@ -41,6 +41,7 @@ type MemoryManager interface {
 
 // ChatManager prepares and executes streaming AI chat turns.
 type ChatManager interface {
+	UploadFile(ctx context.Context, p authx.Principal, filename string, data []byte) (domain.UploadAgentFileResponse, error)
 	PrepareChat(ctx context.Context, p authx.Principal, req domain.ChatRequest) (*service.ChatTurnPrep, error)
 	ExecuteChatStream(prep *service.ChatTurnPrep, writeEvent func(service.StreamEvent) error)
 }
@@ -82,6 +83,7 @@ func (h *Handler) Register(
 	authed.Post("/providers/:providerId/sync-models", requireAdminWrite, h.SyncProviderModels)
 
 	tenanted := authed.Group("", requireTenant)
+	tenanted.Post("/files/upload", requireChatWrite, h.UploadFile)
 	tenanted.Post("/chat", requireChatWrite, h.Chat)
 	tenanted.Post("/sessions/search", requireChatRead, h.SearchSessions)
 	tenanted.Get("/sessions/:sessionId", requireChatRead, h.GetSession)

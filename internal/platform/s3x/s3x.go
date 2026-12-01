@@ -142,9 +142,79 @@ func (c *Client) PutObject(ctx context.Context, key string, data []byte, content
 		req.Header.Set("Content-Type", ct)
 	}
 
+	c.signRequest(req, http.MethodPut, canonicalURI, payloadHash, amzDate, dateStamp, headers)
+
+	resp, err := c.httpClient.Do(req)
+	if err != nil {
+		return fmt.Errorf("s3x: put object %q: %w", cleanKey, err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+
+	if resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices {
+		body, _ := io.ReadAll(io.LimitReader(resp.Body, maxErrResponseRead))
+		return fmt.Errorf("s3x: put object %q failed with status %d: %s", cleanKey, resp.StatusCode, strings.TrimSpace(string(body)))
+	}
+	return nil
+}
+
+// GetObject downloads the object at key using AWS4-HMAC-SHA256 header signing,
+// returning its bytes and Content-Type response header.
+func (c *Client) GetObject(ctx context.Context, key string) ([]byte, string, error) {
+	cleanKey, err := normalizeKey(key)
+	if err != nil {
+		return nil, "", err
+	}
+
+	host, canonicalURI := c.objectLocation(cleanKey)
+	targetURL := fmt.Sprintf("%s://%s%s", c.endpointURL.Scheme, host, canonicalURI)
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, targetURL, nil)
+	if err != nil {
+		return nil, "", fmt.Errorf("s3x: build request: %w", err)
+	}
+	req.Host = host
+
+	now := c.now().UTC()
+	amzDate := now.Format("20060102T150405Z")
+	dateStamp := now.Format("20060102")
+	payloadHash := sha256Hex(nil)
+
+	headers := map[string]string{
+		"host":                 host,
+		"x-amz-content-sha256": payloadHash,
+		"x-amz-date":           amzDate,
+	}
+	req.Header.Set("x-amz-content-sha256", payloadHash)
+	req.Header.Set("x-amz-date", amzDate)
+
+	c.signRequest(req, http.MethodGet, canonicalURI, payloadHash, amzDate, dateStamp, headers)
+
+	resp, err := c.httpClient.Do(req)
+	if err != nil {
+		return nil, "", fmt.Errorf("s3x: get object %q: %w", cleanKey, err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+
+	if resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices {
+		body, _ := io.ReadAll(io.LimitReader(resp.Body, maxErrResponseRead))
+		return nil, "", fmt.Errorf("s3x: get object %q failed with status %d: %s", cleanKey, resp.StatusCode, strings.TrimSpace(string(body)))
+	}
+
+	data, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return nil, "", fmt.Errorf("s3x: read object %q: %w", cleanKey, err)
+	}
+	return data, resp.Header.Get("Content-Type"), nil
+}
+
+func (c *Client) signRequest(
+	req *http.Request,
+	method, canonicalURI, payloadHash, amzDate, dateStamp string,
+	headers map[string]string,
+) {
 	canonicalHeaders, signedHeaders := buildCanonicalHeaders(headers)
 	canonicalRequest := strings.Join([]string{
-		http.MethodPut,
+		method,
 		canonicalURI,
 		"",
 		canonicalHeaders,
@@ -170,18 +240,6 @@ func (c *Client) PutObject(ctx context.Context, key string, data []byte, content
 		signature,
 	)
 	req.Header.Set("Authorization", authHeader)
-
-	resp, err := c.httpClient.Do(req)
-	if err != nil {
-		return fmt.Errorf("s3x: put object %q: %w", cleanKey, err)
-	}
-	defer func() { _ = resp.Body.Close() }()
-
-	if resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices {
-		body, _ := io.ReadAll(io.LimitReader(resp.Body, maxErrResponseRead))
-		return fmt.Errorf("s3x: put object %q failed with status %d: %s", cleanKey, resp.StatusCode, strings.TrimSpace(string(body)))
-	}
-	return nil
 }
 
 // PresignGetObject generates a SigV4 presigned GET URL for key valid for ttl.
