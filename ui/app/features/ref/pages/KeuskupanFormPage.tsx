@@ -13,8 +13,18 @@ import {
   useDeleteKeuskupan,
   useUpdateKeuskupan,
 } from "../api/actions";
-import { useKeuskupanDetail } from "../api/queries";
-import { isSuperAdmin, slugifyCode } from "../model";
+import {
+  useKecamatanSearch,
+  useKelurahanSearch,
+  useKeuskupanDetail,
+  useKotaSearch,
+} from "../api/queries";
+import {
+  canManageGerejawi,
+  isSuperAdmin,
+  NIL_UUID,
+  slugifyCode,
+} from "../model";
 
 export function meta() {
   return [{ title: "Formulir Keuskupan — Domus" }];
@@ -25,7 +35,8 @@ export default function KeuskupanFormPage() {
   const isEdit = Boolean(id);
   const navigate = useNavigate();
   const { data: me, isLoading: meLoading } = useMe();
-  const canManage = isSuperAdmin(me?.roles);
+  const isAdmin = isSuperAdmin(me?.roles);
+  const canManage = isEdit ? canManageGerejawi(me?.roles) : isAdmin;
 
   const detail = useKeuskupanDetail(id ?? "", isEdit && canManage);
   const createMut = useCreateKeuskupan();
@@ -37,12 +48,31 @@ export default function KeuskupanFormPage() {
   const [nama, setNama] = useState("");
   const [uskup, setUskup] = useState("");
   const [telepon, setTelepon] = useState("");
+  const [fax, setFax] = useState("");
   const [email, setEmail] = useState("");
   const [website, setWebsite] = useState("");
   const [alamat, setAlamat] = useState("");
+  const [kotaId, setKotaId] = useState("");
+  const [kecamatanId, setKecamatanId] = useState("");
+  const [kelurahanId, setKelurahanId] = useState("");
+  const [latitudeStr, setLatitudeStr] = useState("");
+  const [longitudeStr, setLongitudeStr] = useState("");
   const [active, setActive] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+
+  const kotaQuery = useKotaSearch({}, canManage);
+  const kecQuery = useKecamatanSearch(
+    { filter: kotaId ? { kotaId } : undefined },
+    canManage && Boolean(kotaId),
+  );
+  const kelQuery = useKelurahanSearch(
+    { filter: kecamatanId ? { kecamatanId } : undefined },
+    canManage && Boolean(kecamatanId),
+  );
+  const kotaList = kotaQuery.data?.pages.flatMap((p) => p.data ?? []) ?? [];
+  const kecList = kecQuery.data?.pages.flatMap((p) => p.data ?? []) ?? [];
+  const kelList = kelQuery.data?.pages.flatMap((p) => p.data ?? []) ?? [];
 
   useEffect(() => {
     if (!detail.data) return;
@@ -50,15 +80,50 @@ export default function KeuskupanFormPage() {
     setNama(detail.data.nama ?? "");
     setUskup(detail.data.uskup ?? "");
     setTelepon(detail.data.telepon ?? "");
+    setFax(detail.data.fax ?? "");
     setEmail(detail.data.email ?? "");
     setWebsite(detail.data.website ?? "");
     setAlamat(detail.data.alamat ?? "");
+    setKotaId(detail.data.kotaId ?? "");
+    setKecamatanId(detail.data.kecamatanId ?? "");
+    setKelurahanId(detail.data.kelurahanId ?? "");
+    setLatitudeStr(
+      detail.data.latitude != null ? String(detail.data.latitude) : "",
+    );
+    setLongitudeStr(
+      detail.data.longitude != null ? String(detail.data.longitude) : "",
+    );
     setActive(detail.data.active ?? true);
   }, [detail.data]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setErrorMsg(null);
+    const latTrim = latitudeStr.trim();
+    const lngTrim = longitudeStr.trim();
+    if ((latTrim === "") !== (lngTrim === "")) {
+      setErrorMsg(
+        "Latitude dan longitude harus diisi keduanya atau dikosongkan.",
+      );
+      return;
+    }
+    let latitude: number | undefined;
+    let longitude: number | undefined;
+    if (latTrim !== "" && lngTrim !== "") {
+      latitude = Number(latTrim);
+      longitude = Number(lngTrim);
+      if (Number.isNaN(latitude) || Number.isNaN(longitude)) {
+        setErrorMsg("Latitude dan longitude harus berupa angka yang valid.");
+        return;
+      }
+    }
+    const hadCoords =
+      detail.data?.latitude != null || detail.data?.longitude != null;
+    const clearCoordinates =
+      isEdit && hadCoords && latTrim === "" && lngTrim === ""
+        ? true
+        : undefined;
+
     try {
       if (isEdit && id) {
         await updateMut.mutateAsync({
@@ -68,9 +133,17 @@ export default function KeuskupanFormPage() {
             nama: nama.trim(),
             uskup: uskup.trim(),
             telepon: telepon.trim(),
+            fax: fax.trim(),
             email: email.trim(),
             website: website.trim(),
             alamat: alamat.trim(),
+            kotaId: kotaId || NIL_UUID,
+            kecamatanId: kotaId ? kecamatanId || NIL_UUID : NIL_UUID,
+            kelurahanId:
+              kotaId && kecamatanId ? kelurahanId || NIL_UUID : NIL_UUID,
+            ...(clearCoordinates
+              ? { clearCoordinates }
+              : { latitude, longitude }),
             active,
           },
         });
@@ -80,9 +153,15 @@ export default function KeuskupanFormPage() {
           nama: nama.trim(),
           uskup: uskup.trim() || undefined,
           telepon: telepon.trim() || undefined,
+          fax: fax.trim() || undefined,
           email: email.trim() || undefined,
           website: website.trim() || undefined,
           alamat: alamat.trim() || undefined,
+          kotaId: kotaId || undefined,
+          kecamatanId: kecamatanId || undefined,
+          kelurahanId: kelurahanId || undefined,
+          latitude,
+          longitude,
         });
       }
       navigate("/settings/gerejawi/keuskupan");
@@ -128,7 +207,9 @@ export default function KeuskupanFormPage() {
           role="alert"
           className="rounded-xl border border-warning-fg/30 bg-warning-bg px-4 py-3 text-sm text-warning-fg"
         >
-          Hanya Super Admin yang dapat mengelola keuskupan.
+          {isEdit
+            ? "Hanya Super Admin atau Admin Keuskupan yang dapat mengubah keuskupan."
+            : "Hanya Super Admin yang dapat menambahkan keuskupan."}
         </div>
       ) : null}
 
@@ -256,20 +337,151 @@ export default function KeuskupanFormPage() {
                 </div>
               </div>
 
-              <div className="flex flex-col gap-1.5">
-                <label
-                  htmlFor="keuskupan-website"
-                  className="text-xs font-semibold text-muted"
-                >
-                  Website
-                </label>
-                <input
-                  id="keuskupan-website"
-                  value={website}
-                  onChange={(e) => setWebsite(e.target.value)}
-                  placeholder="https://keuskupan.or.id"
-                  className="h-11 rounded-lg border border-line bg-canvas px-3 text-base text-fg focus:border-primary focus:outline-none sm:text-sm"
-                />
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="flex flex-col gap-1.5">
+                  <label
+                    htmlFor="keuskupan-fax"
+                    className="text-xs font-semibold text-muted"
+                  >
+                    Fax
+                  </label>
+                  <input
+                    id="keuskupan-fax"
+                    value={fax}
+                    onChange={(e) => setFax(e.target.value)}
+                    placeholder="+6221..."
+                    className="h-11 rounded-lg border border-line bg-canvas px-3 text-base text-fg focus:border-primary focus:outline-none sm:text-sm"
+                  />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <label
+                    htmlFor="keuskupan-website"
+                    className="text-xs font-semibold text-muted"
+                  >
+                    Website
+                  </label>
+                  <input
+                    id="keuskupan-website"
+                    value={website}
+                    onChange={(e) => setWebsite(e.target.value)}
+                    placeholder="https://keuskupan.or.id"
+                    className="h-11 rounded-lg border border-line bg-canvas px-3 text-base text-fg focus:border-primary focus:outline-none sm:text-sm"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <div className="flex flex-col gap-1.5">
+                  <label
+                    htmlFor="keuskupan-kota"
+                    className="text-xs font-semibold text-muted"
+                  >
+                    Kota / Kabupaten (opsional)
+                  </label>
+                  <select
+                    id="keuskupan-kota"
+                    value={kotaId}
+                    onChange={(e) => {
+                      setKotaId(e.target.value);
+                      setKecamatanId("");
+                      setKelurahanId("");
+                    }}
+                    className="h-11 rounded-lg border border-line bg-canvas px-3 text-base text-fg focus:border-primary focus:outline-none sm:text-sm"
+                  >
+                    <option value="">Pilih kota/kabupaten…</option>
+                    {kotaList.map((k) => (
+                      <option key={k.id} value={k.id}>
+                        {k.nama}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label
+                    htmlFor="keuskupan-kecamatan"
+                    className="text-xs font-semibold text-muted"
+                  >
+                    Kecamatan (opsional)
+                  </label>
+                  <select
+                    id="keuskupan-kecamatan"
+                    disabled={!kotaId}
+                    value={kecamatanId}
+                    onChange={(e) => {
+                      setKecamatanId(e.target.value);
+                      setKelurahanId("");
+                    }}
+                    className="h-11 rounded-lg border border-line bg-canvas px-3 text-base text-fg disabled:opacity-50 focus:border-primary focus:outline-none sm:text-sm"
+                  >
+                    <option value="">Pilih kecamatan…</option>
+                    {kecList.map((k) => (
+                      <option key={k.id} value={k.id}>
+                        {k.nama}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label
+                    htmlFor="keuskupan-kelurahan"
+                    className="text-xs font-semibold text-muted"
+                  >
+                    Kelurahan / Desa (opsional)
+                  </label>
+                  <select
+                    id="keuskupan-kelurahan"
+                    disabled={!kecamatanId}
+                    value={kelurahanId}
+                    onChange={(e) => setKelurahanId(e.target.value)}
+                    className="h-11 rounded-lg border border-line bg-canvas px-3 text-base text-fg disabled:opacity-50 focus:border-primary focus:outline-none sm:text-sm"
+                  >
+                    <option value="">Pilih kelurahan/desa…</option>
+                    {kelList.map((k) => (
+                      <option key={k.id} value={k.id}>
+                        {k.nama}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="flex flex-col gap-1.5">
+                  <label
+                    htmlFor="keuskupan-lat"
+                    className="text-xs font-semibold text-muted"
+                  >
+                    Latitude (opsional)
+                  </label>
+                  <input
+                    id="keuskupan-lat"
+                    type="number"
+                    step="any"
+                    value={latitudeStr}
+                    onChange={(e) => setLatitudeStr(e.target.value)}
+                    placeholder="-6.1695"
+                    className="h-11 rounded-lg border border-line bg-canvas px-3 text-base text-fg focus:border-primary focus:outline-none sm:text-sm"
+                  />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <label
+                    htmlFor="keuskupan-lng"
+                    className="text-xs font-semibold text-muted"
+                  >
+                    Longitude (opsional)
+                  </label>
+                  <input
+                    id="keuskupan-lng"
+                    type="number"
+                    step="any"
+                    value={longitudeStr}
+                    onChange={(e) => setLongitudeStr(e.target.value)}
+                    placeholder="106.8331"
+                    className="h-11 rounded-lg border border-line bg-canvas px-3 text-base text-fg focus:border-primary focus:outline-none sm:text-sm"
+                  />
+                </div>
               </div>
 
               <div className="flex flex-col gap-1.5">
@@ -307,7 +519,7 @@ export default function KeuskupanFormPage() {
             </InductiveFormSection>
           </form>
 
-          {isEdit ? (
+          {isEdit && isAdmin ? (
             <InductiveDangerZone
               title="Hapus Keuskupan"
               description="Menghapus keuskupan akan menonaktifkannya. Tidak dapat dilakukan jika masih memiliki kevikepan atau paroki."

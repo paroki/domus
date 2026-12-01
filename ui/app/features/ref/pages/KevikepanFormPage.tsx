@@ -44,6 +44,9 @@ export default function KevikepanFormPage() {
   const [kode, setKode] = useState("");
   const [kodeTouched, setKodeTouched] = useState(false);
   const [vikep, setVikep] = useState("");
+  const [alamat, setAlamat] = useState("");
+  const [telepon, setTelepon] = useState("");
+  const [email, setEmail] = useState("");
   const [active, setActive] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -54,6 +57,9 @@ export default function KevikepanFormPage() {
     setNama(detail.data.nama ?? "");
     setKode(detail.data.kode ?? "");
     setVikep(detail.data.vikep ?? "");
+    setAlamat(detail.data.alamat ?? "");
+    setTelepon(detail.data.telepon ?? "");
+    setEmail(detail.data.email ?? "");
     setActive(detail.data.active ?? true);
   }, [detail.data]);
 
@@ -69,6 +75,9 @@ export default function KevikepanFormPage() {
             kode: kode.trim(),
             nama: nama.trim(),
             vikep: vikep.trim(),
+            alamat: alamat.trim(),
+            telepon: telepon.trim(),
+            email: email.trim(),
             active,
           },
         });
@@ -78,6 +87,9 @@ export default function KevikepanFormPage() {
           kode: (kode || slugifyCode(nama)).trim(),
           nama: nama.trim(),
           vikep: vikep.trim() || undefined,
+          alamat: alamat.trim() || undefined,
+          telepon: telepon.trim() || undefined,
+          email: email.trim() || undefined,
         });
       }
       navigate(
@@ -224,6 +236,57 @@ export default function KevikepanFormPage() {
                   onChange={(e) => setVikep(e.target.value)}
                   placeholder="mis. RD. Antonius"
                   className="h-11 rounded-lg border border-line bg-canvas px-3 text-base text-fg focus:border-primary focus:outline-none sm:text-sm"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="flex flex-col gap-1.5">
+                  <label
+                    htmlFor="kevikepan-telepon"
+                    className="text-xs font-semibold text-muted"
+                  >
+                    Telepon (opsional)
+                  </label>
+                  <input
+                    id="kevikepan-telepon"
+                    value={telepon}
+                    onChange={(e) => setTelepon(e.target.value)}
+                    placeholder="+6221..."
+                    className="h-11 rounded-lg border border-line bg-canvas px-3 text-base text-fg focus:border-primary focus:outline-none sm:text-sm"
+                  />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <label
+                    htmlFor="kevikepan-email"
+                    className="text-xs font-semibold text-muted"
+                  >
+                    Email (opsional)
+                  </label>
+                  <input
+                    id="kevikepan-email"
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="sekretariat@kevikepan.or.id"
+                    className="h-11 rounded-lg border border-line bg-canvas px-3 text-base text-fg focus:border-primary focus:outline-none sm:text-sm"
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label
+                  htmlFor="kevikepan-alamat"
+                  className="text-xs font-semibold text-muted"
+                >
+                  Alamat (opsional)
+                </label>
+                <textarea
+                  id="kevikepan-alamat"
+                  rows={2}
+                  value={alamat}
+                  onChange={(e) => setAlamat(e.target.value)}
+                  placeholder="Alamat kantor kevikepan"
+                  className="rounded-lg border border-line bg-canvas p-3 text-base text-fg focus:border-primary focus:outline-none sm:text-sm"
                 />
               </div>
 
