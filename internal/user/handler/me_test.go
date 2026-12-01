@@ -937,3 +937,72 @@ func (s *MeHandlerSuite) TestHierarchicalSession_DioceseWorkspaceAndKeuskupanAdm
 	s.Forbidden()
 	s.Headers.Del("X-Keuskupan-Id")
 }
+
+func (s *MeHandlerSuite) TestOnboarding_ActiveParokiEnforcement() {
+	ctx := context.Background()
+	k1, err := s.client.Keuskupan.Create().SetKode("kaj-ob").SetNama("KAJ Onboard").Save(ctx)
+	s.Require().NoError(err)
+	p1, err := s.client.Paroki.Create().SetKeuskupanID(k1.ID).SetKode("p1-ob").SetNama("Paroki Onboard").Save(ctx)
+	s.Require().NoError(err)
+	tParoki, err := s.client.Tenant.Create().SetScopeType(tenant.ScopeTypeParoki).SetKeuskupanID(k1.ID).SetParokiID(p1.ID).SetStatus(tenant.StatusActive).Save(ctx)
+	s.Require().NoError(err)
+
+	u, cookie := s.loginUser("newmember@paroki.org", "New Member", "Browser/1")
+	s.SetCookie(cookie)
+
+	gender := "pria"
+	birthDate := "1995-05-10"
+	onboardedTrue := true
+
+	// Active paroki exists in DB -> onboarded: true without defaultParokiId fails with 422 REQUIRED.
+	s.Request("/api/me", http.MethodPatch, domain.UpdateMeRequest{
+		Gender:    &gender,
+		BirthDate: &birthDate,
+		Onboarded: &onboardedTrue,
+	})
+	s.UnprocessableEntity()
+	s.Equal("VALIDATION_ERROR", s.GetErrorResponse().Error.Code)
+	s.Equal("defaultParokiId", s.GetErrorResponse().Error.Details[0].Field)
+
+	// Invalid / non-existent defaultParokiId -> 422 INVALID_PAROKI.
+	badParokiID := uuid.New()
+	s.Request("/api/me", http.MethodPatch, domain.UpdateMeRequest{
+		DefaultParokiID: &badParokiID,
+	})
+	s.UnprocessableEntity()
+	s.Equal("VALIDATION_ERROR", s.GetErrorResponse().Error.Code)
+	s.Equal("defaultParokiId", s.GetErrorResponse().Error.Details[0].Field)
+
+	// Valid defaultParokiId -> enrolls TenantMember, updates session activeParokiId & defaultParokiId.
+	s.Request("/api/me", http.MethodPatch, domain.UpdateMeRequest{
+		Gender:          &gender,
+		BirthDate:       &birthDate,
+		DefaultParokiID: &p1.ID,
+	})
+	s.OK()
+	updated := testutil.DecodeAs[domain.UserResponse](&s.ApiTestSuite).Data
+	s.Require().NotNil(updated.DefaultParokiID)
+	s.Equal(p1.ID, *updated.DefaultParokiID)
+	s.Require().NotNil(updated.DefaultKeuskupanID)
+	s.Equal(k1.ID, *updated.DefaultKeuskupanID)
+	s.Require().NotNil(updated.ActiveParokiID)
+	s.Equal(p1.ID, *updated.ActiveParokiID)
+	s.Require().NotNil(updated.ActiveKeuskupanID)
+	s.Equal(k1.ID, *updated.ActiveKeuskupanID)
+
+	isMember, err := s.client.TenantMember.Query().
+		Where(tenantmember.TenantIDEQ(tParoki.ID), tenantmember.UserIDEQ(u.ID), tenantmember.RoleEQ(tenantmember.RoleMember)).
+		Exist(ctx)
+	s.Require().NoError(err)
+	s.True(isMember)
+
+	// Completing onboarding now succeeds because activeParokiId is set.
+	s.Request("/api/me", http.MethodPatch, domain.UpdateMeRequest{
+		Onboarded: &onboardedTrue,
+	})
+	s.OK()
+	done := testutil.DecodeAs[domain.UserResponse](&s.ApiTestSuite).Data
+	s.True(done.Onboarded)
+	s.Require().NotNil(done.ActiveParokiID)
+	s.Equal(p1.ID, *done.ActiveParokiID)
+}

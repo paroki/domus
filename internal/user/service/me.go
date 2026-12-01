@@ -122,6 +122,22 @@ func (s *Service) UpdateMe(ctx context.Context, p authx.Principal, req domain.Up
 		timezonePtr = &tz
 	}
 
+	defaultKeuskupanPtr := req.DefaultKeuskupanID
+	var ensuredParokiKeuskupanID *uuid.UUID
+	if req.DefaultParokiID != nil && *req.DefaultParokiID != uuid.Nil {
+		kid, ok, checkErr := s.repo.GetActiveParokiKeuskupanID(ctx, *req.DefaultParokiID)
+		if checkErr != nil {
+			return domain.UserResponse{}, checkErr
+		}
+		if !ok {
+			return domain.UserResponse{}, domain.ValidationError("defaultParokiId", "INVALID_PAROKI", "Selected paroki is not active or not found.")
+		}
+		ensuredParokiKeuskupanID = &kid
+		if defaultKeuskupanPtr == nil {
+			defaultKeuskupanPtr = &kid
+		}
+	}
+
 	if req.Onboarded != nil && *req.Onboarded {
 		effectiveEmail := current.Email
 		if emailPtr != nil {
@@ -151,6 +167,22 @@ func (s *Service) UpdateMe(ctx context.Context, p authx.Principal, req domain.Up
 		if _, tzErr := validateUserTimezone(effectiveTimezone); tzErr != nil {
 			return domain.UserResponse{}, tzErr
 		}
+
+		effectiveParokiID := p.ParokiID
+		if req.DefaultParokiID != nil && *req.DefaultParokiID != uuid.Nil {
+			effectiveParokiID = *req.DefaultParokiID
+		} else if effectiveParokiID == uuid.Nil && current.DefaultParokiID != nil {
+			effectiveParokiID = *current.DefaultParokiID
+		}
+		if effectiveParokiID == uuid.Nil {
+			_, firstParokiID, findErr := s.repo.FindFirstActiveParoki(ctx)
+			if findErr != nil {
+				return domain.UserResponse{}, findErr
+			}
+			if firstParokiID != nil {
+				return domain.UserResponse{}, domain.ValidationError("defaultParokiId", "REQUIRED", "Paroki is required to complete onboarding.")
+			}
+		}
 	}
 
 	var avatarPtr *string
@@ -162,6 +194,16 @@ func (s *Service) UpdateMe(ctx context.Context, p authx.Principal, req domain.Up
 	var u *ent.User
 	err = s.repo.WithTx(ctx, func(txRepo *repo.Repository) error {
 		var txErr error
+		if req.DefaultParokiID != nil && *req.DefaultParokiID != uuid.Nil {
+			kid, ensureErr := txRepo.EnsureParokiTenantMember(ctx, p.UserID, *req.DefaultParokiID)
+			if ensureErr != nil {
+				return ensureErr
+			}
+			ensuredParokiKeuskupanID = &kid
+			if defaultKeuskupanPtr == nil {
+				defaultKeuskupanPtr = &kid
+			}
+		}
 		u, txErr = txRepo.UpdateUser(
 			ctx,
 			p.UserID,
@@ -172,7 +214,7 @@ func (s *Service) UpdateMe(ctx context.Context, p authx.Principal, req domain.Up
 			birthDatePtr,
 			avatarPtr,
 			timezonePtr,
-			req.DefaultKeuskupanID,
+			defaultKeuskupanPtr,
 			req.DefaultParokiID,
 			nil,
 			req.Onboarded,
@@ -189,6 +231,11 @@ func (s *Service) UpdateMe(ctx context.Context, p authx.Principal, req domain.Up
 				return txErr
 			}
 		}
+		if req.DefaultParokiID != nil && *req.DefaultParokiID != uuid.Nil && p.SessionID != uuid.Nil {
+			if txErr = txRepo.UpdateSessionActiveTenant(ctx, p.SessionID, p.UserID, ensuredParokiKeuskupanID, req.DefaultParokiID); txErr != nil {
+				return txErr
+			}
+		}
 		return nil
 	})
 	if ent.IsNotFound(err) {
@@ -196,6 +243,13 @@ func (s *Service) UpdateMe(ctx context.Context, p authx.Principal, req domain.Up
 	}
 	if err != nil {
 		return domain.UserResponse{}, err
+	}
+	if req.DefaultParokiID != nil && *req.DefaultParokiID != uuid.Nil {
+		p.ParokiID = *req.DefaultParokiID
+		if ensuredParokiKeuskupanID != nil {
+			kid := *ensuredParokiKeuskupanID
+			p.KeuskupanID = &kid
+		}
 	}
 	return s.enrichMeResponse(ctx, u, p)
 }

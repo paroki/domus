@@ -449,6 +449,47 @@ func (r *Repository) IsActiveParokiTenantMember(ctx context.Context, userID, par
 		Exist(ctx)
 }
 
+// EnsureParokiTenantMember ensures userID is a member (role=member) of the active paroki Tenant
+// for parokiID and returns the tenant's keuskupan_id. Returns *ent.NotFoundError if parokiID is not active.
+func (r *Repository) EnsureParokiTenantMember(ctx context.Context, userID, parokiID uuid.UUID) (uuid.UUID, error) {
+	t, err := r.client.Tenant.Query().
+		Where(
+			tenant.DeletedAtIsNil(),
+			tenant.ScopeTypeEQ(tenant.ScopeTypeParoki),
+			tenant.ParokiIDEQ(parokiID),
+			tenant.StatusEQ(tenant.StatusActive),
+		).
+		First(ctx)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	activeParoki, err := r.client.Paroki.Query().
+		Where(paroki.IDEQ(parokiID), paroki.DeletedAtIsNil(), paroki.ActiveEQ(true)).
+		Exist(ctx)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	if !activeParoki {
+		return uuid.Nil, &ent.NotFoundError{}
+	}
+	exists, err := r.client.TenantMember.Query().
+		Where(tenantmember.TenantIDEQ(t.ID), tenantmember.UserIDEQ(userID)).
+		Exist(ctx)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	if !exists {
+		if _, err := r.client.TenantMember.Create().
+			SetTenantID(t.ID).
+			SetUserID(userID).
+			SetRole(tenantmember.RoleMember).
+			Save(ctx); err != nil {
+			return uuid.Nil, err
+		}
+	}
+	return t.KeuskupanID, nil
+}
+
 // IsActiveKeuskupanMember reports whether userID is a TenantMember of an active, non-deleted keuskupan Tenant.
 func (r *Repository) IsActiveKeuskupanMember(ctx context.Context, userID, keuskupanID uuid.UUID) (bool, error) {
 	active, err := r.IsActiveKeuskupan(ctx, keuskupanID)
