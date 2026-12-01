@@ -66,6 +66,9 @@ var (
 var (
 	SettingTelegramBotToken          = setting.Key("user", "telegram.bot_token")
 	SettingGowaBaseURL               = setting.Key("user", "gowa.base_url")
+	SettingGowaBasicUser             = setting.Key("user", "gowa.basic_user")
+	SettingGowaBasicPass             = setting.Key("user", "gowa.basic_pass")
+	SettingGowaDeviceID              = setting.Key("user", "gowa.device_id")
 	SettingGowaWebhookSecret         = setting.Key("user", "gowa.webhook_secret")
 	SettingPushFCMProjectID          = setting.Key("user", "push.fcm_project_id")
 	SettingPushFCMServiceAccountJSON = setting.Key("user", "push.fcm_service_account_json")
@@ -357,6 +360,30 @@ func (f *Feature) RegisterSettings(s *setting.Store) {
 		Placeholder: "https://gowa.example.com",
 	})
 	s.Register(setting.Descriptor{
+		Key:         SettingGowaBasicUser,
+		Group:       "GOWA (WhatsApp)",
+		Label:       "Basic Auth Username",
+		Description: "Username Basic Auth jika layanan GOWA dilindungi autentikasi.",
+		Secret:      false,
+		Placeholder: "admin",
+	})
+	s.Register(setting.Descriptor{
+		Key:         SettingGowaBasicPass,
+		Group:       "GOWA (WhatsApp)",
+		Label:       "Basic Auth Password",
+		Description: "Password Basic Auth jika layanan GOWA dilindungi autentikasi.",
+		Secret:      true,
+		Placeholder: "password",
+	})
+	s.Register(setting.Descriptor{
+		Key:         SettingGowaDeviceID,
+		Group:       "GOWA (WhatsApp)",
+		Label:       "Device ID",
+		Description: "ID device opsional (header X-Device-Id) untuk GOWA multi-device.",
+		Secret:      false,
+		Placeholder: "default",
+	})
+	s.Register(setting.Descriptor{
 		Key:         SettingGowaWebhookSecret,
 		Group:       "GOWA (WhatsApp)",
 		Label:       "Webhook Secret",
@@ -380,16 +407,21 @@ func (f *Feature) RegisterSettings(s *setting.Store) {
 		}
 
 		baseURL := strings.TrimSpace(values[SettingGowaBaseURL])
+		basicUser := strings.TrimSpace(values[SettingGowaBasicUser])
+		basicPass := values[SettingGowaBasicPass]
+		deviceID := strings.TrimSpace(values[SettingGowaDeviceID])
 		gowaWebhookSecret := strings.TrimSpace(values[SettingGowaWebhookSecret])
 
 		var gowaClient *gowa.Client
-		if baseURL != "" || gowaWebhookSecret != "" {
+		if baseURL != "" || basicUser != "" || basicPass != "" || deviceID != "" || gowaWebhookSecret != "" {
 			if baseURL == "" {
 				return errors.New("GOWA Base URL wajib diisi jika pengaturan GOWA digunakan")
 			}
-			// ponytail: BasicUser, BasicPass, DeviceID, and BotNumber omitted from UI settings until multi-device or Basic-Auth GOWA is needed.
 			c, err := gowa.New(gowa.Config{
 				BaseURL:       baseURL,
+				BasicUser:     basicUser,
+				BasicPass:     basicPass,
+				DeviceID:      deviceID,
 				WebhookSecret: gowaWebhookSecret,
 			})
 			if err != nil {

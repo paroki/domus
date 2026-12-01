@@ -553,10 +553,18 @@ func (s *UserFeatureSuite) TestRegisterSettings_HotReloadAndValidation() {
 	})
 	s.Require().Error(err)
 
-	// Valid Telegram (Bot Token only) + GOWA -> hot-reloaded in /api/auth/providers
+	_, err = store.Update(ctx, map[string]string{
+		user.SettingGowaBasicUser: "admin",
+	})
+	s.Require().Error(err)
+
+	// Valid Telegram (Bot Token only) + GOWA (with Basic Auth & Device ID) -> hot-reloaded in /api/auth/providers
 	_, err = store.Update(ctx, map[string]string{
 		user.SettingTelegramBotToken: "123:tok",
 		user.SettingGowaBaseURL:      "https://gowa.example.com",
+		user.SettingGowaBasicUser:    "admin",
+		user.SettingGowaBasicPass:    "secret",
+		user.SettingGowaDeviceID:     "papa",
 	})
 	s.Require().NoError(err)
 
@@ -570,6 +578,9 @@ func (s *UserFeatureSuite) TestRegisterSettings_HotReloadAndValidation() {
 	_, err = store.Update(ctx, map[string]string{
 		user.SettingTelegramBotToken: "",
 		user.SettingGowaBaseURL:      "",
+		user.SettingGowaBasicUser:    "",
+		user.SettingGowaBasicPass:    "",
+		user.SettingGowaDeviceID:     "",
 	})
 	s.Require().NoError(err)
 
