@@ -50,7 +50,11 @@ export class OnboardingPage extends BasePage {
       .getByLabel("Tanggal lahir")
       .fill(input.birthDate ?? "1995-05-10");
     if (input.timezone !== undefined) {
-      await this.page.getByLabel("Zona waktu").selectOption(input.timezone);
+      const tzSelect = this.page.getByLabel("Zona waktu");
+      if ((await tzSelect.count()) === 0) {
+        await this.page.getByRole("button", { name: "Ubah" }).click();
+      }
+      await tzSelect.selectOption(input.timezone);
     }
 
     const finishBtn = this.page.getByRole("button", {
