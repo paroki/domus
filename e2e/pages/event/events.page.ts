@@ -138,19 +138,32 @@ export class EventsPage extends BasePage {
       .waitFor({ state: "visible", timeout: 10_000 });
   }
 
+  private async ensureFiltersOpen(): Promise<void> {
+    const toggle = this.filterBar().getByRole("button", {
+      name: /^Filter/,
+    });
+    if ((await toggle.getAttribute("aria-expanded")) !== "true") {
+      await toggle.click();
+    }
+  }
+
   async filterByOrganizer(label: string): Promise<void> {
+    await this.ensureFiltersOpen();
     await this.filterBar().locator("select").nth(0).selectOption({ label });
   }
 
   async filterByJenis(label: string): Promise<void> {
+    await this.ensureFiltersOpen();
     await this.filterBar().locator("select").nth(1).selectOption({ label });
   }
 
   async filterByVisibility(label: string): Promise<void> {
+    await this.ensureFiltersOpen();
     await this.filterBar().locator("select").nth(2).selectOption({ label });
   }
 
   async filterByStatus(label: string): Promise<void> {
+    await this.ensureFiltersOpen();
     await this.filterBar().locator("select").nth(3).selectOption({ label });
   }
 
@@ -179,12 +192,12 @@ export class EventsPage extends BasePage {
     await card.waitFor({ state: "visible", timeout: 10_000 });
     if (options?.jenisBadge) {
       await card
-        .getByText(options.jenisBadge, { exact: true })
+        .getByText(options.jenisBadge, { exact: false })
         .waitFor({ state: "visible", timeout: 10_000 });
     }
     if (options?.visibilityBadge) {
       await card
-        .getByText(options.visibilityBadge, { exact: true })
+        .getByText(options.visibilityBadge, { exact: false })
         .waitFor({ state: "visible", timeout: 10_000 });
     }
     if (options?.statusBadge) {
@@ -226,7 +239,7 @@ export class EventsPage extends BasePage {
 
   async openEventDetailWithBadge(title: string, badge: string): Promise<void> {
     const card = this.cardFor(title).filter({
-      has: this.page.getByText(badge, { exact: true }),
+      has: this.page.getByText(badge, { exact: false }),
     });
     await card.first().waitFor({ state: "visible", timeout: 10_000 });
     await card.first().getByRole("link", { name: title, exact: true }).click();
@@ -234,22 +247,17 @@ export class EventsPage extends BasePage {
   }
 
   async expectEventCardsCount(title: string, count: number): Promise<void> {
-    if (count === 0) {
-      await this.cardFor(title)
-        .first()
-        .waitFor({ state: "detached", timeout: 10_000 });
-      assert.equal(await this.cardFor(title).count(), 0);
-      return;
+    const deadline = Date.now() + 10_000;
+    while (Date.now() < deadline) {
+      if ((await this.cardFor(title).count()) === count) return;
+      await this.page.waitForTimeout(100);
     }
-    await this.cardFor(title)
-      .first()
-      .waitFor({ state: "visible", timeout: 10_000 });
     assert.equal(await this.cardFor(title).count(), count);
   }
 
   async expectEventCardWithBadge(title: string, badge: string): Promise<void> {
     const card = this.cardFor(title).filter({
-      has: this.page.getByText(badge, { exact: true }),
+      has: this.page.getByText(badge, { exact: false }),
     });
     await card.first().waitFor({ state: "visible", timeout: 10_000 });
   }

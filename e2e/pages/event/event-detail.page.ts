@@ -79,7 +79,7 @@ export class EventDetailPage extends BasePage {
       await form.getByLabel("Lokasi", { exact: true }).fill(input.location);
     }
     if (input.visibilityLabel) {
-      const visSelect = form.getByLabel("Visibilitas");
+      const visSelect = form.getByLabel("Jangkauan");
       if (await visSelect.isEnabled()) {
         await visSelect.selectOption({ label: input.visibilityLabel });
       }
@@ -88,7 +88,7 @@ export class EventDetailPage extends BasePage {
       await form.getByLabel("Deskripsi").fill(input.description);
     }
     if (input.rsvpEnabled !== undefined) {
-      const checkbox = form.getByLabel("Aktifkan konfirmasi kehadiran (RSVP)");
+      const checkbox = form.getByLabel("Aktifkan konfirmasi kehadiran");
       if (input.rsvpEnabled) await checkbox.check();
       else await checkbox.uncheck();
     }
@@ -209,16 +209,16 @@ export class EventDetailPage extends BasePage {
   }
 
   async removeRsvp(): Promise<void> {
-    await this.page.getByRole("button", { name: "Hapus RSVP" }).click();
+    await this.page.getByRole("button", { name: "Hapus Konfirmasi" }).click();
     const dialog = this.page.getByRole("dialog");
     await dialog.waitFor({ state: "visible", timeout: 10_000 });
-    await dialog.getByRole("button", { name: "Hapus RSVP" }).click();
+    await dialog.getByRole("button", { name: "Hapus Konfirmasi" }).click();
     await dialog.waitFor({ state: "detached", timeout: 10_000 });
   }
 
   async expectRsvpClosed(): Promise<void> {
     await this.page
-      .getByText("Konfirmasi kehadiran (RSVP) telah ditutup")
+      .getByText("Konfirmasi kehadiran telah ditutup")
       .waitFor({ state: "visible", timeout: 10_000 });
   }
 
@@ -299,7 +299,7 @@ export class EventDetailPage extends BasePage {
       .getByText(/^Status: /)
       .waitFor({ state: "detached", timeout: 10_000 });
     await this.page
-      .getByRole("button", { name: "Hapus RSVP" })
+      .getByRole("button", { name: "Hapus Konfirmasi" })
       .waitFor({ state: "detached", timeout: 10_000 });
     await this.expectSummaryCounts({
       going: 0,

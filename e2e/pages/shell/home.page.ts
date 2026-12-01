@@ -121,11 +121,22 @@ export class HomePage extends BasePage {
     massTitle: string,
     statusLabel: string,
   ): Promise<void> {
-    const card = this.page
-      .getByRole("region", { name: "Tugas Liturgi Saya" })
-      .locator("div.rounded-xl", {
-        has: this.page.getByRole("link", { name: massTitle }),
-      });
+    const section = this.page.getByRole("region", {
+      name: "Tugas Liturgi Saya",
+    });
+    const card = section.locator("div.rounded-xl", {
+      has: this.page.getByRole("link", { name: massTitle }),
+    });
+    const settledToggle = section.locator('button[aria-expanded="false"]');
+    await Promise.race([
+      card
+        .getByText(statusLabel, { exact: true })
+        .waitFor({ state: "visible", timeout: 10_000 }),
+      settledToggle.first().waitFor({ state: "visible", timeout: 10_000 }),
+    ]);
+    if ((await settledToggle.count()) > 0 && (await card.count()) === 0) {
+      await settledToggle.first().click();
+    }
     await card
       .getByText(statusLabel, { exact: true })
       .waitFor({ state: "visible", timeout: 10_000 });

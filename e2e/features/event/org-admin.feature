@@ -25,7 +25,7 @@ Feature: Organization Admin public and private events lifecycle
     When I filter events by visibility "Publik Paroki"
     Then I see event card "Misa Syukur Paroki E2E" with visibility "Publik Paroki"
     And I do not see event card "Rapat Internal Seksi Liturgi E2E"
-    When I filter events by visibility "Semua Visibilitas"
+    When I filter events by visibility "Semua Jangkauan"
     And I search events for "Ruang Rapat DPP"
     Then I see event card "Rapat Internal Seksi Liturgi E2E" with visibility "Internal Organisasi"
 
