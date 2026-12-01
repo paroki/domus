@@ -81,8 +81,13 @@ export class OnboardingPage extends BasePage {
         if (!new URL(this.page.url()).pathname.startsWith("/onboarding")) {
           break;
         }
-        if (await skipBtn.isVisible()) {
+        if ((await skipBtn.isVisible()) && (await skipBtn.isEnabled())) {
           await skipBtn.click();
+          await this.page
+            .waitForURL((url) => !url.pathname.startsWith("/onboarding"), {
+              timeout: 2_000,
+            })
+            .catch(() => {});
         }
       }
     }
