@@ -481,6 +481,19 @@
             },
             "domain.CreateEventRequest": {
                 "properties": {
+                    "attachments": {
+                        "items": {
+                            "$ref": "#/components/schemas/domain.EventAttachment"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    },
+                    "coverS3Key": {
+                        "type": "string"
+                    },
+                    "coverUrl": {
+                        "type": "string"
+                    },
                     "description": {
                         "type": "string"
                     },
@@ -491,6 +504,12 @@
                         "type": "string"
                     },
                     "location": {
+                        "type": "string"
+                    },
+                    "locationUrl": {
+                        "type": "string"
+                    },
+                    "note": {
                         "type": "string"
                     },
                     "orgId": {
@@ -1450,6 +1469,32 @@
                 },
                 "type": "object"
             },
+            "domain.EventAttachment": {
+                "properties": {
+                    "downloadUrl": {
+                        "type": "string"
+                    },
+                    "mimeType": {
+                        "type": "string"
+                    },
+                    "s3Key": {
+                        "type": "string"
+                    },
+                    "sizeBytes": {
+                        "type": "integer"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "type": {
+                        "type": "string"
+                    },
+                    "viewUrl": {
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
             "domain.EventRSVPResponse": {
                 "properties": {
                     "createdAt": {
@@ -1561,11 +1606,24 @@
             },
             "domain.EventResponse": {
                 "properties": {
+                    "attachments": {
+                        "items": {
+                            "$ref": "#/components/schemas/domain.EventAttachment"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    },
                     "canManage": {
                         "type": "boolean"
                     },
                     "canRsvp": {
                         "type": "boolean"
+                    },
+                    "coverS3Key": {
+                        "type": "string"
+                    },
+                    "coverUrl": {
+                        "type": "string"
                     },
                     "createdAt": {
                         "type": "string"
@@ -1588,11 +1646,17 @@
                     "location": {
                         "type": "string"
                     },
+                    "locationUrl": {
+                        "type": "string"
+                    },
                     "myOrgRole": {
                         "type": "string"
                     },
                     "myRsvp": {
                         "$ref": "#/components/schemas/domain.EventRSVPResponse"
+                    },
+                    "note": {
+                        "type": "string"
                     },
                     "orgCode": {
                         "type": "string"
@@ -5214,8 +5278,30 @@
             },
             "domain.UpdateEventRequest": {
                 "properties": {
+                    "attachments": {
+                        "items": {
+                            "$ref": "#/components/schemas/domain.EventAttachment"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    },
+                    "clearCover": {
+                        "type": "boolean"
+                    },
+                    "clearLocationUrl": {
+                        "type": "boolean"
+                    },
+                    "clearNote": {
+                        "type": "boolean"
+                    },
                     "clearRsvpDeadline": {
                         "type": "boolean"
+                    },
+                    "coverS3Key": {
+                        "type": "string"
+                    },
+                    "coverUrl": {
+                        "type": "string"
                     },
                     "description": {
                         "type": "string"
@@ -5227,6 +5313,12 @@
                         "type": "string"
                     },
                     "location": {
+                        "type": "string"
+                    },
+                    "locationUrl": {
+                        "type": "string"
+                    },
+                    "note": {
                         "type": "string"
                     },
                     "rsvpDeadline": {
@@ -6212,6 +6304,32 @@
                 "type": "object"
             },
             "domain.UploadCantusMediaResponse": {
+                "properties": {
+                    "downloadUrl": {
+                        "type": "string"
+                    },
+                    "mimeType": {
+                        "type": "string"
+                    },
+                    "s3Key": {
+                        "type": "string"
+                    },
+                    "sizeBytes": {
+                        "type": "integer"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "type": {
+                        "type": "string"
+                    },
+                    "viewUrl": {
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
+            "domain.UploadEventMediaResponse": {
                 "properties": {
                     "downloadUrl": {
                         "type": "string"
@@ -7917,6 +8035,20 @@
                 "properties": {
                     "data": {
                         "$ref": "#/components/schemas/domain.UploadCantusMediaResponse"
+                    },
+                    "error": {
+                        "$ref": "#/components/schemas/httpx.ErrorPayload"
+                    },
+                    "meta": {
+                        "$ref": "#/components/schemas/httpx.Meta"
+                    }
+                },
+                "type": "object"
+            },
+            "httpx.Envelope-domain_UploadEventMediaResponse": {
+                "properties": {
+                    "data": {
+                        "$ref": "#/components/schemas/domain.UploadEventMediaResponse"
                     },
                     "error": {
                         "$ref": "#/components/schemas/httpx.ErrorPayload"
@@ -10141,6 +10273,92 @@
                 ]
             }
         },
+        "/events/media/upload": {
+            "post": {
+                "description": "Uploads an image, PDF, or document attachment to S3 and returns the resolved S3 key and URLs.",
+                "operationId": "uploadEventMedia",
+                "requestBody": {
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "properties": {
+                                    "file": {
+                                        "description": "Media or document file (max 20 MiB)",
+                                        "format": "binary",
+                                        "type": "string"
+                                    },
+                                    "title": {
+                                        "description": "Optional attachment title",
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "file"
+                                ],
+                                "type": "object"
+                            }
+                        }
+                    },
+                    "description": "Media or document file (max 20 MiB)"
+                },
+                "responses": {
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-domain_UploadEventMediaResponse"
+                                }
+                            }
+                        },
+                        "description": "Created"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Bad Request"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Forbidden"
+                    },
+                    "422": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Unprocessable Entity"
+                    }
+                },
+                "summary": "Upload event media",
+                "tags": [
+                    "Event"
+                ]
+            }
+        },
         "/events/search": {
             "post": {
                 "description": "Searches visible events (public parish events and private events for caller's organizations) with filters and cursor pagination.",
@@ -10457,6 +10675,79 @@
                     }
                 },
                 "summary": "Update event",
+                "tags": [
+                    "Event"
+                ]
+            }
+        },
+        "/events/{id}/ics": {
+            "get": {
+                "description": "Exports a single visible event in the active parish as an RFC 5545 .ics calendar file.",
+                "operationId": "getEventICS",
+                "parameters": [
+                    {
+                        "description": "Event UUID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "text/calendar": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "description": "RFC 5545 iCalendar payload"
+                    },
+                    "400": {
+                        "content": {
+                            "text/calendar": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Bad Request"
+                    },
+                    "401": {
+                        "content": {
+                            "text/calendar": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "content": {
+                            "text/calendar": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Forbidden"
+                    },
+                    "404": {
+                        "content": {
+                            "text/calendar": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Not Found"
+                    }
+                },
+                "summary": "Export event iCalendar (.ics)",
                 "tags": [
                     "Event"
                 ]

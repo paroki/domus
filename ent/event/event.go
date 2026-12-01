@@ -37,8 +37,18 @@ const (
 	FieldJenis = "jenis"
 	// FieldDescription holds the string denoting the description field in the database.
 	FieldDescription = "description"
+	// FieldNote holds the string denoting the note field in the database.
+	FieldNote = "note"
 	// FieldLocation holds the string denoting the location field in the database.
 	FieldLocation = "location"
+	// FieldLocationURL holds the string denoting the location_url field in the database.
+	FieldLocationURL = "location_url"
+	// FieldCoverURL holds the string denoting the cover_url field in the database.
+	FieldCoverURL = "cover_url"
+	// FieldCoverS3Key holds the string denoting the cover_s3_key field in the database.
+	FieldCoverS3Key = "cover_s3_key"
+	// FieldAttachments holds the string denoting the attachments field in the database.
+	FieldAttachments = "attachments"
 	// FieldStartAt holds the string denoting the start_at field in the database.
 	FieldStartAt = "start_at"
 	// FieldEndAt holds the string denoting the end_at field in the database.
@@ -89,7 +99,12 @@ var Columns = []string{
 	FieldTitle,
 	FieldJenis,
 	FieldDescription,
+	FieldNote,
 	FieldLocation,
+	FieldLocationURL,
+	FieldCoverURL,
+	FieldCoverS3Key,
+	FieldAttachments,
 	FieldStartAt,
 	FieldEndAt,
 	FieldVisibility,
@@ -269,9 +284,29 @@ func ByDescription(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldDescription, opts...).ToFunc()
 }
 
+// ByNote orders the results by the note field.
+func ByNote(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldNote, opts...).ToFunc()
+}
+
 // ByLocation orders the results by the location field.
 func ByLocation(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldLocation, opts...).ToFunc()
+}
+
+// ByLocationURL orders the results by the location_url field.
+func ByLocationURL(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldLocationURL, opts...).ToFunc()
+}
+
+// ByCoverURL orders the results by the cover_url field.
+func ByCoverURL(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldCoverURL, opts...).ToFunc()
+}
+
+// ByCoverS3Key orders the results by the cover_s3_key field.
+func ByCoverS3Key(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldCoverS3Key, opts...).ToFunc()
 }
 
 // ByStartAt orders the results by the start_at field.

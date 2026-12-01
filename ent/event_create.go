@@ -13,6 +13,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/paroki/domus/ent/event"
 	"github.com/paroki/domus/ent/eventrsvp"
+	"github.com/paroki/domus/ent/schema"
 )
 
 // EventCreate is the builder for creating a Event entity.
@@ -146,6 +147,20 @@ func (_c *EventCreate) SetNillableDescription(v *string) *EventCreate {
 	return _c
 }
 
+// SetNote sets the "note" field.
+func (_c *EventCreate) SetNote(v string) *EventCreate {
+	_c.mutation.SetNote(v)
+	return _c
+}
+
+// SetNillableNote sets the "note" field if the given value is not nil.
+func (_c *EventCreate) SetNillableNote(v *string) *EventCreate {
+	if v != nil {
+		_c.SetNote(*v)
+	}
+	return _c
+}
+
 // SetLocation sets the "location" field.
 func (_c *EventCreate) SetLocation(v string) *EventCreate {
 	_c.mutation.SetLocation(v)
@@ -157,6 +172,54 @@ func (_c *EventCreate) SetNillableLocation(v *string) *EventCreate {
 	if v != nil {
 		_c.SetLocation(*v)
 	}
+	return _c
+}
+
+// SetLocationURL sets the "location_url" field.
+func (_c *EventCreate) SetLocationURL(v string) *EventCreate {
+	_c.mutation.SetLocationURL(v)
+	return _c
+}
+
+// SetNillableLocationURL sets the "location_url" field if the given value is not nil.
+func (_c *EventCreate) SetNillableLocationURL(v *string) *EventCreate {
+	if v != nil {
+		_c.SetLocationURL(*v)
+	}
+	return _c
+}
+
+// SetCoverURL sets the "cover_url" field.
+func (_c *EventCreate) SetCoverURL(v string) *EventCreate {
+	_c.mutation.SetCoverURL(v)
+	return _c
+}
+
+// SetNillableCoverURL sets the "cover_url" field if the given value is not nil.
+func (_c *EventCreate) SetNillableCoverURL(v *string) *EventCreate {
+	if v != nil {
+		_c.SetCoverURL(*v)
+	}
+	return _c
+}
+
+// SetCoverS3Key sets the "cover_s3_key" field.
+func (_c *EventCreate) SetCoverS3Key(v string) *EventCreate {
+	_c.mutation.SetCoverS3Key(v)
+	return _c
+}
+
+// SetNillableCoverS3Key sets the "cover_s3_key" field if the given value is not nil.
+func (_c *EventCreate) SetNillableCoverS3Key(v *string) *EventCreate {
+	if v != nil {
+		_c.SetCoverS3Key(*v)
+	}
+	return _c
+}
+
+// SetAttachments sets the "attachments" field.
+func (_c *EventCreate) SetAttachments(v []schema.EventAttachmentItem) *EventCreate {
+	_c.mutation.SetAttachments(v)
 	return _c
 }
 
@@ -538,9 +601,29 @@ func (_c *EventCreate) createSpec() (*Event, *sqlgraph.CreateSpec) {
 		_spec.SetField(event.FieldDescription, field.TypeString, value)
 		_node.Description = &value
 	}
+	if value, ok := _c.mutation.Note(); ok {
+		_spec.SetField(event.FieldNote, field.TypeString, value)
+		_node.Note = &value
+	}
 	if value, ok := _c.mutation.Location(); ok {
 		_spec.SetField(event.FieldLocation, field.TypeString, value)
 		_node.Location = &value
+	}
+	if value, ok := _c.mutation.LocationURL(); ok {
+		_spec.SetField(event.FieldLocationURL, field.TypeString, value)
+		_node.LocationURL = &value
+	}
+	if value, ok := _c.mutation.CoverURL(); ok {
+		_spec.SetField(event.FieldCoverURL, field.TypeString, value)
+		_node.CoverURL = &value
+	}
+	if value, ok := _c.mutation.CoverS3Key(); ok {
+		_spec.SetField(event.FieldCoverS3Key, field.TypeString, value)
+		_node.CoverS3Key = &value
+	}
+	if value, ok := _c.mutation.Attachments(); ok {
+		_spec.SetField(event.FieldAttachments, field.TypeJSON, value)
+		_node.Attachments = value
 	}
 	if value, ok := _c.mutation.StartAt(); ok {
 		_spec.SetField(event.FieldStartAt, field.TypeTime, value)

@@ -606,4 +606,71 @@ func (s *EventMCPSuite) TestEventMCPTools_ParishEventAndTimezone() {
 		},
 	})
 	s.Contains(recUpdateBody, "Misa Mingguan MCP Sore")
+
+	// MCP event_create, event_get, event_list(query matching note), event_update with coverUrl, locationUrl, note, attachments.
+	day4 := baseDay.AddDate(0, 0, 14).Format("2006-01-02")
+	_, richCreateBody := s.mcpPost(padminSess, padminCookies, parokiID, map[string]any{
+		"jsonrpc": "2.0",
+		"id":      9,
+		"method":  "tools/call",
+		"params": map[string]any{
+			"name": "event_create",
+			"arguments": map[string]any{
+				"title":       "Rapat Liturgi MCP",
+				"note":        "Agenda khusus evaluasi misa Natal",
+				"locationUrl": "https://maps.example.com/paroki",
+				"coverUrl":    "https://cdn.example.com/liturgi.jpg",
+				"attachments": []map[string]any{
+					{
+						"type":    "pdf",
+						"title":   "Tata Liturgi",
+						"viewUrl": "https://cdn.example.com/tata.pdf",
+					},
+				},
+				"startAt": day4 + "T19:00:00",
+				"endAt":   day4 + "T21:00:00",
+			},
+		},
+	})
+	s.Contains(richCreateBody, `"locationUrl":"https://maps.example.com/paroki"`)
+	s.Contains(richCreateBody, `"coverUrl":"https://cdn.example.com/liturgi.jpg"`)
+	s.Contains(richCreateBody, `"note":"Agenda khusus evaluasi misa Natal"`)
+	s.Contains(richCreateBody, `"Tata Liturgi"`)
+
+	var richSearch struct{ Data []event.Event }
+	s.Equal(http.StatusOK, s.apiJSON(http.MethodPost, "/api/events/search", map[string]any{
+		"q": "evaluasi misa Natal",
+	}, padminCookies, parokiID, &richSearch))
+	s.Require().Len(richSearch.Data, 1)
+	richID := richSearch.Data[0].ID.String()
+
+	_, richGetBody := s.mcpPost(padminSess, padminCookies, parokiID, map[string]any{
+		"jsonrpc": "2.0",
+		"id":      10,
+		"method":  "tools/call",
+		"params": map[string]any{
+			"name":      "event_get",
+			"arguments": map[string]any{"eventId": richID},
+		},
+	})
+	s.Contains(richGetBody, `"note":"Agenda khusus evaluasi misa Natal"`)
+	s.Contains(richGetBody, `"locationUrl":"https://maps.example.com/paroki"`)
+
+	_, richUpdateBody := s.mcpPost(padminSess, padminCookies, parokiID, map[string]any{
+		"jsonrpc": "2.0",
+		"id":      11,
+		"method":  "tools/call",
+		"params": map[string]any{
+			"name": "event_update",
+			"arguments": map[string]any{
+				"eventId":          richID,
+				"clearCover":       true,
+				"clearLocationUrl": true,
+				"note":             "Notulensi final disetujui",
+			},
+		},
+	})
+	s.Contains(richUpdateBody, `"note":"Notulensi final disetujui"`)
+	s.NotContains(richUpdateBody, "https://cdn.example.com/liturgi.jpg")
+	s.NotContains(richUpdateBody, "https://maps.example.com/paroki")
 }

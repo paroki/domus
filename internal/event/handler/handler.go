@@ -32,6 +32,8 @@ func (h *Handler) Register(
 ) {
 	events := api.Group("/events", authMW, requireAuth, requireTenant)
 	events.Post("/search", requireEventRead, h.SearchEvents)
+	events.Post("/media/upload", h.UploadMedia)
+	events.Get("/:id/ics", requireEventRead, h.GetEventICS)
 	events.Get("/:id", requireEventRead, h.GetEvent)
 	events.Post("", h.CreateEvent)
 	events.Patch("/:id", h.UpdateEvent)

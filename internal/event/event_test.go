@@ -3,8 +3,11 @@ package event_test
 import (
 	"context"
 	"fmt"
+	"io"
 	"log/slog"
 	"net/http"
+	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -15,6 +18,7 @@ import (
 	"github.com/paroki/domus/internal/org"
 	orgdomain "github.com/paroki/domus/internal/org/domain"
 	"github.com/paroki/domus/internal/platform/authz"
+	"github.com/paroki/domus/internal/platform/s3x"
 	"github.com/paroki/domus/internal/ref"
 	refdomain "github.com/paroki/domus/internal/ref/domain"
 	"github.com/paroki/domus/internal/tenant"
@@ -1146,4 +1150,291 @@ func (s *EventFeatureSuite) TestRecurringEventsScopeSingleAndFuture() {
 	remaining := testutil.DecodeAs[[]domain.EventResponse](s).Data
 	s.Require().Len(remaining, 1)
 	s.Equal(occ[0].ID, remaining[0].ID)
+}
+
+func (s *EventFeatureSuite) TestEventMediaUploadRBACAndValidation() {
+	parokiID, _ := s.seedParokiAndOrg()
+
+	// Regular member cannot upload event media -> 403 EVENT_FORBIDDEN.
+	s.loginViaOTP("orgmember@paroki.org")
+	s.SetHeader("X-Paroki-ID", parokiID.String())
+	pdfBytes := []byte("%PDF-1.4\n1 0 obj\n<<>>\nendobj\n")
+	s.RequestMultipart("/api/events/media/upload", http.MethodPost, "file", "rundown.pdf", pdfBytes)
+	s.Forbidden()
+	s.Equal("EVENT_FORBIDDEN", s.GetErrorResponse().Error.Code)
+
+	// Org admin can upload when S3 is configured.
+	var putCount int
+	var lastPutPath string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPut {
+			putCount++
+			lastPutPath = r.URL.Path
+			_, _ = io.ReadAll(r.Body)
+			w.WriteHeader(http.StatusOK)
+			return
+		}
+		w.WriteHeader(http.StatusNotFound)
+	}))
+	defer srv.Close()
+
+	s3Client, err := s3x.New(s3x.Config{
+		Endpoint:        srv.URL,
+		Region:          "us-east-1",
+		Bucket:          "domus-media",
+		AccessKeyID:     "AKIA123",
+		SecretAccessKey: "secret123",
+		ForcePathStyle:  true,
+	})
+	s.Require().NoError(err)
+	s.eventFeature.SetS3Client(s3Client)
+	defer s.eventFeature.SetS3Client(nil)
+
+	s.loginViaOTP("orgadmin@paroki.org")
+	s.SetHeader("X-Paroki-ID", parokiID.String())
+	s.RequestMultipart("/api/events/media/upload", http.MethodPost, "file", "Rundown Rapat 2026!.pdf", pdfBytes)
+	s.Created()
+	upRes := testutil.DecodeAs[domain.UploadEventMediaResponse](s).Data
+	s.Equal("pdf", upRes.Type)
+	s.Equal("application/pdf", upRes.MimeType)
+	s.True(strings.HasPrefix(upRes.S3Key, fmt.Sprintf("events/%s/", parokiID.String())))
+	s.Contains(upRes.S3Key, "rundown-rapat-2026.pdf")
+	s.Contains(upRes.ViewURL, "X-Amz-Signature=")
+	s.Contains(upRes.DownloadURL, "response-content-disposition=attachment")
+	s.Equal(1, putCount)
+	s.Equal("/domus-media/"+upRes.S3Key, lastPutPath)
+
+	// Disallowed MIME (HTML) -> 422 VALIDATION_ERROR.
+	s.RequestMultipart("/api/events/media/upload", http.MethodPost, "file", "evil.html", []byte("<html><script>alert(1)</script></html>"))
+	s.UnprocessableEntity()
+	errRes := s.GetErrorResponse()
+	s.Equal("VALIDATION_ERROR", errRes.Error.Code)
+	s.Require().NotEmpty(errRes.Error.Details)
+	s.Equal("INVALID_MIME", errRes.Error.Details[0].Code)
+
+	// File exceeding 20 MiB -> 422 FILE_TOO_LARGE.
+	tooBig := make([]byte, domain.MaxEventMediaBytes+1)
+	copy(tooBig, "%PDF-1.4\n")
+	s.RequestMultipart("/api/events/media/upload", http.MethodPost, "file", "huge.pdf", tooBig)
+	s.UnprocessableEntity()
+	errRes = s.GetErrorResponse()
+	s.Equal("VALIDATION_ERROR", errRes.Error.Code)
+	s.Require().NotEmpty(errRes.Error.Details)
+	s.Equal("FILE_TOO_LARGE", errRes.Error.Details[0].Code)
+}
+
+func (s *EventFeatureSuite) TestEventCoverNoteLocationURLAttachmentsAndClearing() {
+	parokiID, orgID := s.seedParokiAndOrg()
+
+	s.loginViaOTP("orgadmin@paroki.org")
+	s.SetHeader("X-Paroki-ID", parokiID.String())
+
+	start := time.Now().UTC().Add(24 * time.Hour).Truncate(time.Second)
+	end := start.Add(2 * time.Hour)
+
+	// Reject non-http/https URL on locationUrl and coverUrl.
+	badLocURL := "javascript:alert(1)"
+	s.Request("/api/events", http.MethodPost, domain.CreateEventRequest{
+		OrgID:       &orgID,
+		Title:       "Bad URL Event",
+		LocationURL: &badLocURL,
+		StartAt:     start,
+		EndAt:       end,
+	})
+	s.UnprocessableEntity()
+	s.Equal("INVALID_URL", s.GetErrorResponse().Error.Details[0].Code)
+
+	badCoverURL := "ftp://example.com/cover.png"
+	s.Request("/api/events", http.MethodPost, domain.CreateEventRequest{
+		OrgID:    &orgID,
+		Title:    "Bad Cover Event",
+		CoverURL: &badCoverURL,
+		StartAt:  start,
+		EndAt:    end,
+	})
+	s.UnprocessableEntity()
+	s.Equal("INVALID_URL", s.GetErrorResponse().Error.Details[0].Code)
+
+	// Reject > 10 attachments.
+	tooMany := make([]domain.EventAttachment, domain.MaxEventAttachments+1)
+	for i := range tooMany {
+		tooMany[i] = domain.EventAttachment{
+			Type:    "pdf",
+			Title:   fmt.Sprintf("Doc %d", i+1),
+			ViewURL: "https://example.com/doc.pdf",
+		}
+	}
+	s.Request("/api/events", http.MethodPost, domain.CreateEventRequest{
+		OrgID:       &orgID,
+		Title:       "Too Many Attachments",
+		Attachments: tooMany,
+		StartAt:     start,
+		EndAt:       end,
+	})
+	s.UnprocessableEntity()
+	s.Equal("TOO_MANY_ATTACHMENTS", s.GetErrorResponse().Error.Details[0].Code)
+
+	// Create event with cover, note, locationUrl, and attachment.
+	note := "Notulensi rapat: bahas anggaran Paskah."
+	locURL := "https://maps.google.com/?q=Gereja+Katedral"
+	coverURL := "https://cdn.example.com/cover.jpg"
+	s.Request("/api/events", http.MethodPost, domain.CreateEventRequest{
+		OrgID:       &orgID,
+		Title:       "Rapat DPP",
+		Note:        &note,
+		LocationURL: &locURL,
+		CoverURL:    &coverURL,
+		Attachments: []domain.EventAttachment{
+			{
+				Type:        "pdf",
+				Title:       "Proposal Anggaran",
+				ViewURL:     "https://cdn.example.com/proposal.pdf",
+				DownloadURL: "https://cdn.example.com/proposal.pdf?dl=1",
+				MimeType:    "application/pdf",
+				SizeBytes:   1234,
+			},
+		},
+		StartAt:    start,
+		EndAt:      end,
+		Visibility: "public",
+	})
+	s.Created()
+	created := testutil.DecodeAs[domain.EventResponse](s).Data
+	s.Require().NotNil(created.Note)
+	s.Equal(note, *created.Note)
+	s.Require().NotNil(created.LocationURL)
+	s.Equal(locURL, *created.LocationURL)
+	s.Require().NotNil(created.CoverURL)
+	s.Equal(coverURL, *created.CoverURL)
+	s.Require().Len(created.Attachments, 1)
+	s.Equal("Proposal Anggaran", created.Attachments[0].Title)
+
+	// Search by q matching note.
+	s.Request("/api/events/search", http.MethodPost, domain.SearchEventsRequest{
+		Q: "anggaran Paskah",
+	})
+	s.OK()
+	found := testutil.DecodeAs[[]domain.EventResponse](s).Data
+	s.Require().Len(found, 1)
+	s.Equal(created.ID, found[0].ID)
+
+	// Clear cover, note, locationUrl, and attachments via PATCH.
+	clearTrue := true
+	emptyAtts := []domain.EventAttachment{}
+	s.Request(fmt.Sprintf("/api/events/%s", created.ID), http.MethodPatch, domain.UpdateEventRequest{
+		ClearCover:       &clearTrue,
+		ClearNote:        &clearTrue,
+		ClearLocationUrl: &clearTrue,
+		Attachments:      &emptyAtts,
+	})
+	s.OK()
+	cleared := testutil.DecodeAs[domain.EventResponse](s).Data
+	s.Nil(cleared.CoverURL)
+	s.Nil(cleared.Note)
+	s.Nil(cleared.LocationURL)
+	s.Empty(cleared.Attachments)
+
+	// Recurring scope=future copies locationUrl/coverUrl but keeps per-occurrence note when note is omitted.
+	count2 := 2
+	note1 := "Catatan Pertemuan 1"
+	s.Request("/api/events", http.MethodPost, domain.CreateEventRequest{
+		OrgID:   &orgID,
+		Title:   "Latihan Koor",
+		Note:    &note1,
+		StartAt: start,
+		EndAt:   end,
+		Recurrence: &domain.EventRecurrenceInput{
+			Freq:  "weekly",
+			Count: &count2,
+		},
+	})
+	s.Created()
+	seriesFirst := testutil.DecodeAs[domain.EventResponse](s).Data
+
+	s.Request("/api/events/search", http.MethodPost, domain.SearchEventsRequest{
+		Filter: &domain.EventSearchFilter{SeriesID: seriesFirst.SeriesID},
+		Limit:  10,
+	})
+	s.OK()
+	occ := testutil.DecodeAs[[]domain.EventResponse](s).Data
+	s.Require().Len(occ, 2)
+
+	note2 := "Catatan Pertemuan 2"
+	s.Request(fmt.Sprintf("/api/events/%s", occ[1].ID), http.MethodPatch, domain.UpdateEventRequest{
+		Note:  &note2,
+		Scope: "single",
+	})
+	s.OK()
+
+	newLocURL := "https://meet.example.com/koor"
+	s.Request(fmt.Sprintf("/api/events/%s?scope=future", occ[0].ID), http.MethodPatch, domain.UpdateEventRequest{
+		LocationURL: &newLocURL,
+	})
+	s.OK()
+
+	s.Request("/api/events/search", http.MethodPost, domain.SearchEventsRequest{
+		Filter: &domain.EventSearchFilter{SeriesID: seriesFirst.SeriesID},
+		Limit:  10,
+	})
+	s.OK()
+	afterFuture := testutil.DecodeAs[[]domain.EventResponse](s).Data
+	s.Require().Len(afterFuture, 2)
+	s.Require().NotNil(afterFuture[0].LocationURL)
+	s.Equal(newLocURL, *afterFuture[0].LocationURL)
+	s.Require().NotNil(afterFuture[1].LocationURL)
+	s.Equal(newLocURL, *afterFuture[1].LocationURL)
+	s.Require().NotNil(afterFuture[1].Note)
+	s.Equal(note2, *afterFuture[1].Note)
+}
+
+func (s *EventFeatureSuite) TestEventICSExportAndVisibility() {
+	parokiID, orgID := s.seedParokiAndOrg()
+
+	s.loginViaOTP("orgadmin@paroki.org")
+	s.SetHeader("X-Paroki-ID", parokiID.String())
+
+	start := time.Date(2031, 5, 10, 10, 0, 0, 0, time.UTC)
+	end := time.Date(2031, 5, 10, 12, 0, 0, 0, time.UTC)
+	desc := "Rapat koordinasi; bawa laporan, ya."
+	loc := "Aula Paroki, Lt. 2"
+	locURL := "https://maps.example.com/aula"
+
+	s.Request("/api/events", http.MethodPost, domain.CreateEventRequest{
+		OrgID:       &orgID,
+		Title:       "Rapat Koordinasi",
+		Description: &desc,
+		Location:    &loc,
+		LocationURL: &locURL,
+		StartAt:     start,
+		EndAt:       end,
+		Visibility:  "private",
+	})
+	s.Created()
+	privEvent := testutil.DecodeAs[domain.EventResponse](s).Data
+
+	// Member/admin can export .ics.
+	s.Request(fmt.Sprintf("/api/events/%s/ics", privEvent.ID), http.MethodGet, nil)
+	s.OK()
+	s.Contains(s.HttpResponse.Header.Get("Content-Type"), "text/calendar")
+	s.Contains(s.HttpResponse.Header.Get("Content-Disposition"), fmt.Sprintf(`filename="event-%s.ics"`, privEvent.ID.String()))
+	icsBody, err := io.ReadAll(s.HttpResponse.Body)
+	s.Require().NoError(err)
+	icsText := string(icsBody)
+	s.Contains(icsText, "BEGIN:VCALENDAR\r\n")
+	s.Contains(icsText, "BEGIN:VEVENT\r\n")
+	s.Contains(icsText, fmt.Sprintf("UID:%s@domus\r\n", privEvent.ID.String()))
+	s.Contains(icsText, "DTSTART:20310510T100000Z\r\n")
+	s.Contains(icsText, "DTEND:20310510T120000Z\r\n")
+	s.Contains(icsText, "SUMMARY:Rapat Koordinasi\r\n")
+	s.Contains(icsText, "LOCATION:Aula Paroki\\, Lt. 2\r\n")
+	s.Contains(icsText, "URL:https://maps.example.com/aula\r\n")
+	s.Contains(icsText, "Tautan Lokasi: https://maps.example.com/aula")
+	s.Contains(icsText, "END:VEVENT\r\nEND:VCALENDAR\r\n")
+
+	// Non-member gets 403 EVENT_FORBIDDEN on private org event .ics.
+	s.loginViaOTP("outsider@paroki.org")
+	s.SetHeader("X-Paroki-ID", parokiID.String())
+	s.Request(fmt.Sprintf("/api/events/%s/ics", privEvent.ID), http.MethodGet, nil)
+	s.Forbidden()
+	s.Equal("EVENT_FORBIDDEN", s.GetErrorResponse().Error.Code)
 }

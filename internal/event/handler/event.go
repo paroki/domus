@@ -1,6 +1,9 @@
 package handler
 
 import (
+	"fmt"
+	"io"
+
 	"github.com/gofiber/fiber/v3"
 	"github.com/google/uuid"
 	"github.com/paroki/domus/internal/event/domain"
@@ -183,4 +186,88 @@ func (h *Handler) DeleteEvent(c fiber.Ctx) error {
 		return err
 	}
 	return httpx.NoContent(c)
+}
+
+// UploadMedia uploads an event cover image or file attachment to S3 object storage.
+//
+//	@Summary		Upload event media
+//	@Description	Uploads an image, PDF, or document attachment to S3 and returns the resolved S3 key and URLs.
+//	@ID				uploadEventMedia
+//	@Tags			Event
+//	@Accept			mpfd
+//	@Produce		json
+//	@Param			file	formData	file	true	"Media or document file (max 20 MiB)"
+//	@Param			title	formData	string	false	"Optional attachment title"
+//	@Success		201		{object}	httpx.Envelope[domain.UploadEventMediaResponse]
+//	@Failure		400		{object}	httpx.Envelope[any]
+//	@Failure		401		{object}	httpx.Envelope[any]
+//	@Failure		403		{object}	httpx.Envelope[any]
+//	@Failure		422		{object}	httpx.Envelope[any]
+//	@Router			/events/media/upload [post]
+func (h *Handler) UploadMedia(c fiber.Ctx) error {
+	p, ok := authx.UserContext(c.Context())
+	if !ok {
+		return httpx.Unauthorized("Authentication is required.")
+	}
+	fh, err := c.FormFile("file")
+	if err != nil || fh == nil {
+		return domain.ValidationError("file", "REQUIRED", "File is required.")
+	}
+	if fh.Size > domain.MaxEventMediaBytes {
+		return domain.ValidationError("file", "FILE_TOO_LARGE", "File exceeds 20 MiB maximum size.")
+	}
+	f, err := fh.Open()
+	if err != nil {
+		return httpx.BadRequest("Failed to read uploaded file.")
+	}
+	defer func() { _ = f.Close() }()
+
+	data, err := io.ReadAll(io.LimitReader(f, domain.MaxEventMediaBytes+1))
+	if err != nil {
+		return httpx.BadRequest("Failed to read uploaded file.")
+	}
+	if len(data) == 0 {
+		return domain.ValidationError("file", "REQUIRED", "File is required.")
+	}
+	if len(data) > domain.MaxEventMediaBytes {
+		return domain.ValidationError("file", "FILE_TOO_LARGE", "File exceeds 20 MiB maximum size.")
+	}
+
+	res, err := h.service.UploadMedia(c.Context(), p, fh.Filename, c.FormValue("title"), data)
+	if err != nil {
+		return err
+	}
+	return httpx.Created(c, res)
+}
+
+// GetEventICS exports a visible Event as an RFC 5545 iCalendar (.ics) file.
+//
+//	@Summary		Export event iCalendar (.ics)
+//	@Description	Exports a single visible event in the active parish as an RFC 5545 .ics calendar file.
+//	@ID				getEventICS
+//	@Tags			Event
+//	@Produce		text/calendar
+//	@Param			id	path		string	true	"Event UUID"
+//	@Success		200	{string}	string	"RFC 5545 iCalendar payload"
+//	@Failure		400	{object}	httpx.Envelope[any]
+//	@Failure		401	{object}	httpx.Envelope[any]
+//	@Failure		403	{object}	httpx.Envelope[any]
+//	@Failure		404	{object}	httpx.Envelope[any]
+//	@Router			/events/{id}/ics [get]
+func (h *Handler) GetEventICS(c fiber.Ctx) error {
+	p, ok := authx.UserContext(c.Context())
+	if !ok {
+		return httpx.Unauthorized("Authentication is required.")
+	}
+	id, err := uuid.Parse(c.Params("id"))
+	if err != nil {
+		return httpx.BadRequest("Invalid event ID.")
+	}
+	icsBytes, err := h.service.BuildEventICS(c.Context(), p, id)
+	if err != nil {
+		return err
+	}
+	c.Set(fiber.HeaderContentType, "text/calendar; charset=utf-8")
+	c.Set(fiber.HeaderContentDisposition, fmt.Sprintf(`attachment; filename="event-%s.ics"`, id.String()))
+	return c.Send(icsBytes)
 }

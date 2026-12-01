@@ -40,43 +40,48 @@ type MCPEventRSVPSummary struct {
 
 // MCPEvent is the MCP-safe representation of an Event (UUIDs and timestamps as strings).
 type MCPEvent struct {
-	ID                 string               `json:"id"`
-	ParokiID           string               `json:"parokiId"`
-	OrgID              *string              `json:"orgId,omitempty"`
-	OrgCode            string               `json:"orgCode,omitempty"`
-	OrgName            string               `json:"orgName,omitempty"`
-	OrgKind            string               `json:"orgKind,omitempty"`
-	CreatedBy          string               `json:"createdBy"`
-	Title              string               `json:"title"`
-	Jenis              *string              `json:"jenis,omitempty"`
-	Description        *string              `json:"description,omitempty"`
-	Location           *string              `json:"location,omitempty"`
-	StartAt            string               `json:"startAt"`
-	EndAt              string               `json:"endAt"`
-	Timezone           string               `json:"timezone"`
-	Visibility         string               `json:"visibility"`
-	RsvpEnabled        bool                 `json:"rsvpEnabled"`
-	RsvpDeadline       *string              `json:"rsvpDeadline,omitempty"`
-	Status             string               `json:"status"`
-	SeriesID           *string              `json:"seriesId,omitempty"`
-	RecurrenceFreq     *string              `json:"recurrenceFreq,omitempty"`
-	RecurrenceInterval *int                 `json:"recurrenceInterval,omitempty"`
-	RecurrenceUntil    *string              `json:"recurrenceUntil,omitempty"`
-	SeriesIndex        *int                 `json:"seriesIndex,omitempty"`
-	SeriesCount        *int                 `json:"seriesCount,omitempty"`
-	RsvpOpen           bool                 `json:"rsvpOpen"`
-	CanManage          bool                 `json:"canManage"`
-	CanRsvp            bool                 `json:"canRsvp"`
-	MyOrgRole          *string              `json:"myOrgRole,omitempty"`
-	MyRsvp             *MCPEventRSVP        `json:"myRsvp,omitempty"`
-	RsvpSummary        *MCPEventRSVPSummary `json:"rsvpSummary,omitempty"`
-	CreatedAt          string               `json:"createdAt"`
-	UpdatedAt          string               `json:"updatedAt"`
+	ID                 string                   `json:"id"`
+	ParokiID           string                   `json:"parokiId"`
+	OrgID              *string                  `json:"orgId,omitempty"`
+	OrgCode            string                   `json:"orgCode,omitempty"`
+	OrgName            string                   `json:"orgName,omitempty"`
+	OrgKind            string                   `json:"orgKind,omitempty"`
+	CreatedBy          string                   `json:"createdBy"`
+	Title              string                   `json:"title"`
+	Jenis              *string                  `json:"jenis,omitempty"`
+	Description        *string                  `json:"description,omitempty"`
+	Note               *string                  `json:"note,omitempty"`
+	Location           *string                  `json:"location,omitempty"`
+	LocationURL        *string                  `json:"locationUrl,omitempty"`
+	CoverURL           *string                  `json:"coverUrl,omitempty"`
+	CoverS3Key         *string                  `json:"coverS3Key,omitempty"`
+	Attachments        []domain.EventAttachment `json:"attachments,omitempty"`
+	StartAt            string                   `json:"startAt"`
+	EndAt              string                   `json:"endAt"`
+	Timezone           string                   `json:"timezone"`
+	Visibility         string                   `json:"visibility"`
+	RsvpEnabled        bool                     `json:"rsvpEnabled"`
+	RsvpDeadline       *string                  `json:"rsvpDeadline,omitempty"`
+	Status             string                   `json:"status"`
+	SeriesID           *string                  `json:"seriesId,omitempty"`
+	RecurrenceFreq     *string                  `json:"recurrenceFreq,omitempty"`
+	RecurrenceInterval *int                     `json:"recurrenceInterval,omitempty"`
+	RecurrenceUntil    *string                  `json:"recurrenceUntil,omitempty"`
+	SeriesIndex        *int                     `json:"seriesIndex,omitempty"`
+	SeriesCount        *int                     `json:"seriesCount,omitempty"`
+	RsvpOpen           bool                     `json:"rsvpOpen"`
+	CanManage          bool                     `json:"canManage"`
+	CanRsvp            bool                     `json:"canRsvp"`
+	MyOrgRole          *string                  `json:"myOrgRole,omitempty"`
+	MyRsvp             *MCPEventRSVP            `json:"myRsvp,omitempty"`
+	RsvpSummary        *MCPEventRSVPSummary     `json:"rsvpSummary,omitempty"`
+	CreatedAt          string                   `json:"createdAt"`
+	UpdatedAt          string                   `json:"updatedAt"`
 }
 
 // EventListInput is the input schema for event_list.
 type EventListInput struct {
-	Query          string `json:"query,omitempty" jsonschema:"Optional text search query matching event title, description, or location"`
+	Query          string `json:"query,omitempty" jsonschema:"Optional text search query matching event title, description, note, or location"`
 	OrgID          string `json:"orgId,omitempty" jsonschema:"Optional organization UUID filter"`
 	ParokiWideOnly bool   `json:"parokiWideOnly,omitempty" jsonschema:"If true, restrict results to parish-level events (not owned by an organization)"`
 	Jenis          string `json:"jenis,omitempty" jsonschema:"Optional event type code filter (e.g. misa, ibadat, rapat, latihan, rekoleksi, katekese, bakti-sosial, lainnya, or active event_type lookup code)"`
@@ -113,7 +118,12 @@ type EventCreateInput struct {
 	Title        string                   `json:"title"`
 	Jenis        *string                  `json:"jenis,omitempty" jsonschema:"Optional event type code (e.g. misa, ibadat, rapat, latihan, rekoleksi, katekese, bakti-sosial, lainnya, or active event_type lookup code)"`
 	Description  *string                  `json:"description,omitempty"`
+	Note         *string                  `json:"note,omitempty" jsonschema:"Optional event notes or meeting minutes"`
 	Location     *string                  `json:"location,omitempty"`
+	LocationURL  *string                  `json:"locationUrl,omitempty" jsonschema:"Optional http/https URL for event location or online meeting"`
+	CoverURL     *string                  `json:"coverUrl,omitempty" jsonschema:"Optional http/https cover image URL"`
+	CoverS3Key   *string                  `json:"coverS3Key,omitempty"`
+	Attachments  []domain.EventAttachment `json:"attachments,omitempty" jsonschema:"Optional list of up to 10 file/media attachments"`
 	StartAt      string                   `json:"startAt" jsonschema:"Start timestamp in parish local wall-clock YYYY-MM-DDTHH:MM:SS or RFC3339 with explicit offset (never append Z to a local wall-clock time)"`
 	EndAt        string                   `json:"endAt" jsonschema:"End timestamp in parish local wall-clock YYYY-MM-DDTHH:MM:SS or RFC3339 with explicit offset (never append Z to a local wall-clock time)"`
 	Visibility   string                   `json:"visibility,omitempty"`
@@ -124,19 +134,27 @@ type EventCreateInput struct {
 
 // EventUpdateInput is the input schema for event_update.
 type EventUpdateInput struct {
-	EventID           string  `json:"eventId"`
-	Title             *string `json:"title,omitempty"`
-	Jenis             *string `json:"jenis,omitempty" jsonschema:"Optional event type code; pass empty string to clear"`
-	Description       *string `json:"description,omitempty"`
-	Location          *string `json:"location,omitempty"`
-	StartAt           *string `json:"startAt,omitempty" jsonschema:"Start timestamp in parish local wall-clock YYYY-MM-DDTHH:MM:SS or RFC3339 with explicit offset (never append Z to a local wall-clock time)"`
-	EndAt             *string `json:"endAt,omitempty" jsonschema:"End timestamp in parish local wall-clock YYYY-MM-DDTHH:MM:SS or RFC3339 with explicit offset (never append Z to a local wall-clock time)"`
-	Visibility        *string `json:"visibility,omitempty"`
-	RsvpEnabled       *bool   `json:"rsvpEnabled,omitempty"`
-	RsvpDeadline      *string `json:"rsvpDeadline,omitempty" jsonschema:"RSVP deadline in parish local wall-clock YYYY-MM-DDTHH:MM:SS or RFC3339 with explicit offset (never append Z to a local wall-clock time)"`
-	ClearRsvpDeadline *bool   `json:"clearRsvpDeadline,omitempty"`
-	Status            *string `json:"status,omitempty"`
-	Scope             string  `json:"scope,omitempty" jsonschema:"Update scope for recurring events: single (default) or future"`
+	EventID           string                    `json:"eventId"`
+	Title             *string                   `json:"title,omitempty"`
+	Jenis             *string                   `json:"jenis,omitempty" jsonschema:"Optional event type code; pass empty string to clear"`
+	Description       *string                   `json:"description,omitempty"`
+	Note              *string                   `json:"note,omitempty" jsonschema:"Optional event notes or meeting minutes"`
+	ClearNote         *bool                     `json:"clearNote,omitempty"`
+	Location          *string                   `json:"location,omitempty"`
+	LocationURL       *string                   `json:"locationUrl,omitempty"`
+	ClearLocationUrl  *bool                     `json:"clearLocationUrl,omitempty"`
+	CoverURL          *string                   `json:"coverUrl,omitempty"`
+	CoverS3Key        *string                   `json:"coverS3Key,omitempty"`
+	ClearCover        *bool                     `json:"clearCover,omitempty"`
+	Attachments       *[]domain.EventAttachment `json:"attachments,omitempty"`
+	StartAt           *string                   `json:"startAt,omitempty" jsonschema:"Start timestamp in parish local wall-clock YYYY-MM-DDTHH:MM:SS or RFC3339 with explicit offset (never append Z to a local wall-clock time)"`
+	EndAt             *string                   `json:"endAt,omitempty" jsonschema:"End timestamp in parish local wall-clock YYYY-MM-DDTHH:MM:SS or RFC3339 with explicit offset (never append Z to a local wall-clock time)"`
+	Visibility        *string                   `json:"visibility,omitempty"`
+	RsvpEnabled       *bool                     `json:"rsvpEnabled,omitempty"`
+	RsvpDeadline      *string                   `json:"rsvpDeadline,omitempty" jsonschema:"RSVP deadline in parish local wall-clock YYYY-MM-DDTHH:MM:SS or RFC3339 with explicit offset (never append Z to a local wall-clock time)"`
+	ClearRsvpDeadline *bool                     `json:"clearRsvpDeadline,omitempty"`
+	Status            *string                   `json:"status,omitempty"`
+	Scope             string                    `json:"scope,omitempty" jsonschema:"Update scope for recurring events: single (default) or future"`
 }
 
 // EventRSVPInput is the input schema for event_rsvp.
@@ -333,7 +351,12 @@ func (f *Feature) mcpEventCreate(ctx context.Context, _ *mcp.CallToolRequest, in
 		Title:        in.Title,
 		Jenis:        in.Jenis,
 		Description:  in.Description,
+		Note:         in.Note,
 		Location:     in.Location,
+		LocationURL:  in.LocationURL,
+		CoverURL:     in.CoverURL,
+		CoverS3Key:   in.CoverS3Key,
+		Attachments:  in.Attachments,
 		StartAt:      startAt,
 		EndAt:        endAt,
 		Visibility:   in.Visibility,
@@ -362,7 +385,15 @@ func (f *Feature) mcpEventUpdate(ctx context.Context, _ *mcp.CallToolRequest, in
 		Title:             in.Title,
 		Jenis:             in.Jenis,
 		Description:       in.Description,
+		Note:              in.Note,
+		ClearNote:         in.ClearNote,
 		Location:          in.Location,
+		LocationURL:       in.LocationURL,
+		ClearLocationUrl:  in.ClearLocationUrl,
+		CoverURL:          in.CoverURL,
+		CoverS3Key:        in.CoverS3Key,
+		ClearCover:        in.ClearCover,
+		Attachments:       in.Attachments,
 		Visibility:        in.Visibility,
 		RsvpEnabled:       in.RsvpEnabled,
 		ClearRsvpDeadline: in.ClearRsvpDeadline,
@@ -521,7 +552,12 @@ func toMCPEvent(e domain.EventResponse, loc *time.Location) MCPEvent {
 		Title:              e.Title,
 		Jenis:              e.Jenis,
 		Description:        e.Description,
+		Note:               e.Note,
 		Location:           e.Location,
+		LocationURL:        e.LocationURL,
+		CoverURL:           e.CoverURL,
+		CoverS3Key:         e.CoverS3Key,
+		Attachments:        e.Attachments,
 		StartAt:            e.StartAt.In(loc).Format(time.RFC3339),
 		EndAt:              e.EndAt.In(loc).Format(time.RFC3339),
 		Timezone:           loc.String(),

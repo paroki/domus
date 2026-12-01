@@ -11,6 +11,7 @@ import (
 	"github.com/paroki/domus/ent/liturgipetugas"
 	"github.com/paroki/domus/ent/orgmember"
 	"github.com/paroki/domus/ent/predicate"
+	"github.com/paroki/domus/ent/schema"
 )
 
 // CreateEventInput holds fields for creating an Event.
@@ -21,7 +22,12 @@ type CreateEventInput struct {
 	Title              string
 	Jenis              *string
 	Description        *string
+	Note               *string
 	Location           *string
+	LocationURL        *string
+	CoverURL           *string
+	CoverS3Key         *string
+	Attachments        []schema.EventAttachmentItem
 	StartAt            time.Time
 	EndAt              time.Time
 	Visibility         event.Visibility
@@ -174,6 +180,7 @@ func (r *Repository) SearchEvents(ctx context.Context, in SearchEventsInput) ([]
 		query = query.Where(event.Or(
 			event.TitleContainsFold(in.Q),
 			event.DescriptionContainsFold(in.Q),
+			event.NoteContainsFold(in.Q),
 			event.LocationContainsFold(in.Q),
 		))
 	}
@@ -220,8 +227,23 @@ func (r *Repository) buildEventCreate(in CreateEventInput) *ent.EventCreate {
 	if in.Description != nil && *in.Description != "" {
 		q.SetDescription(*in.Description)
 	}
+	if in.Note != nil && *in.Note != "" {
+		q.SetNote(*in.Note)
+	}
 	if in.Location != nil && *in.Location != "" {
 		q.SetLocation(*in.Location)
+	}
+	if in.LocationURL != nil && *in.LocationURL != "" {
+		q.SetLocationURL(*in.LocationURL)
+	}
+	if in.CoverURL != nil && *in.CoverURL != "" {
+		q.SetCoverURL(*in.CoverURL)
+	}
+	if in.CoverS3Key != nil && *in.CoverS3Key != "" {
+		q.SetCoverS3Key(*in.CoverS3Key)
+	}
+	if len(in.Attachments) > 0 {
+		q.SetAttachments(in.Attachments)
 	}
 	if in.RsvpDeadline != nil {
 		q.SetRsvpDeadline(in.RsvpDeadline.UTC())
@@ -295,7 +317,16 @@ type UpdateEventInput struct {
 	Jenis             *string
 	ClearJenis        bool
 	Description       *string
+	Note              *string
+	ClearNote         bool
 	Location          *string
+	LocationURL       *string
+	ClearLocationURL  bool
+	CoverURL          *string
+	CoverS3Key        *string
+	ClearCover        bool
+	Attachments       []schema.EventAttachmentItem
+	SetAttachments    bool
 	StartAt           *time.Time
 	EndAt             *time.Time
 	Visibility        *event.Visibility
@@ -323,11 +354,56 @@ func (r *Repository) UpdateEvent(ctx context.Context, eventID uuid.UUID, in Upda
 			q.SetDescription(*in.Description)
 		}
 	}
+	if in.ClearNote {
+		q.ClearNote()
+	} else if in.Note != nil {
+		if *in.Note == "" {
+			q.ClearNote()
+		} else {
+			q.SetNote(*in.Note)
+		}
+	}
 	if in.Location != nil {
 		if *in.Location == "" {
 			q.ClearLocation()
 		} else {
 			q.SetLocation(*in.Location)
+		}
+	}
+	if in.ClearLocationURL {
+		q.ClearLocationURL()
+	} else if in.LocationURL != nil {
+		if *in.LocationURL == "" {
+			q.ClearLocationURL()
+		} else {
+			q.SetLocationURL(*in.LocationURL)
+		}
+	}
+	if in.ClearCover {
+		q.ClearCoverURL()
+		q.ClearCoverS3Key()
+	} else {
+		if in.CoverURL != nil {
+			if *in.CoverURL == "" {
+				q.ClearCoverURL()
+				q.ClearCoverS3Key()
+			} else {
+				q.SetCoverURL(*in.CoverURL)
+			}
+		}
+		if in.CoverS3Key != nil {
+			if *in.CoverS3Key == "" {
+				q.ClearCoverS3Key()
+			} else {
+				q.SetCoverS3Key(*in.CoverS3Key)
+			}
+		}
+	}
+	if in.SetAttachments {
+		if len(in.Attachments) == 0 {
+			q.ClearAttachments()
+		} else {
+			q.SetAttachments(in.Attachments)
 		}
 	}
 	if in.StartAt != nil {

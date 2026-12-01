@@ -9,6 +9,41 @@ import (
 // MaxRecurrenceOccurrences caps the maximum number of occurrences in a recurring event series.
 const MaxRecurrenceOccurrences = 52
 
+// MaxEventAttachments caps the maximum number of attachments on an event.
+const MaxEventAttachments = 10
+
+// MaxEventMediaBytes caps uploaded event media/attachment size (20 MiB).
+const MaxEventMediaBytes = 20 * 1024 * 1024
+
+// Event attachment type constants.
+const (
+	AttachmentTypeImage    = "image"
+	AttachmentTypePDF      = "pdf"
+	AttachmentTypeDocument = "document"
+)
+
+// EventAttachment represents a single file or media attachment on an Event.
+type EventAttachment struct {
+	Type        string `json:"type"`
+	Title       string `json:"title"`
+	S3Key       string `json:"s3Key,omitempty"`
+	ViewURL     string `json:"viewUrl"`
+	DownloadURL string `json:"downloadUrl,omitempty"`
+	MimeType    string `json:"mimeType,omitempty"`
+	SizeBytes   int64  `json:"sizeBytes,omitempty"`
+}
+
+// UploadEventMediaResponse represents the result of uploading an event cover or attachment to S3.
+type UploadEventMediaResponse struct {
+	Type        string `json:"type"`
+	Title       string `json:"title,omitempty"`
+	S3Key       string `json:"s3Key"`
+	ViewURL     string `json:"viewUrl"`
+	DownloadURL string `json:"downloadUrl"`
+	MimeType    string `json:"mimeType"`
+	SizeBytes   int64  `json:"sizeBytes"`
+}
+
 // EventRecurrenceInput defines recurrence rules for creating a recurring event series.
 type EventRecurrenceInput struct {
 	Freq     string     `json:"freq" validate:"required,oneof=daily weekly monthly"`
@@ -29,7 +64,12 @@ type EventResponse struct {
 	Title              string                    `json:"title"`
 	Jenis              *string                   `json:"jenis,omitempty"`
 	Description        *string                   `json:"description,omitempty"`
+	Note               *string                   `json:"note,omitempty"`
 	Location           *string                   `json:"location,omitempty"`
+	LocationURL        *string                   `json:"locationUrl,omitempty"`
+	CoverURL           *string                   `json:"coverUrl,omitempty"`
+	CoverS3Key         *string                   `json:"coverS3Key,omitempty"`
+	Attachments        []EventAttachment         `json:"attachments,omitempty"`
 	StartAt            time.Time                 `json:"startAt"`
 	EndAt              time.Time                 `json:"endAt"`
 	Visibility         string                    `json:"visibility"`
@@ -80,7 +120,12 @@ type CreateEventRequest struct {
 	Title        string                `json:"title" validate:"required,min=1"`
 	Jenis        *string               `json:"jenis,omitempty"`
 	Description  *string               `json:"description,omitempty"`
+	Note         *string               `json:"note,omitempty"`
 	Location     *string               `json:"location,omitempty"`
+	LocationURL  *string               `json:"locationUrl,omitempty"`
+	CoverURL     *string               `json:"coverUrl,omitempty"`
+	CoverS3Key   *string               `json:"coverS3Key,omitempty"`
+	Attachments  []EventAttachment     `json:"attachments,omitempty"`
 	StartAt      time.Time             `json:"startAt" validate:"required"`
 	EndAt        time.Time             `json:"endAt" validate:"required"`
 	Visibility   string                `json:"visibility,omitempty" validate:"omitempty,oneof=public private"`
@@ -91,18 +136,26 @@ type CreateEventRequest struct {
 
 // UpdateEventRequest updates an existing Event.
 type UpdateEventRequest struct {
-	Title             *string    `json:"title,omitempty" validate:"omitempty,min=1"`
-	Jenis             *string    `json:"jenis,omitempty"`
-	Description       *string    `json:"description,omitempty"`
-	Location          *string    `json:"location,omitempty"`
-	StartAt           *time.Time `json:"startAt,omitempty"`
-	EndAt             *time.Time `json:"endAt,omitempty"`
-	Visibility        *string    `json:"visibility,omitempty" validate:"omitempty,oneof=public private"`
-	RsvpEnabled       *bool      `json:"rsvpEnabled,omitempty"`
-	RsvpDeadline      *time.Time `json:"rsvpDeadline,omitempty"`
-	ClearRsvpDeadline *bool      `json:"clearRsvpDeadline,omitempty"`
-	Status            *string    `json:"status,omitempty" validate:"omitempty,oneof=scheduled cancelled"`
-	Scope             string     `json:"scope,omitempty" validate:"omitempty,oneof=single future"`
+	Title             *string            `json:"title,omitempty" validate:"omitempty,min=1"`
+	Jenis             *string            `json:"jenis,omitempty"`
+	Description       *string            `json:"description,omitempty"`
+	Note              *string            `json:"note,omitempty"`
+	ClearNote         *bool              `json:"clearNote,omitempty"`
+	Location          *string            `json:"location,omitempty"`
+	LocationURL       *string            `json:"locationUrl,omitempty"`
+	ClearLocationUrl  *bool              `json:"clearLocationUrl,omitempty"`
+	CoverURL          *string            `json:"coverUrl,omitempty"`
+	CoverS3Key        *string            `json:"coverS3Key,omitempty"`
+	ClearCover        *bool              `json:"clearCover,omitempty"`
+	Attachments       *[]EventAttachment `json:"attachments,omitempty"`
+	StartAt           *time.Time         `json:"startAt,omitempty"`
+	EndAt             *time.Time         `json:"endAt,omitempty"`
+	Visibility        *string            `json:"visibility,omitempty" validate:"omitempty,oneof=public private"`
+	RsvpEnabled       *bool              `json:"rsvpEnabled,omitempty"`
+	RsvpDeadline      *time.Time         `json:"rsvpDeadline,omitempty"`
+	ClearRsvpDeadline *bool              `json:"clearRsvpDeadline,omitempty"`
+	Status            *string            `json:"status,omitempty" validate:"omitempty,oneof=scheduled cancelled"`
+	Scope             string             `json:"scope,omitempty" validate:"omitempty,oneof=single future"`
 }
 
 // EventRSVPResponse is the public API representation of an EventRSVP.

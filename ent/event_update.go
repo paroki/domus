@@ -10,11 +10,13 @@ import (
 
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
+	"entgo.io/ent/dialect/sql/sqljson"
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
 	"github.com/paroki/domus/ent/event"
 	"github.com/paroki/domus/ent/eventrsvp"
 	"github.com/paroki/domus/ent/predicate"
+	"github.com/paroki/domus/ent/schema"
 )
 
 // EventUpdate is the builder for updating Event entities.
@@ -184,6 +186,26 @@ func (_u *EventUpdate) ClearDescription() *EventUpdate {
 	return _u
 }
 
+// SetNote sets the "note" field.
+func (_u *EventUpdate) SetNote(v string) *EventUpdate {
+	_u.mutation.SetNote(v)
+	return _u
+}
+
+// SetNillableNote sets the "note" field if the given value is not nil.
+func (_u *EventUpdate) SetNillableNote(v *string) *EventUpdate {
+	if v != nil {
+		_u.SetNote(*v)
+	}
+	return _u
+}
+
+// ClearNote clears the value of the "note" field.
+func (_u *EventUpdate) ClearNote() *EventUpdate {
+	_u.mutation.ClearNote()
+	return _u
+}
+
 // SetLocation sets the "location" field.
 func (_u *EventUpdate) SetLocation(v string) *EventUpdate {
 	_u.mutation.SetLocation(v)
@@ -201,6 +223,84 @@ func (_u *EventUpdate) SetNillableLocation(v *string) *EventUpdate {
 // ClearLocation clears the value of the "location" field.
 func (_u *EventUpdate) ClearLocation() *EventUpdate {
 	_u.mutation.ClearLocation()
+	return _u
+}
+
+// SetLocationURL sets the "location_url" field.
+func (_u *EventUpdate) SetLocationURL(v string) *EventUpdate {
+	_u.mutation.SetLocationURL(v)
+	return _u
+}
+
+// SetNillableLocationURL sets the "location_url" field if the given value is not nil.
+func (_u *EventUpdate) SetNillableLocationURL(v *string) *EventUpdate {
+	if v != nil {
+		_u.SetLocationURL(*v)
+	}
+	return _u
+}
+
+// ClearLocationURL clears the value of the "location_url" field.
+func (_u *EventUpdate) ClearLocationURL() *EventUpdate {
+	_u.mutation.ClearLocationURL()
+	return _u
+}
+
+// SetCoverURL sets the "cover_url" field.
+func (_u *EventUpdate) SetCoverURL(v string) *EventUpdate {
+	_u.mutation.SetCoverURL(v)
+	return _u
+}
+
+// SetNillableCoverURL sets the "cover_url" field if the given value is not nil.
+func (_u *EventUpdate) SetNillableCoverURL(v *string) *EventUpdate {
+	if v != nil {
+		_u.SetCoverURL(*v)
+	}
+	return _u
+}
+
+// ClearCoverURL clears the value of the "cover_url" field.
+func (_u *EventUpdate) ClearCoverURL() *EventUpdate {
+	_u.mutation.ClearCoverURL()
+	return _u
+}
+
+// SetCoverS3Key sets the "cover_s3_key" field.
+func (_u *EventUpdate) SetCoverS3Key(v string) *EventUpdate {
+	_u.mutation.SetCoverS3Key(v)
+	return _u
+}
+
+// SetNillableCoverS3Key sets the "cover_s3_key" field if the given value is not nil.
+func (_u *EventUpdate) SetNillableCoverS3Key(v *string) *EventUpdate {
+	if v != nil {
+		_u.SetCoverS3Key(*v)
+	}
+	return _u
+}
+
+// ClearCoverS3Key clears the value of the "cover_s3_key" field.
+func (_u *EventUpdate) ClearCoverS3Key() *EventUpdate {
+	_u.mutation.ClearCoverS3Key()
+	return _u
+}
+
+// SetAttachments sets the "attachments" field.
+func (_u *EventUpdate) SetAttachments(v []schema.EventAttachmentItem) *EventUpdate {
+	_u.mutation.SetAttachments(v)
+	return _u
+}
+
+// AppendAttachments appends value to the "attachments" field.
+func (_u *EventUpdate) AppendAttachments(v []schema.EventAttachmentItem) *EventUpdate {
+	_u.mutation.AppendAttachments(v)
+	return _u
+}
+
+// ClearAttachments clears the value of the "attachments" field.
+func (_u *EventUpdate) ClearAttachments() *EventUpdate {
+	_u.mutation.ClearAttachments()
 	return _u
 }
 
@@ -600,11 +700,46 @@ func (_u *EventUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if _u.mutation.DescriptionCleared() {
 		_spec.ClearField(event.FieldDescription, field.TypeString)
 	}
+	if value, ok := _u.mutation.Note(); ok {
+		_spec.SetField(event.FieldNote, field.TypeString, value)
+	}
+	if _u.mutation.NoteCleared() {
+		_spec.ClearField(event.FieldNote, field.TypeString)
+	}
 	if value, ok := _u.mutation.Location(); ok {
 		_spec.SetField(event.FieldLocation, field.TypeString, value)
 	}
 	if _u.mutation.LocationCleared() {
 		_spec.ClearField(event.FieldLocation, field.TypeString)
+	}
+	if value, ok := _u.mutation.LocationURL(); ok {
+		_spec.SetField(event.FieldLocationURL, field.TypeString, value)
+	}
+	if _u.mutation.LocationURLCleared() {
+		_spec.ClearField(event.FieldLocationURL, field.TypeString)
+	}
+	if value, ok := _u.mutation.CoverURL(); ok {
+		_spec.SetField(event.FieldCoverURL, field.TypeString, value)
+	}
+	if _u.mutation.CoverURLCleared() {
+		_spec.ClearField(event.FieldCoverURL, field.TypeString)
+	}
+	if value, ok := _u.mutation.CoverS3Key(); ok {
+		_spec.SetField(event.FieldCoverS3Key, field.TypeString, value)
+	}
+	if _u.mutation.CoverS3KeyCleared() {
+		_spec.ClearField(event.FieldCoverS3Key, field.TypeString)
+	}
+	if value, ok := _u.mutation.Attachments(); ok {
+		_spec.SetField(event.FieldAttachments, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedAttachments(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, event.FieldAttachments, value)
+		})
+	}
+	if _u.mutation.AttachmentsCleared() {
+		_spec.ClearField(event.FieldAttachments, field.TypeJSON)
 	}
 	if value, ok := _u.mutation.StartAt(); ok {
 		_spec.SetField(event.FieldStartAt, field.TypeTime, value)
@@ -891,6 +1026,26 @@ func (_u *EventUpdateOne) ClearDescription() *EventUpdateOne {
 	return _u
 }
 
+// SetNote sets the "note" field.
+func (_u *EventUpdateOne) SetNote(v string) *EventUpdateOne {
+	_u.mutation.SetNote(v)
+	return _u
+}
+
+// SetNillableNote sets the "note" field if the given value is not nil.
+func (_u *EventUpdateOne) SetNillableNote(v *string) *EventUpdateOne {
+	if v != nil {
+		_u.SetNote(*v)
+	}
+	return _u
+}
+
+// ClearNote clears the value of the "note" field.
+func (_u *EventUpdateOne) ClearNote() *EventUpdateOne {
+	_u.mutation.ClearNote()
+	return _u
+}
+
 // SetLocation sets the "location" field.
 func (_u *EventUpdateOne) SetLocation(v string) *EventUpdateOne {
 	_u.mutation.SetLocation(v)
@@ -908,6 +1063,84 @@ func (_u *EventUpdateOne) SetNillableLocation(v *string) *EventUpdateOne {
 // ClearLocation clears the value of the "location" field.
 func (_u *EventUpdateOne) ClearLocation() *EventUpdateOne {
 	_u.mutation.ClearLocation()
+	return _u
+}
+
+// SetLocationURL sets the "location_url" field.
+func (_u *EventUpdateOne) SetLocationURL(v string) *EventUpdateOne {
+	_u.mutation.SetLocationURL(v)
+	return _u
+}
+
+// SetNillableLocationURL sets the "location_url" field if the given value is not nil.
+func (_u *EventUpdateOne) SetNillableLocationURL(v *string) *EventUpdateOne {
+	if v != nil {
+		_u.SetLocationURL(*v)
+	}
+	return _u
+}
+
+// ClearLocationURL clears the value of the "location_url" field.
+func (_u *EventUpdateOne) ClearLocationURL() *EventUpdateOne {
+	_u.mutation.ClearLocationURL()
+	return _u
+}
+
+// SetCoverURL sets the "cover_url" field.
+func (_u *EventUpdateOne) SetCoverURL(v string) *EventUpdateOne {
+	_u.mutation.SetCoverURL(v)
+	return _u
+}
+
+// SetNillableCoverURL sets the "cover_url" field if the given value is not nil.
+func (_u *EventUpdateOne) SetNillableCoverURL(v *string) *EventUpdateOne {
+	if v != nil {
+		_u.SetCoverURL(*v)
+	}
+	return _u
+}
+
+// ClearCoverURL clears the value of the "cover_url" field.
+func (_u *EventUpdateOne) ClearCoverURL() *EventUpdateOne {
+	_u.mutation.ClearCoverURL()
+	return _u
+}
+
+// SetCoverS3Key sets the "cover_s3_key" field.
+func (_u *EventUpdateOne) SetCoverS3Key(v string) *EventUpdateOne {
+	_u.mutation.SetCoverS3Key(v)
+	return _u
+}
+
+// SetNillableCoverS3Key sets the "cover_s3_key" field if the given value is not nil.
+func (_u *EventUpdateOne) SetNillableCoverS3Key(v *string) *EventUpdateOne {
+	if v != nil {
+		_u.SetCoverS3Key(*v)
+	}
+	return _u
+}
+
+// ClearCoverS3Key clears the value of the "cover_s3_key" field.
+func (_u *EventUpdateOne) ClearCoverS3Key() *EventUpdateOne {
+	_u.mutation.ClearCoverS3Key()
+	return _u
+}
+
+// SetAttachments sets the "attachments" field.
+func (_u *EventUpdateOne) SetAttachments(v []schema.EventAttachmentItem) *EventUpdateOne {
+	_u.mutation.SetAttachments(v)
+	return _u
+}
+
+// AppendAttachments appends value to the "attachments" field.
+func (_u *EventUpdateOne) AppendAttachments(v []schema.EventAttachmentItem) *EventUpdateOne {
+	_u.mutation.AppendAttachments(v)
+	return _u
+}
+
+// ClearAttachments clears the value of the "attachments" field.
+func (_u *EventUpdateOne) ClearAttachments() *EventUpdateOne {
+	_u.mutation.ClearAttachments()
 	return _u
 }
 
@@ -1337,11 +1570,46 @@ func (_u *EventUpdateOne) sqlSave(ctx context.Context) (_node *Event, err error)
 	if _u.mutation.DescriptionCleared() {
 		_spec.ClearField(event.FieldDescription, field.TypeString)
 	}
+	if value, ok := _u.mutation.Note(); ok {
+		_spec.SetField(event.FieldNote, field.TypeString, value)
+	}
+	if _u.mutation.NoteCleared() {
+		_spec.ClearField(event.FieldNote, field.TypeString)
+	}
 	if value, ok := _u.mutation.Location(); ok {
 		_spec.SetField(event.FieldLocation, field.TypeString, value)
 	}
 	if _u.mutation.LocationCleared() {
 		_spec.ClearField(event.FieldLocation, field.TypeString)
+	}
+	if value, ok := _u.mutation.LocationURL(); ok {
+		_spec.SetField(event.FieldLocationURL, field.TypeString, value)
+	}
+	if _u.mutation.LocationURLCleared() {
+		_spec.ClearField(event.FieldLocationURL, field.TypeString)
+	}
+	if value, ok := _u.mutation.CoverURL(); ok {
+		_spec.SetField(event.FieldCoverURL, field.TypeString, value)
+	}
+	if _u.mutation.CoverURLCleared() {
+		_spec.ClearField(event.FieldCoverURL, field.TypeString)
+	}
+	if value, ok := _u.mutation.CoverS3Key(); ok {
+		_spec.SetField(event.FieldCoverS3Key, field.TypeString, value)
+	}
+	if _u.mutation.CoverS3KeyCleared() {
+		_spec.ClearField(event.FieldCoverS3Key, field.TypeString)
+	}
+	if value, ok := _u.mutation.Attachments(); ok {
+		_spec.SetField(event.FieldAttachments, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedAttachments(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, event.FieldAttachments, value)
+		})
+	}
+	if _u.mutation.AttachmentsCleared() {
+		_spec.ClearField(event.FieldAttachments, field.TypeJSON)
 	}
 	if value, ok := _u.mutation.StartAt(); ok {
 		_spec.SetField(event.FieldStartAt, field.TypeTime, value)

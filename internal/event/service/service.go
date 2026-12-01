@@ -2,12 +2,14 @@ package service
 
 import (
 	"context"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/paroki/domus/internal/event/repo"
 	"github.com/paroki/domus/internal/platform/authx"
 	"github.com/paroki/domus/internal/platform/authz"
+	"github.com/paroki/domus/internal/platform/s3x"
 )
 
 const (
@@ -80,12 +82,27 @@ type Service struct {
 	orgs     OrgReader
 	parokis  ParokiReader
 	notifier Notifier
+	s3Mu     sync.RWMutex
+	s3Client *s3x.Client
 	cfg      Config
 }
 
 // SetNotifier wires the multi-channel Notifier into the event Service.
 func (s *Service) SetNotifier(n Notifier) {
 	s.notifier = n
+}
+
+// SetS3Client wires or hot-reloads the S3 object storage client.
+func (s *Service) SetS3Client(c *s3x.Client) {
+	s.s3Mu.Lock()
+	defer s.s3Mu.Unlock()
+	s.s3Client = c
+}
+
+func (s *Service) getS3Client() *s3x.Client {
+	s.s3Mu.RLock()
+	defer s.s3Mu.RUnlock()
+	return s.s3Client
 }
 
 // New constructs an event Service.

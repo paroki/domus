@@ -6262,7 +6262,13 @@ type EventMutation struct {
 	title                  *string
 	jenis                  *string
 	description            *string
+	note                   *string
 	location               *string
+	location_url           *string
+	cover_url              *string
+	cover_s3_key           *string
+	attachments            *[]schema.EventAttachmentItem
+	appendattachments      []schema.EventAttachmentItem
 	start_at               *time.Time
 	end_at                 *time.Time
 	visibility             *event.Visibility
@@ -6829,6 +6835,55 @@ func (m *EventMutation) ResetDescription() {
 	delete(m.clearedFields, event.FieldDescription)
 }
 
+// SetNote sets the "note" field.
+func (m *EventMutation) SetNote(s string) {
+	m.note = &s
+}
+
+// Note returns the value of the "note" field in the mutation.
+func (m *EventMutation) Note() (r string, exists bool) {
+	v := m.note
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldNote returns the old "note" field's value of the Event entity.
+// If the Event object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EventMutation) OldNote(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldNote is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldNote requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldNote: %w", err)
+	}
+	return oldValue.Note, nil
+}
+
+// ClearNote clears the value of the "note" field.
+func (m *EventMutation) ClearNote() {
+	m.note = nil
+	m.clearedFields[event.FieldNote] = struct{}{}
+}
+
+// NoteCleared returns if the "note" field was cleared in this mutation.
+func (m *EventMutation) NoteCleared() bool {
+	_, ok := m.clearedFields[event.FieldNote]
+	return ok
+}
+
+// ResetNote resets all changes to the "note" field.
+func (m *EventMutation) ResetNote() {
+	m.note = nil
+	delete(m.clearedFields, event.FieldNote)
+}
+
 // SetLocation sets the "location" field.
 func (m *EventMutation) SetLocation(s string) {
 	m.location = &s
@@ -6876,6 +6931,218 @@ func (m *EventMutation) LocationCleared() bool {
 func (m *EventMutation) ResetLocation() {
 	m.location = nil
 	delete(m.clearedFields, event.FieldLocation)
+}
+
+// SetLocationURL sets the "location_url" field.
+func (m *EventMutation) SetLocationURL(s string) {
+	m.location_url = &s
+}
+
+// LocationURL returns the value of the "location_url" field in the mutation.
+func (m *EventMutation) LocationURL() (r string, exists bool) {
+	v := m.location_url
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLocationURL returns the old "location_url" field's value of the Event entity.
+// If the Event object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EventMutation) OldLocationURL(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLocationURL is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLocationURL requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLocationURL: %w", err)
+	}
+	return oldValue.LocationURL, nil
+}
+
+// ClearLocationURL clears the value of the "location_url" field.
+func (m *EventMutation) ClearLocationURL() {
+	m.location_url = nil
+	m.clearedFields[event.FieldLocationURL] = struct{}{}
+}
+
+// LocationURLCleared returns if the "location_url" field was cleared in this mutation.
+func (m *EventMutation) LocationURLCleared() bool {
+	_, ok := m.clearedFields[event.FieldLocationURL]
+	return ok
+}
+
+// ResetLocationURL resets all changes to the "location_url" field.
+func (m *EventMutation) ResetLocationURL() {
+	m.location_url = nil
+	delete(m.clearedFields, event.FieldLocationURL)
+}
+
+// SetCoverURL sets the "cover_url" field.
+func (m *EventMutation) SetCoverURL(s string) {
+	m.cover_url = &s
+}
+
+// CoverURL returns the value of the "cover_url" field in the mutation.
+func (m *EventMutation) CoverURL() (r string, exists bool) {
+	v := m.cover_url
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCoverURL returns the old "cover_url" field's value of the Event entity.
+// If the Event object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EventMutation) OldCoverURL(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCoverURL is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCoverURL requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCoverURL: %w", err)
+	}
+	return oldValue.CoverURL, nil
+}
+
+// ClearCoverURL clears the value of the "cover_url" field.
+func (m *EventMutation) ClearCoverURL() {
+	m.cover_url = nil
+	m.clearedFields[event.FieldCoverURL] = struct{}{}
+}
+
+// CoverURLCleared returns if the "cover_url" field was cleared in this mutation.
+func (m *EventMutation) CoverURLCleared() bool {
+	_, ok := m.clearedFields[event.FieldCoverURL]
+	return ok
+}
+
+// ResetCoverURL resets all changes to the "cover_url" field.
+func (m *EventMutation) ResetCoverURL() {
+	m.cover_url = nil
+	delete(m.clearedFields, event.FieldCoverURL)
+}
+
+// SetCoverS3Key sets the "cover_s3_key" field.
+func (m *EventMutation) SetCoverS3Key(s string) {
+	m.cover_s3_key = &s
+}
+
+// CoverS3Key returns the value of the "cover_s3_key" field in the mutation.
+func (m *EventMutation) CoverS3Key() (r string, exists bool) {
+	v := m.cover_s3_key
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCoverS3Key returns the old "cover_s3_key" field's value of the Event entity.
+// If the Event object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EventMutation) OldCoverS3Key(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCoverS3Key is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCoverS3Key requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCoverS3Key: %w", err)
+	}
+	return oldValue.CoverS3Key, nil
+}
+
+// ClearCoverS3Key clears the value of the "cover_s3_key" field.
+func (m *EventMutation) ClearCoverS3Key() {
+	m.cover_s3_key = nil
+	m.clearedFields[event.FieldCoverS3Key] = struct{}{}
+}
+
+// CoverS3KeyCleared returns if the "cover_s3_key" field was cleared in this mutation.
+func (m *EventMutation) CoverS3KeyCleared() bool {
+	_, ok := m.clearedFields[event.FieldCoverS3Key]
+	return ok
+}
+
+// ResetCoverS3Key resets all changes to the "cover_s3_key" field.
+func (m *EventMutation) ResetCoverS3Key() {
+	m.cover_s3_key = nil
+	delete(m.clearedFields, event.FieldCoverS3Key)
+}
+
+// SetAttachments sets the "attachments" field.
+func (m *EventMutation) SetAttachments(sai []schema.EventAttachmentItem) {
+	m.attachments = &sai
+	m.appendattachments = nil
+}
+
+// Attachments returns the value of the "attachments" field in the mutation.
+func (m *EventMutation) Attachments() (r []schema.EventAttachmentItem, exists bool) {
+	v := m.attachments
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAttachments returns the old "attachments" field's value of the Event entity.
+// If the Event object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EventMutation) OldAttachments(ctx context.Context) (v []schema.EventAttachmentItem, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAttachments is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAttachments requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAttachments: %w", err)
+	}
+	return oldValue.Attachments, nil
+}
+
+// AppendAttachments adds sai to the "attachments" field.
+func (m *EventMutation) AppendAttachments(sai []schema.EventAttachmentItem) {
+	m.appendattachments = append(m.appendattachments, sai...)
+}
+
+// AppendedAttachments returns the list of values that were appended to the "attachments" field in this mutation.
+func (m *EventMutation) AppendedAttachments() ([]schema.EventAttachmentItem, bool) {
+	if len(m.appendattachments) == 0 {
+		return nil, false
+	}
+	return m.appendattachments, true
+}
+
+// ClearAttachments clears the value of the "attachments" field.
+func (m *EventMutation) ClearAttachments() {
+	m.attachments = nil
+	m.appendattachments = nil
+	m.clearedFields[event.FieldAttachments] = struct{}{}
+}
+
+// AttachmentsCleared returns if the "attachments" field was cleared in this mutation.
+func (m *EventMutation) AttachmentsCleared() bool {
+	_, ok := m.clearedFields[event.FieldAttachments]
+	return ok
+}
+
+// ResetAttachments resets all changes to the "attachments" field.
+func (m *EventMutation) ResetAttachments() {
+	m.attachments = nil
+	m.appendattachments = nil
+	delete(m.clearedFields, event.FieldAttachments)
 }
 
 // SetStartAt sets the "start_at" field.
@@ -7552,7 +7819,7 @@ func (m *EventMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *EventMutation) Fields() []string {
-	fields := make([]string, 0, 23)
+	fields := make([]string, 0, 28)
 	if m.created_at != nil {
 		fields = append(fields, event.FieldCreatedAt)
 	}
@@ -7583,8 +7850,23 @@ func (m *EventMutation) Fields() []string {
 	if m.description != nil {
 		fields = append(fields, event.FieldDescription)
 	}
+	if m.note != nil {
+		fields = append(fields, event.FieldNote)
+	}
 	if m.location != nil {
 		fields = append(fields, event.FieldLocation)
+	}
+	if m.location_url != nil {
+		fields = append(fields, event.FieldLocationURL)
+	}
+	if m.cover_url != nil {
+		fields = append(fields, event.FieldCoverURL)
+	}
+	if m.cover_s3_key != nil {
+		fields = append(fields, event.FieldCoverS3Key)
+	}
+	if m.attachments != nil {
+		fields = append(fields, event.FieldAttachments)
 	}
 	if m.start_at != nil {
 		fields = append(fields, event.FieldStartAt)
@@ -7650,8 +7932,18 @@ func (m *EventMutation) Field(name string) (ent.Value, bool) {
 		return m.Jenis()
 	case event.FieldDescription:
 		return m.Description()
+	case event.FieldNote:
+		return m.Note()
 	case event.FieldLocation:
 		return m.Location()
+	case event.FieldLocationURL:
+		return m.LocationURL()
+	case event.FieldCoverURL:
+		return m.CoverURL()
+	case event.FieldCoverS3Key:
+		return m.CoverS3Key()
+	case event.FieldAttachments:
+		return m.Attachments()
 	case event.FieldStartAt:
 		return m.StartAt()
 	case event.FieldEndAt:
@@ -7705,8 +7997,18 @@ func (m *EventMutation) OldField(ctx context.Context, name string) (ent.Value, e
 		return m.OldJenis(ctx)
 	case event.FieldDescription:
 		return m.OldDescription(ctx)
+	case event.FieldNote:
+		return m.OldNote(ctx)
 	case event.FieldLocation:
 		return m.OldLocation(ctx)
+	case event.FieldLocationURL:
+		return m.OldLocationURL(ctx)
+	case event.FieldCoverURL:
+		return m.OldCoverURL(ctx)
+	case event.FieldCoverS3Key:
+		return m.OldCoverS3Key(ctx)
+	case event.FieldAttachments:
+		return m.OldAttachments(ctx)
 	case event.FieldStartAt:
 		return m.OldStartAt(ctx)
 	case event.FieldEndAt:
@@ -7810,12 +8112,47 @@ func (m *EventMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetDescription(v)
 		return nil
+	case event.FieldNote:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetNote(v)
+		return nil
 	case event.FieldLocation:
 		v, ok := value.(string)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetLocation(v)
+		return nil
+	case event.FieldLocationURL:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLocationURL(v)
+		return nil
+	case event.FieldCoverURL:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCoverURL(v)
+		return nil
+	case event.FieldCoverS3Key:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCoverS3Key(v)
+		return nil
+	case event.FieldAttachments:
+		v, ok := value.([]schema.EventAttachmentItem)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAttachments(v)
 		return nil
 	case event.FieldStartAt:
 		v, ok := value.(time.Time)
@@ -7988,8 +8325,23 @@ func (m *EventMutation) ClearedFields() []string {
 	if m.FieldCleared(event.FieldDescription) {
 		fields = append(fields, event.FieldDescription)
 	}
+	if m.FieldCleared(event.FieldNote) {
+		fields = append(fields, event.FieldNote)
+	}
 	if m.FieldCleared(event.FieldLocation) {
 		fields = append(fields, event.FieldLocation)
+	}
+	if m.FieldCleared(event.FieldLocationURL) {
+		fields = append(fields, event.FieldLocationURL)
+	}
+	if m.FieldCleared(event.FieldCoverURL) {
+		fields = append(fields, event.FieldCoverURL)
+	}
+	if m.FieldCleared(event.FieldCoverS3Key) {
+		fields = append(fields, event.FieldCoverS3Key)
+	}
+	if m.FieldCleared(event.FieldAttachments) {
+		fields = append(fields, event.FieldAttachments)
 	}
 	if m.FieldCleared(event.FieldRsvpDeadline) {
 		fields = append(fields, event.FieldRsvpDeadline)
@@ -8044,8 +8396,23 @@ func (m *EventMutation) ClearField(name string) error {
 	case event.FieldDescription:
 		m.ClearDescription()
 		return nil
+	case event.FieldNote:
+		m.ClearNote()
+		return nil
 	case event.FieldLocation:
 		m.ClearLocation()
+		return nil
+	case event.FieldLocationURL:
+		m.ClearLocationURL()
+		return nil
+	case event.FieldCoverURL:
+		m.ClearCoverURL()
+		return nil
+	case event.FieldCoverS3Key:
+		m.ClearCoverS3Key()
+		return nil
+	case event.FieldAttachments:
+		m.ClearAttachments()
 		return nil
 	case event.FieldRsvpDeadline:
 		m.ClearRsvpDeadline()
@@ -8106,8 +8473,23 @@ func (m *EventMutation) ResetField(name string) error {
 	case event.FieldDescription:
 		m.ResetDescription()
 		return nil
+	case event.FieldNote:
+		m.ResetNote()
+		return nil
 	case event.FieldLocation:
 		m.ResetLocation()
+		return nil
+	case event.FieldLocationURL:
+		m.ResetLocationURL()
+		return nil
+	case event.FieldCoverURL:
+		m.ResetCoverURL()
+		return nil
+	case event.FieldCoverS3Key:
+		m.ResetCoverS3Key()
+		return nil
+	case event.FieldAttachments:
+		m.ResetAttachments()
 		return nil
 	case event.FieldStartAt:
 		m.ResetStartAt()

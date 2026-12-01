@@ -8,6 +8,17 @@ import (
 	"github.com/google/uuid"
 )
 
+// EventAttachmentItem stores a single file or media attachment in event.attachments JSONB.
+type EventAttachmentItem struct {
+	Type        string `json:"type"`
+	Title       string `json:"title"`
+	S3Key       string `json:"s3Key,omitempty"`
+	ViewURL     string `json:"viewUrl"`
+	DownloadURL string `json:"downloadUrl,omitempty"`
+	MimeType    string `json:"mimeType,omitempty"`
+	SizeBytes   int64  `json:"sizeBytes,omitempty"`
+}
+
 // Event represents a scheduled parish or organizational event.
 type Event struct {
 	ent.Schema
@@ -30,7 +41,12 @@ func (Event) Fields() []ent.Field {
 		field.String("title").NotEmpty(),
 		field.String("jenis").Optional().Nillable(),
 		field.String("description").Optional().Nillable(),
+		field.Text("note").Optional().Nillable(),
 		field.String("location").Optional().Nillable(),
+		field.String("location_url").Optional().Nillable(),
+		field.String("cover_url").Optional().Nillable(),
+		field.String("cover_s3_key").Optional().Nillable(),
+		field.JSON("attachments", []EventAttachmentItem{}).Optional(),
 		field.Time("start_at"),
 		field.Time("end_at"),
 		field.Enum("visibility").Values("public", "private").Default("public"),

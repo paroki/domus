@@ -106,9 +106,29 @@ func Description(v string) predicate.Event {
 	return predicate.Event(sql.FieldEQ(FieldDescription, v))
 }
 
+// Note applies equality check predicate on the "note" field. It's identical to NoteEQ.
+func Note(v string) predicate.Event {
+	return predicate.Event(sql.FieldEQ(FieldNote, v))
+}
+
 // Location applies equality check predicate on the "location" field. It's identical to LocationEQ.
 func Location(v string) predicate.Event {
 	return predicate.Event(sql.FieldEQ(FieldLocation, v))
+}
+
+// LocationURL applies equality check predicate on the "location_url" field. It's identical to LocationURLEQ.
+func LocationURL(v string) predicate.Event {
+	return predicate.Event(sql.FieldEQ(FieldLocationURL, v))
+}
+
+// CoverURL applies equality check predicate on the "cover_url" field. It's identical to CoverURLEQ.
+func CoverURL(v string) predicate.Event {
+	return predicate.Event(sql.FieldEQ(FieldCoverURL, v))
+}
+
+// CoverS3Key applies equality check predicate on the "cover_s3_key" field. It's identical to CoverS3KeyEQ.
+func CoverS3Key(v string) predicate.Event {
+	return predicate.Event(sql.FieldEQ(FieldCoverS3Key, v))
 }
 
 // StartAt applies equality check predicate on the "start_at" field. It's identical to StartAtEQ.
@@ -691,6 +711,81 @@ func DescriptionContainsFold(v string) predicate.Event {
 	return predicate.Event(sql.FieldContainsFold(FieldDescription, v))
 }
 
+// NoteEQ applies the EQ predicate on the "note" field.
+func NoteEQ(v string) predicate.Event {
+	return predicate.Event(sql.FieldEQ(FieldNote, v))
+}
+
+// NoteNEQ applies the NEQ predicate on the "note" field.
+func NoteNEQ(v string) predicate.Event {
+	return predicate.Event(sql.FieldNEQ(FieldNote, v))
+}
+
+// NoteIn applies the In predicate on the "note" field.
+func NoteIn(vs ...string) predicate.Event {
+	return predicate.Event(sql.FieldIn(FieldNote, vs...))
+}
+
+// NoteNotIn applies the NotIn predicate on the "note" field.
+func NoteNotIn(vs ...string) predicate.Event {
+	return predicate.Event(sql.FieldNotIn(FieldNote, vs...))
+}
+
+// NoteGT applies the GT predicate on the "note" field.
+func NoteGT(v string) predicate.Event {
+	return predicate.Event(sql.FieldGT(FieldNote, v))
+}
+
+// NoteGTE applies the GTE predicate on the "note" field.
+func NoteGTE(v string) predicate.Event {
+	return predicate.Event(sql.FieldGTE(FieldNote, v))
+}
+
+// NoteLT applies the LT predicate on the "note" field.
+func NoteLT(v string) predicate.Event {
+	return predicate.Event(sql.FieldLT(FieldNote, v))
+}
+
+// NoteLTE applies the LTE predicate on the "note" field.
+func NoteLTE(v string) predicate.Event {
+	return predicate.Event(sql.FieldLTE(FieldNote, v))
+}
+
+// NoteContains applies the Contains predicate on the "note" field.
+func NoteContains(v string) predicate.Event {
+	return predicate.Event(sql.FieldContains(FieldNote, v))
+}
+
+// NoteHasPrefix applies the HasPrefix predicate on the "note" field.
+func NoteHasPrefix(v string) predicate.Event {
+	return predicate.Event(sql.FieldHasPrefix(FieldNote, v))
+}
+
+// NoteHasSuffix applies the HasSuffix predicate on the "note" field.
+func NoteHasSuffix(v string) predicate.Event {
+	return predicate.Event(sql.FieldHasSuffix(FieldNote, v))
+}
+
+// NoteIsNil applies the IsNil predicate on the "note" field.
+func NoteIsNil() predicate.Event {
+	return predicate.Event(sql.FieldIsNull(FieldNote))
+}
+
+// NoteNotNil applies the NotNil predicate on the "note" field.
+func NoteNotNil() predicate.Event {
+	return predicate.Event(sql.FieldNotNull(FieldNote))
+}
+
+// NoteEqualFold applies the EqualFold predicate on the "note" field.
+func NoteEqualFold(v string) predicate.Event {
+	return predicate.Event(sql.FieldEqualFold(FieldNote, v))
+}
+
+// NoteContainsFold applies the ContainsFold predicate on the "note" field.
+func NoteContainsFold(v string) predicate.Event {
+	return predicate.Event(sql.FieldContainsFold(FieldNote, v))
+}
+
 // LocationEQ applies the EQ predicate on the "location" field.
 func LocationEQ(v string) predicate.Event {
 	return predicate.Event(sql.FieldEQ(FieldLocation, v))
@@ -764,6 +859,241 @@ func LocationEqualFold(v string) predicate.Event {
 // LocationContainsFold applies the ContainsFold predicate on the "location" field.
 func LocationContainsFold(v string) predicate.Event {
 	return predicate.Event(sql.FieldContainsFold(FieldLocation, v))
+}
+
+// LocationURLEQ applies the EQ predicate on the "location_url" field.
+func LocationURLEQ(v string) predicate.Event {
+	return predicate.Event(sql.FieldEQ(FieldLocationURL, v))
+}
+
+// LocationURLNEQ applies the NEQ predicate on the "location_url" field.
+func LocationURLNEQ(v string) predicate.Event {
+	return predicate.Event(sql.FieldNEQ(FieldLocationURL, v))
+}
+
+// LocationURLIn applies the In predicate on the "location_url" field.
+func LocationURLIn(vs ...string) predicate.Event {
+	return predicate.Event(sql.FieldIn(FieldLocationURL, vs...))
+}
+
+// LocationURLNotIn applies the NotIn predicate on the "location_url" field.
+func LocationURLNotIn(vs ...string) predicate.Event {
+	return predicate.Event(sql.FieldNotIn(FieldLocationURL, vs...))
+}
+
+// LocationURLGT applies the GT predicate on the "location_url" field.
+func LocationURLGT(v string) predicate.Event {
+	return predicate.Event(sql.FieldGT(FieldLocationURL, v))
+}
+
+// LocationURLGTE applies the GTE predicate on the "location_url" field.
+func LocationURLGTE(v string) predicate.Event {
+	return predicate.Event(sql.FieldGTE(FieldLocationURL, v))
+}
+
+// LocationURLLT applies the LT predicate on the "location_url" field.
+func LocationURLLT(v string) predicate.Event {
+	return predicate.Event(sql.FieldLT(FieldLocationURL, v))
+}
+
+// LocationURLLTE applies the LTE predicate on the "location_url" field.
+func LocationURLLTE(v string) predicate.Event {
+	return predicate.Event(sql.FieldLTE(FieldLocationURL, v))
+}
+
+// LocationURLContains applies the Contains predicate on the "location_url" field.
+func LocationURLContains(v string) predicate.Event {
+	return predicate.Event(sql.FieldContains(FieldLocationURL, v))
+}
+
+// LocationURLHasPrefix applies the HasPrefix predicate on the "location_url" field.
+func LocationURLHasPrefix(v string) predicate.Event {
+	return predicate.Event(sql.FieldHasPrefix(FieldLocationURL, v))
+}
+
+// LocationURLHasSuffix applies the HasSuffix predicate on the "location_url" field.
+func LocationURLHasSuffix(v string) predicate.Event {
+	return predicate.Event(sql.FieldHasSuffix(FieldLocationURL, v))
+}
+
+// LocationURLIsNil applies the IsNil predicate on the "location_url" field.
+func LocationURLIsNil() predicate.Event {
+	return predicate.Event(sql.FieldIsNull(FieldLocationURL))
+}
+
+// LocationURLNotNil applies the NotNil predicate on the "location_url" field.
+func LocationURLNotNil() predicate.Event {
+	return predicate.Event(sql.FieldNotNull(FieldLocationURL))
+}
+
+// LocationURLEqualFold applies the EqualFold predicate on the "location_url" field.
+func LocationURLEqualFold(v string) predicate.Event {
+	return predicate.Event(sql.FieldEqualFold(FieldLocationURL, v))
+}
+
+// LocationURLContainsFold applies the ContainsFold predicate on the "location_url" field.
+func LocationURLContainsFold(v string) predicate.Event {
+	return predicate.Event(sql.FieldContainsFold(FieldLocationURL, v))
+}
+
+// CoverURLEQ applies the EQ predicate on the "cover_url" field.
+func CoverURLEQ(v string) predicate.Event {
+	return predicate.Event(sql.FieldEQ(FieldCoverURL, v))
+}
+
+// CoverURLNEQ applies the NEQ predicate on the "cover_url" field.
+func CoverURLNEQ(v string) predicate.Event {
+	return predicate.Event(sql.FieldNEQ(FieldCoverURL, v))
+}
+
+// CoverURLIn applies the In predicate on the "cover_url" field.
+func CoverURLIn(vs ...string) predicate.Event {
+	return predicate.Event(sql.FieldIn(FieldCoverURL, vs...))
+}
+
+// CoverURLNotIn applies the NotIn predicate on the "cover_url" field.
+func CoverURLNotIn(vs ...string) predicate.Event {
+	return predicate.Event(sql.FieldNotIn(FieldCoverURL, vs...))
+}
+
+// CoverURLGT applies the GT predicate on the "cover_url" field.
+func CoverURLGT(v string) predicate.Event {
+	return predicate.Event(sql.FieldGT(FieldCoverURL, v))
+}
+
+// CoverURLGTE applies the GTE predicate on the "cover_url" field.
+func CoverURLGTE(v string) predicate.Event {
+	return predicate.Event(sql.FieldGTE(FieldCoverURL, v))
+}
+
+// CoverURLLT applies the LT predicate on the "cover_url" field.
+func CoverURLLT(v string) predicate.Event {
+	return predicate.Event(sql.FieldLT(FieldCoverURL, v))
+}
+
+// CoverURLLTE applies the LTE predicate on the "cover_url" field.
+func CoverURLLTE(v string) predicate.Event {
+	return predicate.Event(sql.FieldLTE(FieldCoverURL, v))
+}
+
+// CoverURLContains applies the Contains predicate on the "cover_url" field.
+func CoverURLContains(v string) predicate.Event {
+	return predicate.Event(sql.FieldContains(FieldCoverURL, v))
+}
+
+// CoverURLHasPrefix applies the HasPrefix predicate on the "cover_url" field.
+func CoverURLHasPrefix(v string) predicate.Event {
+	return predicate.Event(sql.FieldHasPrefix(FieldCoverURL, v))
+}
+
+// CoverURLHasSuffix applies the HasSuffix predicate on the "cover_url" field.
+func CoverURLHasSuffix(v string) predicate.Event {
+	return predicate.Event(sql.FieldHasSuffix(FieldCoverURL, v))
+}
+
+// CoverURLIsNil applies the IsNil predicate on the "cover_url" field.
+func CoverURLIsNil() predicate.Event {
+	return predicate.Event(sql.FieldIsNull(FieldCoverURL))
+}
+
+// CoverURLNotNil applies the NotNil predicate on the "cover_url" field.
+func CoverURLNotNil() predicate.Event {
+	return predicate.Event(sql.FieldNotNull(FieldCoverURL))
+}
+
+// CoverURLEqualFold applies the EqualFold predicate on the "cover_url" field.
+func CoverURLEqualFold(v string) predicate.Event {
+	return predicate.Event(sql.FieldEqualFold(FieldCoverURL, v))
+}
+
+// CoverURLContainsFold applies the ContainsFold predicate on the "cover_url" field.
+func CoverURLContainsFold(v string) predicate.Event {
+	return predicate.Event(sql.FieldContainsFold(FieldCoverURL, v))
+}
+
+// CoverS3KeyEQ applies the EQ predicate on the "cover_s3_key" field.
+func CoverS3KeyEQ(v string) predicate.Event {
+	return predicate.Event(sql.FieldEQ(FieldCoverS3Key, v))
+}
+
+// CoverS3KeyNEQ applies the NEQ predicate on the "cover_s3_key" field.
+func CoverS3KeyNEQ(v string) predicate.Event {
+	return predicate.Event(sql.FieldNEQ(FieldCoverS3Key, v))
+}
+
+// CoverS3KeyIn applies the In predicate on the "cover_s3_key" field.
+func CoverS3KeyIn(vs ...string) predicate.Event {
+	return predicate.Event(sql.FieldIn(FieldCoverS3Key, vs...))
+}
+
+// CoverS3KeyNotIn applies the NotIn predicate on the "cover_s3_key" field.
+func CoverS3KeyNotIn(vs ...string) predicate.Event {
+	return predicate.Event(sql.FieldNotIn(FieldCoverS3Key, vs...))
+}
+
+// CoverS3KeyGT applies the GT predicate on the "cover_s3_key" field.
+func CoverS3KeyGT(v string) predicate.Event {
+	return predicate.Event(sql.FieldGT(FieldCoverS3Key, v))
+}
+
+// CoverS3KeyGTE applies the GTE predicate on the "cover_s3_key" field.
+func CoverS3KeyGTE(v string) predicate.Event {
+	return predicate.Event(sql.FieldGTE(FieldCoverS3Key, v))
+}
+
+// CoverS3KeyLT applies the LT predicate on the "cover_s3_key" field.
+func CoverS3KeyLT(v string) predicate.Event {
+	return predicate.Event(sql.FieldLT(FieldCoverS3Key, v))
+}
+
+// CoverS3KeyLTE applies the LTE predicate on the "cover_s3_key" field.
+func CoverS3KeyLTE(v string) predicate.Event {
+	return predicate.Event(sql.FieldLTE(FieldCoverS3Key, v))
+}
+
+// CoverS3KeyContains applies the Contains predicate on the "cover_s3_key" field.
+func CoverS3KeyContains(v string) predicate.Event {
+	return predicate.Event(sql.FieldContains(FieldCoverS3Key, v))
+}
+
+// CoverS3KeyHasPrefix applies the HasPrefix predicate on the "cover_s3_key" field.
+func CoverS3KeyHasPrefix(v string) predicate.Event {
+	return predicate.Event(sql.FieldHasPrefix(FieldCoverS3Key, v))
+}
+
+// CoverS3KeyHasSuffix applies the HasSuffix predicate on the "cover_s3_key" field.
+func CoverS3KeyHasSuffix(v string) predicate.Event {
+	return predicate.Event(sql.FieldHasSuffix(FieldCoverS3Key, v))
+}
+
+// CoverS3KeyIsNil applies the IsNil predicate on the "cover_s3_key" field.
+func CoverS3KeyIsNil() predicate.Event {
+	return predicate.Event(sql.FieldIsNull(FieldCoverS3Key))
+}
+
+// CoverS3KeyNotNil applies the NotNil predicate on the "cover_s3_key" field.
+func CoverS3KeyNotNil() predicate.Event {
+	return predicate.Event(sql.FieldNotNull(FieldCoverS3Key))
+}
+
+// CoverS3KeyEqualFold applies the EqualFold predicate on the "cover_s3_key" field.
+func CoverS3KeyEqualFold(v string) predicate.Event {
+	return predicate.Event(sql.FieldEqualFold(FieldCoverS3Key, v))
+}
+
+// CoverS3KeyContainsFold applies the ContainsFold predicate on the "cover_s3_key" field.
+func CoverS3KeyContainsFold(v string) predicate.Event {
+	return predicate.Event(sql.FieldContainsFold(FieldCoverS3Key, v))
+}
+
+// AttachmentsIsNil applies the IsNil predicate on the "attachments" field.
+func AttachmentsIsNil() predicate.Event {
+	return predicate.Event(sql.FieldIsNull(FieldAttachments))
+}
+
+// AttachmentsNotNil applies the NotNil predicate on the "attachments" field.
+func AttachmentsNotNil() predicate.Event {
+	return predicate.Event(sql.FieldNotNull(FieldAttachments))
 }
 
 // StartAtEQ applies the EQ predicate on the "start_at" field.

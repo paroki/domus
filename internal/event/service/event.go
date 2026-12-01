@@ -369,6 +369,19 @@ func (s *Service) CreateEvent(ctx context.Context, p authx.Principal, req domain
 		return domain.EventResponse{}, err
 	}
 
+	locationURL, err := validateHTTPURL("locationUrl", req.LocationURL)
+	if err != nil {
+		return domain.EventResponse{}, err
+	}
+	coverURL, err := validateHTTPURL("coverUrl", req.CoverURL)
+	if err != nil {
+		return domain.EventResponse{}, err
+	}
+	attachments, err := validateAndConvertAttachments(req.Attachments)
+	if err != nil {
+		return domain.EventResponse{}, err
+	}
+
 	baseInput := repo.CreateEventInput{
 		ParokiID:     p.ParokiID,
 		OrgID:        orgID,
@@ -376,7 +389,12 @@ func (s *Service) CreateEvent(ctx context.Context, p authx.Principal, req domain
 		Title:        title,
 		Jenis:        jenis,
 		Description:  trimOptString(req.Description),
+		Note:         trimOptString(req.Note),
 		Location:     trimOptString(req.Location),
+		LocationURL:  locationURL,
+		CoverURL:     coverURL,
+		CoverS3Key:   trimOptString(req.CoverS3Key),
+		Attachments:  attachments,
 		StartAt:      startAt,
 		EndAt:        endAt,
 		Visibility:   vis,
@@ -451,6 +469,42 @@ func (s *Service) UpdateEvent(ctx context.Context, p authx.Principal, eventID uu
 		Description: trimOptString(req.Description),
 		Location:    trimOptString(req.Location),
 		RsvpEnabled: req.RsvpEnabled,
+	}
+	if req.ClearNote != nil && *req.ClearNote {
+		in.ClearNote = true
+	} else if req.Note != nil {
+		in.Note = trimOptString(req.Note)
+	}
+	if req.ClearLocationUrl != nil && *req.ClearLocationUrl {
+		in.ClearLocationURL = true
+	} else if req.LocationURL != nil {
+		locURL, err := validateHTTPURL("locationUrl", req.LocationURL)
+		if err != nil {
+			return domain.EventResponse{}, err
+		}
+		in.LocationURL = locURL
+	}
+	if req.ClearCover != nil && *req.ClearCover {
+		in.ClearCover = true
+	} else {
+		if req.CoverURL != nil {
+			covURL, err := validateHTTPURL("coverUrl", req.CoverURL)
+			if err != nil {
+				return domain.EventResponse{}, err
+			}
+			in.CoverURL = covURL
+		}
+		if req.CoverS3Key != nil {
+			in.CoverS3Key = trimOptString(req.CoverS3Key)
+		}
+	}
+	if req.Attachments != nil {
+		atts, err := validateAndConvertAttachments(*req.Attachments)
+		if err != nil {
+			return domain.EventResponse{}, err
+		}
+		in.Attachments = atts
+		in.SetAttachments = true
 	}
 	if req.Jenis != nil {
 		jenis, clearJenis, err := s.resolveEventJenis(ctx, p.ParokiID, req.Jenis)
@@ -650,6 +704,38 @@ func (s *Service) toEventResponse(row *ent.Event, info OrgInfo, myRole *string, 
 		recurrenceUntil = &t
 	}
 
+	s3Client := s.getS3Client()
+	coverURL := row.CoverURL
+	if row.CoverS3Key != nil && *row.CoverS3Key != "" && s3Client != nil {
+		if v, _, err := s3Client.ResolveURLs(*row.CoverS3Key, time.Hour); err == nil {
+			coverURL = &v
+		}
+	}
+
+	var attachments []domain.EventAttachment
+	if len(row.Attachments) > 0 {
+		attachments = make([]domain.EventAttachment, 0, len(row.Attachments))
+		for _, a := range row.Attachments {
+			viewURL := a.ViewURL
+			downloadURL := a.DownloadURL
+			if a.S3Key != "" && s3Client != nil {
+				if v, d, err := s3Client.ResolveURLs(a.S3Key, time.Hour); err == nil {
+					viewURL = v
+					downloadURL = d
+				}
+			}
+			attachments = append(attachments, domain.EventAttachment{
+				Type:        a.Type,
+				Title:       a.Title,
+				S3Key:       a.S3Key,
+				ViewURL:     viewURL,
+				DownloadURL: downloadURL,
+				MimeType:    a.MimeType,
+				SizeBytes:   a.SizeBytes,
+			})
+		}
+	}
+
 	return domain.EventResponse{
 		ID:                 row.ID,
 		ParokiID:           row.ParokiID,
@@ -661,7 +747,12 @@ func (s *Service) toEventResponse(row *ent.Event, info OrgInfo, myRole *string, 
 		Title:              row.Title,
 		Jenis:              row.Jenis,
 		Description:        row.Description,
+		Note:               row.Note,
 		Location:           row.Location,
+		LocationURL:        row.LocationURL,
+		CoverURL:           coverURL,
+		CoverS3Key:         row.CoverS3Key,
+		Attachments:        attachments,
 		StartAt:            row.StartAt.UTC(),
 		EndAt:              row.EndAt.UTC(),
 		Visibility:         string(row.Visibility),

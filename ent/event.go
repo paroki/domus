@@ -3,6 +3,7 @@
 package ent
 
 import (
+	"encoding/json"
 	"fmt"
 	"strings"
 	"time"
@@ -11,6 +12,7 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"github.com/google/uuid"
 	"github.com/paroki/domus/ent/event"
+	"github.com/paroki/domus/ent/schema"
 )
 
 // Event is the model entity for the Event schema.
@@ -38,8 +40,18 @@ type Event struct {
 	Jenis *string `json:"jenis,omitempty"`
 	// Description holds the value of the "description" field.
 	Description *string `json:"description,omitempty"`
+	// Note holds the value of the "note" field.
+	Note *string `json:"note,omitempty"`
 	// Location holds the value of the "location" field.
 	Location *string `json:"location,omitempty"`
+	// LocationURL holds the value of the "location_url" field.
+	LocationURL *string `json:"location_url,omitempty"`
+	// CoverURL holds the value of the "cover_url" field.
+	CoverURL *string `json:"cover_url,omitempty"`
+	// CoverS3Key holds the value of the "cover_s3_key" field.
+	CoverS3Key *string `json:"cover_s3_key,omitempty"`
+	// Attachments holds the value of the "attachments" field.
+	Attachments []schema.EventAttachmentItem `json:"attachments,omitempty"`
 	// StartAt holds the value of the "start_at" field.
 	StartAt time.Time `json:"start_at,omitempty"`
 	// EndAt holds the value of the "end_at" field.
@@ -95,11 +107,13 @@ func (*Event) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case event.FieldCreatedBy, event.FieldUpdatedBy, event.FieldOrgID, event.FieldSeriesID:
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
+		case event.FieldAttachments:
+			values[i] = new([]byte)
 		case event.FieldRsvpEnabled:
 			values[i] = new(sql.NullBool)
 		case event.FieldRecurrenceInterval, event.FieldSeriesIndex, event.FieldSeriesCount:
 			values[i] = new(sql.NullInt64)
-		case event.FieldTitle, event.FieldJenis, event.FieldDescription, event.FieldLocation, event.FieldVisibility, event.FieldStatus, event.FieldRecurrenceFreq:
+		case event.FieldTitle, event.FieldJenis, event.FieldDescription, event.FieldNote, event.FieldLocation, event.FieldLocationURL, event.FieldCoverURL, event.FieldCoverS3Key, event.FieldVisibility, event.FieldStatus, event.FieldRecurrenceFreq:
 			values[i] = new(sql.NullString)
 		case event.FieldCreatedAt, event.FieldUpdatedAt, event.FieldDeletedAt, event.FieldStartAt, event.FieldEndAt, event.FieldRsvpDeadline, event.FieldRecurrenceUntil:
 			values[i] = new(sql.NullTime)
@@ -192,12 +206,48 @@ func (_m *Event) assignValues(columns []string, values []any) error {
 				_m.Description = new(string)
 				*_m.Description = value.String
 			}
+		case event.FieldNote:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field note", values[i])
+			} else if value.Valid {
+				_m.Note = new(string)
+				*_m.Note = value.String
+			}
 		case event.FieldLocation:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field location", values[i])
 			} else if value.Valid {
 				_m.Location = new(string)
 				*_m.Location = value.String
+			}
+		case event.FieldLocationURL:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field location_url", values[i])
+			} else if value.Valid {
+				_m.LocationURL = new(string)
+				*_m.LocationURL = value.String
+			}
+		case event.FieldCoverURL:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field cover_url", values[i])
+			} else if value.Valid {
+				_m.CoverURL = new(string)
+				*_m.CoverURL = value.String
+			}
+		case event.FieldCoverS3Key:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field cover_s3_key", values[i])
+			} else if value.Valid {
+				_m.CoverS3Key = new(string)
+				*_m.CoverS3Key = value.String
+			}
+		case event.FieldAttachments:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field attachments", values[i])
+			} else if value != nil && len(*value) > 0 {
+				if err := json.Unmarshal(*value, &_m.Attachments); err != nil {
+					return fmt.Errorf("unmarshal field attachments: %w", err)
+				}
 			}
 		case event.FieldStartAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
@@ -361,10 +411,33 @@ func (_m *Event) String() string {
 		builder.WriteString(*v)
 	}
 	builder.WriteString(", ")
+	if v := _m.Note; v != nil {
+		builder.WriteString("note=")
+		builder.WriteString(*v)
+	}
+	builder.WriteString(", ")
 	if v := _m.Location; v != nil {
 		builder.WriteString("location=")
 		builder.WriteString(*v)
 	}
+	builder.WriteString(", ")
+	if v := _m.LocationURL; v != nil {
+		builder.WriteString("location_url=")
+		builder.WriteString(*v)
+	}
+	builder.WriteString(", ")
+	if v := _m.CoverURL; v != nil {
+		builder.WriteString("cover_url=")
+		builder.WriteString(*v)
+	}
+	builder.WriteString(", ")
+	if v := _m.CoverS3Key; v != nil {
+		builder.WriteString("cover_s3_key=")
+		builder.WriteString(*v)
+	}
+	builder.WriteString(", ")
+	builder.WriteString("attachments=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Attachments))
 	builder.WriteString(", ")
 	builder.WriteString("start_at=")
 	builder.WriteString(_m.StartAt.Format(time.ANSIC))
