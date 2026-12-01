@@ -118,13 +118,13 @@ Given(
     adminClient.setToken(session.rawToken);
     adminClient.setParokiId(parokiId);
 
-    const mapRes = await adminClient.patch("/liturgi/ministries/lektor", {
+    const mapRes = await adminClient.patch("/liturgi/bidang/lektor", {
       leaderUserId: coordId,
     });
-    assert.equal(mapRes.status, 200, "Expected 200 mapping lektor ministry");
+    assert.equal(mapRes.status, 200, "Expected 200 mapping lektor bidang");
 
     const schedRes = await adminClient.post<{ data?: { id?: string } }>(
-      "/liturgi/schedules",
+      "/liturgi/jadwal",
       {
         title: massTitle,
         location: "Gereja Utama",
@@ -191,11 +191,11 @@ Given(
     litClient.setToken(litSession.rawToken);
     litClient.setParokiId(parokiId);
 
-    const mapRes = await litClient.patch("/liturgi/ministries/kor", { orgId });
-    assert.equal(mapRes.status, 200, "Expected 200 mapping kor ministry");
+    const mapRes = await litClient.patch("/liturgi/bidang/kor", { orgId });
+    assert.equal(mapRes.status, 200, "Expected 200 mapping kor bidang");
 
     const schedRes = await litClient.post<{ data?: { id?: string } }>(
-      "/liturgi/schedules",
+      "/liturgi/jadwal",
       {
         title: massTitle,
         location: "Gereja Utama",

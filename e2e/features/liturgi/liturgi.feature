@@ -12,7 +12,7 @@ Feature: Parish Liturgy Schedules, 6 Ministries, Officers, and Songs
     And I grant liturgi admin on the active paroki
     Then I see the liturgi admin badge on the active paroki
     When I sign in as "liturgi-admin.e2e@domus.test" named "Liturgi Admin E2E" on the active paroki
-    And I open "/liturgi/ministries"
+    And I open "/liturgi/bidang"
     And I map liturgi ministry "Lektor" to leader "Koordinator Lektor E2E" with query "Koordinator Lektor"
     And I map liturgi ministry "Kor" to org "Kor Paroki E2E"
     And I open "/liturgi/new"
