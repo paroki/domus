@@ -705,7 +705,10 @@ func (s *ChatSuite) TestChat_RuntimeContextAndPageContextResolution() {
 	})
 	s.Require().NoError(err)
 
-	var capturedSystem string
+	var (
+		capturedMu     sync.Mutex
+		capturedSystem string
+	)
 	s.setLLMHandler(func(w http.ResponseWriter, r *http.Request) {
 		var body struct {
 			Messages []struct {
@@ -716,7 +719,9 @@ func (s *ChatSuite) TestChat_RuntimeContextAndPageContextResolution() {
 		_ = json.NewDecoder(r.Body).Decode(&body)
 		for _, m := range body.Messages {
 			if m.Role == "system" {
+				capturedMu.Lock()
 				capturedSystem = m.Content
+				capturedMu.Unlock()
 			}
 		}
 		w.Header().Set("Content-Type", "text/event-stream")
@@ -734,12 +739,16 @@ func (s *ChatSuite) TestChat_RuntimeContextAndPageContextResolution() {
 	_ = parseSSEEvents(s.T(), resp.Body)
 	_ = resp.Body.Close()
 
-	s.Contains(capturedSystem, "- User Timezone: Asia/Makassar")
-	s.Contains(capturedSystem, "- Paroki Timezone: Asia/Jakarta")
-	s.Contains(capturedSystem, "+07:00")
-	s.Contains(capturedSystem, fmt.Sprintf("- Active Page: /org/%s?tab=members (Detail Organisasi)", orgRow.ID))
-	s.Contains(capturedSystem, fmt.Sprintf("- Active Organization: OMK St. Yosef (orgId: %s)", orgRow.ID))
-	s.Contains(capturedSystem, "- Language Rule: Always reply to the user in Bahasa Indonesia.")
+	capturedMu.Lock()
+	sys := capturedSystem
+	capturedMu.Unlock()
+
+	s.Contains(sys, "- User Timezone: Asia/Makassar")
+	s.Contains(sys, "- Paroki Timezone: Asia/Jakarta")
+	s.Contains(sys, "+07:00")
+	s.Contains(sys, fmt.Sprintf("- Active Page: /org/%s?tab=members (Detail Organisasi)", orgRow.ID))
+	s.Contains(sys, fmt.Sprintf("- Active Organization: OMK St. Yosef (orgId: %s)", orgRow.ID))
+	s.Contains(sys, "- Language Rule: Always reply to the user in Bahasa Indonesia.")
 }
 
 func (s *ChatSuite) TestChat_SubAgentDelegation_YosefGregoriusSesilia() {
