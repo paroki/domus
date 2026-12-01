@@ -199,6 +199,17 @@
                 },
                 "type": "object"
             },
+            "domain.AuthExchangeRequest": {
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "code"
+                ],
+                "type": "object"
+            },
             "domain.AuthProvidersResponse": {
                 "properties": {
                     "otpChannels": {
@@ -227,6 +238,9 @@
                         "type": "string"
                     },
                     "expiresAt": {
+                        "type": "string"
+                    },
+                    "token": {
                         "type": "string"
                     },
                     "user": {
@@ -475,6 +489,9 @@
                         "type": "array",
                         "uniqueItems": false
                     },
+                    "mediaTitle": {
+                        "type": "string"
+                    },
                     "meta": {
                         "additionalProperties": {},
                         "type": "object"
@@ -486,6 +503,9 @@
                         "type": "string"
                     },
                     "slug": {
+                        "type": "string"
+                    },
+                    "sourceS3Key": {
                         "type": "string"
                     },
                     "sumber": {
@@ -5283,6 +5303,9 @@
                         "type": "array",
                         "uniqueItems": false
                     },
+                    "mediaTitle": {
+                        "type": "string"
+                    },
                     "meta": {
                         "additionalProperties": {},
                         "type": "object"
@@ -5294,6 +5317,9 @@
                         "type": "string"
                     },
                     "slug": {
+                        "type": "string"
+                    },
+                    "sourceS3Key": {
                         "type": "string"
                     },
                     "sumber": {
@@ -9468,9 +9494,74 @@
                 ]
             }
         },
+        "/auth/exchange": {
+            "post": {
+                "description": "Atomically redeems a single-use OAuth exchange code for a session token and user profile.",
+                "operationId": "exchangeAuthCode",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/domain.AuthExchangeRequest",
+                                "summary": "body",
+                                "description": "OAuth exchange code payload"
+                            }
+                        }
+                    },
+                    "description": "OAuth exchange code payload",
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-domain_AuthSessionResponse"
+                                }
+                            }
+                        },
+                        "description": "OK"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Bad Request"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    },
+                    "422": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Unprocessable Entity"
+                    }
+                },
+                "summary": "Exchange OAuth deep-link code",
+                "tags": [
+                    "Auth"
+                ]
+            }
+        },
         "/auth/logout": {
             "post": {
-                "description": "Revokes the active session token and clears the session cookie.",
+                "description": "Revokes the active session token (cookie or Bearer) and clears the session cookie.",
                 "operationId": "logoutAuth",
                 "responses": {
                     "204": {
@@ -9572,6 +9663,16 @@
             "post": {
                 "description": "Verifies a 6-digit OTP code across email, WhatsApp, or Telegram and sets an authenticated session cookie.",
                 "operationId": "verifyAuthOTP",
+                "parameters": [
+                    {
+                        "description": "Client mode (native returns token in JSON)",
+                        "in": "header",
+                        "name": "X-Client-Mode",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
                 "requestBody": {
                     "content": {
                         "application/json": {
@@ -9755,6 +9856,14 @@
                         "description": "Optional organization invite code for guest onboarding",
                         "in": "query",
                         "name": "inviteCode",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Optional client mode (native for deep-link callback)",
+                        "in": "query",
+                        "name": "client",
                         "schema": {
                             "type": "string"
                         }

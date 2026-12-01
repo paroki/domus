@@ -85,3 +85,49 @@ func TestSPACachingAndFallback(t *testing.T) {
 		assert.Contains(t, resp.Header.Get(fiber.HeaderContentType), "application/manifest+json")
 	})
 }
+
+func TestCORSMiddleware(t *testing.T) {
+	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	app := GetFiber(Config{CORSOrigins: "https://preview.example.com, http://localhost:1420"}, logger)
+
+	t.Run("allows Tauri WebView origins", func(t *testing.T) {
+		for _, origin := range []string{"tauri://localhost", "http://tauri.localhost", "https://tauri.localhost"} {
+			req := httptest.NewRequest(http.MethodOptions, "/api/health", nil)
+			req.Header.Set(fiber.HeaderOrigin, origin)
+			req.Header.Set(fiber.HeaderAccessControlRequestMethod, fiber.MethodPost)
+			req.Header.Set(fiber.HeaderAccessControlRequestHeaders, "Authorization, Content-Type, X-Paroki-Id, X-Keuskupan-Id, X-Client-Mode")
+
+			resp, err := app.Test(req)
+			require.NoError(t, err)
+			_ = resp.Body.Close()
+
+			assert.Equal(t, fiber.StatusNoContent, resp.StatusCode)
+			assert.Equal(t, origin, resp.Header.Get(fiber.HeaderAccessControlAllowOrigin))
+			assert.Contains(t, resp.Header.Get(fiber.HeaderAccessControlAllowHeaders), "X-Client-Mode")
+			assert.Contains(t, resp.Header.Get(fiber.HeaderAccessControlAllowHeaders), "Authorization")
+		}
+	})
+
+	t.Run("allows configured APP_CORS_ORIGINS", func(t *testing.T) {
+		req := httptest.NewRequest(http.MethodGet, "/api/health", nil)
+		req.Header.Set(fiber.HeaderOrigin, "https://preview.example.com")
+
+		resp, err := app.Test(req)
+		require.NoError(t, err)
+		_ = resp.Body.Close()
+
+		assert.Equal(t, fiber.StatusOK, resp.StatusCode)
+		assert.Equal(t, "https://preview.example.com", resp.Header.Get(fiber.HeaderAccessControlAllowOrigin))
+	})
+
+	t.Run("blocks unlisted origin", func(t *testing.T) {
+		req := httptest.NewRequest(http.MethodGet, "/api/health", nil)
+		req.Header.Set(fiber.HeaderOrigin, "https://evil.example.com")
+
+		resp, err := app.Test(req)
+		require.NoError(t, err)
+		_ = resp.Body.Close()
+
+		assert.Empty(t, resp.Header.Get(fiber.HeaderAccessControlAllowOrigin))
+	})
+}

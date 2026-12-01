@@ -688,12 +688,5 @@ func (f *Feature) GetUser(ctx context.Context, userID uuid.UUID) (*domain.UserRe
 }
 
 func (f *Feature) extractSessionToken(c fiber.Ctx) string {
-	if cookie := c.Cookies(f.cookieName); cookie != "" {
-		return cookie
-	}
-	authHeader := c.Get(fiber.HeaderAuthorization)
-	if len(authHeader) > 7 && strings.EqualFold(authHeader[:7], "Bearer ") {
-		return strings.TrimSpace(authHeader[7:])
-	}
-	return ""
+	return handler.ExtractSessionToken(c, f.cookieName)
 }

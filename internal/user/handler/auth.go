@@ -4,6 +4,7 @@ import (
 	"crypto/rand"
 	"crypto/subtle"
 	"encoding/base64"
+	"net/url"
 	"strings"
 	"time"
 
@@ -17,7 +18,11 @@ const (
 	oauthStateCookieName    = "domus_oauth_state"
 	oauthRedirectCookieName = "domus_oauth_redirect"
 	oauthInviteCookieName   = "domus_oauth_invite"
+	oauthClientCookieName   = "domus_oauth_client"
 	oauthCookieMaxAge       = 600 // 10 minutes
+	clientModeHeader        = "X-Client-Mode"
+	clientModeNative        = "native"
+	nativeOAuthCallbackURI  = "domus://auth/callback"
 )
 
 // GetProviders lists enabled OAuth2 providers and OTP channels.
@@ -86,13 +91,14 @@ func (h *Handler) RequestOTP(c fiber.Ctx) error {
 //	@Tags			Auth
 //	@Accept			json
 //	@Produce		json
-//	@Param			body	body		domain.VerifyOTPRequest	true	"OTP verification payload"
-//	@Success		200		{object}	httpx.Envelope[domain.AuthSessionResponse]
-//	@Failure		400		{object}	httpx.Envelope[any]
-//	@Failure		401		{object}	httpx.Envelope[any]
-//	@Failure		403		{object}	httpx.Envelope[any]
-//	@Failure		404		{object}	httpx.Envelope[any]
-//	@Failure		422		{object}	httpx.Envelope[any]
+//	@Param			X-Client-Mode	header		string					false	"Client mode (native returns token in JSON)"
+//	@Param			body			body		domain.VerifyOTPRequest	true	"OTP verification payload"
+//	@Success		200				{object}	httpx.Envelope[domain.AuthSessionResponse]
+//	@Failure		400				{object}	httpx.Envelope[any]
+//	@Failure		401				{object}	httpx.Envelope[any]
+//	@Failure		403				{object}	httpx.Envelope[any]
+//	@Failure		404				{object}	httpx.Envelope[any]
+//	@Failure		422				{object}	httpx.Envelope[any]
 //	@Router			/auth/otp/verify [post]
 func (h *Handler) VerifyOTP(c fiber.Ctx) error {
 	var req domain.VerifyOTPRequest
@@ -104,19 +110,48 @@ func (h *Handler) VerifyOTP(c fiber.Ctx) error {
 		return err
 	}
 	h.setSessionCookie(c, rawToken)
+	if isNativeClientMode(c.Get(clientModeHeader)) {
+		res.Token = rawToken
+	}
+	return httpx.OK(c, res)
+}
+
+// ExchangeAuthCode exchanges a one-time OAuth deep-link code for a Bearer session response.
+//
+//	@Summary		Exchange OAuth deep-link code
+//	@Description	Atomically redeems a single-use OAuth exchange code for a session token and user profile.
+//	@ID				exchangeAuthCode
+//	@Tags			Auth
+//	@Accept			json
+//	@Produce		json
+//	@Param			body	body		domain.AuthExchangeRequest	true	"OAuth exchange code payload"
+//	@Success		200		{object}	httpx.Envelope[domain.AuthSessionResponse]
+//	@Failure		400		{object}	httpx.Envelope[any]
+//	@Failure		401		{object}	httpx.Envelope[any]
+//	@Failure		422		{object}	httpx.Envelope[any]
+//	@Router			/auth/exchange [post]
+func (h *Handler) ExchangeAuthCode(c fiber.Ctx) error {
+	var req domain.AuthExchangeRequest
+	if err := decodeStrictJSON(c, &req); err != nil {
+		return err
+	}
+	res, err := h.service.RedeemExchangeCode(req.Code)
+	if err != nil {
+		return err
+	}
 	return httpx.OK(c, res)
 }
 
 // Logout revokes the current session and clears the session cookie.
 //
 //	@Summary		Logout current session
-//	@Description	Revokes the active session token and clears the session cookie.
+//	@Description	Revokes the active session token (cookie or Bearer) and clears the session cookie.
 //	@ID				logoutAuth
 //	@Tags			Auth
 //	@Success		204
 //	@Router			/auth/logout [post]
 func (h *Handler) Logout(c fiber.Ctx) error {
-	rawToken := c.Cookies(h.cookieName)
+	rawToken := ExtractSessionToken(c, h.cookieName)
 	if err := h.service.Logout(c.Context(), rawToken); err != nil {
 		return err
 	}
@@ -133,6 +168,7 @@ func (h *Handler) Logout(c fiber.Ctx) error {
 //	@Param			provider	path	string	true	"OAuth2 provider (google, github)"
 //	@Param			redirect	query	string	false	"Relative post-login redirect path"
 //	@Param			inviteCode	query	string	false	"Optional organization invite code for guest onboarding"
+//	@Param			client		query	string	false	"Optional client mode (native for deep-link callback)"
 //	@Success		302
 //	@Failure		400	{object}	httpx.Envelope[any]
 //	@Router			/auth/{provider} [get]
@@ -178,6 +214,17 @@ func (h *Handler) OAuthRedirect(c fiber.Ctx) error {
 			MaxAge:   oauthCookieMaxAge,
 		})
 	}
+	if isNativeClientMode(c.Query("client")) {
+		c.Cookie(&fiber.Cookie{
+			Name:     oauthClientCookieName,
+			Value:    clientModeNative,
+			Path:     "/",
+			HTTPOnly: true,
+			Secure:   secure,
+			SameSite: fiber.CookieSameSiteLaxMode,
+			MaxAge:   oauthCookieMaxAge,
+		})
+	}
 	return c.Redirect().Status(fiber.StatusFound).To(authURL)
 }
 
@@ -201,10 +248,12 @@ func (h *Handler) OAuthCallback(c fiber.Ctx) error {
 	stateCookie := c.Cookies(oauthStateCookieName)
 	redirectTo := sanitizeRedirect(c.Cookies(oauthRedirectCookieName))
 	inviteCode := strings.TrimSpace(c.Cookies(oauthInviteCookieName))
+	clientMode := strings.TrimSpace(c.Cookies(oauthClientCookieName))
 
 	h.clearCookie(c, oauthStateCookieName)
 	h.clearCookie(c, oauthRedirectCookieName)
 	h.clearCookie(c, oauthInviteCookieName)
+	h.clearCookie(c, oauthClientCookieName)
 
 	if stateParam == "" || stateCookie == "" || subtle.ConstantTimeCompare([]byte(stateParam), []byte(stateCookie)) != 1 {
 		return domain.ErrOAuthStateInvalid
@@ -216,13 +265,37 @@ func (h *Handler) OAuthCallback(c fiber.Ctx) error {
 	}
 
 	callbackURI := c.BaseURL() + "/api/auth/" + provider + "/callback"
-	rawToken, _, err := h.service.OAuthCallback(c.Context(), provider, code, callbackURI, inviteCode, c.Get(fiber.HeaderUserAgent), c.IP())
+	rawToken, sessionResp, err := h.service.OAuthCallback(c.Context(), provider, code, callbackURI, inviteCode, c.Get(fiber.HeaderUserAgent), c.IP())
 	if err != nil {
 		return err
 	}
 
+	if isNativeClientMode(clientMode) {
+		exchangeCode, err := h.service.CreateExchangeCode(rawToken, sessionResp)
+		if err != nil {
+			return err
+		}
+		return c.Redirect().Status(fiber.StatusFound).To(nativeOAuthCallbackURI + "?code=" + url.QueryEscape(exchangeCode))
+	}
+
 	h.setSessionCookie(c, rawToken)
 	return c.Redirect().Status(fiber.StatusFound).To(redirectTo)
+}
+
+// ExtractSessionToken reads the session token from the session cookie or Authorization Bearer header.
+func ExtractSessionToken(c fiber.Ctx, cookieName string) string {
+	if cookie := c.Cookies(cookieName); cookie != "" {
+		return cookie
+	}
+	authHeader := c.Get(fiber.HeaderAuthorization)
+	if len(authHeader) > 7 && strings.EqualFold(authHeader[:7], "Bearer ") {
+		return strings.TrimSpace(authHeader[7:])
+	}
+	return ""
+}
+
+func isNativeClientMode(raw string) bool {
+	return strings.EqualFold(strings.TrimSpace(raw), clientModeNative)
 }
 
 // ponytail: auto-detect HTTPS via Fiber TrustProxy (X-Forwarded-Proto); add env override only if proxy strips proto header.

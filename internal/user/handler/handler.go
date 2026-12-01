@@ -70,6 +70,7 @@ func (h *Handler) Register(
 	auth.Get("/push/vapid-public-key", h.GetVAPIDPublicKey)
 	auth.Post("/otp", h.RequestOTP)
 	auth.Post("/otp/verify", h.VerifyOTP)
+	auth.Post("/exchange", h.ExchangeAuthCode)
 	auth.Post("/logout", h.Logout)
 	auth.Get("/:provider", h.OAuthRedirect)
 	auth.Get("/:provider/callback", h.OAuthCallback)

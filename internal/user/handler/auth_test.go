@@ -972,3 +972,125 @@ func (s *AuthHandlerSuite) TestOTPInvite_WhatsAppGuestAndExistingUser() {
 	s.Equal("INV-WA-2", joiner.redeemedCode)
 	s.Equal(existing.ID, joiner.redeemedUser)
 }
+
+func (s *AuthHandlerSuite) TestVerifyOTP_NativeClientReturnsTokenAndWebOmitsToken() {
+	s.createTestUser("native-otp@paroki.org", "Native OTP", entuser.StatusActive)
+
+	// Web SPA: no X-Client-Mode header -> token omitted, cookie set
+	s.Request("/api/auth/otp", http.MethodPost, domain.RequestOTPRequest{Email: "native-otp@paroki.org"})
+	s.OK()
+	s.Request("/api/auth/otp/verify", http.MethodPost, domain.VerifyOTPRequest{
+		Email: "native-otp@paroki.org",
+		Code:  s.otpSender.lastCode,
+	})
+	s.OK()
+	webResp := testutil.DecodeAs[domain.AuthSessionResponse](&s.ApiTestSuite).Data
+	s.Empty(webResp.Token)
+
+	// Native client: X-Client-Mode: native -> token returned in JSON and accepted as Bearer
+	s.Request("/api/auth/otp", http.MethodPost, domain.RequestOTPRequest{Email: "native-otp@paroki.org"})
+	s.OK()
+	s.SetHeader("X-Client-Mode", "native")
+	s.Request("/api/auth/otp/verify", http.MethodPost, domain.VerifyOTPRequest{
+		Email: "native-otp@paroki.org",
+		Code:  s.otpSender.lastCode,
+	})
+	s.SetHeader("X-Client-Mode", "")
+	s.OK()
+	nativeResp := testutil.DecodeAs[domain.AuthSessionResponse](&s.ApiTestSuite).Data
+	s.NotEmpty(nativeResp.Token)
+	s.Equal("native-otp@paroki.org", nativeResp.User.Email)
+
+	s.ClearCookies()
+	s.RequestWithToken("/api/me", http.MethodGet, nil, nativeResp.Token)
+	s.OK()
+}
+
+func (s *AuthHandlerSuite) TestLogout_BearerTokenRevokesSession() {
+	s.createTestUser("bearer-logout@paroki.org", "Bearer Logout", entuser.StatusActive)
+
+	s.Request("/api/auth/otp", http.MethodPost, domain.RequestOTPRequest{Email: "bearer-logout@paroki.org"})
+	s.OK()
+	s.SetHeader("X-Client-Mode", "native")
+	s.Request("/api/auth/otp/verify", http.MethodPost, domain.VerifyOTPRequest{
+		Email: "bearer-logout@paroki.org",
+		Code:  s.otpSender.lastCode,
+	})
+	s.SetHeader("X-Client-Mode", "")
+	s.OK()
+	token := testutil.DecodeAs[domain.AuthSessionResponse](&s.ApiTestSuite).Data.Token
+	s.Require().NotEmpty(token)
+
+	s.ClearCookies()
+	s.RequestWithToken("/api/me", http.MethodGet, nil, token)
+	s.OK()
+
+	s.RequestWithToken("/api/auth/logout", http.MethodPost, nil, token)
+	s.NoContent()
+
+	s.RequestWithToken("/api/me", http.MethodGet, nil, token)
+	s.Unauthorized()
+}
+
+func (s *AuthHandlerSuite) TestOAuth_NativeDeepLinkAndExchange() {
+	s.createTestUser("native-oauth@paroki.org", "Native OAuth", entuser.StatusActive)
+	s.feature.RegisterOAuthProvider(&stubOAuthProvider{
+		name: domain.ProviderGoogle,
+		info: domain.OAuthUserInfo{
+			Subject:       "google-native-1",
+			Email:         "native-oauth@paroki.org",
+			EmailVerified: true,
+			Name:          "Native OAuth",
+		},
+	})
+
+	s.Request("/api/auth/google?client=native", http.MethodGet, nil)
+	s.Equal(fiber.StatusFound, s.GetHttpResponse().StatusCode)
+
+	var stateVal string
+	for _, c := range s.GetHttpResponse().Cookies() {
+		s.SetCookie(c)
+		if c.Name == "domus_oauth_state" {
+			stateVal = c.Value
+		}
+	}
+	s.Require().NotEmpty(stateVal)
+
+	s.Request("/api/auth/google/callback?code=auth-code-1&state="+url.QueryEscape(stateVal), http.MethodGet, nil)
+	s.Equal(fiber.StatusFound, s.GetHttpResponse().StatusCode)
+
+	location := s.GetHttpResponse().Header.Get("Location")
+	parsed, err := url.Parse(location)
+	s.Require().NoError(err)
+	s.Equal("domus", parsed.Scheme)
+	s.Equal("auth", parsed.Host)
+	s.Equal("/callback", parsed.Path)
+	exchangeCode := parsed.Query().Get("code")
+	s.Require().NotEmpty(exchangeCode)
+
+	// No domus_session cookie should be set for native deep-link callback
+	for _, c := range s.GetHttpResponse().Cookies() {
+		if c.Name == s.cfg.CookieName {
+			s.Empty(c.Value)
+		}
+	}
+
+	s.ClearCookies()
+	s.Request("/api/auth/exchange", http.MethodPost, domain.AuthExchangeRequest{Code: exchangeCode})
+	s.OK()
+	exchanged := testutil.DecodeAs[domain.AuthSessionResponse](&s.ApiTestSuite).Data
+	s.NotEmpty(exchanged.Token)
+	s.Equal("native-oauth@paroki.org", exchanged.User.Email)
+
+	// Token works as Bearer
+	s.RequestWithToken("/api/me", http.MethodGet, nil, exchanged.Token)
+	s.OK()
+
+	// Replay is rejected with 401
+	s.Request("/api/auth/exchange", http.MethodPost, domain.AuthExchangeRequest{Code: exchangeCode})
+	s.Unauthorized()
+
+	// Unknown code is rejected with 401
+	s.Request("/api/auth/exchange", http.MethodPost, domain.AuthExchangeRequest{Code: "unknown-code"})
+	s.Unauthorized()
+}

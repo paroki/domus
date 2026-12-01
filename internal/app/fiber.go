@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/gofiber/fiber/v3"
+	"github.com/gofiber/fiber/v3/middleware/cors"
 	"github.com/gofiber/fiber/v3/middleware/recover"
 	"github.com/gofiber/fiber/v3/middleware/requestid"
 	"github.com/gofiber/fiber/v3/middleware/static"
@@ -18,7 +19,7 @@ import (
 )
 
 // GetFiber initializes the HTTP server. ponytail: inline slog middleware & hardcoded server defaults; extract or add to Config when needed.
-func GetFiber(_ Config, logger *slog.Logger, features ...Feature) *fiber.App {
+func GetFiber(cfg Config, logger *slog.Logger, features ...Feature) *fiber.App {
 	app := fiber.New(fiber.Config{
 		AppName:          "domus",
 		ReadTimeout:      10 * time.Second,
@@ -34,6 +35,24 @@ func GetFiber(_ Config, logger *slog.Logger, features ...Feature) *fiber.App {
 
 	app.Use(requestid.New())
 	app.Use(recover.New())
+	app.Use(cors.New(cors.Config{
+		AllowOrigins: allowedCORSOrigins(cfg.CORSOrigins),
+		AllowMethods: []string{
+			fiber.MethodGet,
+			fiber.MethodPost,
+			fiber.MethodPatch,
+			fiber.MethodPut,
+			fiber.MethodDelete,
+			fiber.MethodOptions,
+		},
+		AllowHeaders: []string{
+			"Authorization",
+			"Content-Type",
+			"X-Paroki-Id",
+			"X-Keuskupan-Id",
+			"X-Client-Mode",
+		},
+	}))
 	app.Use(sentryMiddleware)
 	app.Use(func(c fiber.Ctx) error {
 		start := time.Now()
@@ -123,6 +142,20 @@ func mountSPA(app *fiber.App, distFS fs.FS) {
 			return c.Status(fiber.StatusOK).Send(index)
 		},
 	}))
+}
+
+func allowedCORSOrigins(extra string) []string {
+	origins := []string{
+		"tauri://localhost",
+		"http://tauri.localhost",
+		"https://tauri.localhost",
+	}
+	for raw := range strings.SplitSeq(extra, ",") {
+		if trimmed := strings.TrimSpace(raw); trimmed != "" {
+			origins = append(origins, trimmed)
+		}
+	}
+	return origins
 }
 
 type healthStatus struct {

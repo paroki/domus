@@ -107,6 +107,7 @@ type Service struct {
 	censusVerifier        domain.CensusVerifier
 	verifyRateMu          sync.Mutex
 	verifyExtractHits     map[uuid.UUID][]time.Time
+	exchangeStore         exchangeStore
 }
 
 // SetCompositeNotification wires the CompositeNotification registry into Service.
@@ -173,6 +174,7 @@ func New(cfg Config, r *repo.Repository, enforcer *authz.Enforcer, otpSender dom
 		enforcer:       enforcer,
 		otpSender:      composite,
 		oauthProviders: providers,
+		exchangeStore:  newExchangeStore(),
 	}
 }
 

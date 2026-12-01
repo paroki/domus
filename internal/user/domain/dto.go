@@ -72,12 +72,18 @@ type UserResponse struct {
 	UpdatedAt             time.Time              `json:"updatedAt"`
 }
 
-// AuthSessionResponse is returned upon successful OTP verification.
+// AuthSessionResponse is returned upon successful OTP verification or OAuth exchange.
 type AuthSessionResponse struct {
 	User              UserResponse `json:"user"`
+	Token             string       `json:"token,omitempty"`
 	ActiveKeuskupanID *uuid.UUID   `json:"activeKeuskupanId,omitempty"`
 	ActiveParokiID    *uuid.UUID   `json:"activeParokiId,omitempty"`
 	ExpiresAt         time.Time    `json:"expiresAt"`
+}
+
+// AuthExchangeRequest exchanges a one-time OAuth deep-link code for a Bearer session.
+type AuthExchangeRequest struct {
+	Code string `json:"code" validate:"required"`
 }
 
 // UpdateMeRequest updates the authenticated user's profile fields.

@@ -14,6 +14,7 @@ var (
 	ErrOAuthProviderUnknown   = errx.Invalid("AUTH_OAUTH_PROVIDER_UNKNOWN", "Unknown or unconfigured OAuth provider.")
 	ErrOAuthStateInvalid      = errx.Invalid("AUTH_OAUTH_STATE_INVALID", "Invalid or expired OAuth state.")
 	ErrOAuthEmailUnverified   = errx.Forbidden("AUTH_OAUTH_EMAIL_UNVERIFIED", "OAuth provider email is not verified.")
+	ErrOAuthExchangeInvalid   = errx.Unauthorized("AUTH_OAUTH_EXCHANGE_INVALID", "Invalid or expired exchange code.")
 	ErrSessionNotFound        = errx.NotFound("USER_SESSION_NOT_FOUND", "Session not found.")
 	ErrTokenNotFound          = errx.NotFound("USER_TOKEN_NOT_FOUND", "Personal access token not found.")
 	ErrSessionInvalid         = errx.Unauthorized("UNAUTHORIZED", "Invalid or expired session.")
