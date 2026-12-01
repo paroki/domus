@@ -9,6 +9,8 @@ export const EVENT_ERRORS: Record<string, string> = {
     "Waktu selesai harus setelah waktu mulai, dan batas RSVP tidak boleh melewati waktu selesai.",
   EVENT_RSVP_CLOSED:
     "Konfirmasi kehadiran (RSVP) untuk kegiatan ini sudah ditutup.",
+  EVENT_STORAGE_UNCONFIGURED:
+    "Penyimpanan S3 belum dikonfigurasi di Pengaturan Sistem.",
   TENANT_REQUIRED: "Pilih paroki aktif terlebih dahulu.",
 };
 

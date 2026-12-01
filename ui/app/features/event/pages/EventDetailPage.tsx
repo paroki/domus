@@ -1,11 +1,21 @@
-import { ArrowLeft, CalendarDays, Church, Pencil, Trash2 } from "lucide-react";
+import {
+  ArrowLeft,
+  CalendarDays,
+  CalendarPlus,
+  Church,
+  Download,
+  ExternalLink,
+  FileText,
+  Pencil,
+  Trash2,
+} from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router";
 import { useMe } from "~/shared/api/session";
 import i18n from "~/shared/i18n";
 import { Badge } from "~/shared/ui/Badge";
-import { Button } from "~/shared/ui/Button";
+import { Button, buttonClass } from "~/shared/ui/Button";
 import { Card } from "~/shared/ui/Card";
 import { ConfirmDialog } from "~/shared/ui/ConfirmDialog";
 import {
@@ -28,6 +38,11 @@ import {
   useEventRSVPs,
   useEventTypeLookups,
 } from "../api/queries";
+import {
+  EVENT_ATTACHMENT_ACCEPT,
+  EVENT_COVER_ACCEPT,
+  EventMediaUploadButton,
+} from "../components/EventMediaUploadButton";
 import {
   computeEventLifecycle,
   DEFAULT_PAROKI_TIMEZONE,
@@ -95,7 +110,14 @@ export default function EventDetailPage() {
   const [startAt, setStartAt] = useState("");
   const [endAt, setEndAt] = useState("");
   const [location, setLocation] = useState("");
+  const [locationUrl, setLocationUrl] = useState("");
+  const [clearLocationUrl, setClearLocationUrl] = useState(false);
+  const [coverUrl, setCoverUrl] = useState("");
+  const [coverS3Key, setCoverS3Key] = useState("");
+  const [clearCover, setClearCover] = useState(false);
   const [description, setDescription] = useState("");
+  const [editingNote, setEditingNote] = useState(false);
+  const [noteDraft, setNoteDraft] = useState("");
   const [visibility, setVisibility] = useState<EventVisibility>("public");
   const [rsvpEnabled, setRsvpEnabled] = useState(true);
   const [rsvpDeadline, setRsvpDeadline] = useState("");
@@ -117,7 +139,14 @@ export default function EventDetailPage() {
     setStartAt(toLocalDatetimeInputValue(ev.startAt, parokiTimezone));
     setEndAt(toLocalDatetimeInputValue(ev.endAt, parokiTimezone));
     setLocation(ev.location ?? "");
+    setLocationUrl(ev.locationUrl ?? "");
+    setClearLocationUrl(false);
+    setCoverUrl(ev.coverUrl ?? "");
+    setCoverS3Key(ev.coverS3Key ?? "");
+    setClearCover(false);
     setDescription(ev.description ?? "");
+    setNoteDraft(ev.note ?? "");
+    setEditingNote(false);
     setVisibility((ev.visibility ?? "public") as EventVisibility);
     setRsvpEnabled(ev.rsvpEnabled ?? true);
     setRsvpDeadline(toLocalDatetimeInputValue(ev.rsvpDeadline, parokiTimezone));
@@ -188,6 +217,15 @@ export default function EventDetailPage() {
         startAt: fromLocalDatetimeInputValue(startAt, parokiTimezone),
         endAt: fromLocalDatetimeInputValue(endAt, parokiTimezone),
         location,
+        clearLocationUrl: clearLocationUrl || undefined,
+        locationUrl:
+          !clearLocationUrl && locationUrl.trim()
+            ? locationUrl.trim()
+            : undefined,
+        clearCover: clearCover || undefined,
+        coverUrl: !clearCover && coverUrl.trim() ? coverUrl.trim() : undefined,
+        coverS3Key:
+          !clearCover && coverS3Key.trim() ? coverS3Key.trim() : undefined,
         description,
         visibility: ev?.orgId ? visibility : "public",
         rsvpEnabled,
@@ -247,6 +285,43 @@ export default function EventDetailPage() {
     }
   }
 
+  async function handleSaveNote(e: FormEvent) {
+    e.preventDefault();
+    setActionError(null);
+    const trimmed = noteDraft.trim();
+    try {
+      await updateEvent.mutateAsync(
+        trimmed ? { note: trimmed } : { clearNote: true },
+      );
+      setEditingNote(false);
+    } catch (err) {
+      setActionError(resolveEventError(err));
+    }
+  }
+
+  async function handleClearNote() {
+    setActionError(null);
+    try {
+      await updateEvent.mutateAsync({ clearNote: true });
+      setNoteDraft("");
+      setEditingNote(false);
+    } catch (err) {
+      setActionError(resolveEventError(err));
+    }
+  }
+
+  async function handleRemoveAttachment(index: number) {
+    if (!ev) return;
+    setActionError(null);
+    const current = ev.attachments ?? [];
+    const next = current.filter((_, i) => i !== index);
+    try {
+      await updateEvent.mutateAsync({ attachments: next });
+    } catch (err) {
+      setActionError(resolveEventError(err));
+    }
+  }
+
   async function confirmDeleteRSVP() {
     setActionError(null);
     try {
@@ -280,7 +355,17 @@ export default function EventDetailPage() {
         </div>
       )}
 
-      <Card className="p-4 sm:p-6">
+      <Card className="overflow-hidden p-4 sm:p-6">
+        {ev.coverUrl && !editing && (
+          <div className="-mx-4 -mt-4 mb-4 sm:-mx-6 sm:-mt-6">
+            <img
+              src={ev.coverUrl}
+              alt={ev.title ?? "Sampul kegiatan"}
+              className="max-h-72 w-full object-cover"
+            />
+          </div>
+        )}
+
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
           <div className="flex flex-wrap items-center gap-2">
             {ev.orgId ? (
@@ -303,17 +388,27 @@ export default function EventDetailPage() {
             {recurrenceBadge && <Badge tone="neutral">{recurrenceBadge}</Badge>}
           </div>
 
-          {canManage && !editing && (
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setEditing(true)}
-              className="min-h-10 w-full sm:w-auto"
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+            <a
+              href={`/api/events/${ev.id}/ics`}
+              download={`event-${ev.id}.ics`}
+              className={`${buttonClass("outline")} min-h-10 w-full sm:w-auto`}
             >
-              <Pencil aria-hidden className="size-4" />
-              Ubah
-            </Button>
-          )}
+              <CalendarPlus aria-hidden className="size-4" />
+              {t("event.downloadIcs")}
+            </a>
+            {canManage && !editing && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setEditing(true)}
+                className="min-h-10 w-full sm:w-auto"
+              >
+                <Pencil aria-hidden className="size-4" />
+                Ubah
+              </Button>
+            )}
+          </div>
         </div>
 
         {!editing ? (
@@ -338,7 +433,20 @@ export default function EventDetailPage() {
             </div>
             <div>
               <dt className="text-xs font-medium text-muted">Lokasi</dt>
-              <dd className="mt-1 text-sm text-fg">{ev.location || "—"}</dd>
+              <dd className="mt-1 space-y-1 text-sm text-fg">
+                <p>{ev.location || "—"}</p>
+                {ev.locationUrl && (
+                  <a
+                    href={ev.locationUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-accent hover:underline"
+                  >
+                    <ExternalLink aria-hidden className="size-3.5" />
+                    {t("event.locationUrlLabel")}
+                  </a>
+                )}
+              </dd>
             </div>
             <div>
               <dt className="text-xs font-medium text-muted">Visibilitas</dt>
@@ -446,6 +554,71 @@ export default function EventDetailPage() {
 
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
+                {t("event.locationUrlLabel")}
+                <input
+                  type="url"
+                  value={locationUrl}
+                  disabled={clearLocationUrl}
+                  onChange={(e) => setLocationUrl(e.target.value)}
+                  placeholder="https://maps.google.com/..."
+                  className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg disabled:opacity-50"
+                />
+              </label>
+              <div className="flex items-end">
+                <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-fg">
+                  <input
+                    type="checkbox"
+                    checked={clearLocationUrl}
+                    onChange={(e) => setClearLocationUrl(e.target.checked)}
+                    className="size-4 rounded border-line"
+                  />
+                  Hapus tautan lokasi
+                </label>
+              </div>
+            </div>
+
+            <div className="space-y-2 rounded-lg border border-line p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-sm font-medium text-fg">
+                  {t("event.coverLabel")}
+                </span>
+                <EventMediaUploadButton
+                  accept={EVENT_COVER_ACCEPT}
+                  label="Unggah Sampul"
+                  disabled={clearCover}
+                  onUploaded={(res) => {
+                    setCoverUrl(res.viewUrl ?? "");
+                    setCoverS3Key(res.s3Key ?? "");
+                    setClearCover(false);
+                    setActionError(null);
+                  }}
+                  onError={(msg) => setActionError(msg)}
+                />
+              </div>
+              <input
+                type="url"
+                value={coverUrl}
+                disabled={clearCover}
+                onChange={(e) => {
+                  setCoverUrl(e.target.value);
+                  setCoverS3Key("");
+                }}
+                placeholder="https://..."
+                className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg disabled:opacity-50"
+              />
+              <label className="flex min-h-9 cursor-pointer items-center gap-2 text-sm text-fg">
+                <input
+                  type="checkbox"
+                  checked={clearCover}
+                  onChange={(e) => setClearCover(e.target.checked)}
+                  className="size-4 rounded border-line"
+                />
+                Hapus gambar sampul
+              </label>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
                 Batas Waktu RSVP ({tzShort})
                 <input
                   type="datetime-local"
@@ -534,6 +707,176 @@ export default function EventDetailPage() {
               </Button>
             </div>
           </form>
+        )}
+      </Card>
+
+      <Card className="space-y-4 p-4 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-lg font-semibold text-fg">
+            {t("event.noteCardTitle")}
+          </h2>
+          {canManage && !editingNote && (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setNoteDraft(ev.note ?? "");
+                setEditingNote(true);
+              }}
+              className="min-h-10 w-full sm:w-auto"
+            >
+              <Pencil aria-hidden className="size-4" />
+              Ubah Catatan
+            </Button>
+          )}
+        </div>
+
+        {!editingNote ? (
+          ev.note ? (
+            <p className="whitespace-pre-line text-sm text-fg">{ev.note}</p>
+          ) : (
+            <p className="text-sm text-muted">{t("event.noteEmpty")}</p>
+          )
+        ) : (
+          <form onSubmit={handleSaveNote} className="space-y-3">
+            <textarea
+              rows={5}
+              value={noteDraft}
+              onChange={(e) => setNoteDraft(e.target.value)}
+              placeholder="Tulis notulensi rapat, ringkasan hasil, atau catatan kegiatan…"
+              className="w-full rounded-lg border border-line bg-canvas px-3.5 py-2.5 text-sm text-fg placeholder:text-muted"
+            />
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-between">
+              {ev.note ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={updateEvent.isPending}
+                  onClick={handleClearNote}
+                  className="w-full sm:w-auto"
+                >
+                  Hapus Catatan
+                </Button>
+              ) : (
+                <span />
+              )}
+              <div className="flex flex-col-reverse gap-2 sm:flex-row">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setEditingNote(false)}
+                  className="w-full sm:w-auto"
+                >
+                  Batal
+                </Button>
+                <Button
+                  type="submit"
+                  disabled={updateEvent.isPending}
+                  className="w-full sm:w-auto"
+                >
+                  {updateEvent.isPending ? "Menyimpan…" : "Simpan Catatan"}
+                </Button>
+              </div>
+            </div>
+          </form>
+        )}
+      </Card>
+
+      <Card className="space-y-4 p-4 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-lg font-semibold text-fg">
+            {t("event.attachmentsCardTitle")}
+          </h2>
+          {canManage && (ev.attachments?.length ?? 0) < 10 && (
+            <EventMediaUploadButton
+              accept={EVENT_ATTACHMENT_ACCEPT}
+              label="Unggah Lampiran"
+              onUploaded={async (res, filename) => {
+                setActionError(null);
+                const current = ev.attachments ?? [];
+                try {
+                  await updateEvent.mutateAsync({
+                    attachments: [
+                      ...current,
+                      {
+                        type: res.type,
+                        title: res.title || filename,
+                        s3Key: res.s3Key,
+                        viewUrl: res.viewUrl,
+                        downloadUrl: res.downloadUrl,
+                        mimeType: res.mimeType,
+                        sizeBytes: res.sizeBytes,
+                      },
+                    ],
+                  });
+                } catch (err) {
+                  setActionError(resolveEventError(err));
+                }
+              }}
+              onError={(msg) => setActionError(msg)}
+            />
+          )}
+        </div>
+
+        {(ev.attachments?.length ?? 0) === 0 ? (
+          <p className="text-sm text-muted">{t("event.attachmentsEmpty")}</p>
+        ) : (
+          <ul className="divide-y divide-line rounded-lg border border-line">
+            {(ev.attachments ?? []).map((att, idx) => (
+              <li
+                key={`${att.s3Key || att.viewUrl}-${idx}`}
+                className="flex flex-col gap-2 px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <FileText
+                    aria-hidden
+                    className="size-4 shrink-0 text-muted"
+                  />
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium text-fg">
+                      {att.title}
+                    </p>
+                    <p className="text-xs text-muted">
+                      {(att.type ?? "document").toUpperCase()}
+                      {att.sizeBytes
+                        ? ` · ${Math.max(1, Math.round(att.sizeBytes / 1024))} KB`
+                        : ""}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <a
+                    href={att.viewUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={buttonClass("outline")}
+                  >
+                    <ExternalLink aria-hidden className="size-3.5" />
+                    Lihat
+                  </a>
+                  <a
+                    href={att.downloadUrl || att.viewUrl}
+                    download={att.title}
+                    className={buttonClass("outline")}
+                  >
+                    <Download aria-hidden className="size-3.5" />
+                    Unduh
+                  </a>
+                  {canManage && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={updateEvent.isPending}
+                      onClick={() => handleRemoveAttachment(idx)}
+                      aria-label={`Hapus ${att.title}`}
+                    >
+                      <Trash2 aria-hidden className="size-4" />
+                    </Button>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
         )}
       </Card>
 

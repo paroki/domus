@@ -265,6 +265,18 @@ export default function EventsPage() {
             return (
               <Card key={ev.id} className="space-y-3 p-4 sm:p-6">
                 <div className="flex flex-wrap items-start justify-between gap-3">
+                  {ev.coverUrl && (
+                    <Link
+                      to={`/event/${ev.id}`}
+                      className="block h-20 w-28 shrink-0 overflow-hidden rounded-lg border border-line bg-canvas"
+                    >
+                      <img
+                        src={ev.coverUrl}
+                        alt={ev.title ?? "Sampul kegiatan"}
+                        className="h-full w-full object-cover"
+                      />
+                    </Link>
+                  )}
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <Badge tone="neutral">

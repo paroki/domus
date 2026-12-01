@@ -472,6 +472,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/events/media/upload": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Upload event media
+     * @description Uploads an image, PDF, or document attachment to S3 and returns the resolved S3 key and URLs.
+     */
+    post: operations["uploadEventMedia"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/events/search": {
     parameters: {
       query?: never;
@@ -518,6 +538,26 @@ export interface paths {
      * @description Updates or cancels an event in the active parish (requires org:admin of the owning organization).
      */
     patch: operations["updateEvent"];
+    trace?: never;
+  };
+  "/events/{id}/ics": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Export event iCalendar (.ics)
+     * @description Exports a single visible event in the active parish as an RFC 5545 .ics calendar file.
+     */
+    get: operations["getEventICS"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
     trace?: never;
   };
   "/events/{id}/rsvp": {
@@ -3024,10 +3064,15 @@ export interface components {
       tag?: string[];
     };
     "domain.CreateEventRequest": {
+      attachments?: components["schemas"]["domain.EventAttachment"][];
+      coverS3Key?: string;
+      coverUrl?: string;
       description?: string;
       endAt: string;
       jenis?: string;
       location?: string;
+      locationUrl?: string;
+      note?: string;
       orgId?: string;
       recurrence?: components["schemas"]["domain.EventRecurrenceInput"];
       rsvpDeadline?: string;
@@ -3324,6 +3369,15 @@ export interface components {
       token?: string;
       tokenPrefix?: string;
     };
+    "domain.EventAttachment": {
+      downloadUrl?: string;
+      mimeType?: string;
+      s3Key?: string;
+      sizeBytes?: number;
+      title?: string;
+      type?: string;
+      viewUrl?: string;
+    };
     "domain.EventRSVPResponse": {
       createdAt?: string;
       email?: string;
@@ -3359,8 +3413,11 @@ export interface components {
       until?: string;
     };
     "domain.EventResponse": {
+      attachments?: components["schemas"]["domain.EventAttachment"][];
       canManage?: boolean;
       canRsvp?: boolean;
+      coverS3Key?: string;
+      coverUrl?: string;
       createdAt?: string;
       createdBy?: string;
       description?: string;
@@ -3368,8 +3425,10 @@ export interface components {
       id?: string;
       jenis?: string;
       location?: string;
+      locationUrl?: string;
       myOrgRole?: string;
       myRsvp?: components["schemas"]["domain.EventRSVPResponse"];
+      note?: string;
       orgCode?: string;
       orgId?: string;
       orgKind?: string;
@@ -4564,11 +4623,19 @@ export interface components {
       tag?: string[];
     };
     "domain.UpdateEventRequest": {
+      attachments?: components["schemas"]["domain.EventAttachment"][];
+      clearCover?: boolean;
+      clearLocationUrl?: boolean;
+      clearNote?: boolean;
       clearRsvpDeadline?: boolean;
+      coverS3Key?: string;
+      coverUrl?: string;
       description?: string;
       endAt?: string;
       jenis?: string;
       location?: string;
+      locationUrl?: string;
+      note?: string;
       rsvpDeadline?: string;
       rsvpEnabled?: boolean;
       /** @enum {string} */
@@ -4912,6 +4979,15 @@ export interface components {
       tanggal?: string;
     };
     "domain.UploadCantusMediaResponse": {
+      downloadUrl?: string;
+      mimeType?: string;
+      s3Key?: string;
+      sizeBytes?: number;
+      title?: string;
+      type?: string;
+      viewUrl?: string;
+    };
+    "domain.UploadEventMediaResponse": {
       downloadUrl?: string;
       mimeType?: string;
       s3Key?: string;
@@ -5459,6 +5535,11 @@ export interface components {
     };
     "httpx.Envelope-domain_UploadCantusMediaResponse": {
       data?: components["schemas"]["domain.UploadCantusMediaResponse"];
+      error?: components["schemas"]["httpx.ErrorPayload"];
+      meta?: components["schemas"]["httpx.Meta"];
+    };
+    "httpx.Envelope-domain_UploadEventMediaResponse": {
+      data?: components["schemas"]["domain.UploadEventMediaResponse"];
       error?: components["schemas"]["httpx.ErrorPayload"];
       meta?: components["schemas"]["httpx.Meta"];
     };
@@ -7188,6 +7269,75 @@ export interface operations {
       };
     };
   };
+  uploadEventMedia: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Media or document file (max 20 MiB) */
+    requestBody?: {
+      content: {
+        "multipart/form-data": {
+          /**
+           * Format: binary
+           * @description Media or document file (max 20 MiB)
+           */
+          file: string;
+          /** @description Optional attachment title */
+          title?: string;
+        };
+      };
+    };
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-domain_UploadEventMediaResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+    };
+  };
   searchEvents: {
     parameters: {
       query?: never;
@@ -7440,6 +7590,65 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+    };
+  };
+  getEventICS: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Event UUID */
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description RFC 5545 iCalendar payload */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "text/calendar": string;
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "text/calendar": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "text/calendar": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "text/calendar": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "text/calendar": components["schemas"]["httpx.Envelope-any"];
         };
       };
     };

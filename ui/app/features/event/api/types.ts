@@ -1,6 +1,9 @@
 import type { components } from "~/shared/api/schema";
 
 export type EventResponse = components["schemas"]["domain.EventResponse"];
+export type EventAttachment = components["schemas"]["domain.EventAttachment"];
+export type UploadEventMediaResponse =
+  components["schemas"]["domain.UploadEventMediaResponse"];
 export type SearchEventsRequest =
   components["schemas"]["domain.SearchEventsRequest"];
 export type EventSearchFilter =

@@ -1,4 +1,4 @@
-import { CalendarDays } from "lucide-react";
+import { CalendarDays, Trash2 } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router";
@@ -17,6 +17,12 @@ import {
   useEventOrgs,
   useEventTypeLookups,
 } from "../api/queries";
+import type { EventAttachment } from "../api/types";
+import {
+  EVENT_ATTACHMENT_ACCEPT,
+  EVENT_COVER_ACCEPT,
+  EventMediaUploadButton,
+} from "../components/EventMediaUploadButton";
 import {
   DEFAULT_PAROKI_TIMEZONE,
   type EventVisibility,
@@ -63,7 +69,12 @@ export default function EventCreatePage() {
   const [startAt, setStartAt] = useState("");
   const [endAt, setEndAt] = useState("");
   const [location, setLocation] = useState("");
+  const [locationUrl, setLocationUrl] = useState("");
   const [description, setDescription] = useState("");
+  const [note, setNote] = useState("");
+  const [coverUrl, setCoverUrl] = useState("");
+  const [coverS3Key, setCoverS3Key] = useState("");
+  const [attachments, setAttachments] = useState<EventAttachment[]>([]);
   const [visibility, setVisibility] = useState<EventVisibility>("public");
   const [rsvpEnabled, setRsvpEnabled] = useState(true);
   const [rsvpDeadline, setRsvpDeadline] = useState("");
@@ -96,7 +107,12 @@ export default function EventCreatePage() {
         startAt: fromLocalDatetimeInputValue(startAt, parokiTimezone),
         endAt: fromLocalDatetimeInputValue(endAt, parokiTimezone),
         location: location.trim() || undefined,
+        locationUrl: locationUrl.trim() || undefined,
         description: description.trim() || undefined,
+        note: note.trim() || undefined,
+        coverUrl: coverUrl.trim() || undefined,
+        coverS3Key: coverS3Key.trim() || undefined,
+        attachments: attachments.length > 0 ? attachments : undefined,
         visibility: isCreatingParokiEvent ? "public" : visibility,
         rsvpEnabled,
         rsvpDeadline: rsvpDeadline
@@ -299,6 +315,17 @@ export default function EventCreatePage() {
             </label>
 
             <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
+              {t("event.locationUrlLabel")} (opsional)
+              <input
+                type="url"
+                value={locationUrl}
+                onChange={(e) => setLocationUrl(e.target.value)}
+                placeholder="https://maps.google.com/... atau https://meet.google.com/..."
+                className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg placeholder:text-muted"
+              />
+            </label>
+
+            <label className="flex flex-col gap-1.5 text-sm font-medium text-fg sm:col-span-2">
               Batas Waktu RSVP (opsional · {tzShort})
               <input
                 type="datetime-local"
@@ -320,6 +347,127 @@ export default function EventCreatePage() {
               ? "Aktifkan konfirmasi kehadiran (RSVP) umat paroki"
               : "Aktifkan konfirmasi kehadiran (RSVP) anggota organisasi"}
           </label>
+        </InductiveFormSection>
+
+        <InductiveFormSection
+          title="Sampul, Catatan & Lampiran"
+          description="Tambahkan gambar sampul, catatan awal, dan lampiran berkas kegiatan (maksimal 10 berkas)."
+        >
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-sm font-medium text-fg">
+                  {t("event.coverLabel")} (opsional)
+                </span>
+                <div className="flex flex-wrap gap-2">
+                  <EventMediaUploadButton
+                    accept={EVENT_COVER_ACCEPT}
+                    label="Unggah Sampul"
+                    onUploaded={(res) => {
+                      setCoverUrl(res.viewUrl ?? "");
+                      setCoverS3Key(res.s3Key ?? "");
+                      setFormError(null);
+                    }}
+                    onError={(msg) => setFormError(msg)}
+                  />
+                  {coverUrl && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => {
+                        setCoverUrl("");
+                        setCoverS3Key("");
+                      }}
+                    >
+                      Hapus Sampul
+                    </Button>
+                  )}
+                </div>
+              </div>
+              <input
+                type="url"
+                value={coverUrl}
+                onChange={(e) => {
+                  setCoverUrl(e.target.value);
+                  setCoverS3Key("");
+                }}
+                placeholder="https://... (atau unggah gambar di atas)"
+                className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg placeholder:text-muted"
+              />
+              {coverUrl && (
+                <img
+                  src={coverUrl}
+                  alt="Pratinjau sampul"
+                  className="max-h-48 w-full rounded-lg border border-line object-cover"
+                />
+              )}
+            </div>
+
+            <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
+              {t("event.noteCardTitle")} (opsional)
+              <textarea
+                rows={3}
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                placeholder="Agenda rapat, catatan persiapan, atau notulensi awal…"
+                className="w-full rounded-lg border border-line bg-canvas px-3.5 py-2.5 text-sm text-fg placeholder:text-muted"
+              />
+            </label>
+
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-sm font-medium text-fg">
+                  {t("event.attachmentsCardTitle")} ({attachments.length}/10)
+                </span>
+                <EventMediaUploadButton
+                  accept={EVENT_ATTACHMENT_ACCEPT}
+                  label="Unggah Lampiran"
+                  disabled={attachments.length >= 10}
+                  onUploaded={(res, filename) => {
+                    setAttachments((prev) => [
+                      ...prev,
+                      {
+                        type: res.type,
+                        title: res.title || filename,
+                        s3Key: res.s3Key,
+                        viewUrl: res.viewUrl,
+                        downloadUrl: res.downloadUrl,
+                        mimeType: res.mimeType,
+                        sizeBytes: res.sizeBytes,
+                      },
+                    ]);
+                    setFormError(null);
+                  }}
+                  onError={(msg) => setFormError(msg)}
+                />
+              </div>
+              {attachments.length > 0 && (
+                <ul className="divide-y divide-line rounded-lg border border-line">
+                  {attachments.map((att, idx) => (
+                    <li
+                      key={`${att.s3Key || att.viewUrl}-${idx}`}
+                      className="flex items-center justify-between gap-2 px-3 py-2 text-sm"
+                    >
+                      <span className="min-w-0 truncate font-medium text-fg">
+                        {att.title}
+                      </span>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() =>
+                          setAttachments((prev) =>
+                            prev.filter((_, i) => i !== idx),
+                          )
+                        }
+                      >
+                        <Trash2 aria-hidden className="size-4" />
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </div>
         </InductiveFormSection>
 
         <InductiveFormSection

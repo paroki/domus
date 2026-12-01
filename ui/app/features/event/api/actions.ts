@@ -79,3 +79,26 @@ export function useDeleteEventRSVP(eventId: string) {
     onSuccess: () => qc.invalidateQueries({ queryKey: eventKeys.all }),
   });
 }
+
+export interface UploadEventMediaInput {
+  file: File;
+  title?: string;
+}
+
+export function useUploadEventMedia() {
+  return useMutation({
+    mutationFn: (input: UploadEventMediaInput) => {
+      const formData = new FormData();
+      formData.append("file", input.file);
+      if (input.title?.trim()) {
+        formData.append("title", input.title.trim());
+      }
+      return unwrap(
+        api.POST("/events/media/upload", {
+          body: formData as never,
+          bodySerializer: (b) => b as unknown as FormData,
+        }),
+      );
+    },
+  });
+}
