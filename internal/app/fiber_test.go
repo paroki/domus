@@ -35,6 +35,18 @@ func TestSPACachingAndFallback(t *testing.T) {
 		assert.Equal(t, "no-cache, no-store, must-revalidate", resp.Header.Get(fiber.HeaderCacheControl))
 	})
 
+	t.Run("root index.html ignores If-Modified-Since to avoid stale 304", func(t *testing.T) {
+		req := httptest.NewRequest(http.MethodGet, "/", nil)
+		req.Header.Set(fiber.HeaderIfModifiedSince, "Mon, 01 Jan 0001 00:00:00 GMT")
+		resp, err := app.Test(req)
+		require.NoError(t, err)
+		defer func() { _ = resp.Body.Close() }()
+
+		assert.Equal(t, fiber.StatusOK, resp.StatusCode)
+		assert.Contains(t, resp.Header.Get(fiber.HeaderContentType), "text/html")
+		assert.Equal(t, "no-cache, no-store, must-revalidate", resp.Header.Get(fiber.HeaderCacheControl))
+	})
+
 	t.Run("SPA route fallback returns 200 with no-cache", func(t *testing.T) {
 		resp, err := app.Test(httptest.NewRequest(http.MethodGet, "/login", nil))
 		require.NoError(t, err)

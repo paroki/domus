@@ -103,14 +103,26 @@ func mountSPA(app *fiber.App, distFS fs.FS) {
 	isBypass := func(p string) bool {
 		return strings.HasPrefix(p, "/api") || p == "/mcp" || strings.HasPrefix(p, "/mcp/")
 	}
+	serveIndex := func(c fiber.Ctx) error {
+		index, err := fs.ReadFile(distFS, "index.html")
+		if err != nil {
+			return fiber.ErrNotFound
+		}
+		c.Set(fiber.HeaderCacheControl, "no-cache, no-store, must-revalidate")
+		c.Set(fiber.HeaderContentType, fiber.MIMETextHTMLCharsetUTF8)
+		return c.Status(fiber.StatusOK).Send(index)
+	}
 	app.Use(func(c fiber.Ctx) error {
 		p := c.Path()
 		if isBypass(p) {
 			return c.Next()
 		}
+		if p == "/" || p == "/index.html" {
+			return serveIndex(c)
+		}
 		if strings.HasPrefix(p, "/assets/") {
 			c.Set(fiber.HeaderCacheControl, "public, max-age=31536000, immutable")
-		} else if p == "/" || p == "/index.html" || path.Ext(p) == "" {
+		} else if path.Ext(p) == "" {
 			c.Set(fiber.HeaderCacheControl, "no-cache, no-store, must-revalidate")
 		}
 		return c.Next()
@@ -126,13 +138,7 @@ func mountSPA(app *fiber.App, distFS fs.FS) {
 				c.Set(fiber.HeaderCacheControl, "no-store")
 				return fiber.ErrNotFound
 			}
-			index, err := fs.ReadFile(distFS, "index.html")
-			if err != nil {
-				return fiber.ErrNotFound
-			}
-			c.Set(fiber.HeaderCacheControl, "no-cache, no-store, must-revalidate")
-			c.Set(fiber.HeaderContentType, fiber.MIMETextHTMLCharsetUTF8)
-			return c.Status(fiber.StatusOK).Send(index)
+			return serveIndex(c)
 		},
 	}))
 }
