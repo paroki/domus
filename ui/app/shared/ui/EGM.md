@@ -1,9 +1,11 @@
 # ui
 
 ## Overview
+
 Shared design-system primitives (buttons, cards, badges, confirmation modal, plate color tokens, placeholder view) and Inductive UI (IUI) page layout components.
 
 ## Interface
+
 - `BadgeTone`, `Badge` [Badge.tsx:Badge] — Status pill badge with semantic tone styles.
 - `ButtonVariant`, `buttonClass`, `Button` [Button.tsx:Button] — Styled button component and class helper.
 - `Card` [Card.tsx:Card] — Surface container card component.
@@ -13,10 +15,13 @@ Shared design-system primitives (buttons, cards, badges, confirmation modal, pla
 - `plateBg` [plate.ts:plateBg] — Mapping from plate token numbers `1..6` to CSS background classes.
 
 ## Invariants
+
 - `ConfirmDialog` ignores Escape key presses and disables action buttons while `pending` is true [ConfirmDialog.tsx:ConfirmDialog].
 
 ## Side Effects
+
 - `ConfirmDialog` registers and cleans up a `window` `keydown` listener while `open` is true [ConfirmDialog.tsx:ConfirmDialog].
 
 ## Verification
+
 - Run: `npm run typecheck`

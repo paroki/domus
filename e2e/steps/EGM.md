@@ -1,9 +1,11 @@
 # E2E Step Definitions
 
 ## Overview
+
 Provides shared navigation Cucumber steps (`navigation.steps.ts`) and organizes all domain-specific Gherkin step definition modules loaded by `cucumber.json`.
 
 ## Interface
+
 - Shared navigation steps (`[navigation.steps.ts:When]`, `[navigation.steps.ts:Then]`): Registers `When("I open {string}")` (`this.pages.base.goto(path)`) and `Then("I am on {string}")` (`this.pages.base.expectPath(path)`).
 - Domain step packages:
   - `./agent/README.md` — AI Assistant workspace, mock-LLM setup, sessions, memories, and bottom dock steps.
@@ -20,10 +22,13 @@ Provides shared navigation Cucumber steps (`navigation.steps.ts`) and organizes 
   - `./user/README.md` — Login/OTP, invite join, onboarding, profile/PAT/self-verification, and user directory steps.
 
 ## Invariants
+
 - None
 
 ## Side Effects
+
 - Navigates the active Playwright page via `this.pages.base.goto` (`[navigation.steps.ts:When]`).
 
 ## Verification
+
 - Run: `bun run typecheck` (or `bun run e2e` from `e2e/`)

@@ -1,9 +1,11 @@
 # features
 
 ## Overview
+
 Vertical domain feature modules auto-discovered by `app/apps.ts` (`./features/*/app.ts`) and `app/routes.ts` (`./features/*/routes.ts`). Each feature encapsulates its own API hooks, domain model, components, route pages, and route table.
 
 ## Subdirectories & Boundaries
+
 - `agent`: [./agent/EGM.md](./agent/EGM.md) — Gabriel AI assistant SSE chat workspace, bottom dock, session management, and agent memories.
 - `cantus`: [./cantus/EGM.md](./cantus/EGM.md) — Liturgical songbook directory, creation wizard, detail cards, and media uploads.
 - `event`: [./event/EGM.md](./event/EGM.md) — Parish events, recurring schedules, cover/attachment uploads, and RSVPs.

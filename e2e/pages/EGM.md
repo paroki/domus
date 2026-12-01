@@ -1,9 +1,11 @@
 # E2E Page Objects
 
 ## Overview
+
 Provides the shared Playwright `BasePage` abstraction and the `createPages` factory that composes all domain Page Object Models into a single typed `AppPages` tree attached to the Cucumber `DomusWorld`.
 
 ## Interface
+
 - `BasePage` (`[base.page.ts:BasePage]`): Wraps a Playwright `Page` with `goto(path)` (waits for `domcontentloaded`) and `expectPath(expectedPath)` (waits up to 10s for URL pathname match and asserts exact equality).
 - `createPages` / `AppPages` (`[index.ts:createPages]`, `[index.ts:AppPages]`): Instantiates and returns all domain page objects grouped by module (`base`, `event`, `org`, `ref`, `shell`, `umat`, `klerus`, `cantus`, `liturgi`, `settings`, `aiProvider`, `aiAgent`, `agent`, `user`).
 - Child page-object packages:
@@ -20,10 +22,13 @@ Provides the shared Playwright `BasePage` abstraction and the `createPages` fact
   - `./user/README.md` — `LoginPage`, `MePage`, `OnboardingPage`, and `UsersPage`.
 
 ## Invariants
+
 - `BasePage.expectPath` asserts strict equality on `new URL(this.page.url()).pathname` after waiting up to 10 seconds (`[base.page.ts:expectPath]`).
 
 ## Side Effects
+
 - `BasePage.goto` navigates the active Playwright page to the target path (`[base.page.ts:goto]`).
 
 ## Verification
+
 - Run: `bun run typecheck` (or `bun run e2e` from `e2e/`)
