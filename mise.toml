@@ -256,3 +256,14 @@ echo "=== qc summary ==="
 printf '  %s\n' "${report[@]}"
 exit "$failed"
 '''
+
+# --- Tauri ---
+[tasks."dev:tauri"]
+description = "Run Tauri v2 desktop dev shell"
+dir = "ui"
+run = "bun run tauri:dev"
+
+[tasks."check:tauri"]
+description = "Run cargo check on Tauri Rust crate"
+dir = "ui/src-tauri"
+run = "cargo check"
