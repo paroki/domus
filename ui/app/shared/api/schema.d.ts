@@ -601,6 +601,138 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/klerus": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Create klerus
+     * @description Creates a new clergy profile with auto-generated or explicit unique kode and kongregasi validation.
+     */
+    post: operations["createKlerus"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/klerus/penugasan/search": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Search klerus assignments
+     * @description Searches klerus assignments across keuskupan, kevikepan, and paroki units.
+     */
+    post: operations["searchKlerusPenugasan"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/klerus/search": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Search klerus
+     * @description Searches non-deleted klerus profiles with filters and keyset cursor pagination.
+     */
+    post: operations["searchKlerus"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/klerus/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get klerus
+     * @description Returns a single non-deleted klerus profile with its assignments.
+     */
+    get: operations["getKlerus"];
+    put?: never;
+    post?: never;
+    /**
+     * Delete klerus
+     * @description Soft-deletes a klerus profile when no active assignments exist.
+     */
+    delete: operations["deleteKlerus"];
+    options?: never;
+    head?: never;
+    /**
+     * Update klerus
+     * @description Updates a klerus profile and syncs leader display names onto reference tables.
+     */
+    patch: operations["updateKlerus"];
+    trace?: never;
+  };
+  "/klerus/{id}/penugasan": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Create klerus assignment
+     * @description Assigns a klerus to a keuskupan, kevikepan, or paroki, auto-rotating single-leader positions.
+     */
+    post: operations["createKlerusPenugasan"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/klerus/{id}/penugasan/{penugasanId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Delete klerus assignment
+     * @description Hard-deletes a klerus assignment and clears reference leader display name if applicable.
+     */
+    delete: operations["deleteKlerusPenugasan"];
+    options?: never;
+    head?: never;
+    /**
+     * Update klerus assignment
+     * @description Updates an existing klerus assignment and syncs leader display names.
+     */
+    patch: operations["updateKlerusPenugasan"];
+    trace?: never;
+  };
   "/liturgi/bidang": {
     parameters: {
       query?: never;
@@ -2959,6 +3091,51 @@ export interface components {
       telepon?: string;
       vikep?: string;
     };
+    "domain.CreateKlerusPenugasanRequest": {
+      aktif?: boolean;
+      catatan?: string;
+      /** @enum {string} */
+      jabatan:
+        | "uskup"
+        | "vikjen"
+        | "sekjen"
+        | "ekonom"
+        | "vikep"
+        | "pastor_kepala"
+        | "pastor_rekan"
+        | "administrator_paroki"
+        | "diakon"
+        | "lainnya";
+      keteranganJabatan?: string;
+      keuskupanId?: string;
+      kevikepanId?: string;
+      nomorSk?: string;
+      parokiId?: string;
+      /** @enum {string} */
+      scopeType: "keuskupan" | "kevikepan" | "paroki";
+      tanggalMulai: string;
+      tanggalSelesai?: string;
+    };
+    "domain.CreateKlerusRequest": {
+      catatan?: string;
+      email?: string;
+      fotoUrl?: string;
+      /** @enum {string} */
+      jenis: "diosesan" | "religius";
+      keuskupanId?: string;
+      kode?: string;
+      kongregasi?: string;
+      nama: string;
+      /** @enum {string} */
+      status?: "aktif" | "cuti_studi" | "emeritus" | "wafat" | "nonaktif";
+      /** @enum {string} */
+      tahbisan: "diakon" | "imam" | "uskup";
+      tanggalLahir?: string;
+      tanggalTahbisan?: string;
+      telepon?: string;
+      tempatLahir?: string;
+      userId?: string;
+    };
     "domain.CreateKotaRequest": {
       active?: boolean;
       kode: string;
@@ -3374,6 +3551,72 @@ export interface components {
       active?: boolean;
       keuskupanId?: string;
       kode?: string;
+    };
+    "domain.KlerusPenugasanResponse": {
+      aktif?: boolean;
+      catatan?: string;
+      createdAt?: string;
+      id?: string;
+      jabatan?: string;
+      keteranganJabatan?: string;
+      keuskupanId?: string;
+      kevikepanId?: string;
+      klerusId?: string;
+      klerusNama?: string;
+      klerusNamaTampilan?: string;
+      nomorSk?: string;
+      parokiId?: string;
+      scopeType?: string;
+      tanggalMulai?: string;
+      tanggalSelesai?: string;
+      updatedAt?: string;
+    };
+    "domain.KlerusPenugasanSearchFilter": {
+      aktif?: boolean;
+      jabatan?: string;
+      keuskupanId?: string;
+      kevikepanId?: string;
+      klerusId?: string;
+      parokiId?: string;
+      /** @enum {string} */
+      scopeType?: "keuskupan" | "kevikepan" | "paroki";
+    };
+    "domain.KlerusResponse": {
+      catatan?: string;
+      createdAt?: string;
+      email?: string;
+      fotoUrl?: string;
+      id?: string;
+      jenis?: string;
+      keuskupanId?: string;
+      kode?: string;
+      kongregasi?: string;
+      nama?: string;
+      namaTampilan?: string;
+      penugasan?: components["schemas"]["domain.KlerusPenugasanResponse"][];
+      status?: string;
+      tahbisan?: string;
+      tanggalLahir?: string;
+      tanggalTahbisan?: string;
+      telepon?: string;
+      tempatLahir?: string;
+      updatedAt?: string;
+      userId?: string;
+    };
+    "domain.KlerusSearchFilter": {
+      jabatan?: string;
+      /** @enum {string} */
+      jenis?: "diosesan" | "religius";
+      keuskupanId?: string;
+      kevikepanId?: string;
+      kode?: string;
+      kongregasi?: string;
+      parokiId?: string;
+      penugasanAktif?: boolean;
+      /** @enum {string} */
+      status?: "aktif" | "cuti_studi" | "emeritus" | "wafat" | "nonaktif";
+      /** @enum {string} */
+      tahbisan?: "diakon" | "imam" | "uskup";
     };
     "domain.KotaResponse": {
       active?: boolean;
@@ -3798,6 +4041,18 @@ export interface components {
     "domain.SearchKevikepanRequest": {
       cursor?: string;
       filter?: components["schemas"]["domain.KevikepanSearchFilter"];
+      limit?: number;
+      q?: string;
+    };
+    "domain.SearchKlerusPenugasanRequest": {
+      cursor?: string;
+      filter?: components["schemas"]["domain.KlerusPenugasanSearchFilter"];
+      limit?: number;
+      q?: string;
+    };
+    "domain.SearchKlerusRequest": {
+      cursor?: string;
+      filter?: components["schemas"]["domain.KlerusSearchFilter"];
       limit?: number;
       q?: string;
     };
@@ -4364,6 +4619,51 @@ export interface components {
       telepon?: string;
       vikep?: string;
     };
+    "domain.UpdateKlerusPenugasanRequest": {
+      aktif?: boolean;
+      catatan?: string;
+      /** @enum {string} */
+      jabatan?:
+        | "uskup"
+        | "vikjen"
+        | "sekjen"
+        | "ekonom"
+        | "vikep"
+        | "pastor_kepala"
+        | "pastor_rekan"
+        | "administrator_paroki"
+        | "diakon"
+        | "lainnya";
+      keteranganJabatan?: string;
+      keuskupanId?: string;
+      kevikepanId?: string;
+      nomorSk?: string;
+      parokiId?: string;
+      /** @enum {string} */
+      scopeType?: "keuskupan" | "kevikepan" | "paroki";
+      tanggalMulai?: string;
+      tanggalSelesai?: string;
+    };
+    "domain.UpdateKlerusRequest": {
+      catatan?: string;
+      email?: string;
+      fotoUrl?: string;
+      /** @enum {string} */
+      jenis?: "diosesan" | "religius";
+      keuskupanId?: string;
+      kode?: string;
+      kongregasi?: string;
+      nama?: string;
+      /** @enum {string} */
+      status?: "aktif" | "cuti_studi" | "emeritus" | "wafat" | "nonaktif";
+      /** @enum {string} */
+      tahbisan?: "diakon" | "imam" | "uskup";
+      tanggalLahir?: string;
+      tanggalTahbisan?: string;
+      telepon?: string;
+      tempatLahir?: string;
+      userId?: string;
+    };
     "domain.UpdateKotaRequest": {
       active?: boolean;
       kode?: string;
@@ -4795,6 +5095,16 @@ export interface components {
       error?: components["schemas"]["httpx.ErrorPayload"];
       meta?: components["schemas"]["httpx.Meta"];
     };
+    "httpx.Envelope-array_domain_KlerusPenugasanResponse": {
+      data?: components["schemas"]["domain.KlerusPenugasanResponse"][];
+      error?: components["schemas"]["httpx.ErrorPayload"];
+      meta?: components["schemas"]["httpx.Meta"];
+    };
+    "httpx.Envelope-array_domain_KlerusResponse": {
+      data?: components["schemas"]["domain.KlerusResponse"][];
+      error?: components["schemas"]["httpx.ErrorPayload"];
+      meta?: components["schemas"]["httpx.Meta"];
+    };
     "httpx.Envelope-array_domain_KotaResponse": {
       data?: components["schemas"]["domain.KotaResponse"][];
       error?: components["schemas"]["httpx.ErrorPayload"];
@@ -4977,6 +5287,16 @@ export interface components {
     };
     "httpx.Envelope-domain_KevikepanResponse": {
       data?: components["schemas"]["domain.KevikepanResponse"];
+      error?: components["schemas"]["httpx.ErrorPayload"];
+      meta?: components["schemas"]["httpx.Meta"];
+    };
+    "httpx.Envelope-domain_KlerusPenugasanResponse": {
+      data?: components["schemas"]["domain.KlerusPenugasanResponse"];
+      error?: components["schemas"]["httpx.ErrorPayload"];
+      meta?: components["schemas"]["httpx.Meta"];
+    };
+    "httpx.Envelope-domain_KlerusResponse": {
+      data?: components["schemas"]["domain.KlerusResponse"];
       error?: components["schemas"]["httpx.ErrorPayload"];
       meta?: components["schemas"]["httpx.Meta"];
     };
@@ -7379,6 +7699,594 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["httpx.Envelope-app_healthStatus"];
+        };
+      };
+    };
+  };
+  createKlerus: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Klerus creation payload */
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["domain.CreateKlerusRequest"];
+      };
+    };
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-domain_KlerusResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+    };
+  };
+  searchKlerusPenugasan: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Search parameters */
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["domain.SearchKlerusPenugasanRequest"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-array_domain_KlerusPenugasanResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+    };
+  };
+  searchKlerus: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Search parameters */
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["domain.SearchKlerusRequest"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-array_domain_KlerusResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+    };
+  };
+  getKlerus: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Klerus UUID */
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-domain_KlerusResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+    };
+  };
+  deleteKlerus: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Klerus UUID */
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+    };
+  };
+  updateKlerus: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Klerus UUID */
+        id: string;
+      };
+      cookie?: never;
+    };
+    /** @description Klerus update payload */
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["domain.UpdateKlerusRequest"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-domain_KlerusResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+    };
+  };
+  createKlerusPenugasan: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Klerus UUID */
+        id: string;
+      };
+      cookie?: never;
+    };
+    /** @description Assignment creation payload */
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["domain.CreateKlerusPenugasanRequest"];
+      };
+    };
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-domain_KlerusPenugasanResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+    };
+  };
+  deleteKlerusPenugasan: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Klerus UUID */
+        id: string;
+        /** @description Penugasan UUID */
+        penugasanId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+    };
+  };
+  updateKlerusPenugasan: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Klerus UUID */
+        id: string;
+        /** @description Penugasan UUID */
+        penugasanId: string;
+      };
+      cookie?: never;
+    };
+    /** @description Assignment update payload */
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["domain.UpdateKlerusPenugasanRequest"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-domain_KlerusPenugasanResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
         };
       };
     };
