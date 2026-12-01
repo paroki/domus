@@ -24,6 +24,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/agent/files/upload": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Upload agent chat attachment
+     * @description Uploads a PDF, image, or text/markdown/csv file (max 20 MiB) to S3 for agent chat attachments.
+     */
+    post: operations["uploadAgentFile"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/agent/memories": {
     parameters: {
       query?: never;
@@ -3029,8 +3049,15 @@ export interface components {
       sumber?: string;
       tag?: string;
     };
+    "domain.ChatAttachmentInput": {
+      filename: string;
+      mimeType: string;
+      s3Key: string;
+      sizeBytes: number;
+    };
     "domain.ChatRequest": {
-      message: string;
+      attachments?: components["schemas"]["domain.ChatAttachmentInput"][];
+      message?: string;
       pageContext?: components["schemas"]["domain.PageContextInput"];
       retry?: boolean;
       sessionId?: string;
@@ -4980,6 +5007,14 @@ export interface components {
       parokiSakramenId?: string;
       tanggal?: string;
     };
+    "domain.UploadAgentFileResponse": {
+      downloadUrl?: string;
+      filename?: string;
+      mimeType?: string;
+      s3Key?: string;
+      sizeBytes?: number;
+      viewUrl?: string;
+    };
     "domain.UploadCantusMediaResponse": {
       downloadUrl?: string;
       mimeType?: string;
@@ -5535,6 +5570,11 @@ export interface components {
       error?: components["schemas"]["httpx.ErrorPayload"];
       meta?: components["schemas"]["httpx.Meta"];
     };
+    "httpx.Envelope-domain_UploadAgentFileResponse": {
+      data?: components["schemas"]["domain.UploadAgentFileResponse"];
+      error?: components["schemas"]["httpx.ErrorPayload"];
+      meta?: components["schemas"]["httpx.Meta"];
+    };
     "httpx.Envelope-domain_UploadCantusMediaResponse": {
       data?: components["schemas"]["domain.UploadCantusMediaResponse"];
       error?: components["schemas"]["httpx.ErrorPayload"];
@@ -5688,6 +5728,73 @@ export interface operations {
         };
         content: {
           "text/event-stream": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+    };
+  };
+  uploadAgentFile: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Attachment file (max 20 MiB) */
+    requestBody: {
+      content: {
+        "multipart/form-data": {
+          /**
+           * Format: binary
+           * @description Attachment file (max 20 MiB)
+           */
+          file: string;
+        };
+      };
+    };
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-domain_UploadAgentFileResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
         };
       };
     };

@@ -11,6 +11,8 @@ import {
   ChevronRight,
   Church,
   Copy,
+  FileText,
+  Image as ImageIcon,
   Loader2,
   Music,
   RotateCcw,
@@ -22,16 +24,20 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import type {
+  ChatAttachmentMeta,
   MessageResponse,
   NavigationPayload,
   QuestionPayload,
 } from "../api/types";
 import {
+  extractAttachmentsMeta,
   extractNavigationMeta,
   extractQuestionMeta,
   formatAgentLabel,
+  formatFileSize,
   formatToolJSON,
   isToolErrorContent,
+  safeUrlTransform,
 } from "../model";
 import { SafeMarkdown } from "./SafeMarkdown";
 
@@ -53,6 +59,7 @@ interface ChatTimelineProps {
   messages: MessageResponse[];
   loading?: boolean;
   pendingUserMessage?: string | null;
+  pendingUserAttachments?: ChatAttachmentMeta[];
   streaming: boolean;
   streamingAgent: string;
   streamingText: string;
@@ -359,10 +366,60 @@ function CollapsibleToolItem({
   );
 }
 
+function UserAttachments({
+  attachments,
+}: {
+  attachments: ChatAttachmentMeta[];
+}) {
+  if (attachments.length === 0) return null;
+  return (
+    <div className="flex flex-wrap justify-end gap-1.5">
+      {attachments.map((att) => {
+        const isImage = att.mimeType.startsWith("image/");
+        const safeView = att.viewUrl ? safeUrlTransform(att.viewUrl) : "";
+        const content = (
+          <>
+            {isImage ? (
+              <ImageIcon aria-hidden className="size-3.5 shrink-0" />
+            ) : (
+              <FileText aria-hidden className="size-3.5 shrink-0" />
+            )}
+            <span className="max-w-44 truncate font-medium">
+              {att.filename}
+            </span>
+            <span className="shrink-0 text-[11px] opacity-80 tabular-nums">
+              {formatFileSize(att.sizeBytes)}
+            </span>
+          </>
+        );
+        return safeView ? (
+          <a
+            key={att.s3Key}
+            href={safeView}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex max-w-full items-center gap-1.5 rounded-xl border border-line bg-surface px-2.5 py-1.5 text-xs text-fg no-underline shadow-2xs transition-colors hover:border-primary/40 hover:bg-primary/5"
+          >
+            {content}
+          </a>
+        ) : (
+          <span
+            key={att.s3Key}
+            className="inline-flex max-w-full items-center gap-1.5 rounded-xl border border-line bg-surface px-2.5 py-1.5 text-xs text-fg shadow-2xs"
+          >
+            {content}
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
 export function ChatTimeline({
   messages,
   loading = false,
   pendingUserMessage,
+  pendingUserAttachments,
   streaming,
   streamingAgent,
   streamingText,
@@ -417,7 +474,10 @@ export function ChatTimeline({
   ]);
 
   const hasContent =
-    messages.length > 0 || Boolean(pendingUserMessage) || streaming;
+    messages.length > 0 ||
+    pendingUserMessage != null ||
+    Boolean(pendingUserAttachments?.length) ||
+    streaming;
 
   if (loading && !hasContent) {
     return (
@@ -505,14 +565,18 @@ export function ChatTimeline({
 
             if (msg.role === "user") {
               prevAssistantAgent = "gabriel";
+              const userAttachments = extractAttachmentsMeta(msg.meta);
               return (
                 <div
                   key={msg.id}
-                  className="group/msg flex flex-col items-end gap-1"
+                  className="group/msg flex flex-col items-end gap-1.5"
                 >
-                  <div className="max-w-[85%] rounded-2xl rounded-br-sm bg-primary px-4 py-2.5 text-sm leading-relaxed whitespace-pre-wrap text-on-primary shadow-xs">
-                    {msg.content}
-                  </div>
+                  <UserAttachments attachments={userAttachments} />
+                  {msg.content ? (
+                    <div className="max-w-[85%] rounded-2xl rounded-br-sm bg-primary px-4 py-2.5 text-sm leading-relaxed whitespace-pre-wrap text-on-primary shadow-xs">
+                      {msg.content}
+                    </div>
+                  ) : null}
                   <div className="flex items-center gap-2 px-1">
                     {timeLabel ? (
                       <span className="text-[11px] text-muted/80">
@@ -624,11 +688,17 @@ export function ChatTimeline({
             );
           })}
 
-          {pendingUserMessage ? (
-            <div className="flex justify-end">
-              <div className="max-w-[85%] rounded-2xl rounded-br-sm bg-primary px-4 py-2.5 text-sm leading-relaxed whitespace-pre-wrap text-on-primary shadow-xs">
-                {pendingUserMessage}
-              </div>
+          {pendingUserMessage != null ||
+          (pendingUserAttachments && pendingUserAttachments.length > 0) ? (
+            <div className="flex flex-col items-end gap-1.5">
+              {pendingUserAttachments && pendingUserAttachments.length > 0 ? (
+                <UserAttachments attachments={pendingUserAttachments} />
+              ) : null}
+              {pendingUserMessage ? (
+                <div className="max-w-[85%] rounded-2xl rounded-br-sm bg-primary px-4 py-2.5 text-sm leading-relaxed whitespace-pre-wrap text-on-primary shadow-xs">
+                  {pendingUserMessage}
+                </div>
+              ) : null}
             </div>
           ) : null}
 

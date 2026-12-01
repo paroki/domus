@@ -1020,6 +1020,12 @@ const id = {
     dockOpenFull: "Buka Penuh",
     dockMinimize: "Ciutkan",
     dockQuickPlaceholder: "Tanya Gabriel tentang halaman ini…",
+    attachFile: "Lampirkan berkas",
+    attachDropHint: "Lepas berkas di sini untuk mengunggah",
+    removeAttachment: "Hapus lampiran",
+    maxAttachmentsError: "Maksimal 5 lampiran per pesan.",
+    fileTooLargeError: "Ukuran berkas maksimal 20 MiB.",
+    uploadingFile: "Mengunggah…",
   },
   pwa: {
     bannerTitle: "Pasang Aplikasi Domus",

@@ -8,7 +8,12 @@ import { useMe } from "~/shared/api/session";
 import { agentKeys } from "../api/keys";
 import { agentSessionQueryOptions, useAgentSession } from "../api/queries";
 import { streamAgentChat } from "../api/stream";
-import type { NavigationPayload, QuestionPayload } from "../api/types";
+import type {
+  ChatAttachmentMeta,
+  NavigationPayload,
+  QuestionPayload,
+  UploadAgentFileResponse,
+} from "../api/types";
 import {
   buildPageContext,
   getDockSessionKey,
@@ -63,6 +68,9 @@ export function AgentBottomDock() {
 
   const [streaming, setStreaming] = useState(false);
   const [pendingUserMsg, setPendingUserMsg] = useState<string | null>(null);
+  const [pendingUserAttachments, setPendingUserAttachments] = useState<
+    ChatAttachmentMeta[]
+  >([]);
   const [streamingAgent, setStreamingAgent] = useState("gabriel");
   const [streamingText, setStreamingText] = useState("");
   const [liveTransfers, setLiveTransfers] = useState<LiveTransfer[]>([]);
@@ -109,6 +117,7 @@ export function AgentBottomDock() {
   function resetStreamUI() {
     setStreaming(false);
     setPendingUserMsg(null);
+    setPendingUserAttachments([]);
     setStreamingAgent("gabriel");
     setStreamingText("");
     setLiveTransfers([]);
@@ -130,10 +139,16 @@ export function AgentBottomDock() {
     resetStreamUI();
   }
 
-  async function handleSend(message: string, isRetry = false) {
+  async function handleSend(
+    message: string,
+    opts?: { attachments?: UploadAgentFileResponse[]; retry?: boolean },
+  ) {
+    const atts = opts?.attachments;
+    const isRetry = opts?.retry ?? false;
     setErrorMsg(null);
     setLastFailedMsg(null);
     setPendingUserMsg(message);
+    setPendingUserAttachments(atts ?? []);
     setStreaming(true);
     setStreamingAgent("gabriel");
     setStreamingText("");
@@ -150,6 +165,16 @@ export function AgentBottomDock() {
         body: {
           sessionId,
           message,
+          ...(atts && atts.length > 0
+            ? {
+                attachments: atts.map((a) => ({
+                  filename: a.filename,
+                  mimeType: a.mimeType,
+                  sizeBytes: a.sizeBytes,
+                  s3Key: a.s3Key,
+                })),
+              }
+            : {}),
           ...(isRetry && sessionId ? { retry: true } : {}),
           pageContext: buildPageContext(location.pathname, location.hash),
         },
@@ -340,10 +365,10 @@ export function AgentBottomDock() {
             className="mx-3 mt-2 flex items-center justify-between gap-2 rounded-xl border border-danger/30 bg-danger-bg px-3 py-2 text-xs text-danger-fg"
           >
             <span className="min-w-0 flex-1">{errorMsg}</span>
-            {lastFailedMsg && !streaming ? (
+            {lastFailedMsg !== null && !streaming ? (
               <button
                 type="button"
-                onClick={() => void handleSend(lastFailedMsg, true)}
+                onClick={() => void handleSend(lastFailedMsg, { retry: true })}
                 className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg border border-danger/30 bg-danger/10 px-2.5 py-1 font-medium text-danger-fg hover:bg-danger/20"
               >
                 <RotateCcw aria-hidden className="size-3" />
@@ -357,6 +382,7 @@ export function AgentBottomDock() {
           messages={sessionDetail?.messages ?? []}
           loading={Boolean(sessionId) && isLoadingSession}
           pendingUserMessage={pendingUserMsg}
+          pendingUserAttachments={pendingUserAttachments}
           streaming={streaming}
           streamingAgent={streamingAgent}
           streamingText={streamingText}
@@ -366,7 +392,7 @@ export function AgentBottomDock() {
           liveNavigation={liveNavigation}
           onRetry={
             !streaming && !errorMsg
-              ? (msg) => void handleSend(msg, true)
+              ? (msg) => void handleSend(msg, { retry: true })
               : undefined
           }
           onSelectPrompt={
@@ -379,7 +405,7 @@ export function AgentBottomDock() {
           streaming={streaming}
           disabled={!hasParish}
           focusKey={expanded ? (sessionId ?? "dock-new") : "dock-closed"}
-          onSend={(msg) => void handleSend(msg)}
+          onSend={(msg, atts) => void handleSend(msg, { attachments: atts })}
           onStop={handleStop}
         />
       </section>

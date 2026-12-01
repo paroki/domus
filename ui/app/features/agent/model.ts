@@ -1,4 +1,5 @@
 import type {
+  ChatAttachmentMeta,
   NavigationPayload,
   QuestionOption,
   QuestionPayload,
@@ -14,6 +15,16 @@ export const MEMORY_CATEGORIES: MemoryCategory[] = [
 
 export const MAX_MEMORY_CHARS = 2000;
 export const MAX_CHAT_MESSAGE_CHARS = 16000;
+export const MAX_AGENT_FILE_BYTES = 20 * 1024 * 1024;
+export const MAX_CHAT_ATTACHMENTS = 5;
+export const AGENT_ACCEPTED_EXTENSIONS =
+  ".pdf,.jpg,.jpeg,.png,.webp,.txt,.md,.csv";
+
+export function formatFileSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
 
 export function isSuperAdmin(roles?: string[]): boolean {
   return Boolean(roles?.includes("user:super-admin"));
@@ -165,9 +176,46 @@ export function validateMemoryContent(raw: string): string | null {
   return null;
 }
 
-export function validateChatMessage(raw: string): string | null {
+export function extractAttachmentsMeta(
+  meta?: Record<string, unknown>,
+): ChatAttachmentMeta[] {
+  if (!meta || typeof meta !== "object") return [];
+  const raw = meta.attachments;
+  if (!Array.isArray(raw)) return [];
+  const out: ChatAttachmentMeta[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== "object") continue;
+    const obj = item as Record<string, unknown>;
+    if (
+      typeof obj.filename !== "string" ||
+      typeof obj.mimeType !== "string" ||
+      typeof obj.sizeBytes !== "number" ||
+      typeof obj.s3Key !== "string"
+    ) {
+      continue;
+    }
+    out.push({
+      filename: obj.filename,
+      mimeType: obj.mimeType,
+      sizeBytes: obj.sizeBytes,
+      s3Key: obj.s3Key,
+      ...(typeof obj.viewUrl === "string" && obj.viewUrl
+        ? { viewUrl: obj.viewUrl }
+        : {}),
+      ...(typeof obj.downloadUrl === "string" && obj.downloadUrl
+        ? { downloadUrl: obj.downloadUrl }
+        : {}),
+    });
+  }
+  return out;
+}
+
+export function validateChatMessage(
+  raw: string,
+  hasAttachments = false,
+): string | null {
   const trimmed = raw.trim();
-  if (!trimmed) {
+  if (!trimmed && !hasAttachments) {
     return "Pesan wajib diisi.";
   }
   if (Array.from(trimmed).length > MAX_CHAT_MESSAGE_CHARS) {

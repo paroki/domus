@@ -105,9 +105,31 @@ export interface PageContextInput {
   title?: string;
 }
 
+export interface ChatAttachmentInput {
+  filename: string;
+  mimeType: string;
+  sizeBytes: number;
+  s3Key: string;
+}
+
+export interface ChatAttachmentMeta extends ChatAttachmentInput {
+  viewUrl?: string;
+  downloadUrl?: string;
+}
+
+export interface UploadAgentFileResponse {
+  filename: string;
+  mimeType: string;
+  sizeBytes: number;
+  s3Key: string;
+  viewUrl: string;
+  downloadUrl: string;
+}
+
 export interface ChatRequest {
   sessionId?: string;
   message: string;
+  attachments?: ChatAttachmentInput[];
   retry?: boolean;
   pageContext?: PageContextInput;
 }

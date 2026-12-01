@@ -8,6 +8,8 @@ export const AGENT_ERRORS: Record<string, string> = {
   AGENT_SESSION_BUSY:
     "Percakapan ini sedang memproses pesan sebelumnya. Tunggu sebentar.",
   AGENT_MEMORY_NOT_FOUND: "Memori tidak ditemukan.",
+  AGENT_S3_UNAVAILABLE:
+    "Penyimpanan berkas S3 belum dikonfigurasi oleh administrator.",
   VALIDATION_ERROR: "Periksa kembali data yang Anda masukkan.",
   FORBIDDEN: "Anda tidak memiliki izin untuk mengakses fitur ini.",
 };
