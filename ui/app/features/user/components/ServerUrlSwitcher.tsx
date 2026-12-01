@@ -172,7 +172,7 @@ function ServerUrlSwitcherInner({ variant }: Required<ServerUrlSwitcherProps>) {
                 setOpen(true);
                 setStatusMsg(null);
               }}
-              className="inline-flex items-center gap-1.5 self-start text-xs font-medium text-primary hover:underline"
+              className="inline-flex min-h-11 items-center gap-1.5 self-start text-xs font-medium text-primary hover:underline"
             >
               <Globe aria-hidden className="size-3.5" />
               {t("serverUrl.title")}

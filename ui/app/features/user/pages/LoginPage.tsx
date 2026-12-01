@@ -1,5 +1,11 @@
-import { Mail, MessageCircle, Send } from "lucide-react";
-import { type FormEvent, useEffect, useState } from "react";
+import { AlertCircle, Mail, MessageCircle, Send } from "lucide-react";
+import {
+  type FormEvent,
+  type KeyboardEvent,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useSearchParams } from "react-router";
 import { ApiError } from "~/shared/api/client";
@@ -56,6 +62,12 @@ export default function LoginPage() {
   );
   const [cooldown, setCooldown] = useState(0);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const prevStepRef = useRef(step);
+  const targetInputRef = useRef<HTMLInputElement>(null);
+  const codeInputRef = useRef<HTMLInputElement>(null);
+  const tabRefs = useRef<Partial<Record<OtpChannel, HTMLButtonElement | null>>>(
+    {},
+  );
 
   const normalizedInviteCode = inviteCode.trim().toLowerCase();
   const activeChannel: OtpChannel | null =
@@ -69,6 +81,16 @@ export default function LoginPage() {
     return () => clearTimeout(timer);
   }, [cooldown]);
 
+  useEffect(() => {
+    if (prevStepRef.current === step) return;
+    prevStepRef.current = step;
+    if (step === "code") {
+      codeInputRef.current?.focus();
+    } else {
+      targetInputRef.current?.focus();
+    }
+  }, [step]);
+
   function handleSelectChannel(next: OtpChannel) {
     if (next === activeChannel) return;
     setSelectedChannel(next);
@@ -77,6 +99,29 @@ export default function LoginPage() {
     setCode("");
     setCooldown(0);
     setErrorMsg(null);
+  }
+
+  function handleTabKeyDown(
+    e: KeyboardEvent<HTMLButtonElement>,
+    index: number,
+  ) {
+    if (otpChannels.length < 2) return;
+    let nextIndex: number | null = null;
+    if (e.key === "ArrowRight") {
+      nextIndex = (index + 1) % otpChannels.length;
+    } else if (e.key === "ArrowLeft") {
+      nextIndex = (index - 1 + otpChannels.length) % otpChannels.length;
+    } else if (e.key === "Home") {
+      nextIndex = 0;
+    } else if (e.key === "End") {
+      nextIndex = otpChannels.length - 1;
+    }
+    if (nextIndex === null) return;
+    e.preventDefault();
+    const nextChannel = otpChannels[nextIndex];
+    if (!nextChannel) return;
+    handleSelectChannel(nextChannel);
+    tabRefs.current[nextChannel]?.focus();
   }
 
   async function handleRequestOTP(e: FormEvent) {
@@ -92,7 +137,9 @@ export default function LoginPage() {
       setStep("code");
       setCooldown(60);
     } catch (err) {
-      setErrorMsg(err instanceof ApiError ? err.message : t("auth.sendingOtp"));
+      setErrorMsg(
+        err instanceof ApiError ? err.message : t("auth.genericError"),
+      );
     }
   }
 
@@ -113,9 +160,9 @@ export default function LoginPage() {
       }
       navigate(redirectTo, { replace: true });
     } catch (err) {
-      if (err instanceof ApiError) {
-        setErrorMsg(err.message);
-      }
+      setErrorMsg(
+        err instanceof ApiError ? err.message : t("auth.genericError"),
+      );
     }
   }
 
@@ -156,22 +203,176 @@ export default function LoginPage() {
     },
   };
 
+  const inputBaseClass =
+    "h-11 rounded-lg border border-line bg-canvas px-3.5 text-base text-fg placeholder:text-muted transition-colors focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25 aria-[invalid=true]:border-danger sm:text-sm";
+
   const activeMeta = activeChannel ? channelMeta[activeChannel] : null;
   const ChannelIcon = activeMeta?.Icon ?? Mail;
 
+  const otpFormContent = activeChannel && activeMeta && (
+    <>
+      {errorMsg && (
+        <div
+          id="login-error"
+          role="alert"
+          className="mb-4 flex items-start gap-2.5 rounded-lg border border-danger/20 bg-danger-bg px-3.5 py-2.5 text-sm font-medium text-danger-fg"
+        >
+          <AlertCircle aria-hidden className="mt-0.5 size-4 shrink-0" />
+          <span>{errorMsg}</span>
+        </div>
+      )}
+
+      {step === "target" ? (
+        <form onSubmit={handleRequestOTP} className="flex flex-col gap-4">
+          <div className="flex flex-col gap-2">
+            {!showInviteField ? (
+              <button
+                type="button"
+                onClick={() => setShowInviteField(true)}
+                className="inline-flex min-h-11 cursor-pointer items-center self-start rounded-md text-xs font-medium text-primary hover:underline"
+              >
+                {t("auth.hasInviteCode")}
+              </button>
+            ) : (
+              <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
+                {t("auth.inviteCodeLabel")}
+                <input
+                  type="text"
+                  value={inviteCode}
+                  onChange={(e) => setInviteCode(e.target.value.toLowerCase())}
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  placeholder={t("auth.inviteCodePlaceholder")}
+                  className={`${inputBaseClass} font-mono placeholder:font-sans`}
+                />
+              </label>
+            )}
+            {normalizedInviteCode && activeChannel === "email" && (
+              <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
+                {t("auth.fullNameNewUserLabel")}
+                <input
+                  type="text"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder={t("auth.fullNamePlaceholder")}
+                  className={inputBaseClass}
+                />
+              </label>
+            )}
+          </div>
+
+          <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
+            {activeMeta.inputLabel}
+            <input
+              ref={targetInputRef}
+              type={activeMeta.inputType}
+              required
+              autoComplete={activeMeta.autoComplete}
+              aria-invalid={Boolean(errorMsg)}
+              aria-describedby={errorMsg ? "login-error" : undefined}
+              value={target}
+              onChange={(e) => setTarget(e.target.value)}
+              placeholder={activeMeta.placeholder}
+              className={inputBaseClass}
+            />
+          </label>
+          <Button
+            type="submit"
+            disabled={requestOTP.isPending}
+            className="w-full"
+          >
+            <ChannelIcon aria-hidden className="size-4" />
+            {requestOTP.isPending ? t("auth.sendingOtp") : t("auth.sendOtp")}
+          </Button>
+        </form>
+      ) : (
+        <form onSubmit={handleVerifyOTP} className="flex flex-col gap-4">
+          <p className="break-words text-sm text-muted">
+            {t("auth.otpSentTo", { target: target.trim() })}
+          </p>
+          <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
+            {t("auth.otpLabel")}
+            <input
+              ref={codeInputRef}
+              type="text"
+              inputMode="numeric"
+              pattern="[0-9]{6}"
+              maxLength={6}
+              required
+              autoComplete="one-time-code"
+              aria-invalid={Boolean(errorMsg)}
+              aria-describedby={errorMsg ? "login-error" : undefined}
+              value={code}
+              onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
+              placeholder={t("auth.otpPlaceholder")}
+              className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-center font-mono text-lg tracking-widest tabular-nums text-fg placeholder:text-muted transition-colors focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25 aria-[invalid=true]:border-danger"
+            />
+          </label>
+          <Button
+            type="submit"
+            disabled={verifyOTP.isPending}
+            className="w-full"
+          >
+            {verifyOTP.isPending ? t("auth.verifyingOtp") : t("auth.verifyOtp")}
+          </Button>
+
+          <div className="flex items-center justify-between gap-2 text-sm">
+            <button
+              type="button"
+              onClick={() => {
+                setStep("target");
+                setCode("");
+                setErrorMsg(null);
+              }}
+              className="min-h-11 cursor-pointer rounded-md px-1 font-medium text-primary hover:underline"
+            >
+              {t("auth.changeEmail")}
+            </button>
+            <button
+              type="button"
+              disabled={cooldown > 0 || requestOTP.isPending}
+              onClick={handleRequestOTP}
+              className="min-h-11 cursor-pointer rounded-md px-1 font-medium tabular-nums text-primary hover:underline disabled:cursor-not-allowed disabled:text-muted disabled:no-underline"
+            >
+              {cooldown > 0
+                ? t("auth.resendIn", { seconds: cooldown })
+                : t("auth.resendOtp")}
+            </button>
+          </div>
+        </form>
+      )}
+    </>
+  );
+
   return (
     <main className="flex min-h-dvh items-center justify-center bg-canvas px-4 pt-[calc(2.5rem+env(safe-area-inset-top))] pb-[calc(2.5rem+env(safe-area-inset-bottom))]">
-      <Card className="w-full max-w-md p-6 sm:p-8">
+      <Card
+        aria-busy={isProvidersLoading}
+        className="w-full max-w-md p-6 sm:p-8"
+      >
         <div className="mb-6 flex flex-col items-center gap-2 text-center">
           <img
             src="/logo.svg"
             alt=""
             aria-hidden
+            width={48}
+            height={48}
             className="size-12 rounded-lg"
           />
-          <h1 className="text-2xl font-bold text-fg">{t("auth.title")}</h1>
-          <p className="text-sm text-muted">{t("auth.subtitle")}</p>
+          <h1 className="text-2xl font-bold tracking-tight text-balance text-fg">
+            {t("auth.title")}
+          </h1>
+          <p className="text-sm text-pretty text-muted">{t("auth.subtitle")}</p>
         </div>
+
+        {isProvidersLoading && (
+          <div role="status" className="flex flex-col gap-3">
+            <span className="sr-only">{t("auth.loading")}</span>
+            <div className="h-11 animate-pulse rounded-lg bg-surface-2" />
+            <div className="h-11 animate-pulse rounded-lg bg-surface-2" />
+          </div>
+        )}
 
         {providers.length > 0 && (
           <div className="mb-6 flex flex-col gap-2.5">
@@ -196,14 +397,14 @@ export default function LoginPage() {
             })}
 
             {otpChannels.length > 0 && (
-              <div className="relative my-2 flex items-center justify-center">
-                <span className="h-px w-full bg-line" />
-                <span className="bg-surface px-3 text-xs font-medium text-muted">
+              <div className="my-2 flex items-center gap-3">
+                <span className="h-px flex-1 bg-line" />
+                <span className="shrink-0 text-xs font-medium text-muted">
                   {otpChannels.length === 1 && otpChannels[0] === "email"
                     ? t("auth.orEmail")
                     : t("auth.orOtp")}
                 </span>
-                <span className="h-px w-full bg-line" />
+                <span className="h-px flex-1 bg-line" />
               </div>
             )}
           </div>
@@ -223,20 +424,27 @@ export default function LoginPage() {
         {otpChannels.length > 1 && (
           <div
             role="tablist"
-            aria-label="OTP Channel"
-            className={`mb-5 grid ${otpChannels.length === 2 ? "grid-cols-2" : "grid-cols-3"} gap-1 rounded-lg bg-canvas p-1 border border-line`}
+            aria-label={t("auth.otpChannelTabsLabel")}
+            className={`mb-5 grid ${otpChannels.length === 2 ? "grid-cols-2" : "grid-cols-3"} gap-1 rounded-lg border border-line bg-canvas p-1`}
           >
-            {otpChannels.map((ch) => {
+            {otpChannels.map((ch, idx) => {
               const meta = channelMeta[ch];
               const isSelected = ch === activeChannel;
               return (
                 <button
                   key={ch}
+                  ref={(el) => {
+                    tabRefs.current[ch] = el;
+                  }}
+                  id={`otp-tab-${ch}`}
                   type="button"
                   role="tab"
                   aria-selected={isSelected}
+                  aria-controls="otp-panel"
+                  tabIndex={isSelected ? 0 : -1}
                   onClick={() => handleSelectChannel(ch)}
-                  className={`min-h-11 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  onKeyDown={(e) => handleTabKeyDown(e, idx)}
+                  className={`min-h-11 cursor-pointer rounded-md px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25 ${
                     isSelected
                       ? "bg-primary text-on-primary"
                       : "text-muted hover:text-fg"
@@ -249,139 +457,16 @@ export default function LoginPage() {
           </div>
         )}
 
-        {activeChannel && activeMeta && (
-          <>
-            {errorMsg && (
-              <div
-                role="alert"
-                className="mb-4 rounded-lg bg-danger-bg px-3.5 py-2.5 text-sm font-medium text-danger-fg"
-              >
-                {errorMsg}
-              </div>
-            )}
-
-            {step === "target" ? (
-              <form onSubmit={handleRequestOTP} className="flex flex-col gap-4">
-                <div className="flex flex-col gap-2">
-                  {!showInviteField ? (
-                    <button
-                      type="button"
-                      onClick={() => setShowInviteField(true)}
-                      className="self-start text-xs font-medium text-primary hover:underline"
-                    >
-                      Punya kode undangan organisasi?
-                    </button>
-                  ) : (
-                    <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-                      Kode Undangan (opsional)
-                      <input
-                        type="text"
-                        value={inviteCode}
-                        onChange={(e) =>
-                          setInviteCode(e.target.value.toLowerCase())
-                        }
-                        autoCapitalize="none"
-                        autoCorrect="off"
-                        spellCheck={false}
-                        placeholder="Contoh: pkrbt1937 atau melayani"
-                        className="h-11 rounded-lg border border-line bg-canvas px-3.5 font-mono text-sm text-fg placeholder:font-sans placeholder:text-muted"
-                      />
-                    </label>
-                  )}
-                  {normalizedInviteCode && activeChannel === "email" && (
-                    <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-                      Nama lengkap (untuk pengguna baru)
-                      <input
-                        type="text"
-                        value={name}
-                        onChange={(e) => setName(e.target.value)}
-                        placeholder="Nama lengkap Anda"
-                        className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg placeholder:text-muted"
-                      />
-                    </label>
-                  )}
-                </div>
-
-                <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-                  {activeMeta.inputLabel}
-                  <input
-                    type={activeMeta.inputType}
-                    required
-                    autoComplete={activeMeta.autoComplete}
-                    value={target}
-                    onChange={(e) => setTarget(e.target.value)}
-                    placeholder={activeMeta.placeholder}
-                    className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg placeholder:text-muted"
-                  />
-                </label>
-                <Button
-                  type="submit"
-                  disabled={requestOTP.isPending}
-                  className="w-full sm:w-auto"
-                >
-                  <ChannelIcon aria-hidden className="size-4" />
-                  {requestOTP.isPending
-                    ? t("auth.sendingOtp")
-                    : t("auth.sendOtp")}
-                </Button>
-              </form>
-            ) : (
-              <form onSubmit={handleVerifyOTP} className="flex flex-col gap-4">
-                <p className="text-sm text-muted">
-                  {t("auth.otpSentTo", { target: target.trim() })}
-                </p>
-                <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-                  {t("auth.otpLabel")}
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    pattern="[0-9]{6}"
-                    maxLength={6}
-                    required
-                    autoComplete="one-time-code"
-                    value={code}
-                    onChange={(e) => setCode(e.target.value)}
-                    placeholder={t("auth.otpPlaceholder")}
-                    className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-center font-mono text-lg tracking-widest text-fg placeholder:text-muted"
-                  />
-                </label>
-                <Button
-                  type="submit"
-                  disabled={verifyOTP.isPending}
-                  className="w-full sm:w-auto"
-                >
-                  {verifyOTP.isPending
-                    ? t("auth.verifyingOtp")
-                    : t("auth.verifyOtp")}
-                </Button>
-
-                <div className="flex items-center justify-between text-sm">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setStep("target");
-                      setCode("");
-                      setErrorMsg(null);
-                    }}
-                    className="min-h-11 px-1 font-medium text-primary hover:underline"
-                  >
-                    {t("auth.changeEmail")}
-                  </button>
-                  <button
-                    type="button"
-                    disabled={cooldown > 0 || requestOTP.isPending}
-                    onClick={handleRequestOTP}
-                    className="min-h-11 px-1 font-medium text-primary hover:underline disabled:text-muted disabled:no-underline"
-                  >
-                    {cooldown > 0
-                      ? t("auth.resendIn", { seconds: cooldown })
-                      : t("auth.resendOtp")}
-                  </button>
-                </div>
-              </form>
-            )}
-          </>
+        {otpChannels.length > 1 && activeChannel && (
+          <div
+            id="otp-panel"
+            role="tabpanel"
+            aria-labelledby={`otp-tab-${activeChannel}`}
+          >
+            {otpFormContent}
+          </div>
         )}
+        {otpChannels.length <= 1 && otpFormContent}
         <ServerUrlSwitcher variant="inline" />
       </Card>
     </main>
