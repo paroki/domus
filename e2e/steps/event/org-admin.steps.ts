@@ -263,3 +263,66 @@ When(
     await this.pages.event.detail.clickLiturgiShortcut();
   },
 );
+
+When(
+  "I create a recurring event with title {string} freq {string} count {int} start {string} end {string} visibility {string}",
+  async function (
+    this: DomusWorld,
+    title: string,
+    freqLabel: string,
+    count: number,
+    startAt: string,
+    endAt: string,
+    visibilityLabel: string,
+  ) {
+    await this.pages.event.events.createEvent({
+      title,
+      startAt,
+      endAt,
+      visibilityLabel: visibilityLabel as
+        | "Publik Paroki"
+        | "Internal Organisasi",
+      recurrence: { freqLabel, interval: 1, count },
+    });
+    await this.pages.event.events.expectCreatedRedirect();
+  },
+);
+
+Then(
+  "I see {int} event cards for {string}",
+  async function (this: DomusWorld, count: number, title: string) {
+    await this.pages.event.events.expectEventCardsCount(title, count);
+  },
+);
+
+Then(
+  "I see event card {string} with recurrence badge {string}",
+  async function (this: DomusWorld, title: string, badge: string) {
+    await this.pages.event.events.expectEventCardWithBadge(title, badge);
+  },
+);
+
+When(
+  "I open event detail {string} with badge {string}",
+  async function (this: DomusWorld, title: string, badge: string) {
+    await this.pages.event.events.openEventDetailWithBadge(title, badge);
+  },
+);
+
+When(
+  "I edit the event to title {string} with scope {string}",
+  async function (this: DomusWorld, title: string, scope: string) {
+    await this.pages.event.detail.editEvent({
+      title,
+      scope: scope as "single" | "future",
+    });
+  },
+);
+
+When(
+  "I delete the event with scope {string}",
+  async function (this: DomusWorld, scope: string) {
+    await this.pages.event.detail.deleteEvent(scope as "single" | "future");
+    await this.page.waitForURL(/\/event$/, { timeout: 10_000 });
+  },
+);

@@ -50,3 +50,29 @@ Feature: Organization Admin public and private events lifecycle
     When I delete the event
     Then I am on "/event"
     And I do not see event card "Latihan Koor Raya E2E"
+
+  @org-admin
+  Scenario: Org Admin creates a recurring event series and edits/deletes with future scope
+    When I open "/event"
+    Then I see the events page
+    When I create a recurring event with title "Latihan Mingguan E2E" freq "Mingguan" count 3 start "2099-08-01T18:00" end "2099-08-01T20:00" visibility "Publik Paroki"
+    Then I see event detail "Latihan Mingguan E2E"
+    And I see event badges "Mingguan · #1/3"
+    When I open "/event"
+    And I search events for "Latihan Mingguan"
+    Then I see 3 event cards for "Latihan Mingguan E2E"
+    And I see event card "Latihan Mingguan E2E" with recurrence badge "Mingguan · #2/3"
+    When I open event detail "Latihan Mingguan E2E" with badge "Mingguan · #2/3"
+    Then I see event detail "Latihan Mingguan E2E"
+    When I edit the event to title "Latihan Mingguan Baru E2E" with scope "future"
+    Then I see event detail "Latihan Mingguan Baru E2E"
+    When I open "/event"
+    And I search events for "Latihan Mingguan"
+    Then I see 1 event cards for "Latihan Mingguan E2E"
+    And I see 2 event cards for "Latihan Mingguan Baru E2E"
+    When I open event detail "Latihan Mingguan Baru E2E" with badge "Mingguan · #2/3"
+    And I delete the event with scope "future"
+    Then I am on "/event"
+    When I search events for "Latihan Mingguan"
+    Then I see 0 event cards for "Latihan Mingguan Baru E2E"
+    And I see 1 event cards for "Latihan Mingguan E2E"

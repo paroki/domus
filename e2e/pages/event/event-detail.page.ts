@@ -4,7 +4,7 @@ import { BasePage } from "../base.page";
 export class EventDetailPage extends BasePage {
   async expectLoaded(title: string): Promise<void> {
     await this.page
-      .getByRole("heading", { name: title })
+      .getByRole("heading", { name: title, level: 1 })
       .waitFor({ state: "visible", timeout: 10_000 });
   }
 
@@ -59,6 +59,7 @@ export class EventDetailPage extends BasePage {
     visibilityLabel?: "Publik Paroki" | "Internal Organisasi";
     description?: string;
     rsvpEnabled?: boolean;
+    scope?: "single" | "future";
   }): Promise<void> {
     await this.page.getByRole("button", { name: "Ubah", exact: true }).click();
     const form = this.page.locator("form").filter({
@@ -91,6 +92,13 @@ export class EventDetailPage extends BasePage {
       if (input.rsvpEnabled) await checkbox.check();
       else await checkbox.uncheck();
     }
+    if (input.scope) {
+      const scopeLabel =
+        input.scope === "future"
+          ? "Kegiatan ini dan semua jadwal berikutnya"
+          : "Hanya kegiatan ini";
+      await form.getByLabel(scopeLabel).check();
+    }
 
     await form.getByRole("button", { name: "Simpan Perubahan" }).click();
     await form.waitFor({ state: "detached", timeout: 10_000 });
@@ -112,10 +120,17 @@ export class EventDetailPage extends BasePage {
     await dialog.waitFor({ state: "detached", timeout: 10_000 });
   }
 
-  async deleteEvent(): Promise<void> {
+  async deleteEvent(scope?: "single" | "future"): Promise<void> {
     await this.page.getByRole("button", { name: "Hapus Kegiatan" }).click();
     const dialog = this.page.getByRole("dialog");
     await dialog.waitFor({ state: "visible", timeout: 10_000 });
+    if (scope) {
+      const scopeLabel =
+        scope === "future"
+          ? "Kegiatan ini dan semua jadwal berikutnya"
+          : "Hanya kegiatan ini";
+      await dialog.getByLabel(scopeLabel).check();
+    }
     await dialog.getByRole("button", { name: "Hapus Kegiatan" }).click();
   }
 

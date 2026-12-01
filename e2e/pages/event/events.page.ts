@@ -46,6 +46,11 @@ export class EventsPage extends BasePage {
     rsvpDeadline?: string;
     description?: string;
     rsvpEnabled?: boolean;
+    recurrence?: {
+      freqLabel: string;
+      interval?: number;
+      count: number;
+    };
   }): Promise<void> {
     const form = this.page.locator("form").filter({
       has: this.page.getByLabel("Judul Kegiatan"),
@@ -92,6 +97,20 @@ export class EventsPage extends BasePage {
       );
       if (input.rsvpEnabled) await checkbox.check();
       else await checkbox.uncheck();
+    }
+    if (input.recurrence) {
+      await form.getByLabel("Jadikan kegiatan berulang").check();
+      await form
+        .getByLabel("Frekuensi")
+        .selectOption({ label: input.recurrence.freqLabel });
+      if (input.recurrence.interval !== undefined) {
+        await form
+          .getByLabel("Setiap (interval)")
+          .fill(String(input.recurrence.interval));
+      }
+      await form
+        .getByLabel("Jumlah (2–52)")
+        .fill(String(input.recurrence.count));
     }
 
     await form.getByRole("button", { name: "Simpan Kegiatan" }).click();
@@ -195,5 +214,35 @@ export class EventsPage extends BasePage {
 
   async openEventDetail(title: string): Promise<void> {
     await this.page.getByRole("link", { name: title, exact: true }).click();
+  }
+
+  async openEventDetailWithBadge(title: string, badge: string): Promise<void> {
+    const card = this.cardFor(title).filter({
+      has: this.page.getByText(badge, { exact: true }),
+    });
+    await card.first().waitFor({ state: "visible", timeout: 10_000 });
+    await card.first().getByRole("link", { name: title, exact: true }).click();
+    await this.page.waitForURL(/\/event\/(?!new$)[^/]+$/, { timeout: 10_000 });
+  }
+
+  async expectEventCardsCount(title: string, count: number): Promise<void> {
+    if (count === 0) {
+      await this.cardFor(title)
+        .first()
+        .waitFor({ state: "detached", timeout: 10_000 });
+      assert.equal(await this.cardFor(title).count(), 0);
+      return;
+    }
+    await this.cardFor(title)
+      .first()
+      .waitFor({ state: "visible", timeout: 10_000 });
+    assert.equal(await this.cardFor(title).count(), count);
+  }
+
+  async expectEventCardWithBadge(title: string, badge: string): Promise<void> {
+    const card = this.cardFor(title).filter({
+      has: this.page.getByText(badge, { exact: true }),
+    });
+    await card.first().waitFor({ state: "visible", timeout: 10_000 });
   }
 }
