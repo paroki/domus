@@ -333,6 +333,19 @@ export function GabrielOnboardingPanel({
           </div>
         </div>
       )}
+
+      {!errorMsg && (
+        <div className="flex justify-end">
+          <button
+            type="button"
+            disabled={completing}
+            onClick={() => void onFallbackSkip()}
+            className="min-h-11 px-2 text-xs font-medium text-muted underline-offset-4 hover:text-fg hover:underline"
+          >
+            {t("onboarding.aiFallbackSkip")}
+          </button>
+        </div>
+      )}
     </div>
   );
 }
