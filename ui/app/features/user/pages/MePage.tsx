@@ -11,8 +11,8 @@ import { DEFAULT_TIMEZONE, getTimezoneOptions } from "~/shared/util/timezone";
 import { useLogout, useUpdateMe } from "../api/actions";
 import { useMe } from "../api/queries";
 import { AccountList } from "../components/AccountList";
+import { DeviceNotificationCard } from "../components/DeviceNotificationCard";
 import { MeUmatCard } from "../components/MeUmatCard";
-import { PwaDeviceCard } from "../components/PwaDeviceCard";
 import { ServerUrlSwitcher } from "../components/ServerUrlSwitcher";
 import { SessionList } from "../components/SessionList";
 import { TokenList } from "../components/TokenList";
@@ -339,7 +339,7 @@ export default function MePage() {
       </Card>
 
       <MeUmatCard verified={me?.verified} />
-      <PwaDeviceCard />
+      <DeviceNotificationCard />
       <ServerUrlSwitcher variant="card" />
       <SessionList />
       <AccountList />

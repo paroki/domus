@@ -324,26 +324,6 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/auth/push/vapid-public-key": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * Get VAPID public key
-     * @description Returns the base64url-encoded ECDSA P-256 VAPID public key for PushManager.subscribe.
-     */
-    get: operations["getPushVAPIDPublicKey"];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
   "/auth/roles": {
     parameters: {
       query?: never;
@@ -1173,7 +1153,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/me/push/subscribe": {
+  "/me/push/devices": {
     parameters: {
       query?: never;
       header?: never;
@@ -1183,11 +1163,31 @@ export interface paths {
     get?: never;
     put?: never;
     /**
-     * Subscribe to Web Push notifications
-     * @description Validates and upserts a browser PushSubscription for the authenticated user and current session.
+     * Register native push device token
+     * @description Idempotently upserts an FCM (android) or APNs (ios) device token bound to the authenticated user and current session.
      */
-    post: operations["subscribeMePush"];
+    post: operations["upsertMePushDevice"];
     delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/me/push/devices/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Delete native push device token
+     * @description Deletes the matching native push device token owned by the authenticated user.
+     */
+    delete: operations["deleteMePushDevice"];
     options?: never;
     head?: never;
     patch?: never;
@@ -1207,26 +1207,6 @@ export interface paths {
      * @description Dispatches a test notification to the authenticated user's enabled push, WhatsApp, or Telegram channels.
      */
     post: operations["testMePush"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/me/push/unsubscribe": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /**
-     * Unsubscribe from Web Push notifications
-     * @description Deletes the matching Web Push subscription owned by the authenticated user.
-     */
-    post: operations["unsubscribeMePush"];
     delete?: never;
     options?: never;
     head?: never;
@@ -3422,6 +3402,14 @@ export interface components {
       token?: string;
       tokenPrefix?: string;
     };
+    "domain.DeviceTokenResponse": {
+      createdAt?: string;
+      deviceName?: string;
+      id?: string;
+      lastUsedAt?: string;
+      platform?: string;
+      updatedAt?: string;
+    };
     "domain.EventAttachment": {
       downloadUrl?: string;
       mimeType?: string;
@@ -4093,14 +4081,16 @@ export interface components {
       id?: string;
       name?: string;
     };
-    "domain.PushSubscriptionKeys": {
-      auth: string;
-      p256dh: string;
-    };
     "domain.RedeemOrgInviteResponse": {
       membership?: components["schemas"]["domain.OrgMemberResponse"];
       organization?: components["schemas"]["domain.OrganizationResponse"];
       parokiId?: string;
+    };
+    "domain.RegisterDeviceTokenRequest": {
+      deviceName?: string;
+      /** @enum {string} */
+      platform: "android" | "ios";
+      token: string;
     };
     "domain.RequestOTPRequest": {
       channel?: string;
@@ -4347,10 +4337,6 @@ export interface components {
       title?: string;
       updatedAt?: string;
       userId?: string;
-    };
-    "domain.SubscribePushRequest": {
-      endpoint: string;
-      keys: components["schemas"]["domain.PushSubscriptionKeys"];
     };
     "domain.SwitchSessionParokiRequest": {
       activeKeuskupanId?: string;
@@ -4645,9 +4631,6 @@ export interface components {
       statusPernikahan?: string;
       tanggalLahir?: string;
       wilayahId?: string;
-    };
-    "domain.UnsubscribePushRequest": {
-      endpoint: string;
     };
     "domain.UpdateAgentProviderRequest": {
       apiKey?: string;
@@ -5118,7 +5101,7 @@ export interface components {
       notifyWhatsapp?: boolean;
       onboarded?: boolean;
       phone?: string;
-      pushSubscriptionCount?: number;
+      pushDeviceCount?: number;
       roleDetails?: components["schemas"]["authz.RoleDescriptor"][];
       roles?: string[];
       status?: string;
@@ -5151,9 +5134,6 @@ export interface components {
       lastUsedAt?: string;
       name?: string;
       tokenPrefix?: string;
-    };
-    "domain.VAPIDPublicKeyResponse": {
-      publicKey?: string;
     };
     "domain.VerifyConfirmResult": {
       jenisKelamin?: string;
@@ -5408,6 +5388,11 @@ export interface components {
       error?: components["schemas"]["httpx.ErrorPayload"];
       meta?: components["schemas"]["httpx.Meta"];
     };
+    "httpx.Envelope-domain_DeviceTokenResponse": {
+      data?: components["schemas"]["domain.DeviceTokenResponse"];
+      error?: components["schemas"]["httpx.ErrorPayload"];
+      meta?: components["schemas"]["httpx.Meta"];
+    };
     "httpx.Envelope-domain_EventRSVPResponse": {
       data?: components["schemas"]["domain.EventRSVPResponse"];
       error?: components["schemas"]["httpx.ErrorPayload"];
@@ -5620,11 +5605,6 @@ export interface components {
     };
     "httpx.Envelope-domain_UserResponse": {
       data?: components["schemas"]["domain.UserResponse"];
-      error?: components["schemas"]["httpx.ErrorPayload"];
-      meta?: components["schemas"]["httpx.Meta"];
-    };
-    "httpx.Envelope-domain_VAPIDPublicKeyResponse": {
-      data?: components["schemas"]["domain.VAPIDPublicKeyResponse"];
       error?: components["schemas"]["httpx.ErrorPayload"];
       meta?: components["schemas"]["httpx.Meta"];
     };
@@ -6852,35 +6832,6 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["httpx.Envelope-domain_AuthProvidersResponse"];
-        };
-      };
-    };
-  };
-  getPushVAPIDPublicKey: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-domain_VAPIDPublicKeyResponse"];
-        };
-      };
-      /** @description Bad Request */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
         };
       };
     };
@@ -10044,19 +9995,60 @@ export interface operations {
       };
     };
   };
-  subscribeMePush: {
+  upsertMePushDevice: {
     parameters: {
       query?: never;
       header?: never;
       path?: never;
       cookie?: never;
     };
-    /** @description Web Push subscription payload */
+    /** @description Native push device token payload */
     requestBody: {
       content: {
-        "application/json": components["schemas"]["domain.SubscribePushRequest"];
+        "application/json": components["schemas"]["domain.RegisterDeviceTokenRequest"];
       };
     };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-domain_DeviceTokenResponse"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+    };
+  };
+  deleteMePushDevice: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Device Token ID */
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
     responses: {
       /** @description No Content */
       204: {
@@ -10067,6 +10059,15 @@ export interface operations {
       };
       /** @description Unauthorized */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Not Found */
+      404: {
         headers: {
           [name: string]: unknown;
         };
@@ -10112,47 +10113,6 @@ export interface operations {
       };
       /** @description Unauthorized */
       401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-    };
-  };
-  unsubscribeMePush: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** @description Web Push endpoint to remove */
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["domain.UnsubscribePushRequest"];
-      };
-    };
-    responses: {
-      /** @description No Content */
-      204: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Unprocessable Entity */
-      422: {
         headers: {
           [name: string]: unknown;
         };

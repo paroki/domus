@@ -23,7 +23,6 @@ export const links: Route.LinksFunction = () => [
   { rel: "icon", type: "image/svg+xml", href: "/logo.svg" },
   { rel: "icon", type: "image/png", sizes: "192x192", href: "/logo-192.png" },
   { rel: "apple-touch-icon", href: "/logo-192.png" },
-  { rel: "manifest", href: "/manifest.webmanifest" },
   { rel: "preconnect", href: "https://fonts.googleapis.com" },
   {
     rel: "preconnect",
@@ -52,9 +51,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
           content="width=device-width, initial-scale=1, viewport-fit=cover"
         />
         <meta name="theme-color" content="#1e40af" />
-        <meta name="apple-mobile-web-app-capable" content="yes" />
-        <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-        <meta name="apple-mobile-web-app-title" content="Domus" />
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
         <Meta />
         <Links />
@@ -72,12 +68,6 @@ export default function App() {
   const [queryClient] = useState(() => createQueryClient());
   const [tauriReady, setTauriReady] = useState(() => !isTauri());
   const navigate = useNavigate();
-
-  useEffect(() => {
-    if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("/sw.js").catch(() => {});
-    }
-  }, []);
 
   useEffect(() => {
     if (!isTauri()) return;

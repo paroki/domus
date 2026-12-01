@@ -11,9 +11,8 @@ import type {
   CreateUserTokenRequest,
   IdentityExtraction,
   LinkAccountOTPRequest,
+  RegisterDeviceTokenRequest,
   RequestOTPRequest,
-  SubscribePushRequest,
-  UnsubscribePushRequest,
   UpdateMeRequest,
   UpdateOrgMemberRequest,
   UpdateTenantMemberRequest,
@@ -51,20 +50,23 @@ export function useUpdateMe() {
   });
 }
 
-export function useSubscribePush() {
+export function useRegisterDeviceToken() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (body: SubscribePushRequest) =>
-      unwrapVoid(api.POST("/me/push/subscribe", { body }), USER_ERRORS),
+    mutationFn: (body: RegisterDeviceTokenRequest) =>
+      unwrap(api.POST("/me/push/devices", { body }), USER_ERRORS),
     onSuccess: () => qc.invalidateQueries({ queryKey: userKeys.me() }),
   });
 }
 
-export function useUnsubscribePush() {
+export function useDeleteDeviceToken() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (body: UnsubscribePushRequest) =>
-      unwrapVoid(api.POST("/me/push/unsubscribe", { body }), USER_ERRORS),
+    mutationFn: (id: string) =>
+      unwrapVoid(
+        api.DELETE("/me/push/devices/{id}", { params: { path: { id } } }),
+        USER_ERRORS,
+      ),
     onSuccess: () => qc.invalidateQueries({ queryKey: userKeys.me() }),
   });
 }

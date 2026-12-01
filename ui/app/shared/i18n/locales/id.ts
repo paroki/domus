@@ -1027,34 +1027,14 @@ const id = {
     fileTooLargeError: "Ukuran berkas maksimal 20 MiB.",
     uploadingFile: "Mengunggah…",
   },
-  pwa: {
-    bannerTitle: "Pasang Aplikasi Domus",
-    bannerSubtitle:
-      "Akses lebih cepat langsung dari layar utama perangkat Anda.",
-    installAction: "Pasang",
-    dismissLabel: "Tutup banner pasang aplikasi",
-    closeLabel: "Tutup",
-    iosDialogTitle: "Pasang Domus di iPhone / iPad",
-    iosDialogSubtitle:
-      "Ikuti langkah berikut di Safari untuk menambahkan Domus ke layar utama:",
-    iosStep1: "Ketuk tombol Bagikan di bilah bawah Safari",
-    iosStep2: 'Pilih "Tambah ke Layar Utama" (Add to Home Screen)',
-    iosStep3: 'Ketuk "Tambah" di pojok kanan atas',
-    iosGotIt: "Mengerti",
+  notifications: {
     deviceCardTitle: "Aplikasi & Notifikasi Perangkat",
     deviceCardDescription:
-      "Pasang Domus sebagai aplikasi perangkat untuk pengalaman layar penuh dan akses cepat.",
-    installedBadge: "Terinstal (Mode Aplikasi)",
-    installDeviceButton: "Install Aplikasi di Perangkat Ini",
-    unsupportedHint:
-      "Gunakan Chrome, Edge, atau Safari iOS jika ingin memasang Domus ke layar utama perangkat ini.",
+      "Kelola kanal notifikasi dan perangkat seluler terdaftar untuk pengingat jadwal pelayanan.",
+    deviceCountBadge: "{{count}} perangkat terdaftar",
+    nativeOnlyHint:
+      "Pendaftaran token perangkat push native (FCM/APNs) tersedia melalui aplikasi seluler Domus (Android/iOS).",
     pushTitle: "Notifikasi Perangkat & Kanal",
-    pushEnableButton: "Aktifkan Notifikasi Push",
-    pushDisableButton: "Nonaktifkan Notifikasi Push",
-    pushSubscribedBadge: "Push Aktif",
-    pushBlockedHint:
-      "Izin notifikasi diblokir di pengaturan browser perangkat ini.",
-    pushUnsupportedHint: "Browser ini belum mendukung Web Push Notification.",
     testPushButton: "Kirim Tes Notifikasi",
     testPushSuccess: "Tes notifikasi telah dikirim.",
     channelPushLabel: "Notifikasi Push",

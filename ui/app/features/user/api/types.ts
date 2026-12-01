@@ -52,9 +52,9 @@ export type UserToken = Schemas["domain.UserTokenResponse"];
 export type CreateUserTokenRequest = Schemas["domain.CreateUserTokenRequest"];
 export type CreateUserTokenResponse = Schemas["domain.CreateUserTokenResponse"];
 export type SearchTokensRequest = Schemas["domain.SearchTokensRequest"];
-export type VAPIDPublicKeyResponse = Schemas["domain.VAPIDPublicKeyResponse"];
-export type SubscribePushRequest = Schemas["domain.SubscribePushRequest"];
-export type UnsubscribePushRequest = Schemas["domain.UnsubscribePushRequest"];
+export type RegisterDeviceTokenRequest =
+  Schemas["domain.RegisterDeviceTokenRequest"];
+export type DeviceToken = Schemas["domain.DeviceTokenResponse"];
 
 export type ExtractedKTP = Schemas["domain.ExtractedKTP"];
 export type ExtractedKK = Schemas["domain.ExtractedKK"];

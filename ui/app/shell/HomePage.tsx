@@ -13,7 +13,6 @@ import { apps } from "~/apps";
 import { useMe, useSessionParoki, useSwitchParoki } from "~/shared/api/session";
 import type { AppDef } from "~/shared/app-def";
 import i18n from "~/shared/i18n";
-import { PwaInstallBanner } from "~/shared/pwa/PwaInstallBanner";
 import { Card } from "~/shared/ui/Card";
 import { plateBg } from "~/shared/ui/plate";
 
@@ -344,8 +343,6 @@ export default function HomePage() {
           )}
         </div>
       )}
-
-      <PwaInstallBanner />
     </div>
   );
 }
