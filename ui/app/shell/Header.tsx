@@ -211,7 +211,7 @@ export function Header() {
               {switchTenant.isPending || tenantsQuery.isLoading ? (
                 <Loader2
                   aria-hidden
-                  className="size-3.5 shrink-0 animate-spin text-primary"
+                  className="size-3.5 shrink-0 animate-spin text-primary motion-reduce:animate-none"
                 />
               ) : activeTenant?.scopeType === "keuskupan" ? (
                 <Building2
@@ -232,12 +232,7 @@ export function Header() {
               />
             </button>
             {parokiOpen && (
-              <div
-                role="menu"
-                aria-label={t("header.parishSwitcher")}
-                onKeyDown={handleMenuKeyDown}
-                className="absolute right-0 z-50 mt-2 max-h-80 w-72 overflow-y-auto rounded-xl border border-line bg-surface p-1.5 shadow-lg"
-              >
+              <div className="absolute right-0 z-50 mt-2 w-72 rounded-xl border border-line bg-surface p-1.5 shadow-lg">
                 {tenantList.length > 4 ||
                 parokiSearch.length > 0 ||
                 tenantsQuery.hasNextPage ? (
@@ -252,7 +247,7 @@ export function Header() {
                       onChange={(e) => setParokiSearch(e.target.value)}
                       placeholder={t("header.parishSearchPlaceholder")}
                       aria-label={t("header.parishSearchPlaceholder")}
-                      className="min-h-9 w-full rounded-lg border border-line bg-canvas py-1.5 pr-2.5 pl-8 text-xs text-fg placeholder:text-muted focus:border-primary/60 focus:outline-none"
+                      className="min-h-11 w-full rounded-lg border border-line bg-canvas py-1.5 pr-2.5 pl-8 text-base text-fg placeholder:text-muted focus:border-primary/60 focus:outline-none sm:text-xs"
                     />
                   </div>
                 ) : null}
@@ -264,108 +259,133 @@ export function Header() {
                     {parokiError}
                   </p>
                 ) : null}
-                {visibleTenants.length === 0 ? (
-                  <p className="px-3 py-2 text-xs text-muted">
-                    {t("ref.emptyList")}
-                  </p>
-                ) : (
-                  <>
-                    {keuskupanTenants.length > 0 ? (
-                      <div>
-                        <p className="px-3 py-1 text-[11px] font-semibold tracking-wider text-muted uppercase">
-                          {t("header.dioceseSection")}
-                        </p>
-                        {keuskupanTenants.map((item) => {
-                          const isActive =
-                            !me.activeParokiId &&
-                            item.keuskupanId === me.activeKeuskupanId;
-                          return (
-                            <button
-                              key={item.id ?? item.keuskupanId}
-                              type="button"
-                              role="menuitem"
-                              aria-current={isActive ? "true" : undefined}
-                              disabled={switchTenant.isPending}
-                              onClick={() => void handleSelectTenant(item)}
-                              className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-fg/8 disabled:opacity-50 ${
-                                isActive
-                                  ? "font-semibold text-primary"
-                                  : "text-fg"
-                              }`}
-                            >
-                              <span className="flex min-w-0 items-center gap-2">
-                                <Check
-                                  aria-hidden
-                                  className={`size-4 shrink-0 ${
-                                    isActive ? "opacity-100" : "opacity-0"
-                                  }`}
-                                />
-                                <span className="truncate">{item.nama}</span>
-                              </span>
-                              <span className="shrink-0 font-mono text-xs text-muted">
-                                {item.kode}
-                              </span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    ) : null}
-                    {parokiTenants.length > 0 ? (
-                      <div>
-                        {keuskupanTenants.length > 0 ? (
-                          <p className="mt-1 border-t border-line px-3 pt-2 pb-1 text-[11px] font-semibold tracking-wider text-muted uppercase">
-                            {t("header.parishSection")}
+                <div
+                  role="menu"
+                  aria-label={t("header.parishSwitcher")}
+                  onKeyDown={handleMenuKeyDown}
+                  className="max-h-72 overflow-y-auto"
+                >
+                  {tenantsQuery.isError ? (
+                    <div
+                      role="alert"
+                      className="flex flex-col gap-2 rounded-lg border border-danger/30 bg-danger-bg p-3 text-xs text-danger-fg"
+                    >
+                      <span>{t("header.parishLoadError")}</span>
+                      <button
+                        type="button"
+                        onClick={() => void tenantsQuery.refetch()}
+                        className="inline-flex min-h-11 items-center justify-center rounded-lg border border-danger/30 bg-danger/10 px-3 font-semibold text-danger-fg hover:bg-danger/20"
+                      >
+                        {t("header.parishRetry")}
+                      </button>
+                    </div>
+                  ) : visibleTenants.length === 0 ? (
+                    <p className="px-3 py-2 text-xs text-muted">
+                      {t("ref.emptyList")}
+                    </p>
+                  ) : (
+                    <>
+                      {keuskupanTenants.length > 0 ? (
+                        <div>
+                          <p className="px-3 py-1 text-[11px] font-semibold tracking-wider text-muted uppercase">
+                            {t("header.dioceseSection")}
                           </p>
-                        ) : null}
-                        {parokiTenants.map((item) => {
-                          const isActive = item.parokiId === me.activeParokiId;
-                          return (
-                            <button
-                              key={item.id ?? item.parokiId}
-                              type="button"
-                              role="menuitem"
-                              aria-current={isActive ? "true" : undefined}
-                              disabled={switchTenant.isPending}
-                              onClick={() => void handleSelectTenant(item)}
-                              className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-fg/8 disabled:opacity-50 ${
-                                isActive
-                                  ? "font-semibold text-primary"
-                                  : "text-fg"
-                              }`}
-                            >
-                              <span className="flex min-w-0 items-center gap-2">
-                                <Check
-                                  aria-hidden
-                                  className={`size-4 shrink-0 ${
-                                    isActive ? "opacity-100" : "opacity-0"
-                                  }`}
-                                />
-                                <span className="truncate">{item.nama}</span>
-                              </span>
-                              <span className="shrink-0 font-mono text-xs text-muted">
-                                {item.kode}
-                              </span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    ) : null}
-                  </>
-                )}
-                {tenantsQuery.hasNextPage ? (
-                  <button
-                    type="button"
-                    role="menuitem"
-                    disabled={tenantsQuery.isFetchingNextPage}
-                    onClick={() => void tenantsQuery.fetchNextPage()}
-                    className="mt-1 flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-line bg-canvas px-3 py-2 text-xs font-medium text-fg hover:bg-fg/8 disabled:opacity-50"
-                  >
-                    {tenantsQuery.isFetchingNextPage ? (
-                      <Loader2 aria-hidden className="size-3.5 animate-spin" />
-                    ) : null}
-                    {t("header.parishLoadMore")}
-                  </button>
-                ) : null}
+                          {keuskupanTenants.map((item) => {
+                            const isActive =
+                              !me.activeParokiId &&
+                              item.keuskupanId === me.activeKeuskupanId;
+                            return (
+                              <button
+                                key={item.id ?? item.keuskupanId}
+                                type="button"
+                                role="menuitem"
+                                aria-current={isActive ? "true" : undefined}
+                                disabled={switchTenant.isPending}
+                                onClick={() => void handleSelectTenant(item)}
+                                className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-fg/8 disabled:opacity-50 ${
+                                  isActive
+                                    ? "font-semibold text-primary"
+                                    : "text-fg"
+                                }`}
+                              >
+                                <span className="flex min-w-0 items-center gap-2">
+                                  <Check
+                                    aria-hidden
+                                    className={`size-4 shrink-0 ${
+                                      isActive ? "opacity-100" : "opacity-0"
+                                    }`}
+                                  />
+                                  <span className="truncate">{item.nama}</span>
+                                </span>
+                                <span className="shrink-0 font-mono text-xs text-muted">
+                                  {item.kode}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      ) : null}
+                      {parokiTenants.length > 0 ? (
+                        <div>
+                          {keuskupanTenants.length > 0 ? (
+                            <p className="mt-1 border-t border-line px-3 pt-2 pb-1 text-[11px] font-semibold tracking-wider text-muted uppercase">
+                              {t("header.parishSection")}
+                            </p>
+                          ) : null}
+                          {parokiTenants.map((item) => {
+                            const isActive =
+                              item.parokiId === me.activeParokiId;
+                            return (
+                              <button
+                                key={item.id ?? item.parokiId}
+                                type="button"
+                                role="menuitem"
+                                aria-current={isActive ? "true" : undefined}
+                                disabled={switchTenant.isPending}
+                                onClick={() => void handleSelectTenant(item)}
+                                className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-fg/8 disabled:opacity-50 ${
+                                  isActive
+                                    ? "font-semibold text-primary"
+                                    : "text-fg"
+                                }`}
+                              >
+                                <span className="flex min-w-0 items-center gap-2">
+                                  <Check
+                                    aria-hidden
+                                    className={`size-4 shrink-0 ${
+                                      isActive ? "opacity-100" : "opacity-0"
+                                    }`}
+                                  />
+                                  <span className="truncate">{item.nama}</span>
+                                </span>
+                                <span className="shrink-0 font-mono text-xs text-muted">
+                                  {item.kode}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      ) : null}
+                    </>
+                  )}
+                  {tenantsQuery.hasNextPage ? (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      disabled={tenantsQuery.isFetchingNextPage}
+                      onClick={() => void tenantsQuery.fetchNextPage()}
+                      className="mt-1 flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-line bg-canvas px-3 py-2 text-xs font-medium text-fg hover:bg-fg/8 disabled:opacity-50"
+                    >
+                      {tenantsQuery.isFetchingNextPage ? (
+                        <Loader2
+                          aria-hidden
+                          className="size-3.5 animate-spin motion-reduce:animate-none"
+                        />
+                      ) : null}
+                      {t("header.parishLoadMore")}
+                    </button>
+                  ) : null}
+                </div>
               </div>
             )}
           </div>

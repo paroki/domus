@@ -6,6 +6,7 @@ import {
   Loader2,
   RotateCcw,
 } from "lucide-react";
+import { type KeyboardEvent, useId, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router";
 
@@ -13,6 +14,7 @@ import { apps } from "~/apps";
 import { useMe, useSessionParoki, useSwitchParoki } from "~/shared/api/session";
 import type { AppDef } from "~/shared/app-def";
 import i18n from "~/shared/i18n";
+import { Button } from "~/shared/ui/Button";
 import { Card } from "~/shared/ui/Card";
 import { plateBg } from "~/shared/ui/plate";
 
@@ -41,12 +43,18 @@ function AppGrid({
   needsParish: boolean;
 }) {
   const { t } = useTranslation();
+  const gatedHintId = useId();
 
   return (
     <section aria-label={label} className="flex flex-col gap-3">
       <h2 className="text-xs font-semibold uppercase tracking-wider text-muted">
         {label}
       </h2>
+      {needsParish ? (
+        <p id={gatedHintId} className="sr-only">
+          {t("home.needsParishAppHint")}
+        </p>
+      ) : null}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {items.map((app) => {
           const Icon = app.icon;
@@ -81,7 +89,8 @@ function AppGrid({
               <div
                 key={app.id}
                 aria-disabled="true"
-                className="flex min-h-11 cursor-not-allowed items-start gap-3.5 rounded-2xl border border-line bg-surface p-4 text-fg opacity-60"
+                aria-describedby={gatedHintId}
+                className="flex min-h-11 cursor-not-allowed items-start gap-3.5 rounded-xl border border-line bg-surface p-4 text-fg opacity-60"
               >
                 {content}
               </div>
@@ -92,7 +101,7 @@ function AppGrid({
             <Link
               key={app.id}
               to={app.path}
-              className="flex min-h-11 items-start gap-3.5 rounded-2xl border border-line bg-surface p-4 text-fg no-underline transition-colors hover:border-primary/40 hover:bg-fg/4"
+              className="flex min-h-11 items-start gap-3.5 rounded-xl border border-line bg-surface p-4 text-fg no-underline transition-colors hover:border-primary/40 hover:bg-fg/4"
             >
               {content}
             </Link>
@@ -108,6 +117,10 @@ export default function HomePage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const rawTab = searchParams.get("tab");
   const activeTab: HomeTab = rawTab === "menu" ? "menu" : "feeds";
+  const tabRefs = useRef<Record<HomeTab, HTMLButtonElement | null>>({
+    feeds: null,
+    menu: null,
+  });
 
   const selectTab = (tab: HomeTab) => {
     const next = new URLSearchParams(searchParams);
@@ -117,6 +130,26 @@ export default function HomePage() {
       next.set("tab", tab);
     }
     setSearchParams(next, { replace: true });
+  };
+
+  const handleTabKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    const order: HomeTab[] = ["feeds", "menu"];
+    const idx = order.indexOf(activeTab);
+    let nextTab: HomeTab | null = null;
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+      nextTab = order[(idx + 1) % order.length];
+    } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+      nextTab = order[(idx - 1 + order.length) % order.length];
+    } else if (e.key === "Home") {
+      nextTab = order[0];
+    } else if (e.key === "End") {
+      nextTab = order[order.length - 1];
+    }
+    if (nextTab) {
+      e.preventDefault();
+      selectTab(nextTab);
+      tabRefs.current[nextTab]?.focus();
+    }
   };
 
   const {
@@ -163,20 +196,20 @@ export default function HomePage() {
       {meError || parokiQuery.isError ? (
         <div
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-danger/30 bg-danger-bg px-4 py-3 text-sm text-danger-fg"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger/30 bg-danger-bg px-4 py-3 text-sm text-danger-fg"
         >
           <span>{t("home.loadError")}</span>
-          <button
-            type="button"
+          <Button
+            variant="outline"
             onClick={() => {
               if (meError) void refetchMe();
               if (parokiQuery.isError) void parokiQuery.refetch();
             }}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-danger/30 bg-danger/10 px-3 text-xs font-semibold text-danger-fg hover:bg-danger/20"
+            className="border-danger/30 bg-danger/10 text-danger-fg hover:bg-danger/20"
           >
             <RotateCcw aria-hidden className="size-3.5" />
             {t("home.retry")}
-          </button>
+          </Button>
         </div>
       ) : null}
 
@@ -197,7 +230,7 @@ export default function HomePage() {
             <div className="flex items-center gap-2 text-xs text-muted">
               <Loader2
                 aria-hidden
-                className="size-4 animate-spin text-primary"
+                className="size-4 animate-spin text-primary motion-reduce:animate-none"
               />
               <span>{t("header.loadingParish")}</span>
             </div>
@@ -206,24 +239,31 @@ export default function HomePage() {
               {t("home.noParishesAvailable")}
             </p>
           ) : (
-            <div className="flex flex-wrap gap-2">
-              {parokiList.slice(0, 6).map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  disabled={switchParoki.isPending}
-                  onClick={() => {
-                    if (p.id) switchParoki.mutate({ activeParokiId: p.id });
-                  }}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-canvas px-3 py-2 text-sm font-medium text-fg transition-colors hover:border-primary/40 hover:bg-fg/6 disabled:opacity-50"
-                >
-                  <Church
-                    aria-hidden
-                    className="size-4 shrink-0 text-primary"
-                  />
-                  <span>{p.nama}</span>
-                </button>
-              ))}
+            <div className="flex flex-col gap-2">
+              <div className="flex flex-wrap gap-2">
+                {parokiList.slice(0, 4).map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    disabled={switchParoki.isPending}
+                    onClick={() => {
+                      if (p.id) switchParoki.mutate({ activeParokiId: p.id });
+                    }}
+                    className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-canvas px-3 py-2 text-sm font-medium text-fg transition-colors hover:border-primary/40 hover:bg-fg/6 disabled:opacity-50"
+                  >
+                    <Church
+                      aria-hidden
+                      className="size-4 shrink-0 text-primary"
+                    />
+                    <span>{p.nama}</span>
+                  </button>
+                ))}
+              </div>
+              {parokiList.length > 4 ? (
+                <p className="text-xs text-muted">
+                  {t("home.moreParishesHint")}
+                </p>
+              ) : null}
             </div>
           )}
         </Card>
@@ -234,36 +274,48 @@ export default function HomePage() {
           role="status"
           aria-busy="true"
           aria-label={t("home.loading")}
-          className="flex flex-col gap-8"
+          className="flex flex-col gap-6"
         >
-          <div className="flex flex-col gap-3">
-            <div className="h-4 w-40 animate-pulse rounded bg-surface" />
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {[1, 2, 3, 4].map((n) => (
-                <div
-                  key={n}
-                  className="h-20 animate-pulse rounded-2xl border border-line bg-surface"
-                />
-              ))}
-            </div>
-          </div>
-          <div className="flex flex-col gap-3">
-            <div className="h-4 w-44 animate-pulse rounded bg-surface" />
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {[1, 2, 3].map((n) => (
-                <div
-                  key={n}
-                  className="h-20 animate-pulse rounded-2xl border border-line bg-surface"
-                />
-              ))}
-            </div>
-          </div>
+          {activeTab === "feeds" ? (
+            [1, 2, 3].map((n) => (
+              <div
+                key={n}
+                className="h-32 animate-pulse rounded-xl border border-line bg-surface motion-reduce:animate-none"
+              />
+            ))
+          ) : (
+            <>
+              <div className="flex flex-col gap-3">
+                <div className="h-4 w-40 animate-pulse rounded bg-surface motion-reduce:animate-none" />
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {[1, 2, 3, 4].map((n) => (
+                    <div
+                      key={n}
+                      className="h-20 animate-pulse rounded-2xl border border-line bg-surface motion-reduce:animate-none"
+                    />
+                  ))}
+                </div>
+              </div>
+              <div className="flex flex-col gap-3">
+                <div className="h-4 w-44 animate-pulse rounded bg-surface motion-reduce:animate-none" />
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {[1, 2, 3].map((n) => (
+                    <div
+                      key={n}
+                      className="h-20 animate-pulse rounded-2xl border border-line bg-surface motion-reduce:animate-none"
+                    />
+                  ))}
+                </div>
+              </div>
+            </>
+          )}
         </div>
       ) : (
         <div className="flex flex-col gap-6">
           <div
             role="tablist"
             aria-label={t("home.tabsLabel")}
+            onKeyDown={handleTabKeyDown}
             className="flex gap-1 border-b border-line"
           >
             {(
@@ -285,11 +337,15 @@ export default function HomePage() {
               return (
                 <button
                   key={tab.id}
+                  ref={(el) => {
+                    tabRefs.current[tab.id] = el;
+                  }}
                   type="button"
                   role="tab"
                   id={`home-tab-${tab.id}`}
                   aria-selected={selected}
                   aria-controls={`home-tabpanel-${tab.id}`}
+                  tabIndex={selected ? 0 : -1}
                   onClick={() => selectTab(tab.id)}
                   className={`-mb-px inline-flex min-h-11 shrink-0 items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-semibold transition-colors ${
                     selected
