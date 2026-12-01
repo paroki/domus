@@ -1,7 +1,16 @@
-import { CalendarDays, MapPin, Plus, Search } from "lucide-react";
-import { useState } from "react";
+import {
+  CalendarDays,
+  Check,
+  Loader2,
+  MapPin,
+  Plus,
+  RotateCcw,
+  Search,
+  SlidersHorizontal,
+} from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { useMe } from "~/shared/api/session";
 import i18n from "~/shared/i18n";
 import { Badge } from "~/shared/ui/Badge";
@@ -12,7 +21,7 @@ import {
   InductiveFilterBar,
   InductivePageHeader,
 } from "~/shared/ui/iui";
-import { useUpsertEventRSVP } from "../api/actions";
+import { useClearEventRSVP, useUpsertEventRSVP } from "../api/actions";
 import { resolveEventError } from "../api/errors";
 import {
   useActiveParoki,
@@ -31,7 +40,6 @@ import {
   lifecycleMeta,
   mergeEventTypeOptions,
   type RSVPStatus,
-  rsvpStatusMeta,
   visibilityMeta,
 } from "../model";
 import type { Route } from "./+types/EventsPage";
@@ -46,21 +54,77 @@ export default function EventsPage() {
   const { t } = useTranslation();
   const { data: me } = useMe();
   const hasParish = Boolean(me?.activeParokiId);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [rsvpNotice, setRsvpNotice] = useState<Record<string, string>>({});
+  const [actionError, setActionError] = useState<{
+    eventId: string;
+    message: string;
+  } | null>(null);
+  const noticeTimersRef = useRef<Record<string, number>>({});
 
-  const [myOrgsOnly, setMyOrgsOnly] = useState(true);
-  const [orgFilter, setOrgFilter] = useState("");
-  const [jenisFilter, setJenisFilter] = useState("");
-  const [visibilityFilter, setVisibilityFilter] = useState("");
-  const [statusFilter, setStatusFilter] = useState("");
-  const [q, setQ] = useState("");
-  const [actionError, setActionError] = useState<string | null>(null);
+  useEffect(() => {
+    const timers = noticeTimersRef.current;
+    return () => {
+      for (const id of Object.values(timers)) {
+        window.clearTimeout(id);
+      }
+    };
+  }, []);
+
+  function scheduleClearRsvpNotice(eventId: string) {
+    if (noticeTimersRef.current[eventId]) {
+      window.clearTimeout(noticeTimersRef.current[eventId]);
+    }
+    noticeTimersRef.current[eventId] = window.setTimeout(() => {
+      setRsvpNotice((prev) => {
+        if (!(eventId in prev)) return prev;
+        const { [eventId]: _, ...rest } = prev;
+        return rest;
+      });
+    }, 4000);
+  }
+
+  const orgSelectId = useId();
+  const jenisSelectId = useId();
+  const visibilitySelectId = useId();
+  const statusSelectId = useId();
+
+  const myOrgsOnly = searchParams.get("scope") === "mine";
+  const orgFilter = searchParams.get("org") ?? "";
+  const jenisFilter = searchParams.get("jenis") ?? "";
+  const visibilityFilter = searchParams.get("visibility") ?? "";
+  const statusFilter = searchParams.get("status") ?? "";
+  const q = searchParams.get("q") ?? "";
+
+  const activeSelectCount = [
+    orgFilter,
+    jenisFilter,
+    visibilityFilter,
+    statusFilter,
+  ].filter(Boolean).length;
+  const hasAnyFilter = Boolean(myOrgsOnly || activeSelectCount || q.trim());
+
+  function updateParam(key: string, value: string) {
+    const next = new URLSearchParams(searchParams);
+    if (value) {
+      next.set(key, value);
+    } else {
+      next.delete(key);
+    }
+    setSearchParams(next, { replace: true });
+  }
+
+  function resetFilters() {
+    setSearchParams(new URLSearchParams(), { replace: true });
+  }
 
   const activeParokiQuery = useActiveParoki(hasParish);
   const activeParoki = activeParokiQuery.data;
   const parokiTimezone = activeParoki?.timezone || DEFAULT_PAROKI_TIMEZONE;
   const isParokiAdmin = Boolean(
     me?.roles?.includes("tenant:paroki-admin") ||
-      me?.roles?.includes("tenant:paroki-admin"),
+      me?.roles?.includes("user:super-admin"),
   );
 
   const orgsQuery = useEventOrgs(hasParish);
@@ -88,14 +152,34 @@ export default function EventsPage() {
   );
 
   const upsertRSVP = useUpsertEventRSVP();
+  const clearRSVP = useClearEventRSVP();
   const items = eventsQuery.data?.pages.flatMap((p) => p.data ?? []) ?? [];
 
   async function handleQuickRSVP(eventId: string, status: RSVPStatus) {
     setActionError(null);
     try {
       await upsertRSVP.mutateAsync({ eventId, body: { status } });
+      setRsvpNotice((prev) => ({
+        ...prev,
+        [eventId]: t("event.rsvpSaved"),
+      }));
+      scheduleClearRsvpNotice(eventId);
     } catch (err) {
-      setActionError(resolveEventError(err));
+      setActionError({ eventId, message: resolveEventError(err) });
+    }
+  }
+
+  async function handleClearRSVP(eventId: string) {
+    setActionError(null);
+    try {
+      await clearRSVP.mutateAsync({ eventId });
+      setRsvpNotice((prev) => ({
+        ...prev,
+        [eventId]: t("home.feeds.clearedStatus"),
+      }));
+      scheduleClearRsvpNotice(eventId);
+    } catch (err) {
+      setActionError({ eventId, message: resolveEventError(err) });
     }
   }
 
@@ -115,7 +199,7 @@ export default function EventsPage() {
     <div className="mx-auto flex max-w-5xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8">
       <InductivePageHeader
         breadcrumbs={[
-          { label: "Beranda", to: "/" },
+          { label: t("event.breadcrumbHome"), to: "/" },
           { label: t("event.title") },
         ]}
         title={t("event.title")}
@@ -133,114 +217,206 @@ export default function EventsPage() {
         }
       />
 
-      <InductiveFilterBar className="flex-col items-stretch sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap gap-2">
-          <Button
-            type="button"
-            variant={!myOrgsOnly ? "primary" : "outline"}
-            onClick={() => setMyOrgsOnly(false)}
-            className="min-h-10"
-          >
-            {t("event.allEvents")}
-          </Button>
-          <Button
-            type="button"
-            variant={myOrgsOnly ? "primary" : "outline"}
-            onClick={() => setMyOrgsOnly(true)}
-            className="min-h-10"
-          >
-            {t("event.myOrgsOnly")}
-          </Button>
+      <InductiveFilterBar className="flex-col items-stretch gap-3">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant={!myOrgsOnly ? "primary" : "outline"}
+              onClick={() => updateParam("scope", "")}
+            >
+              {t("event.allEvents")}
+            </Button>
+            <Button
+              type="button"
+              variant={myOrgsOnly ? "primary" : "outline"}
+              onClick={() => updateParam("scope", "mine")}
+            >
+              {t("event.myOrgsOnly")}
+            </Button>
+          </div>
+
+          <div className="flex flex-1 flex-wrap items-center gap-2 sm:justify-end">
+            <div className="relative min-w-0 flex-1 sm:max-w-xs">
+              <Search
+                aria-hidden
+                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted"
+              />
+              <input
+                type="search"
+                aria-label={t("event.searchPlaceholder")}
+                value={q}
+                onChange={(e) => updateParam("q", e.target.value)}
+                placeholder={t("event.searchPlaceholder")}
+                className="h-11 w-full rounded-lg border border-line bg-canvas pr-3 pl-9 text-base text-fg placeholder:text-muted focus:border-primary/60 focus:outline-none sm:text-sm"
+              />
+            </div>
+
+            <Button
+              type="button"
+              variant={
+                filtersOpen || activeSelectCount > 0 ? "primary" : "outline"
+              }
+              aria-expanded={filtersOpen}
+              onClick={() => setFiltersOpen((v) => !v)}
+            >
+              <SlidersHorizontal aria-hidden className="size-4" />
+              <span>
+                {t("event.filterToggle")}
+                {activeSelectCount > 0 ? ` (${activeSelectCount})` : ""}
+              </span>
+            </Button>
+
+            {hasAnyFilter ? (
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={resetFilters}
+                className="shrink-0"
+              >
+                <RotateCcw aria-hidden className="size-4" />
+                <span>{t("event.resetFilters")}</span>
+              </Button>
+            ) : null}
+          </div>
         </div>
 
-        <div className="flex flex-1 flex-wrap items-center gap-2 sm:justify-end">
-          <select
-            aria-label={t("event.allOrgs")}
-            value={orgFilter}
-            onChange={(e) => setOrgFilter(e.target.value)}
-            className="h-11 w-full rounded-lg border border-line bg-canvas px-3 text-sm text-fg sm:w-auto"
-          >
-            <option value="">{t("event.allOrgs")}</option>
-            <option value={PAROKI_OPTION}>Paroki (Tingkat Paroki)</option>
-            {orgs.map((o) => (
-              <option key={o.id} value={o.id}>
-                {o.name}
+        <div
+          className={`${filtersOpen ? "grid" : "hidden"} grid-cols-1 gap-3 border-t border-line pt-3 sm:grid-cols-2 lg:grid-cols-4`}
+        >
+          <div className="flex flex-col gap-1">
+            <label
+              htmlFor={orgSelectId}
+              className="text-xs font-medium text-muted"
+            >
+              {t("event.orgLabel")}
+            </label>
+            <select
+              id={orgSelectId}
+              value={orgFilter}
+              onChange={(e) => updateParam("org", e.target.value)}
+              className="h-11 w-full rounded-lg border border-line bg-canvas px-3 text-base text-fg sm:text-sm"
+            >
+              <option value="">{t("event.allOrgs")}</option>
+              <option value={PAROKI_OPTION}>
+                {t("event.parishWideOption")}
               </option>
-            ))}
-          </select>
+              {orgs.map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.name}
+                </option>
+              ))}
+            </select>
+          </div>
 
-          <select
-            aria-label="Semua Jenis"
-            value={jenisFilter}
-            onChange={(e) => setJenisFilter(e.target.value)}
-            className="h-11 w-full rounded-lg border border-line bg-canvas px-3 text-sm text-fg sm:w-auto"
-          >
-            <option value="">Semua Jenis</option>
-            {eventTypeOptions.map((opt) => (
-              <option key={opt.code} value={opt.code}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
+          <div className="flex flex-col gap-1">
+            <label
+              htmlFor={jenisSelectId}
+              className="text-xs font-medium text-muted"
+            >
+              {t("event.typeLabel")}
+            </label>
+            <select
+              id={jenisSelectId}
+              value={jenisFilter}
+              onChange={(e) => updateParam("jenis", e.target.value)}
+              className="h-11 w-full rounded-lg border border-line bg-canvas px-3 text-base text-fg sm:text-sm"
+            >
+              <option value="">{t("event.allTypes")}</option>
+              {eventTypeOptions.map((opt) => (
+                <option key={opt.code} value={opt.code}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </div>
 
-          <select
-            aria-label={t("event.allVisibility")}
-            value={visibilityFilter}
-            onChange={(e) => setVisibilityFilter(e.target.value)}
-            className="h-11 w-full rounded-lg border border-line bg-canvas px-3 text-sm text-fg sm:w-auto"
-          >
-            <option value="">{t("event.allVisibility")}</option>
-            <option value="public">Publik Paroki</option>
-            <option value="private">Internal Organisasi</option>
-          </select>
+          <div className="flex flex-col gap-1">
+            <label
+              htmlFor={visibilitySelectId}
+              className="text-xs font-medium text-muted"
+            >
+              {t("event.visibilityLabel")}
+            </label>
+            <select
+              id={visibilitySelectId}
+              value={visibilityFilter}
+              onChange={(e) => updateParam("visibility", e.target.value)}
+              className="h-11 w-full rounded-lg border border-line bg-canvas px-3 text-base text-fg sm:text-sm"
+            >
+              <option value="">{t("event.allVisibility")}</option>
+              <option value="public">{t("event.visibilityPublic")}</option>
+              <option value="private">{t("event.visibilityPrivate")}</option>
+            </select>
+          </div>
 
-          <select
-            aria-label={t("event.allStatus")}
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="h-11 w-full rounded-lg border border-line bg-canvas px-3 text-sm text-fg sm:w-auto"
-          >
-            <option value="">{t("event.allStatus")}</option>
-            <option value="scheduled">Terjadwal</option>
-            <option value="cancelled">Dibatalkan</option>
-          </select>
-
-          <div className="relative w-full sm:w-auto sm:min-w-[220px] sm:flex-1">
-            <Search
-              aria-hidden
-              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted"
-            />
-            <input
-              type="search"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder={t("event.searchPlaceholder")}
-              className="h-11 w-full rounded-lg border border-line bg-canvas pr-3 pl-9 text-sm text-fg placeholder:text-muted"
-            />
+          <div className="flex flex-col gap-1">
+            <label
+              htmlFor={statusSelectId}
+              className="text-xs font-medium text-muted"
+            >
+              {t("event.statusLabel")}
+            </label>
+            <select
+              id={statusSelectId}
+              value={statusFilter}
+              onChange={(e) => updateParam("status", e.target.value)}
+              className="h-11 w-full rounded-lg border border-line bg-canvas px-3 text-base text-fg sm:text-sm"
+            >
+              <option value="">{t("event.allStatus")}</option>
+              <option value="scheduled">{t("event.statusScheduled")}</option>
+              <option value="cancelled">{t("event.statusCancelled")}</option>
+            </select>
           </div>
         </div>
       </InductiveFilterBar>
 
-      {(eventsQuery.isError || actionError) && (
+      {eventsQuery.isError && (
         <div
           role="alert"
-          className="rounded-lg border border-danger-fg/30 bg-danger-bg px-4 py-3 text-sm text-danger-fg"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-danger-fg/30 bg-danger-bg px-4 py-3 text-sm text-danger-fg"
         >
-          {actionError ?? resolveEventError(eventsQuery.error)}
+          <span>{resolveEventError(eventsQuery.error)}</span>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => void eventsQuery.refetch()}
+            className="border-danger/30 bg-danger/10 text-danger-fg hover:bg-danger/20"
+          >
+            <RotateCcw aria-hidden className="size-4" />
+            {t("event.retry")}
+          </Button>
         </div>
       )}
 
       {eventsQuery.isLoading ? (
-        <Card className="p-4 sm:p-6">
-          <p className="text-sm text-muted">Memuat jadwal kegiatan…</p>
-        </Card>
+        <div
+          role="status"
+          aria-busy="true"
+          aria-label={t("event.loading")}
+          className="space-y-4"
+        >
+          {[1, 2, 3].map((n) => (
+            <div
+              key={n}
+              className="h-36 animate-pulse rounded-2xl border border-line bg-surface motion-reduce:animate-none"
+            />
+          ))}
+        </div>
       ) : items.length === 0 ? (
         <InductiveEmptyState
           icon={CalendarDays}
-          title="Kegiatan tidak ditemukan"
-          description="Belum ada kegiatan yang sesuai dengan filter."
+          title={t("event.emptyTitle")}
+          description={
+            hasAnyFilter ? t("event.emptyFiltered") : t("event.emptyDefault")
+          }
           action={
-            canCreateEvent ? (
+            hasAnyFilter ? (
+              <Button type="button" variant="outline" onClick={resetFilters}>
+                <RotateCcw aria-hidden className="size-4" />
+                {t("event.resetFilters")}
+              </Button>
+            ) : canCreateEvent ? (
               <Link
                 to="/event/new"
                 className={`${buttonClass("primary")} w-full sm:w-auto`}
@@ -257,58 +433,80 @@ export default function EventsPage() {
             const lifecycle = computeEventLifecycle(ev);
             const lcMeta = lifecycleMeta(lifecycle);
             const visMeta = visibilityMeta(ev.visibility ?? "public");
-            const myRsvpMeta = ev.myRsvp
-              ? rsvpStatusMeta(ev.myRsvp.status ?? "")
-              : null;
             const recurrenceBadge = formatRecurrenceBadge(ev);
+            const showLifecycleBadge =
+              lifecycle === "ongoing" || lifecycle === "cancelled";
+            const metaLine = [
+              ev.jenis ? eventTypeLabel(ev.jenis, typeLookups) : null,
+              visMeta.label,
+              recurrenceBadge,
+            ]
+              .filter(Boolean)
+              .join(" · ");
+            const pendingThis =
+              (upsertRSVP.isPending &&
+                upsertRSVP.variables?.eventId === ev.id) ||
+              (clearRSVP.isPending && clearRSVP.variables?.eventId === ev.id);
+            const noticeText = ev.id ? (rsvpNotice[ev.id] ?? "") : "";
+            const rsvpChoices: Array<{
+              status: RSVPStatus;
+              label: string;
+              activeClass: string;
+            }> = [
+              {
+                status: "going",
+                label: t("event.rsvpGoing"),
+                activeClass:
+                  "border-success-fg/40 bg-success-bg text-success-fg hover:bg-success-bg/80",
+              },
+              {
+                status: "maybe",
+                label: t("event.rsvpMaybe"),
+                activeClass:
+                  "border-warning-fg/40 bg-warning-bg text-warning-fg hover:bg-warning-bg/80",
+              },
+              {
+                status: "not_going",
+                label: t("event.rsvpNotGoing"),
+                activeClass:
+                  "border-danger-fg/40 bg-danger-bg text-danger-fg hover:bg-danger-bg/80",
+              },
+            ];
 
             return (
               <Card key={ev.id} className="space-y-3 p-4 sm:p-6">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   {ev.coverUrl && (
-                    <Link
-                      to={`/event/${ev.id}`}
-                      className="block h-20 w-28 shrink-0 overflow-hidden rounded-lg border border-line bg-canvas"
-                    >
+                    <div className="block h-20 w-28 shrink-0 overflow-hidden rounded-lg border border-line bg-canvas">
                       <img
                         src={ev.coverUrl}
-                        alt={ev.title ?? "Sampul kegiatan"}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
                         className="h-full w-full object-cover"
                       />
-                    </Link>
+                    </div>
                   )}
-                  <div className="min-w-0 flex-1 space-y-1">
+                  <div className="min-w-0 flex-1 space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2">
                       <Badge tone="neutral">
                         {ev.orgId
-                          ? ev.orgName
-                          : (activeParoki?.nama ?? "Paroki")}
+                          ? ev.orgName || t("event.parishBadge")
+                          : (activeParoki?.nama ?? t("event.parishBadge"))}
                       </Badge>
-                      {ev.jenis && (
-                        <Badge tone="neutral">
-                          {eventTypeLabel(ev.jenis, typeLookups)}
-                        </Badge>
-                      )}
-                      <Badge tone={visMeta.tone}>{visMeta.label}</Badge>
-                      <Badge tone={lcMeta.tone}>{lcMeta.label}</Badge>
-                      {recurrenceBadge && (
-                        <Badge tone="neutral">{recurrenceBadge}</Badge>
-                      )}
-                      {myRsvpMeta && (
-                        <Badge tone={myRsvpMeta.tone}>
-                          RSVP Anda: {myRsvpMeta.label}
-                        </Badge>
+                      {showLifecycleBadge && (
+                        <Badge tone={lcMeta.tone}>{lcMeta.label}</Badge>
                       )}
                     </div>
                     <h2 className="text-lg font-semibold text-fg">
                       <Link
                         to={`/event/${ev.id}`}
-                        className="hover:text-accent hover:underline"
+                        className="hover:text-primary hover:underline"
                       >
                         {ev.title}
                       </Link>
                     </h2>
-                    <p className="text-sm text-muted">
+                    <p className="text-sm tabular-nums text-muted">
                       {formatEventRange(ev.startAt, ev.endAt, parokiTimezone)}
                     </p>
                     {ev.location && (
@@ -316,6 +514,9 @@ export default function EventsPage() {
                         <MapPin aria-hidden className="size-3.5 shrink-0" />
                         <span className="truncate">{ev.location}</span>
                       </p>
+                    )}
+                    {metaLine && (
+                      <p className="text-xs text-muted">{metaLine}</p>
                     )}
                   </div>
                 </div>
@@ -327,46 +528,90 @@ export default function EventsPage() {
                 )}
 
                 {ev.rsvpSummary && (
-                  <div className="flex flex-wrap items-center gap-3 text-xs text-muted">
-                    <span>Hadir: {ev.rsvpSummary.going}</span>
-                    <span>·</span>
-                    <span>Mungkin: {ev.rsvpSummary.maybe}</span>
-                    <span>·</span>
-                    <span>Tidak Hadir: {ev.rsvpSummary.notGoing}</span>
-                  </div>
+                  <p className="text-xs tabular-nums text-muted">
+                    {t("event.rsvpSummaryFull", {
+                      going: ev.rsvpSummary.going ?? 0,
+                      maybe: ev.rsvpSummary.maybe ?? 0,
+                      notGoing: ev.rsvpSummary.notGoing ?? 0,
+                    })}
+                  </p>
                 )}
 
                 {Boolean(ev.canRsvp) && ev.rsvpOpen && (
-                  <div className="flex flex-col gap-2 border-t border-line pt-3 sm:flex-row sm:items-center">
-                    <span className="text-xs font-medium text-muted">
-                      Konfirmasi Cepat:
-                    </span>
-                    <div className="grid grid-cols-3 gap-2 sm:flex sm:items-center">
-                      {(
-                        [
-                          { status: "going", label: "Hadir" },
-                          { status: "maybe", label: "Mungkin" },
-                          { status: "not_going", label: "Tidak Hadir" },
-                        ] as const
-                      ).map((opt) => (
-                        <Button
-                          key={opt.status}
-                          type="button"
-                          variant={
-                            ev.myRsvp?.status === opt.status
-                              ? "primary"
-                              : "outline"
+                  <div className="flex flex-col gap-2 border-t border-line pt-3">
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                      <span className="text-xs font-medium text-muted">
+                        {t("event.rsvpPrompt")}
+                      </span>
+                      <div
+                        role="group"
+                        aria-label={t("home.feeds.rsvpGroupLabel", {
+                          title: ev.title ?? "",
+                        })}
+                        className="flex flex-wrap items-center gap-2"
+                      >
+                        {rsvpChoices.map((opt) => {
+                          const active = ev.myRsvp?.status === opt.status;
+                          const spinningThis =
+                            pendingThis &&
+                            ((upsertRSVP.isPending &&
+                              upsertRSVP.variables?.body?.status ===
+                                opt.status) ||
+                              (clearRSVP.isPending && active));
+                          return (
+                            <Button
+                              key={opt.status}
+                              type="button"
+                              variant="outline"
+                              aria-pressed={active}
+                              disabled={pendingThis}
+                              className={
+                                active
+                                  ? opt.activeClass
+                                  : "border-line text-fg hover:border-primary/40 hover:bg-fg/5"
+                              }
+                              onClick={() => {
+                                if (!ev.id) return;
+                                if (active) {
+                                  void handleClearRSVP(ev.id);
+                                } else {
+                                  void handleQuickRSVP(ev.id, opt.status);
+                                }
+                              }}
+                            >
+                              {spinningThis ? (
+                                <Loader2
+                                  aria-hidden
+                                  className="size-4 animate-spin motion-reduce:animate-none"
+                                />
+                              ) : active ? (
+                                <Check aria-hidden className="size-3.5" />
+                              ) : null}
+                              {opt.label}
+                            </Button>
+                          );
+                        })}
+                        <span
+                          role="status"
+                          aria-live="polite"
+                          className={
+                            noticeText
+                              ? "text-xs font-medium text-primary"
+                              : "sr-only"
                           }
-                          disabled={upsertRSVP.isPending}
-                          onClick={() =>
-                            handleQuickRSVP(ev.id ?? "", opt.status)
-                          }
-                          className="w-full sm:w-auto"
                         >
-                          {opt.label}
-                        </Button>
-                      ))}
+                          {noticeText}
+                        </span>
+                      </div>
                     </div>
+                    {actionError && actionError.eventId === ev.id ? (
+                      <p
+                        role="alert"
+                        className="text-xs font-medium text-danger-fg"
+                      >
+                        {actionError.message}
+                      </p>
+                    ) : null}
                   </div>
                 )}
               </Card>
@@ -383,7 +628,7 @@ export default function EventsPage() {
                 className="w-full sm:w-auto"
               >
                 {eventsQuery.isFetchingNextPage
-                  ? "Memuat…"
+                  ? t("event.loadingMore")
                   : t("event.loadMore")}
               </Button>
             </div>

@@ -100,6 +100,21 @@ export function useDeleteEventRSVP(eventId: string) {
   });
 }
 
+export function useClearEventRSVP() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ eventId }: { eventId: string }) =>
+      unwrapVoid(
+        api.DELETE("/events/{id}/rsvp", { params: { path: { id: eventId } } }),
+      ),
+    onSuccess: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: eventKeys.all }),
+        qc.invalidateQueries({ queryKey: ["liturgi"] }),
+      ]),
+  });
+}
+
 export interface UploadEventMediaInput {
   file: File;
   title?: string;
