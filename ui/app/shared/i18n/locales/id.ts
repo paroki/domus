@@ -195,17 +195,29 @@ const id = {
     whatsappPlaceholder: "08123456789 atau +628123456789",
     telegramLabel: "Email atau nomor WhatsApp terdaftar",
     telegramPlaceholder: "nama@paroki.org atau 08123456789",
+    telegramHint:
+      "Kode dikirim ke akun Telegram yang tertaut dengan email atau WhatsApp ini.",
     sendOtp: "Kirim Kode OTP",
     sendingOtp: "Mengirim…",
     otpSentTo: "Kode 6 digit telah dikirim ke {{target}}",
+    otpSentViaTo: "Kode 6 digit telah dikirim via {{channel}} ke {{target}}",
+    otpCheckHintEmail:
+      "Belum menerima kode? Periksa folder spam atau promosi email Anda.",
+    otpCheckHintWhatsapp:
+      "Belum menerima kode? Pastikan WhatsApp Anda aktif dan terhubung ke internet.",
+    otpCheckHintTelegram:
+      "Belum menerima kode? Periksa chat dari bot Domus di Telegram Anda.",
     otpLabel: "Kode OTP",
-    otpPlaceholder: "000000",
+    otpPlaceholder: "••••••",
     verifyOtp: "Masuk",
     verifyingOtp: "Memverifikasi…",
     resendIn: "Kirim ulang dalam {{seconds}} dtk",
     resendOtp: "Kirim ulang kode",
     changeEmail: "Ganti tujuan",
     genericError: "Terjadi kesalahan. Silakan coba lagi.",
+    providersError:
+      "Gagal memuat metode login. Periksa koneksi Anda lalu coba lagi.",
+    retry: "Coba Lagi",
     noProvidersConfigured:
       "Belum ada metode login yang dikonfigurasi. Hubungi administrator paroki.",
   },

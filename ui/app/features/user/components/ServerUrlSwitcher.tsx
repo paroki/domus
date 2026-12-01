@@ -17,6 +17,7 @@ import { Card } from "~/shared/ui/Card";
 
 interface ServerUrlSwitcherProps {
   variant?: "inline" | "card";
+  onServerChange?: () => void;
 }
 
 function formatProbeError(
@@ -39,15 +40,21 @@ function formatProbeError(
 
 export function ServerUrlSwitcher({
   variant = "card",
+  onServerChange,
 }: ServerUrlSwitcherProps) {
   // Only render inside the Tauri native shell; Web SPA users see zero clutter.
   if (!isTauri()) {
     return null;
   }
-  return <ServerUrlSwitcherInner variant={variant} />;
+  return (
+    <ServerUrlSwitcherInner variant={variant} onServerChange={onServerChange} />
+  );
 }
 
-function ServerUrlSwitcherInner({ variant }: Required<ServerUrlSwitcherProps>) {
+function ServerUrlSwitcherInner({
+  variant = "card",
+  onServerChange,
+}: ServerUrlSwitcherProps) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
 
@@ -77,6 +84,7 @@ function ServerUrlSwitcherInner({ variant }: Required<ServerUrlSwitcherProps>) {
       setHasCustom(hasCustomServerUrl());
       setStatusMsg(t("serverUrl.saved"));
       queryClient.clear();
+      onServerChange?.();
       if (variant === "inline") {
         setOpen(false);
       }
@@ -94,6 +102,7 @@ function ServerUrlSwitcherInner({ variant }: Required<ServerUrlSwitcherProps>) {
     setErrorMsg(null);
     setStatusMsg(t("serverUrl.resetDone"));
     queryClient.clear();
+    onServerChange?.();
   }
 
   const formContent = (
@@ -117,7 +126,7 @@ function ServerUrlSwitcherInner({ variant }: Required<ServerUrlSwitcherProps>) {
           autoCapitalize="none"
           autoCorrect="off"
           spellCheck={false}
-          className="h-11 rounded-lg border border-line bg-canvas px-3.5 font-mono text-sm text-fg placeholder:font-sans placeholder:text-muted"
+          className="h-11 rounded-lg border border-line bg-canvas px-3.5 font-mono text-base text-fg placeholder:font-sans placeholder:text-muted transition-colors focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25 sm:text-sm"
         />
       </label>
 
@@ -127,7 +136,9 @@ function ServerUrlSwitcherInner({ variant }: Required<ServerUrlSwitcherProps>) {
         </p>
       )}
       {statusMsg && (
-        <p className="text-xs font-medium text-primary">{statusMsg}</p>
+        <p role="status" className="text-xs font-medium text-primary">
+          {statusMsg}
+        </p>
       )}
 
       <div className="flex flex-wrap items-center gap-2">
@@ -172,7 +183,7 @@ function ServerUrlSwitcherInner({ variant }: Required<ServerUrlSwitcherProps>) {
                 setOpen(true);
                 setStatusMsg(null);
               }}
-              className="inline-flex min-h-11 items-center gap-1.5 self-start text-xs font-medium text-primary hover:underline"
+              className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 self-start rounded-md text-xs font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25"
             >
               <Globe aria-hidden className="size-3.5" />
               {t("serverUrl.title")}
@@ -181,7 +192,9 @@ function ServerUrlSwitcherInner({ variant }: Required<ServerUrlSwitcherProps>) {
               <span className="font-mono text-xs text-muted">{currentUrl}</span>
             )}
             {statusMsg && (
-              <p className="text-xs font-medium text-primary">{statusMsg}</p>
+              <p role="status" className="text-xs font-medium text-primary">
+                {statusMsg}
+              </p>
             )}
           </div>
         ) : (
