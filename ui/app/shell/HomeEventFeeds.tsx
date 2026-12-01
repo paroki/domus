@@ -226,6 +226,24 @@ export type UnifiedFeedItem =
   | { kind: "duty"; startAt?: string; endAt?: string; duty: MatchedDuty }
   | { kind: "event"; startAt?: string; endAt?: string; event: EventResponse };
 
+/** Merges and deduplicates event lists by id, preserving order. */
+export function mergeFeedEvents(
+  ...lists: ReadonlyArray<ReadonlyArray<EventResponse>>
+): EventResponse[] {
+  const seen = new Set<string>();
+  const merged: EventResponse[] = [];
+  for (const list of lists) {
+    for (const ev of list) {
+      if (ev.id) {
+        if (seen.has(ev.id)) continue;
+        seen.add(ev.id);
+      }
+      merged.push(ev);
+    }
+  }
+  return merged;
+}
+
 /** Merges pending duties and upcoming events into a single chronological feed. */
 export function buildUnifiedFeedItems(
   pendingDuties: MatchedDuty[],
@@ -316,12 +334,24 @@ export function HomeEventFeeds({
     enabled,
   );
 
-  const eventsQuery = useEvents(
+  const orgEventsQuery = useEvents(
     {
       filter: {
         endFrom: nowIso,
         status: "scheduled",
         myOrgsOnly: true,
+      },
+      limit: HOME_EVENTS_LIMIT,
+    },
+    enabled,
+  );
+
+  const parokiEventsQuery = useEvents(
+    {
+      filter: {
+        endFrom: nowIso,
+        status: "scheduled",
+        parokiWideOnly: true,
       },
       limit: HOME_EVENTS_LIMIT,
     },
@@ -632,8 +662,11 @@ export function HomeEventFeeds({
   const totalDeclinedDuties = allDeclinedDuties.length;
   const settledDuties = allDeclinedDuties.slice(0, MAX_VISIBLE_DUTIES);
 
-  const eventItems =
-    eventsQuery.data?.pages.flatMap((page) => page.data ?? []) ?? [];
+  const orgEventItems =
+    orgEventsQuery.data?.pages.flatMap((page) => page.data ?? []) ?? [];
+  const parokiEventItems =
+    parokiEventsQuery.data?.pages.flatMap((page) => page.data ?? []) ?? [];
+  const eventItems = mergeFeedEvents(orgEventItems, parokiEventItems);
   const unifiedItems = buildUnifiedFeedItems(
     [...pendingDuties, ...confirmedDuties],
     eventItems,
@@ -1257,24 +1290,37 @@ export function HomeEventFeeds({
     );
   };
 
+  const eventsLoading = orgEventsQuery.isLoading || parokiEventsQuery.isLoading;
+  const eventsError = orgEventsQuery.isError || parokiEventsQuery.isError;
+  const hasMoreEvents =
+    orgEventsQuery.hasNextPage || parokiEventsQuery.hasNextPage;
+  const fetchingMoreEvents =
+    orgEventsQuery.isFetchingNextPage || parokiEventsQuery.isFetchingNextPage;
+
   const dutiesLoading =
     dutiesQuery.isLoading || (myOrgsQuery.isLoading && !myOrgsQuery.isError);
   const feedLoading =
-    (dutiesLoading && eventsQuery.isLoading) ||
-    ((dutiesLoading || eventsQuery.isLoading) &&
+    (dutiesLoading && eventsLoading) ||
+    ((dutiesLoading || eventsLoading) &&
       unifiedItems.length === 0 &&
       settledDuties.length === 0);
 
   const failedParts = [
     myOrgsQuery.isError ? t("home.feeds.orgDutiesError") : null,
     dutiesQuery.isError ? t("home.feeds.dutiesError") : null,
-    eventsQuery.isError ? t("home.feeds.eventsError") : null,
+    eventsError ? t("home.feeds.eventsError") : null,
   ].filter((p): p is string => Boolean(p));
 
   const handleRetryFailedQueries = () => {
     if (myOrgsQuery.isError) void myOrgsQuery.refetch();
     if (dutiesQuery.isError) void dutiesQuery.refetch();
-    if (eventsQuery.isError) void eventsQuery.refetch();
+    if (orgEventsQuery.isError) void orgEventsQuery.refetch();
+    if (parokiEventsQuery.isError) void parokiEventsQuery.refetch();
+  };
+
+  const handleLoadMoreEvents = () => {
+    if (orgEventsQuery.hasNextPage) void orgEventsQuery.fetchNextPage();
+    if (parokiEventsQuery.hasNextPage) void parokiEventsQuery.fetchNextPage();
   };
 
   return (
@@ -1390,7 +1436,7 @@ export function HomeEventFeeds({
         ) : unifiedItems.length === 0 &&
           settledDuties.length === 0 &&
           !dutiesQuery.isError &&
-          !eventsQuery.isError ? (
+          !eventsError ? (
           <Card className="flex flex-col items-center gap-2 p-6 text-center text-sm text-muted">
             <Calendar aria-hidden className="size-6 text-muted/70" />
             <p>{t("home.feeds.unifiedEmpty")}</p>
@@ -1461,14 +1507,14 @@ export function HomeEventFeeds({
               </div>
             ) : null}
 
-            {eventsQuery.hasNextPage ? (
+            {hasMoreEvents ? (
               <div className="flex justify-center pt-2">
                 <Button
                   variant="outline"
-                  disabled={eventsQuery.isFetchingNextPage}
-                  onClick={() => void eventsQuery.fetchNextPage()}
+                  disabled={fetchingMoreEvents}
+                  onClick={handleLoadMoreEvents}
                 >
-                  {eventsQuery.isFetchingNextPage ? (
+                  {fetchingMoreEvents ? (
                     <Loader2
                       aria-hidden
                       className="size-4 animate-spin motion-reduce:animate-none"

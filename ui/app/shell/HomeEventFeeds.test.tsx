@@ -7,6 +7,7 @@ import {
   deriveAutoRsvpStatus,
   groupEventsByHorizon,
   matchDutiesForFeed,
+  mergeFeedEvents,
   partitionDutiesForFeed,
 } from "./HomeEventFeeds";
 
@@ -158,5 +159,23 @@ test("deriveAutoRsvpStatus maps confirmed->going and declined->not_going when RS
   assert.equal(
     deriveAutoRsvpStatus({ rsvpEnabled: false, rsvpOpen: true }, "declined"),
     null,
+  );
+});
+
+test("mergeFeedEvents combines org and paroki events without duplicates", () => {
+  const orgEvents = [
+    { id: "e-org-1", title: "Rapat OMK" },
+    { id: "e-shared", title: "Shared" },
+  ];
+  const parokiEvents = [
+    { id: "e-shared", title: "Shared Dup" },
+    { id: "e-paroki-1", title: "Misa Syukur Paroki" },
+  ];
+
+  const merged = mergeFeedEvents(orgEvents, parokiEvents);
+
+  assert.deepEqual(
+    merged.map((e) => e.id),
+    ["e-org-1", "e-shared", "e-paroki-1"],
   );
 });
