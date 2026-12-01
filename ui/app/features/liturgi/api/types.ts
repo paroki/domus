@@ -2,24 +2,24 @@ import type { components } from "~/shared/api/schema";
 
 type Schemas = components["schemas"];
 
-export type LiturgiMinistry = Schemas["domain.LiturgiMinistryResponse"];
-export type UpdateLiturgiMinistryRequest =
-  Schemas["domain.UpdateLiturgiMinistryRequest"];
+export type LiturgiBidang = Schemas["domain.LiturgiBidangResponse"];
+export type UpdateLiturgiBidangRequest =
+  Schemas["domain.UpdateLiturgiBidangRequest"];
 
-export type LiturgiSchedule = Schemas["domain.LiturgiScheduleResponse"];
+export type LiturgiJadwal = Schemas["domain.LiturgiJadwalResponse"];
 export type LiturgiPetugas = Schemas["domain.LiturgiPetugasResponse"];
 export type LiturgiLagu = Schemas["domain.LiturgiLaguResponse"];
 export type LiturgiRSVP = Schemas["domain.LiturgiRSVPResponse"];
 export type LiturgiRSVPSummary = Schemas["domain.LiturgiRSVPSummaryResponse"];
 
-export type SearchLiturgiSchedulesRequest =
-  Schemas["domain.SearchLiturgiSchedulesRequest"];
-export type LiturgiScheduleSearchFilter =
-  Schemas["domain.LiturgiScheduleSearchFilter"];
-export type CreateLiturgiScheduleRequest =
-  Schemas["domain.CreateLiturgiScheduleRequest"];
-export type UpdateLiturgiScheduleRequest =
-  Schemas["domain.UpdateLiturgiScheduleRequest"];
+export type SearchLiturgiJadwalRequest =
+  Schemas["domain.SearchLiturgiJadwalRequest"];
+export type LiturgiJadwalSearchFilter =
+  Schemas["domain.LiturgiJadwalSearchFilter"];
+export type CreateLiturgiJadwalRequest =
+  Schemas["domain.CreateLiturgiJadwalRequest"];
+export type UpdateLiturgiJadwalRequest =
+  Schemas["domain.UpdateLiturgiJadwalRequest"];
 
 export type CreateLiturgiPetugasRequest =
   Schemas["domain.CreateLiturgiPetugasRequest"];
@@ -27,8 +27,8 @@ export type UpdateLiturgiPetugasRequest =
   Schemas["domain.UpdateLiturgiPetugasRequest"];
 export type RespondLiturgiPetugasRequest =
   Schemas["domain.RespondLiturgiPetugasRequest"];
-export type ApproveLiturgiSubstituteRequest =
-  Schemas["domain.ApproveLiturgiSubstituteRequest"];
+export type ApproveLiturgiPenggantiRequest =
+  Schemas["domain.ApproveLiturgiPenggantiRequest"];
 
 export type CreateLiturgiLaguRequest =
   Schemas["domain.CreateLiturgiLaguRequest"];

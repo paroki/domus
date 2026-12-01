@@ -8,33 +8,33 @@ import { Badge } from "~/shared/ui/Badge";
 import { Button, buttonClass } from "~/shared/ui/Button";
 import { Card } from "~/shared/ui/Card";
 import { InductiveEmptyState, InductivePageHeader } from "~/shared/ui/iui";
-import { useUpdateLiturgiMinistry } from "../api/actions";
+import { useUpdateLiturgiBidang } from "../api/actions";
 import { resolveLiturgiError } from "../api/errors";
 import {
-  useLiturgiMinistries,
+  useLiturgiBidang,
   useLiturgiOrgs,
   useLiturgiParokiMembers,
 } from "../api/queries";
-import type { LiturgiMinistry } from "../api/types";
+import type { LiturgiBidang } from "../api/types";
 import {
   canManageLiturgiGlobal,
-  getLiturgiMinistryMeta,
-  LITURGI_MINISTRIES,
+  getLiturgiBidangMeta,
+  LITURGI_BIDANG,
   type LiturgiRoleSlug,
 } from "../model";
-import type { Route } from "./+types/LiturgiMinistriesPage";
+import type { Route } from "./+types/LiturgiBidangPage";
 
 export function meta({}: Route.MetaArgs) {
   return [{ title: `${i18n.t("liturgi.ministriesTitle")} · Domus` }];
 }
 
-export default function LiturgiMinistriesPage() {
+export default function LiturgiBidangPage() {
   const { t } = useTranslation();
   const { data: me } = useMe();
   const activeParokiId = me?.activeParokiId ?? "";
   const canEdit = canManageLiturgiGlobal(me?.roles);
 
-  const ministriesQuery = useLiturgiMinistries(Boolean(activeParokiId));
+  const ministriesQuery = useLiturgiBidang(Boolean(activeParokiId));
   const [editingRole, setEditingRole] = useState<LiturgiRoleSlug | null>(null);
   const [selectedOrgId, setSelectedOrgId] = useState("");
   const [selectedLeaderUserId, setSelectedLeaderUserId] = useState("");
@@ -50,7 +50,7 @@ export default function LiturgiMinistriesPage() {
     memberSearch,
     Boolean(activeParokiId) && editingRole !== null,
   );
-  const updateMinistry = useUpdateLiturgiMinistry();
+  const updateMinistry = useUpdateLiturgiBidang();
 
   if (me && !activeParokiId) {
     return (
@@ -64,7 +64,7 @@ export default function LiturgiMinistriesPage() {
     );
   }
 
-  const bySlug = new Map<string, LiturgiMinistry>();
+  const bySlug = new Map<string, LiturgiBidang>();
   for (const item of ministriesQuery.data ?? []) {
     if (item.roleSlug) bySlug.set(item.roleSlug, item);
   }
@@ -72,7 +72,7 @@ export default function LiturgiMinistriesPage() {
   const orgs = orgsQuery.data ?? [];
   const members = membersQuery.data ?? [];
 
-  function startEdit(slug: LiturgiRoleSlug, row?: LiturgiMinistry) {
+  function startEdit(slug: LiturgiRoleSlug, row?: LiturgiBidang) {
     setFeedback(null);
     setMemberSearch("");
     setSelectedOrgId(row?.orgId ?? "");
@@ -83,7 +83,7 @@ export default function LiturgiMinistriesPage() {
   async function handleSave(e: FormEvent, slug: LiturgiRoleSlug) {
     e.preventDefault();
     setFeedback(null);
-    const meta = getLiturgiMinistryMeta(slug);
+    const meta = getLiturgiBidangMeta(slug);
     try {
       await updateMinistry.mutateAsync({
         roleSlug: slug,
@@ -138,7 +138,7 @@ export default function LiturgiMinistriesPage() {
         <Card className="p-6 text-sm text-muted">{t("auth.loading")}</Card>
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          {LITURGI_MINISTRIES.map((meta) => {
+          {LITURGI_BIDANG.map((meta) => {
             const row = bySlug.get(meta.slug);
             const isEditing = editingRole === meta.slug;
 

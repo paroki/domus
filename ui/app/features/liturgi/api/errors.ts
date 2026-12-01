@@ -3,7 +3,7 @@ import { ApiError } from "~/shared/api/client";
 const LITURGI_ERROR_MESSAGES: Record<string, string> = {
   LITURGI_MINISTRY_NOT_FOUND: "Bidang petugas liturgi tidak ditemukan.",
   LITURGI_MINISTRY_INVALID_ROLE: "Peran bidang liturgi tidak valid.",
-  LITURGI_SCHEDULE_NOT_FOUND: "Jadwal Misa tidak ditemukan.",
+  LITURGI_JADWAL_NOT_FOUND: "Jadwal Misa tidak ditemukan.",
   LITURGI_SCHEDULE_INVALID_RANGE: "Waktu selesai harus setelah waktu mulai.",
   LITURGI_PETUGAS_NOT_FOUND: "Penugasan petugas liturgi tidak ditemukan.",
   LITURGI_PETUGAS_FORBIDDEN:

@@ -8,11 +8,11 @@ import {
   formatRespondedAt,
   formatSubstituteLabel,
   fromLocalDatetimeInputValue,
-  getLiturgiMinistryMeta,
+  getLiturgiBidangMeta,
   groupPetugasByRole,
   hasSubstituteProposal,
   isUserAssignedToSchedule,
-  LITURGI_MINISTRIES,
+  LITURGI_BIDANG,
   LITURGI_ROLE_SLUGS,
   mergeCantusIntoLaguForm,
   petugasStatusMeta,
@@ -24,7 +24,7 @@ import {
   toLocalDatetimeInputValue,
 } from "./model";
 
-test("LITURGI_MINISTRIES defines 6 canonical roles in fixed order", () => {
+test("LITURGI_BIDANG defines 6 canonical roles in fixed order", () => {
   assert.deepEqual(LITURGI_ROLE_SLUGS, [
     "lektor",
     "mazmur",
@@ -33,9 +33,9 @@ test("LITURGI_MINISTRIES defines 6 canonical roles in fixed order", () => {
     "organis",
     "kor",
   ]);
-  assert.equal(LITURGI_MINISTRIES.length, 6);
-  assert.equal(getLiturgiMinistryMeta("mazmur")?.label, "Pemazmur");
-  assert.equal(getLiturgiMinistryMeta("unknown"), undefined);
+  assert.equal(LITURGI_BIDANG.length, 6);
+  assert.equal(getLiturgiBidangMeta("mazmur")?.label, "Pemazmur");
+  assert.equal(getLiturgiBidangMeta("unknown"), undefined);
 });
 
 test("DEFAULT_LITURGI_SONG_PARTS has 11 standard Mass song parts", () => {

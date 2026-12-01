@@ -7,7 +7,7 @@ import i18n from "~/shared/i18n";
 import { Button, buttonClass } from "~/shared/ui/Button";
 import { Card } from "~/shared/ui/Card";
 import { InductiveFormSection, InductivePageHeader } from "~/shared/ui/iui";
-import { useCreateLiturgiSchedule } from "../api/actions";
+import { useCreateLiturgiJadwal } from "../api/actions";
 import { resolveLiturgiError } from "../api/errors";
 import { useActiveParoki } from "../api/queries";
 import {
@@ -16,18 +16,18 @@ import {
   formatParokiTimezoneShort,
   fromLocalDatetimeInputValue,
 } from "../model";
-import type { Route } from "./+types/LiturgiScheduleCreatePage";
+import type { Route } from "./+types/LiturgiJadwalCreatePage";
 
 export function meta({}: Route.MetaArgs) {
   return [{ title: `${i18n.t("liturgi.createTitle")} · Domus` }];
 }
 
-export default function LiturgiScheduleCreatePage() {
+export default function LiturgiJadwalCreatePage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { data: me } = useMe();
   const { data: activeParoki } = useActiveParoki();
-  const createSchedule = useCreateLiturgiSchedule();
+  const createSchedule = useCreateLiturgiJadwal();
 
   const canManage = canManageLiturgiGlobal(me?.roles);
   const parokiTimezone = activeParoki?.timezone || DEFAULT_PAROKI_TIMEZONE;

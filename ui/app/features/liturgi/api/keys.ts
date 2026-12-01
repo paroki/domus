@@ -1,11 +1,11 @@
-import type { SearchLiturgiSchedulesRequest } from "./types";
+import type { SearchLiturgiJadwalRequest } from "./types";
 
 export const liturgiKeys = {
   all: ["liturgi"] as const,
-  ministries: () => ["liturgi", "ministries"] as const,
-  schedules: (params: Omit<SearchLiturgiSchedulesRequest, "cursor"> = {}) =>
-    ["liturgi", "schedules", params] as const,
-  schedule: (eventId: string) => ["liturgi", "schedule", eventId] as const,
+  bidang: () => ["liturgi", "bidang"] as const,
+  jadwalList: (params: Omit<SearchLiturgiJadwalRequest, "cursor"> = {}) =>
+    ["liturgi", "jadwal", params] as const,
+  jadwal: (eventId: string) => ["liturgi", "jadwal", eventId] as const,
   paroki: (parokiId: string) => ["liturgi", "paroki", parokiId] as const,
   orgs: () => ["liturgi", "orgs"] as const,
   parokiMembers: (parokiId: string, q = "") =>

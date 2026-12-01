@@ -12,7 +12,7 @@ import { useCreateLiturgiLagu, useUpdateLiturgiLagu } from "../api/actions";
 import { resolveLiturgiError } from "../api/errors";
 import {
   useLiturgiCantusSearch,
-  useLiturgiSchedule,
+  useLiturgiJadwal,
   useLiturgiSongPartLookups,
 } from "../api/queries";
 import type { CantusItem } from "../api/types";
@@ -32,7 +32,7 @@ export default function LiturgiLaguFormPage() {
   const { data: me } = useMe();
   const hasParish = Boolean(me?.activeParokiId);
 
-  const scheduleQuery = useLiturgiSchedule(eventId, hasParish);
+  const scheduleQuery = useLiturgiJadwal(eventId, hasParish);
   const schedule = scheduleQuery.data;
   const songPartLookupsQuery = useLiturgiSongPartLookups(hasParish);
   const songPartOptions = useMemo(

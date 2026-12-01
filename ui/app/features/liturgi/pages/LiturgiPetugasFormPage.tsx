@@ -13,11 +13,11 @@ import {
 } from "../api/actions";
 import { resolveLiturgiError } from "../api/errors";
 import {
+  useLiturgiJadwal,
   useLiturgiOrgs,
   useLiturgiParokiMembers,
-  useLiturgiSchedule,
 } from "../api/queries";
-import { getLiturgiMinistryMeta, LITURGI_MINISTRIES } from "../model";
+import { getLiturgiBidangMeta, LITURGI_BIDANG } from "../model";
 import type { Route } from "./+types/LiturgiPetugasFormPage";
 
 export function meta({}: Route.MetaArgs) {
@@ -35,7 +35,7 @@ export default function LiturgiPetugasFormPage() {
 
   const { data: me } = useMe();
   const parokiId = me?.activeParokiId ?? "";
-  const scheduleQuery = useLiturgiSchedule(eventId, Boolean(parokiId));
+  const scheduleQuery = useLiturgiJadwal(eventId, Boolean(parokiId));
   const schedule = scheduleQuery.data;
 
   const existingPetugas = useMemo(
@@ -56,8 +56,8 @@ export default function LiturgiPetugasFormPage() {
 
   const roleOptions = useMemo(() => {
     const allowed = schedule?.manageableRoles ?? [];
-    if (allowed.length === 0) return LITURGI_MINISTRIES;
-    return LITURGI_MINISTRIES.filter((m) => allowed.includes(m.slug));
+    if (allowed.length === 0) return LITURGI_BIDANG;
+    return LITURGI_BIDANG.filter((m) => allowed.includes(m.slug));
   }, [schedule?.manageableRoles]);
 
   const [role, setRole] = useState("");
@@ -211,7 +211,7 @@ export default function LiturgiPetugasFormPage() {
                 ))}
                 {role && !roleOptions.some((r) => r.slug === role) && (
                   <option value={role}>
-                    {getLiturgiMinistryMeta(role)?.label ?? role}
+                    {getLiturgiBidangMeta(role)?.label ?? role}
                   </option>
                 )}
               </select>

@@ -7,31 +7,31 @@ import {
 import { api, unwrap, unwrapMeta } from "~/shared/api/client";
 import { useMe } from "~/shared/api/session";
 import { liturgiKeys } from "./keys";
-import type { SearchLiturgiSchedulesRequest } from "./types";
+import type { SearchLiturgiJadwalRequest } from "./types";
 
-export function liturgiMinistriesOptions(enabled = true) {
+export function liturgiBidangOptions(enabled = true) {
   return queryOptions({
-    queryKey: liturgiKeys.ministries(),
+    queryKey: liturgiKeys.bidang(),
     enabled,
-    queryFn: () => unwrap(api.GET("/liturgi/ministries")),
+    queryFn: () => unwrap(api.GET("/liturgi/bidang")),
   });
 }
 
-export function useLiturgiMinistries(enabled = true) {
-  return useQuery(liturgiMinistriesOptions(enabled));
+export function useLiturgiBidang(enabled = true) {
+  return useQuery(liturgiBidangOptions(enabled));
 }
 
-export function liturgiSchedulesInfiniteOptions(
-  params: Omit<SearchLiturgiSchedulesRequest, "cursor"> = {},
+export function liturgiJadwalInfiniteOptions(
+  params: Omit<SearchLiturgiJadwalRequest, "cursor"> = {},
   enabled = true,
 ) {
   return infiniteQueryOptions({
-    queryKey: liturgiKeys.schedules(params),
+    queryKey: liturgiKeys.jadwalList(params),
     initialPageParam: undefined as string | undefined,
     enabled,
     queryFn: ({ pageParam }) =>
       unwrapMeta(
-        api.POST("/liturgi/schedules/search", {
+        api.POST("/liturgi/jadwal/search", {
           body: { ...params, cursor: pageParam, limit: params.limit ?? 20 },
         }),
       ),
@@ -40,28 +40,28 @@ export function liturgiSchedulesInfiniteOptions(
   });
 }
 
-export function useLiturgiSchedules(
-  params: Omit<SearchLiturgiSchedulesRequest, "cursor"> = {},
+export function useLiturgiJadwalList(
+  params: Omit<SearchLiturgiJadwalRequest, "cursor"> = {},
   enabled = true,
 ) {
-  return useInfiniteQuery(liturgiSchedulesInfiniteOptions(params, enabled));
+  return useInfiniteQuery(liturgiJadwalInfiniteOptions(params, enabled));
 }
 
-export function liturgiScheduleDetailOptions(eventId: string, enabled = true) {
+export function liturgiJadwalDetailOptions(eventId: string, enabled = true) {
   return queryOptions({
-    queryKey: liturgiKeys.schedule(eventId),
+    queryKey: liturgiKeys.jadwal(eventId),
     enabled: Boolean(eventId) && enabled,
     queryFn: () =>
       unwrap(
-        api.GET("/liturgi/schedules/{eventId}", {
+        api.GET("/liturgi/jadwal/{eventId}", {
           params: { path: { eventId } },
         }),
       ),
   });
 }
 
-export function useLiturgiSchedule(eventId: string, enabled = true) {
-  return useQuery(liturgiScheduleDetailOptions(eventId, enabled));
+export function useLiturgiJadwal(eventId: string, enabled = true) {
+  return useQuery(liturgiJadwalDetailOptions(eventId, enabled));
 }
 
 export function useActiveParoki() {

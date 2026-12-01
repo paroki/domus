@@ -21,14 +21,14 @@ export const LITURGI_ROLE_SLUGS = [
 
 export type LiturgiRoleSlug = (typeof LITURGI_ROLE_SLUGS)[number];
 
-export interface LiturgiMinistryMeta {
+export interface LiturgiBidangMeta {
   slug: LiturgiRoleSlug;
   label: string;
   shortLabel: string;
   description: string;
 }
 
-export const LITURGI_MINISTRIES: readonly LiturgiMinistryMeta[] = [
+export const LITURGI_BIDANG: readonly LiturgiBidangMeta[] = [
   {
     slug: "lektor",
     label: "Lektor",
@@ -68,10 +68,10 @@ export const LITURGI_MINISTRIES: readonly LiturgiMinistryMeta[] = [
   },
 ];
 
-export function getLiturgiMinistryMeta(
+export function getLiturgiBidangMeta(
   slug?: string,
-): LiturgiMinistryMeta | undefined {
-  return LITURGI_MINISTRIES.find((m) => m.slug === slug);
+): LiturgiBidangMeta | undefined {
+  return LITURGI_BIDANG.find((m) => m.slug === slug);
 }
 
 export const DEFAULT_LITURGI_SONG_PARTS = [

@@ -2,19 +2,19 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, unwrap, unwrapVoid } from "~/shared/api/client";
 import { liturgiKeys } from "./keys";
 import type {
-  ApproveLiturgiSubstituteRequest,
+  ApproveLiturgiPenggantiRequest,
+  CreateLiturgiJadwalRequest,
   CreateLiturgiLaguRequest,
   CreateLiturgiPetugasRequest,
-  CreateLiturgiScheduleRequest,
   RespondLiturgiPetugasRequest,
+  UpdateLiturgiBidangRequest,
+  UpdateLiturgiJadwalRequest,
   UpdateLiturgiLaguRequest,
-  UpdateLiturgiMinistryRequest,
   UpdateLiturgiPetugasRequest,
-  UpdateLiturgiScheduleRequest,
   UpsertEventRSVPRequest,
 } from "./types";
 
-export function useUpdateLiturgiMinistry() {
+export function useUpdateLiturgiBidang() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({
@@ -22,10 +22,10 @@ export function useUpdateLiturgiMinistry() {
       body,
     }: {
       roleSlug: string;
-      body: UpdateLiturgiMinistryRequest;
+      body: UpdateLiturgiBidangRequest;
     }) =>
       unwrap(
-        api.PATCH("/liturgi/ministries/{roleSlug}", {
+        api.PATCH("/liturgi/bidang/{roleSlug}", {
           params: { path: { roleSlug } },
           body,
         }),
@@ -34,21 +34,21 @@ export function useUpdateLiturgiMinistry() {
   });
 }
 
-export function useCreateLiturgiSchedule() {
+export function useCreateLiturgiJadwal() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (body: CreateLiturgiScheduleRequest) =>
-      unwrap(api.POST("/liturgi/schedules", { body })),
+    mutationFn: (body: CreateLiturgiJadwalRequest) =>
+      unwrap(api.POST("/liturgi/jadwal", { body })),
     onSuccess: () => qc.invalidateQueries({ queryKey: liturgiKeys.all }),
   });
 }
 
-export function useUpdateLiturgiSchedule(eventId: string) {
+export function useUpdateLiturgiJadwal(eventId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (body: UpdateLiturgiScheduleRequest) =>
+    mutationFn: (body: UpdateLiturgiJadwalRequest) =>
       unwrap(
-        api.PATCH("/liturgi/schedules/{eventId}", {
+        api.PATCH("/liturgi/jadwal/{eventId}", {
           params: { path: { eventId } },
           body,
         }),
@@ -57,12 +57,12 @@ export function useUpdateLiturgiSchedule(eventId: string) {
   });
 }
 
-export function useDeleteLiturgiSchedule() {
+export function useDeleteLiturgiJadwal() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (eventId: string) =>
       unwrapVoid(
-        api.DELETE("/liturgi/schedules/{eventId}", {
+        api.DELETE("/liturgi/jadwal/{eventId}", {
           params: { path: { eventId } },
         }),
       ),
@@ -75,7 +75,7 @@ export function useCreateLiturgiPetugas(eventId: string) {
   return useMutation({
     mutationFn: (body: CreateLiturgiPetugasRequest) =>
       unwrap(
-        api.POST("/liturgi/schedules/{eventId}/petugas", {
+        api.POST("/liturgi/jadwal/{eventId}/petugas", {
           params: { path: { eventId } },
           body,
         }),
@@ -95,7 +95,7 @@ export function useUpdateLiturgiPetugas(eventId: string) {
       body: UpdateLiturgiPetugasRequest;
     }) =>
       unwrap(
-        api.PATCH("/liturgi/schedules/{eventId}/petugas/{petugasId}", {
+        api.PATCH("/liturgi/jadwal/{eventId}/petugas/{petugasId}", {
           params: { path: { eventId, petugasId } },
           body,
         }),
@@ -109,7 +109,7 @@ export function useDeleteLiturgiPetugas(eventId: string) {
   return useMutation({
     mutationFn: (petugasId: string) =>
       unwrapVoid(
-        api.DELETE("/liturgi/schedules/{eventId}/petugas/{petugasId}", {
+        api.DELETE("/liturgi/jadwal/{eventId}/petugas/{petugasId}", {
           params: { path: { eventId, petugasId } },
         }),
       ),
@@ -128,7 +128,7 @@ export function useRespondLiturgiPetugas(eventId: string) {
       body: RespondLiturgiPetugasRequest;
     }) =>
       unwrap(
-        api.PATCH("/liturgi/schedules/{eventId}/petugas/{petugasId}/respond", {
+        api.PATCH("/liturgi/jadwal/{eventId}/petugas/{petugasId}/respond", {
           params: { path: { eventId, petugasId } },
           body,
         }),
@@ -137,7 +137,7 @@ export function useRespondLiturgiPetugas(eventId: string) {
   });
 }
 
-export function useApproveLiturgiSubstitute(eventId: string) {
+export function useApproveLiturgiPengganti(eventId: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({
@@ -145,11 +145,11 @@ export function useApproveLiturgiSubstitute(eventId: string) {
       body,
     }: {
       petugasId: string;
-      body: ApproveLiturgiSubstituteRequest;
+      body: ApproveLiturgiPenggantiRequest;
     }) =>
       unwrap(
         api.POST(
-          "/liturgi/schedules/{eventId}/petugas/{petugasId}/approve-substitute",
+          "/liturgi/jadwal/{eventId}/petugas/{petugasId}/approve-pengganti",
           {
             params: { path: { eventId, petugasId } },
             body,
@@ -165,7 +165,7 @@ export function useCreateLiturgiLagu(eventId: string) {
   return useMutation({
     mutationFn: (body: CreateLiturgiLaguRequest) =>
       unwrap(
-        api.POST("/liturgi/schedules/{eventId}/lagu", {
+        api.POST("/liturgi/jadwal/{eventId}/lagu", {
           params: { path: { eventId } },
           body,
         }),
@@ -185,7 +185,7 @@ export function useUpdateLiturgiLagu(eventId: string) {
       body: UpdateLiturgiLaguRequest;
     }) =>
       unwrap(
-        api.PATCH("/liturgi/schedules/{eventId}/lagu/{laguId}", {
+        api.PATCH("/liturgi/jadwal/{eventId}/lagu/{laguId}", {
           params: { path: { eventId, laguId } },
           body,
         }),
@@ -199,7 +199,7 @@ export function useDeleteLiturgiLagu(eventId: string) {
   return useMutation({
     mutationFn: (laguId: string) =>
       unwrapVoid(
-        api.DELETE("/liturgi/schedules/{eventId}/lagu/{laguId}", {
+        api.DELETE("/liturgi/jadwal/{eventId}/lagu/{laguId}", {
           params: { path: { eventId, laguId } },
         }),
       ),

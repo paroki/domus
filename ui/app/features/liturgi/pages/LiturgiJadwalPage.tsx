@@ -19,8 +19,8 @@ import {
   InductiveFilterBar,
   InductivePageHeader,
 } from "~/shared/ui/iui";
-import { useActiveParoki, useLiturgiSchedules } from "../api/queries";
-import type { LiturgiSchedule } from "../api/types";
+import { useActiveParoki, useLiturgiJadwalList } from "../api/queries";
+import type { LiturgiJadwal } from "../api/types";
 import {
   canManageLiturgiGlobal,
   DEFAULT_PAROKI_TIMEZONE,
@@ -28,17 +28,17 @@ import {
   fromLocalDatetimeInputValue,
   groupPetugasByRole,
   isUserAssignedToSchedule,
-  LITURGI_MINISTRIES,
+  LITURGI_BIDANG,
   type LiturgiRoleSlug,
   petugasStatusMeta,
 } from "../model";
-import type { Route } from "./+types/LiturgiSchedulesPage";
+import type { Route } from "./+types/LiturgiJadwalPage";
 
 export function meta({}: Route.MetaArgs) {
   return [{ title: `${i18n.t("liturgi.title")} · Domus` }];
 }
 
-export default function LiturgiSchedulesPage() {
+export default function LiturgiJadwalPage() {
   const { t } = useTranslation();
   const { data: me } = useMe();
   const { data: activeParoki } = useActiveParoki();
@@ -91,7 +91,7 @@ export default function LiturgiSchedulesPage() {
     hasDeclined ||
     Boolean(roleParam);
 
-  const schedulesQuery = useLiturgiSchedules(
+  const schedulesQuery = useLiturgiJadwalList(
     {
       q: qParam || undefined,
       filter: hasFilter
@@ -107,7 +107,7 @@ export default function LiturgiSchedulesPage() {
     Boolean(activeParokiId),
   );
 
-  const schedules: LiturgiSchedule[] =
+  const schedules: LiturgiJadwal[] =
     schedulesQuery.data?.pages.flatMap((p) => p.data ?? []) ?? [];
 
   function updateParam(key: string, value?: string) {
@@ -151,7 +151,7 @@ export default function LiturgiSchedulesPage() {
         action={
           <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
             <Link
-              to="/liturgi/ministries"
+              to="/liturgi/bidang"
               className={`${buttonClass("outline")} h-11 w-full sm:w-auto`}
             >
               {t("liturgi.ministriesCta")}
@@ -248,7 +248,7 @@ export default function LiturgiSchedulesPage() {
             {t("liturgi.filterHasDeclined")}
           </button>
 
-          {LITURGI_MINISTRIES.map((m) => {
+          {LITURGI_BIDANG.map((m) => {
             const active = roleParam === m.slug;
             return (
               <button
@@ -337,7 +337,7 @@ export default function LiturgiSchedulesPage() {
                   </div>
 
                   <div className="mt-3 grid grid-cols-2 gap-2 border-t border-line pt-3 sm:grid-cols-3">
-                    {LITURGI_MINISTRIES.map((m) => {
+                    {LITURGI_BIDANG.map((m) => {
                       const slots = grouped[m.slug];
                       const hasDeclinedSlot = slots.some(
                         (p) => p.status === "declined",
@@ -390,7 +390,7 @@ export default function LiturgiSchedulesPage() {
                   <th className="min-w-56 px-4 py-3">
                     {t("liturgi.matrixScheduleCol")}
                   </th>
-                  {LITURGI_MINISTRIES.map((m) => (
+                  {LITURGI_BIDANG.map((m) => (
                     <th key={m.slug} className="min-w-40 px-3 py-3">
                       {m.label}
                     </th>
@@ -437,7 +437,7 @@ export default function LiturgiSchedulesPage() {
                         </div>
                       </td>
 
-                      {LITURGI_MINISTRIES.map((m) => {
+                      {LITURGI_BIDANG.map((m) => {
                         const slots = grouped[m.slug];
                         const cellHref = manageable.has(m.slug)
                           ? `/liturgi/${s.id}/petugas/new?role=${m.slug}`

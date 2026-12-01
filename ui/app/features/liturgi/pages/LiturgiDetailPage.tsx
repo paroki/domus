@@ -21,19 +21,19 @@ import { Card } from "~/shared/ui/Card";
 import { ConfirmDialog } from "~/shared/ui/ConfirmDialog";
 import { InductiveDangerZone, InductivePageHeader } from "~/shared/ui/iui";
 import {
-  useApproveLiturgiSubstitute,
+  useApproveLiturgiPengganti,
+  useDeleteLiturgiJadwal,
   useDeleteLiturgiLagu,
   useDeleteLiturgiPetugas,
   useDeleteLiturgiRSVP,
-  useDeleteLiturgiSchedule,
   useRespondLiturgiPetugas,
-  useUpdateLiturgiSchedule,
+  useUpdateLiturgiJadwal,
   useUpsertLiturgiRSVP,
 } from "../api/actions";
 import { resolveLiturgiError } from "../api/errors";
 import {
   useActiveParoki,
-  useLiturgiSchedule,
+  useLiturgiJadwal,
   useLiturgiSongPartLookups,
 } from "../api/queries";
 import type { LiturgiLagu, LiturgiPetugas } from "../api/types";
@@ -46,7 +46,7 @@ import {
   fromLocalDatetimeInputValue,
   groupPetugasByRole,
   hasSubstituteProposal,
-  LITURGI_MINISTRIES,
+  LITURGI_BIDANG,
   petugasStatusMeta,
   scheduleStatusMeta,
   songPartLabel,
@@ -79,17 +79,17 @@ export default function LiturgiDetailPage() {
     activeParokiQuery.data?.timezone || DEFAULT_PAROKI_TIMEZONE;
   const tzShort = formatParokiTimezoneShort(parokiTimezone);
 
-  const scheduleQuery = useLiturgiSchedule(eventId, hasParish);
+  const scheduleQuery = useLiturgiJadwal(eventId, hasParish);
   const schedule = scheduleQuery.data;
   const songPartLookupsQuery = useLiturgiSongPartLookups(hasParish);
   const songPartLookups = songPartLookupsQuery.data ?? [];
 
-  const updateSchedule = useUpdateLiturgiSchedule(eventId);
-  const deleteSchedule = useDeleteLiturgiSchedule();
+  const updateSchedule = useUpdateLiturgiJadwal(eventId);
+  const deleteSchedule = useDeleteLiturgiJadwal();
   const upsertRSVP = useUpsertLiturgiRSVP(eventId);
   const deleteRSVP = useDeleteLiturgiRSVP(eventId);
   const respondPetugas = useRespondLiturgiPetugas(eventId);
-  const approveSubstitute = useApproveLiturgiSubstitute(eventId);
+  const approveSubstitute = useApproveLiturgiPengganti(eventId);
   const deletePetugas = useDeleteLiturgiPetugas(eventId);
   const deleteLagu = useDeleteLiturgiLagu(eventId);
 
@@ -609,7 +609,7 @@ export default function LiturgiDetailPage() {
         </div>
 
         <div className="space-y-5">
-          {LITURGI_MINISTRIES.map((ministry) => {
+          {LITURGI_BIDANG.map((ministry) => {
             const rows = groupedPetugas[ministry.slug];
             const canAddRole = manageableRoles.has(ministry.slug);
             return (

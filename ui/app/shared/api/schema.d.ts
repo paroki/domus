@@ -601,7 +601,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/liturgi/ministries": {
+  "/liturgi/bidang": {
     parameters: {
       query?: never;
       header?: never;
@@ -609,10 +609,10 @@ export interface paths {
       cookie?: never;
     };
     /**
-     * List liturgical ministries
-     * @description Returns the 6 canonical parish liturgical ministries (lektor, mazmur, pembagi-komuni, misdinar, organis, kor) in fixed order with org/leader metadata and canManage flags.
+     * List liturgical bidang
+     * @description Returns the 6 canonical parish liturgical bidang (lektor, mazmur, pembagi-komuni, misdinar, organis, kor) in fixed order with org/leader metadata and canManage flags.
      */
-    get: operations["listLiturgiMinistries"];
+    get: operations["listLiturgiBidang"];
     put?: never;
     post?: never;
     delete?: never;
@@ -621,7 +621,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/liturgi/ministries/{roleSlug}": {
+  "/liturgi/bidang/{roleSlug}": {
     parameters: {
       query?: never;
       header?: never;
@@ -635,13 +635,13 @@ export interface paths {
     options?: never;
     head?: never;
     /**
-     * Update liturgical ministry
-     * @description Configures the assigned organization and/or leader user for one of the 6 parish liturgical ministry roles (requires liturgi:admin or tenant:paroki-admin).
+     * Update liturgical bidang
+     * @description Configures the assigned organization and/or leader user for one of the 6 parish liturgical bidang roles (requires liturgi:admin or tenant:paroki-admin).
      */
-    patch: operations["updateLiturgiMinistry"];
+    patch: operations["updateLiturgiBidang"];
     trace?: never;
   };
-  "/liturgi/schedules": {
+  "/liturgi/jadwal": {
     parameters: {
       query?: never;
       header?: never;
@@ -654,14 +654,14 @@ export interface paths {
      * Create Mass schedule
      * @description Creates a parish-level Mass schedule in events (org_id=NULL, jenis=misa, visibility=public, rsvp_enabled=true default).
      */
-    post: operations["createLiturgiSchedule"];
+    post: operations["createLiturgiJadwal"];
     delete?: never;
     options?: never;
     head?: never;
     patch?: never;
     trace?: never;
   };
-  "/liturgi/schedules/search": {
+  "/liturgi/jadwal/search": {
     parameters: {
       query?: never;
       header?: never;
@@ -674,14 +674,14 @@ export interface paths {
      * Search Mass schedules
      * @description Searches parish-level Mass schedules (events with org_id=NULL and jenis=misa) with petugas and lagu lists.
      */
-    post: operations["searchLiturgiSchedules"];
+    post: operations["searchLiturgiJadwal"];
     delete?: never;
     options?: never;
     head?: never;
     patch?: never;
     trace?: never;
   };
-  "/liturgi/schedules/{eventId}": {
+  "/liturgi/jadwal/{eventId}": {
     parameters: {
       query?: never;
       header?: never;
@@ -690,26 +690,26 @@ export interface paths {
     };
     /**
      * Get Mass schedule
-     * @description Returns a single parish-level Mass schedule with petugas, lagu, RSVP summary, and ministry permissions.
+     * @description Returns a single parish-level Mass schedule with petugas, lagu, RSVP summary, and bidang permissions.
      */
-    get: operations["getLiturgiSchedule"];
+    get: operations["getLiturgiJadwal"];
     put?: never;
     post?: never;
     /**
      * Delete Mass schedule
      * @description Soft-deletes a parish-level Mass schedule (requires liturgi:admin or tenant:paroki-admin).
      */
-    delete: operations["deleteLiturgiSchedule"];
+    delete: operations["deleteLiturgiJadwal"];
     options?: never;
     head?: never;
     /**
      * Update Mass schedule
      * @description Updates an existing parish-level Mass schedule (requires liturgi:admin or tenant:paroki-admin).
      */
-    patch: operations["updateLiturgiSchedule"];
+    patch: operations["updateLiturgiJadwal"];
     trace?: never;
   };
-  "/liturgi/schedules/{eventId}/lagu": {
+  "/liturgi/jadwal/{eventId}/lagu": {
     parameters: {
       query?: never;
       header?: never;
@@ -729,7 +729,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/liturgi/schedules/{eventId}/lagu/{laguId}": {
+  "/liturgi/jadwal/{eventId}/lagu/{laguId}": {
     parameters: {
       query?: never;
       header?: never;
@@ -753,7 +753,7 @@ export interface paths {
     patch: operations["updateLiturgiLagu"];
     trace?: never;
   };
-  "/liturgi/schedules/{eventId}/petugas": {
+  "/liturgi/jadwal/{eventId}/petugas": {
     parameters: {
       query?: never;
       header?: never;
@@ -773,7 +773,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/liturgi/schedules/{eventId}/petugas/{petugasId}": {
+  "/liturgi/jadwal/{eventId}/petugas/{petugasId}": {
     parameters: {
       query?: never;
       header?: never;
@@ -797,7 +797,7 @@ export interface paths {
     patch: operations["updateLiturgiPetugas"];
     trace?: never;
   };
-  "/liturgi/schedules/{eventId}/petugas/{petugasId}/approve-substitute": {
+  "/liturgi/jadwal/{eventId}/petugas/{petugasId}/approve-pengganti": {
     parameters: {
       query?: never;
       header?: never;
@@ -808,16 +808,16 @@ export interface paths {
     put?: never;
     /**
      * Approve proposed substitute
-     * @description Atomically promotes the proposed substitute onto the active officer assignment (requires ministry management permission).
+     * @description Atomically promotes the proposed substitute onto the active officer assignment (requires bidang management permission).
      */
-    post: operations["approveLiturgiSubstitute"];
+    post: operations["approveLiturgiPengganti"];
     delete?: never;
     options?: never;
     head?: never;
     patch?: never;
     trace?: never;
   };
-  "/liturgi/schedules/{eventId}/petugas/{petugasId}/respond": {
+  "/liturgi/jadwal/{eventId}/petugas/{petugasId}/respond": {
     parameters: {
       query?: never;
       header?: never;
@@ -2803,7 +2803,7 @@ export interface components {
       provider?: string;
       updatedAt?: string;
     };
-    "domain.ApproveLiturgiSubstituteRequest": {
+    "domain.ApproveLiturgiPenggantiRequest": {
       markConfirmed?: boolean;
     };
     "domain.AuthProvidersResponse": {
@@ -2964,6 +2964,15 @@ export interface components {
       kode: string;
       nama: string;
     };
+    "domain.CreateLiturgiJadwalRequest": {
+      description?: string;
+      endAt: string;
+      location?: string;
+      rsvpDeadline?: string;
+      rsvpEnabled?: boolean;
+      startAt: string;
+      title: string;
+    };
     "domain.CreateLiturgiLaguRequest": {
       bagian: string;
       cantusId?: string;
@@ -2984,15 +2993,6 @@ export interface components {
       status?: "assigned" | "confirmed" | "declined";
       urutan?: number;
       userId?: string;
-    };
-    "domain.CreateLiturgiScheduleRequest": {
-      description?: string;
-      endAt: string;
-      location?: string;
-      rsvpDeadline?: string;
-      rsvpEnabled?: boolean;
-      startAt: string;
-      title: string;
     };
     "domain.CreateLookupRequest": {
       category: string;
@@ -3393,6 +3393,54 @@ export interface components {
       channel: "whatsapp";
       target: string;
     };
+    "domain.LiturgiBidangResponse": {
+      canManage?: boolean;
+      createdAt?: string;
+      id?: string;
+      leaderEmail?: string;
+      leaderName?: string;
+      leaderUserId?: string;
+      orgId?: string;
+      orgName?: string;
+      parokiId?: string;
+      roleSlug?: string;
+      updatedAt?: string;
+    };
+    "domain.LiturgiJadwalResponse": {
+      canManageLagu?: boolean;
+      canManageSchedule?: boolean;
+      canRsvp?: boolean;
+      createdAt?: string;
+      createdBy?: string;
+      description?: string;
+      endAt?: string;
+      id?: string;
+      lagu?: components["schemas"]["domain.LiturgiLaguResponse"][];
+      location?: string;
+      manageableRoles?: string[];
+      myRsvp?: components["schemas"]["domain.LiturgiRSVPResponse"];
+      parokiId?: string;
+      petugas?: components["schemas"]["domain.LiturgiPetugasResponse"][];
+      rsvpDeadline?: string;
+      rsvpEnabled?: boolean;
+      rsvpOpen?: boolean;
+      rsvpSummary?: components["schemas"]["domain.LiturgiRSVPSummaryResponse"];
+      startAt?: string;
+      status?: string;
+      title?: string;
+      updatedAt?: string;
+      visibility?: string;
+    };
+    "domain.LiturgiJadwalSearchFilter": {
+      assignedOrgId?: string;
+      assignedToMe?: boolean;
+      from?: string;
+      hasDeclined?: boolean;
+      role?: string;
+      /** @enum {string} */
+      status?: "scheduled" | "cancelled";
+      to?: string;
+    };
     "domain.LiturgiLaguResponse": {
       bagian?: string;
       cantusId?: string;
@@ -3407,19 +3455,6 @@ export interface components {
       sumber?: string;
       updatedAt?: string;
       urutan?: number;
-    };
-    "domain.LiturgiMinistryResponse": {
-      canManage?: boolean;
-      createdAt?: string;
-      id?: string;
-      leaderEmail?: string;
-      leaderName?: string;
-      leaderUserId?: string;
-      orgId?: string;
-      orgName?: string;
-      parokiId?: string;
-      roleSlug?: string;
-      updatedAt?: string;
     };
     "domain.LiturgiPetugasResponse": {
       canApproveSubstitute?: boolean;
@@ -3467,41 +3502,6 @@ export interface components {
       totalActiveMembers?: number;
       totalResponded?: number;
       unresponded?: number;
-    };
-    "domain.LiturgiScheduleResponse": {
-      canManageLagu?: boolean;
-      canManageSchedule?: boolean;
-      canRsvp?: boolean;
-      createdAt?: string;
-      createdBy?: string;
-      description?: string;
-      endAt?: string;
-      id?: string;
-      lagu?: components["schemas"]["domain.LiturgiLaguResponse"][];
-      location?: string;
-      manageableRoles?: string[];
-      myRsvp?: components["schemas"]["domain.LiturgiRSVPResponse"];
-      parokiId?: string;
-      petugas?: components["schemas"]["domain.LiturgiPetugasResponse"][];
-      rsvpDeadline?: string;
-      rsvpEnabled?: boolean;
-      rsvpOpen?: boolean;
-      rsvpSummary?: components["schemas"]["domain.LiturgiRSVPSummaryResponse"];
-      startAt?: string;
-      status?: string;
-      title?: string;
-      updatedAt?: string;
-      visibility?: string;
-    };
-    "domain.LiturgiScheduleSearchFilter": {
-      assignedOrgId?: string;
-      assignedToMe?: boolean;
-      from?: string;
-      hasDeclined?: boolean;
-      role?: string;
-      /** @enum {string} */
-      status?: "scheduled" | "cancelled";
-      to?: string;
     };
     "domain.LookupResponse": {
       active?: boolean;
@@ -3809,9 +3809,9 @@ export interface components {
       limit?: number;
       q?: string;
     };
-    "domain.SearchLiturgiSchedulesRequest": {
+    "domain.SearchLiturgiJadwalRequest": {
       cursor?: string;
-      filter?: components["schemas"]["domain.LiturgiScheduleSearchFilter"];
+      filter?: components["schemas"]["domain.LiturgiJadwalSearchFilter"];
       limit?: number;
       q?: string;
     };
@@ -4371,6 +4371,24 @@ export interface components {
       kode?: string;
       nama?: string;
     };
+    "domain.UpdateLiturgiBidangRequest": {
+      clearLeaderUserId?: boolean;
+      clearOrgId?: boolean;
+      leaderUserId?: string;
+      orgId?: string;
+    };
+    "domain.UpdateLiturgiJadwalRequest": {
+      clearRsvpDeadline?: boolean;
+      description?: string;
+      endAt?: string;
+      location?: string;
+      rsvpDeadline?: string;
+      rsvpEnabled?: boolean;
+      startAt?: string;
+      /** @enum {string} */
+      status?: "scheduled" | "cancelled";
+      title?: string;
+    };
     "domain.UpdateLiturgiLaguRequest": {
       bagian?: string;
       cantusId?: string;
@@ -4381,12 +4399,6 @@ export interface components {
       note?: string;
       sumber?: string;
       urutan?: number;
-    };
-    "domain.UpdateLiturgiMinistryRequest": {
-      clearLeaderUserId?: boolean;
-      clearOrgId?: boolean;
-      leaderUserId?: string;
-      orgId?: string;
     };
     "domain.UpdateLiturgiPetugasRequest": {
       clearOrg?: boolean;
@@ -4400,18 +4412,6 @@ export interface components {
       status?: "assigned" | "confirmed" | "declined";
       urutan?: number;
       userId?: string;
-    };
-    "domain.UpdateLiturgiScheduleRequest": {
-      clearRsvpDeadline?: boolean;
-      description?: string;
-      endAt?: string;
-      location?: string;
-      rsvpDeadline?: string;
-      rsvpEnabled?: boolean;
-      startAt?: string;
-      /** @enum {string} */
-      status?: "scheduled" | "cancelled";
-      title?: string;
     };
     "domain.UpdateLookupRequest": {
       active?: boolean;
@@ -4803,13 +4803,13 @@ export interface components {
       error?: components["schemas"]["httpx.ErrorPayload"];
       meta?: components["schemas"]["httpx.Meta"];
     };
-    "httpx.Envelope-array_domain_LiturgiMinistryResponse": {
-      data?: components["schemas"]["domain.LiturgiMinistryResponse"][];
+    "httpx.Envelope-array_domain_LiturgiBidangResponse": {
+      data?: components["schemas"]["domain.LiturgiBidangResponse"][];
       error?: components["schemas"]["httpx.ErrorPayload"];
       meta?: components["schemas"]["httpx.Meta"];
     };
-    "httpx.Envelope-array_domain_LiturgiScheduleResponse": {
-      data?: components["schemas"]["domain.LiturgiScheduleResponse"][];
+    "httpx.Envelope-array_domain_LiturgiJadwalResponse": {
+      data?: components["schemas"]["domain.LiturgiJadwalResponse"][];
       error?: components["schemas"]["httpx.ErrorPayload"];
       meta?: components["schemas"]["httpx.Meta"];
     };
@@ -4988,23 +4988,23 @@ export interface components {
       error?: components["schemas"]["httpx.ErrorPayload"];
       meta?: components["schemas"]["httpx.Meta"];
     };
+    "httpx.Envelope-domain_LiturgiBidangResponse": {
+      data?: components["schemas"]["domain.LiturgiBidangResponse"];
+      error?: components["schemas"]["httpx.ErrorPayload"];
+      meta?: components["schemas"]["httpx.Meta"];
+    };
+    "httpx.Envelope-domain_LiturgiJadwalResponse": {
+      data?: components["schemas"]["domain.LiturgiJadwalResponse"];
+      error?: components["schemas"]["httpx.ErrorPayload"];
+      meta?: components["schemas"]["httpx.Meta"];
+    };
     "httpx.Envelope-domain_LiturgiLaguResponse": {
       data?: components["schemas"]["domain.LiturgiLaguResponse"];
       error?: components["schemas"]["httpx.ErrorPayload"];
       meta?: components["schemas"]["httpx.Meta"];
     };
-    "httpx.Envelope-domain_LiturgiMinistryResponse": {
-      data?: components["schemas"]["domain.LiturgiMinistryResponse"];
-      error?: components["schemas"]["httpx.ErrorPayload"];
-      meta?: components["schemas"]["httpx.Meta"];
-    };
     "httpx.Envelope-domain_LiturgiPetugasResponse": {
       data?: components["schemas"]["domain.LiturgiPetugasResponse"];
-      error?: components["schemas"]["httpx.ErrorPayload"];
-      meta?: components["schemas"]["httpx.Meta"];
-    };
-    "httpx.Envelope-domain_LiturgiScheduleResponse": {
-      data?: components["schemas"]["domain.LiturgiScheduleResponse"];
       error?: components["schemas"]["httpx.ErrorPayload"];
       meta?: components["schemas"]["httpx.Meta"];
     };
@@ -7386,7 +7386,7 @@ export interface operations {
       };
     };
   };
-  listLiturgiMinistries: {
+  listLiturgiBidang: {
     parameters: {
       query?: never;
       header?: never;
@@ -7401,7 +7401,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["httpx.Envelope-array_domain_LiturgiMinistryResponse"];
+          "application/json": components["schemas"]["httpx.Envelope-array_domain_LiturgiBidangResponse"];
         };
       };
       /** @description Unauthorized */
@@ -7424,20 +7424,20 @@ export interface operations {
       };
     };
   };
-  updateLiturgiMinistry: {
+  updateLiturgiBidang: {
     parameters: {
       query?: never;
       header?: never;
       path: {
-        /** @description Ministry role slug (lektor, mazmur, pembagi-komuni, misdinar, organis, kor) */
+        /** @description Bidang role slug (lektor, mazmur, pembagi-komuni, misdinar, organis, kor) */
         roleSlug: string;
       };
       cookie?: never;
     };
-    /** @description Ministry update payload */
+    /** @description Bidang update payload */
     requestBody: {
       content: {
-        "application/json": components["schemas"]["domain.UpdateLiturgiMinistryRequest"];
+        "application/json": components["schemas"]["domain.UpdateLiturgiBidangRequest"];
       };
     };
     responses: {
@@ -7447,7 +7447,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["httpx.Envelope-domain_LiturgiMinistryResponse"];
+          "application/json": components["schemas"]["httpx.Envelope-domain_LiturgiBidangResponse"];
         };
       };
       /** @description Bad Request */
@@ -7488,7 +7488,7 @@ export interface operations {
       };
     };
   };
-  createLiturgiSchedule: {
+  createLiturgiJadwal: {
     parameters: {
       query?: never;
       header?: never;
@@ -7498,7 +7498,7 @@ export interface operations {
     /** @description Mass schedule payload */
     requestBody: {
       content: {
-        "application/json": components["schemas"]["domain.CreateLiturgiScheduleRequest"];
+        "application/json": components["schemas"]["domain.CreateLiturgiJadwalRequest"];
       };
     };
     responses: {
@@ -7508,7 +7508,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["httpx.Envelope-domain_LiturgiScheduleResponse"];
+          "application/json": components["schemas"]["httpx.Envelope-domain_LiturgiJadwalResponse"];
         };
       };
       /** @description Bad Request */
@@ -7549,7 +7549,7 @@ export interface operations {
       };
     };
   };
-  searchLiturgiSchedules: {
+  searchLiturgiJadwal: {
     parameters: {
       query?: never;
       header?: never;
@@ -7559,7 +7559,7 @@ export interface operations {
     /** @description Search parameters */
     requestBody?: {
       content: {
-        "application/json": components["schemas"]["domain.SearchLiturgiSchedulesRequest"];
+        "application/json": components["schemas"]["domain.SearchLiturgiJadwalRequest"];
       };
     };
     responses: {
@@ -7569,7 +7569,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["httpx.Envelope-array_domain_LiturgiScheduleResponse"];
+          "application/json": components["schemas"]["httpx.Envelope-array_domain_LiturgiJadwalResponse"];
         };
       };
       /** @description Bad Request */
@@ -7601,7 +7601,7 @@ export interface operations {
       };
     };
   };
-  getLiturgiSchedule: {
+  getLiturgiJadwal: {
     parameters: {
       query?: never;
       header?: never;
@@ -7619,7 +7619,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["httpx.Envelope-domain_LiturgiScheduleResponse"];
+          "application/json": components["schemas"]["httpx.Envelope-domain_LiturgiJadwalResponse"];
         };
       };
       /** @description Bad Request */
@@ -7660,7 +7660,7 @@ export interface operations {
       };
     };
   };
-  deleteLiturgiSchedule: {
+  deleteLiturgiJadwal: {
     parameters: {
       query?: never;
       header?: never;
@@ -7717,7 +7717,7 @@ export interface operations {
       };
     };
   };
-  updateLiturgiSchedule: {
+  updateLiturgiJadwal: {
     parameters: {
       query?: never;
       header?: never;
@@ -7730,7 +7730,7 @@ export interface operations {
     /** @description Mass schedule update payload */
     requestBody: {
       content: {
-        "application/json": components["schemas"]["domain.UpdateLiturgiScheduleRequest"];
+        "application/json": components["schemas"]["domain.UpdateLiturgiJadwalRequest"];
       };
     };
     responses: {
@@ -7740,7 +7740,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["httpx.Envelope-domain_LiturgiScheduleResponse"];
+          "application/json": components["schemas"]["httpx.Envelope-domain_LiturgiJadwalResponse"];
         };
       };
       /** @description Bad Request */
@@ -8204,7 +8204,7 @@ export interface operations {
       };
     };
   };
-  approveLiturgiSubstitute: {
+  approveLiturgiPengganti: {
     parameters: {
       query?: never;
       header?: never;
@@ -8219,7 +8219,7 @@ export interface operations {
     /** @description Substitute approval options */
     requestBody?: {
       content: {
-        "application/json": components["schemas"]["domain.ApproveLiturgiSubstituteRequest"];
+        "application/json": components["schemas"]["domain.ApproveLiturgiPenggantiRequest"];
       };
     };
     responses: {

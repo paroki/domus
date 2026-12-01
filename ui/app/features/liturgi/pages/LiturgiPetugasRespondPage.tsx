@@ -12,14 +12,14 @@ import { useRespondLiturgiPetugas } from "../api/actions";
 import { resolveLiturgiError } from "../api/errors";
 import {
   useActiveParoki,
+  useLiturgiJadwal,
   useLiturgiOrgs,
   useLiturgiParokiMembers,
-  useLiturgiSchedule,
 } from "../api/queries";
 import {
   DEFAULT_PAROKI_TIMEZONE,
   formatLiturgiRange,
-  getLiturgiMinistryMeta,
+  getLiturgiBidangMeta,
 } from "../model";
 import type { Route } from "./+types/LiturgiPetugasRespondPage";
 
@@ -41,7 +41,7 @@ export default function LiturgiPetugasRespondPage() {
   const parokiTimezone =
     activeParokiQuery.data?.timezone || DEFAULT_PAROKI_TIMEZONE;
 
-  const scheduleQuery = useLiturgiSchedule(eventId, Boolean(parokiId));
+  const scheduleQuery = useLiturgiJadwal(eventId, Boolean(parokiId));
   const schedule = scheduleQuery.data;
   const petugas = useMemo(
     () => schedule?.petugas?.find((p) => p.id === petugasId),
@@ -168,7 +168,7 @@ export default function LiturgiPetugasRespondPage() {
           </p>
           <div className="flex flex-wrap items-center gap-2 pt-1">
             <Badge tone="neutral">
-              {getLiturgiMinistryMeta(petugas.role)?.label ?? petugas.role}
+              {getLiturgiBidangMeta(petugas.role)?.label ?? petugas.role}
             </Badge>
             {petugas.slotLabel && (
               <Badge tone="neutral">{petugas.slotLabel}</Badge>
