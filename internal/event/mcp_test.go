@@ -271,7 +271,9 @@ func (s *EventMCPSuite) TestEventMCP_DiscoveryToolsAndRBAC() {
 	s.Contains(noTenantBody, "An active paroki tenant is required.")
 
 	// 3. event_create (public + private) as org:admin.
-	startAt := time.Now().UTC().Add(48 * time.Hour).Truncate(time.Second)
+	// Anchor at 03:00 UTC (10:00 WIB) so startAt/endAt share the same calendar date in UTC and Asia/Jakarta.
+	baseDay := time.Now().UTC().Add(48 * time.Hour)
+	startAt := time.Date(baseDay.Year(), baseDay.Month(), baseDay.Day(), 3, 0, 0, 0, time.UTC)
 	endAt := startAt.Add(2 * time.Hour)
 	_, createPubBody := s.mcpPost(adminSess, orgAdminCookies, parokiID, map[string]any{
 		"jsonrpc": "2.0",
