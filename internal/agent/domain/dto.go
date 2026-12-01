@@ -51,3 +51,8 @@ type UpdateAgentProviderRequest struct {
 	APIKey      *string `json:"apiKey,omitempty"`
 	BaseURL     *string `json:"baseUrl,omitempty"`
 }
+
+// AgentStatusResponse reports whether Gabriel is configured and ready for chat.
+type AgentStatusResponse struct {
+	Enabled bool `json:"enabled"`
+}

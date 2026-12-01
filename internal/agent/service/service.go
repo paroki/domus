@@ -93,6 +93,12 @@ func (s *Service) getS3Client() *s3x.Client {
 	return s.s3Client
 }
 
+// GetStatus reports whether Gabriel is configured with a valid provider and API key.
+func (s *Service) GetStatus(ctx context.Context) domain.AgentStatusResponse {
+	_, _, _, err := s.resolveSettingModel(ctx, settingModelGabriel, false)
+	return domain.AgentStatusResponse{Enabled: err == nil}
+}
+
 func (s *Service) resolveSettingModel(ctx context.Context, key string, fallbackToGabriel bool) (*ent.AgentProvider, string, string, error) {
 	if s.settings == nil || s.db == nil {
 		return nil, "", "", domain.ErrProviderUnavailable

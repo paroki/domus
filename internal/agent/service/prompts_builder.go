@@ -74,10 +74,14 @@ func BuildGenModelInput(personaText string, pctx PromptContext) adk.TypedGenMode
 		}
 	}
 
-	sysMsg := schema.SystemMessage(b.String())
-	return func(_ context.Context, _ string, input *adk.AgentInput) ([]*schema.Message, error) {
+	baseSys := b.String()
+	return func(_ context.Context, instruction string, input *adk.AgentInput) ([]*schema.Message, error) {
+		sysContent := baseSys
+		if strings.TrimSpace(instruction) != "" {
+			sysContent = baseSys + "\n\n" + instruction
+		}
 		msgs := make([]*schema.Message, 0, 1+len(input.Messages))
-		msgs = append(msgs, sysMsg)
+		msgs = append(msgs, schema.SystemMessage(sysContent))
 		msgs = append(msgs, input.Messages...)
 		return msgs, nil
 	}

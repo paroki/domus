@@ -41,6 +41,7 @@ type MemoryManager interface {
 
 // ChatManager prepares and executes streaming AI chat turns.
 type ChatManager interface {
+	GetStatus(ctx context.Context) domain.AgentStatusResponse
 	UploadFile(ctx context.Context, p authx.Principal, filename string, data []byte) (domain.UploadAgentFileResponse, error)
 	PrepareChat(ctx context.Context, p authx.Principal, req domain.ChatRequest) (*service.ChatTurnPrep, error)
 	ExecuteChatStream(prep *service.ChatTurnPrep, writeEvent func(service.StreamEvent) error)
@@ -76,6 +77,7 @@ func (h *Handler) Register(
 	requireChatWrite fiber.Handler,
 ) {
 	authed := api.Group("/agent", authMW, requireAuth)
+	authed.Get("/status", h.GetStatus)
 	authed.Get("/providers", requireAdminRead, h.ListProviders)
 	authed.Post("/providers", requireAdminWrite, h.CreateProvider)
 	authed.Patch("/providers/:providerId", requireAdminWrite, h.UpdateProvider)

@@ -247,7 +247,12 @@ func (s *Service) PrepareChat(ctx context.Context, p authx.Principal, req domain
 		}
 	}
 
-	memories, _, _, _ := s.SearchMemories(ctx, p, domain.SearchMemoriesRequest{Q: msg, Limit: 5})
+	prefMemories, _, _, _ := s.SearchMemories(ctx, p, domain.SearchMemoriesRequest{
+		Filter: &domain.MemorySearchFilter{Category: domain.MemoryCategoryPreference},
+		Limit:  5,
+	})
+	relMemories, _, _, _ := s.SearchMemories(ctx, p, domain.SearchMemoriesRequest{Q: msg, Limit: 5})
+	memories := mergeUniqueMemories(prefMemories, relMemories)
 
 	var history []*schema.Message
 	var title string
@@ -955,4 +960,24 @@ func cleanTitle(msg string) string {
 		return cleaned
 	}
 	return string(r[:maxSessionTitleRune]) + "…"
+}
+
+func mergeUniqueMemories(primary, secondary []domain.MemoryResponse) []domain.MemoryResponse {
+	out := make([]domain.MemoryResponse, 0, len(primary)+len(secondary))
+	seen := make(map[uuid.UUID]struct{}, len(primary)+len(secondary))
+	for _, m := range primary {
+		if _, ok := seen[m.ID]; ok {
+			continue
+		}
+		seen[m.ID] = struct{}{}
+		out = append(out, m)
+	}
+	for _, m := range secondary {
+		if _, ok := seen[m.ID]; ok {
+			continue
+		}
+		seen[m.ID] = struct{}{}
+		out = append(out, m)
+	}
+	return out
 }

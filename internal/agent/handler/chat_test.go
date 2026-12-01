@@ -1267,3 +1267,61 @@ func writeOpenAITextChunk(w io.Writer, text string) {
 	_, _ = fmt.Fprintf(w, "data: %s\n\n", b)
 	_, _ = fmt.Fprintf(w, "data: [DONE]\n\n")
 }
+
+func (s *ChatSuite) TestGetStatus() {
+	ctx := context.Background()
+	// Unauthenticated -> 401
+	reqUnauth := httptest.NewRequest(http.MethodGet, "/api/agent/status", nil)
+	respUnauth, err := s.fiberApp.Test(reqUnauth)
+	s.Require().NoError(err)
+	s.Equal(http.StatusUnauthorized, respUnauth.StatusCode)
+	_ = respUnauth.Body.Close()
+
+	// Unconfigured gabriel model -> enabled: false (accessible to regular member)
+	reqOff := httptest.NewRequest(http.MethodGet, "/api/agent/status", nil)
+	reqOff.AddCookie(s.memberCookie)
+	respOff, err := s.fiberApp.Test(reqOff)
+	s.Require().NoError(err)
+	s.Equal(http.StatusOK, respOff.StatusCode)
+	var envOff struct {
+		Data domain.AgentStatusResponse `json:"data"`
+	}
+	s.Require().NoError(json.NewDecoder(respOff.Body).Decode(&envOff))
+	_ = respOff.Body.Close()
+	s.False(envOff.Data.Enabled)
+
+	// Configure provider + gabriel model -> enabled: true
+	provBody, _ := json.Marshal(domain.CreateAgentProviderRequest{
+		Name:     "Status OpenAI",
+		Provider: "openai",
+		APIKey:   "sk-test",
+		BaseURL:  s.llmServer.URL,
+	})
+	pReq := httptest.NewRequest(http.MethodPost, "/api/agent/providers", bytes.NewReader(provBody))
+	pReq.Header.Set("Content-Type", "application/json")
+	pReq.AddCookie(s.superCookie)
+	pResp, err := s.fiberApp.Test(pReq)
+	s.Require().NoError(err)
+	var provEnv struct {
+		Data domain.AgentProviderResponse `json:"data"`
+	}
+	s.Require().NoError(json.NewDecoder(pResp.Body).Decode(&provEnv))
+	_ = pResp.Body.Close()
+
+	_, err = s.settings.Update(ctx, map[string]string{
+		agent.SettingModelGabriel: provEnv.Data.ID.String() + ":gpt-4o",
+	})
+	s.Require().NoError(err)
+
+	reqOK := httptest.NewRequest(http.MethodGet, "/api/agent/status", nil)
+	reqOK.AddCookie(s.memberCookie)
+	respOK, err := s.fiberApp.Test(reqOK)
+	s.Require().NoError(err)
+	s.Equal(http.StatusOK, respOK.StatusCode)
+	var envOK struct {
+		Data domain.AgentStatusResponse `json:"data"`
+	}
+	s.Require().NoError(json.NewDecoder(respOK.Body).Decode(&envOK))
+	_ = respOK.Body.Close()
+	s.True(envOK.Data.Enabled)
+}

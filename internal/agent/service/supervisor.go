@@ -8,10 +8,12 @@ import (
 
 	"github.com/cloudwego/eino/adk"
 	"github.com/cloudwego/eino/adk/middlewares/patchtoolcalls"
+	"github.com/cloudwego/eino/adk/middlewares/skill"
 	"github.com/cloudwego/eino/components/model"
 	"github.com/cloudwego/eino/components/tool"
 	"github.com/cloudwego/eino/compose"
 	"github.com/cloudwego/eino/schema"
+	"github.com/paroki/domus/internal/agent/skills"
 )
 
 // StreamEvent represents a single SSE frame emitted during a chat turn.
@@ -196,12 +198,21 @@ func buildSupervisorRunner(ctx context.Context, cfg supervisorConfig) (*adk.Runn
 		subAgents[sp.name] = true
 	}
 
+	skillBackend, err := skills.NewBackend()
+	if err != nil {
+		return nil, err
+	}
+	skillHandler, err := skill.NewMiddleware(ctx, &skill.Config{Backend: skillBackend})
+	if err != nil {
+		return nil, err
+	}
+
 	gabrielAgent, err := adk.NewChatModelAgent(ctx, &adk.ChatModelAgentConfig{
 		Name:          "gabriel",
 		Description:   "Primary Domus parish AI assistant supervisor.",
 		Model:         cfg.GabrielModel,
 		MaxIterations: 8,
-		Handlers:      []adk.ChatModelAgentMiddleware{patchHandler},
+		Handlers:      []adk.ChatModelAgentMiddleware{patchHandler, skillHandler},
 		GenModelInput: BuildGenModelInput(cfg.GabrielPrompt, cfg.PromptContext),
 		ToolsConfig: adk.ToolsConfig{
 			EmitInternalEvents: true,

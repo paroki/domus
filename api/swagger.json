@@ -191,6 +191,14 @@
                 },
                 "type": "object"
             },
+            "domain.AgentStatusResponse": {
+                "properties": {
+                    "enabled": {
+                        "type": "boolean"
+                    }
+                },
+                "type": "object"
+            },
             "domain.ApproveLiturgiPenggantiRequest": {
                 "properties": {
                     "markConfirmed": {
@@ -7522,6 +7530,20 @@
                 },
                 "type": "object"
             },
+            "httpx.Envelope-domain_AgentStatusResponse": {
+                "properties": {
+                    "data": {
+                        "$ref": "#/components/schemas/domain.AgentStatusResponse"
+                    },
+                    "error": {
+                        "$ref": "#/components/schemas/httpx.ErrorPayload"
+                    },
+                    "meta": {
+                        "$ref": "#/components/schemas/httpx.Meta"
+                    }
+                },
+                "type": "object"
+            },
             "httpx.Envelope-domain_AuthProvidersResponse": {
                 "properties": {
                     "data": {
@@ -9488,6 +9510,46 @@
                 "summary": "Update AI session",
                 "tags": [
                     "Agent"
+                ]
+            }
+        },
+        "/agent/status": {
+            "get": {
+                "description": "Checks whether the primary Gabriel AI model and provider are configured.",
+                "operationId": "agentGetStatus",
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-domain_AgentStatusResponse"
+                                }
+                            }
+                        },
+                        "description": "OK"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    }
+                },
+                "security": [
+                    {
+                        "CookieAuth": []
+                    },
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Get agent status",
+                "tags": [
+                    "agent"
                 ]
             }
         },
