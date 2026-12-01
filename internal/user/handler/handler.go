@@ -67,7 +67,6 @@ func (h *Handler) Register(
 	// Static routes MUST be registered before parameterized /:provider routes.
 	auth.Get("/providers", h.GetProviders)
 	auth.Get("/roles", h.GetRoles)
-	auth.Get("/push/vapid-public-key", h.GetVAPIDPublicKey)
 	auth.Post("/otp", h.RequestOTP)
 	auth.Post("/otp/verify", h.VerifyOTP)
 	auth.Post("/exchange", h.ExchangeAuthCode)
@@ -89,8 +88,8 @@ func (h *Handler) Register(
 	me.Post("/accounts/verify", h.VerifyLinkAccount)
 	me.Post("/accounts/telegram/token", h.CreateTelegramLinkToken)
 	me.Delete("/accounts/:id", h.UnlinkMyAccount)
-	me.Post("/push/subscribe", h.SubscribePush)
-	me.Post("/push/unsubscribe", h.UnsubscribePush)
+	me.Post("/push/devices", h.UpsertDeviceToken)
+	me.Delete("/push/devices/:id", h.DeleteDeviceToken)
 	me.Post("/push/test", h.TestPushNotification)
 	me.Post("/verify/extract", h.VerifyExtract)
 	me.Post("/verify/confirm", h.VerifyConfirm)

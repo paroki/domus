@@ -17,8 +17,8 @@ import (
 	"github.com/paroki/domus/ent/tenantmember"
 	"github.com/paroki/domus/ent/user"
 	"github.com/paroki/domus/ent/useraccount"
+	"github.com/paroki/domus/ent/userdevicetoken"
 	"github.com/paroki/domus/ent/userotp"
-	"github.com/paroki/domus/ent/userpushsubscription"
 	"github.com/paroki/domus/ent/usersession"
 	"github.com/paroki/domus/ent/usertoken"
 )
@@ -287,8 +287,8 @@ func (r *Repository) DeleteSessionByTokenHash(ctx context.Context, tokenHash str
 		for i, s := range sessions {
 			ids[i] = s.ID
 		}
-		if _, err := r.client.UserPushSubscription.Delete().
-			Where(userpushsubscription.SessionIDIn(ids...)).
+		if _, err := r.client.UserDeviceToken.Delete().
+			Where(userdevicetoken.SessionIDIn(ids...)).
 			Exec(ctx); err != nil {
 			return err
 		}
@@ -324,14 +324,17 @@ func (r *Repository) RefreshSession(ctx context.Context, id uuid.UUID, lastActiv
 		Exec(ctx)
 }
 
-// DeleteSessionByID hard-deletes a UserSession by ID.
+// DeleteSessionByID hard-deletes a UserSession by ID and its bound device tokens.
 func (r *Repository) DeleteSessionByID(ctx context.Context, id uuid.UUID) error {
+	if err := r.DeleteDeviceTokensBySessionID(ctx, id); err != nil {
+		return err
+	}
 	return r.client.UserSession.DeleteOneID(id).Exec(ctx)
 }
 
-// DeleteSessionsByUserID hard-deletes all UserSession rows and push subscriptions for userID.
+// DeleteSessionsByUserID hard-deletes all UserSession rows and device tokens for userID.
 func (r *Repository) DeleteSessionsByUserID(ctx context.Context, userID uuid.UUID) error {
-	if err := r.DeletePushSubscriptionsByUserID(ctx, userID); err != nil {
+	if err := r.DeleteDeviceTokensByUserID(ctx, userID); err != nil {
 		return err
 	}
 	_, err := r.client.UserSession.Delete().
@@ -767,9 +770,9 @@ func (r *Repository) UpdateUser(
 	return upd.Save(ctx)
 }
 
-// SoftDeleteUser sets deleted_at on a User and removes its push subscriptions.
+// SoftDeleteUser sets deleted_at on a User and removes its device tokens.
 func (r *Repository) SoftDeleteUser(ctx context.Context, id uuid.UUID, deletedAt time.Time) error {
-	if err := r.DeletePushSubscriptionsByUserID(ctx, id); err != nil {
+	if err := r.DeleteDeviceTokensByUserID(ctx, id); err != nil {
 		return err
 	}
 	return r.client.User.UpdateOneID(id).
@@ -823,10 +826,10 @@ func (r *Repository) SearchUserSessions(
 		All(ctx)
 }
 
-// DeleteUserSessionByID deletes a UserSession scoped to userID, cleans up its push subscriptions, and returns the affected row count.
+// DeleteUserSessionByID deletes a UserSession scoped to userID, cleans up its device tokens, and returns the affected row count.
 func (r *Repository) DeleteUserSessionByID(ctx context.Context, sessionID, userID uuid.UUID) (int, error) {
-	if _, err := r.client.UserPushSubscription.Delete().
-		Where(userpushsubscription.SessionIDEQ(sessionID), userpushsubscription.UserIDEQ(userID)).
+	if _, err := r.client.UserDeviceToken.Delete().
+		Where(userdevicetoken.SessionIDEQ(sessionID), userdevicetoken.UserIDEQ(userID)).
 		Exec(ctx); err != nil {
 		return 0, err
 	}

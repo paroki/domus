@@ -50,9 +50,9 @@ import (
 	"github.com/paroki/domus/ent/umatsakramen"
 	"github.com/paroki/domus/ent/user"
 	"github.com/paroki/domus/ent/useraccount"
+	"github.com/paroki/domus/ent/userdevicetoken"
 	"github.com/paroki/domus/ent/usernotificationlog"
 	"github.com/paroki/domus/ent/userotp"
-	"github.com/paroki/domus/ent/userpushsubscription"
 	"github.com/paroki/domus/ent/usersession"
 	"github.com/paroki/domus/ent/usertoken"
 	"github.com/paroki/domus/ent/wilayah"
@@ -67,48 +67,48 @@ const (
 	OpUpdateOne = ent.OpUpdateOne
 
 	// Node types.
-	TypeAgentMemory          = "AgentMemory"
-	TypeAgentMessage         = "AgentMessage"
-	TypeAgentProvider        = "AgentProvider"
-	TypeAgentSession         = "AgentSession"
-	TypeCantus               = "Cantus"
-	TypeCasbinRule           = "CasbinRule"
-	TypeEvent                = "Event"
-	TypeEventRSVP            = "EventRSVP"
-	TypeKecamatan            = "Kecamatan"
-	TypeKeluarga             = "Keluarga"
-	TypeKelurahan            = "Kelurahan"
-	TypeKeuskupan            = "Keuskupan"
-	TypeKevikepan            = "Kevikepan"
-	TypeKlerus               = "Klerus"
-	TypeKlerusPenugasan      = "KlerusPenugasan"
-	TypeKota                 = "Kota"
-	TypeLingkungan           = "Lingkungan"
-	TypeLiturgiBidang        = "LiturgiBidang"
-	TypeLiturgiLagu          = "LiturgiLagu"
-	TypeLiturgiPetugas       = "LiturgiPetugas"
-	TypeLookup               = "Lookup"
-	TypeOrgInvite            = "OrgInvite"
-	TypeOrgJabatan           = "OrgJabatan"
-	TypeOrgMember            = "OrgMember"
-	TypeOrgPeriode           = "OrgPeriode"
-	TypeOrganization         = "Organization"
-	TypeParoki               = "Paroki"
-	TypeSetting              = "Setting"
-	TypeTenant               = "Tenant"
-	TypeTenantMember         = "TenantMember"
-	TypeUmat                 = "Umat"
-	TypeUmatDokumen          = "UmatDokumen"
-	TypeUmatReferensi        = "UmatReferensi"
-	TypeUmatSakramen         = "UmatSakramen"
-	TypeUser                 = "User"
-	TypeUserAccount          = "UserAccount"
-	TypeUserNotificationLog  = "UserNotificationLog"
-	TypeUserOTP              = "UserOTP"
-	TypeUserPushSubscription = "UserPushSubscription"
-	TypeUserSession          = "UserSession"
-	TypeUserToken            = "UserToken"
-	TypeWilayah              = "Wilayah"
+	TypeAgentMemory         = "AgentMemory"
+	TypeAgentMessage        = "AgentMessage"
+	TypeAgentProvider       = "AgentProvider"
+	TypeAgentSession        = "AgentSession"
+	TypeCantus              = "Cantus"
+	TypeCasbinRule          = "CasbinRule"
+	TypeEvent               = "Event"
+	TypeEventRSVP           = "EventRSVP"
+	TypeKecamatan           = "Kecamatan"
+	TypeKeluarga            = "Keluarga"
+	TypeKelurahan           = "Kelurahan"
+	TypeKeuskupan           = "Keuskupan"
+	TypeKevikepan           = "Kevikepan"
+	TypeKlerus              = "Klerus"
+	TypeKlerusPenugasan     = "KlerusPenugasan"
+	TypeKota                = "Kota"
+	TypeLingkungan          = "Lingkungan"
+	TypeLiturgiBidang       = "LiturgiBidang"
+	TypeLiturgiLagu         = "LiturgiLagu"
+	TypeLiturgiPetugas      = "LiturgiPetugas"
+	TypeLookup              = "Lookup"
+	TypeOrgInvite           = "OrgInvite"
+	TypeOrgJabatan          = "OrgJabatan"
+	TypeOrgMember           = "OrgMember"
+	TypeOrgPeriode          = "OrgPeriode"
+	TypeOrganization        = "Organization"
+	TypeParoki              = "Paroki"
+	TypeSetting             = "Setting"
+	TypeTenant              = "Tenant"
+	TypeTenantMember        = "TenantMember"
+	TypeUmat                = "Umat"
+	TypeUmatDokumen         = "UmatDokumen"
+	TypeUmatReferensi       = "UmatReferensi"
+	TypeUmatSakramen        = "UmatSakramen"
+	TypeUser                = "User"
+	TypeUserAccount         = "UserAccount"
+	TypeUserDeviceToken     = "UserDeviceToken"
+	TypeUserNotificationLog = "UserNotificationLog"
+	TypeUserOTP             = "UserOTP"
+	TypeUserSession         = "UserSession"
+	TypeUserToken           = "UserToken"
+	TypeWilayah             = "Wilayah"
 )
 
 // AgentMemoryMutation represents an operation that mutates the AgentMemory nodes in the graph.
@@ -45058,48 +45058,48 @@ func (m *UmatSakramenMutation) ResetEdge(name string) error {
 // UserMutation represents an operation that mutates the User nodes in the graph.
 type UserMutation struct {
 	config
-	op                        Op
-	typ                       string
-	id                        *uuid.UUID
-	created_at                *time.Time
-	updated_at                *time.Time
-	created_by                *uuid.UUID
-	updated_by                *uuid.UUID
-	deleted_at                *time.Time
-	email                     *string
-	name                      *string
-	phone                     *string
-	gender                    *user.Gender
-	birth_date                *string
-	avatar_url                *string
-	timezone                  *string
-	notify_push               *bool
-	notify_whatsapp           *bool
-	notify_telegram           *bool
-	status                    *user.Status
-	onboarded                 *bool
-	verified                  *bool
-	verified_at               *time.Time
-	cantus_admin              *bool
-	default_keuskupan_id      *uuid.UUID
-	default_paroki_id         *uuid.UUID
-	last_login_at             *time.Time
-	clearedFields             map[string]struct{}
-	accounts                  map[uuid.UUID]struct{}
-	removedaccounts           map[uuid.UUID]struct{}
-	clearedaccounts           bool
-	sessions                  map[uuid.UUID]struct{}
-	removedsessions           map[uuid.UUID]struct{}
-	clearedsessions           bool
-	tokens                    map[uuid.UUID]struct{}
-	removedtokens             map[uuid.UUID]struct{}
-	clearedtokens             bool
-	push_subscriptions        map[uuid.UUID]struct{}
-	removedpush_subscriptions map[uuid.UUID]struct{}
-	clearedpush_subscriptions bool
-	done                      bool
-	oldValue                  func(context.Context) (*User, error)
-	predicates                []predicate.User
+	op                   Op
+	typ                  string
+	id                   *uuid.UUID
+	created_at           *time.Time
+	updated_at           *time.Time
+	created_by           *uuid.UUID
+	updated_by           *uuid.UUID
+	deleted_at           *time.Time
+	email                *string
+	name                 *string
+	phone                *string
+	gender               *user.Gender
+	birth_date           *string
+	avatar_url           *string
+	timezone             *string
+	notify_push          *bool
+	notify_whatsapp      *bool
+	notify_telegram      *bool
+	status               *user.Status
+	onboarded            *bool
+	verified             *bool
+	verified_at          *time.Time
+	cantus_admin         *bool
+	default_keuskupan_id *uuid.UUID
+	default_paroki_id    *uuid.UUID
+	last_login_at        *time.Time
+	clearedFields        map[string]struct{}
+	accounts             map[uuid.UUID]struct{}
+	removedaccounts      map[uuid.UUID]struct{}
+	clearedaccounts      bool
+	sessions             map[uuid.UUID]struct{}
+	removedsessions      map[uuid.UUID]struct{}
+	clearedsessions      bool
+	tokens               map[uuid.UUID]struct{}
+	removedtokens        map[uuid.UUID]struct{}
+	clearedtokens        bool
+	device_tokens        map[uuid.UUID]struct{}
+	removeddevice_tokens map[uuid.UUID]struct{}
+	cleareddevice_tokens bool
+	done                 bool
+	oldValue             func(context.Context) (*User, error)
+	predicates           []predicate.User
 }
 
 var _ ent.Mutation = (*UserMutation)(nil)
@@ -46339,58 +46339,58 @@ func (m *UserMutation) ResetTokens() {
 	m.removedtokens = nil
 }
 
-// AddPushSubscriptionIDs adds the "push_subscriptions" edge to the UserPushSubscription entity by ids.
-func (m *UserMutation) AddPushSubscriptionIDs(ids ...uuid.UUID) {
-	if m.push_subscriptions == nil {
-		m.push_subscriptions = make(map[uuid.UUID]struct{})
+// AddDeviceTokenIDs adds the "device_tokens" edge to the UserDeviceToken entity by ids.
+func (m *UserMutation) AddDeviceTokenIDs(ids ...uuid.UUID) {
+	if m.device_tokens == nil {
+		m.device_tokens = make(map[uuid.UUID]struct{})
 	}
 	for i := range ids {
-		m.push_subscriptions[ids[i]] = struct{}{}
+		m.device_tokens[ids[i]] = struct{}{}
 	}
 }
 
-// ClearPushSubscriptions clears the "push_subscriptions" edge to the UserPushSubscription entity.
-func (m *UserMutation) ClearPushSubscriptions() {
-	m.clearedpush_subscriptions = true
+// ClearDeviceTokens clears the "device_tokens" edge to the UserDeviceToken entity.
+func (m *UserMutation) ClearDeviceTokens() {
+	m.cleareddevice_tokens = true
 }
 
-// PushSubscriptionsCleared reports if the "push_subscriptions" edge to the UserPushSubscription entity was cleared.
-func (m *UserMutation) PushSubscriptionsCleared() bool {
-	return m.clearedpush_subscriptions
+// DeviceTokensCleared reports if the "device_tokens" edge to the UserDeviceToken entity was cleared.
+func (m *UserMutation) DeviceTokensCleared() bool {
+	return m.cleareddevice_tokens
 }
 
-// RemovePushSubscriptionIDs removes the "push_subscriptions" edge to the UserPushSubscription entity by IDs.
-func (m *UserMutation) RemovePushSubscriptionIDs(ids ...uuid.UUID) {
-	if m.removedpush_subscriptions == nil {
-		m.removedpush_subscriptions = make(map[uuid.UUID]struct{})
+// RemoveDeviceTokenIDs removes the "device_tokens" edge to the UserDeviceToken entity by IDs.
+func (m *UserMutation) RemoveDeviceTokenIDs(ids ...uuid.UUID) {
+	if m.removeddevice_tokens == nil {
+		m.removeddevice_tokens = make(map[uuid.UUID]struct{})
 	}
 	for i := range ids {
-		delete(m.push_subscriptions, ids[i])
-		m.removedpush_subscriptions[ids[i]] = struct{}{}
+		delete(m.device_tokens, ids[i])
+		m.removeddevice_tokens[ids[i]] = struct{}{}
 	}
 }
 
-// RemovedPushSubscriptions returns the removed IDs of the "push_subscriptions" edge to the UserPushSubscription entity.
-func (m *UserMutation) RemovedPushSubscriptionsIDs() (ids []uuid.UUID) {
-	for id := range m.removedpush_subscriptions {
+// RemovedDeviceTokens returns the removed IDs of the "device_tokens" edge to the UserDeviceToken entity.
+func (m *UserMutation) RemovedDeviceTokensIDs() (ids []uuid.UUID) {
+	for id := range m.removeddevice_tokens {
 		ids = append(ids, id)
 	}
 	return
 }
 
-// PushSubscriptionsIDs returns the "push_subscriptions" edge IDs in the mutation.
-func (m *UserMutation) PushSubscriptionsIDs() (ids []uuid.UUID) {
-	for id := range m.push_subscriptions {
+// DeviceTokensIDs returns the "device_tokens" edge IDs in the mutation.
+func (m *UserMutation) DeviceTokensIDs() (ids []uuid.UUID) {
+	for id := range m.device_tokens {
 		ids = append(ids, id)
 	}
 	return
 }
 
-// ResetPushSubscriptions resets all changes to the "push_subscriptions" edge.
-func (m *UserMutation) ResetPushSubscriptions() {
-	m.push_subscriptions = nil
-	m.clearedpush_subscriptions = false
-	m.removedpush_subscriptions = nil
+// ResetDeviceTokens resets all changes to the "device_tokens" edge.
+func (m *UserMutation) ResetDeviceTokens() {
+	m.device_tokens = nil
+	m.cleareddevice_tokens = false
+	m.removeddevice_tokens = nil
 }
 
 // Where appends a list predicates to the UserMutation builder.
@@ -46979,8 +46979,8 @@ func (m *UserMutation) AddedEdges() []string {
 	if m.tokens != nil {
 		edges = append(edges, user.EdgeTokens)
 	}
-	if m.push_subscriptions != nil {
-		edges = append(edges, user.EdgePushSubscriptions)
+	if m.device_tokens != nil {
+		edges = append(edges, user.EdgeDeviceTokens)
 	}
 	return edges
 }
@@ -47007,9 +47007,9 @@ func (m *UserMutation) AddedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
-	case user.EdgePushSubscriptions:
-		ids := make([]ent.Value, 0, len(m.push_subscriptions))
-		for id := range m.push_subscriptions {
+	case user.EdgeDeviceTokens:
+		ids := make([]ent.Value, 0, len(m.device_tokens))
+		for id := range m.device_tokens {
 			ids = append(ids, id)
 		}
 		return ids
@@ -47029,8 +47029,8 @@ func (m *UserMutation) RemovedEdges() []string {
 	if m.removedtokens != nil {
 		edges = append(edges, user.EdgeTokens)
 	}
-	if m.removedpush_subscriptions != nil {
-		edges = append(edges, user.EdgePushSubscriptions)
+	if m.removeddevice_tokens != nil {
+		edges = append(edges, user.EdgeDeviceTokens)
 	}
 	return edges
 }
@@ -47057,9 +47057,9 @@ func (m *UserMutation) RemovedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
-	case user.EdgePushSubscriptions:
-		ids := make([]ent.Value, 0, len(m.removedpush_subscriptions))
-		for id := range m.removedpush_subscriptions {
+	case user.EdgeDeviceTokens:
+		ids := make([]ent.Value, 0, len(m.removeddevice_tokens))
+		for id := range m.removeddevice_tokens {
 			ids = append(ids, id)
 		}
 		return ids
@@ -47079,8 +47079,8 @@ func (m *UserMutation) ClearedEdges() []string {
 	if m.clearedtokens {
 		edges = append(edges, user.EdgeTokens)
 	}
-	if m.clearedpush_subscriptions {
-		edges = append(edges, user.EdgePushSubscriptions)
+	if m.cleareddevice_tokens {
+		edges = append(edges, user.EdgeDeviceTokens)
 	}
 	return edges
 }
@@ -47095,8 +47095,8 @@ func (m *UserMutation) EdgeCleared(name string) bool {
 		return m.clearedsessions
 	case user.EdgeTokens:
 		return m.clearedtokens
-	case user.EdgePushSubscriptions:
-		return m.clearedpush_subscriptions
+	case user.EdgeDeviceTokens:
+		return m.cleareddevice_tokens
 	}
 	return false
 }
@@ -47122,8 +47122,8 @@ func (m *UserMutation) ResetEdge(name string) error {
 	case user.EdgeTokens:
 		m.ResetTokens()
 		return nil
-	case user.EdgePushSubscriptions:
-		m.ResetPushSubscriptions()
+	case user.EdgeDeviceTokens:
+		m.ResetDeviceTokens()
 		return nil
 	}
 	return fmt.Errorf("unknown User edge %s", name)
@@ -48316,6 +48316,1003 @@ func (m *UserAccountMutation) ResetEdge(name string) error {
 		return nil
 	}
 	return fmt.Errorf("unknown UserAccount edge %s", name)
+}
+
+// UserDeviceTokenMutation represents an operation that mutates the UserDeviceToken nodes in the graph.
+type UserDeviceTokenMutation struct {
+	config
+	op             Op
+	typ            string
+	id             *uuid.UUID
+	created_at     *time.Time
+	updated_at     *time.Time
+	created_by     *uuid.UUID
+	updated_by     *uuid.UUID
+	platform       *userdevicetoken.Platform
+	token          *string
+	device_name    *string
+	last_used_at   *time.Time
+	clearedFields  map[string]struct{}
+	user           *uuid.UUID
+	cleareduser    bool
+	session        *uuid.UUID
+	clearedsession bool
+	done           bool
+	oldValue       func(context.Context) (*UserDeviceToken, error)
+	predicates     []predicate.UserDeviceToken
+}
+
+var _ ent.Mutation = (*UserDeviceTokenMutation)(nil)
+
+// userdevicetokenOption allows management of the mutation configuration using functional options.
+type userdevicetokenOption func(*UserDeviceTokenMutation)
+
+// newUserDeviceTokenMutation creates new mutation for the UserDeviceToken entity.
+func newUserDeviceTokenMutation(c config, op Op, opts ...userdevicetokenOption) *UserDeviceTokenMutation {
+	m := &UserDeviceTokenMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeUserDeviceToken,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withUserDeviceTokenID sets the ID field of the mutation.
+func withUserDeviceTokenID(id uuid.UUID) userdevicetokenOption {
+	return func(m *UserDeviceTokenMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *UserDeviceToken
+		)
+		m.oldValue = func(ctx context.Context) (*UserDeviceToken, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().UserDeviceToken.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withUserDeviceToken sets the old UserDeviceToken of the mutation.
+func withUserDeviceToken(node *UserDeviceToken) userdevicetokenOption {
+	return func(m *UserDeviceTokenMutation) {
+		m.oldValue = func(context.Context) (*UserDeviceToken, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m UserDeviceTokenMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m UserDeviceTokenMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of UserDeviceToken entities.
+func (m *UserDeviceTokenMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *UserDeviceTokenMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *UserDeviceTokenMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().UserDeviceToken.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *UserDeviceTokenMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *UserDeviceTokenMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the UserDeviceToken entity.
+// If the UserDeviceToken object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserDeviceTokenMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *UserDeviceTokenMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *UserDeviceTokenMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *UserDeviceTokenMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the UserDeviceToken entity.
+// If the UserDeviceToken object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserDeviceTokenMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *UserDeviceTokenMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (m *UserDeviceTokenMutation) SetCreatedBy(u uuid.UUID) {
+	m.created_by = &u
+}
+
+// CreatedBy returns the value of the "created_by" field in the mutation.
+func (m *UserDeviceTokenMutation) CreatedBy() (r uuid.UUID, exists bool) {
+	v := m.created_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedBy returns the old "created_by" field's value of the UserDeviceToken entity.
+// If the UserDeviceToken object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserDeviceTokenMutation) OldCreatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedBy: %w", err)
+	}
+	return oldValue.CreatedBy, nil
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (m *UserDeviceTokenMutation) ClearCreatedBy() {
+	m.created_by = nil
+	m.clearedFields[userdevicetoken.FieldCreatedBy] = struct{}{}
+}
+
+// CreatedByCleared returns if the "created_by" field was cleared in this mutation.
+func (m *UserDeviceTokenMutation) CreatedByCleared() bool {
+	_, ok := m.clearedFields[userdevicetoken.FieldCreatedBy]
+	return ok
+}
+
+// ResetCreatedBy resets all changes to the "created_by" field.
+func (m *UserDeviceTokenMutation) ResetCreatedBy() {
+	m.created_by = nil
+	delete(m.clearedFields, userdevicetoken.FieldCreatedBy)
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (m *UserDeviceTokenMutation) SetUpdatedBy(u uuid.UUID) {
+	m.updated_by = &u
+}
+
+// UpdatedBy returns the value of the "updated_by" field in the mutation.
+func (m *UserDeviceTokenMutation) UpdatedBy() (r uuid.UUID, exists bool) {
+	v := m.updated_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedBy returns the old "updated_by" field's value of the UserDeviceToken entity.
+// If the UserDeviceToken object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserDeviceTokenMutation) OldUpdatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedBy: %w", err)
+	}
+	return oldValue.UpdatedBy, nil
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (m *UserDeviceTokenMutation) ClearUpdatedBy() {
+	m.updated_by = nil
+	m.clearedFields[userdevicetoken.FieldUpdatedBy] = struct{}{}
+}
+
+// UpdatedByCleared returns if the "updated_by" field was cleared in this mutation.
+func (m *UserDeviceTokenMutation) UpdatedByCleared() bool {
+	_, ok := m.clearedFields[userdevicetoken.FieldUpdatedBy]
+	return ok
+}
+
+// ResetUpdatedBy resets all changes to the "updated_by" field.
+func (m *UserDeviceTokenMutation) ResetUpdatedBy() {
+	m.updated_by = nil
+	delete(m.clearedFields, userdevicetoken.FieldUpdatedBy)
+}
+
+// SetUserID sets the "user_id" field.
+func (m *UserDeviceTokenMutation) SetUserID(u uuid.UUID) {
+	m.user = &u
+}
+
+// UserID returns the value of the "user_id" field in the mutation.
+func (m *UserDeviceTokenMutation) UserID() (r uuid.UUID, exists bool) {
+	v := m.user
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUserID returns the old "user_id" field's value of the UserDeviceToken entity.
+// If the UserDeviceToken object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserDeviceTokenMutation) OldUserID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUserID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUserID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUserID: %w", err)
+	}
+	return oldValue.UserID, nil
+}
+
+// ResetUserID resets all changes to the "user_id" field.
+func (m *UserDeviceTokenMutation) ResetUserID() {
+	m.user = nil
+}
+
+// SetSessionID sets the "session_id" field.
+func (m *UserDeviceTokenMutation) SetSessionID(u uuid.UUID) {
+	m.session = &u
+}
+
+// SessionID returns the value of the "session_id" field in the mutation.
+func (m *UserDeviceTokenMutation) SessionID() (r uuid.UUID, exists bool) {
+	v := m.session
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSessionID returns the old "session_id" field's value of the UserDeviceToken entity.
+// If the UserDeviceToken object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserDeviceTokenMutation) OldSessionID(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSessionID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSessionID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSessionID: %w", err)
+	}
+	return oldValue.SessionID, nil
+}
+
+// ClearSessionID clears the value of the "session_id" field.
+func (m *UserDeviceTokenMutation) ClearSessionID() {
+	m.session = nil
+	m.clearedFields[userdevicetoken.FieldSessionID] = struct{}{}
+}
+
+// SessionIDCleared returns if the "session_id" field was cleared in this mutation.
+func (m *UserDeviceTokenMutation) SessionIDCleared() bool {
+	_, ok := m.clearedFields[userdevicetoken.FieldSessionID]
+	return ok
+}
+
+// ResetSessionID resets all changes to the "session_id" field.
+func (m *UserDeviceTokenMutation) ResetSessionID() {
+	m.session = nil
+	delete(m.clearedFields, userdevicetoken.FieldSessionID)
+}
+
+// SetPlatform sets the "platform" field.
+func (m *UserDeviceTokenMutation) SetPlatform(u userdevicetoken.Platform) {
+	m.platform = &u
+}
+
+// Platform returns the value of the "platform" field in the mutation.
+func (m *UserDeviceTokenMutation) Platform() (r userdevicetoken.Platform, exists bool) {
+	v := m.platform
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPlatform returns the old "platform" field's value of the UserDeviceToken entity.
+// If the UserDeviceToken object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserDeviceTokenMutation) OldPlatform(ctx context.Context) (v userdevicetoken.Platform, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPlatform is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPlatform requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPlatform: %w", err)
+	}
+	return oldValue.Platform, nil
+}
+
+// ResetPlatform resets all changes to the "platform" field.
+func (m *UserDeviceTokenMutation) ResetPlatform() {
+	m.platform = nil
+}
+
+// SetToken sets the "token" field.
+func (m *UserDeviceTokenMutation) SetToken(s string) {
+	m.token = &s
+}
+
+// Token returns the value of the "token" field in the mutation.
+func (m *UserDeviceTokenMutation) Token() (r string, exists bool) {
+	v := m.token
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldToken returns the old "token" field's value of the UserDeviceToken entity.
+// If the UserDeviceToken object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserDeviceTokenMutation) OldToken(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldToken is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldToken requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldToken: %w", err)
+	}
+	return oldValue.Token, nil
+}
+
+// ResetToken resets all changes to the "token" field.
+func (m *UserDeviceTokenMutation) ResetToken() {
+	m.token = nil
+}
+
+// SetDeviceName sets the "device_name" field.
+func (m *UserDeviceTokenMutation) SetDeviceName(s string) {
+	m.device_name = &s
+}
+
+// DeviceName returns the value of the "device_name" field in the mutation.
+func (m *UserDeviceTokenMutation) DeviceName() (r string, exists bool) {
+	v := m.device_name
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDeviceName returns the old "device_name" field's value of the UserDeviceToken entity.
+// If the UserDeviceToken object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserDeviceTokenMutation) OldDeviceName(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDeviceName is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDeviceName requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDeviceName: %w", err)
+	}
+	return oldValue.DeviceName, nil
+}
+
+// ResetDeviceName resets all changes to the "device_name" field.
+func (m *UserDeviceTokenMutation) ResetDeviceName() {
+	m.device_name = nil
+}
+
+// SetLastUsedAt sets the "last_used_at" field.
+func (m *UserDeviceTokenMutation) SetLastUsedAt(t time.Time) {
+	m.last_used_at = &t
+}
+
+// LastUsedAt returns the value of the "last_used_at" field in the mutation.
+func (m *UserDeviceTokenMutation) LastUsedAt() (r time.Time, exists bool) {
+	v := m.last_used_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLastUsedAt returns the old "last_used_at" field's value of the UserDeviceToken entity.
+// If the UserDeviceToken object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserDeviceTokenMutation) OldLastUsedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLastUsedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLastUsedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLastUsedAt: %w", err)
+	}
+	return oldValue.LastUsedAt, nil
+}
+
+// ClearLastUsedAt clears the value of the "last_used_at" field.
+func (m *UserDeviceTokenMutation) ClearLastUsedAt() {
+	m.last_used_at = nil
+	m.clearedFields[userdevicetoken.FieldLastUsedAt] = struct{}{}
+}
+
+// LastUsedAtCleared returns if the "last_used_at" field was cleared in this mutation.
+func (m *UserDeviceTokenMutation) LastUsedAtCleared() bool {
+	_, ok := m.clearedFields[userdevicetoken.FieldLastUsedAt]
+	return ok
+}
+
+// ResetLastUsedAt resets all changes to the "last_used_at" field.
+func (m *UserDeviceTokenMutation) ResetLastUsedAt() {
+	m.last_used_at = nil
+	delete(m.clearedFields, userdevicetoken.FieldLastUsedAt)
+}
+
+// ClearUser clears the "user" edge to the User entity.
+func (m *UserDeviceTokenMutation) ClearUser() {
+	m.cleareduser = true
+	m.clearedFields[userdevicetoken.FieldUserID] = struct{}{}
+}
+
+// UserCleared reports if the "user" edge to the User entity was cleared.
+func (m *UserDeviceTokenMutation) UserCleared() bool {
+	return m.cleareduser
+}
+
+// UserIDs returns the "user" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// UserID instead. It exists only for internal usage by the builders.
+func (m *UserDeviceTokenMutation) UserIDs() (ids []uuid.UUID) {
+	if id := m.user; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetUser resets all changes to the "user" edge.
+func (m *UserDeviceTokenMutation) ResetUser() {
+	m.user = nil
+	m.cleareduser = false
+}
+
+// ClearSession clears the "session" edge to the UserSession entity.
+func (m *UserDeviceTokenMutation) ClearSession() {
+	m.clearedsession = true
+	m.clearedFields[userdevicetoken.FieldSessionID] = struct{}{}
+}
+
+// SessionCleared reports if the "session" edge to the UserSession entity was cleared.
+func (m *UserDeviceTokenMutation) SessionCleared() bool {
+	return m.SessionIDCleared() || m.clearedsession
+}
+
+// SessionIDs returns the "session" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// SessionID instead. It exists only for internal usage by the builders.
+func (m *UserDeviceTokenMutation) SessionIDs() (ids []uuid.UUID) {
+	if id := m.session; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetSession resets all changes to the "session" edge.
+func (m *UserDeviceTokenMutation) ResetSession() {
+	m.session = nil
+	m.clearedsession = false
+}
+
+// Where appends a list predicates to the UserDeviceTokenMutation builder.
+func (m *UserDeviceTokenMutation) Where(ps ...predicate.UserDeviceToken) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the UserDeviceTokenMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *UserDeviceTokenMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.UserDeviceToken, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *UserDeviceTokenMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *UserDeviceTokenMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (UserDeviceToken).
+func (m *UserDeviceTokenMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *UserDeviceTokenMutation) Fields() []string {
+	fields := make([]string, 0, 10)
+	if m.created_at != nil {
+		fields = append(fields, userdevicetoken.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, userdevicetoken.FieldUpdatedAt)
+	}
+	if m.created_by != nil {
+		fields = append(fields, userdevicetoken.FieldCreatedBy)
+	}
+	if m.updated_by != nil {
+		fields = append(fields, userdevicetoken.FieldUpdatedBy)
+	}
+	if m.user != nil {
+		fields = append(fields, userdevicetoken.FieldUserID)
+	}
+	if m.session != nil {
+		fields = append(fields, userdevicetoken.FieldSessionID)
+	}
+	if m.platform != nil {
+		fields = append(fields, userdevicetoken.FieldPlatform)
+	}
+	if m.token != nil {
+		fields = append(fields, userdevicetoken.FieldToken)
+	}
+	if m.device_name != nil {
+		fields = append(fields, userdevicetoken.FieldDeviceName)
+	}
+	if m.last_used_at != nil {
+		fields = append(fields, userdevicetoken.FieldLastUsedAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *UserDeviceTokenMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case userdevicetoken.FieldCreatedAt:
+		return m.CreatedAt()
+	case userdevicetoken.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case userdevicetoken.FieldCreatedBy:
+		return m.CreatedBy()
+	case userdevicetoken.FieldUpdatedBy:
+		return m.UpdatedBy()
+	case userdevicetoken.FieldUserID:
+		return m.UserID()
+	case userdevicetoken.FieldSessionID:
+		return m.SessionID()
+	case userdevicetoken.FieldPlatform:
+		return m.Platform()
+	case userdevicetoken.FieldToken:
+		return m.Token()
+	case userdevicetoken.FieldDeviceName:
+		return m.DeviceName()
+	case userdevicetoken.FieldLastUsedAt:
+		return m.LastUsedAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *UserDeviceTokenMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case userdevicetoken.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case userdevicetoken.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case userdevicetoken.FieldCreatedBy:
+		return m.OldCreatedBy(ctx)
+	case userdevicetoken.FieldUpdatedBy:
+		return m.OldUpdatedBy(ctx)
+	case userdevicetoken.FieldUserID:
+		return m.OldUserID(ctx)
+	case userdevicetoken.FieldSessionID:
+		return m.OldSessionID(ctx)
+	case userdevicetoken.FieldPlatform:
+		return m.OldPlatform(ctx)
+	case userdevicetoken.FieldToken:
+		return m.OldToken(ctx)
+	case userdevicetoken.FieldDeviceName:
+		return m.OldDeviceName(ctx)
+	case userdevicetoken.FieldLastUsedAt:
+		return m.OldLastUsedAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown UserDeviceToken field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *UserDeviceTokenMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case userdevicetoken.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case userdevicetoken.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case userdevicetoken.FieldCreatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedBy(v)
+		return nil
+	case userdevicetoken.FieldUpdatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedBy(v)
+		return nil
+	case userdevicetoken.FieldUserID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUserID(v)
+		return nil
+	case userdevicetoken.FieldSessionID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSessionID(v)
+		return nil
+	case userdevicetoken.FieldPlatform:
+		v, ok := value.(userdevicetoken.Platform)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPlatform(v)
+		return nil
+	case userdevicetoken.FieldToken:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetToken(v)
+		return nil
+	case userdevicetoken.FieldDeviceName:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDeviceName(v)
+		return nil
+	case userdevicetoken.FieldLastUsedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLastUsedAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown UserDeviceToken field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *UserDeviceTokenMutation) AddedFields() []string {
+	return nil
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *UserDeviceTokenMutation) AddedField(name string) (ent.Value, bool) {
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *UserDeviceTokenMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown UserDeviceToken numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *UserDeviceTokenMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(userdevicetoken.FieldCreatedBy) {
+		fields = append(fields, userdevicetoken.FieldCreatedBy)
+	}
+	if m.FieldCleared(userdevicetoken.FieldUpdatedBy) {
+		fields = append(fields, userdevicetoken.FieldUpdatedBy)
+	}
+	if m.FieldCleared(userdevicetoken.FieldSessionID) {
+		fields = append(fields, userdevicetoken.FieldSessionID)
+	}
+	if m.FieldCleared(userdevicetoken.FieldLastUsedAt) {
+		fields = append(fields, userdevicetoken.FieldLastUsedAt)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *UserDeviceTokenMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *UserDeviceTokenMutation) ClearField(name string) error {
+	switch name {
+	case userdevicetoken.FieldCreatedBy:
+		m.ClearCreatedBy()
+		return nil
+	case userdevicetoken.FieldUpdatedBy:
+		m.ClearUpdatedBy()
+		return nil
+	case userdevicetoken.FieldSessionID:
+		m.ClearSessionID()
+		return nil
+	case userdevicetoken.FieldLastUsedAt:
+		m.ClearLastUsedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown UserDeviceToken nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *UserDeviceTokenMutation) ResetField(name string) error {
+	switch name {
+	case userdevicetoken.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case userdevicetoken.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case userdevicetoken.FieldCreatedBy:
+		m.ResetCreatedBy()
+		return nil
+	case userdevicetoken.FieldUpdatedBy:
+		m.ResetUpdatedBy()
+		return nil
+	case userdevicetoken.FieldUserID:
+		m.ResetUserID()
+		return nil
+	case userdevicetoken.FieldSessionID:
+		m.ResetSessionID()
+		return nil
+	case userdevicetoken.FieldPlatform:
+		m.ResetPlatform()
+		return nil
+	case userdevicetoken.FieldToken:
+		m.ResetToken()
+		return nil
+	case userdevicetoken.FieldDeviceName:
+		m.ResetDeviceName()
+		return nil
+	case userdevicetoken.FieldLastUsedAt:
+		m.ResetLastUsedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown UserDeviceToken field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *UserDeviceTokenMutation) AddedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.user != nil {
+		edges = append(edges, userdevicetoken.EdgeUser)
+	}
+	if m.session != nil {
+		edges = append(edges, userdevicetoken.EdgeSession)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *UserDeviceTokenMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case userdevicetoken.EdgeUser:
+		if id := m.user; id != nil {
+			return []ent.Value{*id}
+		}
+	case userdevicetoken.EdgeSession:
+		if id := m.session; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *UserDeviceTokenMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 2)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *UserDeviceTokenMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *UserDeviceTokenMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.cleareduser {
+		edges = append(edges, userdevicetoken.EdgeUser)
+	}
+	if m.clearedsession {
+		edges = append(edges, userdevicetoken.EdgeSession)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *UserDeviceTokenMutation) EdgeCleared(name string) bool {
+	switch name {
+	case userdevicetoken.EdgeUser:
+		return m.cleareduser
+	case userdevicetoken.EdgeSession:
+		return m.clearedsession
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *UserDeviceTokenMutation) ClearEdge(name string) error {
+	switch name {
+	case userdevicetoken.EdgeUser:
+		m.ClearUser()
+		return nil
+	case userdevicetoken.EdgeSession:
+		m.ClearSession()
+		return nil
+	}
+	return fmt.Errorf("unknown UserDeviceToken unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *UserDeviceTokenMutation) ResetEdge(name string) error {
+	switch name {
+	case userdevicetoken.EdgeUser:
+		m.ResetUser()
+		return nil
+	case userdevicetoken.EdgeSession:
+		m.ResetSession()
+		return nil
+	}
+	return fmt.Errorf("unknown UserDeviceToken edge %s", name)
 }
 
 // UserNotificationLogMutation represents an operation that mutates the UserNotificationLog nodes in the graph.
@@ -50037,1034 +51034,32 @@ func (m *UserOTPMutation) ResetEdge(name string) error {
 	return fmt.Errorf("unknown UserOTP edge %s", name)
 }
 
-// UserPushSubscriptionMutation represents an operation that mutates the UserPushSubscription nodes in the graph.
-type UserPushSubscriptionMutation struct {
-	config
-	op            Op
-	typ           string
-	id            *uuid.UUID
-	created_at    *time.Time
-	updated_at    *time.Time
-	created_by    *uuid.UUID
-	updated_by    *uuid.UUID
-	session_id    *uuid.UUID
-	endpoint      *string
-	p256dh        *string
-	auth          *string
-	user_agent    *string
-	last_used_at  *time.Time
-	clearedFields map[string]struct{}
-	user          *uuid.UUID
-	cleareduser   bool
-	done          bool
-	oldValue      func(context.Context) (*UserPushSubscription, error)
-	predicates    []predicate.UserPushSubscription
-}
-
-var _ ent.Mutation = (*UserPushSubscriptionMutation)(nil)
-
-// userpushsubscriptionOption allows management of the mutation configuration using functional options.
-type userpushsubscriptionOption func(*UserPushSubscriptionMutation)
-
-// newUserPushSubscriptionMutation creates new mutation for the UserPushSubscription entity.
-func newUserPushSubscriptionMutation(c config, op Op, opts ...userpushsubscriptionOption) *UserPushSubscriptionMutation {
-	m := &UserPushSubscriptionMutation{
-		config:        c,
-		op:            op,
-		typ:           TypeUserPushSubscription,
-		clearedFields: make(map[string]struct{}),
-	}
-	for _, opt := range opts {
-		opt(m)
-	}
-	return m
-}
-
-// withUserPushSubscriptionID sets the ID field of the mutation.
-func withUserPushSubscriptionID(id uuid.UUID) userpushsubscriptionOption {
-	return func(m *UserPushSubscriptionMutation) {
-		var (
-			err   error
-			once  sync.Once
-			value *UserPushSubscription
-		)
-		m.oldValue = func(ctx context.Context) (*UserPushSubscription, error) {
-			once.Do(func() {
-				if m.done {
-					err = errors.New("querying old values post mutation is not allowed")
-				} else {
-					value, err = m.Client().UserPushSubscription.Get(ctx, id)
-				}
-			})
-			return value, err
-		}
-		m.id = &id
-	}
-}
-
-// withUserPushSubscription sets the old UserPushSubscription of the mutation.
-func withUserPushSubscription(node *UserPushSubscription) userpushsubscriptionOption {
-	return func(m *UserPushSubscriptionMutation) {
-		m.oldValue = func(context.Context) (*UserPushSubscription, error) {
-			return node, nil
-		}
-		m.id = &node.ID
-	}
-}
-
-// Client returns a new `ent.Client` from the mutation. If the mutation was
-// executed in a transaction (ent.Tx), a transactional client is returned.
-func (m UserPushSubscriptionMutation) Client() *Client {
-	client := &Client{config: m.config}
-	client.init()
-	return client
-}
-
-// Tx returns an `ent.Tx` for mutations that were executed in transactions;
-// it returns an error otherwise.
-func (m UserPushSubscriptionMutation) Tx() (*Tx, error) {
-	if _, ok := m.driver.(*txDriver); !ok {
-		return nil, errors.New("ent: mutation is not running in a transaction")
-	}
-	tx := &Tx{config: m.config}
-	tx.init()
-	return tx, nil
-}
-
-// SetID sets the value of the id field. Note that this
-// operation is only accepted on creation of UserPushSubscription entities.
-func (m *UserPushSubscriptionMutation) SetID(id uuid.UUID) {
-	m.id = &id
-}
-
-// ID returns the ID value in the mutation. Note that the ID is only available
-// if it was provided to the builder or after it was returned from the database.
-func (m *UserPushSubscriptionMutation) ID() (id uuid.UUID, exists bool) {
-	if m.id == nil {
-		return
-	}
-	return *m.id, true
-}
-
-// IDs queries the database and returns the entity ids that match the mutation's predicate.
-// That means, if the mutation is applied within a transaction with an isolation level such
-// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
-// or updated by the mutation.
-func (m *UserPushSubscriptionMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
-	switch {
-	case m.op.Is(OpUpdateOne | OpDeleteOne):
-		id, exists := m.ID()
-		if exists {
-			return []uuid.UUID{id}, nil
-		}
-		fallthrough
-	case m.op.Is(OpUpdate | OpDelete):
-		return m.Client().UserPushSubscription.Query().Where(m.predicates...).IDs(ctx)
-	default:
-		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
-	}
-}
-
-// SetCreatedAt sets the "created_at" field.
-func (m *UserPushSubscriptionMutation) SetCreatedAt(t time.Time) {
-	m.created_at = &t
-}
-
-// CreatedAt returns the value of the "created_at" field in the mutation.
-func (m *UserPushSubscriptionMutation) CreatedAt() (r time.Time, exists bool) {
-	v := m.created_at
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldCreatedAt returns the old "created_at" field's value of the UserPushSubscription entity.
-// If the UserPushSubscription object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *UserPushSubscriptionMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
-	}
-	return oldValue.CreatedAt, nil
-}
-
-// ResetCreatedAt resets all changes to the "created_at" field.
-func (m *UserPushSubscriptionMutation) ResetCreatedAt() {
-	m.created_at = nil
-}
-
-// SetUpdatedAt sets the "updated_at" field.
-func (m *UserPushSubscriptionMutation) SetUpdatedAt(t time.Time) {
-	m.updated_at = &t
-}
-
-// UpdatedAt returns the value of the "updated_at" field in the mutation.
-func (m *UserPushSubscriptionMutation) UpdatedAt() (r time.Time, exists bool) {
-	v := m.updated_at
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldUpdatedAt returns the old "updated_at" field's value of the UserPushSubscription entity.
-// If the UserPushSubscription object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *UserPushSubscriptionMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
-	}
-	return oldValue.UpdatedAt, nil
-}
-
-// ResetUpdatedAt resets all changes to the "updated_at" field.
-func (m *UserPushSubscriptionMutation) ResetUpdatedAt() {
-	m.updated_at = nil
-}
-
-// SetCreatedBy sets the "created_by" field.
-func (m *UserPushSubscriptionMutation) SetCreatedBy(u uuid.UUID) {
-	m.created_by = &u
-}
-
-// CreatedBy returns the value of the "created_by" field in the mutation.
-func (m *UserPushSubscriptionMutation) CreatedBy() (r uuid.UUID, exists bool) {
-	v := m.created_by
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldCreatedBy returns the old "created_by" field's value of the UserPushSubscription entity.
-// If the UserPushSubscription object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *UserPushSubscriptionMutation) OldCreatedBy(ctx context.Context) (v *uuid.UUID, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldCreatedBy is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldCreatedBy requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldCreatedBy: %w", err)
-	}
-	return oldValue.CreatedBy, nil
-}
-
-// ClearCreatedBy clears the value of the "created_by" field.
-func (m *UserPushSubscriptionMutation) ClearCreatedBy() {
-	m.created_by = nil
-	m.clearedFields[userpushsubscription.FieldCreatedBy] = struct{}{}
-}
-
-// CreatedByCleared returns if the "created_by" field was cleared in this mutation.
-func (m *UserPushSubscriptionMutation) CreatedByCleared() bool {
-	_, ok := m.clearedFields[userpushsubscription.FieldCreatedBy]
-	return ok
-}
-
-// ResetCreatedBy resets all changes to the "created_by" field.
-func (m *UserPushSubscriptionMutation) ResetCreatedBy() {
-	m.created_by = nil
-	delete(m.clearedFields, userpushsubscription.FieldCreatedBy)
-}
-
-// SetUpdatedBy sets the "updated_by" field.
-func (m *UserPushSubscriptionMutation) SetUpdatedBy(u uuid.UUID) {
-	m.updated_by = &u
-}
-
-// UpdatedBy returns the value of the "updated_by" field in the mutation.
-func (m *UserPushSubscriptionMutation) UpdatedBy() (r uuid.UUID, exists bool) {
-	v := m.updated_by
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldUpdatedBy returns the old "updated_by" field's value of the UserPushSubscription entity.
-// If the UserPushSubscription object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *UserPushSubscriptionMutation) OldUpdatedBy(ctx context.Context) (v *uuid.UUID, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldUpdatedBy is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldUpdatedBy requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldUpdatedBy: %w", err)
-	}
-	return oldValue.UpdatedBy, nil
-}
-
-// ClearUpdatedBy clears the value of the "updated_by" field.
-func (m *UserPushSubscriptionMutation) ClearUpdatedBy() {
-	m.updated_by = nil
-	m.clearedFields[userpushsubscription.FieldUpdatedBy] = struct{}{}
-}
-
-// UpdatedByCleared returns if the "updated_by" field was cleared in this mutation.
-func (m *UserPushSubscriptionMutation) UpdatedByCleared() bool {
-	_, ok := m.clearedFields[userpushsubscription.FieldUpdatedBy]
-	return ok
-}
-
-// ResetUpdatedBy resets all changes to the "updated_by" field.
-func (m *UserPushSubscriptionMutation) ResetUpdatedBy() {
-	m.updated_by = nil
-	delete(m.clearedFields, userpushsubscription.FieldUpdatedBy)
-}
-
-// SetUserID sets the "user_id" field.
-func (m *UserPushSubscriptionMutation) SetUserID(u uuid.UUID) {
-	m.user = &u
-}
-
-// UserID returns the value of the "user_id" field in the mutation.
-func (m *UserPushSubscriptionMutation) UserID() (r uuid.UUID, exists bool) {
-	v := m.user
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldUserID returns the old "user_id" field's value of the UserPushSubscription entity.
-// If the UserPushSubscription object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *UserPushSubscriptionMutation) OldUserID(ctx context.Context) (v uuid.UUID, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldUserID is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldUserID requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldUserID: %w", err)
-	}
-	return oldValue.UserID, nil
-}
-
-// ResetUserID resets all changes to the "user_id" field.
-func (m *UserPushSubscriptionMutation) ResetUserID() {
-	m.user = nil
-}
-
-// SetSessionID sets the "session_id" field.
-func (m *UserPushSubscriptionMutation) SetSessionID(u uuid.UUID) {
-	m.session_id = &u
-}
-
-// SessionID returns the value of the "session_id" field in the mutation.
-func (m *UserPushSubscriptionMutation) SessionID() (r uuid.UUID, exists bool) {
-	v := m.session_id
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldSessionID returns the old "session_id" field's value of the UserPushSubscription entity.
-// If the UserPushSubscription object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *UserPushSubscriptionMutation) OldSessionID(ctx context.Context) (v *uuid.UUID, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldSessionID is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldSessionID requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldSessionID: %w", err)
-	}
-	return oldValue.SessionID, nil
-}
-
-// ClearSessionID clears the value of the "session_id" field.
-func (m *UserPushSubscriptionMutation) ClearSessionID() {
-	m.session_id = nil
-	m.clearedFields[userpushsubscription.FieldSessionID] = struct{}{}
-}
-
-// SessionIDCleared returns if the "session_id" field was cleared in this mutation.
-func (m *UserPushSubscriptionMutation) SessionIDCleared() bool {
-	_, ok := m.clearedFields[userpushsubscription.FieldSessionID]
-	return ok
-}
-
-// ResetSessionID resets all changes to the "session_id" field.
-func (m *UserPushSubscriptionMutation) ResetSessionID() {
-	m.session_id = nil
-	delete(m.clearedFields, userpushsubscription.FieldSessionID)
-}
-
-// SetEndpoint sets the "endpoint" field.
-func (m *UserPushSubscriptionMutation) SetEndpoint(s string) {
-	m.endpoint = &s
-}
-
-// Endpoint returns the value of the "endpoint" field in the mutation.
-func (m *UserPushSubscriptionMutation) Endpoint() (r string, exists bool) {
-	v := m.endpoint
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldEndpoint returns the old "endpoint" field's value of the UserPushSubscription entity.
-// If the UserPushSubscription object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *UserPushSubscriptionMutation) OldEndpoint(ctx context.Context) (v string, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldEndpoint is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldEndpoint requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldEndpoint: %w", err)
-	}
-	return oldValue.Endpoint, nil
-}
-
-// ResetEndpoint resets all changes to the "endpoint" field.
-func (m *UserPushSubscriptionMutation) ResetEndpoint() {
-	m.endpoint = nil
-}
-
-// SetP256dh sets the "p256dh" field.
-func (m *UserPushSubscriptionMutation) SetP256dh(s string) {
-	m.p256dh = &s
-}
-
-// P256dh returns the value of the "p256dh" field in the mutation.
-func (m *UserPushSubscriptionMutation) P256dh() (r string, exists bool) {
-	v := m.p256dh
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldP256dh returns the old "p256dh" field's value of the UserPushSubscription entity.
-// If the UserPushSubscription object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *UserPushSubscriptionMutation) OldP256dh(ctx context.Context) (v string, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldP256dh is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldP256dh requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldP256dh: %w", err)
-	}
-	return oldValue.P256dh, nil
-}
-
-// ResetP256dh resets all changes to the "p256dh" field.
-func (m *UserPushSubscriptionMutation) ResetP256dh() {
-	m.p256dh = nil
-}
-
-// SetAuth sets the "auth" field.
-func (m *UserPushSubscriptionMutation) SetAuth(s string) {
-	m.auth = &s
-}
-
-// Auth returns the value of the "auth" field in the mutation.
-func (m *UserPushSubscriptionMutation) Auth() (r string, exists bool) {
-	v := m.auth
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldAuth returns the old "auth" field's value of the UserPushSubscription entity.
-// If the UserPushSubscription object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *UserPushSubscriptionMutation) OldAuth(ctx context.Context) (v string, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldAuth is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldAuth requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldAuth: %w", err)
-	}
-	return oldValue.Auth, nil
-}
-
-// ResetAuth resets all changes to the "auth" field.
-func (m *UserPushSubscriptionMutation) ResetAuth() {
-	m.auth = nil
-}
-
-// SetUserAgent sets the "user_agent" field.
-func (m *UserPushSubscriptionMutation) SetUserAgent(s string) {
-	m.user_agent = &s
-}
-
-// UserAgent returns the value of the "user_agent" field in the mutation.
-func (m *UserPushSubscriptionMutation) UserAgent() (r string, exists bool) {
-	v := m.user_agent
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldUserAgent returns the old "user_agent" field's value of the UserPushSubscription entity.
-// If the UserPushSubscription object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *UserPushSubscriptionMutation) OldUserAgent(ctx context.Context) (v string, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldUserAgent is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldUserAgent requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldUserAgent: %w", err)
-	}
-	return oldValue.UserAgent, nil
-}
-
-// ResetUserAgent resets all changes to the "user_agent" field.
-func (m *UserPushSubscriptionMutation) ResetUserAgent() {
-	m.user_agent = nil
-}
-
-// SetLastUsedAt sets the "last_used_at" field.
-func (m *UserPushSubscriptionMutation) SetLastUsedAt(t time.Time) {
-	m.last_used_at = &t
-}
-
-// LastUsedAt returns the value of the "last_used_at" field in the mutation.
-func (m *UserPushSubscriptionMutation) LastUsedAt() (r time.Time, exists bool) {
-	v := m.last_used_at
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldLastUsedAt returns the old "last_used_at" field's value of the UserPushSubscription entity.
-// If the UserPushSubscription object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *UserPushSubscriptionMutation) OldLastUsedAt(ctx context.Context) (v *time.Time, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldLastUsedAt is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldLastUsedAt requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldLastUsedAt: %w", err)
-	}
-	return oldValue.LastUsedAt, nil
-}
-
-// ClearLastUsedAt clears the value of the "last_used_at" field.
-func (m *UserPushSubscriptionMutation) ClearLastUsedAt() {
-	m.last_used_at = nil
-	m.clearedFields[userpushsubscription.FieldLastUsedAt] = struct{}{}
-}
-
-// LastUsedAtCleared returns if the "last_used_at" field was cleared in this mutation.
-func (m *UserPushSubscriptionMutation) LastUsedAtCleared() bool {
-	_, ok := m.clearedFields[userpushsubscription.FieldLastUsedAt]
-	return ok
-}
-
-// ResetLastUsedAt resets all changes to the "last_used_at" field.
-func (m *UserPushSubscriptionMutation) ResetLastUsedAt() {
-	m.last_used_at = nil
-	delete(m.clearedFields, userpushsubscription.FieldLastUsedAt)
-}
-
-// ClearUser clears the "user" edge to the User entity.
-func (m *UserPushSubscriptionMutation) ClearUser() {
-	m.cleareduser = true
-	m.clearedFields[userpushsubscription.FieldUserID] = struct{}{}
-}
-
-// UserCleared reports if the "user" edge to the User entity was cleared.
-func (m *UserPushSubscriptionMutation) UserCleared() bool {
-	return m.cleareduser
-}
-
-// UserIDs returns the "user" edge IDs in the mutation.
-// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
-// UserID instead. It exists only for internal usage by the builders.
-func (m *UserPushSubscriptionMutation) UserIDs() (ids []uuid.UUID) {
-	if id := m.user; id != nil {
-		ids = append(ids, *id)
-	}
-	return
-}
-
-// ResetUser resets all changes to the "user" edge.
-func (m *UserPushSubscriptionMutation) ResetUser() {
-	m.user = nil
-	m.cleareduser = false
-}
-
-// Where appends a list predicates to the UserPushSubscriptionMutation builder.
-func (m *UserPushSubscriptionMutation) Where(ps ...predicate.UserPushSubscription) {
-	m.predicates = append(m.predicates, ps...)
-}
-
-// WhereP appends storage-level predicates to the UserPushSubscriptionMutation builder. Using this method,
-// users can use type-assertion to append predicates that do not depend on any generated package.
-func (m *UserPushSubscriptionMutation) WhereP(ps ...func(*sql.Selector)) {
-	p := make([]predicate.UserPushSubscription, len(ps))
-	for i := range ps {
-		p[i] = ps[i]
-	}
-	m.Where(p...)
-}
-
-// Op returns the operation name.
-func (m *UserPushSubscriptionMutation) Op() Op {
-	return m.op
-}
-
-// SetOp allows setting the mutation operation.
-func (m *UserPushSubscriptionMutation) SetOp(op Op) {
-	m.op = op
-}
-
-// Type returns the node type of this mutation (UserPushSubscription).
-func (m *UserPushSubscriptionMutation) Type() string {
-	return m.typ
-}
-
-// Fields returns all fields that were changed during this mutation. Note that in
-// order to get all numeric fields that were incremented/decremented, call
-// AddedFields().
-func (m *UserPushSubscriptionMutation) Fields() []string {
-	fields := make([]string, 0, 11)
-	if m.created_at != nil {
-		fields = append(fields, userpushsubscription.FieldCreatedAt)
-	}
-	if m.updated_at != nil {
-		fields = append(fields, userpushsubscription.FieldUpdatedAt)
-	}
-	if m.created_by != nil {
-		fields = append(fields, userpushsubscription.FieldCreatedBy)
-	}
-	if m.updated_by != nil {
-		fields = append(fields, userpushsubscription.FieldUpdatedBy)
-	}
-	if m.user != nil {
-		fields = append(fields, userpushsubscription.FieldUserID)
-	}
-	if m.session_id != nil {
-		fields = append(fields, userpushsubscription.FieldSessionID)
-	}
-	if m.endpoint != nil {
-		fields = append(fields, userpushsubscription.FieldEndpoint)
-	}
-	if m.p256dh != nil {
-		fields = append(fields, userpushsubscription.FieldP256dh)
-	}
-	if m.auth != nil {
-		fields = append(fields, userpushsubscription.FieldAuth)
-	}
-	if m.user_agent != nil {
-		fields = append(fields, userpushsubscription.FieldUserAgent)
-	}
-	if m.last_used_at != nil {
-		fields = append(fields, userpushsubscription.FieldLastUsedAt)
-	}
-	return fields
-}
-
-// Field returns the value of a field with the given name. The second boolean
-// return value indicates that this field was not set, or was not defined in the
-// schema.
-func (m *UserPushSubscriptionMutation) Field(name string) (ent.Value, bool) {
-	switch name {
-	case userpushsubscription.FieldCreatedAt:
-		return m.CreatedAt()
-	case userpushsubscription.FieldUpdatedAt:
-		return m.UpdatedAt()
-	case userpushsubscription.FieldCreatedBy:
-		return m.CreatedBy()
-	case userpushsubscription.FieldUpdatedBy:
-		return m.UpdatedBy()
-	case userpushsubscription.FieldUserID:
-		return m.UserID()
-	case userpushsubscription.FieldSessionID:
-		return m.SessionID()
-	case userpushsubscription.FieldEndpoint:
-		return m.Endpoint()
-	case userpushsubscription.FieldP256dh:
-		return m.P256dh()
-	case userpushsubscription.FieldAuth:
-		return m.Auth()
-	case userpushsubscription.FieldUserAgent:
-		return m.UserAgent()
-	case userpushsubscription.FieldLastUsedAt:
-		return m.LastUsedAt()
-	}
-	return nil, false
-}
-
-// OldField returns the old value of the field from the database. An error is
-// returned if the mutation operation is not UpdateOne, or the query to the
-// database failed.
-func (m *UserPushSubscriptionMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
-	switch name {
-	case userpushsubscription.FieldCreatedAt:
-		return m.OldCreatedAt(ctx)
-	case userpushsubscription.FieldUpdatedAt:
-		return m.OldUpdatedAt(ctx)
-	case userpushsubscription.FieldCreatedBy:
-		return m.OldCreatedBy(ctx)
-	case userpushsubscription.FieldUpdatedBy:
-		return m.OldUpdatedBy(ctx)
-	case userpushsubscription.FieldUserID:
-		return m.OldUserID(ctx)
-	case userpushsubscription.FieldSessionID:
-		return m.OldSessionID(ctx)
-	case userpushsubscription.FieldEndpoint:
-		return m.OldEndpoint(ctx)
-	case userpushsubscription.FieldP256dh:
-		return m.OldP256dh(ctx)
-	case userpushsubscription.FieldAuth:
-		return m.OldAuth(ctx)
-	case userpushsubscription.FieldUserAgent:
-		return m.OldUserAgent(ctx)
-	case userpushsubscription.FieldLastUsedAt:
-		return m.OldLastUsedAt(ctx)
-	}
-	return nil, fmt.Errorf("unknown UserPushSubscription field %s", name)
-}
-
-// SetField sets the value of a field with the given name. It returns an error if
-// the field is not defined in the schema, or if the type mismatched the field
-// type.
-func (m *UserPushSubscriptionMutation) SetField(name string, value ent.Value) error {
-	switch name {
-	case userpushsubscription.FieldCreatedAt:
-		v, ok := value.(time.Time)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetCreatedAt(v)
-		return nil
-	case userpushsubscription.FieldUpdatedAt:
-		v, ok := value.(time.Time)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetUpdatedAt(v)
-		return nil
-	case userpushsubscription.FieldCreatedBy:
-		v, ok := value.(uuid.UUID)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetCreatedBy(v)
-		return nil
-	case userpushsubscription.FieldUpdatedBy:
-		v, ok := value.(uuid.UUID)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetUpdatedBy(v)
-		return nil
-	case userpushsubscription.FieldUserID:
-		v, ok := value.(uuid.UUID)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetUserID(v)
-		return nil
-	case userpushsubscription.FieldSessionID:
-		v, ok := value.(uuid.UUID)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetSessionID(v)
-		return nil
-	case userpushsubscription.FieldEndpoint:
-		v, ok := value.(string)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetEndpoint(v)
-		return nil
-	case userpushsubscription.FieldP256dh:
-		v, ok := value.(string)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetP256dh(v)
-		return nil
-	case userpushsubscription.FieldAuth:
-		v, ok := value.(string)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetAuth(v)
-		return nil
-	case userpushsubscription.FieldUserAgent:
-		v, ok := value.(string)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetUserAgent(v)
-		return nil
-	case userpushsubscription.FieldLastUsedAt:
-		v, ok := value.(time.Time)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetLastUsedAt(v)
-		return nil
-	}
-	return fmt.Errorf("unknown UserPushSubscription field %s", name)
-}
-
-// AddedFields returns all numeric fields that were incremented/decremented during
-// this mutation.
-func (m *UserPushSubscriptionMutation) AddedFields() []string {
-	return nil
-}
-
-// AddedField returns the numeric value that was incremented/decremented on a field
-// with the given name. The second boolean return value indicates that this field
-// was not set, or was not defined in the schema.
-func (m *UserPushSubscriptionMutation) AddedField(name string) (ent.Value, bool) {
-	return nil, false
-}
-
-// AddField adds the value to the field with the given name. It returns an error if
-// the field is not defined in the schema, or if the type mismatched the field
-// type.
-func (m *UserPushSubscriptionMutation) AddField(name string, value ent.Value) error {
-	switch name {
-	}
-	return fmt.Errorf("unknown UserPushSubscription numeric field %s", name)
-}
-
-// ClearedFields returns all nullable fields that were cleared during this
-// mutation.
-func (m *UserPushSubscriptionMutation) ClearedFields() []string {
-	var fields []string
-	if m.FieldCleared(userpushsubscription.FieldCreatedBy) {
-		fields = append(fields, userpushsubscription.FieldCreatedBy)
-	}
-	if m.FieldCleared(userpushsubscription.FieldUpdatedBy) {
-		fields = append(fields, userpushsubscription.FieldUpdatedBy)
-	}
-	if m.FieldCleared(userpushsubscription.FieldSessionID) {
-		fields = append(fields, userpushsubscription.FieldSessionID)
-	}
-	if m.FieldCleared(userpushsubscription.FieldLastUsedAt) {
-		fields = append(fields, userpushsubscription.FieldLastUsedAt)
-	}
-	return fields
-}
-
-// FieldCleared returns a boolean indicating if a field with the given name was
-// cleared in this mutation.
-func (m *UserPushSubscriptionMutation) FieldCleared(name string) bool {
-	_, ok := m.clearedFields[name]
-	return ok
-}
-
-// ClearField clears the value of the field with the given name. It returns an
-// error if the field is not defined in the schema.
-func (m *UserPushSubscriptionMutation) ClearField(name string) error {
-	switch name {
-	case userpushsubscription.FieldCreatedBy:
-		m.ClearCreatedBy()
-		return nil
-	case userpushsubscription.FieldUpdatedBy:
-		m.ClearUpdatedBy()
-		return nil
-	case userpushsubscription.FieldSessionID:
-		m.ClearSessionID()
-		return nil
-	case userpushsubscription.FieldLastUsedAt:
-		m.ClearLastUsedAt()
-		return nil
-	}
-	return fmt.Errorf("unknown UserPushSubscription nullable field %s", name)
-}
-
-// ResetField resets all changes in the mutation for the field with the given name.
-// It returns an error if the field is not defined in the schema.
-func (m *UserPushSubscriptionMutation) ResetField(name string) error {
-	switch name {
-	case userpushsubscription.FieldCreatedAt:
-		m.ResetCreatedAt()
-		return nil
-	case userpushsubscription.FieldUpdatedAt:
-		m.ResetUpdatedAt()
-		return nil
-	case userpushsubscription.FieldCreatedBy:
-		m.ResetCreatedBy()
-		return nil
-	case userpushsubscription.FieldUpdatedBy:
-		m.ResetUpdatedBy()
-		return nil
-	case userpushsubscription.FieldUserID:
-		m.ResetUserID()
-		return nil
-	case userpushsubscription.FieldSessionID:
-		m.ResetSessionID()
-		return nil
-	case userpushsubscription.FieldEndpoint:
-		m.ResetEndpoint()
-		return nil
-	case userpushsubscription.FieldP256dh:
-		m.ResetP256dh()
-		return nil
-	case userpushsubscription.FieldAuth:
-		m.ResetAuth()
-		return nil
-	case userpushsubscription.FieldUserAgent:
-		m.ResetUserAgent()
-		return nil
-	case userpushsubscription.FieldLastUsedAt:
-		m.ResetLastUsedAt()
-		return nil
-	}
-	return fmt.Errorf("unknown UserPushSubscription field %s", name)
-}
-
-// AddedEdges returns all edge names that were set/added in this mutation.
-func (m *UserPushSubscriptionMutation) AddedEdges() []string {
-	edges := make([]string, 0, 1)
-	if m.user != nil {
-		edges = append(edges, userpushsubscription.EdgeUser)
-	}
-	return edges
-}
-
-// AddedIDs returns all IDs (to other nodes) that were added for the given edge
-// name in this mutation.
-func (m *UserPushSubscriptionMutation) AddedIDs(name string) []ent.Value {
-	switch name {
-	case userpushsubscription.EdgeUser:
-		if id := m.user; id != nil {
-			return []ent.Value{*id}
-		}
-	}
-	return nil
-}
-
-// RemovedEdges returns all edge names that were removed in this mutation.
-func (m *UserPushSubscriptionMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 1)
-	return edges
-}
-
-// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
-// the given name in this mutation.
-func (m *UserPushSubscriptionMutation) RemovedIDs(name string) []ent.Value {
-	return nil
-}
-
-// ClearedEdges returns all edge names that were cleared in this mutation.
-func (m *UserPushSubscriptionMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 1)
-	if m.cleareduser {
-		edges = append(edges, userpushsubscription.EdgeUser)
-	}
-	return edges
-}
-
-// EdgeCleared returns a boolean which indicates if the edge with the given name
-// was cleared in this mutation.
-func (m *UserPushSubscriptionMutation) EdgeCleared(name string) bool {
-	switch name {
-	case userpushsubscription.EdgeUser:
-		return m.cleareduser
-	}
-	return false
-}
-
-// ClearEdge clears the value of the edge with the given name. It returns an error
-// if that edge is not defined in the schema.
-func (m *UserPushSubscriptionMutation) ClearEdge(name string) error {
-	switch name {
-	case userpushsubscription.EdgeUser:
-		m.ClearUser()
-		return nil
-	}
-	return fmt.Errorf("unknown UserPushSubscription unique edge %s", name)
-}
-
-// ResetEdge resets all changes to the edge with the given name in this mutation.
-// It returns an error if the edge is not defined in the schema.
-func (m *UserPushSubscriptionMutation) ResetEdge(name string) error {
-	switch name {
-	case userpushsubscription.EdgeUser:
-		m.ResetUser()
-		return nil
-	}
-	return fmt.Errorf("unknown UserPushSubscription edge %s", name)
-}
-
 // UserSessionMutation represents an operation that mutates the UserSession nodes in the graph.
 type UserSessionMutation struct {
 	config
-	op                  Op
-	typ                 string
-	id                  *uuid.UUID
-	created_at          *time.Time
-	updated_at          *time.Time
-	created_by          *uuid.UUID
-	updated_by          *uuid.UUID
-	token_hash          *string
-	user_agent          *string
-	ip_address          *string
-	active_keuskupan_id *uuid.UUID
-	active_paroki_id    *uuid.UUID
-	last_active_at      *time.Time
-	expires_at          *time.Time
-	clearedFields       map[string]struct{}
-	user                *uuid.UUID
-	cleareduser         bool
-	done                bool
-	oldValue            func(context.Context) (*UserSession, error)
-	predicates          []predicate.UserSession
+	op                   Op
+	typ                  string
+	id                   *uuid.UUID
+	created_at           *time.Time
+	updated_at           *time.Time
+	created_by           *uuid.UUID
+	updated_by           *uuid.UUID
+	token_hash           *string
+	user_agent           *string
+	ip_address           *string
+	active_keuskupan_id  *uuid.UUID
+	active_paroki_id     *uuid.UUID
+	last_active_at       *time.Time
+	expires_at           *time.Time
+	clearedFields        map[string]struct{}
+	user                 *uuid.UUID
+	cleareduser          bool
+	device_tokens        map[uuid.UUID]struct{}
+	removeddevice_tokens map[uuid.UUID]struct{}
+	cleareddevice_tokens bool
+	done                 bool
+	oldValue             func(context.Context) (*UserSession, error)
+	predicates           []predicate.UserSession
 }
 
 var _ ent.Mutation = (*UserSessionMutation)(nil)
@@ -51682,6 +51677,60 @@ func (m *UserSessionMutation) ResetUser() {
 	m.cleareduser = false
 }
 
+// AddDeviceTokenIDs adds the "device_tokens" edge to the UserDeviceToken entity by ids.
+func (m *UserSessionMutation) AddDeviceTokenIDs(ids ...uuid.UUID) {
+	if m.device_tokens == nil {
+		m.device_tokens = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		m.device_tokens[ids[i]] = struct{}{}
+	}
+}
+
+// ClearDeviceTokens clears the "device_tokens" edge to the UserDeviceToken entity.
+func (m *UserSessionMutation) ClearDeviceTokens() {
+	m.cleareddevice_tokens = true
+}
+
+// DeviceTokensCleared reports if the "device_tokens" edge to the UserDeviceToken entity was cleared.
+func (m *UserSessionMutation) DeviceTokensCleared() bool {
+	return m.cleareddevice_tokens
+}
+
+// RemoveDeviceTokenIDs removes the "device_tokens" edge to the UserDeviceToken entity by IDs.
+func (m *UserSessionMutation) RemoveDeviceTokenIDs(ids ...uuid.UUID) {
+	if m.removeddevice_tokens == nil {
+		m.removeddevice_tokens = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		delete(m.device_tokens, ids[i])
+		m.removeddevice_tokens[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedDeviceTokens returns the removed IDs of the "device_tokens" edge to the UserDeviceToken entity.
+func (m *UserSessionMutation) RemovedDeviceTokensIDs() (ids []uuid.UUID) {
+	for id := range m.removeddevice_tokens {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// DeviceTokensIDs returns the "device_tokens" edge IDs in the mutation.
+func (m *UserSessionMutation) DeviceTokensIDs() (ids []uuid.UUID) {
+	for id := range m.device_tokens {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetDeviceTokens resets all changes to the "device_tokens" edge.
+func (m *UserSessionMutation) ResetDeviceTokens() {
+	m.device_tokens = nil
+	m.cleareddevice_tokens = false
+	m.removeddevice_tokens = nil
+}
+
 // Where appends a list predicates to the UserSessionMutation builder.
 func (m *UserSessionMutation) Where(ps ...predicate.UserSession) {
 	m.predicates = append(m.predicates, ps...)
@@ -52029,9 +52078,12 @@ func (m *UserSessionMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *UserSessionMutation) AddedEdges() []string {
-	edges := make([]string, 0, 1)
+	edges := make([]string, 0, 2)
 	if m.user != nil {
 		edges = append(edges, usersession.EdgeUser)
+	}
+	if m.device_tokens != nil {
+		edges = append(edges, usersession.EdgeDeviceTokens)
 	}
 	return edges
 }
@@ -52044,27 +52096,47 @@ func (m *UserSessionMutation) AddedIDs(name string) []ent.Value {
 		if id := m.user; id != nil {
 			return []ent.Value{*id}
 		}
+	case usersession.EdgeDeviceTokens:
+		ids := make([]ent.Value, 0, len(m.device_tokens))
+		for id := range m.device_tokens {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *UserSessionMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 1)
+	edges := make([]string, 0, 2)
+	if m.removeddevice_tokens != nil {
+		edges = append(edges, usersession.EdgeDeviceTokens)
+	}
 	return edges
 }
 
 // RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
 // the given name in this mutation.
 func (m *UserSessionMutation) RemovedIDs(name string) []ent.Value {
+	switch name {
+	case usersession.EdgeDeviceTokens:
+		ids := make([]ent.Value, 0, len(m.removeddevice_tokens))
+		for id := range m.removeddevice_tokens {
+			ids = append(ids, id)
+		}
+		return ids
+	}
 	return nil
 }
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *UserSessionMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 1)
+	edges := make([]string, 0, 2)
 	if m.cleareduser {
 		edges = append(edges, usersession.EdgeUser)
+	}
+	if m.cleareddevice_tokens {
+		edges = append(edges, usersession.EdgeDeviceTokens)
 	}
 	return edges
 }
@@ -52075,6 +52147,8 @@ func (m *UserSessionMutation) EdgeCleared(name string) bool {
 	switch name {
 	case usersession.EdgeUser:
 		return m.cleareduser
+	case usersession.EdgeDeviceTokens:
+		return m.cleareddevice_tokens
 	}
 	return false
 }
@@ -52096,6 +52170,9 @@ func (m *UserSessionMutation) ResetEdge(name string) error {
 	switch name {
 	case usersession.EdgeUser:
 		m.ResetUser()
+		return nil
+	case usersession.EdgeDeviceTokens:
+		m.ResetDeviceTokens()
 		return nil
 	}
 	return fmt.Errorf("unknown UserSession edge %s", name)

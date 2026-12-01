@@ -78,8 +78,8 @@ type UserEdges struct {
 	Sessions []*UserSession `json:"sessions,omitempty"`
 	// Tokens holds the value of the tokens edge.
 	Tokens []*UserToken `json:"tokens,omitempty"`
-	// PushSubscriptions holds the value of the push_subscriptions edge.
-	PushSubscriptions []*UserPushSubscription `json:"push_subscriptions,omitempty"`
+	// DeviceTokens holds the value of the device_tokens edge.
+	DeviceTokens []*UserDeviceToken `json:"device_tokens,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
 	loadedTypes [4]bool
@@ -112,13 +112,13 @@ func (e UserEdges) TokensOrErr() ([]*UserToken, error) {
 	return nil, &NotLoadedError{edge: "tokens"}
 }
 
-// PushSubscriptionsOrErr returns the PushSubscriptions value or an error if the edge
+// DeviceTokensOrErr returns the DeviceTokens value or an error if the edge
 // was not loaded in eager-loading.
-func (e UserEdges) PushSubscriptionsOrErr() ([]*UserPushSubscription, error) {
+func (e UserEdges) DeviceTokensOrErr() ([]*UserDeviceToken, error) {
 	if e.loadedTypes[3] {
-		return e.PushSubscriptions, nil
+		return e.DeviceTokens, nil
 	}
-	return nil, &NotLoadedError{edge: "push_subscriptions"}
+	return nil, &NotLoadedError{edge: "device_tokens"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -334,9 +334,9 @@ func (_m *User) QueryTokens() *UserTokenQuery {
 	return NewUserClient(_m.config).QueryTokens(_m)
 }
 
-// QueryPushSubscriptions queries the "push_subscriptions" edge of the User entity.
-func (_m *User) QueryPushSubscriptions() *UserPushSubscriptionQuery {
-	return NewUserClient(_m.config).QueryPushSubscriptions(_m)
+// QueryDeviceTokens queries the "device_tokens" edge of the User entity.
+func (_m *User) QueryDeviceTokens() *UserDeviceTokenQuery {
+	return NewUserClient(_m.config).QueryDeviceTokens(_m)
 }
 
 // Update returns a builder for updating this User.

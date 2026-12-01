@@ -7,26 +7,26 @@ import (
 	"github.com/google/uuid"
 	"github.com/paroki/domus/ent"
 	"github.com/paroki/domus/ent/user"
+	"github.com/paroki/domus/ent/userdevicetoken"
 	"github.com/paroki/domus/ent/usernotificationlog"
-	"github.com/paroki/domus/ent/userpushsubscription"
 )
 
-// UpsertPushSubscription creates or updates a Web Push subscription keyed by endpoint.
-func (r *Repository) UpsertPushSubscription(
+// UpsertDeviceToken creates or updates a native push device token keyed by token.
+func (r *Repository) UpsertDeviceToken(
 	ctx context.Context,
 	userID uuid.UUID,
 	sessionID *uuid.UUID,
-	endpoint, p256dh, auth, userAgent string,
-) (*ent.UserPushSubscription, error) {
-	existing, err := r.client.UserPushSubscription.Query().
-		Where(userpushsubscription.EndpointEQ(endpoint)).
+	platform userdevicetoken.Platform,
+	token, deviceName string,
+) (*ent.UserDeviceToken, error) {
+	existing, err := r.client.UserDeviceToken.Query().
+		Where(userdevicetoken.TokenEQ(token)).
 		Only(ctx)
 	if err == nil {
-		upd := r.client.UserPushSubscription.UpdateOneID(existing.ID).
+		upd := r.client.UserDeviceToken.UpdateOneID(existing.ID).
 			SetUserID(userID).
-			SetP256dh(p256dh).
-			SetAuth(auth).
-			SetUserAgent(userAgent)
+			SetPlatform(platform).
+			SetDeviceName(deviceName)
 		if sessionID != nil && *sessionID != uuid.Nil {
 			upd.SetSessionID(*sessionID)
 		} else {
@@ -38,67 +38,66 @@ func (r *Repository) UpsertPushSubscription(
 		return nil, err
 	}
 
-	cre := r.client.UserPushSubscription.Create().
+	cre := r.client.UserDeviceToken.Create().
 		SetUserID(userID).
-		SetEndpoint(endpoint).
-		SetP256dh(p256dh).
-		SetAuth(auth).
-		SetUserAgent(userAgent)
+		SetPlatform(platform).
+		SetToken(token).
+		SetDeviceName(deviceName)
 	if sessionID != nil && *sessionID != uuid.Nil {
 		cre.SetSessionID(*sessionID)
 	}
 	return cre.Save(ctx)
 }
 
-// DeletePushSubscriptionByEndpoint removes a subscription owned by userID matching endpoint.
-func (r *Repository) DeletePushSubscriptionByEndpoint(ctx context.Context, userID uuid.UUID, endpoint string) (int, error) {
-	return r.client.UserPushSubscription.Delete().
+// DeleteDeviceTokenByUserAndID removes a device token owned by userID matching id.
+func (r *Repository) DeleteDeviceTokenByUserAndID(ctx context.Context, userID, id uuid.UUID) (int, error) {
+	return r.client.UserDeviceToken.Delete().
 		Where(
-			userpushsubscription.UserIDEQ(userID),
-			userpushsubscription.EndpointEQ(endpoint),
+			userdevicetoken.UserIDEQ(userID),
+			userdevicetoken.IDEQ(id),
 		).
 		Exec(ctx)
 }
 
-// DeletePushSubscriptionByID hard-deletes a subscription by primary key.
-func (r *Repository) DeletePushSubscriptionByID(ctx context.Context, id uuid.UUID) error {
-	return r.client.UserPushSubscription.DeleteOneID(id).Exec(ctx)
+// DeleteDeviceTokenByID hard-deletes a device token by primary key.
+func (r *Repository) DeleteDeviceTokenByID(ctx context.Context, id uuid.UUID) error {
+	return r.client.UserDeviceToken.DeleteOneID(id).Exec(ctx)
 }
 
-// DeletePushSubscriptionsBySessionID hard-deletes subscriptions bound to sessionID.
-func (r *Repository) DeletePushSubscriptionsBySessionID(ctx context.Context, sessionID uuid.UUID) error {
-	_, err := r.client.UserPushSubscription.Delete().
-		Where(userpushsubscription.SessionIDEQ(sessionID)).
+// DeleteDeviceTokensBySessionID hard-deletes device tokens bound to sessionID.
+func (r *Repository) DeleteDeviceTokensBySessionID(ctx context.Context, sessionID uuid.UUID) error {
+	_, err := r.client.UserDeviceToken.Delete().
+		Where(userdevicetoken.SessionIDEQ(sessionID)).
 		Exec(ctx)
 	return err
 }
 
-// DeletePushSubscriptionsByUserID hard-deletes all subscriptions owned by userID.
-func (r *Repository) DeletePushSubscriptionsByUserID(ctx context.Context, userID uuid.UUID) error {
-	_, err := r.client.UserPushSubscription.Delete().
-		Where(userpushsubscription.UserIDEQ(userID)).
+// DeleteDeviceTokensByUserID hard-deletes all device tokens owned by userID.
+func (r *Repository) DeleteDeviceTokensByUserID(ctx context.Context, userID uuid.UUID) error {
+	_, err := r.client.UserDeviceToken.Delete().
+		Where(userdevicetoken.UserIDEQ(userID)).
 		Exec(ctx)
 	return err
 }
 
-// ListPushSubscriptionsByUserID returns all Web Push subscriptions for userID.
-func (r *Repository) ListPushSubscriptionsByUserID(ctx context.Context, userID uuid.UUID) ([]*ent.UserPushSubscription, error) {
-	return r.client.UserPushSubscription.Query().
-		Where(userpushsubscription.UserIDEQ(userID)).
-		Order(ent.Desc(userpushsubscription.FieldCreatedAt)).
+// ListDeviceTokensByUserID returns all native push device tokens for userID.
+func (r *Repository) ListDeviceTokensByUserID(ctx context.Context, userID uuid.UUID) ([]*ent.UserDeviceToken, error) {
+	return r.client.UserDeviceToken.Query().
+		Where(userdevicetoken.UserIDEQ(userID)).
+		Order(ent.Desc(userdevicetoken.FieldCreatedAt)).
 		All(ctx)
 }
 
-// CountPushSubscriptionsByUserID counts active Web Push subscriptions for userID.
-func (r *Repository) CountPushSubscriptionsByUserID(ctx context.Context, userID uuid.UUID) (int, error) {
-	return r.client.UserPushSubscription.Query().
-		Where(userpushsubscription.UserIDEQ(userID)).
+// CountDeviceTokensByUserID counts active native push device tokens for userID.
+func (r *Repository) CountDeviceTokensByUserID(ctx context.Context, userID uuid.UUID) (int, error) {
+	return r.client.UserDeviceToken.Query().
+		Where(userdevicetoken.UserIDEQ(userID)).
 		Count(ctx)
 }
 
-// TouchPushSubscriptionLastUsed records the latest successful delivery timestamp.
-func (r *Repository) TouchPushSubscriptionLastUsed(ctx context.Context, id uuid.UUID, at time.Time) error {
-	return r.client.UserPushSubscription.UpdateOneID(id).
+// TouchDeviceTokenLastUsed records the latest successful delivery timestamp.
+func (r *Repository) TouchDeviceTokenLastUsed(ctx context.Context, id uuid.UUID, at time.Time) error {
+	return r.client.UserDeviceToken.UpdateOneID(id).
 		SetLastUsedAt(at).
 		Exec(ctx)
 }

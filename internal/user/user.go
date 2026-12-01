@@ -64,12 +64,16 @@ var (
 
 // Feature-owned runtime setting keys.
 var (
-	SettingTelegramBotToken    = setting.Key("user", "telegram.bot_token")
-	SettingGowaBaseURL         = setting.Key("user", "gowa.base_url")
-	SettingGowaWebhookSecret   = setting.Key("user", "gowa.webhook_secret")
-	SettingPushVAPIDPublicKey  = setting.Key("user", "push.vapid_public_key")
-	SettingPushVAPIDPrivateKey = setting.Key("user", "push.vapid_private_key")
-	SettingPushVAPIDSubject    = setting.Key("user", "push.vapid_subject")
+	SettingTelegramBotToken          = setting.Key("user", "telegram.bot_token")
+	SettingGowaBaseURL               = setting.Key("user", "gowa.base_url")
+	SettingGowaWebhookSecret         = setting.Key("user", "gowa.webhook_secret")
+	SettingPushFCMProjectID          = setting.Key("user", "push.fcm_project_id")
+	SettingPushFCMServiceAccountJSON = setting.Key("user", "push.fcm_service_account_json")
+	SettingPushAPNSTeamID            = setting.Key("user", "push.apns_team_id")
+	SettingPushAPNSKeyID             = setting.Key("user", "push.apns_key_id")
+	SettingPushAPNSBundleID          = setting.Key("user", "push.apns_bundle_id")
+	SettingPushAPNSPrivateKey        = setting.Key("user", "push.apns_private_key")
+	SettingPushAPNSSandbox           = setting.Key("user", "push.apns_sandbox")
 )
 
 type options struct {
@@ -277,32 +281,64 @@ func New(db *ent.Client, enforcer *authz.Enforcer, cfg Config, logger *slog.Logg
 	}
 }
 
-// RegisterSettings registers Telegram, GOWA, and Web Push VAPID descriptors and a hot-reload listener on s.
+// RegisterSettings registers Telegram, GOWA, and Native Push (FCM/APNs) descriptors and a hot-reload listener on s.
 func (f *Feature) RegisterSettings(s *setting.Store) {
 	f.settingStore = s
 	s.Register(setting.Descriptor{
-		Key:          SettingPushVAPIDPublicKey,
-		Group:        "Web Push (VAPID)",
-		Label:        "VAPID Public Key",
-		Description:  "Kunci publik ECDSA P-256 (base64url) untuk langganan Web Push.",
+		Key:          SettingPushFCMProjectID,
+		Group:        "Native Push (FCM)",
+		Label:        "FCM Project ID",
+		Description:  "Firebase Project ID untuk pengiriman push notification Android (FCM HTTP v1).",
 		Secret:       false,
 		DefaultValue: "",
 	})
 	s.Register(setting.Descriptor{
-		Key:          SettingPushVAPIDPrivateKey,
-		Group:        "Web Push (VAPID)",
-		Label:        "VAPID Private Key",
-		Description:  "Kunci privat ECDSA P-256 (base64url) untuk menandatangani header VAPID.",
+		Key:          SettingPushFCMServiceAccountJSON,
+		Group:        "Native Push (FCM)",
+		Label:        "FCM Service Account JSON",
+		Description:  "JSON Service Account Google Cloud dengan izin Firebase Cloud Messaging.",
 		Secret:       true,
 		DefaultValue: "",
 	})
 	s.Register(setting.Descriptor{
-		Key:          SettingPushVAPIDSubject,
-		Group:        "Web Push (VAPID)",
-		Label:        "VAPID Subject",
-		Description:  "Identitas kontak (mailto: atau https:) pada klaim sub JWT VAPID.",
+		Key:          SettingPushAPNSTeamID,
+		Group:        "Native Push (APNs)",
+		Label:        "APNs Team ID",
+		Description:  "Apple Developer Team ID (10 karakter) untuk penandatanganan JWT ES256.",
 		Secret:       false,
-		DefaultValue: "mailto:admin@domus.example.com",
+		DefaultValue: "",
+	})
+	s.Register(setting.Descriptor{
+		Key:          SettingPushAPNSKeyID,
+		Group:        "Native Push (APNs)",
+		Label:        "APNs Key ID",
+		Description:  "Apple Push Notification Key ID (.p8) dari Apple Developer Portal.",
+		Secret:       false,
+		DefaultValue: "",
+	})
+	s.Register(setting.Descriptor{
+		Key:          SettingPushAPNSBundleID,
+		Group:        "Native Push (APNs)",
+		Label:        "APNs Bundle ID",
+		Description:  "Bundle Identifier aplikasi iOS (digunakan sebagai header apns-topic).",
+		Secret:       false,
+		DefaultValue: "",
+	})
+	s.Register(setting.Descriptor{
+		Key:          SettingPushAPNSPrivateKey,
+		Group:        "Native Push (APNs)",
+		Label:        "APNs Private Key (.p8)",
+		Description:  "Isi file kunci privat PEM (.p8) dari Apple Developer Portal.",
+		Secret:       true,
+		DefaultValue: "",
+	})
+	s.Register(setting.Descriptor{
+		Key:          SettingPushAPNSSandbox,
+		Group:        "Native Push (APNs)",
+		Label:        "APNs Sandbox",
+		Description:  "Gunakan endpoint sandbox APNs (api.sandbox.push.apple.com) untuk pengembangan.",
+		Secret:       false,
+		DefaultValue: "false",
 	})
 	s.Register(setting.Descriptor{
 		Key:         SettingTelegramBotToken,
@@ -391,25 +427,32 @@ func (f *Feature) RegisterSettings(s *setting.Store) {
 			}
 		}
 
-		vapidPub := strings.TrimSpace(values[SettingPushVAPIDPublicKey])
-		vapidPriv := strings.TrimSpace(values[SettingPushVAPIDPrivateKey])
-		vapidSub := strings.TrimSpace(values[SettingPushVAPIDSubject])
-		if vapidPub != "" && vapidPriv != "" {
+		fcmProjectID := strings.TrimSpace(values[SettingPushFCMProjectID])
+		fcmSA := strings.TrimSpace(values[SettingPushFCMServiceAccountJSON])
+		apnsTeamID := strings.TrimSpace(values[SettingPushAPNSTeamID])
+		apnsKeyID := strings.TrimSpace(values[SettingPushAPNSKeyID])
+		apnsBundleID := strings.TrimSpace(values[SettingPushAPNSBundleID])
+		apnsPrivKey := strings.TrimSpace(values[SettingPushAPNSPrivateKey])
+		apnsSandbox := strings.EqualFold(strings.TrimSpace(values[SettingPushAPNSSandbox]), "true")
+
+		if fcmSA != "" || apnsPrivKey != "" {
 			pushSender, err := pushx.New(pushx.Config{
-				PublicKey:  vapidPub,
-				PrivateKey: vapidPriv,
-				Subject:    vapidSub,
+				FCMProjectID:          fcmProjectID,
+				FCMServiceAccountJSON: fcmSA,
+				APNSTeamID:            apnsTeamID,
+				APNSKeyID:             apnsKeyID,
+				APNSBundleID:          apnsBundleID,
+				APNSPrivateKey:        apnsPrivKey,
+				APNSSandbox:           apnsSandbox,
 			})
 			if err != nil {
 				return err
 			}
 			f.compositeNotification.SetChannel(service.ChannelPush, service.NewPushNotification(pushSender))
-			f.service.SetVAPIDPublicKey(vapidPub)
 		} else {
 			if !f.customNotifyChannels[service.ChannelPush] {
 				f.compositeNotification.RemoveChannel(service.ChannelPush)
 			}
-			f.service.SetVAPIDPublicKey("")
 		}
 		return nil
 	})
@@ -463,32 +506,9 @@ func (f *Feature) RegisterPermissions(ctx context.Context, e *authz.Enforcer) er
 	return e.AddPermissionForRole(ctx, RoleSuperAdmin, authz.DomainGlobal, PermUsers, authz.ActionWrite)
 }
 
-// Bootstrap idempotently seeds the initial Super Admin user and auto-bootstraps VAPID keys if unset.
+// Bootstrap idempotently seeds the initial Super Admin user.
 func (f *Feature) Bootstrap(ctx context.Context) error {
-	if err := f.service.BootstrapSuperAdmin(ctx); err != nil {
-		return err
-	}
-	if f.settingStore != nil {
-		pub := strings.TrimSpace(f.settingStore.Get(SettingPushVAPIDPublicKey))
-		priv := strings.TrimSpace(f.settingStore.Get(SettingPushVAPIDPrivateKey))
-		if pub == "" || priv == "" {
-			genPub, genPriv, err := pushx.GenerateVAPIDKeys()
-			if err != nil {
-				return err
-			}
-			updates := map[string]string{
-				SettingPushVAPIDPublicKey:  genPub,
-				SettingPushVAPIDPrivateKey: genPriv,
-			}
-			if strings.TrimSpace(f.settingStore.Get(SettingPushVAPIDSubject)) == "" {
-				updates[SettingPushVAPIDSubject] = "mailto:admin@domus.example.com"
-			}
-			if _, err := f.settingStore.Update(ctx, updates); err != nil {
-				return err
-			}
-		}
-	}
-	return nil
+	return f.service.BootstrapSuperAdmin(ctx)
 }
 
 // NotifyUser dispatches payload to userID across enabled channels, deduplicated by (userID, kind, refID, window).

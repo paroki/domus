@@ -213,8 +213,8 @@ func (s *Service) enrichMeResponse(ctx context.Context, u *ent.User, p authx.Pri
 	res.Roles = roles
 	res.RoleDetails = s.describeRoles(roles)
 	res.LinkedProviders = providers
-	if count, countErr := s.repo.CountPushSubscriptionsByUserID(ctx, u.ID); countErr == nil {
-		res.PushSubscriptionCount = count
+	if count, countErr := s.repo.CountDeviceTokensByUserID(ctx, u.ID); countErr == nil {
+		res.PushDeviceCount = count
 	}
 	if p.HasKeuskupan() {
 		kid := *p.KeuskupanID

@@ -3,16 +3,12 @@ package user_test
 import (
 	"bufio"
 	"context"
-	"crypto/ecdh"
-	"crypto/rand"
 	"crypto/sha256"
-	"encoding/base64"
 	"encoding/hex"
 	"io"
 	"log/slog"
 	"net"
 	"net/http"
-	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
@@ -659,40 +655,27 @@ func (n *stubNotificationSender) SendNotification(_ context.Context, target stri
 	return nil
 }
 
-func generateTestWebPushKeys(t *testing.T) (p256dh, auth string) {
-	t.Helper()
-	priv, err := ecdh.P256().GenerateKey(rand.Reader)
-	if err != nil {
-		t.Fatal(err)
-	}
-	authBytes := make([]byte, 16)
-	if _, err := io.ReadFull(rand.Reader, authBytes); err != nil {
-		t.Fatal(err)
-	}
-	return base64.RawURLEncoding.EncodeToString(priv.PublicKey().Bytes()), base64.RawURLEncoding.EncodeToString(authBytes)
+type stubPushChannel struct {
+	invalidTokens map[string]bool
+	calls         []string
 }
 
-func (s *UserFeatureSuite) TestVAPIDBootstrap_SubscribeUnsubscribeAndSessionCleanup() {
+func (p *stubPushChannel) SendNotification(_ context.Context, target string, _ domain.NotificationPayload) error {
+	p.calls = append(p.calls, target)
+	for tok := range p.invalidTokens {
+		if strings.Contains(target, tok) {
+			return pushx.ErrTokenInvalid
+		}
+	}
+	return nil
+}
+
+func (s *UserFeatureSuite) TestDeviceTokens_UpsertDeleteAndSessionCleanup() {
 	ctx := context.Background()
 	store := setting.NewStore(s.client)
 	setting.RegisterFeatures(store, s.feature)
 	s.Require().NoError(store.Load(ctx))
 	s.Require().NoError(s.feature.Bootstrap(ctx))
-
-	pub1 := store.Get(user.SettingPushVAPIDPublicKey)
-	priv1 := store.Get(user.SettingPushVAPIDPrivateKey)
-	s.NotEmpty(pub1)
-	s.NotEmpty(priv1)
-
-	// Idempotent on second Bootstrap
-	s.Require().NoError(s.feature.Bootstrap(ctx))
-	s.Equal(pub1, store.Get(user.SettingPushVAPIDPublicKey))
-
-	// GET /api/auth/push/vapid-public-key
-	s.Request("/api/auth/push/vapid-public-key", http.MethodGet, nil)
-	s.OK()
-	vapidResp := testutil.DecodeAs[domain.VAPIDPublicKeyResponse](&s.ApiTestSuite).Data
-	s.Equal(pub1, vapidResp.PublicKey)
 
 	u, err := s.feature.EnsureUser(ctx, "pushuser@paroki.org", "Push User", "", "email", "pushuser@paroki.org")
 	s.Require().NoError(err)
@@ -703,37 +686,45 @@ func (s *UserFeatureSuite) TestVAPIDBootstrap_SubscribeUnsubscribeAndSessionClea
 	cookie := s.issueSessionFor("pushuser@paroki.org")
 	s.SetCookie(cookie)
 
-	p256dh, auth := generateTestWebPushKeys(s.T())
-
-	// SSRF and key validation rejections (422)
-	invalidReqs := []domain.SubscribePushRequest{
-		{Endpoint: "http://example.com/push", Keys: domain.PushSubscriptionKeys{P256DH: p256dh, Auth: auth}},
-		{Endpoint: "https://10.0.0.1/push", Keys: domain.PushSubscriptionKeys{P256DH: p256dh, Auth: auth}},
-		{Endpoint: "https://fcm.googleapis.com/fcm/send/abc", Keys: domain.PushSubscriptionKeys{P256DH: "bad", Auth: auth}},
-		{Endpoint: "https://fcm.googleapis.com/fcm/send/abc", Keys: domain.PushSubscriptionKeys{P256DH: p256dh, Auth: "bad"}},
+	// Validation rejections (422)
+	invalidReqs := []domain.RegisterDeviceTokenRequest{
+		{Platform: "web", Token: "tok-1"},
+		{Platform: "android", Token: "   "},
 	}
 	for _, req := range invalidReqs {
-		s.Request("/api/me/push/subscribe", http.MethodPost, req)
+		s.Request("/api/me/push/devices", http.MethodPost, req)
 		s.UnprocessableEntity()
 		errResp := s.GetErrorResponse()
 		s.Require().NotNil(errResp.Error)
 		s.Equal("VALIDATION_ERROR", errResp.Error.Code)
 	}
 
-	// Idempotent upsert on POST /api/me/push/subscribe
-	subReq := domain.SubscribePushRequest{
-		Endpoint: "https://fcm.googleapis.com/fcm/send/sub-1",
-		Keys:     domain.PushSubscriptionKeys{P256DH: p256dh, Auth: auth},
+	// Idempotent upsert on POST /api/me/push/devices
+	devReq := domain.RegisterDeviceTokenRequest{
+		Platform:   "android",
+		Token:      "fcm-token-1",
+		DeviceName: "Pixel 8",
 	}
-	s.Request("/api/me/push/subscribe", http.MethodPost, subReq)
-	s.NoContent()
-	s.Request("/api/me/push/subscribe", http.MethodPost, subReq)
-	s.NoContent()
+	s.Request("/api/me/push/devices", http.MethodPost, devReq)
+	s.OK()
+	dev1 := testutil.DecodeAs[domain.DeviceTokenResponse](&s.ApiTestSuite).Data
+	s.Equal("android", dev1.Platform)
+	s.Equal("Pixel 8", dev1.DeviceName)
+
+	s.Request("/api/me/push/devices", http.MethodPost, domain.RegisterDeviceTokenRequest{
+		Platform:   "android",
+		Token:      "fcm-token-1",
+		DeviceName: "Pixel 8 Pro",
+	})
+	s.OK()
+	dev2 := testutil.DecodeAs[domain.DeviceTokenResponse](&s.ApiTestSuite).Data
+	s.Equal(dev1.ID, dev2.ID)
+	s.Equal("Pixel 8 Pro", dev2.DeviceName)
 
 	s.Request("/api/me", http.MethodGet, nil)
 	s.OK()
 	me := testutil.DecodeAs[domain.UserResponse](&s.ApiTestSuite).Data
-	s.Equal(1, me.PushSubscriptionCount)
+	s.Equal(1, me.PushDeviceCount)
 
 	// PATCH /api/me updates notification preferences
 	f := false
@@ -748,20 +739,20 @@ func (s *UserFeatureSuite) TestVAPIDBootstrap_SubscribeUnsubscribeAndSessionClea
 	s.False(me.NotifyWhatsapp)
 	s.False(me.NotifyTelegram)
 
-	// POST /api/me/push/unsubscribe
-	s.Request("/api/me/push/unsubscribe", http.MethodPost, domain.UnsubscribePushRequest{Endpoint: subReq.Endpoint})
+	// DELETE /api/me/push/devices/:id
+	s.Request("/api/me/push/devices/"+dev1.ID.String(), http.MethodDelete, nil)
 	s.NoContent()
 	s.Request("/api/me", http.MethodGet, nil)
 	s.OK()
 	me = testutil.DecodeAs[domain.UserResponse](&s.ApiTestSuite).Data
-	s.Equal(0, me.PushSubscriptionCount)
+	s.Equal(0, me.PushDeviceCount)
 
-	// Re-subscribe then logout -> session-bound subscription cleaned up
-	s.Request("/api/me/push/subscribe", http.MethodPost, subReq)
-	s.NoContent()
+	// Re-register then logout -> session-bound device token cleaned up
+	s.Request("/api/me/push/devices", http.MethodPost, devReq)
+	s.OK()
 	s.Request("/api/auth/logout", http.MethodPost, nil)
 	s.NoContent()
-	count, err := s.client.UserPushSubscription.Query().Count(ctx)
+	count, err := s.client.UserDeviceToken.Query().Count(ctx)
 	s.Require().NoError(err)
 	s.Equal(0, count)
 
@@ -774,21 +765,13 @@ func (s *UserFeatureSuite) TestVAPIDBootstrap_SubscribeUnsubscribeAndSessionClea
 	s.True(reactivated.NotifyTelegram)
 }
 
-func (s *UserFeatureSuite) TestPushTestEndpoint_ChannelsAndAutoPrune410() {
+func (s *UserFeatureSuite) TestPushTestEndpoint_ChannelsAndAutoPruneInvalidToken() {
 	ctx := context.Background()
+	pushStub := &stubPushChannel{
+		invalidTokens: map[string]bool{"invalid-apns-token": true},
+	}
 	waStub := &stubNotificationSender{}
 	tgStub := &stubNotificationSender{}
-
-	var pushHits int
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		pushHits++
-		if strings.HasSuffix(r.URL.Path, "/expired") {
-			w.WriteHeader(http.StatusGone)
-			return
-		}
-		w.WriteHeader(http.StatusCreated)
-	}))
-	defer srv.Close()
 
 	cfg := user.Config{
 		OTPTTL:         5 * time.Minute,
@@ -803,6 +786,7 @@ func (s *UserFeatureSuite) TestPushTestEndpoint_ChannelsAndAutoPrune410() {
 		cfg,
 		slog.New(slog.NewTextHandler(io.Discard, nil)),
 		user.WithOTPSender(otpStub),
+		user.WithChannelNotification("push", pushStub),
 		user.WithChannelNotification("whatsapp", waStub),
 		user.WithChannelNotification("telegram", tgStub),
 	)
@@ -810,7 +794,6 @@ func (s *UserFeatureSuite) TestPushTestEndpoint_ChannelsAndAutoPrune410() {
 	setting.RegisterFeatures(store, f)
 	s.Require().NoError(store.Load(ctx))
 	s.Require().NoError(f.Bootstrap(ctx))
-	s.Require().NotEmpty(pushx.ErrSubscriptionExpired)
 
 	suite := &testutil.ApiTestSuite[any]{}
 	suite.SetT(s.T())
@@ -844,32 +827,33 @@ func (s *UserFeatureSuite) TestPushTestEndpoint_ChannelsAndAutoPrune410() {
 	s.Require().NotNil(sessCookie)
 	suite.SetCookie(sessCookie)
 
-	p256dh, auth := generateTestWebPushKeys(s.T())
-	suite.Request("/api/me/push/subscribe", http.MethodPost, domain.SubscribePushRequest{
-		Endpoint: srv.URL + "/active",
-		Keys:     domain.PushSubscriptionKeys{P256DH: p256dh, Auth: auth},
+	suite.Request("/api/me/push/devices", http.MethodPost, domain.RegisterDeviceTokenRequest{
+		Platform:   "android",
+		Token:      "valid-fcm-token",
+		DeviceName: "Android Phone",
 	})
-	suite.NoContent()
-	suite.Request("/api/me/push/subscribe", http.MethodPost, domain.SubscribePushRequest{
-		Endpoint: srv.URL + "/expired",
-		Keys:     domain.PushSubscriptionKeys{P256DH: p256dh, Auth: auth},
+	suite.OK()
+	suite.Request("/api/me/push/devices", http.MethodPost, domain.RegisterDeviceTokenRequest{
+		Platform:   "ios",
+		Token:      "invalid-apns-token",
+		DeviceName: "Old iPhone",
 	})
-	suite.NoContent()
+	suite.OK()
 
 	suite.Request("/api/me/push/test", http.MethodPost, nil)
 	suite.NoContent()
 
-	s.Equal(2, pushHits)
+	s.Len(pushStub.calls, 2)
 	s.Len(waStub.calls, 1)
 	s.Equal(phone, waStub.calls[0].target)
 	s.Len(tgStub.calls, 1)
 	s.Equal("987654321", tgStub.calls[0].target)
 
-	// Expired 410 Gone subscription was auto-pruned; only /active remains
+	// Invalid token was auto-pruned; only valid-fcm-token remains
 	suite.Request("/api/me", http.MethodGet, nil)
 	suite.OK()
 	me := testutil.DecodeAs[domain.UserResponse](suite).Data
-	s.Equal(1, me.PushSubscriptionCount)
+	s.Equal(1, me.PushDeviceCount)
 }
 
 func (s *UserFeatureSuite) TestNotifyUser_DeduplicationAndRetentionCleanup() {

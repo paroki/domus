@@ -14,55 +14,57 @@ import (
 	"github.com/google/uuid"
 	"github.com/paroki/domus/ent/predicate"
 	"github.com/paroki/domus/ent/user"
-	"github.com/paroki/domus/ent/userpushsubscription"
+	"github.com/paroki/domus/ent/userdevicetoken"
+	"github.com/paroki/domus/ent/usersession"
 )
 
-// UserPushSubscriptionQuery is the builder for querying UserPushSubscription entities.
-type UserPushSubscriptionQuery struct {
+// UserDeviceTokenQuery is the builder for querying UserDeviceToken entities.
+type UserDeviceTokenQuery struct {
 	config
-	ctx        *QueryContext
-	order      []userpushsubscription.OrderOption
-	inters     []Interceptor
-	predicates []predicate.UserPushSubscription
-	withUser   *UserQuery
+	ctx         *QueryContext
+	order       []userdevicetoken.OrderOption
+	inters      []Interceptor
+	predicates  []predicate.UserDeviceToken
+	withUser    *UserQuery
+	withSession *UserSessionQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
 }
 
-// Where adds a new predicate for the UserPushSubscriptionQuery builder.
-func (_q *UserPushSubscriptionQuery) Where(ps ...predicate.UserPushSubscription) *UserPushSubscriptionQuery {
+// Where adds a new predicate for the UserDeviceTokenQuery builder.
+func (_q *UserDeviceTokenQuery) Where(ps ...predicate.UserDeviceToken) *UserDeviceTokenQuery {
 	_q.predicates = append(_q.predicates, ps...)
 	return _q
 }
 
 // Limit the number of records to be returned by this query.
-func (_q *UserPushSubscriptionQuery) Limit(limit int) *UserPushSubscriptionQuery {
+func (_q *UserDeviceTokenQuery) Limit(limit int) *UserDeviceTokenQuery {
 	_q.ctx.Limit = &limit
 	return _q
 }
 
 // Offset to start from.
-func (_q *UserPushSubscriptionQuery) Offset(offset int) *UserPushSubscriptionQuery {
+func (_q *UserDeviceTokenQuery) Offset(offset int) *UserDeviceTokenQuery {
 	_q.ctx.Offset = &offset
 	return _q
 }
 
 // Unique configures the query builder to filter duplicate records on query.
 // By default, unique is set to true, and can be disabled using this method.
-func (_q *UserPushSubscriptionQuery) Unique(unique bool) *UserPushSubscriptionQuery {
+func (_q *UserDeviceTokenQuery) Unique(unique bool) *UserDeviceTokenQuery {
 	_q.ctx.Unique = &unique
 	return _q
 }
 
 // Order specifies how the records should be ordered.
-func (_q *UserPushSubscriptionQuery) Order(o ...userpushsubscription.OrderOption) *UserPushSubscriptionQuery {
+func (_q *UserDeviceTokenQuery) Order(o ...userdevicetoken.OrderOption) *UserDeviceTokenQuery {
 	_q.order = append(_q.order, o...)
 	return _q
 }
 
 // QueryUser chains the current query on the "user" edge.
-func (_q *UserPushSubscriptionQuery) QueryUser() *UserQuery {
+func (_q *UserDeviceTokenQuery) QueryUser() *UserQuery {
 	query := (&UserClient{config: _q.config}).Query()
 	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
@@ -73,9 +75,9 @@ func (_q *UserPushSubscriptionQuery) QueryUser() *UserQuery {
 			return nil, err
 		}
 		step := sqlgraph.NewStep(
-			sqlgraph.From(userpushsubscription.Table, userpushsubscription.FieldID, selector),
+			sqlgraph.From(userdevicetoken.Table, userdevicetoken.FieldID, selector),
 			sqlgraph.To(user.Table, user.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, userpushsubscription.UserTable, userpushsubscription.UserColumn),
+			sqlgraph.Edge(sqlgraph.M2O, true, userdevicetoken.UserTable, userdevicetoken.UserColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -83,21 +85,43 @@ func (_q *UserPushSubscriptionQuery) QueryUser() *UserQuery {
 	return query
 }
 
-// First returns the first UserPushSubscription entity from the query.
-// Returns a *NotFoundError when no UserPushSubscription was found.
-func (_q *UserPushSubscriptionQuery) First(ctx context.Context) (*UserPushSubscription, error) {
+// QuerySession chains the current query on the "session" edge.
+func (_q *UserDeviceTokenQuery) QuerySession() *UserSessionQuery {
+	query := (&UserSessionClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(userdevicetoken.Table, userdevicetoken.FieldID, selector),
+			sqlgraph.To(usersession.Table, usersession.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, userdevicetoken.SessionTable, userdevicetoken.SessionColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// First returns the first UserDeviceToken entity from the query.
+// Returns a *NotFoundError when no UserDeviceToken was found.
+func (_q *UserDeviceTokenQuery) First(ctx context.Context) (*UserDeviceToken, error) {
 	nodes, err := _q.Limit(1).All(setContextOp(ctx, _q.ctx, ent.OpQueryFirst))
 	if err != nil {
 		return nil, err
 	}
 	if len(nodes) == 0 {
-		return nil, &NotFoundError{userpushsubscription.Label}
+		return nil, &NotFoundError{userdevicetoken.Label}
 	}
 	return nodes[0], nil
 }
 
 // FirstX is like First, but panics if an error occurs.
-func (_q *UserPushSubscriptionQuery) FirstX(ctx context.Context) *UserPushSubscription {
+func (_q *UserDeviceTokenQuery) FirstX(ctx context.Context) *UserDeviceToken {
 	node, err := _q.First(ctx)
 	if err != nil && !IsNotFound(err) {
 		panic(err)
@@ -105,22 +129,22 @@ func (_q *UserPushSubscriptionQuery) FirstX(ctx context.Context) *UserPushSubscr
 	return node
 }
 
-// FirstID returns the first UserPushSubscription ID from the query.
-// Returns a *NotFoundError when no UserPushSubscription ID was found.
-func (_q *UserPushSubscriptionQuery) FirstID(ctx context.Context) (id uuid.UUID, err error) {
+// FirstID returns the first UserDeviceToken ID from the query.
+// Returns a *NotFoundError when no UserDeviceToken ID was found.
+func (_q *UserDeviceTokenQuery) FirstID(ctx context.Context) (id uuid.UUID, err error) {
 	var ids []uuid.UUID
 	if ids, err = _q.Limit(1).IDs(setContextOp(ctx, _q.ctx, ent.OpQueryFirstID)); err != nil {
 		return
 	}
 	if len(ids) == 0 {
-		err = &NotFoundError{userpushsubscription.Label}
+		err = &NotFoundError{userdevicetoken.Label}
 		return
 	}
 	return ids[0], nil
 }
 
 // FirstIDX is like FirstID, but panics if an error occurs.
-func (_q *UserPushSubscriptionQuery) FirstIDX(ctx context.Context) uuid.UUID {
+func (_q *UserDeviceTokenQuery) FirstIDX(ctx context.Context) uuid.UUID {
 	id, err := _q.FirstID(ctx)
 	if err != nil && !IsNotFound(err) {
 		panic(err)
@@ -128,10 +152,10 @@ func (_q *UserPushSubscriptionQuery) FirstIDX(ctx context.Context) uuid.UUID {
 	return id
 }
 
-// Only returns a single UserPushSubscription entity found by the query, ensuring it only returns one.
-// Returns a *NotSingularError when more than one UserPushSubscription entity is found.
-// Returns a *NotFoundError when no UserPushSubscription entities are found.
-func (_q *UserPushSubscriptionQuery) Only(ctx context.Context) (*UserPushSubscription, error) {
+// Only returns a single UserDeviceToken entity found by the query, ensuring it only returns one.
+// Returns a *NotSingularError when more than one UserDeviceToken entity is found.
+// Returns a *NotFoundError when no UserDeviceToken entities are found.
+func (_q *UserDeviceTokenQuery) Only(ctx context.Context) (*UserDeviceToken, error) {
 	nodes, err := _q.Limit(2).All(setContextOp(ctx, _q.ctx, ent.OpQueryOnly))
 	if err != nil {
 		return nil, err
@@ -140,14 +164,14 @@ func (_q *UserPushSubscriptionQuery) Only(ctx context.Context) (*UserPushSubscri
 	case 1:
 		return nodes[0], nil
 	case 0:
-		return nil, &NotFoundError{userpushsubscription.Label}
+		return nil, &NotFoundError{userdevicetoken.Label}
 	default:
-		return nil, &NotSingularError{userpushsubscription.Label}
+		return nil, &NotSingularError{userdevicetoken.Label}
 	}
 }
 
 // OnlyX is like Only, but panics if an error occurs.
-func (_q *UserPushSubscriptionQuery) OnlyX(ctx context.Context) *UserPushSubscription {
+func (_q *UserDeviceTokenQuery) OnlyX(ctx context.Context) *UserDeviceToken {
 	node, err := _q.Only(ctx)
 	if err != nil {
 		panic(err)
@@ -155,10 +179,10 @@ func (_q *UserPushSubscriptionQuery) OnlyX(ctx context.Context) *UserPushSubscri
 	return node
 }
 
-// OnlyID is like Only, but returns the only UserPushSubscription ID in the query.
-// Returns a *NotSingularError when more than one UserPushSubscription ID is found.
+// OnlyID is like Only, but returns the only UserDeviceToken ID in the query.
+// Returns a *NotSingularError when more than one UserDeviceToken ID is found.
 // Returns a *NotFoundError when no entities are found.
-func (_q *UserPushSubscriptionQuery) OnlyID(ctx context.Context) (id uuid.UUID, err error) {
+func (_q *UserDeviceTokenQuery) OnlyID(ctx context.Context) (id uuid.UUID, err error) {
 	var ids []uuid.UUID
 	if ids, err = _q.Limit(2).IDs(setContextOp(ctx, _q.ctx, ent.OpQueryOnlyID)); err != nil {
 		return
@@ -167,15 +191,15 @@ func (_q *UserPushSubscriptionQuery) OnlyID(ctx context.Context) (id uuid.UUID, 
 	case 1:
 		id = ids[0]
 	case 0:
-		err = &NotFoundError{userpushsubscription.Label}
+		err = &NotFoundError{userdevicetoken.Label}
 	default:
-		err = &NotSingularError{userpushsubscription.Label}
+		err = &NotSingularError{userdevicetoken.Label}
 	}
 	return
 }
 
 // OnlyIDX is like OnlyID, but panics if an error occurs.
-func (_q *UserPushSubscriptionQuery) OnlyIDX(ctx context.Context) uuid.UUID {
+func (_q *UserDeviceTokenQuery) OnlyIDX(ctx context.Context) uuid.UUID {
 	id, err := _q.OnlyID(ctx)
 	if err != nil {
 		panic(err)
@@ -183,18 +207,18 @@ func (_q *UserPushSubscriptionQuery) OnlyIDX(ctx context.Context) uuid.UUID {
 	return id
 }
 
-// All executes the query and returns a list of UserPushSubscriptions.
-func (_q *UserPushSubscriptionQuery) All(ctx context.Context) ([]*UserPushSubscription, error) {
+// All executes the query and returns a list of UserDeviceTokens.
+func (_q *UserDeviceTokenQuery) All(ctx context.Context) ([]*UserDeviceToken, error) {
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryAll)
 	if err := _q.prepareQuery(ctx); err != nil {
 		return nil, err
 	}
-	qr := querierAll[[]*UserPushSubscription, *UserPushSubscriptionQuery]()
-	return withInterceptors[[]*UserPushSubscription](ctx, _q, qr, _q.inters)
+	qr := querierAll[[]*UserDeviceToken, *UserDeviceTokenQuery]()
+	return withInterceptors[[]*UserDeviceToken](ctx, _q, qr, _q.inters)
 }
 
 // AllX is like All, but panics if an error occurs.
-func (_q *UserPushSubscriptionQuery) AllX(ctx context.Context) []*UserPushSubscription {
+func (_q *UserDeviceTokenQuery) AllX(ctx context.Context) []*UserDeviceToken {
 	nodes, err := _q.All(ctx)
 	if err != nil {
 		panic(err)
@@ -202,20 +226,20 @@ func (_q *UserPushSubscriptionQuery) AllX(ctx context.Context) []*UserPushSubscr
 	return nodes
 }
 
-// IDs executes the query and returns a list of UserPushSubscription IDs.
-func (_q *UserPushSubscriptionQuery) IDs(ctx context.Context) (ids []uuid.UUID, err error) {
+// IDs executes the query and returns a list of UserDeviceToken IDs.
+func (_q *UserDeviceTokenQuery) IDs(ctx context.Context) (ids []uuid.UUID, err error) {
 	if _q.ctx.Unique == nil && _q.path != nil {
 		_q.Unique(true)
 	}
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryIDs)
-	if err = _q.Select(userpushsubscription.FieldID).Scan(ctx, &ids); err != nil {
+	if err = _q.Select(userdevicetoken.FieldID).Scan(ctx, &ids); err != nil {
 		return nil, err
 	}
 	return ids, nil
 }
 
 // IDsX is like IDs, but panics if an error occurs.
-func (_q *UserPushSubscriptionQuery) IDsX(ctx context.Context) []uuid.UUID {
+func (_q *UserDeviceTokenQuery) IDsX(ctx context.Context) []uuid.UUID {
 	ids, err := _q.IDs(ctx)
 	if err != nil {
 		panic(err)
@@ -224,16 +248,16 @@ func (_q *UserPushSubscriptionQuery) IDsX(ctx context.Context) []uuid.UUID {
 }
 
 // Count returns the count of the given query.
-func (_q *UserPushSubscriptionQuery) Count(ctx context.Context) (int, error) {
+func (_q *UserDeviceTokenQuery) Count(ctx context.Context) (int, error) {
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryCount)
 	if err := _q.prepareQuery(ctx); err != nil {
 		return 0, err
 	}
-	return withInterceptors[int](ctx, _q, querierCount[*UserPushSubscriptionQuery](), _q.inters)
+	return withInterceptors[int](ctx, _q, querierCount[*UserDeviceTokenQuery](), _q.inters)
 }
 
 // CountX is like Count, but panics if an error occurs.
-func (_q *UserPushSubscriptionQuery) CountX(ctx context.Context) int {
+func (_q *UserDeviceTokenQuery) CountX(ctx context.Context) int {
 	count, err := _q.Count(ctx)
 	if err != nil {
 		panic(err)
@@ -242,7 +266,7 @@ func (_q *UserPushSubscriptionQuery) CountX(ctx context.Context) int {
 }
 
 // Exist returns true if the query has elements in the graph.
-func (_q *UserPushSubscriptionQuery) Exist(ctx context.Context) (bool, error) {
+func (_q *UserDeviceTokenQuery) Exist(ctx context.Context) (bool, error) {
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryExist)
 	switch _, err := _q.FirstID(ctx); {
 	case IsNotFound(err):
@@ -255,7 +279,7 @@ func (_q *UserPushSubscriptionQuery) Exist(ctx context.Context) (bool, error) {
 }
 
 // ExistX is like Exist, but panics if an error occurs.
-func (_q *UserPushSubscriptionQuery) ExistX(ctx context.Context) bool {
+func (_q *UserDeviceTokenQuery) ExistX(ctx context.Context) bool {
 	exist, err := _q.Exist(ctx)
 	if err != nil {
 		panic(err)
@@ -263,19 +287,20 @@ func (_q *UserPushSubscriptionQuery) ExistX(ctx context.Context) bool {
 	return exist
 }
 
-// Clone returns a duplicate of the UserPushSubscriptionQuery builder, including all associated steps. It can be
+// Clone returns a duplicate of the UserDeviceTokenQuery builder, including all associated steps. It can be
 // used to prepare common query builders and use them differently after the clone is made.
-func (_q *UserPushSubscriptionQuery) Clone() *UserPushSubscriptionQuery {
+func (_q *UserDeviceTokenQuery) Clone() *UserDeviceTokenQuery {
 	if _q == nil {
 		return nil
 	}
-	return &UserPushSubscriptionQuery{
-		config:     _q.config,
-		ctx:        _q.ctx.Clone(),
-		order:      append([]userpushsubscription.OrderOption{}, _q.order...),
-		inters:     append([]Interceptor{}, _q.inters...),
-		predicates: append([]predicate.UserPushSubscription{}, _q.predicates...),
-		withUser:   _q.withUser.Clone(),
+	return &UserDeviceTokenQuery{
+		config:      _q.config,
+		ctx:         _q.ctx.Clone(),
+		order:       append([]userdevicetoken.OrderOption{}, _q.order...),
+		inters:      append([]Interceptor{}, _q.inters...),
+		predicates:  append([]predicate.UserDeviceToken{}, _q.predicates...),
+		withUser:    _q.withUser.Clone(),
+		withSession: _q.withSession.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
@@ -284,12 +309,23 @@ func (_q *UserPushSubscriptionQuery) Clone() *UserPushSubscriptionQuery {
 
 // WithUser tells the query-builder to eager-load the nodes that are connected to
 // the "user" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *UserPushSubscriptionQuery) WithUser(opts ...func(*UserQuery)) *UserPushSubscriptionQuery {
+func (_q *UserDeviceTokenQuery) WithUser(opts ...func(*UserQuery)) *UserDeviceTokenQuery {
 	query := (&UserClient{config: _q.config}).Query()
 	for _, opt := range opts {
 		opt(query)
 	}
 	_q.withUser = query
+	return _q
+}
+
+// WithSession tells the query-builder to eager-load the nodes that are connected to
+// the "session" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *UserDeviceTokenQuery) WithSession(opts ...func(*UserSessionQuery)) *UserDeviceTokenQuery {
+	query := (&UserSessionClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withSession = query
 	return _q
 }
 
@@ -303,15 +339,15 @@ func (_q *UserPushSubscriptionQuery) WithUser(opts ...func(*UserQuery)) *UserPus
 //		Count int `json:"count,omitempty"`
 //	}
 //
-//	client.UserPushSubscription.Query().
-//		GroupBy(userpushsubscription.FieldCreatedAt).
+//	client.UserDeviceToken.Query().
+//		GroupBy(userdevicetoken.FieldCreatedAt).
 //		Aggregate(ent.Count()).
 //		Scan(ctx, &v)
-func (_q *UserPushSubscriptionQuery) GroupBy(field string, fields ...string) *UserPushSubscriptionGroupBy {
+func (_q *UserDeviceTokenQuery) GroupBy(field string, fields ...string) *UserDeviceTokenGroupBy {
 	_q.ctx.Fields = append([]string{field}, fields...)
-	grbuild := &UserPushSubscriptionGroupBy{build: _q}
+	grbuild := &UserDeviceTokenGroupBy{build: _q}
 	grbuild.flds = &_q.ctx.Fields
-	grbuild.label = userpushsubscription.Label
+	grbuild.label = userdevicetoken.Label
 	grbuild.scan = grbuild.Scan
 	return grbuild
 }
@@ -325,23 +361,23 @@ func (_q *UserPushSubscriptionQuery) GroupBy(field string, fields ...string) *Us
 //		CreatedAt time.Time `json:"created_at,omitempty"`
 //	}
 //
-//	client.UserPushSubscription.Query().
-//		Select(userpushsubscription.FieldCreatedAt).
+//	client.UserDeviceToken.Query().
+//		Select(userdevicetoken.FieldCreatedAt).
 //		Scan(ctx, &v)
-func (_q *UserPushSubscriptionQuery) Select(fields ...string) *UserPushSubscriptionSelect {
+func (_q *UserDeviceTokenQuery) Select(fields ...string) *UserDeviceTokenSelect {
 	_q.ctx.Fields = append(_q.ctx.Fields, fields...)
-	sbuild := &UserPushSubscriptionSelect{UserPushSubscriptionQuery: _q}
-	sbuild.label = userpushsubscription.Label
+	sbuild := &UserDeviceTokenSelect{UserDeviceTokenQuery: _q}
+	sbuild.label = userdevicetoken.Label
 	sbuild.flds, sbuild.scan = &_q.ctx.Fields, sbuild.Scan
 	return sbuild
 }
 
-// Aggregate returns a UserPushSubscriptionSelect configured with the given aggregations.
-func (_q *UserPushSubscriptionQuery) Aggregate(fns ...AggregateFunc) *UserPushSubscriptionSelect {
+// Aggregate returns a UserDeviceTokenSelect configured with the given aggregations.
+func (_q *UserDeviceTokenQuery) Aggregate(fns ...AggregateFunc) *UserDeviceTokenSelect {
 	return _q.Select().Aggregate(fns...)
 }
 
-func (_q *UserPushSubscriptionQuery) prepareQuery(ctx context.Context) error {
+func (_q *UserDeviceTokenQuery) prepareQuery(ctx context.Context) error {
 	for _, inter := range _q.inters {
 		if inter == nil {
 			return fmt.Errorf("ent: uninitialized interceptor (forgotten import ent/runtime?)")
@@ -353,7 +389,7 @@ func (_q *UserPushSubscriptionQuery) prepareQuery(ctx context.Context) error {
 		}
 	}
 	for _, f := range _q.ctx.Fields {
-		if !userpushsubscription.ValidColumn(f) {
+		if !userdevicetoken.ValidColumn(f) {
 			return &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 		}
 	}
@@ -367,19 +403,20 @@ func (_q *UserPushSubscriptionQuery) prepareQuery(ctx context.Context) error {
 	return nil
 }
 
-func (_q *UserPushSubscriptionQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*UserPushSubscription, error) {
+func (_q *UserDeviceTokenQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*UserDeviceToken, error) {
 	var (
-		nodes       = []*UserPushSubscription{}
+		nodes       = []*UserDeviceToken{}
 		_spec       = _q.querySpec()
-		loadedTypes = [1]bool{
+		loadedTypes = [2]bool{
 			_q.withUser != nil,
+			_q.withSession != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
-		return (*UserPushSubscription).scanValues(nil, columns)
+		return (*UserDeviceToken).scanValues(nil, columns)
 	}
 	_spec.Assign = func(columns []string, values []any) error {
-		node := &UserPushSubscription{config: _q.config}
+		node := &UserDeviceToken{config: _q.config}
 		nodes = append(nodes, node)
 		node.Edges.loadedTypes = loadedTypes
 		return node.assignValues(columns, values)
@@ -395,16 +432,22 @@ func (_q *UserPushSubscriptionQuery) sqlAll(ctx context.Context, hooks ...queryH
 	}
 	if query := _q.withUser; query != nil {
 		if err := _q.loadUser(ctx, query, nodes, nil,
-			func(n *UserPushSubscription, e *User) { n.Edges.User = e }); err != nil {
+			func(n *UserDeviceToken, e *User) { n.Edges.User = e }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withSession; query != nil {
+		if err := _q.loadSession(ctx, query, nodes, nil,
+			func(n *UserDeviceToken, e *UserSession) { n.Edges.Session = e }); err != nil {
 			return nil, err
 		}
 	}
 	return nodes, nil
 }
 
-func (_q *UserPushSubscriptionQuery) loadUser(ctx context.Context, query *UserQuery, nodes []*UserPushSubscription, init func(*UserPushSubscription), assign func(*UserPushSubscription, *User)) error {
+func (_q *UserDeviceTokenQuery) loadUser(ctx context.Context, query *UserQuery, nodes []*UserDeviceToken, init func(*UserDeviceToken), assign func(*UserDeviceToken, *User)) error {
 	ids := make([]uuid.UUID, 0, len(nodes))
-	nodeids := make(map[uuid.UUID][]*UserPushSubscription)
+	nodeids := make(map[uuid.UUID][]*UserDeviceToken)
 	for i := range nodes {
 		fk := nodes[i].UserID
 		if _, ok := nodeids[fk]; !ok {
@@ -431,8 +474,40 @@ func (_q *UserPushSubscriptionQuery) loadUser(ctx context.Context, query *UserQu
 	}
 	return nil
 }
+func (_q *UserDeviceTokenQuery) loadSession(ctx context.Context, query *UserSessionQuery, nodes []*UserDeviceToken, init func(*UserDeviceToken), assign func(*UserDeviceToken, *UserSession)) error {
+	ids := make([]uuid.UUID, 0, len(nodes))
+	nodeids := make(map[uuid.UUID][]*UserDeviceToken)
+	for i := range nodes {
+		if nodes[i].SessionID == nil {
+			continue
+		}
+		fk := *nodes[i].SessionID
+		if _, ok := nodeids[fk]; !ok {
+			ids = append(ids, fk)
+		}
+		nodeids[fk] = append(nodeids[fk], nodes[i])
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	query.Where(usersession.IDIn(ids...))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		nodes, ok := nodeids[n.ID]
+		if !ok {
+			return fmt.Errorf(`unexpected foreign-key "session_id" returned %v`, n.ID)
+		}
+		for i := range nodes {
+			assign(nodes[i], n)
+		}
+	}
+	return nil
+}
 
-func (_q *UserPushSubscriptionQuery) sqlCount(ctx context.Context) (int, error) {
+func (_q *UserDeviceTokenQuery) sqlCount(ctx context.Context) (int, error) {
 	_spec := _q.querySpec()
 	_spec.Node.Columns = _q.ctx.Fields
 	if len(_q.ctx.Fields) > 0 {
@@ -441,8 +516,8 @@ func (_q *UserPushSubscriptionQuery) sqlCount(ctx context.Context) (int, error) 
 	return sqlgraph.CountNodes(ctx, _q.driver, _spec)
 }
 
-func (_q *UserPushSubscriptionQuery) querySpec() *sqlgraph.QuerySpec {
-	_spec := sqlgraph.NewQuerySpec(userpushsubscription.Table, userpushsubscription.Columns, sqlgraph.NewFieldSpec(userpushsubscription.FieldID, field.TypeUUID))
+func (_q *UserDeviceTokenQuery) querySpec() *sqlgraph.QuerySpec {
+	_spec := sqlgraph.NewQuerySpec(userdevicetoken.Table, userdevicetoken.Columns, sqlgraph.NewFieldSpec(userdevicetoken.FieldID, field.TypeUUID))
 	_spec.From = _q.sql
 	if unique := _q.ctx.Unique; unique != nil {
 		_spec.Unique = *unique
@@ -451,14 +526,17 @@ func (_q *UserPushSubscriptionQuery) querySpec() *sqlgraph.QuerySpec {
 	}
 	if fields := _q.ctx.Fields; len(fields) > 0 {
 		_spec.Node.Columns = make([]string, 0, len(fields))
-		_spec.Node.Columns = append(_spec.Node.Columns, userpushsubscription.FieldID)
+		_spec.Node.Columns = append(_spec.Node.Columns, userdevicetoken.FieldID)
 		for i := range fields {
-			if fields[i] != userpushsubscription.FieldID {
+			if fields[i] != userdevicetoken.FieldID {
 				_spec.Node.Columns = append(_spec.Node.Columns, fields[i])
 			}
 		}
 		if _q.withUser != nil {
-			_spec.Node.AddColumnOnce(userpushsubscription.FieldUserID)
+			_spec.Node.AddColumnOnce(userdevicetoken.FieldUserID)
+		}
+		if _q.withSession != nil {
+			_spec.Node.AddColumnOnce(userdevicetoken.FieldSessionID)
 		}
 	}
 	if ps := _q.predicates; len(ps) > 0 {
@@ -484,12 +562,12 @@ func (_q *UserPushSubscriptionQuery) querySpec() *sqlgraph.QuerySpec {
 	return _spec
 }
 
-func (_q *UserPushSubscriptionQuery) sqlQuery(ctx context.Context) *sql.Selector {
+func (_q *UserDeviceTokenQuery) sqlQuery(ctx context.Context) *sql.Selector {
 	builder := sql.Dialect(_q.driver.Dialect())
-	t1 := builder.Table(userpushsubscription.Table)
+	t1 := builder.Table(userdevicetoken.Table)
 	columns := _q.ctx.Fields
 	if len(columns) == 0 {
-		columns = userpushsubscription.Columns
+		columns = userdevicetoken.Columns
 	}
 	selector := builder.Select(t1.Columns(columns...)...).From(t1)
 	if _q.sql != nil {
@@ -516,28 +594,28 @@ func (_q *UserPushSubscriptionQuery) sqlQuery(ctx context.Context) *sql.Selector
 	return selector
 }
 
-// UserPushSubscriptionGroupBy is the group-by builder for UserPushSubscription entities.
-type UserPushSubscriptionGroupBy struct {
+// UserDeviceTokenGroupBy is the group-by builder for UserDeviceToken entities.
+type UserDeviceTokenGroupBy struct {
 	selector
-	build *UserPushSubscriptionQuery
+	build *UserDeviceTokenQuery
 }
 
 // Aggregate adds the given aggregation functions to the group-by query.
-func (_g *UserPushSubscriptionGroupBy) Aggregate(fns ...AggregateFunc) *UserPushSubscriptionGroupBy {
+func (_g *UserDeviceTokenGroupBy) Aggregate(fns ...AggregateFunc) *UserDeviceTokenGroupBy {
 	_g.fns = append(_g.fns, fns...)
 	return _g
 }
 
 // Scan applies the selector query and scans the result into the given value.
-func (_g *UserPushSubscriptionGroupBy) Scan(ctx context.Context, v any) error {
+func (_g *UserDeviceTokenGroupBy) Scan(ctx context.Context, v any) error {
 	ctx = setContextOp(ctx, _g.build.ctx, ent.OpQueryGroupBy)
 	if err := _g.build.prepareQuery(ctx); err != nil {
 		return err
 	}
-	return scanWithInterceptors[*UserPushSubscriptionQuery, *UserPushSubscriptionGroupBy](ctx, _g.build, _g, _g.build.inters, v)
+	return scanWithInterceptors[*UserDeviceTokenQuery, *UserDeviceTokenGroupBy](ctx, _g.build, _g, _g.build.inters, v)
 }
 
-func (_g *UserPushSubscriptionGroupBy) sqlScan(ctx context.Context, root *UserPushSubscriptionQuery, v any) error {
+func (_g *UserDeviceTokenGroupBy) sqlScan(ctx context.Context, root *UserDeviceTokenQuery, v any) error {
 	selector := root.sqlQuery(ctx).Select()
 	aggregation := make([]string, 0, len(_g.fns))
 	for _, fn := range _g.fns {
@@ -564,28 +642,28 @@ func (_g *UserPushSubscriptionGroupBy) sqlScan(ctx context.Context, root *UserPu
 	return sql.ScanSlice(rows, v)
 }
 
-// UserPushSubscriptionSelect is the builder for selecting fields of UserPushSubscription entities.
-type UserPushSubscriptionSelect struct {
-	*UserPushSubscriptionQuery
+// UserDeviceTokenSelect is the builder for selecting fields of UserDeviceToken entities.
+type UserDeviceTokenSelect struct {
+	*UserDeviceTokenQuery
 	selector
 }
 
 // Aggregate adds the given aggregation functions to the selector query.
-func (_s *UserPushSubscriptionSelect) Aggregate(fns ...AggregateFunc) *UserPushSubscriptionSelect {
+func (_s *UserDeviceTokenSelect) Aggregate(fns ...AggregateFunc) *UserDeviceTokenSelect {
 	_s.fns = append(_s.fns, fns...)
 	return _s
 }
 
 // Scan applies the selector query and scans the result into the given value.
-func (_s *UserPushSubscriptionSelect) Scan(ctx context.Context, v any) error {
+func (_s *UserDeviceTokenSelect) Scan(ctx context.Context, v any) error {
 	ctx = setContextOp(ctx, _s.ctx, ent.OpQuerySelect)
 	if err := _s.prepareQuery(ctx); err != nil {
 		return err
 	}
-	return scanWithInterceptors[*UserPushSubscriptionQuery, *UserPushSubscriptionSelect](ctx, _s.UserPushSubscriptionQuery, _s, _s.inters, v)
+	return scanWithInterceptors[*UserDeviceTokenQuery, *UserDeviceTokenSelect](ctx, _s.UserDeviceTokenQuery, _s, _s.inters, v)
 }
 
-func (_s *UserPushSubscriptionSelect) sqlScan(ctx context.Context, root *UserPushSubscriptionQuery, v any) error {
+func (_s *UserDeviceTokenSelect) sqlScan(ctx context.Context, root *UserDeviceTokenQuery, v any) error {
 	selector := root.sqlQuery(ctx)
 	aggregation := make([]string, 0, len(_s.fns))
 	for _, fn := range _s.fns {

@@ -69,8 +69,8 @@ const (
 	EdgeSessions = "sessions"
 	// EdgeTokens holds the string denoting the tokens edge name in mutations.
 	EdgeTokens = "tokens"
-	// EdgePushSubscriptions holds the string denoting the push_subscriptions edge name in mutations.
-	EdgePushSubscriptions = "push_subscriptions"
+	// EdgeDeviceTokens holds the string denoting the device_tokens edge name in mutations.
+	EdgeDeviceTokens = "device_tokens"
 	// Table holds the table name of the user in the database.
 	Table = "users"
 	// AccountsTable is the table that holds the accounts relation/edge.
@@ -94,13 +94,13 @@ const (
 	TokensInverseTable = "user_tokens"
 	// TokensColumn is the table column denoting the tokens relation/edge.
 	TokensColumn = "user_id"
-	// PushSubscriptionsTable is the table that holds the push_subscriptions relation/edge.
-	PushSubscriptionsTable = "user_push_subscriptions"
-	// PushSubscriptionsInverseTable is the table name for the UserPushSubscription entity.
-	// It exists in this package in order to avoid circular dependency with the "userpushsubscription" package.
-	PushSubscriptionsInverseTable = "user_push_subscriptions"
-	// PushSubscriptionsColumn is the table column denoting the push_subscriptions relation/edge.
-	PushSubscriptionsColumn = "user_id"
+	// DeviceTokensTable is the table that holds the device_tokens relation/edge.
+	DeviceTokensTable = "user_device_tokens"
+	// DeviceTokensInverseTable is the table name for the UserDeviceToken entity.
+	// It exists in this package in order to avoid circular dependency with the "userdevicetoken" package.
+	DeviceTokensInverseTable = "user_device_tokens"
+	// DeviceTokensColumn is the table column denoting the device_tokens relation/edge.
+	DeviceTokensColumn = "user_id"
 )
 
 // Columns holds all SQL columns for user fields.
@@ -392,17 +392,17 @@ func ByTokens(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 	}
 }
 
-// ByPushSubscriptionsCount orders the results by push_subscriptions count.
-func ByPushSubscriptionsCount(opts ...sql.OrderTermOption) OrderOption {
+// ByDeviceTokensCount orders the results by device_tokens count.
+func ByDeviceTokensCount(opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborsCount(s, newPushSubscriptionsStep(), opts...)
+		sqlgraph.OrderByNeighborsCount(s, newDeviceTokensStep(), opts...)
 	}
 }
 
-// ByPushSubscriptions orders the results by push_subscriptions terms.
-func ByPushSubscriptions(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+// ByDeviceTokens orders the results by device_tokens terms.
+func ByDeviceTokens(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newPushSubscriptionsStep(), append([]sql.OrderTerm{term}, terms...)...)
+		sqlgraph.OrderByNeighborTerms(s, newDeviceTokensStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
 func newAccountsStep() *sqlgraph.Step {
@@ -426,10 +426,10 @@ func newTokensStep() *sqlgraph.Step {
 		sqlgraph.Edge(sqlgraph.O2M, false, TokensTable, TokensColumn),
 	)
 }
-func newPushSubscriptionsStep() *sqlgraph.Step {
+func newDeviceTokensStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(PushSubscriptionsInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2M, false, PushSubscriptionsTable, PushSubscriptionsColumn),
+		sqlgraph.To(DeviceTokensInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, DeviceTokensTable, DeviceTokensColumn),
 	)
 }

@@ -3,304 +3,498 @@ package pushx
 import (
 	"bytes"
 	"context"
-	"crypto/aes"
-	"crypto/cipher"
-	"crypto/ecdh"
+	"crypto"
 	"crypto/ecdsa"
-	"crypto/elliptic"
-	"crypto/hkdf"
 	"crypto/rand"
+	"crypto/rsa"
 	"crypto/sha256"
+	"crypto/x509"
 	"encoding/base64"
-	"encoding/binary"
 	"encoding/json"
+	"encoding/pem"
 	"errors"
 	"fmt"
 	"io"
-	"net"
 	"net/http"
 	"net/url"
 	"strings"
+	"sync"
 	"time"
 )
 
 const (
-	defaultRecordSize uint32 = 4096
-	defaultTTLHeader         = "86400"
-	vapidTokenTTL            = 12 * time.Hour
+	defaultFCMBaseURL      = "https://fcm.googleapis.com"
+	defaultFCMTokenURL     = "https://oauth2.googleapis.com/token"
+	fcmScope               = "https://www.googleapis.com/auth/firebase.messaging"
+	defaultAPNSProdURL     = "https://api.push.apple.com"
+	defaultAPNSSandboxURL  = "https://api.sandbox.push.apple.com"
+	apnsTokenRefreshWindow = 50 * time.Minute
 )
 
-// ErrSubscriptionExpired indicates the push vendor rejected the subscription with 404 or 410.
-var ErrSubscriptionExpired = errors.New("pushx: subscription expired")
+var (
+	// ErrTokenInvalid indicates the push provider rejected the device token as unregistered or invalid.
+	ErrTokenInvalid = errors.New("pushx: device token invalid")
+	// ErrFCMNotConfigured indicates FCM credentials are not configured on the sender.
+	ErrFCMNotConfigured = errors.New("pushx: fcm not configured")
+	// ErrAPNsNotConfigured indicates APNs credentials are not configured on the sender.
+	ErrAPNsNotConfigured = errors.New("pushx: apns not configured")
+)
 
-// Subscription holds a browser Web Push subscription endpoint and client keys.
-type Subscription struct {
-	Endpoint string
-	P256DH   string
-	Auth     string
+// Message represents a native push notification payload.
+type Message struct {
+	Title string
+	Body  string
+	Data  map[string]string
 }
 
-// Config configures a Web Push Sender with VAPID credentials.
+// Config configures native FCM HTTP v1 and APNs HTTP/2 delivery.
 type Config struct {
-	PublicKey  string
-	PrivateKey string
-	Subject    string
+	FCMProjectID          string
+	FCMServiceAccountJSON string
+	FCMBaseURL            string // optional override for tests
+
+	APNSTeamID     string
+	APNSKeyID      string
+	APNSBundleID   string
+	APNSPrivateKey string
+	APNSSandbox    bool
+	APNSBaseURL    string // optional override for tests
+
 	HTTPClient *http.Client
 }
 
-// Sender encrypts Web Push payloads (RFC 8291) and signs VAPID headers (RFC 8292).
+type fcmServiceAccount struct {
+	ProjectID   string `json:"project_id"`
+	PrivateKey  string `json:"private_key"`
+	ClientEmail string `json:"client_email"`
+	TokenURI    string `json:"token_uri"`
+}
+
+type fcmClient struct {
+	projectID   string
+	clientEmail string
+	privateKey  *rsa.PrivateKey
+	tokenURL    string
+	baseURL     string
+
+	mu          sync.Mutex
+	accessToken string
+	expiresAt   time.Time
+}
+
+type apnsClient struct {
+	teamID     string
+	keyID      string
+	bundleID   string
+	privateKey *ecdsa.PrivateKey
+	baseURL    string
+
+	mu       sync.Mutex
+	jwtToken string
+	issuedAt time.Time
+}
+
+// Sender delivers native push notifications via FCM HTTP v1 and APNs HTTP/2.
 type Sender struct {
-	publicKeyB64 string
-	privateKey   *ecdsa.PrivateKey
-	subject      string
-	httpClient   *http.Client
+	fcm        *fcmClient
+	apns       *apnsClient
+	httpClient *http.Client
 }
 
-// GenerateVAPIDKeys generates an uncompressed P-256 public key and raw 32-byte private key encoded as base64url.
-func GenerateVAPIDKeys() (publicKey, privateKey string, err error) {
-	priv, err := ecdh.P256().GenerateKey(rand.Reader)
-	if err != nil {
-		return "", "", fmt.Errorf("pushx: generate vapid key: %w", err)
-	}
-	return base64.RawURLEncoding.EncodeToString(priv.PublicKey().Bytes()),
-		base64.RawURLEncoding.EncodeToString(priv.Bytes()),
-		nil
-}
-
-// New constructs a Sender from base64url-encoded VAPID keys and a contact subject.
+// New constructs a Sender from FCM and/or APNs configuration.
 func New(cfg Config) (*Sender, error) {
-	pubRaw, err := base64.RawURLEncoding.DecodeString(strings.TrimSpace(cfg.PublicKey))
-	if err != nil || len(pubRaw) != 65 || pubRaw[0] != 0x04 {
-		return nil, errors.New("pushx: invalid vapid public key")
-	}
-	if _, err := ecdh.P256().NewPublicKey(pubRaw); err != nil {
-		return nil, fmt.Errorf("pushx: invalid vapid public key: %w", err)
-	}
-
-	privRaw, err := base64.RawURLEncoding.DecodeString(strings.TrimSpace(cfg.PrivateKey))
-	if err != nil || len(privRaw) != 32 {
-		return nil, errors.New("pushx: invalid vapid private key")
-	}
-	if _, err := ecdh.P256().NewPrivateKey(privRaw); err != nil {
-		return nil, fmt.Errorf("pushx: invalid vapid private key: %w", err)
-	}
-
-	ecdsaPriv, err := ecdsa.ParseRawPrivateKey(elliptic.P256(), privRaw)
-	if err != nil {
-		return nil, fmt.Errorf("pushx: invalid vapid private key: %w", err)
-	}
-
-	subject := strings.TrimSpace(cfg.Subject)
-	if subject == "" {
-		subject = "mailto:admin@domus.example.com"
-	}
-
 	client := cfg.HTTPClient
 	if client == nil {
-		client = &http.Client{Timeout: 10 * time.Second}
-	}
-
-	return &Sender{
-		publicKeyB64: base64.RawURLEncoding.EncodeToString(pubRaw),
-		privateKey:   ecdsaPriv,
-		subject:      subject,
-		httpClient:   client,
-	}, nil
-}
-
-// ValidateSubscription validates the endpoint URL (with SSRF guards) and client P-256/auth keys.
-func ValidateSubscription(sub Subscription) error {
-	endpoint := strings.TrimSpace(sub.Endpoint)
-	u, err := url.Parse(endpoint)
-	if err != nil || u.Scheme == "" || u.Host == "" {
-		return errors.New("pushx: invalid endpoint URL")
-	}
-	host := u.Hostname()
-	isLocalhost := strings.EqualFold(host, "localhost") || host == "127.0.0.1" || host == "::1"
-	switch strings.ToLower(u.Scheme) {
-	case "https":
-	case "http":
-		if !isLocalhost {
-			return errors.New("pushx: endpoint must use https")
-		}
-	default:
-		return errors.New("pushx: endpoint must use https")
-	}
-
-	if ip := net.ParseIP(host); ip != nil && !isLocalhost {
-		if ip.IsPrivate() || ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() || ip.IsUnspecified() || ip.IsMulticast() {
-			return errors.New("pushx: endpoint host IP is not allowed")
+		tr := http.DefaultTransport.(*http.Transport).Clone()
+		tr.ForceAttemptHTTP2 = true
+		client = &http.Client{
+			Timeout:   10 * time.Second,
+			Transport: tr,
 		}
 	}
 
-	if _, _, err := decodeSubscriptionKeys(sub); err != nil {
-		return err
+	s := &Sender{httpClient: client}
+
+	if rawSA := strings.TrimSpace(cfg.FCMServiceAccountJSON); rawSA != "" {
+		var sa fcmServiceAccount
+		if err := json.Unmarshal([]byte(rawSA), &sa); err != nil {
+			return nil, fmt.Errorf("pushx: invalid fcm service account json: %w", err)
+		}
+		projectID := strings.TrimSpace(cfg.FCMProjectID)
+		if projectID == "" {
+			projectID = strings.TrimSpace(sa.ProjectID)
+		}
+		if projectID == "" || strings.TrimSpace(sa.ClientEmail) == "" || strings.TrimSpace(sa.PrivateKey) == "" {
+			return nil, errors.New("pushx: incomplete fcm service account credentials")
+		}
+		rsaKey, err := parseRSAPrivateKey(sa.PrivateKey)
+		if err != nil {
+			return nil, fmt.Errorf("pushx: invalid fcm private key: %w", err)
+		}
+		tokenURL := strings.TrimSpace(sa.TokenURI)
+		if tokenURL == "" {
+			tokenURL = defaultFCMTokenURL
+		}
+		baseURL := strings.TrimRight(strings.TrimSpace(cfg.FCMBaseURL), "/")
+		if baseURL == "" {
+			baseURL = defaultFCMBaseURL
+		}
+		s.fcm = &fcmClient{
+			projectID:   projectID,
+			clientEmail: strings.TrimSpace(sa.ClientEmail),
+			privateKey:  rsaKey,
+			tokenURL:    tokenURL,
+			baseURL:     baseURL,
+		}
 	}
-	return nil
+
+	if rawKey := strings.TrimSpace(cfg.APNSPrivateKey); rawKey != "" {
+		teamID := strings.TrimSpace(cfg.APNSTeamID)
+		keyID := strings.TrimSpace(cfg.APNSKeyID)
+		bundleID := strings.TrimSpace(cfg.APNSBundleID)
+		if teamID == "" || keyID == "" || bundleID == "" {
+			return nil, errors.New("pushx: incomplete apns credentials")
+		}
+		ecKey, err := parseECDSAPrivateKey(rawKey)
+		if err != nil {
+			return nil, fmt.Errorf("pushx: invalid apns private key: %w", err)
+		}
+		baseURL := strings.TrimRight(strings.TrimSpace(cfg.APNSBaseURL), "/")
+		if baseURL == "" {
+			if cfg.APNSSandbox {
+				baseURL = defaultAPNSSandboxURL
+			} else {
+				baseURL = defaultAPNSProdURL
+			}
+		}
+		s.apns = &apnsClient{
+			teamID:     teamID,
+			keyID:      keyID,
+			bundleID:   bundleID,
+			privateKey: ecKey,
+			baseURL:    baseURL,
+		}
+	}
+
+	return s, nil
 }
 
-func decodeSubscriptionKeys(sub Subscription) (p256dh, auth []byte, err error) {
-	p256dh, err = base64.RawURLEncoding.DecodeString(strings.TrimSpace(sub.P256DH))
-	if err != nil || len(p256dh) != 65 || p256dh[0] != 0x04 {
-		return nil, nil, errors.New("pushx: invalid p256dh key")
-	}
-	if _, err := ecdh.P256().NewPublicKey(p256dh); err != nil {
-		return nil, nil, fmt.Errorf("pushx: invalid p256dh key: %w", err)
-	}
-
-	auth, err = base64.RawURLEncoding.DecodeString(strings.TrimSpace(sub.Auth))
-	if err != nil || len(auth) != 16 {
-		return nil, nil, errors.New("pushx: invalid auth secret")
-	}
-	return p256dh, auth, nil
+// HasFCM reports whether FCM delivery is configured.
+func (s *Sender) HasFCM() bool {
+	return s != nil && s.fcm != nil
 }
 
-// Encrypt encrypts plaintext using RFC 8291 (aes128gcm) for the given subscription.
-func Encrypt(sub Subscription, plaintext []byte) ([]byte, error) {
-	uaPubBytes, authSecret, err := decodeSubscriptionKeys(sub)
-	if err != nil {
-		return nil, err
-	}
-	uaPub, err := ecdh.P256().NewPublicKey(uaPubBytes)
-	if err != nil {
-		return nil, err
-	}
-
-	asPriv, err := ecdh.P256().GenerateKey(rand.Reader)
-	if err != nil {
-		return nil, err
-	}
-	asPub := asPriv.PublicKey().Bytes()
-
-	ecdhSecret, err := asPriv.ECDH(uaPub)
-	if err != nil {
-		return nil, err
-	}
-
-	salt := make([]byte, 16)
-	if _, err := io.ReadFull(rand.Reader, salt); err != nil {
-		return nil, err
-	}
-
-	keyInfo := make([]byte, 0, len("WebPush: info\x00")+len(uaPubBytes)+len(asPub))
-	keyInfo = append(keyInfo, "WebPush: info\x00"...)
-	keyInfo = append(keyInfo, uaPubBytes...)
-	keyInfo = append(keyInfo, asPub...)
-
-	ikm, err := hkdf.Key(sha256.New, ecdhSecret, authSecret, string(keyInfo), 32)
-	if err != nil {
-		return nil, err
-	}
-
-	cek, err := hkdf.Key(sha256.New, ikm, salt, "Content-Encoding: aes128gcm\x00", 16)
-	if err != nil {
-		return nil, err
-	}
-
-	nonce, err := hkdf.Key(sha256.New, ikm, salt, "Content-Encoding: nonce\x00", 12)
-	if err != nil {
-		return nil, err
-	}
-
-	block, err := aes.NewCipher(cek)
-	if err != nil {
-		return nil, err
-	}
-	gcm, err := cipher.NewGCM(block)
-	if err != nil {
-		return nil, err
-	}
-
-	record := make([]byte, len(plaintext)+1)
-	copy(record, plaintext)
-	record[len(plaintext)] = 0x02
-
-	ciphertext := gcm.Seal(nil, nonce, record, nil)
-
-	out := make([]byte, 0, 16+4+1+len(asPub)+len(ciphertext))
-	out = append(out, salt...)
-	var rsBuf [4]byte
-	binary.BigEndian.PutUint32(rsBuf[:], defaultRecordSize)
-	out = append(out, rsBuf[:]...)
-	out = append(out, byte(len(asPub)))
-	out = append(out, asPub...)
-	out = append(out, ciphertext...)
-	return out, nil
+// HasAPNs reports whether APNs delivery is configured.
+func (s *Sender) HasAPNs() bool {
+	return s != nil && s.apns != nil
 }
 
-func (s *Sender) signVAPID(audience string, now time.Time) (string, error) {
-	headerBytes, err := json.Marshal(map[string]string{
-		"typ": "JWT",
-		"alg": "ES256",
-	})
-	if err != nil {
-		return "", err
+// SendFCM delivers msg to an Android/FCM registration token via FCM HTTP v1.
+func (s *Sender) SendFCM(ctx context.Context, token string, msg Message) error {
+	if s == nil || s.fcm == nil {
+		return ErrFCMNotConfigured
 	}
-	claimsBytes, err := json.Marshal(map[string]any{
-		"aud": audience,
-		"exp": now.Add(vapidTokenTTL).Unix(),
-		"sub": s.subject,
-	})
-	if err != nil {
-		return "", err
+	token = strings.TrimSpace(token)
+	if token == "" {
+		return ErrTokenInvalid
 	}
 
-	signingInput := base64.RawURLEncoding.EncodeToString(headerBytes) + "." + base64.RawURLEncoding.EncodeToString(claimsBytes)
-	digest := sha256.Sum256([]byte(signingInput))
-
-	r, sv, err := ecdsa.Sign(rand.Reader, s.privateKey, digest[:])
-	if err != nil {
-		return "", err
-	}
-	sig := make([]byte, 64)
-	r.FillBytes(sig[:32])
-	sv.FillBytes(sig[32:])
-
-	return signingInput + "." + base64.RawURLEncoding.EncodeToString(sig), nil
-}
-
-// Send encrypts payload and delivers it to sub.Endpoint with a signed VAPID Authorization header.
-func (s *Sender) Send(ctx context.Context, sub Subscription, payload []byte) error {
-	if err := ValidateSubscription(sub); err != nil {
-		return err
-	}
-	body, err := Encrypt(sub, payload)
+	accessToken, err := s.getFCMAccessToken(ctx)
 	if err != nil {
 		return err
 	}
 
-	u, err := url.Parse(strings.TrimSpace(sub.Endpoint))
+	payload := map[string]any{
+		"message": map[string]any{
+			"token": token,
+			"notification": map[string]string{
+				"title": msg.Title,
+				"body":  msg.Body,
+			},
+			"data": msg.Data,
+		},
+	}
+	body, err := json.Marshal(payload)
 	if err != nil {
 		return err
 	}
-	audience := u.Scheme + "://" + u.Host
 
-	token, err := s.signVAPID(audience, time.Now().UTC())
+	endpoint := fmt.Sprintf("%s/v1/projects/%s/messages:send", s.fcm.baseURL, url.PathEscape(s.fcm.projectID))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader(body))
 	if err != nil {
 		return err
 	}
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, u.String(), bytes.NewReader(body))
-	if err != nil {
-		return err
-	}
-	req.Header.Set("Authorization", fmt.Sprintf("vapid t=%s, k=%s", token, s.publicKeyB64))
-	req.Header.Set("Content-Encoding", "aes128gcm")
-	req.Header.Set("Content-Type", "application/octet-stream")
-	req.Header.Set("TTL", defaultTTLHeader)
+	req.Header.Set("Authorization", "Bearer "+accessToken)
+	req.Header.Set("Content-Type", "application/json")
 
 	resp, err := s.httpClient.Do(req)
 	if err != nil {
 		return err
 	}
 	defer func() { _ = resp.Body.Close() }()
-	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 1024))
+	respBody, _ := io.ReadAll(io.LimitReader(resp.Body, 8192))
 
-	if resp.StatusCode == http.StatusNotFound || resp.StatusCode == http.StatusGone {
-		return ErrSubscriptionExpired
+	if resp.StatusCode >= 200 && resp.StatusCode < 300 {
+		return nil
 	}
+
+	if isFCMTokenInvalid(respBody) {
+		return ErrTokenInvalid
+	}
+	return fmt.Errorf("pushx: fcm returned status %d: %s", resp.StatusCode, strings.TrimSpace(string(respBody)))
+}
+
+// SendAPNs delivers msg to an iOS device token via APNs HTTP/2.
+func (s *Sender) SendAPNs(ctx context.Context, token string, msg Message) error {
+	if s == nil || s.apns == nil {
+		return ErrAPNsNotConfigured
+	}
+	token = strings.TrimSpace(token)
+	if token == "" {
+		return ErrTokenInvalid
+	}
+
+	jwtToken, err := s.getAPNsJWT()
+	if err != nil {
+		return err
+	}
+
+	payload := map[string]any{
+		"aps": map[string]any{
+			"alert": map[string]string{
+				"title": msg.Title,
+				"body":  msg.Body,
+			},
+			"sound": "default",
+		},
+	}
+	if len(msg.Data) > 0 {
+		payload["data"] = msg.Data
+	}
+	body, err := json.Marshal(payload)
+	if err != nil {
+		return err
+	}
+
+	endpoint := fmt.Sprintf("%s/3/device/%s", s.apns.baseURL, url.PathEscape(token))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader(body))
+	if err != nil {
+		return err
+	}
+	req.Header.Set("authorization", "bearer "+jwtToken)
+	req.Header.Set("apns-topic", s.apns.bundleID)
+	req.Header.Set("apns-push-type", "alert")
+	req.Header.Set("content-type", "application/json")
+
+	resp, err := s.httpClient.Do(req)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = resp.Body.Close() }()
+	respBody, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
+
+	if resp.StatusCode >= 200 && resp.StatusCode < 300 {
+		return nil
+	}
+
+	if resp.StatusCode == http.StatusGone {
+		return ErrTokenInvalid
+	}
+	if resp.StatusCode == http.StatusBadRequest && isAPNsBadToken(respBody) {
+		return ErrTokenInvalid
+	}
+	return fmt.Errorf("pushx: apns returned status %d: %s", resp.StatusCode, strings.TrimSpace(string(respBody)))
+}
+
+func (s *Sender) getFCMAccessToken(ctx context.Context) (string, error) {
+	now := time.Now().UTC()
+	s.fcm.mu.Lock()
+	if s.fcm.accessToken != "" && now.Before(s.fcm.expiresAt.Add(-time.Minute)) {
+		tok := s.fcm.accessToken
+		s.fcm.mu.Unlock()
+		return tok, nil
+	}
+	s.fcm.mu.Unlock()
+
+	assertion, err := signRS256JWT(s.fcm.privateKey, map[string]string{
+		"alg": "RS256",
+		"typ": "JWT",
+	}, map[string]any{
+		"iss":   s.fcm.clientEmail,
+		"scope": fcmScope,
+		"aud":   s.fcm.tokenURL,
+		"iat":   now.Unix(),
+		"exp":   now.Add(time.Hour).Unix(),
+	})
+	if err != nil {
+		return "", fmt.Errorf("pushx: sign fcm assertion: %w", err)
+	}
+
+	form := url.Values{}
+	form.Set("grant_type", "urn:ietf:params:oauth:grant-type:jwt-bearer")
+	form.Set("assertion", assertion)
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, s.fcm.tokenURL, strings.NewReader(form.Encode()))
+	if err != nil {
+		return "", err
+	}
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+
+	resp, err := s.httpClient.Do(req)
+	if err != nil {
+		return "", fmt.Errorf("pushx: fcm oauth token request: %w", err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+	respBody, _ := io.ReadAll(io.LimitReader(resp.Body, 8192))
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return fmt.Errorf("pushx: unexpected push status %d", resp.StatusCode)
+		return "", fmt.Errorf("pushx: fcm oauth status %d: %s", resp.StatusCode, strings.TrimSpace(string(respBody)))
 	}
-	return nil
+
+	var tokResp struct {
+		AccessToken string `json:"access_token"`
+		ExpiresIn   int64  `json:"expires_in"`
+	}
+	if err := json.Unmarshal(respBody, &tokResp); err != nil || tokResp.AccessToken == "" {
+		return "", fmt.Errorf("pushx: invalid fcm oauth response")
+	}
+	ttl := time.Duration(tokResp.ExpiresIn) * time.Second
+	if ttl <= 0 {
+		ttl = time.Hour
+	}
+
+	s.fcm.mu.Lock()
+	s.fcm.accessToken = tokResp.AccessToken
+	s.fcm.expiresAt = now.Add(ttl)
+	s.fcm.mu.Unlock()
+	return tokResp.AccessToken, nil
+}
+
+func (s *Sender) getAPNsJWT() (string, error) {
+	now := time.Now().UTC()
+	s.apns.mu.Lock()
+	defer s.apns.mu.Unlock()
+
+	if s.apns.jwtToken != "" && now.Sub(s.apns.issuedAt) < apnsTokenRefreshWindow {
+		return s.apns.jwtToken, nil
+	}
+
+	tok, err := signES256JWT(s.apns.privateKey, map[string]string{
+		"alg": "ES256",
+		"kid": s.apns.keyID,
+	}, map[string]any{
+		"iss": s.apns.teamID,
+		"iat": now.Unix(),
+	})
+	if err != nil {
+		return "", fmt.Errorf("pushx: sign apns jwt: %w", err)
+	}
+	s.apns.jwtToken = tok
+	s.apns.issuedAt = now
+	return tok, nil
+}
+
+func signRS256JWT(key *rsa.PrivateKey, header, claims any) (string, error) {
+	hb, err := json.Marshal(header)
+	if err != nil {
+		return "", err
+	}
+	cb, err := json.Marshal(claims)
+	if err != nil {
+		return "", err
+	}
+	input := base64.RawURLEncoding.EncodeToString(hb) + "." + base64.RawURLEncoding.EncodeToString(cb)
+	digest := sha256.Sum256([]byte(input))
+	sig, err := rsa.SignPKCS1v15(rand.Reader, key, crypto.SHA256, digest[:])
+	if err != nil {
+		return "", err
+	}
+	return input + "." + base64.RawURLEncoding.EncodeToString(sig), nil
+}
+
+func signES256JWT(key *ecdsa.PrivateKey, header, claims any) (string, error) {
+	hb, err := json.Marshal(header)
+	if err != nil {
+		return "", err
+	}
+	cb, err := json.Marshal(claims)
+	if err != nil {
+		return "", err
+	}
+	input := base64.RawURLEncoding.EncodeToString(hb) + "." + base64.RawURLEncoding.EncodeToString(cb)
+	digest := sha256.Sum256([]byte(input))
+	r, s, err := ecdsa.Sign(rand.Reader, key, digest[:])
+	if err != nil {
+		return "", err
+	}
+	sig := make([]byte, 64)
+	r.FillBytes(sig[:32])
+	s.FillBytes(sig[32:])
+	return input + "." + base64.RawURLEncoding.EncodeToString(sig), nil
+}
+
+func parseRSAPrivateKey(pemStr string) (*rsa.PrivateKey, error) {
+	block, _ := pem.Decode([]byte(strings.ReplaceAll(pemStr, `\n`, "\n")))
+	if block == nil {
+		return nil, errors.New("failed to decode PEM block")
+	}
+	if key, err := x509.ParsePKCS8PrivateKey(block.Bytes); err == nil {
+		if rsaKey, ok := key.(*rsa.PrivateKey); ok {
+			return rsaKey, nil
+		}
+		return nil, errors.New("pkcs8 key is not RSA")
+	}
+	if rsaKey, err := x509.ParsePKCS1PrivateKey(block.Bytes); err == nil {
+		return rsaKey, nil
+	}
+	return nil, errors.New("unsupported RSA private key format")
+}
+
+func parseECDSAPrivateKey(pemStr string) (*ecdsa.PrivateKey, error) {
+	block, _ := pem.Decode([]byte(strings.ReplaceAll(pemStr, `\n`, "\n")))
+	if block == nil {
+		return nil, errors.New("failed to decode PEM block")
+	}
+	if key, err := x509.ParsePKCS8PrivateKey(block.Bytes); err == nil {
+		if ecKey, ok := key.(*ecdsa.PrivateKey); ok {
+			return ecKey, nil
+		}
+		return nil, errors.New("pkcs8 key is not ECDSA")
+	}
+	if ecKey, err := x509.ParseECPrivateKey(block.Bytes); err == nil {
+		return ecKey, nil
+	}
+	return nil, errors.New("unsupported ECDSA private key format")
+}
+
+func isFCMTokenInvalid(body []byte) bool {
+	var errResp struct {
+		Error struct {
+			Status  string `json:"status"`
+			Details []struct {
+				ErrorCode string `json:"errorCode"`
+			} `json:"details"`
+		} `json:"error"`
+	}
+	if err := json.Unmarshal(body, &errResp); err != nil {
+		return false
+	}
+	if errResp.Error.Status == "UNREGISTERED" || errResp.Error.Status == "INVALID_ARGUMENT" {
+		return true
+	}
+	for _, d := range errResp.Error.Details {
+		if d.ErrorCode == "UNREGISTERED" || d.ErrorCode == "INVALID_ARGUMENT" {
+			return true
+		}
+	}
+	return false
+}
+
+func isAPNsBadToken(body []byte) bool {
+	var errResp struct {
+		Reason string `json:"reason"`
+	}
+	if err := json.Unmarshal(body, &errResp); err != nil {
+		return false
+	}
+	return errResp.Reason == "BadDeviceToken" || errResp.Reason == "Unregistered"
 }

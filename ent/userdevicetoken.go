@@ -11,11 +11,12 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"github.com/google/uuid"
 	"github.com/paroki/domus/ent/user"
-	"github.com/paroki/domus/ent/userpushsubscription"
+	"github.com/paroki/domus/ent/userdevicetoken"
+	"github.com/paroki/domus/ent/usersession"
 )
 
-// UserPushSubscription is the model entity for the UserPushSubscription schema.
-type UserPushSubscription struct {
+// UserDeviceToken is the model entity for the UserDeviceToken schema.
+type UserDeviceToken struct {
 	config `json:"-"`
 	// ID of the ent.
 	ID uuid.UUID `json:"id,omitempty"`
@@ -31,34 +32,34 @@ type UserPushSubscription struct {
 	UserID uuid.UUID `json:"user_id,omitempty"`
 	// SessionID holds the value of the "session_id" field.
 	SessionID *uuid.UUID `json:"session_id,omitempty"`
-	// Endpoint holds the value of the "endpoint" field.
-	Endpoint string `json:"endpoint,omitempty"`
-	// P256dh holds the value of the "p256dh" field.
-	P256dh string `json:"p256dh,omitempty"`
-	// Auth holds the value of the "auth" field.
-	Auth string `json:"auth,omitempty"`
-	// UserAgent holds the value of the "user_agent" field.
-	UserAgent string `json:"user_agent,omitempty"`
+	// Platform holds the value of the "platform" field.
+	Platform userdevicetoken.Platform `json:"platform,omitempty"`
+	// Token holds the value of the "token" field.
+	Token string `json:"token,omitempty"`
+	// DeviceName holds the value of the "device_name" field.
+	DeviceName string `json:"device_name,omitempty"`
 	// LastUsedAt holds the value of the "last_used_at" field.
 	LastUsedAt *time.Time `json:"last_used_at,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
-	// The values are being populated by the UserPushSubscriptionQuery when eager-loading is set.
-	Edges        UserPushSubscriptionEdges `json:"edges"`
+	// The values are being populated by the UserDeviceTokenQuery when eager-loading is set.
+	Edges        UserDeviceTokenEdges `json:"edges"`
 	selectValues sql.SelectValues
 }
 
-// UserPushSubscriptionEdges holds the relations/edges for other nodes in the graph.
-type UserPushSubscriptionEdges struct {
+// UserDeviceTokenEdges holds the relations/edges for other nodes in the graph.
+type UserDeviceTokenEdges struct {
 	// User holds the value of the user edge.
 	User *User `json:"user,omitempty"`
+	// Session holds the value of the session edge.
+	Session *UserSession `json:"session,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [1]bool
+	loadedTypes [2]bool
 }
 
 // UserOrErr returns the User value or an error if the edge
 // was not loaded in eager-loading, or loaded but was not found.
-func (e UserPushSubscriptionEdges) UserOrErr() (*User, error) {
+func (e UserDeviceTokenEdges) UserOrErr() (*User, error) {
 	if e.User != nil {
 		return e.User, nil
 	} else if e.loadedTypes[0] {
@@ -67,18 +68,29 @@ func (e UserPushSubscriptionEdges) UserOrErr() (*User, error) {
 	return nil, &NotLoadedError{edge: "user"}
 }
 
+// SessionOrErr returns the Session value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e UserDeviceTokenEdges) SessionOrErr() (*UserSession, error) {
+	if e.Session != nil {
+		return e.Session, nil
+	} else if e.loadedTypes[1] {
+		return nil, &NotFoundError{label: usersession.Label}
+	}
+	return nil, &NotLoadedError{edge: "session"}
+}
+
 // scanValues returns the types for scanning values from sql.Rows.
-func (*UserPushSubscription) scanValues(columns []string) ([]any, error) {
+func (*UserDeviceToken) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case userpushsubscription.FieldCreatedBy, userpushsubscription.FieldUpdatedBy, userpushsubscription.FieldSessionID:
+		case userdevicetoken.FieldCreatedBy, userdevicetoken.FieldUpdatedBy, userdevicetoken.FieldSessionID:
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
-		case userpushsubscription.FieldEndpoint, userpushsubscription.FieldP256dh, userpushsubscription.FieldAuth, userpushsubscription.FieldUserAgent:
+		case userdevicetoken.FieldPlatform, userdevicetoken.FieldToken, userdevicetoken.FieldDeviceName:
 			values[i] = new(sql.NullString)
-		case userpushsubscription.FieldCreatedAt, userpushsubscription.FieldUpdatedAt, userpushsubscription.FieldLastUsedAt:
+		case userdevicetoken.FieldCreatedAt, userdevicetoken.FieldUpdatedAt, userdevicetoken.FieldLastUsedAt:
 			values[i] = new(sql.NullTime)
-		case userpushsubscription.FieldID, userpushsubscription.FieldUserID:
+		case userdevicetoken.FieldID, userdevicetoken.FieldUserID:
 			values[i] = new(uuid.UUID)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -88,83 +100,77 @@ func (*UserPushSubscription) scanValues(columns []string) ([]any, error) {
 }
 
 // assignValues assigns the values that were returned from sql.Rows (after scanning)
-// to the UserPushSubscription fields.
-func (_m *UserPushSubscription) assignValues(columns []string, values []any) error {
+// to the UserDeviceToken fields.
+func (_m *UserDeviceToken) assignValues(columns []string, values []any) error {
 	if m, n := len(values), len(columns); m < n {
 		return fmt.Errorf("mismatch number of scan values: %d != %d", m, n)
 	}
 	for i := range columns {
 		switch columns[i] {
-		case userpushsubscription.FieldID:
+		case userdevicetoken.FieldID:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field id", values[i])
 			} else if value != nil {
 				_m.ID = *value
 			}
-		case userpushsubscription.FieldCreatedAt:
+		case userdevicetoken.FieldCreatedAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field created_at", values[i])
 			} else if value.Valid {
 				_m.CreatedAt = value.Time
 			}
-		case userpushsubscription.FieldUpdatedAt:
+		case userdevicetoken.FieldUpdatedAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field updated_at", values[i])
 			} else if value.Valid {
 				_m.UpdatedAt = value.Time
 			}
-		case userpushsubscription.FieldCreatedBy:
+		case userdevicetoken.FieldCreatedBy:
 			if value, ok := values[i].(*sql.NullScanner); !ok {
 				return fmt.Errorf("unexpected type %T for field created_by", values[i])
 			} else if value.Valid {
 				_m.CreatedBy = new(uuid.UUID)
 				*_m.CreatedBy = *value.S.(*uuid.UUID)
 			}
-		case userpushsubscription.FieldUpdatedBy:
+		case userdevicetoken.FieldUpdatedBy:
 			if value, ok := values[i].(*sql.NullScanner); !ok {
 				return fmt.Errorf("unexpected type %T for field updated_by", values[i])
 			} else if value.Valid {
 				_m.UpdatedBy = new(uuid.UUID)
 				*_m.UpdatedBy = *value.S.(*uuid.UUID)
 			}
-		case userpushsubscription.FieldUserID:
+		case userdevicetoken.FieldUserID:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field user_id", values[i])
 			} else if value != nil {
 				_m.UserID = *value
 			}
-		case userpushsubscription.FieldSessionID:
+		case userdevicetoken.FieldSessionID:
 			if value, ok := values[i].(*sql.NullScanner); !ok {
 				return fmt.Errorf("unexpected type %T for field session_id", values[i])
 			} else if value.Valid {
 				_m.SessionID = new(uuid.UUID)
 				*_m.SessionID = *value.S.(*uuid.UUID)
 			}
-		case userpushsubscription.FieldEndpoint:
+		case userdevicetoken.FieldPlatform:
 			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field endpoint", values[i])
+				return fmt.Errorf("unexpected type %T for field platform", values[i])
 			} else if value.Valid {
-				_m.Endpoint = value.String
+				_m.Platform = userdevicetoken.Platform(value.String)
 			}
-		case userpushsubscription.FieldP256dh:
+		case userdevicetoken.FieldToken:
 			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field p256dh", values[i])
+				return fmt.Errorf("unexpected type %T for field token", values[i])
 			} else if value.Valid {
-				_m.P256dh = value.String
+				_m.Token = value.String
 			}
-		case userpushsubscription.FieldAuth:
+		case userdevicetoken.FieldDeviceName:
 			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field auth", values[i])
+				return fmt.Errorf("unexpected type %T for field device_name", values[i])
 			} else if value.Valid {
-				_m.Auth = value.String
+				_m.DeviceName = value.String
 			}
-		case userpushsubscription.FieldUserAgent:
-			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field user_agent", values[i])
-			} else if value.Valid {
-				_m.UserAgent = value.String
-			}
-		case userpushsubscription.FieldLastUsedAt:
+		case userdevicetoken.FieldLastUsedAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field last_used_at", values[i])
 			} else if value.Valid {
@@ -178,39 +184,44 @@ func (_m *UserPushSubscription) assignValues(columns []string, values []any) err
 	return nil
 }
 
-// Value returns the ent.Value that was dynamically selected and assigned to the UserPushSubscription.
+// Value returns the ent.Value that was dynamically selected and assigned to the UserDeviceToken.
 // This includes values selected through modifiers, order, etc.
-func (_m *UserPushSubscription) Value(name string) (ent.Value, error) {
+func (_m *UserDeviceToken) Value(name string) (ent.Value, error) {
 	return _m.selectValues.Get(name)
 }
 
-// QueryUser queries the "user" edge of the UserPushSubscription entity.
-func (_m *UserPushSubscription) QueryUser() *UserQuery {
-	return NewUserPushSubscriptionClient(_m.config).QueryUser(_m)
+// QueryUser queries the "user" edge of the UserDeviceToken entity.
+func (_m *UserDeviceToken) QueryUser() *UserQuery {
+	return NewUserDeviceTokenClient(_m.config).QueryUser(_m)
 }
 
-// Update returns a builder for updating this UserPushSubscription.
-// Note that you need to call UserPushSubscription.Unwrap() before calling this method if this UserPushSubscription
+// QuerySession queries the "session" edge of the UserDeviceToken entity.
+func (_m *UserDeviceToken) QuerySession() *UserSessionQuery {
+	return NewUserDeviceTokenClient(_m.config).QuerySession(_m)
+}
+
+// Update returns a builder for updating this UserDeviceToken.
+// Note that you need to call UserDeviceToken.Unwrap() before calling this method if this UserDeviceToken
 // was returned from a transaction, and the transaction was committed or rolled back.
-func (_m *UserPushSubscription) Update() *UserPushSubscriptionUpdateOne {
-	return NewUserPushSubscriptionClient(_m.config).UpdateOne(_m)
+func (_m *UserDeviceToken) Update() *UserDeviceTokenUpdateOne {
+	return NewUserDeviceTokenClient(_m.config).UpdateOne(_m)
 }
 
-// Unwrap unwraps the UserPushSubscription entity that was returned from a transaction after it was closed,
+// Unwrap unwraps the UserDeviceToken entity that was returned from a transaction after it was closed,
 // so that all future queries will be executed through the driver which created the transaction.
-func (_m *UserPushSubscription) Unwrap() *UserPushSubscription {
+func (_m *UserDeviceToken) Unwrap() *UserDeviceToken {
 	_tx, ok := _m.config.driver.(*txDriver)
 	if !ok {
-		panic("ent: UserPushSubscription is not a transactional entity")
+		panic("ent: UserDeviceToken is not a transactional entity")
 	}
 	_m.config.driver = _tx.drv
 	return _m
 }
 
 // String implements the fmt.Stringer.
-func (_m *UserPushSubscription) String() string {
+func (_m *UserDeviceToken) String() string {
 	var builder strings.Builder
-	builder.WriteString("UserPushSubscription(")
+	builder.WriteString("UserDeviceToken(")
 	builder.WriteString(fmt.Sprintf("id=%v, ", _m.ID))
 	builder.WriteString("created_at=")
 	builder.WriteString(_m.CreatedAt.Format(time.ANSIC))
@@ -236,17 +247,14 @@ func (_m *UserPushSubscription) String() string {
 		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
 	builder.WriteString(", ")
-	builder.WriteString("endpoint=")
-	builder.WriteString(_m.Endpoint)
+	builder.WriteString("platform=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Platform))
 	builder.WriteString(", ")
-	builder.WriteString("p256dh=")
-	builder.WriteString(_m.P256dh)
+	builder.WriteString("token=")
+	builder.WriteString(_m.Token)
 	builder.WriteString(", ")
-	builder.WriteString("auth=")
-	builder.WriteString(_m.Auth)
-	builder.WriteString(", ")
-	builder.WriteString("user_agent=")
-	builder.WriteString(_m.UserAgent)
+	builder.WriteString("device_name=")
+	builder.WriteString(_m.DeviceName)
 	builder.WriteString(", ")
 	if v := _m.LastUsedAt; v != nil {
 		builder.WriteString("last_used_at=")
@@ -256,5 +264,5 @@ func (_m *UserPushSubscription) String() string {
 	return builder.String()
 }
 
-// UserPushSubscriptions is a parsable slice of UserPushSubscription.
-type UserPushSubscriptions []*UserPushSubscription
+// UserDeviceTokens is a parsable slice of UserDeviceToken.
+type UserDeviceTokens []*UserDeviceToken

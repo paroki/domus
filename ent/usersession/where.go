@@ -714,6 +714,29 @@ func HasUserWith(preds ...predicate.User) predicate.UserSession {
 	})
 }
 
+// HasDeviceTokens applies the HasEdge predicate on the "device_tokens" edge.
+func HasDeviceTokens() predicate.UserSession {
+	return predicate.UserSession(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, DeviceTokensTable, DeviceTokensColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasDeviceTokensWith applies the HasEdge predicate on the "device_tokens" edge with a given conditions (other predicates).
+func HasDeviceTokensWith(preds ...predicate.UserDeviceToken) predicate.UserSession {
+	return predicate.UserSession(func(s *sql.Selector) {
+		step := newDeviceTokensStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
 // And groups predicates with the AND operator between them.
 func And(predicates ...predicate.UserSession) predicate.UserSession {
 	return predicate.UserSession(sql.AndPredicates(predicates...))

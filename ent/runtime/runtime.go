@@ -43,9 +43,9 @@ import (
 	"github.com/paroki/domus/ent/umatsakramen"
 	"github.com/paroki/domus/ent/user"
 	"github.com/paroki/domus/ent/useraccount"
+	"github.com/paroki/domus/ent/userdevicetoken"
 	"github.com/paroki/domus/ent/usernotificationlog"
 	"github.com/paroki/domus/ent/userotp"
-	"github.com/paroki/domus/ent/userpushsubscription"
 	"github.com/paroki/domus/ent/usersession"
 	"github.com/paroki/domus/ent/usertoken"
 	"github.com/paroki/domus/ent/wilayah"
@@ -1257,6 +1257,37 @@ func init() {
 	useraccountDescID := useraccountMixinFields0[0].Descriptor()
 	// useraccount.DefaultID holds the default value on creation for the id field.
 	useraccount.DefaultID = useraccountDescID.Default.(func() uuid.UUID)
+	userdevicetokenMixin := schema.UserDeviceToken{}.Mixin()
+	userdevicetokenMixinHooks1 := userdevicetokenMixin[1].Hooks()
+	userdevicetoken.Hooks[0] = userdevicetokenMixinHooks1[0]
+	userdevicetokenMixinFields0 := userdevicetokenMixin[0].Fields()
+	_ = userdevicetokenMixinFields0
+	userdevicetokenMixinFields1 := userdevicetokenMixin[1].Fields()
+	_ = userdevicetokenMixinFields1
+	userdevicetokenFields := schema.UserDeviceToken{}.Fields()
+	_ = userdevicetokenFields
+	// userdevicetokenDescCreatedAt is the schema descriptor for created_at field.
+	userdevicetokenDescCreatedAt := userdevicetokenMixinFields1[0].Descriptor()
+	// userdevicetoken.DefaultCreatedAt holds the default value on creation for the created_at field.
+	userdevicetoken.DefaultCreatedAt = userdevicetokenDescCreatedAt.Default.(func() time.Time)
+	// userdevicetokenDescUpdatedAt is the schema descriptor for updated_at field.
+	userdevicetokenDescUpdatedAt := userdevicetokenMixinFields1[1].Descriptor()
+	// userdevicetoken.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	userdevicetoken.DefaultUpdatedAt = userdevicetokenDescUpdatedAt.Default.(func() time.Time)
+	// userdevicetoken.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	userdevicetoken.UpdateDefaultUpdatedAt = userdevicetokenDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// userdevicetokenDescToken is the schema descriptor for token field.
+	userdevicetokenDescToken := userdevicetokenFields[3].Descriptor()
+	// userdevicetoken.TokenValidator is a validator for the "token" field. It is called by the builders before save.
+	userdevicetoken.TokenValidator = userdevicetokenDescToken.Validators[0].(func(string) error)
+	// userdevicetokenDescDeviceName is the schema descriptor for device_name field.
+	userdevicetokenDescDeviceName := userdevicetokenFields[4].Descriptor()
+	// userdevicetoken.DefaultDeviceName holds the default value on creation for the device_name field.
+	userdevicetoken.DefaultDeviceName = userdevicetokenDescDeviceName.Default.(string)
+	// userdevicetokenDescID is the schema descriptor for id field.
+	userdevicetokenDescID := userdevicetokenMixinFields0[0].Descriptor()
+	// userdevicetoken.DefaultID holds the default value on creation for the id field.
+	userdevicetoken.DefaultID = userdevicetokenDescID.Default.(func() uuid.UUID)
 	usernotificationlogMixin := schema.UserNotificationLog{}.Mixin()
 	usernotificationlogMixinHooks1 := usernotificationlogMixin[1].Hooks()
 	usernotificationlog.Hooks[0] = usernotificationlogMixinHooks1[0]
@@ -1329,45 +1360,6 @@ func init() {
 	userotpDescID := userotpMixinFields0[0].Descriptor()
 	// userotp.DefaultID holds the default value on creation for the id field.
 	userotp.DefaultID = userotpDescID.Default.(func() uuid.UUID)
-	userpushsubscriptionMixin := schema.UserPushSubscription{}.Mixin()
-	userpushsubscriptionMixinHooks1 := userpushsubscriptionMixin[1].Hooks()
-	userpushsubscription.Hooks[0] = userpushsubscriptionMixinHooks1[0]
-	userpushsubscriptionMixinFields0 := userpushsubscriptionMixin[0].Fields()
-	_ = userpushsubscriptionMixinFields0
-	userpushsubscriptionMixinFields1 := userpushsubscriptionMixin[1].Fields()
-	_ = userpushsubscriptionMixinFields1
-	userpushsubscriptionFields := schema.UserPushSubscription{}.Fields()
-	_ = userpushsubscriptionFields
-	// userpushsubscriptionDescCreatedAt is the schema descriptor for created_at field.
-	userpushsubscriptionDescCreatedAt := userpushsubscriptionMixinFields1[0].Descriptor()
-	// userpushsubscription.DefaultCreatedAt holds the default value on creation for the created_at field.
-	userpushsubscription.DefaultCreatedAt = userpushsubscriptionDescCreatedAt.Default.(func() time.Time)
-	// userpushsubscriptionDescUpdatedAt is the schema descriptor for updated_at field.
-	userpushsubscriptionDescUpdatedAt := userpushsubscriptionMixinFields1[1].Descriptor()
-	// userpushsubscription.DefaultUpdatedAt holds the default value on creation for the updated_at field.
-	userpushsubscription.DefaultUpdatedAt = userpushsubscriptionDescUpdatedAt.Default.(func() time.Time)
-	// userpushsubscription.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
-	userpushsubscription.UpdateDefaultUpdatedAt = userpushsubscriptionDescUpdatedAt.UpdateDefault.(func() time.Time)
-	// userpushsubscriptionDescEndpoint is the schema descriptor for endpoint field.
-	userpushsubscriptionDescEndpoint := userpushsubscriptionFields[2].Descriptor()
-	// userpushsubscription.EndpointValidator is a validator for the "endpoint" field. It is called by the builders before save.
-	userpushsubscription.EndpointValidator = userpushsubscriptionDescEndpoint.Validators[0].(func(string) error)
-	// userpushsubscriptionDescP256dh is the schema descriptor for p256dh field.
-	userpushsubscriptionDescP256dh := userpushsubscriptionFields[3].Descriptor()
-	// userpushsubscription.P256dhValidator is a validator for the "p256dh" field. It is called by the builders before save.
-	userpushsubscription.P256dhValidator = userpushsubscriptionDescP256dh.Validators[0].(func(string) error)
-	// userpushsubscriptionDescAuth is the schema descriptor for auth field.
-	userpushsubscriptionDescAuth := userpushsubscriptionFields[4].Descriptor()
-	// userpushsubscription.AuthValidator is a validator for the "auth" field. It is called by the builders before save.
-	userpushsubscription.AuthValidator = userpushsubscriptionDescAuth.Validators[0].(func(string) error)
-	// userpushsubscriptionDescUserAgent is the schema descriptor for user_agent field.
-	userpushsubscriptionDescUserAgent := userpushsubscriptionFields[5].Descriptor()
-	// userpushsubscription.DefaultUserAgent holds the default value on creation for the user_agent field.
-	userpushsubscription.DefaultUserAgent = userpushsubscriptionDescUserAgent.Default.(string)
-	// userpushsubscriptionDescID is the schema descriptor for id field.
-	userpushsubscriptionDescID := userpushsubscriptionMixinFields0[0].Descriptor()
-	// userpushsubscription.DefaultID holds the default value on creation for the id field.
-	userpushsubscription.DefaultID = userpushsubscriptionDescID.Default.(func() uuid.UUID)
 	usersessionMixin := schema.UserSession{}.Mixin()
 	usersessionMixinHooks1 := usersessionMixin[1].Hooks()
 	usersession.Hooks[0] = usersessionMixinHooks1[0]

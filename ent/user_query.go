@@ -16,7 +16,7 @@ import (
 	"github.com/paroki/domus/ent/predicate"
 	"github.com/paroki/domus/ent/user"
 	"github.com/paroki/domus/ent/useraccount"
-	"github.com/paroki/domus/ent/userpushsubscription"
+	"github.com/paroki/domus/ent/userdevicetoken"
 	"github.com/paroki/domus/ent/usersession"
 	"github.com/paroki/domus/ent/usertoken"
 )
@@ -24,14 +24,14 @@ import (
 // UserQuery is the builder for querying User entities.
 type UserQuery struct {
 	config
-	ctx                   *QueryContext
-	order                 []user.OrderOption
-	inters                []Interceptor
-	predicates            []predicate.User
-	withAccounts          *UserAccountQuery
-	withSessions          *UserSessionQuery
-	withTokens            *UserTokenQuery
-	withPushSubscriptions *UserPushSubscriptionQuery
+	ctx              *QueryContext
+	order            []user.OrderOption
+	inters           []Interceptor
+	predicates       []predicate.User
+	withAccounts     *UserAccountQuery
+	withSessions     *UserSessionQuery
+	withTokens       *UserTokenQuery
+	withDeviceTokens *UserDeviceTokenQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -134,9 +134,9 @@ func (_q *UserQuery) QueryTokens() *UserTokenQuery {
 	return query
 }
 
-// QueryPushSubscriptions chains the current query on the "push_subscriptions" edge.
-func (_q *UserQuery) QueryPushSubscriptions() *UserPushSubscriptionQuery {
-	query := (&UserPushSubscriptionClient{config: _q.config}).Query()
+// QueryDeviceTokens chains the current query on the "device_tokens" edge.
+func (_q *UserQuery) QueryDeviceTokens() *UserDeviceTokenQuery {
+	query := (&UserDeviceTokenClient{config: _q.config}).Query()
 	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
@@ -147,8 +147,8 @@ func (_q *UserQuery) QueryPushSubscriptions() *UserPushSubscriptionQuery {
 		}
 		step := sqlgraph.NewStep(
 			sqlgraph.From(user.Table, user.FieldID, selector),
-			sqlgraph.To(userpushsubscription.Table, userpushsubscription.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, user.PushSubscriptionsTable, user.PushSubscriptionsColumn),
+			sqlgraph.To(userdevicetoken.Table, userdevicetoken.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, user.DeviceTokensTable, user.DeviceTokensColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -343,15 +343,15 @@ func (_q *UserQuery) Clone() *UserQuery {
 		return nil
 	}
 	return &UserQuery{
-		config:                _q.config,
-		ctx:                   _q.ctx.Clone(),
-		order:                 append([]user.OrderOption{}, _q.order...),
-		inters:                append([]Interceptor{}, _q.inters...),
-		predicates:            append([]predicate.User{}, _q.predicates...),
-		withAccounts:          _q.withAccounts.Clone(),
-		withSessions:          _q.withSessions.Clone(),
-		withTokens:            _q.withTokens.Clone(),
-		withPushSubscriptions: _q.withPushSubscriptions.Clone(),
+		config:           _q.config,
+		ctx:              _q.ctx.Clone(),
+		order:            append([]user.OrderOption{}, _q.order...),
+		inters:           append([]Interceptor{}, _q.inters...),
+		predicates:       append([]predicate.User{}, _q.predicates...),
+		withAccounts:     _q.withAccounts.Clone(),
+		withSessions:     _q.withSessions.Clone(),
+		withTokens:       _q.withTokens.Clone(),
+		withDeviceTokens: _q.withDeviceTokens.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
@@ -391,14 +391,14 @@ func (_q *UserQuery) WithTokens(opts ...func(*UserTokenQuery)) *UserQuery {
 	return _q
 }
 
-// WithPushSubscriptions tells the query-builder to eager-load the nodes that are connected to
-// the "push_subscriptions" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *UserQuery) WithPushSubscriptions(opts ...func(*UserPushSubscriptionQuery)) *UserQuery {
-	query := (&UserPushSubscriptionClient{config: _q.config}).Query()
+// WithDeviceTokens tells the query-builder to eager-load the nodes that are connected to
+// the "device_tokens" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *UserQuery) WithDeviceTokens(opts ...func(*UserDeviceTokenQuery)) *UserQuery {
+	query := (&UserDeviceTokenClient{config: _q.config}).Query()
 	for _, opt := range opts {
 		opt(query)
 	}
-	_q.withPushSubscriptions = query
+	_q.withDeviceTokens = query
 	return _q
 }
 
@@ -484,7 +484,7 @@ func (_q *UserQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*User, e
 			_q.withAccounts != nil,
 			_q.withSessions != nil,
 			_q.withTokens != nil,
-			_q.withPushSubscriptions != nil,
+			_q.withDeviceTokens != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -526,12 +526,10 @@ func (_q *UserQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*User, e
 			return nil, err
 		}
 	}
-	if query := _q.withPushSubscriptions; query != nil {
-		if err := _q.loadPushSubscriptions(ctx, query, nodes,
-			func(n *User) { n.Edges.PushSubscriptions = []*UserPushSubscription{} },
-			func(n *User, e *UserPushSubscription) {
-				n.Edges.PushSubscriptions = append(n.Edges.PushSubscriptions, e)
-			}); err != nil {
+	if query := _q.withDeviceTokens; query != nil {
+		if err := _q.loadDeviceTokens(ctx, query, nodes,
+			func(n *User) { n.Edges.DeviceTokens = []*UserDeviceToken{} },
+			func(n *User, e *UserDeviceToken) { n.Edges.DeviceTokens = append(n.Edges.DeviceTokens, e) }); err != nil {
 			return nil, err
 		}
 	}
@@ -628,7 +626,7 @@ func (_q *UserQuery) loadTokens(ctx context.Context, query *UserTokenQuery, node
 	}
 	return nil
 }
-func (_q *UserQuery) loadPushSubscriptions(ctx context.Context, query *UserPushSubscriptionQuery, nodes []*User, init func(*User), assign func(*User, *UserPushSubscription)) error {
+func (_q *UserQuery) loadDeviceTokens(ctx context.Context, query *UserDeviceTokenQuery, nodes []*User, init func(*User), assign func(*User, *UserDeviceToken)) error {
 	fks := make([]driver.Value, 0, len(nodes))
 	nodeids := make(map[uuid.UUID]*User)
 	for i := range nodes {
@@ -639,10 +637,10 @@ func (_q *UserQuery) loadPushSubscriptions(ctx context.Context, query *UserPushS
 		}
 	}
 	if len(query.ctx.Fields) > 0 {
-		query.ctx.AppendFieldOnce(userpushsubscription.FieldUserID)
+		query.ctx.AppendFieldOnce(userdevicetoken.FieldUserID)
 	}
-	query.Where(predicate.UserPushSubscription(func(s *sql.Selector) {
-		s.Where(sql.InValues(s.C(user.PushSubscriptionsColumn), fks...))
+	query.Where(predicate.UserDeviceToken(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(user.DeviceTokensColumn), fks...))
 	}))
 	neighbors, err := query.All(ctx)
 	if err != nil {

@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/paroki/domus/ent/userdevicetoken"
 	"github.com/paroki/domus/internal/platform/authx"
 	"github.com/paroki/domus/internal/platform/gowa"
 	"github.com/paroki/domus/internal/platform/pushx"
@@ -24,7 +25,12 @@ const (
 	ChannelTelegram = "telegram"
 )
 
-// PushNotification delivers Web Push notifications via *pushx.Sender.
+type pushTarget struct {
+	Platform string `json:"platform"`
+	Token    string `json:"token"`
+}
+
+// PushNotification delivers native push notifications (FCM/APNs) via *pushx.Sender.
 type PushNotification struct {
 	sender *pushx.Sender
 }
@@ -34,20 +40,35 @@ func NewPushNotification(sender *pushx.Sender) *PushNotification {
 	return &PushNotification{sender: sender}
 }
 
-// SendNotification encrypts and sends payload to a JSON-encoded pushx.Subscription target.
+// SendNotification delivers payload to a JSON-encoded pushTarget (platform + device token).
 func (n *PushNotification) SendNotification(ctx context.Context, target string, payload domain.NotificationPayload) error {
 	if n.sender == nil {
 		return errors.New("push notification: sender not configured")
 	}
-	var sub pushx.Subscription
-	if err := json.Unmarshal([]byte(target), &sub); err != nil {
-		return fmt.Errorf("push notification: invalid subscription target: %w", err)
+	var t pushTarget
+	if err := json.Unmarshal([]byte(target), &t); err != nil {
+		return fmt.Errorf("push notification: invalid device target: %w", err)
 	}
-	body, err := json.Marshal(payload)
-	if err != nil {
-		return err
+	data := map[string]string{}
+	if payload.URL != "" {
+		data["url"] = payload.URL
 	}
-	return n.sender.Send(ctx, sub, body)
+	if payload.Tag != "" {
+		data["tag"] = payload.Tag
+	}
+	msg := pushx.Message{
+		Title: payload.Title,
+		Body:  payload.Body,
+		Data:  data,
+	}
+	switch t.Platform {
+	case string(userdevicetoken.PlatformAndroid):
+		return n.sender.SendFCM(ctx, t.Token, msg)
+	case string(userdevicetoken.PlatformIos):
+		return n.sender.SendAPNs(ctx, t.Token, msg)
+	default:
+		return fmt.Errorf("push notification: unsupported platform %q", t.Platform)
+	}
 }
 
 // GowaNotification delivers WhatsApp notifications via *gowa.Client.
@@ -165,53 +186,54 @@ func (c *CompositeNotification) SendNotification(ctx context.Context, channel, t
 	return s.SendNotification(ctx, target, payload)
 }
 
-// GetVAPIDPublicKey returns the active VAPID public key for browser PushManager.subscribe.
-func (s *Service) GetVAPIDPublicKey() (domain.VAPIDPublicKeyResponse, error) {
-	s.vapidMu.RLock()
-	pub := s.vapidPublicKey
-	s.vapidMu.RUnlock()
-	if pub == "" {
-		return domain.VAPIDPublicKeyResponse{}, domain.ErrPushNotConfigured
+// UpsertDeviceToken validates and registers or updates a native push device token for the authenticated user.
+func (s *Service) UpsertDeviceToken(ctx context.Context, p authx.Principal, req domain.RegisterDeviceTokenRequest) (domain.DeviceTokenResponse, error) {
+	platformStr := strings.ToLower(strings.TrimSpace(req.Platform))
+	var platform userdevicetoken.Platform
+	switch platformStr {
+	case string(userdevicetoken.PlatformAndroid):
+		platform = userdevicetoken.PlatformAndroid
+	case string(userdevicetoken.PlatformIos):
+		platform = userdevicetoken.PlatformIos
+	default:
+		return domain.DeviceTokenResponse{}, domain.ValidationError("platform", "INVALID_PLATFORM", "Platform must be android or ios.")
 	}
-	return domain.VAPIDPublicKeyResponse{PublicKey: pub}, nil
-}
 
-// SubscribePush validates and upserts a browser Web Push subscription for the authenticated user.
-func (s *Service) SubscribePush(ctx context.Context, p authx.Principal, userAgent string, req domain.SubscribePushRequest) error {
-	sub := pushx.Subscription{
-		Endpoint: strings.TrimSpace(req.Endpoint),
-		P256DH:   strings.TrimSpace(req.Keys.P256DH),
-		Auth:     strings.TrimSpace(req.Keys.Auth),
+	token := strings.TrimSpace(req.Token)
+	if token == "" {
+		return domain.DeviceTokenResponse{}, domain.ValidationError("token", "REQUIRED", "Device token is required.")
 	}
-	if err := pushx.ValidateSubscription(sub); err != nil {
-		msg := err.Error()
-		switch {
-		case strings.Contains(msg, "p256dh"):
-			return domain.ValidationError("keys.p256dh", "INVALID_PUSH_KEY", "Invalid p256dh public key.")
-		case strings.Contains(msg, "auth"):
-			return domain.ValidationError("keys.auth", "INVALID_PUSH_KEY", "Invalid auth secret.")
-		default:
-			return domain.ValidationError("endpoint", "INVALID_PUSH_ENDPOINT", "Push endpoint must be a valid public HTTPS URL.")
-		}
-	}
+	deviceName := strings.TrimSpace(req.DeviceName)
 
 	var sessionID *uuid.UUID
 	if p.SessionID != uuid.Nil {
 		sid := p.SessionID
 		sessionID = &sid
 	}
-	_, err := s.repo.UpsertPushSubscription(ctx, p.UserID, sessionID, sub.Endpoint, sub.P256DH, sub.Auth, userAgent)
-	return err
+	dt, err := s.repo.UpsertDeviceToken(ctx, p.UserID, sessionID, platform, token, deviceName)
+	if err != nil {
+		return domain.DeviceTokenResponse{}, err
+	}
+	return domain.DeviceTokenResponse{
+		ID:         dt.ID,
+		Platform:   string(dt.Platform),
+		DeviceName: dt.DeviceName,
+		LastUsedAt: dt.LastUsedAt,
+		CreatedAt:  dt.CreatedAt,
+		UpdatedAt:  dt.UpdatedAt,
+	}, nil
 }
 
-// UnsubscribePush removes the matching Web Push subscription for the authenticated user.
-func (s *Service) UnsubscribePush(ctx context.Context, p authx.Principal, req domain.UnsubscribePushRequest) error {
-	endpoint := strings.TrimSpace(req.Endpoint)
-	if endpoint == "" {
-		return domain.ValidationError("endpoint", "REQUIRED", "Endpoint is required.")
+// DeleteDeviceToken removes a registered native push device token owned by the authenticated user.
+func (s *Service) DeleteDeviceToken(ctx context.Context, p authx.Principal, id uuid.UUID) error {
+	n, err := s.repo.DeleteDeviceTokenByUserAndID(ctx, p.UserID, id)
+	if err != nil {
+		return err
 	}
-	_, err := s.repo.DeletePushSubscriptionByEndpoint(ctx, p.UserID, endpoint)
-	return err
+	if n == 0 {
+		return domain.ErrDeviceTokenNotFound
+	}
+	return nil
 }
 
 // TestPushNotification sends a test notification across the caller's enabled channels.
@@ -255,29 +277,31 @@ func (s *Service) TestPushNotification(ctx context.Context, p authx.Principal) e
 	return firstErr
 }
 
-// DispatchPushToUser delivers payload to all Web Push subscriptions of userID, pruning expired rows.
+// DispatchPushToUser delivers payload to all native push device tokens of userID, pruning invalid tokens.
 func (s *Service) DispatchPushToUser(ctx context.Context, userID uuid.UUID, payload domain.NotificationPayload) error {
+	tokens, err := s.repo.ListDeviceTokensByUserID(ctx, userID)
+	if err != nil {
+		return err
+	}
+	if len(tokens) == 0 {
+		return nil
+	}
 	sender, ok := s.getNotificationChannel(ChannelPush)
 	if !ok {
 		return domain.ErrPushNotConfigured
 	}
-	subs, err := s.repo.ListPushSubscriptionsByUserID(ctx, userID)
-	if err != nil {
-		return err
-	}
 	var firstErr error
-	for _, sub := range subs {
-		targetBytes, err := json.Marshal(pushx.Subscription{
-			Endpoint: sub.Endpoint,
-			P256DH:   sub.P256dh,
-			Auth:     sub.Auth,
+	for _, dt := range tokens {
+		targetBytes, err := json.Marshal(pushTarget{
+			Platform: string(dt.Platform),
+			Token:    dt.Token,
 		})
 		if err != nil {
 			continue
 		}
 		if sendErr := sender.SendNotification(ctx, string(targetBytes), payload); sendErr != nil {
-			if errors.Is(sendErr, pushx.ErrSubscriptionExpired) {
-				_ = s.repo.DeletePushSubscriptionByID(ctx, sub.ID)
+			if errors.Is(sendErr, pushx.ErrTokenInvalid) {
+				_ = s.repo.DeleteDeviceTokenByID(ctx, dt.ID)
 				continue
 			}
 			if firstErr == nil {
@@ -285,7 +309,7 @@ func (s *Service) DispatchPushToUser(ctx context.Context, userID uuid.UUID, payl
 			}
 			continue
 		}
-		_ = s.repo.TouchPushSubscriptionLastUsed(ctx, sub.ID, time.Now().UTC())
+		_ = s.repo.TouchDeviceTokenLastUsed(ctx, dt.ID, time.Now().UTC())
 	}
 	return firstErr
 }

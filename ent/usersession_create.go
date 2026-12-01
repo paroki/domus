@@ -12,6 +12,7 @@ import (
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
 	"github.com/paroki/domus/ent/user"
+	"github.com/paroki/domus/ent/userdevicetoken"
 	"github.com/paroki/domus/ent/usersession"
 )
 
@@ -183,6 +184,21 @@ func (_c *UserSessionCreate) SetNillableID(v *uuid.UUID) *UserSessionCreate {
 // SetUser sets the "user" edge to the User entity.
 func (_c *UserSessionCreate) SetUser(v *User) *UserSessionCreate {
 	return _c.SetUserID(v.ID)
+}
+
+// AddDeviceTokenIDs adds the "device_tokens" edge to the UserDeviceToken entity by IDs.
+func (_c *UserSessionCreate) AddDeviceTokenIDs(ids ...uuid.UUID) *UserSessionCreate {
+	_c.mutation.AddDeviceTokenIDs(ids...)
+	return _c
+}
+
+// AddDeviceTokens adds the "device_tokens" edges to the UserDeviceToken entity.
+func (_c *UserSessionCreate) AddDeviceTokens(v ...*UserDeviceToken) *UserSessionCreate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddDeviceTokenIDs(ids...)
 }
 
 // Mutation returns the UserSessionMutation object of the builder.
@@ -389,6 +405,22 @@ func (_c *UserSessionCreate) createSpec() (*UserSession, *sqlgraph.CreateSpec) {
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
 		_node.UserID = nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.DeviceTokensIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   usersession.DeviceTokensTable,
+			Columns: []string{usersession.DeviceTokensColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(userdevicetoken.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec

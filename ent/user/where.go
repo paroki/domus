@@ -1190,21 +1190,21 @@ func HasTokensWith(preds ...predicate.UserToken) predicate.User {
 	})
 }
 
-// HasPushSubscriptions applies the HasEdge predicate on the "push_subscriptions" edge.
-func HasPushSubscriptions() predicate.User {
+// HasDeviceTokens applies the HasEdge predicate on the "device_tokens" edge.
+func HasDeviceTokens() predicate.User {
 	return predicate.User(func(s *sql.Selector) {
 		step := sqlgraph.NewStep(
 			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, PushSubscriptionsTable, PushSubscriptionsColumn),
+			sqlgraph.Edge(sqlgraph.O2M, false, DeviceTokensTable, DeviceTokensColumn),
 		)
 		sqlgraph.HasNeighbors(s, step)
 	})
 }
 
-// HasPushSubscriptionsWith applies the HasEdge predicate on the "push_subscriptions" edge with a given conditions (other predicates).
-func HasPushSubscriptionsWith(preds ...predicate.UserPushSubscription) predicate.User {
+// HasDeviceTokensWith applies the HasEdge predicate on the "device_tokens" edge with a given conditions (other predicates).
+func HasDeviceTokensWith(preds ...predicate.UserDeviceToken) predicate.User {
 	return predicate.User(func(s *sql.Selector) {
-		step := newPushSubscriptionsStep()
+		step := newDeviceTokensStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)

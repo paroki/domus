@@ -1516,6 +1516,29 @@
                 },
                 "type": "object"
             },
+            "domain.DeviceTokenResponse": {
+                "properties": {
+                    "createdAt": {
+                        "type": "string"
+                    },
+                    "deviceName": {
+                        "type": "string"
+                    },
+                    "id": {
+                        "type": "string"
+                    },
+                    "lastUsedAt": {
+                        "type": "string"
+                    },
+                    "platform": {
+                        "type": "string"
+                    },
+                    "updatedAt": {
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
             "domain.EventAttachment": {
                 "properties": {
                     "downloadUrl": {
@@ -3526,21 +3549,6 @@
                 },
                 "type": "object"
             },
-            "domain.PushSubscriptionKeys": {
-                "properties": {
-                    "auth": {
-                        "type": "string"
-                    },
-                    "p256dh": {
-                        "type": "string"
-                    }
-                },
-                "required": [
-                    "auth",
-                    "p256dh"
-                ],
-                "type": "object"
-            },
             "domain.RedeemOrgInviteResponse": {
                 "properties": {
                     "membership": {
@@ -3553,6 +3561,29 @@
                         "type": "string"
                     }
                 },
+                "type": "object"
+            },
+            "domain.RegisterDeviceTokenRequest": {
+                "properties": {
+                    "deviceName": {
+                        "type": "string"
+                    },
+                    "platform": {
+                        "enum": [
+                            "android",
+                            "ios"
+                        ],
+                        "type": "string"
+                    },
+                    "token": {
+                        "minLength": 1,
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "platform",
+                    "token"
+                ],
                 "type": "object"
             },
             "domain.RequestOTPRequest": {
@@ -4328,21 +4359,6 @@
                         "type": "string"
                     }
                 },
-                "type": "object"
-            },
-            "domain.SubscribePushRequest": {
-                "properties": {
-                    "endpoint": {
-                        "type": "string"
-                    },
-                    "keys": {
-                        "$ref": "#/components/schemas/domain.PushSubscriptionKeys"
-                    }
-                },
-                "required": [
-                    "endpoint",
-                    "keys"
-                ],
                 "type": "object"
             },
             "domain.SwitchSessionParokiRequest": {
@@ -5226,17 +5242,6 @@
                         "type": "string"
                     }
                 },
-                "type": "object"
-            },
-            "domain.UnsubscribePushRequest": {
-                "properties": {
-                    "endpoint": {
-                        "type": "string"
-                    }
-                },
-                "required": [
-                    "endpoint"
-                ],
                 "type": "object"
             },
             "domain.UpdateAgentProviderRequest": {
@@ -6601,7 +6606,7 @@
                     "phone": {
                         "type": "string"
                     },
-                    "pushSubscriptionCount": {
+                    "pushDeviceCount": {
                         "type": "integer"
                     },
                     "roleDetails": {
@@ -6704,14 +6709,6 @@
                         "type": "string"
                     },
                     "tokenPrefix": {
-                        "type": "string"
-                    }
-                },
-                "type": "object"
-            },
-            "domain.VAPIDPublicKeyResponse": {
-                "properties": {
-                    "publicKey": {
                         "type": "string"
                     }
                 },
@@ -7581,6 +7578,20 @@
                 },
                 "type": "object"
             },
+            "httpx.Envelope-domain_DeviceTokenResponse": {
+                "properties": {
+                    "data": {
+                        "$ref": "#/components/schemas/domain.DeviceTokenResponse"
+                    },
+                    "error": {
+                        "$ref": "#/components/schemas/httpx.ErrorPayload"
+                    },
+                    "meta": {
+                        "$ref": "#/components/schemas/httpx.Meta"
+                    }
+                },
+                "type": "object"
+            },
             "httpx.Envelope-domain_EventRSVPResponse": {
                 "properties": {
                     "data": {
@@ -8173,20 +8184,6 @@
                 "properties": {
                     "data": {
                         "$ref": "#/components/schemas/domain.UserResponse"
-                    },
-                    "error": {
-                        "$ref": "#/components/schemas/httpx.ErrorPayload"
-                    },
-                    "meta": {
-                        "$ref": "#/components/schemas/httpx.Meta"
-                    }
-                },
-                "type": "object"
-            },
-            "httpx.Envelope-domain_VAPIDPublicKeyResponse": {
-                "properties": {
-                    "data": {
-                        "$ref": "#/components/schemas/domain.VAPIDPublicKeyResponse"
                     },
                     "error": {
                         "$ref": "#/components/schemas/httpx.ErrorPayload"
@@ -9771,38 +9768,6 @@
                     }
                 },
                 "summary": "List enabled auth providers",
-                "tags": [
-                    "Auth"
-                ]
-            }
-        },
-        "/auth/push/vapid-public-key": {
-            "get": {
-                "description": "Returns the base64url-encoded ECDSA P-256 VAPID public key for PushManager.subscribe.",
-                "operationId": "getPushVAPIDPublicKey",
-                "responses": {
-                    "200": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-domain_VAPIDPublicKeyResponse"
-                                }
-                            }
-                        },
-                        "description": "OK"
-                    },
-                    "400": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Bad Request"
-                    }
-                },
-                "summary": "Get VAPID public key",
                 "tags": [
                     "Auth"
                 ]
@@ -13784,26 +13749,33 @@
                 ]
             }
         },
-        "/me/push/subscribe": {
+        "/me/push/devices": {
             "post": {
-                "description": "Validates and upserts a browser PushSubscription for the authenticated user and current session.",
-                "operationId": "subscribeMePush",
+                "description": "Idempotently upserts an FCM (android) or APNs (ios) device token bound to the authenticated user and current session.",
+                "operationId": "upsertMePushDevice",
                 "requestBody": {
                     "content": {
                         "application/json": {
                             "schema": {
-                                "$ref": "#/components/schemas/domain.SubscribePushRequest",
+                                "$ref": "#/components/schemas/domain.RegisterDeviceTokenRequest",
                                 "summary": "body",
-                                "description": "Web Push subscription payload"
+                                "description": "Native push device token payload"
                             }
                         }
                     },
-                    "description": "Web Push subscription payload",
+                    "description": "Native push device token payload",
                     "required": true
                 },
                 "responses": {
-                    "204": {
-                        "description": "No Content"
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-domain_DeviceTokenResponse"
+                                }
+                            }
+                        },
+                        "description": "OK"
                     },
                     "401": {
                         "content": {
@@ -13826,7 +13798,63 @@
                         "description": "Unprocessable Entity"
                     }
                 },
-                "summary": "Subscribe to Web Push notifications",
+                "summary": "Register native push device token",
+                "tags": [
+                    "Me"
+                ]
+            }
+        },
+        "/me/push/devices/{id}": {
+            "delete": {
+                "description": "Deletes the matching native push device token owned by the authenticated user.",
+                "operationId": "deleteMePushDevice",
+                "parameters": [
+                    {
+                        "description": "Device Token ID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Not Found"
+                    },
+                    "422": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Unprocessable Entity"
+                    }
+                },
+                "summary": "Delete native push device token",
                 "tags": [
                     "Me"
                 ]
@@ -13862,54 +13890,6 @@
                     }
                 },
                 "summary": "Send test notification",
-                "tags": [
-                    "Me"
-                ]
-            }
-        },
-        "/me/push/unsubscribe": {
-            "post": {
-                "description": "Deletes the matching Web Push subscription owned by the authenticated user.",
-                "operationId": "unsubscribeMePush",
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/domain.UnsubscribePushRequest",
-                                "summary": "body",
-                                "description": "Web Push endpoint to remove"
-                            }
-                        }
-                    },
-                    "description": "Web Push endpoint to remove",
-                    "required": true
-                },
-                "responses": {
-                    "204": {
-                        "description": "No Content"
-                    },
-                    "401": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Unauthorized"
-                    },
-                    "422": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Unprocessable Entity"
-                    }
-                },
-                "summary": "Unsubscribe from Web Push notifications",
                 "tags": [
                     "Me"
                 ]

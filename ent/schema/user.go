@@ -52,7 +52,7 @@ func (User) Edges() []ent.Edge {
 		edge.To("accounts", UserAccount.Type),
 		edge.To("sessions", UserSession.Type),
 		edge.To("tokens", UserToken.Type),
-		edge.To("push_subscriptions", UserPushSubscription.Type),
+		edge.To("device_tokens", UserDeviceToken.Type),
 	}
 }
 

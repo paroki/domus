@@ -53,9 +53,11 @@ type UserSession struct {
 type UserSessionEdges struct {
 	// User holds the value of the user edge.
 	User *User `json:"user,omitempty"`
+	// DeviceTokens holds the value of the device_tokens edge.
+	DeviceTokens []*UserDeviceToken `json:"device_tokens,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [1]bool
+	loadedTypes [2]bool
 }
 
 // UserOrErr returns the User value or an error if the edge
@@ -67,6 +69,15 @@ func (e UserSessionEdges) UserOrErr() (*User, error) {
 		return nil, &NotFoundError{label: user.Label}
 	}
 	return nil, &NotLoadedError{edge: "user"}
+}
+
+// DeviceTokensOrErr returns the DeviceTokens value or an error if the edge
+// was not loaded in eager-loading.
+func (e UserSessionEdges) DeviceTokensOrErr() ([]*UserDeviceToken, error) {
+	if e.loadedTypes[1] {
+		return e.DeviceTokens, nil
+	}
+	return nil, &NotLoadedError{edge: "device_tokens"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -195,6 +206,11 @@ func (_m *UserSession) Value(name string) (ent.Value, error) {
 // QueryUser queries the "user" edge of the UserSession entity.
 func (_m *UserSession) QueryUser() *UserQuery {
 	return NewUserSessionClient(_m.config).QueryUser(_m)
+}
+
+// QueryDeviceTokens queries the "device_tokens" edge of the UserSession entity.
+func (_m *UserSession) QueryDeviceTokens() *UserDeviceTokenQuery {
+	return NewUserSessionClient(_m.config).QueryDeviceTokens(_m)
 }
 
 // Update returns a builder for updating this UserSession.

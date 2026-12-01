@@ -1749,6 +1749,57 @@ var (
 			},
 		},
 	}
+	// UserDeviceTokensColumns holds the columns for the "user_device_tokens" table.
+	UserDeviceTokensColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "platform", Type: field.TypeEnum, Enums: []string{"android", "ios"}},
+		{Name: "token", Type: field.TypeString, Unique: true},
+		{Name: "device_name", Type: field.TypeString, Default: ""},
+		{Name: "last_used_at", Type: field.TypeTime, Nullable: true},
+		{Name: "user_id", Type: field.TypeUUID},
+		{Name: "session_id", Type: field.TypeUUID, Nullable: true},
+	}
+	// UserDeviceTokensTable holds the schema information for the "user_device_tokens" table.
+	UserDeviceTokensTable = &schema.Table{
+		Name:       "user_device_tokens",
+		Columns:    UserDeviceTokensColumns,
+		PrimaryKey: []*schema.Column{UserDeviceTokensColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "user_device_tokens_users_device_tokens",
+				Columns:    []*schema.Column{UserDeviceTokensColumns[9]},
+				RefColumns: []*schema.Column{UsersColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "user_device_tokens_user_sessions_device_tokens",
+				Columns:    []*schema.Column{UserDeviceTokensColumns[10]},
+				RefColumns: []*schema.Column{UserSessionsColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "userdevicetoken_token",
+				Unique:  true,
+				Columns: []*schema.Column{UserDeviceTokensColumns[6]},
+			},
+			{
+				Name:    "userdevicetoken_user_id",
+				Unique:  false,
+				Columns: []*schema.Column{UserDeviceTokensColumns[9]},
+			},
+			{
+				Name:    "userdevicetoken_session_id",
+				Unique:  false,
+				Columns: []*schema.Column{UserDeviceTokensColumns[10]},
+			},
+		},
+	}
 	// UserNotificationLogsColumns holds the columns for the "user_notification_logs" table.
 	UserNotificationLogsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
@@ -1814,52 +1865,6 @@ var (
 				Name:    "userotp_expires_at",
 				Unique:  false,
 				Columns: []*schema.Column{UserOtpsColumns[9]},
-			},
-		},
-	}
-	// UserPushSubscriptionsColumns holds the columns for the "user_push_subscriptions" table.
-	UserPushSubscriptionsColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeUUID},
-		{Name: "created_at", Type: field.TypeTime},
-		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
-		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
-		{Name: "session_id", Type: field.TypeUUID, Nullable: true},
-		{Name: "endpoint", Type: field.TypeString, Unique: true},
-		{Name: "p256dh", Type: field.TypeString},
-		{Name: "auth", Type: field.TypeString},
-		{Name: "user_agent", Type: field.TypeString, Default: ""},
-		{Name: "last_used_at", Type: field.TypeTime, Nullable: true},
-		{Name: "user_id", Type: field.TypeUUID},
-	}
-	// UserPushSubscriptionsTable holds the schema information for the "user_push_subscriptions" table.
-	UserPushSubscriptionsTable = &schema.Table{
-		Name:       "user_push_subscriptions",
-		Columns:    UserPushSubscriptionsColumns,
-		PrimaryKey: []*schema.Column{UserPushSubscriptionsColumns[0]},
-		ForeignKeys: []*schema.ForeignKey{
-			{
-				Symbol:     "user_push_subscriptions_users_push_subscriptions",
-				Columns:    []*schema.Column{UserPushSubscriptionsColumns[11]},
-				RefColumns: []*schema.Column{UsersColumns[0]},
-				OnDelete:   schema.NoAction,
-			},
-		},
-		Indexes: []*schema.Index{
-			{
-				Name:    "userpushsubscription_endpoint",
-				Unique:  true,
-				Columns: []*schema.Column{UserPushSubscriptionsColumns[6]},
-			},
-			{
-				Name:    "userpushsubscription_user_id",
-				Unique:  false,
-				Columns: []*schema.Column{UserPushSubscriptionsColumns[11]},
-			},
-			{
-				Name:    "userpushsubscription_session_id",
-				Unique:  false,
-				Columns: []*schema.Column{UserPushSubscriptionsColumns[5]},
 			},
 		},
 	}
@@ -2017,9 +2022,9 @@ var (
 		UmatSakramenTable,
 		UsersTable,
 		UserAccountsTable,
+		UserDeviceTokensTable,
 		UserNotificationLogsTable,
 		UserOtpsTable,
-		UserPushSubscriptionsTable,
 		UserSessionsTable,
 		UserTokensTable,
 		WilayahTable,
@@ -2138,10 +2143,11 @@ func init() {
 		Table: "umat_sakramen",
 	}
 	UserAccountsTable.ForeignKeys[0].RefTable = UsersTable
+	UserDeviceTokensTable.ForeignKeys[0].RefTable = UsersTable
+	UserDeviceTokensTable.ForeignKeys[1].RefTable = UserSessionsTable
 	UserOtpsTable.Annotation = &entsql.Annotation{
 		Table: "user_otps",
 	}
-	UserPushSubscriptionsTable.ForeignKeys[0].RefTable = UsersTable
 	UserSessionsTable.ForeignKeys[0].RefTable = UsersTable
 	UserTokensTable.ForeignKeys[0].RefTable = UsersTable
 	WilayahTable.Annotation = &entsql.Annotation{

@@ -15,7 +15,7 @@ import (
 	"github.com/paroki/domus/ent/predicate"
 	"github.com/paroki/domus/ent/user"
 	"github.com/paroki/domus/ent/useraccount"
-	"github.com/paroki/domus/ent/userpushsubscription"
+	"github.com/paroki/domus/ent/userdevicetoken"
 	"github.com/paroki/domus/ent/usersession"
 	"github.com/paroki/domus/ent/usertoken"
 )
@@ -444,19 +444,19 @@ func (_u *UserUpdate) AddTokens(v ...*UserToken) *UserUpdate {
 	return _u.AddTokenIDs(ids...)
 }
 
-// AddPushSubscriptionIDs adds the "push_subscriptions" edge to the UserPushSubscription entity by IDs.
-func (_u *UserUpdate) AddPushSubscriptionIDs(ids ...uuid.UUID) *UserUpdate {
-	_u.mutation.AddPushSubscriptionIDs(ids...)
+// AddDeviceTokenIDs adds the "device_tokens" edge to the UserDeviceToken entity by IDs.
+func (_u *UserUpdate) AddDeviceTokenIDs(ids ...uuid.UUID) *UserUpdate {
+	_u.mutation.AddDeviceTokenIDs(ids...)
 	return _u
 }
 
-// AddPushSubscriptions adds the "push_subscriptions" edges to the UserPushSubscription entity.
-func (_u *UserUpdate) AddPushSubscriptions(v ...*UserPushSubscription) *UserUpdate {
+// AddDeviceTokens adds the "device_tokens" edges to the UserDeviceToken entity.
+func (_u *UserUpdate) AddDeviceTokens(v ...*UserDeviceToken) *UserUpdate {
 	ids := make([]uuid.UUID, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _u.AddPushSubscriptionIDs(ids...)
+	return _u.AddDeviceTokenIDs(ids...)
 }
 
 // Mutation returns the UserMutation object of the builder.
@@ -527,25 +527,25 @@ func (_u *UserUpdate) RemoveTokens(v ...*UserToken) *UserUpdate {
 	return _u.RemoveTokenIDs(ids...)
 }
 
-// ClearPushSubscriptions clears all "push_subscriptions" edges to the UserPushSubscription entity.
-func (_u *UserUpdate) ClearPushSubscriptions() *UserUpdate {
-	_u.mutation.ClearPushSubscriptions()
+// ClearDeviceTokens clears all "device_tokens" edges to the UserDeviceToken entity.
+func (_u *UserUpdate) ClearDeviceTokens() *UserUpdate {
+	_u.mutation.ClearDeviceTokens()
 	return _u
 }
 
-// RemovePushSubscriptionIDs removes the "push_subscriptions" edge to UserPushSubscription entities by IDs.
-func (_u *UserUpdate) RemovePushSubscriptionIDs(ids ...uuid.UUID) *UserUpdate {
-	_u.mutation.RemovePushSubscriptionIDs(ids...)
+// RemoveDeviceTokenIDs removes the "device_tokens" edge to UserDeviceToken entities by IDs.
+func (_u *UserUpdate) RemoveDeviceTokenIDs(ids ...uuid.UUID) *UserUpdate {
+	_u.mutation.RemoveDeviceTokenIDs(ids...)
 	return _u
 }
 
-// RemovePushSubscriptions removes "push_subscriptions" edges to UserPushSubscription entities.
-func (_u *UserUpdate) RemovePushSubscriptions(v ...*UserPushSubscription) *UserUpdate {
+// RemoveDeviceTokens removes "device_tokens" edges to UserDeviceToken entities.
+func (_u *UserUpdate) RemoveDeviceTokens(v ...*UserDeviceToken) *UserUpdate {
 	ids := make([]uuid.UUID, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _u.RemovePushSubscriptionIDs(ids...)
+	return _u.RemoveDeviceTokenIDs(ids...)
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -866,28 +866,28 @@ func (_u *UserUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
-	if _u.mutation.PushSubscriptionsCleared() {
+	if _u.mutation.DeviceTokensCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   user.PushSubscriptionsTable,
-			Columns: []string{user.PushSubscriptionsColumn},
+			Table:   user.DeviceTokensTable,
+			Columns: []string{user.DeviceTokensColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(userpushsubscription.FieldID, field.TypeUUID),
+				IDSpec: sqlgraph.NewFieldSpec(userdevicetoken.FieldID, field.TypeUUID),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.RemovedPushSubscriptionsIDs(); len(nodes) > 0 && !_u.mutation.PushSubscriptionsCleared() {
+	if nodes := _u.mutation.RemovedDeviceTokensIDs(); len(nodes) > 0 && !_u.mutation.DeviceTokensCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   user.PushSubscriptionsTable,
-			Columns: []string{user.PushSubscriptionsColumn},
+			Table:   user.DeviceTokensTable,
+			Columns: []string{user.DeviceTokensColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(userpushsubscription.FieldID, field.TypeUUID),
+				IDSpec: sqlgraph.NewFieldSpec(userdevicetoken.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -895,15 +895,15 @@ func (_u *UserUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.PushSubscriptionsIDs(); len(nodes) > 0 {
+	if nodes := _u.mutation.DeviceTokensIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   user.PushSubscriptionsTable,
-			Columns: []string{user.PushSubscriptionsColumn},
+			Table:   user.DeviceTokensTable,
+			Columns: []string{user.DeviceTokensColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(userpushsubscription.FieldID, field.TypeUUID),
+				IDSpec: sqlgraph.NewFieldSpec(userdevicetoken.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -1342,19 +1342,19 @@ func (_u *UserUpdateOne) AddTokens(v ...*UserToken) *UserUpdateOne {
 	return _u.AddTokenIDs(ids...)
 }
 
-// AddPushSubscriptionIDs adds the "push_subscriptions" edge to the UserPushSubscription entity by IDs.
-func (_u *UserUpdateOne) AddPushSubscriptionIDs(ids ...uuid.UUID) *UserUpdateOne {
-	_u.mutation.AddPushSubscriptionIDs(ids...)
+// AddDeviceTokenIDs adds the "device_tokens" edge to the UserDeviceToken entity by IDs.
+func (_u *UserUpdateOne) AddDeviceTokenIDs(ids ...uuid.UUID) *UserUpdateOne {
+	_u.mutation.AddDeviceTokenIDs(ids...)
 	return _u
 }
 
-// AddPushSubscriptions adds the "push_subscriptions" edges to the UserPushSubscription entity.
-func (_u *UserUpdateOne) AddPushSubscriptions(v ...*UserPushSubscription) *UserUpdateOne {
+// AddDeviceTokens adds the "device_tokens" edges to the UserDeviceToken entity.
+func (_u *UserUpdateOne) AddDeviceTokens(v ...*UserDeviceToken) *UserUpdateOne {
 	ids := make([]uuid.UUID, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _u.AddPushSubscriptionIDs(ids...)
+	return _u.AddDeviceTokenIDs(ids...)
 }
 
 // Mutation returns the UserMutation object of the builder.
@@ -1425,25 +1425,25 @@ func (_u *UserUpdateOne) RemoveTokens(v ...*UserToken) *UserUpdateOne {
 	return _u.RemoveTokenIDs(ids...)
 }
 
-// ClearPushSubscriptions clears all "push_subscriptions" edges to the UserPushSubscription entity.
-func (_u *UserUpdateOne) ClearPushSubscriptions() *UserUpdateOne {
-	_u.mutation.ClearPushSubscriptions()
+// ClearDeviceTokens clears all "device_tokens" edges to the UserDeviceToken entity.
+func (_u *UserUpdateOne) ClearDeviceTokens() *UserUpdateOne {
+	_u.mutation.ClearDeviceTokens()
 	return _u
 }
 
-// RemovePushSubscriptionIDs removes the "push_subscriptions" edge to UserPushSubscription entities by IDs.
-func (_u *UserUpdateOne) RemovePushSubscriptionIDs(ids ...uuid.UUID) *UserUpdateOne {
-	_u.mutation.RemovePushSubscriptionIDs(ids...)
+// RemoveDeviceTokenIDs removes the "device_tokens" edge to UserDeviceToken entities by IDs.
+func (_u *UserUpdateOne) RemoveDeviceTokenIDs(ids ...uuid.UUID) *UserUpdateOne {
+	_u.mutation.RemoveDeviceTokenIDs(ids...)
 	return _u
 }
 
-// RemovePushSubscriptions removes "push_subscriptions" edges to UserPushSubscription entities.
-func (_u *UserUpdateOne) RemovePushSubscriptions(v ...*UserPushSubscription) *UserUpdateOne {
+// RemoveDeviceTokens removes "device_tokens" edges to UserDeviceToken entities.
+func (_u *UserUpdateOne) RemoveDeviceTokens(v ...*UserDeviceToken) *UserUpdateOne {
 	ids := make([]uuid.UUID, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _u.RemovePushSubscriptionIDs(ids...)
+	return _u.RemoveDeviceTokenIDs(ids...)
 }
 
 // Where appends a list predicates to the UserUpdate builder.
@@ -1794,28 +1794,28 @@ func (_u *UserUpdateOne) sqlSave(ctx context.Context) (_node *User, err error) {
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
-	if _u.mutation.PushSubscriptionsCleared() {
+	if _u.mutation.DeviceTokensCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   user.PushSubscriptionsTable,
-			Columns: []string{user.PushSubscriptionsColumn},
+			Table:   user.DeviceTokensTable,
+			Columns: []string{user.DeviceTokensColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(userpushsubscription.FieldID, field.TypeUUID),
+				IDSpec: sqlgraph.NewFieldSpec(userdevicetoken.FieldID, field.TypeUUID),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.RemovedPushSubscriptionsIDs(); len(nodes) > 0 && !_u.mutation.PushSubscriptionsCleared() {
+	if nodes := _u.mutation.RemovedDeviceTokensIDs(); len(nodes) > 0 && !_u.mutation.DeviceTokensCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   user.PushSubscriptionsTable,
-			Columns: []string{user.PushSubscriptionsColumn},
+			Table:   user.DeviceTokensTable,
+			Columns: []string{user.DeviceTokensColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(userpushsubscription.FieldID, field.TypeUUID),
+				IDSpec: sqlgraph.NewFieldSpec(userdevicetoken.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -1823,15 +1823,15 @@ func (_u *UserUpdateOne) sqlSave(ctx context.Context) (_node *User, err error) {
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.PushSubscriptionsIDs(); len(nodes) > 0 {
+	if nodes := _u.mutation.DeviceTokensIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   user.PushSubscriptionsTable,
-			Columns: []string{user.PushSubscriptionsColumn},
+			Table:   user.DeviceTokensTable,
+			Columns: []string{user.DeviceTokensColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(userpushsubscription.FieldID, field.TypeUUID),
+				IDSpec: sqlgraph.NewFieldSpec(userdevicetoken.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {

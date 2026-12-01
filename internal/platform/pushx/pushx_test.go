@@ -2,199 +2,190 @@ package pushx
 
 import (
 	"context"
-	"crypto/aes"
-	"crypto/cipher"
-	"crypto/ecdh"
+	"crypto"
 	"crypto/ecdsa"
 	"crypto/elliptic"
-	"crypto/hkdf"
 	"crypto/rand"
+	"crypto/rsa"
 	"crypto/sha256"
+	"crypto/x509"
 	"encoding/base64"
-	"encoding/binary"
 	"encoding/json"
+	"encoding/pem"
 	"io"
 	"math/big"
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-func generateTestClientKeys(t *testing.T) (priv *ecdh.PrivateKey, p256dhB64, authB64 string) {
+func generateTestServiceAccount(t *testing.T, tokenURL string) (string, *rsa.PrivateKey) {
 	t.Helper()
-	var err error
-	priv, err = ecdh.P256().GenerateKey(rand.Reader)
+	priv, err := rsa.GenerateKey(rand.Reader, 2048)
 	require.NoError(t, err)
-	auth := make([]byte, 16)
-	_, err = io.ReadFull(rand.Reader, auth)
+	pkcs8, err := x509.MarshalPKCS8PrivateKey(priv)
 	require.NoError(t, err)
-	return priv, base64.RawURLEncoding.EncodeToString(priv.PublicKey().Bytes()), base64.RawURLEncoding.EncodeToString(auth)
-}
+	pemBytes := pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: pkcs8})
 
-func decryptRFC8291(t *testing.T, uaPriv *ecdh.PrivateKey, authB64 string, encrypted []byte) []byte {
-	t.Helper()
-	require.GreaterOrEqual(t, len(encrypted), 21+65+16)
-	salt := encrypted[:16]
-	rs := binary.BigEndian.Uint32(encrypted[16:20])
-	assert.Equal(t, defaultRecordSize, rs)
-	idLen := int(encrypted[20])
-	require.Equal(t, 65, idLen)
-	asPubBytes := encrypted[21 : 21+idLen]
-	ciphertext := encrypted[21+idLen:]
-
-	asPub, err := ecdh.P256().NewPublicKey(asPubBytes)
-	require.NoError(t, err)
-	ecdhSecret, err := uaPriv.ECDH(asPub)
-	require.NoError(t, err)
-
-	authSecret, err := base64.RawURLEncoding.DecodeString(authB64)
-	require.NoError(t, err)
-
-	uaPubBytes := uaPriv.PublicKey().Bytes()
-	keyInfo := append([]byte("WebPush: info\x00"), uaPubBytes...)
-	keyInfo = append(keyInfo, asPubBytes...)
-
-	ikm, err := hkdf.Key(sha256.New, ecdhSecret, authSecret, string(keyInfo), 32)
-	require.NoError(t, err)
-	cek, err := hkdf.Key(sha256.New, ikm, salt, "Content-Encoding: aes128gcm\x00", 16)
-	require.NoError(t, err)
-	nonce, err := hkdf.Key(sha256.New, ikm, salt, "Content-Encoding: nonce\x00", 12)
-	require.NoError(t, err)
-
-	block, err := aes.NewCipher(cek)
-	require.NoError(t, err)
-	gcm, err := cipher.NewGCM(block)
-	require.NoError(t, err)
-
-	padded, err := gcm.Open(nil, nonce, ciphertext, nil)
-	require.NoError(t, err)
-	require.NotEmpty(t, padded)
-	require.Equal(t, byte(0x02), padded[len(padded)-1])
-	return padded[:len(padded)-1]
-}
-
-func TestGenerateVAPIDKeys_AndValidateSubscription(t *testing.T) {
-	pub, priv, err := GenerateVAPIDKeys()
-	require.NoError(t, err)
-	assert.NotEmpty(t, pub)
-	assert.NotEmpty(t, priv)
-
-	_, p256dh, auth := generateTestClientKeys(t)
-
-	require.NoError(t, ValidateSubscription(Subscription{
-		Endpoint: "https://fcm.googleapis.com/fcm/send/abc",
-		P256DH:   p256dh,
-		Auth:     auth,
-	}))
-	require.NoError(t, ValidateSubscription(Subscription{
-		Endpoint: "http://127.0.0.1:9999/push",
-		P256DH:   p256dh,
-		Auth:     auth,
-	}))
-
-	// SSRF and invalid key guards
-	for _, badEndpoint := range []string{
-		"http://example.com/push",
-		"https://10.0.0.1/push",
-		"https://172.16.0.5/push",
-		"https://192.168.1.10/push",
-		"https://169.254.169.254/latest",
-		"ftp://fcm.googleapis.com/push",
-	} {
-		err := ValidateSubscription(Subscription{Endpoint: badEndpoint, P256DH: p256dh, Auth: auth})
-		assert.Error(t, err, "expected error for %s", badEndpoint)
-	}
-
-	assert.Error(t, ValidateSubscription(Subscription{
-		Endpoint: "https://fcm.googleapis.com/fcm/send/abc",
-		P256DH:   base64.RawURLEncoding.EncodeToString([]byte("short")),
-		Auth:     auth,
-	}))
-	assert.Error(t, ValidateSubscription(Subscription{
-		Endpoint: "https://fcm.googleapis.com/fcm/send/abc",
-		P256DH:   p256dh,
-		Auth:     base64.RawURLEncoding.EncodeToString([]byte("short")),
-	}))
-}
-
-func TestSender_SendEncryptsPayloadAndSignsVAPID_AndDetectsExpired(t *testing.T) {
-	pub, priv, err := GenerateVAPIDKeys()
-	require.NoError(t, err)
-
-	sender, err := New(Config{
-		PublicKey:  pub,
-		PrivateKey: priv,
-		Subject:    "mailto:test@domus.org",
+	sa, err := json.Marshal(map[string]string{
+		"project_id":   "domus-test-project",
+		"private_key":  string(pemBytes),
+		"client_email": "fcm@domus-test-project.iam.gserviceaccount.com",
+		"token_uri":    tokenURL,
 	})
 	require.NoError(t, err)
+	return string(sa), priv
+}
 
-	uaPriv, p256dh, auth := generateTestClientKeys(t)
-	wantPlaintext := `{"title":"Domus","body":"Jadwal baru","url":"/events"}`
+func generateTestAPNsKey(t *testing.T) (string, *ecdsa.PrivateKey) {
+	t.Helper()
+	priv, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	require.NoError(t, err)
+	pkcs8, err := x509.MarshalPKCS8PrivateKey(priv)
+	require.NoError(t, err)
+	pemBytes := pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: pkcs8})
+	return string(pemBytes), priv
+}
 
-	var gotAuthHeader string
-	var gotBody []byte
-	var gotEncoding string
-	statusCode := http.StatusCreated
-
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		gotAuthHeader = r.Header.Get("Authorization")
-		gotEncoding = r.Header.Get("Content-Encoding")
-		var readErr error
-		gotBody, readErr = io.ReadAll(r.Body)
-		require.NoError(t, readErr)
-		w.WriteHeader(statusCode)
+func TestSender_SendFCM_SuccessAndInvalidToken(t *testing.T) {
+	var oauthCalls atomic.Int32
+	var gotAssertion string
+	oauthSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		oauthCalls.Add(1)
+		require.NoError(t, r.ParseForm())
+		assert.Equal(t, "urn:ietf:params:oauth:grant-type:jwt-bearer", r.Form.Get("grant_type"))
+		gotAssertion = r.Form.Get("assertion")
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = io.WriteString(w, `{"access_token":"fcm-access-123","expires_in":3600}`)
 	}))
-	defer srv.Close()
+	defer oauthSrv.Close()
 
-	sub := Subscription{
-		Endpoint: srv.URL + "/push/sub-1",
-		P256DH:   p256dh,
-		Auth:     auth,
-	}
+	var fcmStatus int32 = http.StatusOK
+	var fcmRespBody string
+	var gotAuth string
+	var gotBody map[string]any
 
-	require.NoError(t, sender.Send(context.Background(), sub, []byte(wantPlaintext)))
-	assert.Equal(t, "aes128gcm", gotEncoding)
-	assert.True(t, strings.HasPrefix(gotAuthHeader, "vapid t="))
+	fcmSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		assert.Equal(t, "/v1/projects/domus-test-project/messages:send", r.URL.Path)
+		gotAuth = r.Header.Get("Authorization")
+		raw, err := io.ReadAll(r.Body)
+		require.NoError(t, err)
+		require.NoError(t, json.Unmarshal(raw, &gotBody))
+		w.WriteHeader(int(fcmStatus))
+		if fcmRespBody != "" {
+			_, _ = io.WriteString(w, fcmRespBody)
+		}
+	}))
+	defer fcmSrv.Close()
 
-	// Verify RFC 8291 decryption
-	decrypted := decryptRFC8291(t, uaPriv, auth, gotBody)
-	assert.Equal(t, wantPlaintext, string(decrypted))
-
-	// Verify RFC 8292 ES256 JWT signature
-	parts := strings.SplitN(strings.TrimPrefix(gotAuthHeader, "vapid t="), ", k=", 2)
-	require.Len(t, parts, 2)
-	assert.Equal(t, pub, parts[1])
-	jwtParts := strings.Split(parts[0], ".")
-	require.Len(t, jwtParts, 3)
-
-	claimsJSON, err := base64.RawURLEncoding.DecodeString(jwtParts[1])
+	saJSON, rsaKey := generateTestServiceAccount(t, oauthSrv.URL)
+	sender, err := New(Config{
+		FCMServiceAccountJSON: saJSON,
+		FCMBaseURL:            fcmSrv.URL,
+	})
 	require.NoError(t, err)
-	var claims map[string]any
-	require.NoError(t, json.Unmarshal(claimsJSON, &claims))
-	assert.Equal(t, "mailto:test@domus.org", claims["sub"])
-	assert.Equal(t, srv.URL, claims["aud"])
+	assert.True(t, sender.HasFCM())
+	assert.False(t, sender.HasAPNs())
 
-	pubBytes, err := base64.RawURLEncoding.DecodeString(pub)
+	err = sender.SendFCM(context.Background(), "fcm-device-token-1", Message{
+		Title: "Domus",
+		Body:  "Jadwal baru",
+		Data:  map[string]string{"url": "/events"},
+	})
 	require.NoError(t, err)
-	ecdsaPub, err := ecdsa.ParseUncompressedPublicKey(elliptic.P256(), pubBytes)
-	require.NoError(t, err)
-	sigBytes, err := base64.RawURLEncoding.DecodeString(jwtParts[2])
-	require.NoError(t, err)
-	require.Len(t, sigBytes, 64)
-	digest := sha256.Sum256([]byte(jwtParts[0] + "." + jwtParts[1]))
-	assert.True(t, ecdsa.Verify(ecdsaPub, digest[:], new(big.Int).SetBytes(sigBytes[:32]), new(big.Int).SetBytes(sigBytes[32:])))
+	assert.Equal(t, "Bearer fcm-access-123", gotAuth)
+	assert.Equal(t, int32(1), oauthCalls.Load())
 
-	// 410 Gone -> ErrSubscriptionExpired
-	statusCode = http.StatusGone
-	err = sender.Send(context.Background(), sub, []byte(wantPlaintext))
-	assert.ErrorIs(t, err, ErrSubscriptionExpired)
+	// Verify RS256 assertion signature
+	parts := strings.Split(gotAssertion, ".")
+	require.Len(t, parts, 3)
+	sig, err := base64.RawURLEncoding.DecodeString(parts[2])
+	require.NoError(t, err)
+	digest := sha256.Sum256([]byte(parts[0] + "." + parts[1]))
+	require.NoError(t, rsa.VerifyPKCS1v15(&rsaKey.PublicKey, crypto.SHA256, digest[:], sig))
 
-	// 404 Not Found -> ErrSubscriptionExpired
-	statusCode = http.StatusNotFound
-	err = sender.Send(context.Background(), sub, []byte(wantPlaintext))
-	assert.ErrorIs(t, err, ErrSubscriptionExpired)
+	// Cached OAuth token reused on second call; UNREGISTERED returns ErrTokenInvalid
+	fcmStatus = http.StatusNotFound
+	fcmRespBody = `{"error":{"code":404,"status":"NOT_FOUND","details":[{"@type":"type.googleapis.com/google.firebase.fcm.v1.FcmError","errorCode":"UNREGISTERED"}]}}`
+	err = sender.SendFCM(context.Background(), "fcm-device-token-1", Message{Title: "Domus", Body: "Test"})
+	assert.ErrorIs(t, err, ErrTokenInvalid)
+	assert.Equal(t, int32(1), oauthCalls.Load())
+
+	// INVALID_ARGUMENT also returns ErrTokenInvalid
+	fcmStatus = http.StatusBadRequest
+	fcmRespBody = `{"error":{"code":400,"status":"INVALID_ARGUMENT","message":"The registration token is not a valid FCM registration token"}}`
+	err = sender.SendFCM(context.Background(), "bad-token", Message{Title: "Domus", Body: "Test"})
+	assert.ErrorIs(t, err, ErrTokenInvalid)
+}
+
+func TestSender_SendAPNs_SuccessAndInvalidToken(t *testing.T) {
+	var apnsStatus int32 = http.StatusOK
+	var apnsRespBody string
+	var gotAuth, gotTopic, gotPushType string
+	var gotPath string
+
+	apnsSrv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotPath = r.URL.Path
+		gotAuth = r.Header.Get("authorization")
+		gotTopic = r.Header.Get("apns-topic")
+		gotPushType = r.Header.Get("apns-push-type")
+		w.WriteHeader(int(apnsStatus))
+		if apnsRespBody != "" {
+			_, _ = io.WriteString(w, apnsRespBody)
+		}
+	}))
+	defer apnsSrv.Close()
+
+	pemKey, ecKey := generateTestAPNsKey(t)
+	sender, err := New(Config{
+		APNSTeamID:     "TEAM123456",
+		APNSKeyID:      "KEY1234567",
+		APNSBundleID:   "org.paroki.domus",
+		APNSPrivateKey: pemKey,
+		APNSBaseURL:    apnsSrv.URL,
+		HTTPClient:     apnsSrv.Client(),
+	})
+	require.NoError(t, err)
+	assert.True(t, sender.HasAPNs())
+	assert.False(t, sender.HasFCM())
+
+	err = sender.SendAPNs(context.Background(), "apns-device-token-1", Message{
+		Title: "Domus",
+		Body:  "Pengingat jadwal",
+		Data:  map[string]string{"url": "/me"},
+	})
+	require.NoError(t, err)
+	assert.Equal(t, "/3/device/apns-device-token-1", gotPath)
+	assert.Equal(t, "org.paroki.domus", gotTopic)
+	assert.Equal(t, "alert", gotPushType)
+	require.True(t, strings.HasPrefix(gotAuth, "bearer "))
+
+	// Verify ES256 JWT signature
+	jwtStr := strings.TrimPrefix(gotAuth, "bearer ")
+	parts := strings.Split(jwtStr, ".")
+	require.Len(t, parts, 3)
+	sig, err := base64.RawURLEncoding.DecodeString(parts[2])
+	require.NoError(t, err)
+	require.Len(t, sig, 64)
+	rVal := new(big.Int).SetBytes(sig[:32])
+	sVal := new(big.Int).SetBytes(sig[32:])
+	digest := sha256.Sum256([]byte(parts[0] + "." + parts[1]))
+	assert.True(t, ecdsa.Verify(&ecKey.PublicKey, digest[:], rVal, sVal))
+
+	// 410 Gone returns ErrTokenInvalid
+	apnsStatus = http.StatusGone
+	apnsRespBody = `{"reason":"Unregistered"}`
+	err = sender.SendAPNs(context.Background(), "apns-device-token-1", Message{Title: "Domus", Body: "Test"})
+	assert.ErrorIs(t, err, ErrTokenInvalid)
+
+	// 400 BadDeviceToken returns ErrTokenInvalid
+	apnsStatus = http.StatusBadRequest
+	apnsRespBody = `{"reason":"BadDeviceToken"}`
+	err = sender.SendAPNs(context.Background(), "bad-apns-token", Message{Title: "Domus", Body: "Test"})
+	assert.ErrorIs(t, err, ErrTokenInvalid)
 }

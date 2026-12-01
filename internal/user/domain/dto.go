@@ -41,35 +41,35 @@ type VerifyOTPRequest struct {
 
 // UserResponse is the public API representation of a User.
 type UserResponse struct {
-	ID                    uuid.UUID              `json:"id"`
-	Email                 string                 `json:"email"`
-	Name                  string                 `json:"name"`
-	Phone                 *string                `json:"phone,omitempty"`
-	Gender                *string                `json:"gender,omitempty"`
-	BirthDate             *string                `json:"birthDate,omitempty"`
-	AvatarURL             *string                `json:"avatarUrl,omitempty"`
-	Timezone              string                 `json:"timezone"`
-	NotifyPush            bool                   `json:"notifyPush"`
-	NotifyWhatsapp        bool                   `json:"notifyWhatsapp"`
-	NotifyTelegram        bool                   `json:"notifyTelegram"`
-	PushSubscriptionCount int                    `json:"pushSubscriptionCount"`
-	Status                string                 `json:"status"`
-	Onboarded             bool                   `json:"onboarded"`
-	Verified              bool                   `json:"verified"`
-	VerifiedAt            *time.Time             `json:"verifiedAt,omitempty"`
-	UmatID                *uuid.UUID             `json:"umatId,omitempty"`
-	NomorInduk            *string                `json:"nomorInduk,omitempty"`
-	IsCantusAdmin         bool                   `json:"isCantusAdmin"`
-	LinkedProviders       []string               `json:"linkedProviders,omitempty"`
-	ActiveKeuskupanID     *uuid.UUID             `json:"activeKeuskupanId,omitempty"`
-	ActiveParokiID        *uuid.UUID             `json:"activeParokiId,omitempty"`
-	DefaultKeuskupanID    *uuid.UUID             `json:"defaultKeuskupanId,omitempty"`
-	DefaultParokiID       *uuid.UUID             `json:"defaultParokiId,omitempty"`
-	Roles                 []string               `json:"roles,omitempty"`
-	RoleDetails           []authz.RoleDescriptor `json:"roleDetails,omitempty"`
-	LastLoginAt           *time.Time             `json:"lastLoginAt,omitempty"`
-	CreatedAt             time.Time              `json:"createdAt"`
-	UpdatedAt             time.Time              `json:"updatedAt"`
+	ID                 uuid.UUID              `json:"id"`
+	Email              string                 `json:"email"`
+	Name               string                 `json:"name"`
+	Phone              *string                `json:"phone,omitempty"`
+	Gender             *string                `json:"gender,omitempty"`
+	BirthDate          *string                `json:"birthDate,omitempty"`
+	AvatarURL          *string                `json:"avatarUrl,omitempty"`
+	Timezone           string                 `json:"timezone"`
+	NotifyPush         bool                   `json:"notifyPush"`
+	NotifyWhatsapp     bool                   `json:"notifyWhatsapp"`
+	NotifyTelegram     bool                   `json:"notifyTelegram"`
+	PushDeviceCount    int                    `json:"pushDeviceCount"`
+	Status             string                 `json:"status"`
+	Onboarded          bool                   `json:"onboarded"`
+	Verified           bool                   `json:"verified"`
+	VerifiedAt         *time.Time             `json:"verifiedAt,omitempty"`
+	UmatID             *uuid.UUID             `json:"umatId,omitempty"`
+	NomorInduk         *string                `json:"nomorInduk,omitempty"`
+	IsCantusAdmin      bool                   `json:"isCantusAdmin"`
+	LinkedProviders    []string               `json:"linkedProviders,omitempty"`
+	ActiveKeuskupanID  *uuid.UUID             `json:"activeKeuskupanId,omitempty"`
+	ActiveParokiID     *uuid.UUID             `json:"activeParokiId,omitempty"`
+	DefaultKeuskupanID *uuid.UUID             `json:"defaultKeuskupanId,omitempty"`
+	DefaultParokiID    *uuid.UUID             `json:"defaultParokiId,omitempty"`
+	Roles              []string               `json:"roles,omitempty"`
+	RoleDetails        []authz.RoleDescriptor `json:"roleDetails,omitempty"`
+	LastLoginAt        *time.Time             `json:"lastLoginAt,omitempty"`
+	CreatedAt          time.Time              `json:"createdAt"`
+	UpdatedAt          time.Time              `json:"updatedAt"`
 }
 
 // AuthSessionResponse is returned upon successful OTP verification or OAuth exchange.
@@ -228,26 +228,21 @@ type AdminUpdateUserRequest struct {
 	IsCantusAdmin *bool   `json:"isCantusAdmin,omitempty"`
 }
 
-// VAPIDPublicKeyResponse returns the application's VAPID public key for Web Push subscription.
-type VAPIDPublicKeyResponse struct {
-	PublicKey string `json:"publicKey"`
+// RegisterDeviceTokenRequest registers or updates a native push device token (FCM/APNs) for the current user.
+type RegisterDeviceTokenRequest struct {
+	Platform   string `json:"platform" validate:"required,oneof=android ios"`
+	Token      string `json:"token" validate:"required,min=1"`
+	DeviceName string `json:"deviceName"`
 }
 
-// PushSubscriptionKeys holds the browser PushSubscription.getKey() base64url secrets.
-type PushSubscriptionKeys struct {
-	P256DH string `json:"p256dh" validate:"required"`
-	Auth   string `json:"auth" validate:"required"`
-}
-
-// SubscribePushRequest registers or updates a browser Web Push subscription for the current user.
-type SubscribePushRequest struct {
-	Endpoint string               `json:"endpoint" validate:"required"`
-	Keys     PushSubscriptionKeys `json:"keys" validate:"required"`
-}
-
-// UnsubscribePushRequest removes a browser Web Push subscription for the current user.
-type UnsubscribePushRequest struct {
-	Endpoint string `json:"endpoint" validate:"required"`
+// DeviceTokenResponse is the public API representation of a registered push device token.
+type DeviceTokenResponse struct {
+	ID         uuid.UUID  `json:"id"`
+	Platform   string     `json:"platform"`
+	DeviceName string     `json:"deviceName,omitempty"`
+	LastUsedAt *time.Time `json:"lastUsedAt,omitempty"`
+	CreatedAt  time.Time  `json:"createdAt"`
+	UpdatedAt  time.Time  `json:"updatedAt"`
 }
 
 // NotificationPayload describes a notification message dispatched across push, WhatsApp, or Telegram.

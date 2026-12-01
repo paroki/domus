@@ -13,7 +13,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/paroki/domus/ent/user"
 	"github.com/paroki/domus/ent/useraccount"
-	"github.com/paroki/domus/ent/userpushsubscription"
+	"github.com/paroki/domus/ent/userdevicetoken"
 	"github.com/paroki/domus/ent/usersession"
 	"github.com/paroki/domus/ent/usertoken"
 )
@@ -390,19 +390,19 @@ func (_c *UserCreate) AddTokens(v ...*UserToken) *UserCreate {
 	return _c.AddTokenIDs(ids...)
 }
 
-// AddPushSubscriptionIDs adds the "push_subscriptions" edge to the UserPushSubscription entity by IDs.
-func (_c *UserCreate) AddPushSubscriptionIDs(ids ...uuid.UUID) *UserCreate {
-	_c.mutation.AddPushSubscriptionIDs(ids...)
+// AddDeviceTokenIDs adds the "device_tokens" edge to the UserDeviceToken entity by IDs.
+func (_c *UserCreate) AddDeviceTokenIDs(ids ...uuid.UUID) *UserCreate {
+	_c.mutation.AddDeviceTokenIDs(ids...)
 	return _c
 }
 
-// AddPushSubscriptions adds the "push_subscriptions" edges to the UserPushSubscription entity.
-func (_c *UserCreate) AddPushSubscriptions(v ...*UserPushSubscription) *UserCreate {
+// AddDeviceTokens adds the "device_tokens" edges to the UserDeviceToken entity.
+func (_c *UserCreate) AddDeviceTokens(v ...*UserDeviceToken) *UserCreate {
 	ids := make([]uuid.UUID, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _c.AddPushSubscriptionIDs(ids...)
+	return _c.AddDeviceTokenIDs(ids...)
 }
 
 // Mutation returns the UserMutation object of the builder.
@@ -736,15 +736,15 @@ func (_c *UserCreate) createSpec() (*User, *sqlgraph.CreateSpec) {
 		}
 		_spec.Edges = append(_spec.Edges, edge)
 	}
-	if nodes := _c.mutation.PushSubscriptionsIDs(); len(nodes) > 0 {
+	if nodes := _c.mutation.DeviceTokensIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   user.PushSubscriptionsTable,
-			Columns: []string{user.PushSubscriptionsColumn},
+			Table:   user.DeviceTokensTable,
+			Columns: []string{user.DeviceTokensColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(userpushsubscription.FieldID, field.TypeUUID),
+				IDSpec: sqlgraph.NewFieldSpec(userdevicetoken.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {

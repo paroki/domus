@@ -52,9 +52,9 @@ import (
 	"github.com/paroki/domus/ent/umatsakramen"
 	"github.com/paroki/domus/ent/user"
 	"github.com/paroki/domus/ent/useraccount"
+	"github.com/paroki/domus/ent/userdevicetoken"
 	"github.com/paroki/domus/ent/usernotificationlog"
 	"github.com/paroki/domus/ent/userotp"
-	"github.com/paroki/domus/ent/userpushsubscription"
 	"github.com/paroki/domus/ent/usersession"
 	"github.com/paroki/domus/ent/usertoken"
 	"github.com/paroki/domus/ent/wilayah"
@@ -137,12 +137,12 @@ type Client struct {
 	User *UserClient
 	// UserAccount is the client for interacting with the UserAccount builders.
 	UserAccount *UserAccountClient
+	// UserDeviceToken is the client for interacting with the UserDeviceToken builders.
+	UserDeviceToken *UserDeviceTokenClient
 	// UserNotificationLog is the client for interacting with the UserNotificationLog builders.
 	UserNotificationLog *UserNotificationLogClient
 	// UserOTP is the client for interacting with the UserOTP builders.
 	UserOTP *UserOTPClient
-	// UserPushSubscription is the client for interacting with the UserPushSubscription builders.
-	UserPushSubscription *UserPushSubscriptionClient
 	// UserSession is the client for interacting with the UserSession builders.
 	UserSession *UserSessionClient
 	// UserToken is the client for interacting with the UserToken builders.
@@ -196,9 +196,9 @@ func (c *Client) init() {
 	c.UmatSakramen = NewUmatSakramenClient(c.config)
 	c.User = NewUserClient(c.config)
 	c.UserAccount = NewUserAccountClient(c.config)
+	c.UserDeviceToken = NewUserDeviceTokenClient(c.config)
 	c.UserNotificationLog = NewUserNotificationLogClient(c.config)
 	c.UserOTP = NewUserOTPClient(c.config)
-	c.UserPushSubscription = NewUserPushSubscriptionClient(c.config)
 	c.UserSession = NewUserSessionClient(c.config)
 	c.UserToken = NewUserTokenClient(c.config)
 	c.Wilayah = NewWilayahClient(c.config)
@@ -292,50 +292,50 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 	cfg := c.config
 	cfg.driver = tx
 	return &Tx{
-		ctx:                  ctx,
-		config:               cfg,
-		AgentMemory:          NewAgentMemoryClient(cfg),
-		AgentMessage:         NewAgentMessageClient(cfg),
-		AgentProvider:        NewAgentProviderClient(cfg),
-		AgentSession:         NewAgentSessionClient(cfg),
-		Cantus:               NewCantusClient(cfg),
-		CasbinRule:           NewCasbinRuleClient(cfg),
-		Event:                NewEventClient(cfg),
-		EventRSVP:            NewEventRSVPClient(cfg),
-		Kecamatan:            NewKecamatanClient(cfg),
-		Keluarga:             NewKeluargaClient(cfg),
-		Kelurahan:            NewKelurahanClient(cfg),
-		Keuskupan:            NewKeuskupanClient(cfg),
-		Kevikepan:            NewKevikepanClient(cfg),
-		Klerus:               NewKlerusClient(cfg),
-		KlerusPenugasan:      NewKlerusPenugasanClient(cfg),
-		Kota:                 NewKotaClient(cfg),
-		Lingkungan:           NewLingkunganClient(cfg),
-		LiturgiBidang:        NewLiturgiBidangClient(cfg),
-		LiturgiLagu:          NewLiturgiLaguClient(cfg),
-		LiturgiPetugas:       NewLiturgiPetugasClient(cfg),
-		Lookup:               NewLookupClient(cfg),
-		OrgInvite:            NewOrgInviteClient(cfg),
-		OrgJabatan:           NewOrgJabatanClient(cfg),
-		OrgMember:            NewOrgMemberClient(cfg),
-		OrgPeriode:           NewOrgPeriodeClient(cfg),
-		Organization:         NewOrganizationClient(cfg),
-		Paroki:               NewParokiClient(cfg),
-		Setting:              NewSettingClient(cfg),
-		Tenant:               NewTenantClient(cfg),
-		TenantMember:         NewTenantMemberClient(cfg),
-		Umat:                 NewUmatClient(cfg),
-		UmatDokumen:          NewUmatDokumenClient(cfg),
-		UmatReferensi:        NewUmatReferensiClient(cfg),
-		UmatSakramen:         NewUmatSakramenClient(cfg),
-		User:                 NewUserClient(cfg),
-		UserAccount:          NewUserAccountClient(cfg),
-		UserNotificationLog:  NewUserNotificationLogClient(cfg),
-		UserOTP:              NewUserOTPClient(cfg),
-		UserPushSubscription: NewUserPushSubscriptionClient(cfg),
-		UserSession:          NewUserSessionClient(cfg),
-		UserToken:            NewUserTokenClient(cfg),
-		Wilayah:              NewWilayahClient(cfg),
+		ctx:                 ctx,
+		config:              cfg,
+		AgentMemory:         NewAgentMemoryClient(cfg),
+		AgentMessage:        NewAgentMessageClient(cfg),
+		AgentProvider:       NewAgentProviderClient(cfg),
+		AgentSession:        NewAgentSessionClient(cfg),
+		Cantus:              NewCantusClient(cfg),
+		CasbinRule:          NewCasbinRuleClient(cfg),
+		Event:               NewEventClient(cfg),
+		EventRSVP:           NewEventRSVPClient(cfg),
+		Kecamatan:           NewKecamatanClient(cfg),
+		Keluarga:            NewKeluargaClient(cfg),
+		Kelurahan:           NewKelurahanClient(cfg),
+		Keuskupan:           NewKeuskupanClient(cfg),
+		Kevikepan:           NewKevikepanClient(cfg),
+		Klerus:              NewKlerusClient(cfg),
+		KlerusPenugasan:     NewKlerusPenugasanClient(cfg),
+		Kota:                NewKotaClient(cfg),
+		Lingkungan:          NewLingkunganClient(cfg),
+		LiturgiBidang:       NewLiturgiBidangClient(cfg),
+		LiturgiLagu:         NewLiturgiLaguClient(cfg),
+		LiturgiPetugas:      NewLiturgiPetugasClient(cfg),
+		Lookup:              NewLookupClient(cfg),
+		OrgInvite:           NewOrgInviteClient(cfg),
+		OrgJabatan:          NewOrgJabatanClient(cfg),
+		OrgMember:           NewOrgMemberClient(cfg),
+		OrgPeriode:          NewOrgPeriodeClient(cfg),
+		Organization:        NewOrganizationClient(cfg),
+		Paroki:              NewParokiClient(cfg),
+		Setting:             NewSettingClient(cfg),
+		Tenant:              NewTenantClient(cfg),
+		TenantMember:        NewTenantMemberClient(cfg),
+		Umat:                NewUmatClient(cfg),
+		UmatDokumen:         NewUmatDokumenClient(cfg),
+		UmatReferensi:       NewUmatReferensiClient(cfg),
+		UmatSakramen:        NewUmatSakramenClient(cfg),
+		User:                NewUserClient(cfg),
+		UserAccount:         NewUserAccountClient(cfg),
+		UserDeviceToken:     NewUserDeviceTokenClient(cfg),
+		UserNotificationLog: NewUserNotificationLogClient(cfg),
+		UserOTP:             NewUserOTPClient(cfg),
+		UserSession:         NewUserSessionClient(cfg),
+		UserToken:           NewUserTokenClient(cfg),
+		Wilayah:             NewWilayahClient(cfg),
 	}, nil
 }
 
@@ -353,50 +353,50 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 	cfg := c.config
 	cfg.driver = &txDriver{tx: tx, drv: c.driver}
 	return &Tx{
-		ctx:                  ctx,
-		config:               cfg,
-		AgentMemory:          NewAgentMemoryClient(cfg),
-		AgentMessage:         NewAgentMessageClient(cfg),
-		AgentProvider:        NewAgentProviderClient(cfg),
-		AgentSession:         NewAgentSessionClient(cfg),
-		Cantus:               NewCantusClient(cfg),
-		CasbinRule:           NewCasbinRuleClient(cfg),
-		Event:                NewEventClient(cfg),
-		EventRSVP:            NewEventRSVPClient(cfg),
-		Kecamatan:            NewKecamatanClient(cfg),
-		Keluarga:             NewKeluargaClient(cfg),
-		Kelurahan:            NewKelurahanClient(cfg),
-		Keuskupan:            NewKeuskupanClient(cfg),
-		Kevikepan:            NewKevikepanClient(cfg),
-		Klerus:               NewKlerusClient(cfg),
-		KlerusPenugasan:      NewKlerusPenugasanClient(cfg),
-		Kota:                 NewKotaClient(cfg),
-		Lingkungan:           NewLingkunganClient(cfg),
-		LiturgiBidang:        NewLiturgiBidangClient(cfg),
-		LiturgiLagu:          NewLiturgiLaguClient(cfg),
-		LiturgiPetugas:       NewLiturgiPetugasClient(cfg),
-		Lookup:               NewLookupClient(cfg),
-		OrgInvite:            NewOrgInviteClient(cfg),
-		OrgJabatan:           NewOrgJabatanClient(cfg),
-		OrgMember:            NewOrgMemberClient(cfg),
-		OrgPeriode:           NewOrgPeriodeClient(cfg),
-		Organization:         NewOrganizationClient(cfg),
-		Paroki:               NewParokiClient(cfg),
-		Setting:              NewSettingClient(cfg),
-		Tenant:               NewTenantClient(cfg),
-		TenantMember:         NewTenantMemberClient(cfg),
-		Umat:                 NewUmatClient(cfg),
-		UmatDokumen:          NewUmatDokumenClient(cfg),
-		UmatReferensi:        NewUmatReferensiClient(cfg),
-		UmatSakramen:         NewUmatSakramenClient(cfg),
-		User:                 NewUserClient(cfg),
-		UserAccount:          NewUserAccountClient(cfg),
-		UserNotificationLog:  NewUserNotificationLogClient(cfg),
-		UserOTP:              NewUserOTPClient(cfg),
-		UserPushSubscription: NewUserPushSubscriptionClient(cfg),
-		UserSession:          NewUserSessionClient(cfg),
-		UserToken:            NewUserTokenClient(cfg),
-		Wilayah:              NewWilayahClient(cfg),
+		ctx:                 ctx,
+		config:              cfg,
+		AgentMemory:         NewAgentMemoryClient(cfg),
+		AgentMessage:        NewAgentMessageClient(cfg),
+		AgentProvider:       NewAgentProviderClient(cfg),
+		AgentSession:        NewAgentSessionClient(cfg),
+		Cantus:              NewCantusClient(cfg),
+		CasbinRule:          NewCasbinRuleClient(cfg),
+		Event:               NewEventClient(cfg),
+		EventRSVP:           NewEventRSVPClient(cfg),
+		Kecamatan:           NewKecamatanClient(cfg),
+		Keluarga:            NewKeluargaClient(cfg),
+		Kelurahan:           NewKelurahanClient(cfg),
+		Keuskupan:           NewKeuskupanClient(cfg),
+		Kevikepan:           NewKevikepanClient(cfg),
+		Klerus:              NewKlerusClient(cfg),
+		KlerusPenugasan:     NewKlerusPenugasanClient(cfg),
+		Kota:                NewKotaClient(cfg),
+		Lingkungan:          NewLingkunganClient(cfg),
+		LiturgiBidang:       NewLiturgiBidangClient(cfg),
+		LiturgiLagu:         NewLiturgiLaguClient(cfg),
+		LiturgiPetugas:      NewLiturgiPetugasClient(cfg),
+		Lookup:              NewLookupClient(cfg),
+		OrgInvite:           NewOrgInviteClient(cfg),
+		OrgJabatan:          NewOrgJabatanClient(cfg),
+		OrgMember:           NewOrgMemberClient(cfg),
+		OrgPeriode:          NewOrgPeriodeClient(cfg),
+		Organization:        NewOrganizationClient(cfg),
+		Paroki:              NewParokiClient(cfg),
+		Setting:             NewSettingClient(cfg),
+		Tenant:              NewTenantClient(cfg),
+		TenantMember:        NewTenantMemberClient(cfg),
+		Umat:                NewUmatClient(cfg),
+		UmatDokumen:         NewUmatDokumenClient(cfg),
+		UmatReferensi:       NewUmatReferensiClient(cfg),
+		UmatSakramen:        NewUmatSakramenClient(cfg),
+		User:                NewUserClient(cfg),
+		UserAccount:         NewUserAccountClient(cfg),
+		UserDeviceToken:     NewUserDeviceTokenClient(cfg),
+		UserNotificationLog: NewUserNotificationLogClient(cfg),
+		UserOTP:             NewUserOTPClient(cfg),
+		UserSession:         NewUserSessionClient(cfg),
+		UserToken:           NewUserTokenClient(cfg),
+		Wilayah:             NewWilayahClient(cfg),
 	}, nil
 }
 
@@ -432,8 +432,8 @@ func (c *Client) Use(hooks ...Hook) {
 		c.LiturgiBidang, c.LiturgiLagu, c.LiturgiPetugas, c.Lookup, c.OrgInvite,
 		c.OrgJabatan, c.OrgMember, c.OrgPeriode, c.Organization, c.Paroki, c.Setting,
 		c.Tenant, c.TenantMember, c.Umat, c.UmatDokumen, c.UmatReferensi,
-		c.UmatSakramen, c.User, c.UserAccount, c.UserNotificationLog, c.UserOTP,
-		c.UserPushSubscription, c.UserSession, c.UserToken, c.Wilayah,
+		c.UmatSakramen, c.User, c.UserAccount, c.UserDeviceToken,
+		c.UserNotificationLog, c.UserOTP, c.UserSession, c.UserToken, c.Wilayah,
 	} {
 		n.Use(hooks...)
 	}
@@ -449,8 +449,8 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 		c.LiturgiBidang, c.LiturgiLagu, c.LiturgiPetugas, c.Lookup, c.OrgInvite,
 		c.OrgJabatan, c.OrgMember, c.OrgPeriode, c.Organization, c.Paroki, c.Setting,
 		c.Tenant, c.TenantMember, c.Umat, c.UmatDokumen, c.UmatReferensi,
-		c.UmatSakramen, c.User, c.UserAccount, c.UserNotificationLog, c.UserOTP,
-		c.UserPushSubscription, c.UserSession, c.UserToken, c.Wilayah,
+		c.UmatSakramen, c.User, c.UserAccount, c.UserDeviceToken,
+		c.UserNotificationLog, c.UserOTP, c.UserSession, c.UserToken, c.Wilayah,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -531,12 +531,12 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.User.mutate(ctx, m)
 	case *UserAccountMutation:
 		return c.UserAccount.mutate(ctx, m)
+	case *UserDeviceTokenMutation:
+		return c.UserDeviceToken.mutate(ctx, m)
 	case *UserNotificationLogMutation:
 		return c.UserNotificationLog.mutate(ctx, m)
 	case *UserOTPMutation:
 		return c.UserOTP.mutate(ctx, m)
-	case *UserPushSubscriptionMutation:
-		return c.UserPushSubscription.mutate(ctx, m)
 	case *UserSessionMutation:
 		return c.UserSession.mutate(ctx, m)
 	case *UserTokenMutation:
@@ -6171,15 +6171,15 @@ func (c *UserClient) QueryTokens(_m *User) *UserTokenQuery {
 	return query
 }
 
-// QueryPushSubscriptions queries the push_subscriptions edge of a User.
-func (c *UserClient) QueryPushSubscriptions(_m *User) *UserPushSubscriptionQuery {
-	query := (&UserPushSubscriptionClient{config: c.config}).Query()
+// QueryDeviceTokens queries the device_tokens edge of a User.
+func (c *UserClient) QueryDeviceTokens(_m *User) *UserDeviceTokenQuery {
+	query := (&UserDeviceTokenClient{config: c.config}).Query()
 	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(user.Table, user.FieldID, id),
-			sqlgraph.To(userpushsubscription.Table, userpushsubscription.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, user.PushSubscriptionsTable, user.PushSubscriptionsColumn),
+			sqlgraph.To(userdevicetoken.Table, userdevicetoken.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, user.DeviceTokensTable, user.DeviceTokensColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -6360,6 +6360,172 @@ func (c *UserAccountClient) mutate(ctx context.Context, m *UserAccountMutation) 
 		return (&UserAccountDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown UserAccount mutation op: %q", m.Op())
+	}
+}
+
+// UserDeviceTokenClient is a client for the UserDeviceToken schema.
+type UserDeviceTokenClient struct {
+	config
+}
+
+// NewUserDeviceTokenClient returns a client for the UserDeviceToken from the given config.
+func NewUserDeviceTokenClient(c config) *UserDeviceTokenClient {
+	return &UserDeviceTokenClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `userdevicetoken.Hooks(f(g(h())))`.
+func (c *UserDeviceTokenClient) Use(hooks ...Hook) {
+	c.hooks.UserDeviceToken = append(c.hooks.UserDeviceToken, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `userdevicetoken.Intercept(f(g(h())))`.
+func (c *UserDeviceTokenClient) Intercept(interceptors ...Interceptor) {
+	c.inters.UserDeviceToken = append(c.inters.UserDeviceToken, interceptors...)
+}
+
+// Create returns a builder for creating a UserDeviceToken entity.
+func (c *UserDeviceTokenClient) Create() *UserDeviceTokenCreate {
+	mutation := newUserDeviceTokenMutation(c.config, OpCreate)
+	return &UserDeviceTokenCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of UserDeviceToken entities.
+func (c *UserDeviceTokenClient) CreateBulk(builders ...*UserDeviceTokenCreate) *UserDeviceTokenCreateBulk {
+	return &UserDeviceTokenCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *UserDeviceTokenClient) MapCreateBulk(slice any, setFunc func(*UserDeviceTokenCreate, int)) *UserDeviceTokenCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &UserDeviceTokenCreateBulk{err: fmt.Errorf("calling to UserDeviceTokenClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*UserDeviceTokenCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &UserDeviceTokenCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for UserDeviceToken.
+func (c *UserDeviceTokenClient) Update() *UserDeviceTokenUpdate {
+	mutation := newUserDeviceTokenMutation(c.config, OpUpdate)
+	return &UserDeviceTokenUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *UserDeviceTokenClient) UpdateOne(_m *UserDeviceToken) *UserDeviceTokenUpdateOne {
+	mutation := newUserDeviceTokenMutation(c.config, OpUpdateOne, withUserDeviceToken(_m))
+	return &UserDeviceTokenUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *UserDeviceTokenClient) UpdateOneID(id uuid.UUID) *UserDeviceTokenUpdateOne {
+	mutation := newUserDeviceTokenMutation(c.config, OpUpdateOne, withUserDeviceTokenID(id))
+	return &UserDeviceTokenUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for UserDeviceToken.
+func (c *UserDeviceTokenClient) Delete() *UserDeviceTokenDelete {
+	mutation := newUserDeviceTokenMutation(c.config, OpDelete)
+	return &UserDeviceTokenDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *UserDeviceTokenClient) DeleteOne(_m *UserDeviceToken) *UserDeviceTokenDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *UserDeviceTokenClient) DeleteOneID(id uuid.UUID) *UserDeviceTokenDeleteOne {
+	builder := c.Delete().Where(userdevicetoken.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &UserDeviceTokenDeleteOne{builder}
+}
+
+// Query returns a query builder for UserDeviceToken.
+func (c *UserDeviceTokenClient) Query() *UserDeviceTokenQuery {
+	return &UserDeviceTokenQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeUserDeviceToken},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a UserDeviceToken entity by its id.
+func (c *UserDeviceTokenClient) Get(ctx context.Context, id uuid.UUID) (*UserDeviceToken, error) {
+	return c.Query().Where(userdevicetoken.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *UserDeviceTokenClient) GetX(ctx context.Context, id uuid.UUID) *UserDeviceToken {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryUser queries the user edge of a UserDeviceToken.
+func (c *UserDeviceTokenClient) QueryUser(_m *UserDeviceToken) *UserQuery {
+	query := (&UserClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(userdevicetoken.Table, userdevicetoken.FieldID, id),
+			sqlgraph.To(user.Table, user.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, userdevicetoken.UserTable, userdevicetoken.UserColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QuerySession queries the session edge of a UserDeviceToken.
+func (c *UserDeviceTokenClient) QuerySession(_m *UserDeviceToken) *UserSessionQuery {
+	query := (&UserSessionClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(userdevicetoken.Table, userdevicetoken.FieldID, id),
+			sqlgraph.To(usersession.Table, usersession.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, userdevicetoken.SessionTable, userdevicetoken.SessionColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *UserDeviceTokenClient) Hooks() []Hook {
+	hooks := c.hooks.UserDeviceToken
+	return append(hooks[:len(hooks):len(hooks)], userdevicetoken.Hooks[:]...)
+}
+
+// Interceptors returns the client interceptors.
+func (c *UserDeviceTokenClient) Interceptors() []Interceptor {
+	return c.inters.UserDeviceToken
+}
+
+func (c *UserDeviceTokenClient) mutate(ctx context.Context, m *UserDeviceTokenMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&UserDeviceTokenCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&UserDeviceTokenUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&UserDeviceTokenUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&UserDeviceTokenDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown UserDeviceToken mutation op: %q", m.Op())
 	}
 }
 
@@ -6631,156 +6797,6 @@ func (c *UserOTPClient) mutate(ctx context.Context, m *UserOTPMutation) (Value, 
 	}
 }
 
-// UserPushSubscriptionClient is a client for the UserPushSubscription schema.
-type UserPushSubscriptionClient struct {
-	config
-}
-
-// NewUserPushSubscriptionClient returns a client for the UserPushSubscription from the given config.
-func NewUserPushSubscriptionClient(c config) *UserPushSubscriptionClient {
-	return &UserPushSubscriptionClient{config: c}
-}
-
-// Use adds a list of mutation hooks to the hooks stack.
-// A call to `Use(f, g, h)` equals to `userpushsubscription.Hooks(f(g(h())))`.
-func (c *UserPushSubscriptionClient) Use(hooks ...Hook) {
-	c.hooks.UserPushSubscription = append(c.hooks.UserPushSubscription, hooks...)
-}
-
-// Intercept adds a list of query interceptors to the interceptors stack.
-// A call to `Intercept(f, g, h)` equals to `userpushsubscription.Intercept(f(g(h())))`.
-func (c *UserPushSubscriptionClient) Intercept(interceptors ...Interceptor) {
-	c.inters.UserPushSubscription = append(c.inters.UserPushSubscription, interceptors...)
-}
-
-// Create returns a builder for creating a UserPushSubscription entity.
-func (c *UserPushSubscriptionClient) Create() *UserPushSubscriptionCreate {
-	mutation := newUserPushSubscriptionMutation(c.config, OpCreate)
-	return &UserPushSubscriptionCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// CreateBulk returns a builder for creating a bulk of UserPushSubscription entities.
-func (c *UserPushSubscriptionClient) CreateBulk(builders ...*UserPushSubscriptionCreate) *UserPushSubscriptionCreateBulk {
-	return &UserPushSubscriptionCreateBulk{config: c.config, builders: builders}
-}
-
-// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
-// a builder and applies setFunc on it.
-func (c *UserPushSubscriptionClient) MapCreateBulk(slice any, setFunc func(*UserPushSubscriptionCreate, int)) *UserPushSubscriptionCreateBulk {
-	rv := reflect.ValueOf(slice)
-	if rv.Kind() != reflect.Slice {
-		return &UserPushSubscriptionCreateBulk{err: fmt.Errorf("calling to UserPushSubscriptionClient.MapCreateBulk with wrong type %T, need slice", slice)}
-	}
-	builders := make([]*UserPushSubscriptionCreate, rv.Len())
-	for i := 0; i < rv.Len(); i++ {
-		builders[i] = c.Create()
-		setFunc(builders[i], i)
-	}
-	return &UserPushSubscriptionCreateBulk{config: c.config, builders: builders}
-}
-
-// Update returns an update builder for UserPushSubscription.
-func (c *UserPushSubscriptionClient) Update() *UserPushSubscriptionUpdate {
-	mutation := newUserPushSubscriptionMutation(c.config, OpUpdate)
-	return &UserPushSubscriptionUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOne returns an update builder for the given entity.
-func (c *UserPushSubscriptionClient) UpdateOne(_m *UserPushSubscription) *UserPushSubscriptionUpdateOne {
-	mutation := newUserPushSubscriptionMutation(c.config, OpUpdateOne, withUserPushSubscription(_m))
-	return &UserPushSubscriptionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOneID returns an update builder for the given id.
-func (c *UserPushSubscriptionClient) UpdateOneID(id uuid.UUID) *UserPushSubscriptionUpdateOne {
-	mutation := newUserPushSubscriptionMutation(c.config, OpUpdateOne, withUserPushSubscriptionID(id))
-	return &UserPushSubscriptionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// Delete returns a delete builder for UserPushSubscription.
-func (c *UserPushSubscriptionClient) Delete() *UserPushSubscriptionDelete {
-	mutation := newUserPushSubscriptionMutation(c.config, OpDelete)
-	return &UserPushSubscriptionDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// DeleteOne returns a builder for deleting the given entity.
-func (c *UserPushSubscriptionClient) DeleteOne(_m *UserPushSubscription) *UserPushSubscriptionDeleteOne {
-	return c.DeleteOneID(_m.ID)
-}
-
-// DeleteOneID returns a builder for deleting the given entity by its id.
-func (c *UserPushSubscriptionClient) DeleteOneID(id uuid.UUID) *UserPushSubscriptionDeleteOne {
-	builder := c.Delete().Where(userpushsubscription.ID(id))
-	builder.mutation.id = &id
-	builder.mutation.op = OpDeleteOne
-	return &UserPushSubscriptionDeleteOne{builder}
-}
-
-// Query returns a query builder for UserPushSubscription.
-func (c *UserPushSubscriptionClient) Query() *UserPushSubscriptionQuery {
-	return &UserPushSubscriptionQuery{
-		config: c.config,
-		ctx:    &QueryContext{Type: TypeUserPushSubscription},
-		inters: c.Interceptors(),
-	}
-}
-
-// Get returns a UserPushSubscription entity by its id.
-func (c *UserPushSubscriptionClient) Get(ctx context.Context, id uuid.UUID) (*UserPushSubscription, error) {
-	return c.Query().Where(userpushsubscription.ID(id)).Only(ctx)
-}
-
-// GetX is like Get, but panics if an error occurs.
-func (c *UserPushSubscriptionClient) GetX(ctx context.Context, id uuid.UUID) *UserPushSubscription {
-	obj, err := c.Get(ctx, id)
-	if err != nil {
-		panic(err)
-	}
-	return obj
-}
-
-// QueryUser queries the user edge of a UserPushSubscription.
-func (c *UserPushSubscriptionClient) QueryUser(_m *UserPushSubscription) *UserQuery {
-	query := (&UserClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(userpushsubscription.Table, userpushsubscription.FieldID, id),
-			sqlgraph.To(user.Table, user.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, userpushsubscription.UserTable, userpushsubscription.UserColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// Hooks returns the client hooks.
-func (c *UserPushSubscriptionClient) Hooks() []Hook {
-	hooks := c.hooks.UserPushSubscription
-	return append(hooks[:len(hooks):len(hooks)], userpushsubscription.Hooks[:]...)
-}
-
-// Interceptors returns the client interceptors.
-func (c *UserPushSubscriptionClient) Interceptors() []Interceptor {
-	return c.inters.UserPushSubscription
-}
-
-func (c *UserPushSubscriptionClient) mutate(ctx context.Context, m *UserPushSubscriptionMutation) (Value, error) {
-	switch m.Op() {
-	case OpCreate:
-		return (&UserPushSubscriptionCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdate:
-		return (&UserPushSubscriptionUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdateOne:
-		return (&UserPushSubscriptionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpDelete, OpDeleteOne:
-		return (&UserPushSubscriptionDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
-	default:
-		return nil, fmt.Errorf("ent: unknown UserPushSubscription mutation op: %q", m.Op())
-	}
-}
-
 // UserSessionClient is a client for the UserSession schema.
 type UserSessionClient struct {
 	config
@@ -6898,6 +6914,22 @@ func (c *UserSessionClient) QueryUser(_m *UserSession) *UserQuery {
 			sqlgraph.From(usersession.Table, usersession.FieldID, id),
 			sqlgraph.To(user.Table, user.FieldID),
 			sqlgraph.Edge(sqlgraph.M2O, true, usersession.UserTable, usersession.UserColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryDeviceTokens queries the device_tokens edge of a UserSession.
+func (c *UserSessionClient) QueryDeviceTokens(_m *UserSession) *UserDeviceTokenQuery {
+	query := (&UserDeviceTokenClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(usersession.Table, usersession.FieldID, id),
+			sqlgraph.To(userdevicetoken.Table, userdevicetoken.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, usersession.DeviceTokensTable, usersession.DeviceTokensColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -7239,8 +7271,8 @@ type (
 		KlerusPenugasan, Kota, Lingkungan, LiturgiBidang, LiturgiLagu, LiturgiPetugas,
 		Lookup, OrgInvite, OrgJabatan, OrgMember, OrgPeriode, Organization, Paroki,
 		Setting, Tenant, TenantMember, Umat, UmatDokumen, UmatReferensi, UmatSakramen,
-		User, UserAccount, UserNotificationLog, UserOTP, UserPushSubscription,
-		UserSession, UserToken, Wilayah []ent.Hook
+		User, UserAccount, UserDeviceToken, UserNotificationLog, UserOTP, UserSession,
+		UserToken, Wilayah []ent.Hook
 	}
 	inters struct {
 		AgentMemory, AgentMessage, AgentProvider, AgentSession, Cantus, CasbinRule,
@@ -7248,7 +7280,7 @@ type (
 		KlerusPenugasan, Kota, Lingkungan, LiturgiBidang, LiturgiLagu, LiturgiPetugas,
 		Lookup, OrgInvite, OrgJabatan, OrgMember, OrgPeriode, Organization, Paroki,
 		Setting, Tenant, TenantMember, Umat, UmatDokumen, UmatReferensi, UmatSakramen,
-		User, UserAccount, UserNotificationLog, UserOTP, UserPushSubscription,
-		UserSession, UserToken, Wilayah []ent.Interceptor
+		User, UserAccount, UserDeviceToken, UserNotificationLog, UserOTP, UserSession,
+		UserToken, Wilayah []ent.Interceptor
 	}
 )

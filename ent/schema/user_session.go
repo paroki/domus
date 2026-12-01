@@ -45,6 +45,7 @@ func (UserSession) Edges() []ent.Edge {
 			Field("user_id").
 			Unique().
 			Required(),
+		edge.To("device_tokens", UserDeviceToken.Type),
 	}
 }
 

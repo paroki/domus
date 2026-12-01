@@ -14,6 +14,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/paroki/domus/ent/predicate"
 	"github.com/paroki/domus/ent/user"
+	"github.com/paroki/domus/ent/userdevicetoken"
 	"github.com/paroki/domus/ent/usersession"
 )
 
@@ -205,6 +206,21 @@ func (_u *UserSessionUpdate) SetUser(v *User) *UserSessionUpdate {
 	return _u.SetUserID(v.ID)
 }
 
+// AddDeviceTokenIDs adds the "device_tokens" edge to the UserDeviceToken entity by IDs.
+func (_u *UserSessionUpdate) AddDeviceTokenIDs(ids ...uuid.UUID) *UserSessionUpdate {
+	_u.mutation.AddDeviceTokenIDs(ids...)
+	return _u
+}
+
+// AddDeviceTokens adds the "device_tokens" edges to the UserDeviceToken entity.
+func (_u *UserSessionUpdate) AddDeviceTokens(v ...*UserDeviceToken) *UserSessionUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddDeviceTokenIDs(ids...)
+}
+
 // Mutation returns the UserSessionMutation object of the builder.
 func (_u *UserSessionUpdate) Mutation() *UserSessionMutation {
 	return _u.mutation
@@ -214,6 +230,27 @@ func (_u *UserSessionUpdate) Mutation() *UserSessionMutation {
 func (_u *UserSessionUpdate) ClearUser() *UserSessionUpdate {
 	_u.mutation.ClearUser()
 	return _u
+}
+
+// ClearDeviceTokens clears all "device_tokens" edges to the UserDeviceToken entity.
+func (_u *UserSessionUpdate) ClearDeviceTokens() *UserSessionUpdate {
+	_u.mutation.ClearDeviceTokens()
+	return _u
+}
+
+// RemoveDeviceTokenIDs removes the "device_tokens" edge to UserDeviceToken entities by IDs.
+func (_u *UserSessionUpdate) RemoveDeviceTokenIDs(ids ...uuid.UUID) *UserSessionUpdate {
+	_u.mutation.RemoveDeviceTokenIDs(ids...)
+	return _u
+}
+
+// RemoveDeviceTokens removes "device_tokens" edges to UserDeviceToken entities.
+func (_u *UserSessionUpdate) RemoveDeviceTokens(v ...*UserDeviceToken) *UserSessionUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveDeviceTokenIDs(ids...)
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -347,6 +384,51 @@ func (_u *UserSessionUpdate) sqlSave(ctx context.Context) (_node int, err error)
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(user.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.DeviceTokensCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   usersession.DeviceTokensTable,
+			Columns: []string{usersession.DeviceTokensColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(userdevicetoken.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedDeviceTokensIDs(); len(nodes) > 0 && !_u.mutation.DeviceTokensCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   usersession.DeviceTokensTable,
+			Columns: []string{usersession.DeviceTokensColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(userdevicetoken.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.DeviceTokensIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   usersession.DeviceTokensTable,
+			Columns: []string{usersession.DeviceTokensColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(userdevicetoken.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -549,6 +631,21 @@ func (_u *UserSessionUpdateOne) SetUser(v *User) *UserSessionUpdateOne {
 	return _u.SetUserID(v.ID)
 }
 
+// AddDeviceTokenIDs adds the "device_tokens" edge to the UserDeviceToken entity by IDs.
+func (_u *UserSessionUpdateOne) AddDeviceTokenIDs(ids ...uuid.UUID) *UserSessionUpdateOne {
+	_u.mutation.AddDeviceTokenIDs(ids...)
+	return _u
+}
+
+// AddDeviceTokens adds the "device_tokens" edges to the UserDeviceToken entity.
+func (_u *UserSessionUpdateOne) AddDeviceTokens(v ...*UserDeviceToken) *UserSessionUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddDeviceTokenIDs(ids...)
+}
+
 // Mutation returns the UserSessionMutation object of the builder.
 func (_u *UserSessionUpdateOne) Mutation() *UserSessionMutation {
 	return _u.mutation
@@ -558,6 +655,27 @@ func (_u *UserSessionUpdateOne) Mutation() *UserSessionMutation {
 func (_u *UserSessionUpdateOne) ClearUser() *UserSessionUpdateOne {
 	_u.mutation.ClearUser()
 	return _u
+}
+
+// ClearDeviceTokens clears all "device_tokens" edges to the UserDeviceToken entity.
+func (_u *UserSessionUpdateOne) ClearDeviceTokens() *UserSessionUpdateOne {
+	_u.mutation.ClearDeviceTokens()
+	return _u
+}
+
+// RemoveDeviceTokenIDs removes the "device_tokens" edge to UserDeviceToken entities by IDs.
+func (_u *UserSessionUpdateOne) RemoveDeviceTokenIDs(ids ...uuid.UUID) *UserSessionUpdateOne {
+	_u.mutation.RemoveDeviceTokenIDs(ids...)
+	return _u
+}
+
+// RemoveDeviceTokens removes "device_tokens" edges to UserDeviceToken entities.
+func (_u *UserSessionUpdateOne) RemoveDeviceTokens(v ...*UserDeviceToken) *UserSessionUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveDeviceTokenIDs(ids...)
 }
 
 // Where appends a list predicates to the UserSessionUpdate builder.
@@ -721,6 +839,51 @@ func (_u *UserSessionUpdateOne) sqlSave(ctx context.Context) (_node *UserSession
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(user.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.DeviceTokensCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   usersession.DeviceTokensTable,
+			Columns: []string{usersession.DeviceTokensColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(userdevicetoken.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedDeviceTokensIDs(); len(nodes) > 0 && !_u.mutation.DeviceTokensCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   usersession.DeviceTokensTable,
+			Columns: []string{usersession.DeviceTokensColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(userdevicetoken.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.DeviceTokensIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   usersession.DeviceTokensTable,
+			Columns: []string{usersession.DeviceTokensColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(userdevicetoken.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
