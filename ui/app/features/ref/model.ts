@@ -16,6 +16,7 @@ export const LOOKUP_CATEGORIES = [
   "org_position",
   "event_type",
   "liturgi_song_part",
+  "kongregasi",
 ] as const;
 
 export type LookupCategory = (typeof LOOKUP_CATEGORIES)[number];
@@ -48,6 +49,12 @@ export const LOOKUP_CATEGORY_META: LookupCategoryMeta[] = [
     label: "Bagian Lagu Liturgi",
     description:
       "Bagian nyanyian dalam tata perayaan liturgi Misa (Pembuka, Kyrie, Gloria, Mazmur, BPI, Persembahan, Sanctus, Agnus Dei, Komuni, Madah Syukur, Penutup).",
+  },
+  {
+    slug: "kongregasi",
+    label: "Kongregasi / Tarekat",
+    description:
+      "Tarekat religius atau kongregasi klerus (mis. SJ, MSF, OFM, SVD, SCJ, OMI).",
   },
 ];
 

@@ -1,8 +1,12 @@
-import { Building2, Loader2 } from "lucide-react";
+import { Building2, Loader2, UserCheck } from "lucide-react";
 import { Link } from "react-router";
 import { useMe } from "~/shared/api/session";
 import { buttonClass } from "~/shared/ui/Button";
-import { InductiveEmptyState, InductivePageHeader } from "~/shared/ui/iui";
+import {
+  InductiveEmptyState,
+  InductivePageHeader,
+  InductiveStepCard,
+} from "~/shared/ui/iui";
 import { useCurrentTenant } from "../api/queries";
 import { TenantConfigEditor } from "../components/TenantConfigEditor";
 import { canAccessTenantWorkspace } from "../model";
@@ -69,7 +73,16 @@ export default function TenantProfilePage() {
           }
         />
       ) : (
-        <TenantConfigEditor tenant={tenant} allowDelete={false} />
+        <>
+          <TenantConfigEditor tenant={tenant} allowDelete={false} />
+          <InductiveStepCard
+            to="/klerus"
+            title="Klerus & Pastor Paroki"
+            description="Kelola data imam, diakon, dan penugasan pelayanan klerus di direktori Klerus."
+            icon={UserCheck}
+            plate={2}
+          />
+        </>
       )}
     </div>
   );

@@ -63,6 +63,10 @@ const id = {
       description:
         "Jadwal Misa paroki, penugasan 6 bidang petugas, dan daftar lagu.",
     },
+    klerus: {
+      name: "Klerus",
+      description: "Direktori imam, diakon, uskup, dan riwayat penugasan.",
+    },
     user: {
       name: "Pengguna",
       description: "Akun dan hak akses pengguna aplikasi.",
@@ -1007,6 +1011,23 @@ const id = {
     channelPushLabel: "Notifikasi Push",
     channelWhatsappLabel: "Notifikasi WhatsApp",
     channelTelegramLabel: "Notifikasi Telegram",
+  },
+  klerus: {
+    title: "Direktori Klerus",
+    subtitle: "Daftar imam, diakon, uskup, dan riwayat penugasan gerejawi.",
+    addCta: "Tambah Klerus",
+    searchPlaceholder: "Cari nama, kode, atau kongregasi…",
+    scopeThisParish: "Paroki Ini",
+    scopeGlobal: "Seluruh Keuskupan / Global",
+    emptyTitle: "Belum ada data klerus",
+    emptyDescription:
+      "Belum ada klerus yang sesuai dengan filter atau lingkup tampilan ini.",
+    createTitle: "Tambah Klerus",
+    createSubtitle:
+      "Daftarkan profil klerus baru dan penugasan awal bila diperlukan.",
+    detailTitle: "Detail Klerus",
+    penugasanNewTitle: "Tambah Penugasan Klerus",
+    penugasanEditTitle: "Ubah Penugasan Klerus",
   },
 } as const;
 

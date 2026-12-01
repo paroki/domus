@@ -26,20 +26,22 @@ test("role helpers detect user:super-admin and tenant:paroki-admin", () => {
   assert.equal(hasAnyRefAdminRole([ROLE_PAROKI_ADMIN]), true);
 });
 
-test("LOOKUP_CATEGORIES contains the 4 non-umat Bahasa Indonesia categories", () => {
+test("LOOKUP_CATEGORIES contains the 5 non-umat Bahasa Indonesia categories", () => {
   assert.deepEqual(LOOKUP_CATEGORIES, [
     "status_paroki",
     "org_position",
     "event_type",
     "liturgi_song_part",
+    "kongregasi",
   ]);
-  assert.equal(LOOKUP_CATEGORY_META.length, 4);
+  assert.equal(LOOKUP_CATEGORY_META.length, 5);
   assert.equal(getLookupCategoryLabel("status_paroki"), "Status Paroki");
   assert.equal(getLookupCategoryLabel("event_type"), "Jenis Kegiatan");
   assert.equal(
     getLookupCategoryLabel("liturgi_song_part"),
     "Bagian Lagu Liturgi",
   );
+  assert.equal(getLookupCategoryLabel("kongregasi"), "Kongregasi / Tarekat");
 });
 
 test("GEREJAWI_STEPS point to /settings/* IUI routes", () => {

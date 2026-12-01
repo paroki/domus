@@ -1,4 +1,4 @@
-import { Building2, Users } from "lucide-react";
+import { Building2, UserCheck, Users } from "lucide-react";
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { useMe } from "~/shared/api/session";
@@ -165,6 +165,14 @@ export default function ParokiDetailPage() {
             description="Penunjukan Admin Paroki, perubahan peran, dan pengelolaan keanggotaan paroki dilakukan terpusat di Direktori Pengguna."
             icon={Users}
             plate={4}
+          />
+
+          <InductiveStepCard
+            to="/klerus"
+            title="Klerus & Pastor Paroki"
+            description="Kelola data pastor kepala, pastor rekan, dan riwayat penugasan klerus di direktori Klerus."
+            icon={UserCheck}
+            plate={2}
           />
 
           <InductiveDangerZone
