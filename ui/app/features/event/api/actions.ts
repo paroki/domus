@@ -12,7 +12,11 @@ export function useCreateEvent() {
   return useMutation({
     mutationFn: (body: CreateEventRequest) =>
       unwrap(api.POST("/events", { body })),
-    onSuccess: () => qc.invalidateQueries({ queryKey: eventKeys.all }),
+    onSuccess: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: eventKeys.all }),
+        qc.invalidateQueries({ queryKey: ["liturgi"] }),
+      ]),
   });
 }
 
@@ -23,7 +27,11 @@ export function useUpdateEvent(eventId: string) {
       unwrap(
         api.PATCH("/events/{id}", { params: { path: { id: eventId } }, body }),
       ),
-    onSuccess: () => qc.invalidateQueries({ queryKey: eventKeys.all }),
+    onSuccess: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: eventKeys.all }),
+        qc.invalidateQueries({ queryKey: ["liturgi"] }),
+      ]),
   });
 }
 
@@ -45,7 +53,11 @@ export function useDeleteEvent() {
           },
         }),
       ),
-    onSuccess: () => qc.invalidateQueries({ queryKey: eventKeys.all }),
+    onSuccess: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: eventKeys.all }),
+        qc.invalidateQueries({ queryKey: ["liturgi"] }),
+      ]),
   });
 }
 
@@ -65,7 +77,11 @@ export function useUpsertEventRSVP() {
           body,
         }),
       ),
-    onSuccess: () => qc.invalidateQueries({ queryKey: eventKeys.all }),
+    onSuccess: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: eventKeys.all }),
+        qc.invalidateQueries({ queryKey: ["liturgi"] }),
+      ]),
   });
 }
 
@@ -76,7 +92,11 @@ export function useDeleteEventRSVP(eventId: string) {
       unwrapVoid(
         api.DELETE("/events/{id}/rsvp", { params: { path: { id: eventId } } }),
       ),
-    onSuccess: () => qc.invalidateQueries({ queryKey: eventKeys.all }),
+    onSuccess: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: eventKeys.all }),
+        qc.invalidateQueries({ queryKey: ["liturgi"] }),
+      ]),
   });
 }
 

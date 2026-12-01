@@ -1,6 +1,13 @@
-import { Church, Info, Loader2, RotateCcw } from "lucide-react";
+import {
+  CalendarDays,
+  Church,
+  Info,
+  LayoutGrid,
+  Loader2,
+  RotateCcw,
+} from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 
 import { apps } from "~/apps";
 import { useMe, useSessionParoki, useSwitchParoki } from "~/shared/api/session";
@@ -11,6 +18,9 @@ import { Card } from "~/shared/ui/Card";
 import { plateBg } from "~/shared/ui/plate";
 
 import type { Route } from "./+types/HomePage";
+import { HomeEventFeeds } from "./HomeEventFeeds";
+
+type HomeTab = "feeds" | "menu";
 
 const ADMIN_APP_IDS = new Set(["umat", "user", "tenant", "settings"]);
 const GLOBAL_APP_IDS = new Set(["ref", "user", "tenant", "settings", "klerus"]);
@@ -96,6 +106,20 @@ function AppGrid({
 
 export default function HomePage() {
   const { t } = useTranslation();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const rawTab = searchParams.get("tab");
+  const activeTab: HomeTab = rawTab === "menu" ? "menu" : "feeds";
+
+  const selectTab = (tab: HomeTab) => {
+    const next = new URLSearchParams(searchParams);
+    if (tab === "feeds") {
+      next.delete("tab");
+    } else {
+      next.set("tab", tab);
+    }
+    setSearchParams(next, { replace: true });
+  };
+
   const {
     data: me,
     isLoading: meLoading,
@@ -237,20 +261,88 @@ export default function HomePage() {
           </div>
         </div>
       ) : (
-        <nav aria-label={t("home.menuLabel")} className="flex flex-col gap-8">
-          <AppGrid
-            items={parishApps}
-            label={t("home.groupParish")}
-            needsParish={needsParish}
-          />
-          {adminApps.length > 0 ? (
-            <AppGrid
-              items={adminApps}
-              label={t("home.groupAdmin")}
-              needsParish={needsParish}
-            />
-          ) : null}
-        </nav>
+        <div className="flex flex-col gap-6">
+          <div
+            role="tablist"
+            aria-label={t("home.tabsLabel")}
+            className="flex gap-1 border-b border-line"
+          >
+            {(
+              [
+                {
+                  id: "feeds" as const,
+                  label: t("home.tabs.feeds"),
+                  icon: CalendarDays,
+                },
+                {
+                  id: "menu" as const,
+                  label: t("home.tabs.menu"),
+                  icon: LayoutGrid,
+                },
+              ] as const
+            ).map((tab) => {
+              const Icon = tab.icon;
+              const selected = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  id={`home-tab-${tab.id}`}
+                  aria-selected={selected}
+                  aria-controls={`home-tabpanel-${tab.id}`}
+                  onClick={() => selectTab(tab.id)}
+                  className={`-mb-px inline-flex min-h-11 shrink-0 items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-semibold transition-colors ${
+                    selected
+                      ? "border-primary text-primary"
+                      : "border-transparent text-muted hover:border-line hover:text-fg"
+                  }`}
+                >
+                  <Icon aria-hidden className="size-4" />
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {activeTab === "feeds" ? (
+            <div
+              role="tabpanel"
+              id="home-tabpanel-feeds"
+              aria-labelledby="home-tab-feeds"
+            >
+              <HomeEventFeeds
+                meId={me?.id}
+                activeParokiId={me?.activeParokiId}
+                needsParish={needsParish}
+              />
+            </div>
+          ) : (
+            <div
+              role="tabpanel"
+              id="home-tabpanel-menu"
+              aria-labelledby="home-tab-menu"
+            >
+              <nav
+                aria-label={t("home.menuLabel")}
+                className="flex flex-col gap-8"
+              >
+                <AppGrid
+                  items={parishApps}
+                  label={t("home.groupParish")}
+                  needsParish={needsParish}
+                />
+                {adminApps.length > 0 ? (
+                  <AppGrid
+                    items={adminApps}
+                    label={t("home.groupAdmin")}
+                    needsParish={needsParish}
+                  />
+                ) : null}
+              </nav>
+            </div>
+          )}
+        </div>
       )}
 
       <PwaInstallBanner />

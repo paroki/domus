@@ -133,7 +133,37 @@ export function useRespondLiturgiPetugas(eventId: string) {
           body,
         }),
       ),
-    onSuccess: () => qc.invalidateQueries({ queryKey: liturgiKeys.all }),
+    onSuccess: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: liturgiKeys.all }),
+        qc.invalidateQueries({ queryKey: ["event"] }),
+      ]),
+  });
+}
+
+export function useRespondLiturgiPetugasFeed() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      eventId,
+      petugasId,
+      body,
+    }: {
+      eventId: string;
+      petugasId: string;
+      body: RespondLiturgiPetugasRequest;
+    }) =>
+      unwrap(
+        api.PATCH("/liturgi/jadwal/{eventId}/petugas/{petugasId}/respond", {
+          params: { path: { eventId, petugasId } },
+          body,
+        }),
+      ),
+    onSuccess: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: liturgiKeys.all }),
+        qc.invalidateQueries({ queryKey: ["event"] }),
+      ]),
   });
 }
 

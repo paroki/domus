@@ -3451,6 +3451,7 @@ export interface components {
       visibility?: string;
     };
     "domain.EventSearchFilter": {
+      endFrom?: string;
       from?: string;
       jenis?: string;
       myOrgsOnly?: boolean;
@@ -3750,6 +3751,7 @@ export interface components {
     "domain.LiturgiJadwalSearchFilter": {
       assignedOrgId?: string;
       assignedToMe?: boolean;
+      endFrom?: string;
       from?: string;
       hasDeclined?: boolean;
       role?: string;
