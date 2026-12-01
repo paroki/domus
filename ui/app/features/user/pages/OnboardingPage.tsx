@@ -20,7 +20,14 @@ import {
   getTimezoneOptions,
 } from "~/shared/util/timezone";
 import { useLogout, useUpdateMe } from "../api/actions";
-import { useAuthProviders, useMe } from "../api/queries";
+import {
+  useAgentStatus,
+  useAuthProviders,
+  useDirectoryParoki,
+  useDirectoryTenants,
+  useMe,
+} from "../api/queries";
+import { GabrielOnboardingPanel } from "../components/GabrielOnboardingPanel";
 import { TelegramLinkPanel } from "../components/TelegramLinkPanel";
 import { WhatsAppLinkForm } from "../components/WhatsAppLinkForm";
 import {
@@ -40,7 +47,13 @@ export function meta({}: Route.MetaArgs) {
 
 type FieldErrors = Partial<
   Record<
-    "name" | "email" | "phone" | "gender" | "birthDate" | "timezone",
+    | "name"
+    | "email"
+    | "phone"
+    | "gender"
+    | "birthDate"
+    | "timezone"
+    | "defaultParokiId",
     string
   >
 >;
@@ -58,6 +71,12 @@ export default function OnboardingPage() {
     refetch: refetchMe,
   } = useMe();
   const providersQuery = useAuthProviders();
+  const agentStatusQuery = useAgentStatus(Boolean(me));
+  const parokiQuery = useDirectoryParoki(Boolean(me));
+  const parokiTenantsQuery = useDirectoryTenants(
+    { filter: { scopeType: "paroki", status: "active" }, limit: 100 },
+    Boolean(me),
+  );
   const updateMe = useUpdateMe();
   const logout = useLogout();
 
@@ -68,6 +87,7 @@ export default function OnboardingPage() {
   const [gender, setGender] = useState("");
   const [birthDate, setBirthDate] = useState("");
   const [timezone, setTimezone] = useState(() => detectBrowserTimezone());
+  const [selectedParokiId, setSelectedParokiId] = useState("");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
 
@@ -94,6 +114,38 @@ export default function OnboardingPage() {
     }
   }, [me]);
 
+  const activeParokis = useMemo(() => {
+    const tenants = parokiTenantsQuery.data ?? [];
+    const parokis = parokiQuery.data ?? [];
+    const parokiById = new Map(parokis.map((p) => [p.id, p]));
+    const seen = new Set<string>();
+    const list: Array<{ id: string; nama: string }> = [];
+    for (const tnt of tenants) {
+      if (!tnt.parokiId || seen.has(tnt.parokiId)) continue;
+      seen.add(tnt.parokiId);
+      const p = parokiById.get(tnt.parokiId);
+      if (p?.id && p.nama) {
+        list.push({ id: p.id, nama: p.nama });
+      }
+    }
+    return list;
+  }, [parokiQuery.data, parokiTenantsQuery.data]);
+
+  useEffect(() => {
+    if (me?.activeParokiId) {
+      setSelectedParokiId(me.activeParokiId);
+    } else if (me?.defaultParokiId) {
+      setSelectedParokiId(me.defaultParokiId);
+    } else if (activeParokis.length === 1 && !selectedParokiId) {
+      setSelectedParokiId(activeParokis[0]?.id ?? "");
+    }
+  }, [
+    activeParokis,
+    me?.activeParokiId,
+    me?.defaultParokiId,
+    selectedParokiId,
+  ]);
+
   const birthDateBounds = useMemo(() => getBirthDateBounds(), []);
   const timezoneOptions = useMemo(
     () => getTimezoneOptions(timezone),
@@ -101,9 +153,12 @@ export default function OnboardingPage() {
   );
 
   const otpChannels = providersQuery.data?.otpChannels ?? ["email"];
+  const aiEnabled =
+    Boolean(agentStatusQuery.data?.enabled) &&
+    Boolean(me?.activeParokiId || selectedParokiId);
   const steps = useMemo(
-    () => buildOnboardingSteps(otpChannels, initialLinked ?? []),
-    [initialLinked, otpChannels],
+    () => buildOnboardingSteps(otpChannels, initialLinked ?? [], aiEnabled),
+    [aiEnabled, initialLinked, otpChannels],
   );
   const currentStep = resolveOnboardingStep(params.get("step"), steps);
   const safeIndex = Math.max(0, steps.indexOf(currentStep));
@@ -122,22 +177,27 @@ export default function OnboardingPage() {
     [setSearchParams],
   );
 
-  const completeOnboarding = useCallback(async () => {
-    if (completingRef.current) return;
-    completingRef.current = true;
-    setErrorMsg(null);
-    try {
-      await updateMe.mutateAsync({ onboarded: true });
-      navigate(nextPath, { replace: true });
-    } catch (err) {
-      completingRef.current = false;
-      setErrorMsg(
-        err instanceof ApiError
-          ? (err.details[0]?.message ?? err.message)
-          : t("auth.genericError"),
-      );
-    }
-  }, [navigate, nextPath, t, updateMe]);
+  const completeOnboarding = useCallback(
+    async (targetPath?: string) => {
+      if (completingRef.current) return;
+      completingRef.current = true;
+      setErrorMsg(null);
+      try {
+        await updateMe.mutateAsync({ onboarded: true });
+        const dest =
+          targetPath && targetPath !== "/onboarding" ? targetPath : nextPath;
+        navigate(dest, { replace: true });
+      } catch (err) {
+        completingRef.current = false;
+        setErrorMsg(
+          err instanceof ApiError
+            ? (err.details[0]?.message ?? err.message)
+            : t("auth.genericError"),
+        );
+      }
+    },
+    [navigate, nextPath, t, updateMe],
+  );
 
   const telegramLinked = Boolean(me?.linkedProviders?.includes("telegram"));
   const whatsappLinked = Boolean(me?.linkedProviders?.includes("whatsapp"));
@@ -181,7 +241,8 @@ export default function OnboardingPage() {
           detail.field === "phone" ||
           detail.field === "gender" ||
           detail.field === "birthDate" ||
-          detail.field === "timezone")
+          detail.field === "timezone" ||
+          detail.field === "defaultParokiId")
       ) {
         nextFieldErrors[detail.field] = detail.message;
       }
@@ -190,11 +251,23 @@ export default function OnboardingPage() {
       setFieldErrors(nextFieldErrors);
       setErrorMsg(err.details[0]?.message ?? err.message);
       const firstKey = (
-        ["name", "email", "gender", "birthDate", "phone", "timezone"] as const
+        [
+          "name",
+          "email",
+          "gender",
+          "birthDate",
+          "phone",
+          "timezone",
+          "defaultParokiId",
+        ] as const
       ).find((k) => Boolean(nextFieldErrors[k]));
       if (firstKey) {
         const inputId =
-          firstKey === "birthDate" ? "ob-birthdate" : `ob-${firstKey}`;
+          firstKey === "birthDate"
+            ? "ob-birthdate"
+            : firstKey === "defaultParokiId"
+              ? "ob-paroki"
+              : `ob-${firstKey}`;
         requestAnimationFrame(() => {
           document.getElementById(inputId)?.focus();
         });
@@ -209,6 +282,13 @@ export default function OnboardingPage() {
     e.preventDefault();
     setErrorMsg(null);
     setFieldErrors({});
+    if (activeParokis.length > 0 && !me?.activeParokiId && !selectedParokiId) {
+      setFieldErrors({ defaultParokiId: t("onboarding.parokiRequired") });
+      requestAnimationFrame(() => {
+        document.getElementById("ob-paroki")?.focus();
+      });
+      return;
+    }
     try {
       const payload = {
         email: email.trim(),
@@ -217,17 +297,36 @@ export default function OnboardingPage() {
         gender,
         birthDate,
         timezone,
+        ...(!me?.activeParokiId && selectedParokiId
+          ? { defaultParokiId: selectedParokiId }
+          : {}),
       };
-      if (steps.length === 1) {
+      const willHaveAi =
+        Boolean(agentStatusQuery.data?.enabled) &&
+        Boolean(me?.activeParokiId || selectedParokiId);
+      const nextSteps = buildOnboardingSteps(
+        otpChannels,
+        initialLinked ?? [],
+        willHaveAi,
+      );
+      if (nextSteps.length === 1) {
         await updateMe.mutateAsync({ ...payload, onboarded: true });
         navigate(nextPath, { replace: true });
       } else {
         await updateMe.mutateAsync(payload);
-        const nextStep = steps[safeIndex + 1];
+        const nextStep = nextSteps[1];
         if (nextStep) goToStep(nextStep);
       }
     } catch (err) {
       applyApiError(err);
+    }
+  }
+
+  function skipChannels() {
+    if (steps.includes("ai")) {
+      goToStep("ai");
+    } else {
+      void completeOnboarding();
     }
   }
 
@@ -282,7 +381,11 @@ export default function OnboardingPage() {
 
       <main className="flex flex-1 items-start justify-center px-4 pt-6 pb-10 sm:pt-12">
         <Card className="w-full max-w-lg p-6 sm:p-8">
-          {meLoading || providersQuery.isLoading ? (
+          {meLoading ||
+          providersQuery.isLoading ||
+          agentStatusQuery.isLoading ||
+          parokiQuery.isLoading ||
+          parokiTenantsQuery.isLoading ? (
             <div
               role="status"
               aria-live="polite"
@@ -634,6 +737,60 @@ export default function OnboardingPage() {
                         </p>
                       )}
                     </div>
+
+                    {!me?.activeParokiId && activeParokis.length > 0 && (
+                      <div className="flex flex-col gap-1.5">
+                        <label
+                          htmlFor="ob-paroki"
+                          className="text-sm font-medium text-fg"
+                        >
+                          {t("onboarding.parokiLabel")}{" "}
+                          <span aria-hidden className="text-danger-fg">
+                            *
+                          </span>
+                        </label>
+                        <select
+                          id="ob-paroki"
+                          required
+                          aria-invalid={Boolean(fieldErrors.defaultParokiId)}
+                          aria-describedby={
+                            fieldErrors.defaultParokiId
+                              ? "ob-paroki-err"
+                              : "ob-paroki-hint"
+                          }
+                          value={selectedParokiId}
+                          onChange={(e) => {
+                            setSelectedParokiId(e.target.value);
+                            setFieldErrors((f) => ({
+                              ...f,
+                              defaultParokiId: undefined,
+                            }));
+                          }}
+                          className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base text-fg focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25 sm:text-sm"
+                        >
+                          <option value="">
+                            {t("onboarding.parokiPlaceholder")}
+                          </option>
+                          {activeParokis.map((p) => (
+                            <option key={p.id} value={p.id}>
+                              {p.nama}
+                            </option>
+                          ))}
+                        </select>
+                        {fieldErrors.defaultParokiId ? (
+                          <p
+                            id="ob-paroki-err"
+                            className="text-xs text-danger-fg"
+                          >
+                            {fieldErrors.defaultParokiId}
+                          </p>
+                        ) : (
+                          <p id="ob-paroki-hint" className="text-xs text-muted">
+                            {t("onboarding.parokiHint")}
+                          </p>
+                        )}
+                      </div>
+                    )}
                   </fieldset>
 
                   <div className="flex justify-end pt-2">
@@ -746,7 +903,7 @@ export default function OnboardingPage() {
                       <button
                         type="button"
                         disabled={updateMe.isPending}
-                        onClick={() => void completeOnboarding()}
+                        onClick={skipChannels}
                         className="min-h-11 px-2 text-xs font-medium text-muted underline-offset-4 hover:text-fg hover:underline"
                       >
                         {t("onboarding.skipAllLink")}
@@ -812,18 +969,41 @@ export default function OnboardingPage() {
                       type="button"
                       variant={telegramLinked ? "primary" : "outline"}
                       disabled={updateMe.isPending}
-                      onClick={() => {
-                        void completeOnboarding();
-                      }}
+                      onClick={advanceOrFinish}
                       className="w-full sm:w-auto"
                     >
                       {telegramLinked
-                        ? t("onboarding.finish")
+                        ? steps.includes("ai")
+                          ? t("onboarding.next")
+                          : t("onboarding.finish")
                         : t("onboarding.skipStep", {
                             channel: t("onboarding.stepLabels.telegram"),
                           })}
                     </Button>
                   </div>
+                </div>
+              )}
+
+              {currentStep === "ai" && (
+                <div className="flex flex-col gap-5">
+                  <div>
+                    <h1
+                      ref={stepHeadingRef}
+                      tabIndex={-1}
+                      className="text-xl font-bold text-fg focus:outline-none"
+                    >
+                      {t("onboarding.aiTitle")}
+                    </h1>
+                    <p className="mt-1 text-sm text-muted">
+                      {t("onboarding.aiSubtitle")}
+                    </p>
+                  </div>
+
+                  <GabrielOnboardingPanel
+                    onComplete={(path) => completeOnboarding(path)}
+                    onFallbackSkip={() => completeOnboarding()}
+                    completing={updateMe.isPending}
+                  />
                 </div>
               )}
             </div>

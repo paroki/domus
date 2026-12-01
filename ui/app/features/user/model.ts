@@ -331,11 +331,12 @@ export function sanitizeRedirect(raw: string | null): string {
   return raw;
 }
 
-export type OnboardingStep = "biodata" | "whatsapp" | "telegram";
+export type OnboardingStep = "biodata" | "whatsapp" | "telegram" | "ai";
 
 export function buildOnboardingSteps(
   otpChannels: string[],
   linkedProviders: string[] = [],
+  aiEnabled = false,
 ): OnboardingStep[] {
   const steps: OnboardingStep[] = ["biodata"];
   if (
@@ -349,6 +350,9 @@ export function buildOnboardingSteps(
     !linkedProviders.includes("telegram")
   ) {
     steps.push("telegram");
+  }
+  if (aiEnabled) {
+    steps.push("ai");
   }
   return steps;
 }

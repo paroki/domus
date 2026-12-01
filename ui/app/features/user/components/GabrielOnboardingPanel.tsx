@@ -1,0 +1,338 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Button } from "~/shared/ui/Button";
+
+interface QuestionData {
+  question: string;
+  options?: string[];
+  allowCustom?: boolean;
+  placeholder?: string;
+}
+
+interface NavigateData {
+  path: string;
+  label?: string;
+  autoRedirect?: boolean;
+}
+
+interface ChatMessage {
+  role: "user" | "assistant";
+  content: string;
+}
+
+interface GabrielOnboardingPanelProps {
+  onComplete: (targetPath?: string) => Promise<void> | void;
+  onFallbackSkip: () => Promise<void> | void;
+  completing?: boolean;
+}
+
+export function GabrielOnboardingPanel({
+  onComplete,
+  onFallbackSkip,
+  completing = false,
+}: GabrielOnboardingPanelProps) {
+  const { t } = useTranslation();
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [streamingText, setStreamingText] = useState("");
+  const [sessionId, setSessionId] = useState<string | undefined>(undefined);
+  const [streaming, setStreaming] = useState(false);
+  const [question, setQuestion] = useState<QuestionData | null>(null);
+  const [customInput, setCustomInput] = useState("");
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [lastMsg, setLastMsg] = useState(
+    "Halo Gabriel, saya pengguna baru dan ingin memulai onboarding.",
+  );
+
+  const startedRef = useRef(false);
+  const abortRef = useRef<AbortController | null>(null);
+  const completedRef = useRef(false);
+
+  const sendTurn = useCallback(
+    async (text: string, appendUserBubble = true) => {
+      const trimmed = text.trim();
+      if (!trimmed || completedRef.current) return;
+
+      abortRef.current?.abort();
+      const controller = new AbortController();
+      abortRef.current = controller;
+
+      setLastMsg(trimmed);
+      setErrorMsg(null);
+      setQuestion(null);
+      setCustomInput("");
+      setStreaming(true);
+      setStreamingText("");
+      if (appendUserBubble) {
+        setMessages((prev) => [...prev, { role: "user", content: trimmed }]);
+      }
+
+      let accText = "";
+      let sawError = false;
+
+      try {
+        const res = await fetch("/api/agent/chat", {
+          method: "POST",
+          credentials: "include",
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "text/event-stream",
+          },
+          body: JSON.stringify({
+            sessionId,
+            message: trimmed,
+            pageContext: { path: "/onboarding", title: "Onboarding" },
+          }),
+          signal: controller.signal,
+        });
+
+        if (!res.ok || !res.body) {
+          throw new Error(`HTTP ${res.status}`);
+        }
+
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+
+          const blocks = buffer.split("\n\n");
+          buffer = blocks.pop() ?? "";
+
+          for (const block of blocks) {
+            if (!block.trim()) continue;
+            let eventName = "message";
+            const dataLines: string[] = [];
+            for (const line of block.split("\n")) {
+              if (line.startsWith("event:")) {
+                eventName = line.slice(6).trim();
+              } else if (line.startsWith("data:")) {
+                dataLines.push(line.slice(5).trim());
+              }
+            }
+            if (dataLines.length === 0) continue;
+            const rawData = dataLines.join("\n");
+            let parsed: Record<string, unknown> = {};
+            try {
+              parsed = JSON.parse(rawData) as Record<string, unknown>;
+            } catch {
+              continue;
+            }
+
+            switch (eventName) {
+              case "session": {
+                if (typeof parsed.sessionId === "string") {
+                  setSessionId(parsed.sessionId);
+                }
+                break;
+              }
+              case "token": {
+                if (typeof parsed.delta === "string") {
+                  accText += parsed.delta;
+                  setStreamingText(accText);
+                }
+                break;
+              }
+              case "question": {
+                setQuestion({
+                  question:
+                    typeof parsed.question === "string" ? parsed.question : "",
+                  options: Array.isArray(parsed.options)
+                    ? parsed.options.filter(
+                        (o): o is string => typeof o === "string",
+                      )
+                    : [],
+                  allowCustom: parsed.allowCustom === true,
+                  placeholder:
+                    typeof parsed.placeholder === "string"
+                      ? parsed.placeholder
+                      : undefined,
+                });
+                break;
+              }
+              case "navigate": {
+                const nav = parsed as unknown as NavigateData;
+                if (typeof nav.path === "string" && !completedRef.current) {
+                  completedRef.current = true;
+                  if (accText.trim()) {
+                    setMessages((prev) => [
+                      ...prev,
+                      { role: "assistant", content: accText.trim() },
+                    ]);
+                    accText = "";
+                    setStreamingText("");
+                  }
+                  await onComplete(nav.path);
+                  return;
+                }
+                break;
+              }
+              case "error": {
+                sawError = true;
+                setErrorMsg(
+                  typeof parsed.message === "string" && parsed.message
+                    ? parsed.message
+                    : t("onboarding.aiError"),
+                );
+                break;
+              }
+            }
+          }
+        }
+
+        if (!sawError && accText.trim()) {
+          setMessages((prev) => [
+            ...prev,
+            { role: "assistant", content: accText.trim() },
+          ]);
+        }
+      } catch (err) {
+        if (err instanceof DOMException && err.name === "AbortError") {
+          return;
+        }
+        setErrorMsg(t("onboarding.aiError"));
+      } finally {
+        setStreaming(false);
+        setStreamingText("");
+      }
+    },
+    [onComplete, sessionId, t],
+  );
+
+  useEffect(() => {
+    if (startedRef.current) return;
+    startedRef.current = true;
+    void sendTurn(
+      "Halo Gabriel, saya pengguna baru dan ingin memulai onboarding.",
+      false,
+    );
+    return () => {
+      abortRef.current?.abort();
+    };
+  }, [sendTurn]);
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex max-h-80 flex-col gap-3 overflow-y-auto rounded-xl border border-line bg-canvas p-4">
+        {messages.length === 0 && !streamingText && streaming && !errorMsg && (
+          <p className="text-sm text-muted">{t("onboarding.aiConnecting")}</p>
+        )}
+
+        {messages.map((msg, idx) => (
+          <div
+            key={`${msg.role}-${idx}`}
+            className={`max-w-[85%] whitespace-pre-wrap rounded-xl px-3.5 py-2.5 text-sm leading-relaxed ${
+              msg.role === "user"
+                ? "self-end bg-primary text-primary-fg"
+                : "self-start bg-surface text-fg border border-line"
+            }`}
+          >
+            {msg.content}
+          </div>
+        ))}
+
+        {streamingText && (
+          <div className="max-w-[85%] self-start whitespace-pre-wrap rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm leading-relaxed text-fg">
+            {streamingText}
+          </div>
+        )}
+      </div>
+
+      {question && !streaming && (
+        <div className="flex flex-col gap-3 rounded-xl border border-primary/30 bg-primary/5 p-4">
+          {question.question && (
+            <p className="text-sm font-medium text-fg">{question.question}</p>
+          )}
+          {question.options && question.options.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {question.options.map((opt) => (
+                <Button
+                  key={opt}
+                  type="button"
+                  variant="outline"
+                  disabled={completing}
+                  onClick={() => void sendTurn(opt)}
+                >
+                  {opt}
+                </Button>
+              ))}
+            </div>
+          )}
+          {question.allowCustom !== false && (
+            <form
+              className="flex gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (customInput.trim()) {
+                  void sendTurn(customInput);
+                }
+              }}
+            >
+              <input
+                type="text"
+                value={customInput}
+                onChange={(e) => setCustomInput(e.target.value)}
+                placeholder={question.placeholder ?? "Ketik jawaban Anda…"}
+                className="h-10 flex-1 rounded-lg border border-line bg-canvas px-3 text-sm text-fg placeholder:text-muted focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25"
+              />
+              <Button
+                type="submit"
+                disabled={!customInput.trim() || completing}
+              >
+                {t("onboarding.next")}
+              </Button>
+            </form>
+          )}
+        </div>
+      )}
+
+      {!question && !streaming && !errorMsg && (
+        <form
+          className="flex gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (customInput.trim()) {
+              void sendTurn(customInput);
+            }
+          }}
+        >
+          <input
+            type="text"
+            value={customInput}
+            onChange={(e) => setCustomInput(e.target.value)}
+            placeholder="Balas Gabriel…"
+            className="h-10 flex-1 rounded-lg border border-line bg-canvas px-3 text-sm text-fg placeholder:text-muted focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25"
+          />
+          <Button type="submit" disabled={!customInput.trim() || completing}>
+            {t("onboarding.next")}
+          </Button>
+        </form>
+      )}
+
+      {errorMsg && (
+        <div className="flex flex-col gap-3 rounded-xl border border-danger-fg/25 bg-danger-bg p-4">
+          <p className="text-sm font-medium text-danger-fg">{errorMsg}</p>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={streaming || completing}
+              onClick={() => void sendTurn(lastMsg, false)}
+            >
+              {t("onboarding.retry")}
+            </Button>
+            <Button
+              type="button"
+              disabled={completing}
+              onClick={() => void onFallbackSkip()}
+            >
+              {t("onboarding.aiFallbackSkip")}
+            </Button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

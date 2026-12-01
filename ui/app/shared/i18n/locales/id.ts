@@ -254,6 +254,7 @@ const id = {
       biodata: "Data Diri",
       whatsapp: "WhatsApp",
       telegram: "Telegram",
+      ai: "Kenalan dengan Gabriel",
     },
     loading: "Memuat profil paroki Anda…",
     loadError: "Gagal memuat data profil atau kanal masuk. Silakan coba lagi.",
@@ -293,6 +294,18 @@ const id = {
     timezoneLabel: "Zona waktu",
     timezoneHint:
       "Agar jadwal Misa dan pengingat tugas tidak dikirim pada jam istirahat.",
+    parokiLabel: "Paroki",
+    parokiPlaceholder: "Pilih paroki Anda",
+    parokiHint:
+      "Menentukan ruang kerja paroki aktif dan asisten AI Gabriel Anda.",
+    parokiRequired: "Silakan pilih paroki terlebih dahulu.",
+    aiTitle: "Kenalan dengan Gabriel",
+    aiSubtitle:
+      "Asisten AI paroki Anda siap mengenal panggilan dan gaya bahasa yang paling nyaman untuk Anda.",
+    aiConnecting: "Menghubungkan dengan Gabriel…",
+    aiError:
+      "Gabriel sedang tidak dapat dihubungi saat ini. Anda bisa mencoba lagi atau langsung masuk ke Domus.",
+    aiFallbackSkip: "Lewati sementara & masuk ke Domus",
     whatsappTitle: "Hubungkan WhatsApp",
     whatsappDescription:
       "Gunakan nomor yang sama atau masukkan nomor WhatsApp aktif Anda untuk menerima pengingat Misa, tugas pelayanan, dan masuk cepat tanpa kata sandi.",

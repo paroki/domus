@@ -192,6 +192,11 @@ test("buildOnboardingSteps builds dynamic steps from otpChannels", () => {
     "biodata",
   );
   assert.equal(resolveOnboardingStep(null, ["biodata", "whatsapp"]), "biodata");
+  assert.deepEqual(
+    buildOnboardingSteps(["email", "whatsapp"], ["whatsapp"], true),
+    ["biodata", "ai"],
+  );
+  assert.equal(resolveOnboardingStep("ai", ["biodata", "ai"]), "ai");
 });
 
 test("shouldRedirectToOnboarding avoids /onboarding loop and handles states", () => {

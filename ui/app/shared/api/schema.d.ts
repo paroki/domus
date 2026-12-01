@@ -224,6 +224,26 @@ export interface paths {
     patch: operations["updateAgentSession"];
     trace?: never;
   };
+  "/agent/status": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get agent status
+     * @description Checks whether the primary Gabriel AI model and provider are configured.
+     */
+    get: operations["agentGetStatus"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/auth/exchange": {
     parameters: {
       query?: never;
@@ -2995,6 +3015,9 @@ export interface components {
       provider?: string;
       updatedAt?: string;
     };
+    "domain.AgentStatusResponse": {
+      enabled?: boolean;
+    };
     "domain.ApproveLiturgiPenggantiRequest": {
       markConfirmed?: boolean;
     };
@@ -5368,6 +5391,11 @@ export interface components {
       error?: components["schemas"]["httpx.ErrorPayload"];
       meta?: components["schemas"]["httpx.Meta"];
     };
+    "httpx.Envelope-domain_AgentStatusResponse": {
+      data?: components["schemas"]["domain.AgentStatusResponse"];
+      error?: components["schemas"]["httpx.ErrorPayload"];
+      meta?: components["schemas"]["httpx.Meta"];
+    };
     "httpx.Envelope-domain_AuthProvidersResponse": {
       data?: components["schemas"]["domain.AuthProvidersResponse"];
       error?: components["schemas"]["httpx.ErrorPayload"];
@@ -6594,6 +6622,35 @@ export interface operations {
       };
       /** @description Unprocessable Entity */
       422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+    };
+  };
+  agentGetStatus: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-domain_AgentStatusResponse"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
         headers: {
           [name: string]: unknown;
         };
