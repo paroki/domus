@@ -26,5 +26,18 @@
   "bundle": {
     "active": true,
     "targets": "all"
+  },
+  "plugins": {
+    "deep-link": {
+      "desktop": {
+        "schemes": ["domus"]
+      },
+      "mobile": [
+        {
+          "scheme": ["domus"],
+          "host": "auth"
+        }
+      ]
+    }
   }
 }

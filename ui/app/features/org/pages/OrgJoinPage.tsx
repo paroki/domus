@@ -8,8 +8,10 @@ import {
 import { type FormEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router";
-import { useMe } from "~/shared/api/session";
+import { openNativeOAuth, useMe } from "~/shared/api/session";
 import i18n from "~/shared/i18n";
+import { setAuthToken } from "~/shared/platform/authStorage";
+import { isTauri } from "~/shared/platform/runtime";
 import { Badge } from "~/shared/ui/Badge";
 import { Button, buttonClass } from "~/shared/ui/Button";
 import { Card } from "~/shared/ui/Card";
@@ -105,12 +107,15 @@ export default function OrgJoinPage() {
     if (!preview || !activeChannel) return;
     setErrorMsg(null);
     try {
-      await verifyOTP.mutateAsync({
+      const session = await verifyOTP.mutateAsync({
         channel: activeChannel,
         target: target.trim(),
         code: otpCode.trim(),
         inviteCode: code,
       });
+      if (session.token) {
+        await setAuthToken(session.token);
+      }
       navigate(`/org/${preview.orgId}`, { replace: true });
     } catch (err) {
       setErrorMsg(resolveOrgError(err));
@@ -268,17 +273,25 @@ export default function OrgJoinPage() {
           <div className="flex flex-col gap-5">
             {providers.length > 0 && (
               <div className="flex flex-col gap-2.5">
-                {providers.map((provider) => (
-                  <a
-                    key={provider}
-                    href={`/api/auth/${encodeURIComponent(provider)}?redirect=${encodeURIComponent(`/org/${preview.orgId}`)}&inviteCode=${encodeURIComponent(code)}`}
-                    className={buttonClass("outline")}
-                  >
-                    {t("auth.continueWith", {
-                      provider: providerLabel(provider),
-                    })}
-                  </a>
-                ))}
+                {providers.map((provider) => {
+                  const oauthPath = `/api/auth/${encodeURIComponent(provider)}?redirect=${encodeURIComponent(`/org/${preview.orgId}`)}&inviteCode=${encodeURIComponent(code)}`;
+                  return (
+                    <a
+                      key={provider}
+                      href={oauthPath}
+                      onClick={(e) => {
+                        if (!isTauri()) return;
+                        e.preventDefault();
+                        void openNativeOAuth(oauthPath);
+                      }}
+                      className={buttonClass("outline")}
+                    >
+                      {t("auth.continueWith", {
+                        provider: providerLabel(provider),
+                      })}
+                    </a>
+                  );
+                })}
                 {inviteOtpChannels.length > 0 && (
                   <div className="relative my-1 flex items-center justify-center">
                     <span className="h-px w-full bg-line" />

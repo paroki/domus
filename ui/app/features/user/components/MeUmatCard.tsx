@@ -1,7 +1,7 @@
 import { Eye, EyeOff, FileImage, ShieldCheck, UserCheck } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { getActiveParokiId } from "~/shared/api/client";
+import { getActiveParokiId, getNativeAuthHeaders } from "~/shared/api/client";
 import { resolveApiUrl } from "~/shared/api/serverUrl";
 import { Badge } from "~/shared/ui/Badge";
 import { Button, buttonClass } from "~/shared/ui/Button";
@@ -43,7 +43,9 @@ function DokumenPreview({ doc }: { doc: SelfDokumenMeta }) {
 
     async function load() {
       try {
-        const headers: Record<string, string> = {};
+        const headers: Record<string, string> = {
+          ...getNativeAuthHeaders(),
+        };
         const parokiId = getActiveParokiId();
         if (parokiId) {
           headers["X-Paroki-Id"] = parokiId;

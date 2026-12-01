@@ -224,6 +224,26 @@ export interface paths {
     patch: operations["updateAgentSession"];
     trace?: never;
   };
+  "/auth/exchange": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Exchange OAuth deep-link code
+     * @description Atomically redeems a single-use OAuth exchange code for a session token and user profile.
+     */
+    post: operations["exchangeAuthCode"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/auth/logout": {
     parameters: {
       query?: never;
@@ -235,7 +255,7 @@ export interface paths {
     put?: never;
     /**
      * Logout current session
-     * @description Revokes the active session token and clears the session cookie.
+     * @description Revokes the active session token (cookie or Bearer) and clears the session cookie.
      */
     post: operations["logoutAuth"];
     delete?: never;
@@ -2998,6 +3018,9 @@ export interface components {
     "domain.ApproveLiturgiPenggantiRequest": {
       markConfirmed?: boolean;
     };
+    "domain.AuthExchangeRequest": {
+      code: string;
+    };
     "domain.AuthProvidersResponse": {
       otpChannels?: string[];
       providers?: string[];
@@ -3006,6 +3029,7 @@ export interface components {
       activeKeuskupanId?: string;
       activeParokiId?: string;
       expiresAt?: string;
+      token?: string;
       user?: components["schemas"]["domain.UserResponse"];
     };
     "domain.CantusMedia": {
@@ -3081,12 +3105,14 @@ export interface components {
       };
       lirik?: string;
       media?: components["schemas"]["domain.CantusMedia"][];
+      mediaTitle?: string;
       meta?: {
         [key: string]: unknown;
       };
       nadaDasar?: string;
       nomor?: string;
       slug: string;
+      sourceS3Key?: string;
       sumber?: string;
       tag?: string[];
     };
@@ -4642,12 +4668,14 @@ export interface components {
       };
       lirik?: string;
       media?: components["schemas"]["domain.CantusMedia"][];
+      mediaTitle?: string;
       meta?: {
         [key: string]: unknown;
       };
       nadaDasar?: string;
       nomor?: string;
       slug?: string;
+      sourceS3Key?: string;
       sumber?: string;
       tag?: string[];
     };
@@ -6595,6 +6623,58 @@ export interface operations {
       };
     };
   };
+  exchangeAuthCode: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description OAuth exchange code payload */
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["domain.AuthExchangeRequest"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-domain_AuthSessionResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+    };
+  };
   logoutAuth: {
     parameters: {
       query?: never;
@@ -6686,7 +6766,10 @@ export interface operations {
   verifyAuthOTP: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Client mode (native returns token in JSON) */
+        "X-Client-Mode"?: string;
+      };
       path?: never;
       cookie?: never;
     };
@@ -6829,6 +6912,8 @@ export interface operations {
         redirect?: string;
         /** @description Optional organization invite code for guest onboarding */
         inviteCode?: string;
+        /** @description Optional client mode (native for deep-link callback) */
+        client?: string;
       };
       header?: never;
       path: {

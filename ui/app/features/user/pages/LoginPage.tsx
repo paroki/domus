@@ -3,7 +3,10 @@ import { type FormEvent, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useSearchParams } from "react-router";
 import { ApiError } from "~/shared/api/client";
+import { openNativeOAuth } from "~/shared/api/session";
 import i18n from "~/shared/i18n";
+import { setAuthToken } from "~/shared/platform/authStorage";
+import { isTauri } from "~/shared/platform/runtime";
 import { Button, buttonClass } from "~/shared/ui/Button";
 import { Card } from "~/shared/ui/Card";
 import { useRequestOTP, useVerifyOTP } from "../api/actions";
@@ -98,13 +101,16 @@ export default function LoginPage() {
     if (!activeChannel) return;
     setErrorMsg(null);
     try {
-      await verifyOTP.mutateAsync({
+      const session = await verifyOTP.mutateAsync({
         channel: activeChannel,
         target: target.trim(),
         code: code.trim(),
         name: name.trim() || undefined,
         inviteCode: normalizedInviteCode || undefined,
       });
+      if (session.token) {
+        await setAuthToken(session.token);
+      }
       navigate(redirectTo, { replace: true });
     } catch (err) {
       if (err instanceof ApiError) {
@@ -169,17 +175,25 @@ export default function LoginPage() {
 
         {providers.length > 0 && (
           <div className="mb-6 flex flex-col gap-2.5">
-            {providers.map((provider) => (
-              <a
-                key={provider}
-                href={`/api/auth/${encodeURIComponent(provider)}?redirect=${encodeURIComponent(redirectTo)}${normalizedInviteCode ? `&inviteCode=${encodeURIComponent(normalizedInviteCode)}` : ""}`}
-                className={buttonClass("outline")}
-              >
-                {t("auth.continueWith", {
-                  provider: providerLabel(provider),
-                })}
-              </a>
-            ))}
+            {providers.map((provider) => {
+              const oauthPath = `/api/auth/${encodeURIComponent(provider)}?redirect=${encodeURIComponent(redirectTo)}${normalizedInviteCode ? `&inviteCode=${encodeURIComponent(normalizedInviteCode)}` : ""}`;
+              return (
+                <a
+                  key={provider}
+                  href={oauthPath}
+                  onClick={(e) => {
+                    if (!isTauri()) return;
+                    e.preventDefault();
+                    void openNativeOAuth(oauthPath);
+                  }}
+                  className={buttonClass("outline")}
+                >
+                  {t("auth.continueWith", {
+                    provider: providerLabel(provider),
+                  })}
+                </a>
+              );
+            })}
 
             {otpChannels.length > 0 && (
               <div className="relative my-2 flex items-center justify-center">

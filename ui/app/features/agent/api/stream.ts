@@ -3,6 +3,7 @@ import {
   ApiError,
   getActiveKeuskupanId,
   getActiveParokiId,
+  getNativeAuthHeaders,
 } from "~/shared/api/client";
 import { resolveErrorMessage } from "~/shared/api/errors";
 import { resolveApiUrl } from "~/shared/api/serverUrl";
@@ -32,6 +33,11 @@ export async function streamAgentChat({
   const parokiId = getActiveParokiId();
   if (parokiId) {
     headers.set("X-Paroki-Id", parokiId);
+  }
+  for (const [key, value] of Object.entries(getNativeAuthHeaders())) {
+    if (!headers.has(key)) {
+      headers.set(key, value);
+    }
   }
 
   const response = await fetch(resolveApiUrl("/api/agent/chat"), {

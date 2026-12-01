@@ -15,6 +15,8 @@ import {
   unwrapVoid,
 } from "~/shared/api/client";
 import type { components } from "~/shared/api/schema";
+import { resolveApiUrl } from "~/shared/api/serverUrl";
+import { clearAuthToken, setAuthToken } from "~/shared/platform/authStorage";
 
 type SearchParokiRequest = components["schemas"]["domain.SearchParokiRequest"];
 type SearchTenantsRequest =
@@ -136,12 +138,37 @@ export function useLogout() {
     mutationFn: async () => {
       await api.POST("/auth/logout");
     },
-    onSettled: () => {
+    onSettled: async () => {
+      await clearAuthToken();
       setActiveParoki(null);
       clearActiveKeuskupanId();
       qc.clear();
     },
   });
+}
+
+/**
+ * Redeems a one-time OAuth deep-link exchange code and persists the Bearer token.
+ */
+export async function exchangeOAuthCode(code: string) {
+  const session = await unwrap(api.POST("/auth/exchange", { body: { code } }));
+  if (session.token) {
+    await setAuthToken(session.token);
+  }
+  return session;
+}
+
+/**
+ * Opens an OAuth authorization URL in the system browser with client=native for deep-link callback.
+ */
+export async function openNativeOAuth(oauthPath: string): Promise<void> {
+  const sep = oauthPath.includes("?") ? "&" : "?";
+  const resolved = resolveApiUrl(`${oauthPath}${sep}client=native`);
+  const targetUrl = resolved.startsWith("http")
+    ? resolved
+    : `${window.location.origin}${resolved}`;
+  const { openUrl } = await import("@tauri-apps/plugin-opener");
+  await openUrl(targetUrl);
 }
 
 export function useSessionParoki(

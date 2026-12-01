@@ -7,12 +7,16 @@ import {
   Outlet,
   Scripts,
   ScrollRestoration,
+  useNavigate,
 } from "react-router";
 
 import type { Route } from "./+types/root";
 import "./app.css";
 import "~/shared/i18n";
 import { createQueryClient } from "~/shared/api/query-client";
+import { exchangeOAuthCode, sessionKeys } from "~/shared/api/session";
+import { hydrateAuthToken } from "~/shared/platform/authStorage";
+import { isTauri } from "~/shared/platform/runtime";
 import { ThemeProvider, themeInitScript } from "~/shared/theme/theme";
 
 export const links: Route.LinksFunction = () => [
@@ -66,6 +70,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
 export default function App() {
   const [queryClient] = useState(() => createQueryClient());
+  const [tauriReady, setTauriReady] = useState(() => !isTauri());
+  const navigate = useNavigate();
 
   useEffect(() => {
     if ("serviceWorker" in navigator) {
@@ -73,11 +79,75 @@ export default function App() {
     }
   }, []);
 
+  useEffect(() => {
+    if (!isTauri()) return;
+    let active = true;
+    const handledCodes = new Set<string>();
+    let unlisten: (() => void) | undefined;
+
+    async function handleDeepLinkUrls(urls: string[] | null) {
+      if (!urls?.length) return;
+      for (const rawUrl of urls) {
+        let parsed: URL;
+        try {
+          parsed = new URL(rawUrl);
+        } catch {
+          continue;
+        }
+        if (parsed.protocol !== "domus:" || parsed.host !== "auth") {
+          continue;
+        }
+        const code = parsed.searchParams.get("code")?.trim();
+        if (!code || handledCodes.has(code)) {
+          continue;
+        }
+        handledCodes.add(code);
+        try {
+          await exchangeOAuthCode(code);
+          await queryClient.invalidateQueries({ queryKey: sessionKeys.me });
+          if (active) {
+            navigate("/", { replace: true });
+          }
+        } catch {
+          // Ignore invalid/expired deep-link code; user stays on current screen.
+        }
+      }
+    }
+
+    void hydrateAuthToken().finally(() => {
+      if (active) {
+        setTauriReady(true);
+      }
+    });
+
+    void (async () => {
+      try {
+        const { getCurrent, onOpenUrl } = await import(
+          "@tauri-apps/plugin-deep-link"
+        );
+        await handleDeepLinkUrls(await getCurrent());
+        const fn = await onOpenUrl((urls) => {
+          void handleDeepLinkUrls(urls);
+        });
+        if (active) {
+          unlisten = fn;
+        } else {
+          fn();
+        }
+      } catch {
+        // Ignore when deep-link plugin is unavailable.
+      }
+    })();
+
+    return () => {
+      active = false;
+      unlisten?.();
+    };
+  }, [navigate, queryClient]);
+
   return (
     <QueryClientProvider client={queryClient}>
-      <ThemeProvider>
-        <Outlet />
-      </ThemeProvider>
+      <ThemeProvider>{tauriReady ? <Outlet /> : null}</ThemeProvider>
     </QueryClientProvider>
   );
 }

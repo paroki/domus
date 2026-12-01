@@ -1,4 +1,6 @@
 import createClient from "openapi-fetch";
+import { getAuthTokenSync } from "~/shared/platform/authStorage";
+import { isTauri } from "~/shared/platform/runtime";
 import { resolveErrorMessage } from "./errors";
 import type { paths } from "./schema";
 import { getServerUrl, resolveApiUrl } from "./serverUrl";
@@ -73,6 +75,23 @@ export function getActiveKeuskupanId(): string | null {
 export const setActiveParoki = setActiveParokiId;
 export const getActiveParoki = getActiveParokiId;
 
+/**
+ * Returns native client headers (X-Client-Mode and Bearer Authorization) when running in Tauri.
+ */
+export function getNativeAuthHeaders(): Record<string, string> {
+  if (!isTauri()) {
+    return {};
+  }
+  const headers: Record<string, string> = {
+    "X-Client-Mode": "native",
+  };
+  const token = getAuthTokenSync();
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+  return headers;
+}
+
 export const api = createClient<paths>({
   baseUrl: "/api",
   fetch: (input: Request) => {
@@ -92,6 +111,11 @@ api.use({
     }
     if (activeParokiId) {
       request.headers.set("X-Paroki-Id", activeParokiId);
+    }
+    for (const [key, value] of Object.entries(getNativeAuthHeaders())) {
+      if (!request.headers.has(key)) {
+        request.headers.set(key, value);
+      }
     }
     return request;
   },
