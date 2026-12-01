@@ -1723,6 +1723,9 @@
             },
             "domain.EventSearchFilter": {
                 "properties": {
+                    "endFrom": {
+                        "type": "string"
+                    },
                     "from": {
                         "type": "string"
                     },
@@ -2632,6 +2635,9 @@
                     },
                     "assignedToMe": {
                         "type": "boolean"
+                    },
+                    "endFrom": {
+                        "type": "string"
                     },
                     "from": {
                         "type": "string"

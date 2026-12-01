@@ -64,6 +64,7 @@ func (s *Service) SearchEvents(
 		in.Status = req.Filter.Status
 		in.From = req.Filter.From
 		in.To = req.Filter.To
+		in.EndFrom = req.Filter.EndFrom
 		in.SeriesID = req.Filter.SeriesID
 		in.EventIDs = req.Filter.EventIDs
 		if req.Filter.ParokiWideOnly != nil {

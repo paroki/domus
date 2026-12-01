@@ -156,6 +156,7 @@ type LiturgiJadwalResponse struct {
 type LiturgiJadwalSearchFilter struct {
 	From          *time.Time `json:"from,omitempty"`
 	To            *time.Time `json:"to,omitempty"`
+	EndFrom       *time.Time `json:"endFrom,omitempty"`
 	Status        string     `json:"status,omitempty" validate:"omitempty,oneof=scheduled cancelled"`
 	Role          string     `json:"role,omitempty"`
 	AssignedToMe  *bool      `json:"assignedToMe,omitempty"`

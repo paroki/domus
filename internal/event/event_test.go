@@ -1438,3 +1438,54 @@ func (s *EventFeatureSuite) TestEventICSExportAndVisibility() {
 	s.Forbidden()
 	s.Equal("EVENT_FORBIDDEN", s.GetErrorResponse().Error.Code)
 }
+
+func (s *EventFeatureSuite) TestSearchEventsEndFromFilter() {
+	parokiID, _ := s.seedParokiAndOrg()
+
+	s.loginViaOTP("padmin@paroki.org")
+	s.SetHeader("X-Paroki-ID", parokiID.String())
+
+	now := time.Date(2032, 6, 15, 10, 0, 0, 0, time.UTC)
+
+	createEv := func(title string, start, end time.Time) uuid.UUID {
+		s.Request("/api/events", http.MethodPost, domain.CreateEventRequest{
+			Title:   title,
+			StartAt: start,
+			EndAt:   end,
+		})
+		s.Created()
+		return testutil.DecodeAs[domain.EventResponse](s).Data.ID
+	}
+
+	endedID := createEv("Ended Event", now.Add(-2*time.Hour), now.Add(-1*time.Minute))
+	ongoingID := createEv("Ongoing Event", now.Add(-30*time.Minute), now.Add(30*time.Minute))
+	futureID := createEv("Future Event", now.Add(2*time.Hour), now.Add(3*time.Hour))
+
+	// endFrom=now includes ongoing + future, excludes ended.
+	s.Request("/api/events/search", http.MethodPost, domain.SearchEventsRequest{
+		Filter: &domain.EventSearchFilter{EndFrom: &now, Status: "scheduled"},
+	})
+	s.OK()
+	got := testutil.DecodeAs[[]domain.EventResponse](s).Data
+	gotIDs := make([]uuid.UUID, 0, len(got))
+	for _, ev := range got {
+		gotIDs = append(gotIDs, ev.ID)
+	}
+	s.NotContains(gotIDs, endedID)
+	s.Contains(gotIDs, ongoingID)
+	s.Contains(gotIDs, futureID)
+
+	// Existing from=now (start_at >= now) still excludes ongoing.
+	s.Request("/api/events/search", http.MethodPost, domain.SearchEventsRequest{
+		Filter: &domain.EventSearchFilter{From: &now, Status: "scheduled"},
+	})
+	s.OK()
+	fromGot := testutil.DecodeAs[[]domain.EventResponse](s).Data
+	fromIDs := make([]uuid.UUID, 0, len(fromGot))
+	for _, ev := range fromGot {
+		fromIDs = append(fromIDs, ev.ID)
+	}
+	s.NotContains(fromIDs, endedID)
+	s.NotContains(fromIDs, ongoingID)
+	s.Contains(fromIDs, futureID)
+}

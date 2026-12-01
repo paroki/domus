@@ -53,6 +53,7 @@ type SearchEventsInput struct {
 	MyOrgsOnly     bool
 	From           *time.Time
 	To             *time.Time
+	EndFrom        *time.Time
 	SeriesID       *uuid.UUID
 	EventIDs       []uuid.UUID
 	Q              string
@@ -172,6 +173,9 @@ func (r *Repository) SearchEvents(ctx context.Context, in SearchEventsInput) ([]
 	}
 	if in.To != nil {
 		query = query.Where(event.StartAtLTE(in.To.UTC()))
+	}
+	if in.EndFrom != nil {
+		query = query.Where(event.EndAtGTE(in.EndFrom.UTC()))
 	}
 	if in.SeriesID != nil {
 		query = query.Where(event.SeriesIDEQ(*in.SeriesID))

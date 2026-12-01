@@ -892,3 +892,38 @@ func (s *LiturgiFeatureSuite) TestLiturgiNotificationsAndReminders() {
 	s.Require().NoError(err)
 	s.Equal(1, evUpdatedCount)
 }
+
+func (s *LiturgiFeatureSuite) TestSearchJadwalEndFromFilter() {
+	seed := s.seedParish()
+	s.loginViaOTP("litadmin@paroki.org")
+	s.SetHeader("X-Paroki-Id", seed.parokiID.String())
+
+	now := time.Date(2033, 4, 10, 9, 0, 0, 0, time.UTC)
+
+	createMass := func(title string, start, end time.Time) uuid.UUID {
+		s.Request("/api/liturgi/jadwal", http.MethodPost, domain.CreateLiturgiJadwalRequest{
+			Title:   title,
+			StartAt: start,
+			EndAt:   end,
+		})
+		s.Created()
+		return testutil.DecodeAs[domain.LiturgiJadwalResponse](s).Data.ID
+	}
+
+	endedID := createMass("Misa Selesai", now.Add(-3*time.Hour), now.Add(-1*time.Minute))
+	ongoingID := createMass("Misa Berlangsung", now.Add(-20*time.Minute), now.Add(40*time.Minute))
+	futureID := createMass("Misa Mendatang", now.Add(3*time.Hour), now.Add(4*time.Hour))
+
+	s.Request("/api/liturgi/jadwal/search", http.MethodPost, domain.SearchLiturgiJadwalRequest{
+		Filter: &domain.LiturgiJadwalSearchFilter{EndFrom: &now, Status: "scheduled"},
+	})
+	s.OK()
+	got := testutil.DecodeAs[[]domain.LiturgiJadwalResponse](s).Data
+	gotIDs := make([]uuid.UUID, 0, len(got))
+	for _, item := range got {
+		gotIDs = append(gotIDs, item.ID)
+	}
+	s.NotContains(gotIDs, endedID)
+	s.Contains(gotIDs, ongoingID)
+	s.Contains(gotIDs, futureID)
+}

@@ -102,6 +102,7 @@ type EventSearchFilter struct {
 	MyOrgsOnly     *bool       `json:"myOrgsOnly,omitempty"`
 	From           *time.Time  `json:"from,omitempty"`
 	To             *time.Time  `json:"to,omitempty"`
+	EndFrom        *time.Time  `json:"endFrom,omitempty"`
 	SeriesID       *uuid.UUID  `json:"seriesId,omitempty"`
 	EventIDs       []uuid.UUID `json:"-"`
 }

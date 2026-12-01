@@ -301,6 +301,7 @@ func (s *Service) SearchJadwal(
 	if req.Filter != nil {
 		evFilter.From = req.Filter.From
 		evFilter.To = req.Filter.To
+		evFilter.EndFrom = req.Filter.EndFrom
 		evFilter.Status = req.Filter.Status
 
 		hasPetugasFilter := req.Filter.Role != "" ||
