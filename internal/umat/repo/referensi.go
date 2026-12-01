@@ -13,28 +13,15 @@ import (
 
 // UmatReferensiInput holds fields for creating or reactivating a UmatReferensi.
 type UmatReferensiInput struct {
-	ParokiID  *uuid.UUID
 	Category  string
 	Code      string
 	Label     string
 	SortOrder int
 }
 
-// ListGlobalReferensi returns non-deleted global umat referensi rows matching optional filters.
-func (r *Repository) ListGlobalReferensi(ctx context.Context, q, category string, active *bool) ([]*ent.UmatReferensi, error) {
-	query := r.client.UmatReferensi.Query().Where(umatreferensi.ParokiIDIsNil(), umatreferensi.DeletedAtIsNil())
-	query = applyReferensiFilters(query, q, category, active)
-	return query.Order(ent.Desc(umatreferensi.FieldCreatedAt), ent.Desc(umatreferensi.FieldID)).All(ctx)
-}
-
-// ListParokiReferensi returns non-deleted tenant umat referensi rows for parokiID matching optional filters.
-func (r *Repository) ListParokiReferensi(ctx context.Context, parokiID uuid.UUID, q, category string, active *bool) ([]*ent.UmatReferensi, error) {
-	query := r.client.UmatReferensi.Query().Where(umatreferensi.ParokiIDEQ(parokiID), umatreferensi.DeletedAtIsNil())
-	query = applyReferensiFilters(query, q, category, active)
-	return query.Order(ent.Desc(umatreferensi.FieldCreatedAt), ent.Desc(umatreferensi.FieldID)).All(ctx)
-}
-
-func applyReferensiFilters(query *ent.UmatReferensiQuery, q, category string, active *bool) *ent.UmatReferensiQuery {
+// ListReferensi returns non-deleted global umat referensi rows matching optional filters.
+func (r *Repository) ListReferensi(ctx context.Context, q, category, code string, active *bool) ([]*ent.UmatReferensi, error) {
+	query := r.client.UmatReferensi.Query().Where(umatreferensi.DeletedAtIsNil())
 	if q != "" {
 		query = query.Where(umatreferensi.Or(
 			umatreferensi.CodeContainsFold(q),
@@ -45,10 +32,29 @@ func applyReferensiFilters(query *ent.UmatReferensiQuery, q, category string, ac
 	if category != "" {
 		query = query.Where(umatreferensi.CategoryEQ(category))
 	}
+	if code != "" {
+		query = query.Where(umatreferensi.CodeEQ(code))
+	}
 	if active != nil {
 		query = query.Where(umatreferensi.ActiveEQ(*active))
 	}
-	return query
+	return query.Order(
+		ent.Asc(umatreferensi.FieldSortOrder),
+		ent.Desc(umatreferensi.FieldCreatedAt),
+		ent.Desc(umatreferensi.FieldID),
+	).All(ctx)
+}
+
+// HasActiveReferensi reports whether a non-deleted, active UmatReferensi exists for (category, code).
+func (r *Repository) HasActiveReferensi(ctx context.Context, category, code string) (bool, error) {
+	return r.client.UmatReferensi.Query().
+		Where(
+			umatreferensi.DeletedAtIsNil(),
+			umatreferensi.CategoryEQ(category),
+			umatreferensi.CodeEQ(code),
+			umatreferensi.ActiveEQ(true),
+		).
+		Exist(ctx)
 }
 
 // FindReferensiByID returns a non-deleted UmatReferensi by ID.
@@ -58,22 +64,16 @@ func (r *Repository) FindReferensiByID(ctx context.Context, id uuid.UUID) (*ent.
 		Only(ctx)
 }
 
-// FindReferensiByKeyIncludeDeleted returns a UmatReferensi by (parokiID, category, code), including soft-deleted rows.
-func (r *Repository) FindReferensiByKeyIncludeDeleted(ctx context.Context, parokiID *uuid.UUID, category, code string) (*ent.UmatReferensi, error) {
-	query := r.client.UmatReferensi.Query().
-		Where(umatreferensi.CategoryEQ(category), umatreferensi.CodeEQ(code))
-	if parokiID == nil {
-		query = query.Where(umatreferensi.ParokiIDIsNil())
-	} else {
-		query = query.Where(umatreferensi.ParokiIDEQ(*parokiID))
-	}
-	return query.Only(ctx)
+// FindReferensiByKeyIncludeDeleted returns a UmatReferensi by (category, code), including soft-deleted rows.
+func (r *Repository) FindReferensiByKeyIncludeDeleted(ctx context.Context, category, code string) (*ent.UmatReferensi, error) {
+	return r.client.UmatReferensi.Query().
+		Where(umatreferensi.CategoryEQ(category), umatreferensi.CodeEQ(code)).
+		Only(ctx)
 }
 
 // CreateReferensi inserts a new UmatReferensi.
 func (r *Repository) CreateReferensi(ctx context.Context, in UmatReferensiInput) (*ent.UmatReferensi, error) {
 	return r.client.UmatReferensi.Create().
-		SetNillableParokiID(in.ParokiID).
 		SetCategory(in.Category).
 		SetCode(in.Code).
 		SetLabel(in.Label).
@@ -129,14 +129,11 @@ func (r *Repository) SoftDeleteReferensi(ctx context.Context, id uuid.UUID, at t
 		Exec(ctx)
 }
 
-// IsReferensiCodeInUse reports whether any non-deleted Keluarga or Umat row in scope references code for category.
-func (r *Repository) IsReferensiCodeInUse(ctx context.Context, parokiID *uuid.UUID, category, code string) (bool, error) {
+// IsReferensiCodeInUse reports whether any non-deleted Keluarga or Umat row globally references code for category.
+func (r *Repository) IsReferensiCodeInUse(ctx context.Context, category, code string) (bool, error) {
 	switch category {
 	case "status_rumah", "status_ekonomi":
 		q := r.client.Keluarga.Query().Where(keluarga.DeletedAtIsNil())
-		if parokiID != nil {
-			q = q.Where(keluarga.ParokiIDEQ(*parokiID))
-		}
 		if category == "status_rumah" {
 			q = q.Where(keluarga.StatusRumahEQ(code))
 		} else {
@@ -145,9 +142,6 @@ func (r *Repository) IsReferensiCodeInUse(ctx context.Context, parokiID *uuid.UU
 		return q.Exist(ctx)
 	default:
 		q := r.client.Umat.Query().Where(umat.DeletedAtIsNil())
-		if parokiID != nil {
-			q = q.Where(umat.ParokiIDEQ(*parokiID))
-		}
 		switch category {
 		case "agama":
 			q = q.Where(umat.AgamaEQ(code))

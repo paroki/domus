@@ -1144,9 +1144,6 @@
                     "code": {
                         "type": "string"
                     },
-                    "global": {
-                        "type": "boolean"
-                    },
                     "label": {
                         "minLength": 1,
                         "type": "string"
@@ -1823,6 +1820,9 @@
                         "type": "boolean"
                     },
                     "lingkunganId": {
+                        "type": "string"
+                    },
+                    "namaKeluarga": {
                         "type": "string"
                     },
                     "nomorKk": {
@@ -4578,9 +4578,6 @@
                     "label": {
                         "type": "string"
                     },
-                    "parokiId": {
-                        "type": "string"
-                    },
                     "sortOrder": {
                         "type": "integer"
                     },
@@ -4598,12 +4595,7 @@
                     "category": {
                         "type": "string"
                     },
-                    "scope": {
-                        "enum": [
-                            "all",
-                            "global",
-                            "paroki"
-                        ],
+                    "code": {
                         "type": "string"
                     }
                 },
@@ -4675,6 +4667,9 @@
                         "type": "string"
                     },
                     "lingkunganId": {
+                        "type": "string"
+                    },
+                    "nama": {
                         "type": "string"
                     },
                     "nik": {
@@ -20126,7 +20121,7 @@
         },
         "/umat/referensi": {
             "post": {
-                "description": "Creates a global (super-admin) or parish-scoped (umat:admin) umat referensi, reactivating soft-deleted matches.",
+                "description": "Creates a global (super-admin or keuskupan-admin) umat referensi, reactivating soft-deleted matches.",
                 "operationId": "createUmatReferensi",
                 "requestBody": {
                     "content": {
@@ -20211,7 +20206,7 @@
         },
         "/umat/referensi/search": {
             "post": {
-                "description": "Searches global and/or parish-scoped Data Umat referensi entries with tenant override on matching (category, code).",
+                "description": "Searches global Data Umat referensi entries.",
                 "operationId": "searchUmatReferensi",
                 "requestBody": {
                     "content": {
@@ -20285,7 +20280,7 @@
         },
         "/umat/referensi/{id}": {
             "delete": {
-                "description": "Soft-deletes a global (super-admin) or parish-scoped (umat:admin) umat referensi if not in use.",
+                "description": "Soft-deletes a global (super-admin or keuskupan-admin) umat referensi if not in use.",
                 "operationId": "deleteUmatReferensi",
                 "parameters": [
                     {
@@ -20359,7 +20354,7 @@
                 ]
             },
             "get": {
-                "description": "Returns a single non-deleted umat referensi if global or owned by the active parish.",
+                "description": "Returns a single non-deleted global umat referensi.",
                 "operationId": "getUmatReferensi",
                 "parameters": [
                     {
@@ -20420,7 +20415,7 @@
                 ]
             },
             "patch": {
-                "description": "Updates mutable fields of a global (super-admin) or parish-scoped (umat:admin) umat referensi.",
+                "description": "Updates mutable fields of a global (super-admin or keuskupan-admin) umat referensi.",
                 "operationId": "updateUmatReferensi",
                 "parameters": [
                     {

@@ -38907,7 +38907,6 @@ type UmatReferensiMutation struct {
 	created_by    *uuid.UUID
 	updated_by    *uuid.UUID
 	deleted_at    *time.Time
-	paroki_id     *uuid.UUID
 	category      *string
 	code          *string
 	label         *string
@@ -39243,55 +39242,6 @@ func (m *UmatReferensiMutation) ResetDeletedAt() {
 	delete(m.clearedFields, umatreferensi.FieldDeletedAt)
 }
 
-// SetParokiID sets the "paroki_id" field.
-func (m *UmatReferensiMutation) SetParokiID(u uuid.UUID) {
-	m.paroki_id = &u
-}
-
-// ParokiID returns the value of the "paroki_id" field in the mutation.
-func (m *UmatReferensiMutation) ParokiID() (r uuid.UUID, exists bool) {
-	v := m.paroki_id
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldParokiID returns the old "paroki_id" field's value of the UmatReferensi entity.
-// If the UmatReferensi object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *UmatReferensiMutation) OldParokiID(ctx context.Context) (v *uuid.UUID, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldParokiID is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldParokiID requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldParokiID: %w", err)
-	}
-	return oldValue.ParokiID, nil
-}
-
-// ClearParokiID clears the value of the "paroki_id" field.
-func (m *UmatReferensiMutation) ClearParokiID() {
-	m.paroki_id = nil
-	m.clearedFields[umatreferensi.FieldParokiID] = struct{}{}
-}
-
-// ParokiIDCleared returns if the "paroki_id" field was cleared in this mutation.
-func (m *UmatReferensiMutation) ParokiIDCleared() bool {
-	_, ok := m.clearedFields[umatreferensi.FieldParokiID]
-	return ok
-}
-
-// ResetParokiID resets all changes to the "paroki_id" field.
-func (m *UmatReferensiMutation) ResetParokiID() {
-	m.paroki_id = nil
-	delete(m.clearedFields, umatreferensi.FieldParokiID)
-}
-
 // SetCategory sets the "category" field.
 func (m *UmatReferensiMutation) SetCategory(s string) {
 	m.category = &s
@@ -39526,7 +39476,7 @@ func (m *UmatReferensiMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *UmatReferensiMutation) Fields() []string {
-	fields := make([]string, 0, 11)
+	fields := make([]string, 0, 10)
 	if m.created_at != nil {
 		fields = append(fields, umatreferensi.FieldCreatedAt)
 	}
@@ -39541,9 +39491,6 @@ func (m *UmatReferensiMutation) Fields() []string {
 	}
 	if m.deleted_at != nil {
 		fields = append(fields, umatreferensi.FieldDeletedAt)
-	}
-	if m.paroki_id != nil {
-		fields = append(fields, umatreferensi.FieldParokiID)
 	}
 	if m.category != nil {
 		fields = append(fields, umatreferensi.FieldCategory)
@@ -39578,8 +39525,6 @@ func (m *UmatReferensiMutation) Field(name string) (ent.Value, bool) {
 		return m.UpdatedBy()
 	case umatreferensi.FieldDeletedAt:
 		return m.DeletedAt()
-	case umatreferensi.FieldParokiID:
-		return m.ParokiID()
 	case umatreferensi.FieldCategory:
 		return m.Category()
 	case umatreferensi.FieldCode:
@@ -39609,8 +39554,6 @@ func (m *UmatReferensiMutation) OldField(ctx context.Context, name string) (ent.
 		return m.OldUpdatedBy(ctx)
 	case umatreferensi.FieldDeletedAt:
 		return m.OldDeletedAt(ctx)
-	case umatreferensi.FieldParokiID:
-		return m.OldParokiID(ctx)
 	case umatreferensi.FieldCategory:
 		return m.OldCategory(ctx)
 	case umatreferensi.FieldCode:
@@ -39664,13 +39607,6 @@ func (m *UmatReferensiMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetDeletedAt(v)
-		return nil
-	case umatreferensi.FieldParokiID:
-		v, ok := value.(uuid.UUID)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetParokiID(v)
 		return nil
 	case umatreferensi.FieldCategory:
 		v, ok := value.(string)
@@ -39761,9 +39697,6 @@ func (m *UmatReferensiMutation) ClearedFields() []string {
 	if m.FieldCleared(umatreferensi.FieldDeletedAt) {
 		fields = append(fields, umatreferensi.FieldDeletedAt)
 	}
-	if m.FieldCleared(umatreferensi.FieldParokiID) {
-		fields = append(fields, umatreferensi.FieldParokiID)
-	}
 	return fields
 }
 
@@ -39787,9 +39720,6 @@ func (m *UmatReferensiMutation) ClearField(name string) error {
 	case umatreferensi.FieldDeletedAt:
 		m.ClearDeletedAt()
 		return nil
-	case umatreferensi.FieldParokiID:
-		m.ClearParokiID()
-		return nil
 	}
 	return fmt.Errorf("unknown UmatReferensi nullable field %s", name)
 }
@@ -39812,9 +39742,6 @@ func (m *UmatReferensiMutation) ResetField(name string) error {
 		return nil
 	case umatreferensi.FieldDeletedAt:
 		m.ResetDeletedAt()
-		return nil
-	case umatreferensi.FieldParokiID:
-		m.ResetParokiID()
 		return nil
 	case umatreferensi.FieldCategory:
 		m.ResetCategory()

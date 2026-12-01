@@ -1063,23 +1063,23 @@ func init() {
 	// umatreferensi.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
 	umatreferensi.UpdateDefaultUpdatedAt = umatreferensiDescUpdatedAt.UpdateDefault.(func() time.Time)
 	// umatreferensiDescCategory is the schema descriptor for category field.
-	umatreferensiDescCategory := umatreferensiFields[1].Descriptor()
+	umatreferensiDescCategory := umatreferensiFields[0].Descriptor()
 	// umatreferensi.CategoryValidator is a validator for the "category" field. It is called by the builders before save.
 	umatreferensi.CategoryValidator = umatreferensiDescCategory.Validators[0].(func(string) error)
 	// umatreferensiDescCode is the schema descriptor for code field.
-	umatreferensiDescCode := umatreferensiFields[2].Descriptor()
+	umatreferensiDescCode := umatreferensiFields[1].Descriptor()
 	// umatreferensi.CodeValidator is a validator for the "code" field. It is called by the builders before save.
 	umatreferensi.CodeValidator = umatreferensiDescCode.Validators[0].(func(string) error)
 	// umatreferensiDescLabel is the schema descriptor for label field.
-	umatreferensiDescLabel := umatreferensiFields[3].Descriptor()
+	umatreferensiDescLabel := umatreferensiFields[2].Descriptor()
 	// umatreferensi.LabelValidator is a validator for the "label" field. It is called by the builders before save.
 	umatreferensi.LabelValidator = umatreferensiDescLabel.Validators[0].(func(string) error)
 	// umatreferensiDescSortOrder is the schema descriptor for sort_order field.
-	umatreferensiDescSortOrder := umatreferensiFields[4].Descriptor()
+	umatreferensiDescSortOrder := umatreferensiFields[3].Descriptor()
 	// umatreferensi.DefaultSortOrder holds the default value on creation for the sort_order field.
 	umatreferensi.DefaultSortOrder = umatreferensiDescSortOrder.Default.(int)
 	// umatreferensiDescActive is the schema descriptor for active field.
-	umatreferensiDescActive := umatreferensiFields[5].Descriptor()
+	umatreferensiDescActive := umatreferensiFields[4].Descriptor()
 	// umatreferensi.DefaultActive holds the default value on creation for the active field.
 	umatreferensi.DefaultActive = umatreferensiDescActive.Default.(bool)
 	// umatreferensiDescID is the schema descriptor for id field.

@@ -95,26 +95,6 @@ func (_u *UmatReferensiUpdate) ClearDeletedAt() *UmatReferensiUpdate {
 	return _u
 }
 
-// SetParokiID sets the "paroki_id" field.
-func (_u *UmatReferensiUpdate) SetParokiID(v uuid.UUID) *UmatReferensiUpdate {
-	_u.mutation.SetParokiID(v)
-	return _u
-}
-
-// SetNillableParokiID sets the "paroki_id" field if the given value is not nil.
-func (_u *UmatReferensiUpdate) SetNillableParokiID(v *uuid.UUID) *UmatReferensiUpdate {
-	if v != nil {
-		_u.SetParokiID(*v)
-	}
-	return _u
-}
-
-// ClearParokiID clears the value of the "paroki_id" field.
-func (_u *UmatReferensiUpdate) ClearParokiID() *UmatReferensiUpdate {
-	_u.mutation.ClearParokiID()
-	return _u
-}
-
 // SetCategory sets the "category" field.
 func (_u *UmatReferensiUpdate) SetCategory(v string) *UmatReferensiUpdate {
 	_u.mutation.SetCategory(v)
@@ -292,12 +272,6 @@ func (_u *UmatReferensiUpdate) sqlSave(ctx context.Context) (_node int, err erro
 	if _u.mutation.DeletedAtCleared() {
 		_spec.ClearField(umatreferensi.FieldDeletedAt, field.TypeTime)
 	}
-	if value, ok := _u.mutation.ParokiID(); ok {
-		_spec.SetField(umatreferensi.FieldParokiID, field.TypeUUID, value)
-	}
-	if _u.mutation.ParokiIDCleared() {
-		_spec.ClearField(umatreferensi.FieldParokiID, field.TypeUUID)
-	}
 	if value, ok := _u.mutation.Category(); ok {
 		_spec.SetField(umatreferensi.FieldCategory, field.TypeString, value)
 	}
@@ -399,26 +373,6 @@ func (_u *UmatReferensiUpdateOne) SetNillableDeletedAt(v *time.Time) *UmatRefere
 // ClearDeletedAt clears the value of the "deleted_at" field.
 func (_u *UmatReferensiUpdateOne) ClearDeletedAt() *UmatReferensiUpdateOne {
 	_u.mutation.ClearDeletedAt()
-	return _u
-}
-
-// SetParokiID sets the "paroki_id" field.
-func (_u *UmatReferensiUpdateOne) SetParokiID(v uuid.UUID) *UmatReferensiUpdateOne {
-	_u.mutation.SetParokiID(v)
-	return _u
-}
-
-// SetNillableParokiID sets the "paroki_id" field if the given value is not nil.
-func (_u *UmatReferensiUpdateOne) SetNillableParokiID(v *uuid.UUID) *UmatReferensiUpdateOne {
-	if v != nil {
-		_u.SetParokiID(*v)
-	}
-	return _u
-}
-
-// ClearParokiID clears the value of the "paroki_id" field.
-func (_u *UmatReferensiUpdateOne) ClearParokiID() *UmatReferensiUpdateOne {
-	_u.mutation.ClearParokiID()
 	return _u
 }
 
@@ -628,12 +582,6 @@ func (_u *UmatReferensiUpdateOne) sqlSave(ctx context.Context) (_node *UmatRefer
 	}
 	if _u.mutation.DeletedAtCleared() {
 		_spec.ClearField(umatreferensi.FieldDeletedAt, field.TypeTime)
-	}
-	if value, ok := _u.mutation.ParokiID(); ok {
-		_spec.SetField(umatreferensi.FieldParokiID, field.TypeUUID, value)
-	}
-	if _u.mutation.ParokiIDCleared() {
-		_spec.ClearField(umatreferensi.FieldParokiID, field.TypeUUID)
 	}
 	if value, ok := _u.mutation.Category(); ok {
 		_spec.SetField(umatreferensi.FieldCategory, field.TypeString, value)

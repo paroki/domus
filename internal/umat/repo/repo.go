@@ -49,6 +49,7 @@ type KeluargaFilter struct {
 	LingkunganID *uuid.UUID
 	Aktif        *bool
 	NomorKKHash  string
+	NamaKeluarga string
 	Sort         string
 	CursorTime   *time.Time
 	CursorName   *string
@@ -68,6 +69,7 @@ type UmatFilter struct {
 	Almarhum         *bool
 	TanggalLahir     string
 	NIKHash          string
+	Nama             string
 	Sort             string
 	CursorTime       *time.Time
 	CursorName       *string
@@ -96,6 +98,9 @@ func (r *Repository) SearchKeluarga(ctx context.Context, parokiID uuid.UUID, f K
 	}
 	if f.NomorKKHash != "" {
 		q = q.Where(keluarga.NomorKkHashEQ(f.NomorKKHash))
+	}
+	if f.NamaKeluarga != "" {
+		q = q.Where(keluarga.NamaKeluargaEqualFold(f.NamaKeluarga))
 	}
 
 	switch f.Sort {
@@ -195,6 +200,9 @@ func (r *Repository) SearchUmat(ctx context.Context, parokiID uuid.UUID, f UmatF
 	}
 	if f.NIKHash != "" {
 		q = q.Where(umat.NikHashEQ(f.NIKHash))
+	}
+	if f.Nama != "" {
+		q = q.Where(umat.NamaEqualFold(f.Nama))
 	}
 
 	switch f.Sort {
@@ -382,6 +390,8 @@ func (r *Repository) NextNomorRegistrasi(ctx context.Context, parokiID uuid.UUID
 			keluarga.NomorRegistrasiHasPrefix(prefix),
 			keluarga.DeletedAtIsNil(),
 		).
+		Order(ent.Desc(keluarga.FieldNomorRegistrasi)).
+		Limit(1).
 		Select(keluarga.FieldNomorRegistrasi).
 		Strings(ctx)
 	if err != nil {
@@ -399,6 +409,8 @@ func (r *Repository) NextNomorInduk(ctx context.Context, parokiID uuid.UUID, yea
 			umat.NomorIndukHasPrefix(prefix),
 			umat.DeletedAtIsNil(),
 		).
+		Order(ent.Desc(umat.FieldNomorInduk)).
+		Limit(1).
 		Select(umat.FieldNomorInduk).
 		Strings(ctx)
 	if err != nil {

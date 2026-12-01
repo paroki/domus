@@ -1,10 +1,15 @@
 package umat_test
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
+	"net/http/httptest"
+	"sync"
 	"testing"
 	"time"
 
@@ -380,12 +385,13 @@ func (s *UmatSuite) TestKeluargaAndUmatCRUD_EncryptionMaskingAndValidations() {
 	s.Request("/api/umat/search", http.MethodPost, domain.SearchUmatRequest{})
 	s.Forbidden()
 
-	// Login as umat:admin and create active umat referensi entries.
-	s.loginViaOTP("uadmin@paroki.org")
+	// Create active global umat referensi entries as super-admin, then switch to umat:admin.
 	s.Request("/api/umat/referensi", http.MethodPost, domain.CreateUmatReferensiRequest{Category: "status_rumah", Code: "milik_sendiri", Label: "Milik Sendiri"})
 	s.Created()
 	s.Request("/api/umat/referensi", http.MethodPost, domain.CreateUmatReferensiRequest{Category: "agama", Code: "katolik", Label: "Katolik"})
 	s.Created()
+
+	s.loginViaOTP("uadmin@paroki.org")
 
 	// Create Keluarga with auto-resolved wilayahId from lingkunganId, encrypted nomorKk, civil territory, and lookup.
 	kk1 := "  3174010101900001  "
@@ -828,7 +834,7 @@ func (s *UmatSuite) TestUmatLookup_RBAC_PIIFree_AndDeleteInUseGuard() {
 	s.NoContent()
 }
 
-func (s *UmatSuite) TestUmatReferensi_CRUD_Merge_RBAC_AndInUseGuard() {
+func (s *UmatSuite) TestUmatReferensi_Global_RBAC_FilterCode_AndInUseGuard() {
 	ctx := context.Background()
 
 	// Setup keuskupan + paroki + users.
@@ -845,6 +851,8 @@ func (s *UmatSuite) TestUmatReferensi_CRUD_Merge_RBAC_AndInUseGuard() {
 	s.Created()
 	paroki := testutil.DecodeAs[refdomain.ParokiResponse](s).Data
 
+	kAdminUser, err := s.userFeature.EnsureUser(ctx, "keuskupanadmin-ref@paroki.org", "Keuskupan Admin Ref", "", "email", "keuskupanadmin-ref@paroki.org")
+	s.Require().NoError(err)
 	uAdminUser, err := s.userFeature.EnsureUser(ctx, "umatadmin-ref@paroki.org", "Umat Admin Ref", "", "email", "umatadmin-ref@paroki.org")
 	s.Require().NoError(err)
 	pAdminUser, err := s.userFeature.EnsureUser(ctx, "parokiadmin-ref@paroki.org", "Paroki Admin Ref", "", "email", "parokiadmin-ref@paroki.org")
@@ -857,11 +865,12 @@ func (s *UmatSuite) TestUmatReferensi_CRUD_Merge_RBAC_AndInUseGuard() {
 		s.Require().NoError(err)
 	}
 
+	s.Require().NoError(s.enforcer.AssignRole(ctx, authz.UserSubject(kAdminUser.ID), tenant.RoleKeuskupanAdmin, authz.KeuskupanDomain(keuskupan.ID)))
 	s.Require().NoError(s.enforcer.AssignRole(ctx, authz.UserSubject(uAdminUser.ID), umat.RoleAdmin, authz.ParokiDomain(paroki.ID)))
 	s.Require().NoError(s.enforcer.AssignRole(ctx, authz.UserSubject(pAdminUser.ID), tenant.RoleParokiAdmin, authz.ParokiDomain(paroki.ID)))
 
-	// 1. Super-admin creates global referensi; super-admin cannot write parish-scoped referensi (G8).
-	s.SetHeader("X-Paroki-Id", paroki.ID.String())
+	// 1. Super-admin creates global referensi WITHOUT X-Paroki-Id.
+	s.SetHeader("X-Paroki-Id", "")
 	defer s.SetHeader("X-Paroki-Id", "")
 
 	s.Request("/api/umat/referensi", http.MethodPost, domain.CreateUmatReferensiRequest{
@@ -869,30 +878,51 @@ func (s *UmatSuite) TestUmatReferensi_CRUD_Merge_RBAC_AndInUseGuard() {
 		Code:      "katolik",
 		Label:     "Katolik Global",
 		SortOrder: 1,
-		Global:    true,
 	})
 	s.Created()
 	globalAgama := testutil.DecodeAs[domain.UmatReferensiResponse](s).Data
-	s.Nil(globalAgama.ParokiID)
+	s.Equal("katolik", globalAgama.Code)
 
-	s.Request("/api/umat/referensi", http.MethodPost, domain.CreateUmatReferensiRequest{
-		Category: "agama",
-		Code:     "kristen",
-		Label:    "Kristen Parish",
-		Global:   false,
-	})
-	s.Forbidden()
+	// 1-char blood type codes ("a", "b", "o") pass validation.
+	for idx, code := range []string{"a", "b", "o"} {
+		s.Request("/api/umat/referensi", http.MethodPost, domain.CreateUmatReferensiRequest{
+			Category:  "golongan_darah",
+			Code:      code,
+			Label:     "Golongan " + code,
+			SortOrder: idx + 1,
+		})
+		s.Created()
+	}
 
 	// Invalid category -> 422 VALIDATION_ERROR.
 	s.Request("/api/umat/referensi", http.MethodPost, domain.CreateUmatReferensiRequest{
 		Category: "status_paroki",
 		Code:     "aktif",
 		Label:    "Aktif",
-		Global:   true,
 	})
 	s.UnprocessableEntity()
 
-	// 2. Paroki-admin without umat:admin -> 403 on write.
+	// 2. Keuskupan-admin CAN create/update/delete global referensi WITHOUT X-Paroki-Id.
+	s.loginViaOTP("keuskupanadmin-ref@paroki.org")
+	s.Request("/api/umat/referensi", http.MethodPost, domain.CreateUmatReferensiRequest{
+		Category:  "status_rumah",
+		Code:      "kontrak",
+		Label:     "Kontrak",
+		SortOrder: 1,
+	})
+	s.Created()
+	rumahRef := testutil.DecodeAs[domain.UmatReferensiResponse](s).Data
+
+	// Duplicate (category, code) -> 409 UMAT_REFERENSI_CONFLICT.
+	s.Request("/api/umat/referensi", http.MethodPost, domain.CreateUmatReferensiRequest{
+		Category: "status_rumah",
+		Code:     "kontrak",
+		Label:    "Duplicate",
+	})
+	s.Conflict()
+	s.Equal("UMAT_REFERENSI_CONFLICT", s.GetErrorResponse().Error.Code)
+
+	// 3. Paroki-admin without write permission -> 403 on write.
 	s.loginViaOTP("parokiadmin-ref@paroki.org")
 	s.Request("/api/umat/referensi", http.MethodPost, domain.CreateUmatReferensiRequest{
 		Category: "agama",
@@ -901,10 +931,10 @@ func (s *UmatSuite) TestUmatReferensi_CRUD_Merge_RBAC_AndInUseGuard() {
 	})
 	s.Forbidden()
 
-	// 3. Regular user (user:user) -> 200 on search & get, 403 on write.
+	// 4. Regular user (user:user) -> 200 on search (including without X-Paroki-Id) & get, 403 on write.
 	s.loginViaOTP("user-ref@paroki.org")
 	s.Request("/api/umat/referensi/search", http.MethodPost, domain.SearchUmatReferensiRequest{
-		Filter: &domain.UmatReferensiSearchFilter{Category: "agama"},
+		Filter: &domain.UmatReferensiSearchFilter{Category: "agama", Code: "katolik"},
 	})
 	s.OK()
 	searchRes := testutil.DecodeAs[[]domain.UmatReferensiResponse](s).Data
@@ -925,68 +955,21 @@ func (s *UmatSuite) TestUmatReferensi_CRUD_Merge_RBAC_AndInUseGuard() {
 	s.Request("/api/umat/referensi/"+globalAgama.ID.String(), http.MethodDelete, nil)
 	s.Forbidden()
 
-	// 4. umat:admin cannot write global, CAN write parish-scoped & override global.
+	// 5. umat:admin CANNOT write global referensi (403), but CAN use referensi in Keluarga/Umat.
 	s.loginViaOTP("umatadmin-ref@paroki.org")
+	s.SetHeader("X-Paroki-Id", paroki.ID.String())
 	s.Request("/api/umat/referensi", http.MethodPost, domain.CreateUmatReferensiRequest{
 		Category: "agama",
 		Code:     "buddha",
 		Label:    "Buddha",
-		Global:   true,
 	})
 	s.Forbidden()
-
-	// Parish override for katolik + new parish-only status_rumah.
-	s.Request("/api/umat/referensi", http.MethodPost, domain.CreateUmatReferensiRequest{
-		Category:  "agama",
-		Code:      "katolik",
-		Label:     "Katolik Paroki",
-		SortOrder: 1,
-	})
-	s.Created()
-	parishAgama := testutil.DecodeAs[domain.UmatReferensiResponse](s).Data
-	s.Require().NotNil(parishAgama.ParokiID)
-	s.Equal(paroki.ID, *parishAgama.ParokiID)
-
-	// Duplicate in same scope -> 409 UMAT_REFERENSI_CONFLICT.
-	s.Request("/api/umat/referensi", http.MethodPost, domain.CreateUmatReferensiRequest{
-		Category: "agama",
-		Code:     "katolik",
-		Label:    "Duplicate",
-	})
-	s.Conflict()
-	s.Equal("UMAT_REFERENSI_CONFLICT", s.GetErrorResponse().Error.Code)
-
-	// Search merge (scope=all) returns parish override; scope=global returns global; scope=paroki returns parish.
-	s.Request("/api/umat/referensi/search", http.MethodPost, domain.SearchUmatReferensiRequest{
-		Filter: &domain.UmatReferensiSearchFilter{Category: "agama", Scope: "all"},
-	})
-	s.OK()
-	merged := testutil.DecodeAs[[]domain.UmatReferensiResponse](s).Data
-	s.Len(merged, 1)
-	s.Equal("Katolik Paroki", merged[0].Label)
-
-	s.Request("/api/umat/referensi/search", http.MethodPost, domain.SearchUmatReferensiRequest{
-		Filter: &domain.UmatReferensiSearchFilter{Category: "agama", Scope: "global"},
-	})
-	s.OK()
-	globList := testutil.DecodeAs[[]domain.UmatReferensiResponse](s).Data
-	s.Len(globList, 1)
-	s.Equal("Katolik Global", globList[0].Label)
 
 	// Invalid category in search -> 422 VALIDATION_ERROR.
 	s.Request("/api/umat/referensi/search", http.MethodPost, domain.SearchUmatReferensiRequest{
 		Filter: &domain.UmatReferensiSearchFilter{Category: "bad_cat"},
 	})
 	s.UnprocessableEntity()
-
-	// Create status_rumah, use it in Keluarga, verify UMAT_IN_USE on delete, then delete Keluarga and verify soft-delete + reactivation.
-	s.Request("/api/umat/referensi", http.MethodPost, domain.CreateUmatReferensiRequest{
-		Category: "status_rumah",
-		Code:     "kontrak",
-		Label:    "Kontrak",
-	})
-	s.Created()
-	rumahRef := testutil.DecodeAs[domain.UmatReferensiResponse](s).Data
 
 	// Create Keluarga with unknown status_rumah -> 422 VALIDATION_ERROR.
 	s.Request("/api/umat/keluarga", http.MethodPost, domain.CreateKeluargaRequest{
@@ -1002,15 +985,58 @@ func (s *UmatSuite) TestUmatReferensi_CRUD_Merge_RBAC_AndInUseGuard() {
 	s.Created()
 	kelKontrak := testutil.DecodeAs[domain.KeluargaDetailResponse](s).Data
 
-	// Delete status_rumah while in use -> 409 UMAT_IN_USE.
+	// Create Umat with 1-char golonganDarah "a" + test exact-match filters.
+	s.Request("/api/umat", http.MethodPost, domain.CreateUmatRequest{
+		KeluargaID:    &kelKontrak.ID,
+		Nama:          "Budi Hartono",
+		JenisKelamin:  "pria",
+		GolonganDarah: ptrStr("a"),
+	})
+	s.Created()
+	umatA := testutil.DecodeAs[domain.UmatDetailResponse](s).Data
+	s.Require().NotNil(umatA.GolonganDarah)
+	s.Equal("a", *umatA.GolonganDarah)
+
+	// Exact-match filter.namaKeluarga (case-insensitive) & filter.nama.
+	s.Request("/api/umat/keluarga/search", http.MethodPost, domain.SearchKeluargaRequest{
+		Filter: &domain.KeluargaSearchFilter{NamaKeluarga: "kel kontrak"},
+	})
+	s.OK()
+	s.Len(testutil.DecodeAs[[]domain.KeluargaListItemResponse](s).Data, 1)
+	s.Request("/api/umat/keluarga/search", http.MethodPost, domain.SearchKeluargaRequest{
+		Filter: &domain.KeluargaSearchFilter{NamaKeluarga: "Kel"},
+	})
+	s.OK()
+	s.Empty(testutil.DecodeAs[[]domain.KeluargaListItemResponse](s).Data)
+
+	s.Request("/api/umat/search", http.MethodPost, domain.SearchUmatRequest{
+		Filter: &domain.UmatSearchFilter{Nama: "budi hartono"},
+	})
+	s.OK()
+	s.Len(testutil.DecodeAs[[]domain.UmatListItemResponse](s).Data, 1)
+	s.Request("/api/umat/search", http.MethodPost, domain.SearchUmatRequest{
+		Filter: &domain.UmatSearchFilter{Nama: "Budi"},
+	})
+	s.OK()
+	s.Empty(testutil.DecodeAs[[]domain.UmatListItemResponse](s).Data)
+
+	// Delete status_rumah while in use (by keuskupan-admin) -> 409 UMAT_IN_USE.
+	s.loginViaOTP("keuskupanadmin-ref@paroki.org")
+	s.SetHeader("X-Paroki-Id", "")
 	s.Request("/api/umat/referensi/"+rumahRef.ID.String(), http.MethodDelete, nil)
 	s.Conflict()
 	s.Equal("UMAT_IN_USE", s.GetErrorResponse().Error.Code)
 
-	// Delete Keluarga -> Delete status_rumah succeeds -> Re-create reactivates same ID.
+	// Delete Umat & Keluarga -> Delete status_rumah succeeds -> Re-create reactivates same ID.
+	s.loginViaOTP("umatadmin-ref@paroki.org")
+	s.SetHeader("X-Paroki-Id", paroki.ID.String())
+	s.Request("/api/umat/"+umatA.ID.String(), http.MethodDelete, nil)
+	s.NoContent()
 	s.Request("/api/umat/keluarga/"+kelKontrak.ID.String(), http.MethodDelete, nil)
 	s.NoContent()
 
+	s.loginViaOTP("keuskupanadmin-ref@paroki.org")
+	s.SetHeader("X-Paroki-Id", "")
 	s.Request("/api/umat/referensi/"+rumahRef.ID.String(), http.MethodDelete, nil)
 	s.NoContent()
 
@@ -1023,6 +1049,124 @@ func (s *UmatSuite) TestUmatReferensi_CRUD_Merge_RBAC_AndInUseGuard() {
 	reactivated := testutil.DecodeAs[domain.UmatReferensiResponse](s).Data
 	s.Equal(rumahRef.ID, reactivated.ID)
 	s.Equal("Kontrak Reactivated", reactivated.Label)
+}
+
+func (s *UmatSuite) TestConcurrentCreation_KeluargaAndUmatSequences() {
+	ctx := context.Background()
+	s.loginViaOTP("admin@paroki.org")
+	s.Request("/api/ref/keuskupan", http.MethodPost, refdomain.CreateKeuskupanRequest{Kode: "kaj-conc", Nama: "KAJ Conc"})
+	s.Created()
+	keuskupan := testutil.DecodeAs[refdomain.KeuskupanResponse](s).Data
+
+	s.Request("/api/ref/paroki", http.MethodPost, refdomain.CreateParokiRequest{
+		KeuskupanID: keuskupan.ID,
+		Kode:        "p-conc",
+		Nama:        "Paroki Conc",
+	})
+	s.Created()
+	paroki := testutil.DecodeAs[refdomain.ParokiResponse](s).Data
+
+	uAdminUser, err := s.userFeature.EnsureUser(ctx, "uadmin-conc@paroki.org", "Umat Admin Conc", "", "email", "uadmin-conc@paroki.org")
+	s.Require().NoError(err)
+	_, err = s.tenantFeature.EnsureParokiTenantMember(ctx, paroki.ID, uAdminUser.ID)
+	s.Require().NoError(err)
+	s.Require().NoError(s.enforcer.AssignRole(ctx, authz.UserSubject(uAdminUser.ID), umat.RoleAdmin, authz.ParokiDomain(paroki.ID)))
+
+	s.loginViaOTP("uadmin-conc@paroki.org")
+	cookies := append([]*http.Cookie(nil), s.Cookies...)
+
+	postConcurrent := func(path string, payload any) (*http.Response, error) {
+		raw, merr := json.Marshal(payload)
+		if merr != nil {
+			return nil, merr
+		}
+		req := httptest.NewRequest(http.MethodPost, path, bytes.NewReader(raw))
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("X-Paroki-Id", paroki.ID.String())
+		for _, c := range cookies {
+			req.AddCookie(c)
+		}
+		return s.App.Test(req)
+	}
+
+	const workers = 5
+	var wg sync.WaitGroup
+	kelNos := make([]string, workers)
+	kelErrs := make([]error, workers)
+	for i := range workers {
+		wg.Add(1)
+		go func(idx int) {
+			defer wg.Done()
+			res, rerr := postConcurrent("/api/umat/keluarga", domain.CreateKeluargaRequest{
+				NamaKeluarga: fmt.Sprintf("Keluarga Concurrent %d", idx),
+			})
+			if rerr != nil {
+				kelErrs[idx] = rerr
+				return
+			}
+			defer func() { _ = res.Body.Close() }()
+			if res.StatusCode != http.StatusCreated {
+				kelErrs[idx] = fmt.Errorf("status %d", res.StatusCode)
+				return
+			}
+			var env struct {
+				Data domain.KeluargaDetailResponse `json:"data"`
+			}
+			if derr := json.NewDecoder(res.Body).Decode(&env); derr != nil {
+				kelErrs[idx] = derr
+				return
+			}
+			kelNos[idx] = env.Data.NomorRegistrasi
+		}(i)
+	}
+	wg.Wait()
+
+	seenKel := make(map[string]struct{}, workers)
+	for i := range workers {
+		s.Require().NoError(kelErrs[i])
+		s.NotEmpty(kelNos[i])
+		seenKel[kelNos[i]] = struct{}{}
+	}
+	s.Len(seenKel, workers)
+
+	umatNos := make([]string, workers)
+	umatErrs := make([]error, workers)
+	for i := range workers {
+		wg.Add(1)
+		go func(idx int) {
+			defer wg.Done()
+			res, rerr := postConcurrent("/api/umat", domain.CreateUmatRequest{
+				Nama:         fmt.Sprintf("Umat Concurrent %d", idx),
+				JenisKelamin: "pria",
+			})
+			if rerr != nil {
+				umatErrs[idx] = rerr
+				return
+			}
+			defer func() { _ = res.Body.Close() }()
+			if res.StatusCode != http.StatusCreated {
+				umatErrs[idx] = fmt.Errorf("status %d", res.StatusCode)
+				return
+			}
+			var env struct {
+				Data domain.UmatDetailResponse `json:"data"`
+			}
+			if derr := json.NewDecoder(res.Body).Decode(&env); derr != nil {
+				umatErrs[idx] = derr
+				return
+			}
+			umatNos[idx] = env.Data.NomorInduk
+		}(i)
+	}
+	wg.Wait()
+
+	seenUmat := make(map[string]struct{}, workers)
+	for i := range workers {
+		s.Require().NoError(umatErrs[i])
+		s.NotEmpty(umatNos[i])
+		seenUmat[umatNos[i]] = struct{}{}
+	}
+	s.Len(seenUmat, workers)
 }
 
 func ptrStr(v string) *string { return &v }

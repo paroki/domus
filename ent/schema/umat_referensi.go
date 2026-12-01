@@ -6,10 +6,9 @@ import (
 	"entgo.io/ent/schema"
 	"entgo.io/ent/schema/field"
 	"entgo.io/ent/schema/index"
-	"github.com/google/uuid"
 )
 
-// UmatReferensi stores global or paroki-scoped Data Umat reference lookup values.
+// UmatReferensi stores global Data Umat reference lookup values.
 type UmatReferensi struct {
 	ent.Schema
 }
@@ -33,7 +32,6 @@ func (UmatReferensi) Mixin() []ent.Mixin {
 // Fields returns the fields of the UmatReferensi entity.
 func (UmatReferensi) Fields() []ent.Field {
 	return []ent.Field{
-		field.UUID("paroki_id", uuid.UUID{}).Optional().Nillable(),
 		field.String("category").NotEmpty(),
 		field.String("code").NotEmpty(),
 		field.String("label").NotEmpty(),
@@ -45,11 +43,7 @@ func (UmatReferensi) Fields() []ent.Field {
 // Indexes returns the indexes for the UmatReferensi entity.
 func (UmatReferensi) Indexes() []ent.Index {
 	return []ent.Index{
-		index.Fields("paroki_id", "category", "code").Unique(),
-		index.Fields("category", "code").
-			Unique().
-			Annotations(entsql.IndexWhere("paroki_id IS NULL")).
-			StorageKey("umat_referensi_global_category_code"),
-		index.Fields("paroki_id", "category", "sort_order"),
+		index.Fields("category", "code").Unique(),
+		index.Fields("category", "sort_order"),
 	}
 }

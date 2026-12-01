@@ -208,6 +208,15 @@ func (e *Enforcer) HasRoleInDomain(sub, role, dom string) (bool, error) {
 	return e.inner.HasGroupingPolicy(sub, role, dom)
 }
 
+// HasRoleInAnyDomain reports whether sub holds role in any domain.
+func (e *Enforcer) HasRoleInAnyDomain(sub, role string) (bool, error) {
+	policies, err := e.inner.GetFilteredGroupingPolicy(0, sub, role)
+	if err != nil {
+		return false, err
+	}
+	return len(policies) > 0, nil
+}
+
 // RolesForUserInDomain returns all roles held by sub within dom.
 func (e *Enforcer) RolesForUserInDomain(sub, dom string) ([]string, error) {
 	roles := e.inner.GetRolesForUserInDomain(sub, dom)

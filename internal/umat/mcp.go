@@ -578,12 +578,11 @@ type UmatListReferensiInput struct {
 
 // MCPReferensiItem is a single active Data Umat referensi dictionary entry.
 type MCPReferensiItem struct {
-	ID        string  `json:"id"`
-	ParokiID  *string `json:"parokiId,omitempty"`
-	Category  string  `json:"category"`
-	Code      string  `json:"code"`
-	Label     string  `json:"label"`
-	SortOrder int     `json:"sortOrder"`
+	ID        string `json:"id"`
+	Category  string `json:"category"`
+	Code      string `json:"code"`
+	Label     string `json:"label"`
+	SortOrder int    `json:"sortOrder"`
 }
 
 // UmatListReferensiOutput is the output of umat_list_referensi.
@@ -614,7 +613,6 @@ func (f *Feature) mcpUmatListReferensi(ctx context.Context, _ *mcp.CallToolReque
 	for _, it := range items {
 		out = append(out, MCPReferensiItem{
 			ID:        it.ID.String(),
-			ParokiID:  uuidPtrStr(it.ParokiID),
 			Category:  it.Category,
 			Code:      it.Code,
 			Label:     it.Label,

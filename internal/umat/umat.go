@@ -147,8 +147,11 @@ func (f *Feature) RegisterPermissions(ctx context.Context, e *authz.Enforcer) er
 		{RoleAdmin, PermKeluarga, authz.ActionWrite},
 		{RoleAdmin, PermUmat, authz.ActionRead},
 		{RoleAdmin, PermUmat, authz.ActionWrite},
+		{user.RoleSuperAdmin, PermReferensi, authz.ActionRead},
+		{user.RoleSuperAdmin, PermReferensi, authz.ActionWrite},
+		{"tenant:keuskupan-admin", PermReferensi, authz.ActionRead},
+		{"tenant:keuskupan-admin", PermReferensi, authz.ActionWrite},
 		{RoleAdmin, PermReferensi, authz.ActionRead},
-		{RoleAdmin, PermReferensi, authz.ActionWrite},
 		{user.RoleUser, PermReferensi, authz.ActionRead},
 	}
 	for _, p := range policies {

@@ -69,6 +69,7 @@ func (s *Service) SearchKeluarga(
 		f.WilayahID = req.Filter.WilayahID
 		f.LingkunganID = req.Filter.LingkunganID
 		f.Aktif = req.Filter.Aktif
+		f.NamaKeluarga = strings.TrimSpace(req.Filter.NamaKeluarga)
 		if kk := strings.TrimSpace(req.Filter.NomorKK); kk != "" && s.cipher != nil {
 			f.NomorKKHash = s.cipher.BlindIndex(kk)
 		}
@@ -170,11 +171,11 @@ func (s *Service) CreateKeluarga(ctx context.Context, parokiID uuid.UUID, req do
 	if err != nil {
 		return domain.KeluargaDetailResponse{}, err
 	}
-	statusRumah, err := s.validateLookupField(ctx, parokiID, "statusRumah", "status_rumah", req.StatusRumah)
+	statusRumah, err := s.validateLookupField(ctx, "statusRumah", "status_rumah", req.StatusRumah)
 	if err != nil {
 		return domain.KeluargaDetailResponse{}, err
 	}
-	statusEkonomi, err := s.validateLookupField(ctx, parokiID, "statusEkonomi", "status_ekonomi", req.StatusEkonomi)
+	statusEkonomi, err := s.validateLookupField(ctx, "statusEkonomi", "status_ekonomi", req.StatusEkonomi)
 	if err != nil {
 		return domain.KeluargaDetailResponse{}, err
 	}
@@ -199,7 +200,7 @@ func (s *Service) CreateKeluarga(ctx context.Context, parokiID uuid.UUID, req do
 	}
 
 	var created *ent.Keluarga
-	const maxAttempts = 3
+	const maxAttempts = 10
 	for attempt := range maxAttempts {
 		txErr := s.repo.WithTx(ctx, func(txRepo *repo.Repository) error {
 			nomorReg := ""
@@ -334,11 +335,11 @@ func (s *Service) UpdateKeluarga(ctx context.Context, parokiID, id uuid.UUID, re
 	if err != nil {
 		return domain.KeluargaDetailResponse{}, err
 	}
-	statusRumah, err := s.validateLookupField(ctx, parokiID, "statusRumah", "status_rumah", req.StatusRumah)
+	statusRumah, err := s.validateLookupField(ctx, "statusRumah", "status_rumah", req.StatusRumah)
 	if err != nil {
 		return domain.KeluargaDetailResponse{}, err
 	}
-	statusEkonomi, err := s.validateLookupField(ctx, parokiID, "statusEkonomi", "status_ekonomi", req.StatusEkonomi)
+	statusEkonomi, err := s.validateLookupField(ctx, "statusEkonomi", "status_ekonomi", req.StatusEkonomi)
 	if err != nil {
 		return domain.KeluargaDetailResponse{}, err
 	}

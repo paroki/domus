@@ -1453,7 +1453,6 @@ var (
 		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
 		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
 		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
-		{Name: "paroki_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "category", Type: field.TypeString},
 		{Name: "code", Type: field.TypeString},
 		{Name: "label", Type: field.TypeString},
@@ -1467,22 +1466,14 @@ var (
 		PrimaryKey: []*schema.Column{UmatReferensiColumns[0]},
 		Indexes: []*schema.Index{
 			{
-				Name:    "umatreferensi_paroki_id_category_code",
+				Name:    "umatreferensi_category_code",
 				Unique:  true,
-				Columns: []*schema.Column{UmatReferensiColumns[6], UmatReferensiColumns[7], UmatReferensiColumns[8]},
+				Columns: []*schema.Column{UmatReferensiColumns[6], UmatReferensiColumns[7]},
 			},
 			{
-				Name:    "umat_referensi_global_category_code",
-				Unique:  true,
-				Columns: []*schema.Column{UmatReferensiColumns[7], UmatReferensiColumns[8]},
-				Annotation: &entsql.IndexAnnotation{
-					Where: "paroki_id IS NULL",
-				},
-			},
-			{
-				Name:    "umatreferensi_paroki_id_category_sort_order",
+				Name:    "umatreferensi_category_sort_order",
 				Unique:  false,
-				Columns: []*schema.Column{UmatReferensiColumns[6], UmatReferensiColumns[7], UmatReferensiColumns[10]},
+				Columns: []*schema.Column{UmatReferensiColumns[6], UmatReferensiColumns[9]},
 			},
 		},
 	}

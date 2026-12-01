@@ -131,7 +131,7 @@ func TestUmatMCPTools_RBACAndPIIMasking(t *testing.T) {
 		require.False(t, hasKK)
 	}
 
-	// 4. umat_list_referensi: global + parish merge, regular user allowed, invalid category rejected
+	// 4. umat_list_referensi: global dictionary, regular user allowed, invalid category rejected
 	_, err = db.UmatReferensi.Create().
 		SetCategory("agama").
 		SetCode("katolik").
@@ -141,16 +141,6 @@ func TestUmatMCPTools_RBACAndPIIMasking(t *testing.T) {
 		Save(ctx)
 	require.NoError(t, err)
 	_, err = db.UmatReferensi.Create().
-		SetParokiID(paroki1.ID).
-		SetCategory("agama").
-		SetCode("katolik").
-		SetLabel("Katolik Paroki").
-		SetSortOrder(1).
-		SetActive(true).
-		Save(ctx)
-	require.NoError(t, err)
-	_, err = db.UmatReferensi.Create().
-		SetParokiID(paroki1.ID).
 		SetCategory("agama").
 		SetCode("nonaktif").
 		SetLabel("Nonaktif").
@@ -166,8 +156,7 @@ func TestUmatMCPTools_RBACAndPIIMasking(t *testing.T) {
 	require.NoError(t, err)
 	require.False(t, refRes.IsError)
 	refText := refRes.Content[0].(*mcp.TextContent).Text
-	require.Contains(t, refText, "Katolik Paroki")
-	require.NotContains(t, refText, "Katolik Global")
+	require.Contains(t, refText, "Katolik Global")
 	require.NotContains(t, refText, "Nonaktif")
 
 	badRefRes, err := nonAdminSess.CallTool(nonAdminCtx, &mcp.CallToolParams{

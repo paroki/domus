@@ -91,20 +91,6 @@ func (_c *UmatReferensiCreate) SetNillableDeletedAt(v *time.Time) *UmatReferensi
 	return _c
 }
 
-// SetParokiID sets the "paroki_id" field.
-func (_c *UmatReferensiCreate) SetParokiID(v uuid.UUID) *UmatReferensiCreate {
-	_c.mutation.SetParokiID(v)
-	return _c
-}
-
-// SetNillableParokiID sets the "paroki_id" field if the given value is not nil.
-func (_c *UmatReferensiCreate) SetNillableParokiID(v *uuid.UUID) *UmatReferensiCreate {
-	if v != nil {
-		_c.SetParokiID(*v)
-	}
-	return _c
-}
-
 // SetCategory sets the "category" field.
 func (_c *UmatReferensiCreate) SetCategory(v string) *UmatReferensiCreate {
 	_c.mutation.SetCategory(v)
@@ -326,10 +312,6 @@ func (_c *UmatReferensiCreate) createSpec() (*UmatReferensi, *sqlgraph.CreateSpe
 	if value, ok := _c.mutation.DeletedAt(); ok {
 		_spec.SetField(umatreferensi.FieldDeletedAt, field.TypeTime, value)
 		_node.DeletedAt = &value
-	}
-	if value, ok := _c.mutation.ParokiID(); ok {
-		_spec.SetField(umatreferensi.FieldParokiID, field.TypeUUID, value)
-		_node.ParokiID = &value
 	}
 	if value, ok := _c.mutation.Category(); ok {
 		_spec.SetField(umatreferensi.FieldCategory, field.TypeString, value)

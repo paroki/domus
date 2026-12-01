@@ -28,8 +28,6 @@ type UmatReferensi struct {
 	UpdatedBy *uuid.UUID `json:"updated_by,omitempty"`
 	// DeletedAt holds the value of the "deleted_at" field.
 	DeletedAt *time.Time `json:"deleted_at,omitempty"`
-	// ParokiID holds the value of the "paroki_id" field.
-	ParokiID *uuid.UUID `json:"paroki_id,omitempty"`
 	// Category holds the value of the "category" field.
 	Category string `json:"category,omitempty"`
 	// Code holds the value of the "code" field.
@@ -48,7 +46,7 @@ func (*UmatReferensi) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case umatreferensi.FieldCreatedBy, umatreferensi.FieldUpdatedBy, umatreferensi.FieldParokiID:
+		case umatreferensi.FieldCreatedBy, umatreferensi.FieldUpdatedBy:
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
 		case umatreferensi.FieldActive:
 			values[i] = new(sql.NullBool)
@@ -113,13 +111,6 @@ func (_m *UmatReferensi) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.DeletedAt = new(time.Time)
 				*_m.DeletedAt = value.Time
-			}
-		case umatreferensi.FieldParokiID:
-			if value, ok := values[i].(*sql.NullScanner); !ok {
-				return fmt.Errorf("unexpected type %T for field paroki_id", values[i])
-			} else if value.Valid {
-				_m.ParokiID = new(uuid.UUID)
-				*_m.ParokiID = *value.S.(*uuid.UUID)
 			}
 		case umatreferensi.FieldCategory:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -206,11 +197,6 @@ func (_m *UmatReferensi) String() string {
 	if v := _m.DeletedAt; v != nil {
 		builder.WriteString("deleted_at=")
 		builder.WriteString(v.Format(time.ANSIC))
-	}
-	builder.WriteString(", ")
-	if v := _m.ParokiID; v != nil {
-		builder.WriteString("paroki_id=")
-		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
 	builder.WriteString(", ")
 	builder.WriteString("category=")

@@ -10,10 +10,10 @@ import (
 	"github.com/paroki/domus/internal/umat/domain"
 )
 
-// SearchReferensi searches global and/or parish-scoped umat referensi entries.
+// SearchReferensi searches global umat referensi entries.
 //
 //	@Summary		Search umat referensi
-//	@Description	Searches global and/or parish-scoped Data Umat referensi entries with tenant override on matching (category, code).
+//	@Description	Searches global Data Umat referensi entries.
 //	@ID				searchUmatReferensi
 //	@Tags			Umat
 //	@Accept			json
@@ -54,10 +54,10 @@ func (h *Handler) SearchReferensi(c fiber.Ctx) error {
 	})
 }
 
-// GetReferensi fetches a single UmatReferensi (global or belonging to active parish).
+// GetReferensi fetches a single global UmatReferensi.
 //
 //	@Summary		Get umat referensi
-//	@Description	Returns a single non-deleted umat referensi if global or owned by the active parish.
+//	@Description	Returns a single non-deleted global umat referensi.
 //	@ID				getUmatReferensi
 //	@Tags			Umat
 //	@Produce		json
@@ -83,10 +83,10 @@ func (h *Handler) GetReferensi(c fiber.Ctx) error {
 	return httpx.OK(c, res)
 }
 
-// CreateReferensi creates a global or parish-scoped UmatReferensi.
+// CreateReferensi creates a global UmatReferensi.
 //
 //	@Summary		Create umat referensi
-//	@Description	Creates a global (super-admin) or parish-scoped (umat:admin) umat referensi, reactivating soft-deleted matches.
+//	@Description	Creates a global (super-admin or keuskupan-admin) umat referensi, reactivating soft-deleted matches.
 //	@ID				createUmatReferensi
 //	@Tags			Umat
 //	@Accept			json
@@ -115,10 +115,10 @@ func (h *Handler) CreateReferensi(c fiber.Ctx) error {
 	return httpx.Created(c, res)
 }
 
-// UpdateReferensi updates a global or parish-scoped UmatReferensi.
+// UpdateReferensi updates a global UmatReferensi.
 //
 //	@Summary		Update umat referensi
-//	@Description	Updates mutable fields of a global (super-admin) or parish-scoped (umat:admin) umat referensi.
+//	@Description	Updates mutable fields of a global (super-admin or keuskupan-admin) umat referensi.
 //	@ID				updateUmatReferensi
 //	@Tags			Umat
 //	@Accept			json
@@ -153,10 +153,10 @@ func (h *Handler) UpdateReferensi(c fiber.Ctx) error {
 	return httpx.OK(c, res)
 }
 
-// DeleteReferensi soft-deletes a global or parish-scoped UmatReferensi.
+// DeleteReferensi soft-deletes a global UmatReferensi.
 //
 //	@Summary		Delete umat referensi
-//	@Description	Soft-deletes a global (super-admin) or parish-scoped (umat:admin) umat referensi if not in use.
+//	@Description	Soft-deletes a global (super-admin or keuskupan-admin) umat referensi if not in use.
 //	@ID				deleteUmatReferensi
 //	@Tags			Umat
 //	@Param			id	path	string	true	"Referensi UUID"

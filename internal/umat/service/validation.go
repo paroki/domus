@@ -95,7 +95,7 @@ func ValidateDateOrder(tanggalLahir, tanggalMeninggal *string) error {
 	return nil
 }
 
-func (s *Service) validateLookupField(ctx context.Context, parokiID uuid.UUID, field, category string, raw *string) (*string, error) {
+func (s *Service) validateLookupField(ctx context.Context, field, category string, raw *string) (*string, error) {
 	if raw == nil {
 		return nil, nil
 	}
@@ -104,7 +104,7 @@ func (s *Service) validateLookupField(ctx context.Context, parokiID uuid.UUID, f
 		empty := ""
 		return &empty, nil
 	}
-	ok, err := s.hasActiveReferensi(ctx, parokiID, category, norm)
+	ok, err := s.HasActiveReferensi(ctx, category, norm)
 	if err != nil {
 		return nil, err
 	}

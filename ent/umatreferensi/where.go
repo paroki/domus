@@ -80,11 +80,6 @@ func DeletedAt(v time.Time) predicate.UmatReferensi {
 	return predicate.UmatReferensi(sql.FieldEQ(FieldDeletedAt, v))
 }
 
-// ParokiID applies equality check predicate on the "paroki_id" field. It's identical to ParokiIDEQ.
-func ParokiID(v uuid.UUID) predicate.UmatReferensi {
-	return predicate.UmatReferensi(sql.FieldEQ(FieldParokiID, v))
-}
-
 // Category applies equality check predicate on the "category" field. It's identical to CategoryEQ.
 func Category(v string) predicate.UmatReferensi {
 	return predicate.UmatReferensi(sql.FieldEQ(FieldCategory, v))
@@ -333,56 +328,6 @@ func DeletedAtIsNil() predicate.UmatReferensi {
 // DeletedAtNotNil applies the NotNil predicate on the "deleted_at" field.
 func DeletedAtNotNil() predicate.UmatReferensi {
 	return predicate.UmatReferensi(sql.FieldNotNull(FieldDeletedAt))
-}
-
-// ParokiIDEQ applies the EQ predicate on the "paroki_id" field.
-func ParokiIDEQ(v uuid.UUID) predicate.UmatReferensi {
-	return predicate.UmatReferensi(sql.FieldEQ(FieldParokiID, v))
-}
-
-// ParokiIDNEQ applies the NEQ predicate on the "paroki_id" field.
-func ParokiIDNEQ(v uuid.UUID) predicate.UmatReferensi {
-	return predicate.UmatReferensi(sql.FieldNEQ(FieldParokiID, v))
-}
-
-// ParokiIDIn applies the In predicate on the "paroki_id" field.
-func ParokiIDIn(vs ...uuid.UUID) predicate.UmatReferensi {
-	return predicate.UmatReferensi(sql.FieldIn(FieldParokiID, vs...))
-}
-
-// ParokiIDNotIn applies the NotIn predicate on the "paroki_id" field.
-func ParokiIDNotIn(vs ...uuid.UUID) predicate.UmatReferensi {
-	return predicate.UmatReferensi(sql.FieldNotIn(FieldParokiID, vs...))
-}
-
-// ParokiIDGT applies the GT predicate on the "paroki_id" field.
-func ParokiIDGT(v uuid.UUID) predicate.UmatReferensi {
-	return predicate.UmatReferensi(sql.FieldGT(FieldParokiID, v))
-}
-
-// ParokiIDGTE applies the GTE predicate on the "paroki_id" field.
-func ParokiIDGTE(v uuid.UUID) predicate.UmatReferensi {
-	return predicate.UmatReferensi(sql.FieldGTE(FieldParokiID, v))
-}
-
-// ParokiIDLT applies the LT predicate on the "paroki_id" field.
-func ParokiIDLT(v uuid.UUID) predicate.UmatReferensi {
-	return predicate.UmatReferensi(sql.FieldLT(FieldParokiID, v))
-}
-
-// ParokiIDLTE applies the LTE predicate on the "paroki_id" field.
-func ParokiIDLTE(v uuid.UUID) predicate.UmatReferensi {
-	return predicate.UmatReferensi(sql.FieldLTE(FieldParokiID, v))
-}
-
-// ParokiIDIsNil applies the IsNil predicate on the "paroki_id" field.
-func ParokiIDIsNil() predicate.UmatReferensi {
-	return predicate.UmatReferensi(sql.FieldIsNull(FieldParokiID))
-}
-
-// ParokiIDNotNil applies the NotNil predicate on the "paroki_id" field.
-func ParokiIDNotNil() predicate.UmatReferensi {
-	return predicate.UmatReferensi(sql.FieldNotNull(FieldParokiID))
 }
 
 // CategoryEQ applies the EQ predicate on the "category" field.

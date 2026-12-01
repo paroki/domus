@@ -25,8 +25,6 @@ const (
 	FieldUpdatedBy = "updated_by"
 	// FieldDeletedAt holds the string denoting the deleted_at field in the database.
 	FieldDeletedAt = "deleted_at"
-	// FieldParokiID holds the string denoting the paroki_id field in the database.
-	FieldParokiID = "paroki_id"
 	// FieldCategory holds the string denoting the category field in the database.
 	FieldCategory = "category"
 	// FieldCode holds the string denoting the code field in the database.
@@ -49,7 +47,6 @@ var Columns = []string{
 	FieldCreatedBy,
 	FieldUpdatedBy,
 	FieldDeletedAt,
-	FieldParokiID,
 	FieldCategory,
 	FieldCode,
 	FieldLabel,
@@ -125,11 +122,6 @@ func ByUpdatedBy(opts ...sql.OrderTermOption) OrderOption {
 // ByDeletedAt orders the results by the deleted_at field.
 func ByDeletedAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldDeletedAt, opts...).ToFunc()
-}
-
-// ByParokiID orders the results by the paroki_id field.
-func ByParokiID(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldParokiID, opts...).ToFunc()
 }
 
 // ByCategory orders the results by the category field.

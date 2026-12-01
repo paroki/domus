@@ -3,7 +3,6 @@ package service
 import (
 	"context"
 	"regexp"
-	"sort"
 	"strings"
 	"time"
 
@@ -15,77 +14,43 @@ import (
 	"github.com/paroki/domus/internal/umat/repo"
 )
 
-const roleSuperAdmin = "user:super-admin"
+const (
+	roleSuperAdmin     = "user:super-admin"
+	roleKeuskupanAdmin = "tenant:keuskupan-admin"
+)
 
-var referensiCodeRe = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{1,63}$`)
+var referensiCodeRe = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,63}$`)
 
-// SearchReferensi searches global and/or parish-scoped umat referensi entries with tenant override.
+// SearchReferensi searches global umat referensi entries.
 func (s *Service) SearchReferensi(
 	ctx context.Context,
-	p authx.Principal,
+	_ authx.Principal,
 	req domain.SearchUmatReferensiRequest,
 	cursorCreatedAt *time.Time,
 	cursorID *uuid.UUID,
 	limit int,
 ) ([]domain.UmatReferensiResponse, bool, error) {
-	var category, scope string
+	var category, code string
 	var active *bool
 	if req.Filter != nil {
 		category = strings.ToLower(strings.TrimSpace(req.Filter.Category))
 		if category != "" && !domain.IsAllowedReferensiCategory(category) {
 			return nil, false, domain.ValidationError("category", "INVALID_CATEGORY", "Category must be one of the 12 allowed umat referensi categories.")
 		}
+		code = strings.ToLower(strings.TrimSpace(req.Filter.Code))
 		active = req.Filter.Active
-		scope = req.Filter.Scope
 	}
 	q := strings.TrimSpace(req.Q)
 
-	if scope == "paroki" && p.ParokiID == uuid.Nil {
-		return nil, false, authx.ErrTenantRequired
+	rows, err := s.repo.ListReferensi(ctx, q, category, code, active)
+	if err != nil {
+		return nil, false, err
 	}
 
-	var globalRows, parokiRows []*ent.UmatReferensi
-	var err error
-	if scope != "paroki" {
-		globalRows, err = s.repo.ListGlobalReferensi(ctx, q, category, active)
-		if err != nil {
-			return nil, false, err
-		}
-	}
-	if scope != "global" && p.ParokiID != uuid.Nil {
-		parokiRows, err = s.repo.ListParokiReferensi(ctx, p.ParokiID, q, category, active)
-		if err != nil {
-			return nil, false, err
-		}
-	}
-
-	// ponytail: in-memory merge+cursor for hybrid global+paroki referensi; move to SQL UNION when rows > 5k
-	mergedMap := make(map[string]*ent.UmatReferensi, len(globalRows)+len(parokiRows))
-	for _, row := range globalRows {
-		mergedMap[row.Category+"\x00"+row.Code] = row
-	}
-	for _, row := range parokiRows {
-		mergedMap[row.Category+"\x00"+row.Code] = row
-	}
-
-	merged := make([]*ent.UmatReferensi, 0, len(mergedMap))
-	for _, row := range mergedMap {
-		merged = append(merged, row)
-	}
-	sort.Slice(merged, func(i, j int) bool {
-		if merged[i].SortOrder != merged[j].SortOrder {
-			return merged[i].SortOrder < merged[j].SortOrder
-		}
-		if !merged[i].CreatedAt.Equal(merged[j].CreatedAt) {
-			return merged[i].CreatedAt.After(merged[j].CreatedAt)
-		}
-		return merged[i].ID.String() > merged[j].ID.String()
-	})
-
-	filtered := merged
+	filtered := rows
 	if cursorCreatedAt != nil && cursorID != nil {
-		filtered = make([]*ent.UmatReferensi, 0, len(merged))
-		for _, row := range merged {
+		filtered = make([]*ent.UmatReferensi, 0, len(rows))
+		for _, row := range rows {
 			if row.CreatedAt.Before(*cursorCreatedAt) ||
 				(row.CreatedAt.Equal(*cursorCreatedAt) && row.ID.String() < cursorID.String()) {
 				filtered = append(filtered, row)
@@ -104,36 +69,18 @@ func (s *Service) SearchReferensi(
 	return items, hasMore, nil
 }
 
-// hasActiveReferensi reports whether code exists and is active in category for global or parokiID (with paroki override).
-func (s *Service) hasActiveReferensi(ctx context.Context, parokiID uuid.UUID, category, code string) (bool, error) {
+// HasActiveReferensi reports whether code exists and is active in category.
+func (s *Service) HasActiveReferensi(ctx context.Context, category, code string) (bool, error) {
 	cat := strings.ToLower(strings.TrimSpace(category))
 	c := strings.ToLower(strings.TrimSpace(code))
 	if cat == "" || c == "" {
 		return false, nil
 	}
-	globalRows, err := s.repo.ListGlobalReferensi(ctx, "", cat, nil)
-	if err != nil {
-		return false, err
-	}
-	merged := make(map[string]*ent.UmatReferensi, len(globalRows))
-	for _, row := range globalRows {
-		merged[row.Code] = row
-	}
-	if parokiID != uuid.Nil {
-		parokiRows, err := s.repo.ListParokiReferensi(ctx, parokiID, "", cat, nil)
-		if err != nil {
-			return false, err
-		}
-		for _, row := range parokiRows {
-			merged[row.Code] = row
-		}
-	}
-	row, ok := merged[c]
-	return ok && row.Active, nil
+	return s.repo.HasActiveReferensi(ctx, cat, c)
 }
 
-// GetReferensi returns a non-deleted UmatReferensi if global or belonging to p.ParokiID.
-func (s *Service) GetReferensi(ctx context.Context, p authx.Principal, id uuid.UUID) (domain.UmatReferensiResponse, error) {
+// GetReferensi returns a non-deleted global UmatReferensi.
+func (s *Service) GetReferensi(ctx context.Context, _ authx.Principal, id uuid.UUID) (domain.UmatReferensiResponse, error) {
 	row, err := s.repo.FindReferensiByID(ctx, id)
 	if ent.IsNotFound(err) {
 		return domain.UmatReferensiResponse{}, domain.ErrReferensiNotFound
@@ -141,32 +88,13 @@ func (s *Service) GetReferensi(ctx context.Context, p authx.Principal, id uuid.U
 	if err != nil {
 		return domain.UmatReferensiResponse{}, err
 	}
-	if row.ParokiID != nil && *row.ParokiID != p.ParokiID {
-		return domain.UmatReferensiResponse{}, domain.ErrReferensiNotFound
-	}
 	return toReferensiResponse(row), nil
 }
 
-// CreateReferensi creates a global (super-admin) or tenant (umat:admin) UmatReferensi, reactivating soft-deleted matches.
+// CreateReferensi creates a global UmatReferensi, reactivating soft-deleted matches.
 func (s *Service) CreateReferensi(ctx context.Context, p authx.Principal, req domain.CreateUmatReferensiRequest) (domain.UmatReferensiResponse, error) {
-	var parokiID *uuid.UUID
-	if req.Global {
-		if !s.isSuperAdmin(p) {
-			return domain.UmatReferensiResponse{}, domain.ErrForbidden
-		}
-	} else {
-		if p.ParokiID == uuid.Nil {
-			return domain.UmatReferensiResponse{}, authx.ErrTenantRequired
-		}
-		isAdmin, err := s.isUmatAdmin(p, p.ParokiID)
-		if err != nil {
-			return domain.UmatReferensiResponse{}, err
-		}
-		if !isAdmin {
-			return domain.UmatReferensiResponse{}, domain.ErrForbidden
-		}
-		pid := p.ParokiID
-		parokiID = &pid
+	if err := s.authorizeReferensiWrite(ctx, p); err != nil {
+		return domain.UmatReferensiResponse{}, err
 	}
 
 	category, err := normalizeReferensiCategory(req.Category)
@@ -183,7 +111,6 @@ func (s *Service) CreateReferensi(ctx context.Context, p authx.Principal, req do
 	}
 
 	in := repo.UmatReferensiInput{
-		ParokiID:  parokiID,
 		Category:  category,
 		Code:      code,
 		Label:     label,
@@ -192,7 +119,7 @@ func (s *Service) CreateReferensi(ctx context.Context, p authx.Principal, req do
 
 	var out *ent.UmatReferensi
 	err = s.repo.WithTx(ctx, func(txRepo *repo.Repository) error {
-		existing, findErr := txRepo.FindReferensiByKeyIncludeDeleted(ctx, parokiID, category, code)
+		existing, findErr := txRepo.FindReferensiByKeyIncludeDeleted(ctx, category, code)
 		switch {
 		case findErr == nil && existing.DeletedAt == nil:
 			return domain.ErrReferensiConflict
@@ -215,16 +142,16 @@ func (s *Service) CreateReferensi(ctx context.Context, p authx.Principal, req do
 	return toReferensiResponse(out), nil
 }
 
-// UpdateReferensi updates a global (super-admin) or tenant (umat:admin) UmatReferensi.
+// UpdateReferensi updates a global UmatReferensi.
 func (s *Service) UpdateReferensi(ctx context.Context, p authx.Principal, id uuid.UUID, req domain.UpdateUmatReferensiRequest) (domain.UmatReferensiResponse, error) {
+	if err := s.authorizeReferensiWrite(ctx, p); err != nil {
+		return domain.UmatReferensiResponse{}, err
+	}
 	existing, err := s.repo.FindReferensiByID(ctx, id)
 	if ent.IsNotFound(err) {
 		return domain.UmatReferensiResponse{}, domain.ErrReferensiNotFound
 	}
 	if err != nil {
-		return domain.UmatReferensiResponse{}, err
-	}
-	if err := s.authorizeReferensiWrite(p, existing); err != nil {
 		return domain.UmatReferensiResponse{}, err
 	}
 
@@ -249,7 +176,7 @@ func (s *Service) UpdateReferensi(ctx context.Context, p authx.Principal, id uui
 		codePtr = &normCode
 	}
 	if targetCat != existing.Category || targetCode != existing.Code {
-		if _, findErr := s.repo.FindReferensiByKeyIncludeDeleted(ctx, existing.ParokiID, targetCat, targetCode); findErr == nil {
+		if _, findErr := s.repo.FindReferensiByKeyIncludeDeleted(ctx, targetCat, targetCode); findErr == nil {
 			return domain.UmatReferensiResponse{}, domain.ErrReferensiConflict
 		} else if !ent.IsNotFound(findErr) {
 			return domain.UmatReferensiResponse{}, findErr
@@ -275,8 +202,11 @@ func (s *Service) UpdateReferensi(ctx context.Context, p authx.Principal, id uui
 	return toReferensiResponse(updated), nil
 }
 
-// DeleteReferensi soft-deletes a global (super-admin) or tenant (umat:admin) UmatReferensi if not in use.
+// DeleteReferensi soft-deletes a global UmatReferensi if not in use.
 func (s *Service) DeleteReferensi(ctx context.Context, p authx.Principal, id uuid.UUID) error {
+	if err := s.authorizeReferensiWrite(ctx, p); err != nil {
+		return err
+	}
 	existing, err := s.repo.FindReferensiByID(ctx, id)
 	if ent.IsNotFound(err) {
 		return domain.ErrReferensiNotFound
@@ -284,10 +214,7 @@ func (s *Service) DeleteReferensi(ctx context.Context, p authx.Principal, id uui
 	if err != nil {
 		return err
 	}
-	if err := s.authorizeReferensiWrite(p, existing); err != nil {
-		return err
-	}
-	inUse, err := s.repo.IsReferensiCodeInUse(ctx, existing.ParokiID, existing.Category, existing.Code)
+	inUse, err := s.repo.IsReferensiCodeInUse(ctx, existing.Category, existing.Code)
 	if err != nil {
 		return err
 	}
@@ -297,24 +224,15 @@ func (s *Service) DeleteReferensi(ctx context.Context, p authx.Principal, id uui
 	return s.repo.SoftDeleteReferensi(ctx, id, time.Now().UTC())
 }
 
-func (s *Service) authorizeReferensiWrite(p authx.Principal, row *ent.UmatReferensi) error {
-	if row.ParokiID == nil {
-		if !s.isSuperAdmin(p) {
-			return domain.ErrForbidden
-		}
+func (s *Service) authorizeReferensiWrite(ctx context.Context, p authx.Principal) error {
+	if s.isSuperAdmin(p) {
 		return nil
 	}
-	if p.ParokiID == uuid.Nil {
-		return authx.ErrTenantRequired
-	}
-	if *row.ParokiID != p.ParokiID {
-		return domain.ErrReferensiNotFound
-	}
-	isAdmin, err := s.isUmatAdmin(p, p.ParokiID)
+	ok, err := s.isAnyKeuskupanAdmin(ctx, p)
 	if err != nil {
 		return err
 	}
-	if !isAdmin {
+	if !ok {
 		return domain.ErrForbidden
 	}
 	return nil
@@ -328,11 +246,11 @@ func (s *Service) isSuperAdmin(p authx.Principal) bool {
 	return err == nil && ok
 }
 
-func (s *Service) isUmatAdmin(p authx.Principal, parokiID uuid.UUID) (bool, error) {
-	if s.enforcer == nil || p.UserID == uuid.Nil || parokiID == uuid.Nil {
+func (s *Service) isAnyKeuskupanAdmin(_ context.Context, p authx.Principal) (bool, error) {
+	if s.enforcer == nil || p.UserID == uuid.Nil {
 		return false, nil
 	}
-	return s.enforcer.HasRoleInDomain(authz.UserSubject(p.UserID), domain.RoleAdmin, authz.ParokiDomain(parokiID))
+	return s.enforcer.HasRoleInAnyDomain(authz.UserSubject(p.UserID), roleKeuskupanAdmin)
 }
 
 func normalizeReferensiCategory(raw string) (string, error) {
@@ -346,7 +264,7 @@ func normalizeReferensiCategory(raw string) (string, error) {
 func normalizeReferensiCode(raw string) (string, error) {
 	norm := strings.ToLower(strings.TrimSpace(raw))
 	if !referensiCodeRe.MatchString(norm) {
-		return "", domain.ValidationError("code", "INVALID_CODE", "Code must be 2-64 lowercase alphanumeric characters, hyphens, or underscores.")
+		return "", domain.ValidationError("code", "INVALID_CODE", "Code must be 1-64 lowercase alphanumeric characters, hyphens, or underscores.")
 	}
 	return norm, nil
 }
@@ -354,7 +272,6 @@ func normalizeReferensiCode(raw string) (string, error) {
 func toReferensiResponse(r *ent.UmatReferensi) domain.UmatReferensiResponse {
 	return domain.UmatReferensiResponse{
 		ID:        r.ID,
-		ParokiID:  r.ParokiID,
 		Category:  r.Category,
 		Code:      r.Code,
 		Label:     r.Label,

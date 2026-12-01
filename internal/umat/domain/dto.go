@@ -117,6 +117,7 @@ type KeluargaSearchFilter struct {
 	LingkunganID *uuid.UUID `json:"lingkunganId,omitempty"`
 	Aktif        *bool      `json:"aktif,omitempty"`
 	NomorKK      string     `json:"nomorKk,omitempty"`
+	NamaKeluarga string     `json:"namaKeluarga,omitempty"`
 }
 
 // SearchKeluargaRequest searches Keluarga records in the active paroki.
@@ -288,6 +289,7 @@ type UmatSearchFilter struct {
 	Almarhum         *bool      `json:"almarhum,omitempty"`
 	TanggalLahir     string     `json:"tanggalLahir,omitempty"`
 	NIK              string     `json:"nik,omitempty"`
+	Nama             string     `json:"nama,omitempty"`
 }
 
 // SearchUmatRequest searches Umat records in the active paroki.
@@ -423,25 +425,24 @@ type LookupUmatRequest struct {
 
 // UmatReferensiResponse is the public API representation of a UmatReferensi.
 type UmatReferensiResponse struct {
-	ID        uuid.UUID  `json:"id"`
-	ParokiID  *uuid.UUID `json:"parokiId,omitempty"`
-	Category  string     `json:"category"`
-	Code      string     `json:"code"`
-	Label     string     `json:"label"`
-	SortOrder int        `json:"sortOrder"`
-	Active    bool       `json:"active"`
-	CreatedAt time.Time  `json:"createdAt"`
-	UpdatedAt time.Time  `json:"updatedAt"`
+	ID        uuid.UUID `json:"id"`
+	Category  string    `json:"category"`
+	Code      string    `json:"code"`
+	Label     string    `json:"label"`
+	SortOrder int       `json:"sortOrder"`
+	Active    bool      `json:"active"`
+	CreatedAt time.Time `json:"createdAt"`
+	UpdatedAt time.Time `json:"updatedAt"`
 }
 
 // UmatReferensiSearchFilter filters umat referensi search results.
 type UmatReferensiSearchFilter struct {
 	Category string `json:"category,omitempty"`
+	Code     string `json:"code,omitempty"`
 	Active   *bool  `json:"active,omitempty"`
-	Scope    string `json:"scope,omitempty" validate:"omitempty,oneof=all global paroki"`
 }
 
-// SearchUmatReferensiRequest searches global and/or paroki umat referensi entries.
+// SearchUmatReferensiRequest searches global umat referensi entries.
 type SearchUmatReferensiRequest struct {
 	Q      string                     `json:"q,omitempty"`
 	Filter *UmatReferensiSearchFilter `json:"filter,omitempty"`
@@ -449,13 +450,12 @@ type SearchUmatReferensiRequest struct {
 	Limit  int                        `json:"limit,omitempty" validate:"omitempty,min=1,max=100"`
 }
 
-// CreateUmatReferensiRequest creates a global or paroki-scoped UmatReferensi.
+// CreateUmatReferensiRequest creates a global UmatReferensi.
 type CreateUmatReferensiRequest struct {
 	Category  string `json:"category" validate:"required"`
 	Code      string `json:"code" validate:"required"`
 	Label     string `json:"label" validate:"required,min=1"`
 	SortOrder int    `json:"sortOrder,omitempty"`
-	Global    bool   `json:"global,omitempty"`
 }
 
 // UpdateUmatReferensiRequest updates an existing UmatReferensi.
