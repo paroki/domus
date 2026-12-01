@@ -1,5 +1,6 @@
 import { Upload } from "lucide-react";
 import { useRef } from "react";
+import { useTranslation } from "react-i18next";
 import { Button } from "~/shared/ui/Button";
 import { useUploadEventMedia } from "../api/actions";
 import { resolveEventError } from "../api/errors";
@@ -11,7 +12,7 @@ export const EVENT_ATTACHMENT_ACCEPT =
 
 export function EventMediaUploadButton({
   accept = EVENT_ATTACHMENT_ACCEPT,
-  label = "Unggah Berkas",
+  label,
   title,
   disabled,
   onUploaded,
@@ -24,8 +25,10 @@ export function EventMediaUploadButton({
   onUploaded: (res: UploadEventMediaResponse, filename: string) => void;
   onError: (message: string) => void;
 }) {
+  const { t } = useTranslation();
   const inputRef = useRef<HTMLInputElement | null>(null);
   const uploadMutation = useUploadEventMedia();
+  const resolvedLabel = label ?? t("event.uploadButtonDefault");
 
   async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -51,6 +54,9 @@ export function EventMediaUploadButton({
         className="hidden"
         onChange={handleFileChange}
       />
+      <span className="sr-only" aria-live="polite">
+        {uploadMutation.isPending ? t("event.uploadButtonUploading") : ""}
+      </span>
       <Button
         type="button"
         variant="outline"
@@ -59,7 +65,9 @@ export function EventMediaUploadButton({
         onClick={() => inputRef.current?.click()}
       >
         <Upload aria-hidden className="size-4" />
-        {uploadMutation.isPending ? "Mengunggah…" : label}
+        {uploadMutation.isPending
+          ? t("event.uploadButtonUploading")
+          : resolvedLabel}
       </Button>
     </>
   );

@@ -1,5 +1,4 @@
 import {
-  ArrowLeft,
   CalendarDays,
   CalendarPlus,
   Church,
@@ -9,7 +8,7 @@ import {
   Pencil,
   Trash2,
 } from "lucide-react";
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router";
 import { useMe } from "~/shared/api/session";
@@ -24,25 +23,16 @@ import {
   InductivePageHeader,
   InductiveStepCard,
 } from "~/shared/ui/iui";
-import {
-  useDeleteEvent,
-  useDeleteEventRSVP,
-  useUpdateEvent,
-  useUpsertEventRSVP,
-} from "../api/actions";
+import { useDeleteEvent, useUpdateEvent } from "../api/actions";
 import { resolveEventError } from "../api/errors";
-import {
-  useActiveParoki,
-  useEvent,
-  useEventRSVPSummary,
-  useEventRSVPs,
-  useEventTypeLookups,
-} from "../api/queries";
+import { useActiveParoki, useEvent, useEventTypeLookups } from "../api/queries";
 import {
   EVENT_ATTACHMENT_ACCEPT,
   EVENT_COVER_ACCEPT,
   EventMediaUploadButton,
 } from "../components/EventMediaUploadButton";
+import { EventRsvpSection } from "../components/EventRsvpSection";
+import { RecurrenceScopeField } from "../components/RecurrenceScopeField";
 import {
   computeEventLifecycle,
   DEFAULT_PAROKI_TIMEZONE,
@@ -55,8 +45,6 @@ import {
   fromLocalDatetimeInputValue,
   lifecycleMeta,
   mergeEventTypeOptions,
-  type RSVPStatus,
-  rsvpStatusMeta,
   toLocalDatetimeInputValue,
   visibilityMeta,
 } from "../model";
@@ -84,25 +72,10 @@ export default function EventDetailPage() {
 
   const eventQuery = useEvent(eventId, hasParish);
   const ev = eventQuery.data;
-  const canRsvp = Boolean(ev?.canRsvp);
   const canManage = Boolean(ev?.canManage);
-
-  const summaryQuery = useEventRSVPSummary(eventId, hasParish && canRsvp);
-  const [rosterQ, setRosterQ] = useState("");
-  const [rosterStatus, setRosterStatus] = useState("");
-  const rsvpsQuery = useEventRSVPs(
-    eventId,
-    {
-      q: rosterQ.trim() || undefined,
-      filter: rosterStatus ? { status: rosterStatus as RSVPStatus } : undefined,
-    },
-    hasParish && canRsvp,
-  );
 
   const updateEvent = useUpdateEvent(eventId);
   const deleteEvent = useDeleteEvent();
-  const upsertRSVP = useUpsertEventRSVP();
-  const deleteRSVP = useDeleteEventRSVP(eventId);
 
   const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState("");
@@ -123,16 +96,23 @@ export default function EventDetailPage() {
   const [rsvpDeadline, setRsvpDeadline] = useState("");
   const [clearRsvpDeadline, setClearRsvpDeadline] = useState(false);
 
-  const [rsvpNote, setRsvpNote] = useState("");
-  const [actionError, setActionError] = useState<string | null>(null);
+  const [editError, setEditError] = useState<string | null>(null);
+  const [editSaved, setEditSaved] = useState(false);
+  const [noteError, setNoteError] = useState<string | null>(null);
+  const [noteSaved, setNoteSaved] = useState(false);
+  const [attachmentsError, setAttachmentsError] = useState<string | null>(null);
+  const [dangerError, setDangerError] = useState<string | null>(null);
+  const editErrorRef = useRef<HTMLDivElement | null>(null);
   const [pendingCancelToggle, setPendingCancelToggle] = useState(false);
   const [pendingDeleteEvent, setPendingDeleteEvent] = useState(false);
-  const [pendingDeleteRsvp, setPendingDeleteRsvp] = useState(false);
+  const [pendingDeleteNote, setPendingDeleteNote] = useState(false);
+  const [pendingRemoveAttachmentIndex, setPendingRemoveAttachmentIndex] =
+    useState<number | null>(null);
   const [editScope, setEditScope] = useState<EventScope>("single");
   const [cancelScope, setCancelScope] = useState<EventScope>("single");
   const [deleteScope, setDeleteScope] = useState<EventScope>("single");
 
-  useEffect(() => {
+  function resetEditFields() {
     if (!ev) return;
     setTitle(ev.title ?? "");
     setJenis(ev.jenis ?? "");
@@ -151,15 +131,29 @@ export default function EventDetailPage() {
     setRsvpEnabled(ev.rsvpEnabled ?? true);
     setRsvpDeadline(toLocalDatetimeInputValue(ev.rsvpDeadline, parokiTimezone));
     setClearRsvpDeadline(false);
-    setRsvpNote(ev.myRsvp?.note ?? "");
     setEditScope("single");
     setCancelScope("single");
     setDeleteScope("single");
-  }, [ev, parokiTimezone]);
+  }
+
+  useEffect(() => {
+    if (editing || editingNote) return;
+    resetEditFields();
+  }, [ev, parokiTimezone, editing, editingNote]);
+
+  useEffect(() => {
+    if (editError) {
+      editErrorRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "nearest",
+      });
+      editErrorRef.current?.focus({ preventScroll: true });
+    }
+  }, [editError]);
 
   if (!hasParish) {
     return (
-      <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6 sm:py-8">
+      <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-8">
         <InductiveEmptyState
           icon={CalendarDays}
           title={t("event.noParishTitle")}
@@ -171,9 +165,9 @@ export default function EventDetailPage() {
 
   if (eventQuery.isLoading) {
     return (
-      <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6 sm:py-8">
+      <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-8">
         <Card className="p-4 sm:p-6">
-          <p className="text-sm text-muted">Memuat detail kegiatan…</p>
+          <p className="text-sm text-muted">{t("event.loadingDetail")}</p>
         </Card>
       </div>
     );
@@ -181,18 +175,28 @@ export default function EventDetailPage() {
 
   if (eventQuery.isError || !ev) {
     return (
-      <div className="mx-auto max-w-4xl space-y-4 px-4 py-6 sm:px-6 sm:py-8">
-        <Link
-          to="/event"
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-accent hover:underline"
-        >
-          <ArrowLeft aria-hidden className="size-4" />
-          {t("event.backToList")}
-        </Link>
-        <Card className="p-4 sm:p-6">
-          <p className="text-sm text-danger-fg">
+      <div className="mx-auto flex max-w-5xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8">
+        <InductivePageHeader
+          breadcrumbs={[
+            { label: t("event.breadcrumbHome"), to: "/" },
+            { label: t("event.title"), to: "/event" },
+            { label: t("event.detailFallbackTitle") },
+          ]}
+          title={t("event.detailFallbackTitle")}
+          subtitle=""
+        />
+        <Card className="space-y-3 p-4 sm:p-6">
+          <p role="alert" className="text-sm text-danger-fg">
             {resolveEventError(eventQuery.error)}
           </p>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => eventQuery.refetch()}
+            className="w-full sm:w-auto"
+          >
+            {t("event.retry")}
+          </Button>
         </Card>
       </div>
     );
@@ -201,21 +205,28 @@ export default function EventDetailPage() {
   const lifecycle = computeEventLifecycle(ev);
   const lcMeta = lifecycleMeta(lifecycle);
   const visMeta = visibilityMeta(ev.visibility ?? "public");
-  const summary = summaryQuery.data ?? ev.rsvpSummary;
-  const rsvpRows = rsvpsQuery.data?.pages.flatMap((p) => p.data ?? []) ?? [];
-  const myRsvpMeta = ev.myRsvp ? rsvpStatusMeta(ev.myRsvp.status ?? "") : null;
   const isCancelled = ev.status === "cancelled";
   const recurrenceBadge = formatRecurrenceBadge(ev);
 
   async function handleSaveEdit(e: FormEvent) {
     e.preventDefault();
-    setActionError(null);
+    setEditError(null);
+    const startIso = fromLocalDatetimeInputValue(startAt, parokiTimezone);
+    const endIso = fromLocalDatetimeInputValue(endAt, parokiTimezone);
+    if (
+      startIso &&
+      endIso &&
+      new Date(endIso).getTime() <= new Date(startIso).getTime()
+    ) {
+      setEditError(t("event.errorEndBeforeStart"));
+      return;
+    }
     try {
       await updateEvent.mutateAsync({
         title: title.trim(),
         jenis,
-        startAt: fromLocalDatetimeInputValue(startAt, parokiTimezone),
-        endAt: fromLocalDatetimeInputValue(endAt, parokiTimezone),
+        startAt: startIso,
+        endAt: endIso,
         location,
         clearLocationUrl: clearLocationUrl || undefined,
         locationUrl:
@@ -237,15 +248,16 @@ export default function EventDetailPage() {
         scope: ev?.seriesId ? editScope : undefined,
       });
       setEditing(false);
+      setEditSaved(true);
     } catch (err) {
-      setActionError(resolveEventError(err));
+      setEditError(resolveEventError(err));
     }
   }
 
   async function confirmToggleCancel() {
     if (!ev) return;
     const nextStatus = ev.status === "cancelled" ? "scheduled" : "cancelled";
-    setActionError(null);
+    setDangerError(null);
     try {
       await updateEvent.mutateAsync({
         status: nextStatus,
@@ -253,14 +265,14 @@ export default function EventDetailPage() {
       });
       setPendingCancelToggle(false);
     } catch (err) {
-      setActionError(resolveEventError(err));
+      setDangerError(resolveEventError(err));
       setPendingCancelToggle(false);
     }
   }
 
   async function confirmDeleteEvent() {
     if (!ev) return;
-    setActionError(null);
+    setDangerError(null);
     try {
       await deleteEvent.mutateAsync({
         eventId,
@@ -268,69 +280,53 @@ export default function EventDetailPage() {
       });
       navigate("/event", { replace: true });
     } catch (err) {
-      setActionError(resolveEventError(err));
+      setDangerError(resolveEventError(err));
       setPendingDeleteEvent(false);
-    }
-  }
-
-  async function handleSubmitRSVP(status: RSVPStatus) {
-    setActionError(null);
-    try {
-      await upsertRSVP.mutateAsync({
-        eventId,
-        body: { status, note: rsvpNote.trim() || undefined },
-      });
-    } catch (err) {
-      setActionError(resolveEventError(err));
     }
   }
 
   async function handleSaveNote(e: FormEvent) {
     e.preventDefault();
-    setActionError(null);
+    setNoteError(null);
+    setNoteSaved(false);
     const trimmed = noteDraft.trim();
     try {
       await updateEvent.mutateAsync(
         trimmed ? { note: trimmed } : { clearNote: true },
       );
       setEditingNote(false);
+      setNoteSaved(true);
     } catch (err) {
-      setActionError(resolveEventError(err));
+      setNoteError(resolveEventError(err));
     }
   }
 
-  async function handleClearNote() {
-    setActionError(null);
+  async function confirmClearNote() {
+    setNoteError(null);
+    setNoteSaved(false);
     try {
       await updateEvent.mutateAsync({ clearNote: true });
       setNoteDraft("");
       setEditingNote(false);
+      setPendingDeleteNote(false);
+      setNoteSaved(true);
     } catch (err) {
-      setActionError(resolveEventError(err));
+      setNoteError(resolveEventError(err));
+      setPendingDeleteNote(false);
     }
   }
 
-  async function handleRemoveAttachment(index: number) {
-    if (!ev) return;
-    setActionError(null);
+  async function confirmRemoveAttachment() {
+    if (!ev || pendingRemoveAttachmentIndex === null) return;
+    setAttachmentsError(null);
     const current = ev.attachments ?? [];
-    const next = current.filter((_, i) => i !== index);
+    const next = current.filter((_, i) => i !== pendingRemoveAttachmentIndex);
     try {
       await updateEvent.mutateAsync({ attachments: next });
+      setPendingRemoveAttachmentIndex(null);
     } catch (err) {
-      setActionError(resolveEventError(err));
-    }
-  }
-
-  async function confirmDeleteRSVP() {
-    setActionError(null);
-    try {
-      await deleteRSVP.mutateAsync();
-      setRsvpNote("");
-      setPendingDeleteRsvp(false);
-    } catch (err) {
-      setActionError(resolveEventError(err));
-      setPendingDeleteRsvp(false);
+      setAttachmentsError(resolveEventError(err));
+      setPendingRemoveAttachmentIndex(null);
     }
   }
 
@@ -338,30 +334,49 @@ export default function EventDetailPage() {
     <div className="mx-auto flex max-w-5xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8">
       <InductivePageHeader
         breadcrumbs={[
-          { label: "Beranda", to: "/" },
+          { label: t("event.breadcrumbHome"), to: "/" },
           { label: t("event.title"), to: "/event" },
-          { label: ev.title ?? "Detail Kegiatan" },
+          { label: ev.title ?? t("event.detailFallbackTitle") },
         ]}
         title={ev.title ?? ""}
         subtitle={formatEventRange(ev.startAt, ev.endAt, parokiTimezone)}
       />
 
-      {actionError && (
+      {isCancelled && (
         <div
-          role="alert"
-          className="rounded-lg border border-danger-fg/30 bg-danger-bg px-4 py-3 text-sm text-danger-fg"
+          role="status"
+          className="flex flex-col gap-3 rounded-xl border border-warning-fg/30 bg-warning-bg px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between"
         >
-          {actionError}
+          <div className="space-y-0.5">
+            <p className="text-sm font-semibold text-warning-fg">
+              {t("event.cancelledBannerTitle")}
+            </p>
+            <p className="text-sm text-fg">
+              {t("event.cancelledBannerDescription")}
+            </p>
+          </div>
+          {canManage && (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={updateEvent.isPending}
+              onClick={() => setPendingCancelToggle(true)}
+              className="w-full shrink-0 sm:w-auto"
+            >
+              {t("event.rescheduleEvent")}
+            </Button>
+          )}
         </div>
       )}
 
       <Card className="overflow-hidden p-4 sm:p-6">
         {ev.coverUrl && !editing && (
-          <div className="-mx-4 -mt-4 mb-4 sm:-mx-6 sm:-mt-6">
+          <div className="-mx-4 -mt-4 mb-4 aspect-[16/9] max-h-72 overflow-hidden bg-surface-2 sm:-mx-6 sm:-mt-6">
             <img
               src={ev.coverUrl}
-              alt={ev.title ?? "Sampul kegiatan"}
-              className="max-h-72 w-full object-cover"
+              alt={ev.title ?? t("event.coverAlt")}
+              decoding="async"
+              className="h-full w-full object-cover"
             />
           </div>
         )}
@@ -371,12 +386,14 @@ export default function EventDetailPage() {
             {ev.orgId ? (
               <Link
                 to={`/org/${ev.orgId}`}
-                className="inline-flex items-center rounded-full bg-neutral-bg px-3 py-1 text-[13px] font-semibold text-neutral-fg hover:underline"
+                className="inline-flex min-h-11 items-center rounded-full bg-neutral-bg px-3 py-1 text-[13px] font-semibold text-neutral-fg hover:underline sm:min-h-0"
               >
                 {ev.orgName}
               </Link>
             ) : (
-              <Badge tone="neutral">{activeParoki?.nama ?? "Paroki"}</Badge>
+              <Badge tone="neutral">
+                {activeParoki?.nama ?? t("event.parishBadge")}
+              </Badge>
             )}
             {ev.jenis && (
               <Badge tone="neutral">
@@ -389,50 +406,50 @@ export default function EventDetailPage() {
           </div>
 
           <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-            <a
-              href={`/api/events/${ev.id}/ics`}
-              download={`event-${ev.id}.ics`}
-              className={`${buttonClass("outline")} min-h-10 w-full sm:w-auto`}
-            >
-              <CalendarPlus aria-hidden className="size-4" />
-              {t("event.downloadIcs")}
-            </a>
+            {!isCancelled && (
+              <a
+                href={`/api/events/${ev.id}/ics`}
+                download={`event-${ev.id}.ics`}
+                className={`${buttonClass("outline")} w-full sm:w-auto`}
+              >
+                <CalendarPlus aria-hidden className="size-4" />
+                {t("event.downloadIcs")}
+              </a>
+            )}
             {canManage && !editing && (
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => setEditing(true)}
-                className="min-h-10 w-full sm:w-auto"
+                onClick={() => {
+                  setEditSaved(false);
+                  setEditError(null);
+                  setEditing(true);
+                }}
+                className="w-full sm:w-auto"
               >
                 <Pencil aria-hidden className="size-4" />
-                Ubah
+                {t("event.editAction")}
               </Button>
             )}
           </div>
         </div>
 
+        {editSaved && !editing && (
+          <p
+            role="status"
+            aria-live="polite"
+            className="mt-4 rounded-lg border border-success-fg/30 bg-success-bg px-3.5 py-2 text-sm font-medium text-success-fg"
+          >
+            {t("event.editSavedFeedback")}
+          </p>
+        )}
+
         {!editing ? (
           <dl className="mt-4 grid gap-4 sm:grid-cols-2">
             <div>
-              <dt className="text-xs font-medium text-muted">Penyelenggara</dt>
-              <dd className="mt-1 text-sm font-medium text-fg">
-                {ev.orgId ? ev.orgName : (activeParoki?.nama ?? "Paroki")}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs font-medium text-muted">Jenis Kegiatan</dt>
-              <dd className="mt-1 text-sm text-fg">
-                {ev.jenis ? eventTypeLabel(ev.jenis, typeLookups) : "Umum"}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs font-medium text-muted">Waktu</dt>
-              <dd className="mt-1 text-sm text-fg">
-                {formatEventRange(ev.startAt, ev.endAt, parokiTimezone)}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs font-medium text-muted">Lokasi</dt>
+              <dt className="text-xs font-medium text-muted">
+                {t("event.locationLabel")}
+              </dt>
               <dd className="mt-1 space-y-1 text-sm text-fg">
                 <p>{ev.location || "—"}</p>
                 {ev.locationUrl && (
@@ -440,7 +457,7 @@ export default function EventDetailPage() {
                     href={ev.locationUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-xs font-medium text-accent hover:underline"
+                    className="inline-flex min-h-11 items-center gap-1 text-xs font-medium text-accent hover:underline sm:min-h-0"
                   >
                     <ExternalLink aria-hidden className="size-3.5" />
                     {t("event.locationUrlLabel")}
@@ -449,436 +466,303 @@ export default function EventDetailPage() {
               </dd>
             </div>
             <div>
-              <dt className="text-xs font-medium text-muted">Visibilitas</dt>
-              <dd className="mt-1 text-sm text-fg">{visMeta.label}</dd>
-            </div>
-            <div>
               <dt className="text-xs font-medium text-muted">
-                Konfirmasi Kehadiran (RSVP)
+                {t("event.rsvpLabel")}
               </dt>
               <dd className="mt-1 text-sm text-fg">
                 {ev.rsvpEnabled
                   ? ev.rsvpDeadline
-                    ? `Batas RSVP: ${formatEventRange(ev.rsvpDeadline, undefined, parokiTimezone)}`
-                    : "Dibuka hingga 30 menit setelah mulai"
-                  : "Dinonaktifkan"}
+                    ? t("event.rsvpDeadlinePrefix", {
+                        range: formatEventRange(
+                          ev.rsvpDeadline,
+                          undefined,
+                          parokiTimezone,
+                        ),
+                      })
+                    : t("event.rsvpDefaultWindow")
+                  : t("event.rsvpDisabled")}
               </dd>
             </div>
-            <div className="sm:col-span-2">
-              <dt className="text-xs font-medium text-muted">Deskripsi</dt>
-              <dd className="mt-1 whitespace-pre-line text-sm text-fg">
-                {ev.description || "—"}
-              </dd>
-            </div>
+            {ev.description && (
+              <div className="sm:col-span-2">
+                <dt className="text-xs font-medium text-muted">
+                  {t("event.descriptionLabel")}
+                </dt>
+                <dd className="mt-1 whitespace-pre-line text-sm text-fg">
+                  {ev.description}
+                </dd>
+              </div>
+            )}
           </dl>
         ) : (
-          <form onSubmit={handleSaveEdit} className="mt-4 space-y-4">
-            <div className="grid gap-4 sm:grid-cols-2">
-              <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-                Judul Kegiatan
-                <input
-                  type="text"
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
-                  required
-                />
-              </label>
-              <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-                Jenis Kegiatan
-                <select
-                  value={jenis}
-                  onChange={(e) => setJenis(e.target.value)}
-                  className="h-11 w-full rounded-lg border border-line bg-canvas px-3 text-sm text-fg"
-                >
-                  <option value="">Tanpa Jenis / Umum</option>
-                  {eventTypeOptions.map((opt) => (
-                    <option key={opt.code} value={opt.code}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
+          <form onSubmit={handleSaveEdit} className="mt-4 space-y-6">
+            {editError && (
+              <div
+                ref={editErrorRef}
+                tabIndex={-1}
+                role="alert"
+                className="rounded-lg border border-danger-fg/30 bg-danger-bg px-3.5 py-2.5 text-sm text-danger-fg"
+              >
+                {editError}
+              </div>
+            )}
 
-            <div className="grid gap-4 sm:grid-cols-2">
-              <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-                Waktu Mulai ({tzShort})
-                <input
-                  type="datetime-local"
-                  value={startAt}
-                  onChange={(e) => setStartAt(e.target.value)}
-                  className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
-                  required
-                />
-              </label>
-              <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-                Waktu Selesai ({tzShort})
-                <input
-                  type="datetime-local"
-                  value={endAt}
-                  onChange={(e) => setEndAt(e.target.value)}
-                  className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
-                  required
-                />
-              </label>
-            </div>
+            <fieldset className="space-y-4">
+              <legend className="text-sm font-semibold text-fg">
+                {t("event.editSectionBasic")}
+              </legend>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
+                  {t("event.titleLabel")}
+                  <input
+                    type="text"
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-base text-fg sm:text-sm"
+                    required
+                  />
+                </label>
+                <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
+                  {t("event.typeLabel")}
+                  <select
+                    value={jenis}
+                    onChange={(e) => setJenis(e.target.value)}
+                    className="h-11 w-full rounded-lg border border-line bg-canvas px-3 text-base text-fg sm:text-sm"
+                  >
+                    <option value="">{t("event.noTypeOption")}</option>
+                    {eventTypeOptions.map((opt) => (
+                      <option key={opt.code} value={opt.code}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
               <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-                Lokasi
-                <input
-                  type="text"
-                  value={location}
-                  onChange={(e) => setLocation(e.target.value)}
-                  className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
-                />
-              </label>
-              <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-                Visibilitas
+                {t("event.visibilityLabel")}
                 <select
                   value={ev.orgId ? visibility : "public"}
                   onChange={(e) =>
                     setVisibility(e.target.value as EventVisibility)
                   }
                   disabled={!ev.orgId}
-                  className="h-11 w-full rounded-lg border border-line bg-canvas px-3 text-sm text-fg disabled:opacity-60"
+                  className="h-11 w-full rounded-lg border border-line bg-canvas px-3 text-base text-fg disabled:opacity-60 sm:text-sm"
                 >
-                  <option value="public">Publik Paroki</option>
+                  <option value="public">{t("event.visibilityPublic")}</option>
                   <option value="private" disabled={!ev.orgId}>
-                    Internal Organisasi
+                    {t("event.visibilityPrivate")}
                   </option>
                 </select>
               </label>
-            </div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
               <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-                {t("event.locationUrlLabel")}
-                <input
-                  type="url"
-                  value={locationUrl}
-                  disabled={clearLocationUrl}
-                  onChange={(e) => setLocationUrl(e.target.value)}
-                  placeholder="https://maps.google.com/..."
-                  className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg disabled:opacity-50"
+                {t("event.descriptionLabel")}
+                <textarea
+                  rows={3}
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  className="w-full rounded-lg border border-line bg-canvas px-3.5 py-2.5 text-base text-fg sm:text-sm"
                 />
               </label>
-              <div className="flex items-end">
-                <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-fg">
+            </fieldset>
+
+            <fieldset className="space-y-4 border-t border-line pt-5">
+              <legend className="text-sm font-semibold text-fg">
+                {t("event.editSectionSchedule")}
+              </legend>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
+                  {t("event.startTimeWithTz", { tz: tzShort })}
                   <input
-                    type="checkbox"
-                    checked={clearLocationUrl}
-                    onChange={(e) => setClearLocationUrl(e.target.checked)}
-                    className="size-4 rounded border-line"
+                    type="datetime-local"
+                    value={startAt}
+                    onChange={(e) => setStartAt(e.target.value)}
+                    className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-base text-fg sm:text-sm"
+                    required
                   />
-                  Hapus tautan lokasi
+                </label>
+                <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
+                  {t("event.endTimeWithTz", { tz: tzShort })}
+                  <input
+                    type="datetime-local"
+                    value={endAt}
+                    onChange={(e) => setEndAt(e.target.value)}
+                    className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-base text-fg sm:text-sm"
+                    required
+                  />
                 </label>
               </div>
-            </div>
 
-            <div className="space-y-2 rounded-lg border border-line p-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-sm font-medium text-fg">
-                  {t("event.coverLabel")}
-                </span>
-                <EventMediaUploadButton
-                  accept={EVENT_COVER_ACCEPT}
-                  label="Unggah Sampul"
-                  disabled={clearCover}
-                  onUploaded={(res) => {
-                    setCoverUrl(res.viewUrl ?? "");
-                    setCoverS3Key(res.s3Key ?? "");
-                    setClearCover(false);
-                    setActionError(null);
-                  }}
-                  onError={(msg) => setActionError(msg)}
-                />
-              </div>
-              <input
-                type="url"
-                value={coverUrl}
-                disabled={clearCover}
-                onChange={(e) => {
-                  setCoverUrl(e.target.value);
-                  setCoverS3Key("");
-                }}
-                placeholder="https://..."
-                className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg disabled:opacity-50"
-              />
-              <label className="flex min-h-9 cursor-pointer items-center gap-2 text-sm text-fg">
-                <input
-                  type="checkbox"
-                  checked={clearCover}
-                  onChange={(e) => setClearCover(e.target.checked)}
-                  className="size-4 rounded border-line"
-                />
-                Hapus gambar sampul
-              </label>
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-2">
               <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-                Batas Waktu RSVP ({tzShort})
+                {t("event.locationLabel")}
                 <input
-                  type="datetime-local"
-                  value={rsvpDeadline}
-                  disabled={clearRsvpDeadline}
-                  onChange={(e) => setRsvpDeadline(e.target.value)}
-                  className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg disabled:opacity-50"
+                  type="text"
+                  value={location}
+                  onChange={(e) => setLocation(e.target.value)}
+                  className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-base text-fg sm:text-sm"
                 />
               </label>
-              <div className="flex items-end">
-                <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-fg">
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
+                  {t("event.locationUrlLabel")}
                   <input
-                    type="checkbox"
-                    checked={clearRsvpDeadline}
-                    onChange={(e) => setClearRsvpDeadline(e.target.checked)}
-                    className="size-4 rounded border-line"
+                    type="url"
+                    value={locationUrl}
+                    disabled={clearLocationUrl}
+                    onChange={(e) => setLocationUrl(e.target.value)}
+                    placeholder="https://maps.google.com/..."
+                    className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-base text-fg disabled:opacity-50 sm:text-sm"
                   />
-                  Hapus batas waktu RSVP
                 </label>
-              </div>
-            </div>
-
-            <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-              Deskripsi
-              <textarea
-                rows={3}
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                className="w-full rounded-lg border border-line bg-canvas px-3.5 py-2.5 text-sm text-fg"
-              />
-            </label>
-
-            <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-fg">
-              <input
-                type="checkbox"
-                checked={rsvpEnabled}
-                onChange={(e) => setRsvpEnabled(e.target.checked)}
-                className="size-4 rounded border-line"
-              />
-              Aktifkan konfirmasi kehadiran (RSVP)
-            </label>
-
-            {Boolean(ev.seriesId) && (
-              <fieldset className="space-y-2 rounded-lg border border-line p-3">
-                <legend className="px-1 text-xs font-semibold text-muted">
-                  {t("event.scopeLabel")}
-                </legend>
-                <div className="flex flex-col gap-2 sm:flex-row sm:gap-4">
-                  <label className="flex cursor-pointer items-center gap-2 text-sm text-fg">
+                <div className="flex items-end">
+                  <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-fg">
                     <input
-                      type="radio"
-                      name="editScope"
-                      checked={editScope === "single"}
-                      onChange={() => setEditScope("single")}
+                      type="checkbox"
+                      checked={clearLocationUrl}
+                      onChange={(e) => setClearLocationUrl(e.target.checked)}
+                      className="size-4 rounded border-line"
                     />
-                    {t("event.scopeSingle")}
-                  </label>
-                  <label className="flex cursor-pointer items-center gap-2 text-sm text-fg">
-                    <input
-                      type="radio"
-                      name="editScope"
-                      checked={editScope === "future"}
-                      onChange={() => setEditScope("future")}
-                    />
-                    {t("event.scopeFuture")}
+                    {t("event.clearLocationUrl")}
                   </label>
                 </div>
-              </fieldset>
+              </div>
+            </fieldset>
+
+            <fieldset className="space-y-4 border-t border-line pt-5">
+              <legend className="text-sm font-semibold text-fg">
+                {t("event.editSectionMediaRsvp")}
+              </legend>
+              <div className="space-y-3 rounded-lg border border-line p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-sm font-medium text-fg">
+                    {t("event.coverLabel")}
+                  </span>
+                  <EventMediaUploadButton
+                    accept={EVENT_COVER_ACCEPT}
+                    label={t("event.coverUploadAction")}
+                    disabled={clearCover}
+                    onUploaded={(res) => {
+                      setCoverUrl(res.viewUrl ?? "");
+                      setCoverS3Key(res.s3Key ?? "");
+                      setClearCover(false);
+                      setEditError(null);
+                    }}
+                    onError={(msg) => setEditError(msg)}
+                  />
+                </div>
+                {coverUrl && !clearCover && (
+                  <div className="aspect-[16/9] max-h-40 overflow-hidden rounded-lg bg-surface-2">
+                    <img
+                      src={coverUrl}
+                      alt={title || ev.title || t("event.coverAlt")}
+                      decoding="async"
+                      className="h-full w-full object-cover"
+                    />
+                  </div>
+                )}
+                <input
+                  type="url"
+                  aria-label={t("event.coverUrlLabel")}
+                  value={coverUrl}
+                  disabled={clearCover}
+                  onChange={(e) => {
+                    setCoverUrl(e.target.value);
+                    setCoverS3Key("");
+                  }}
+                  placeholder="https://..."
+                  className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-base text-fg disabled:opacity-50 sm:text-sm"
+                />
+                <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-fg">
+                  <input
+                    type="checkbox"
+                    checked={clearCover}
+                    onChange={(e) => setClearCover(e.target.checked)}
+                    className="size-4 rounded border-line"
+                  />
+                  {t("event.clearCover")}
+                </label>
+              </div>
+
+              <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-fg">
+                <input
+                  type="checkbox"
+                  checked={rsvpEnabled}
+                  onChange={(e) => setRsvpEnabled(e.target.checked)}
+                  className="size-4 rounded border-line"
+                />
+                {t("event.enableRsvpLabel")}
+              </label>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
+                  {t("event.rsvpDeadlineWithTz", { tz: tzShort })}
+                  <input
+                    type="datetime-local"
+                    value={rsvpDeadline}
+                    disabled={!rsvpEnabled || clearRsvpDeadline}
+                    onChange={(e) => setRsvpDeadline(e.target.value)}
+                    className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-base text-fg disabled:opacity-50 sm:text-sm"
+                  />
+                </label>
+                <div className="flex items-end">
+                  <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-fg">
+                    <input
+                      type="checkbox"
+                      checked={clearRsvpDeadline}
+                      disabled={!rsvpEnabled}
+                      onChange={(e) => setClearRsvpDeadline(e.target.checked)}
+                      className="size-4 rounded border-line disabled:opacity-50"
+                    />
+                    {t("event.clearRsvpDeadline")}
+                  </label>
+                </div>
+              </div>
+            </fieldset>
+
+            {Boolean(ev.seriesId) && (
+              <RecurrenceScopeField
+                name="editScope"
+                value={editScope}
+                onChange={setEditScope}
+                inline
+              />
             )}
 
             <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => setEditing(false)}
+                onClick={() => {
+                  resetEditFields();
+                  setEditError(null);
+                  setEditing(false);
+                }}
                 className="w-full sm:w-auto"
               >
-                Batal
+                {t("event.cancelAction")}
               </Button>
               <Button
                 type="submit"
                 disabled={updateEvent.isPending}
                 className="w-full sm:w-auto"
               >
-                {updateEvent.isPending ? "Menyimpan…" : "Simpan Perubahan"}
+                {updateEvent.isPending
+                  ? t("event.savingAction")
+                  : t("event.saveChangesAction")}
               </Button>
             </div>
           </form>
         )}
       </Card>
 
-      <Card className="space-y-4 p-4 sm:p-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-lg font-semibold text-fg">
-            {t("event.noteCardTitle")}
-          </h2>
-          {canManage && !editingNote && (
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => {
-                setNoteDraft(ev.note ?? "");
-                setEditingNote(true);
-              }}
-              className="min-h-10 w-full sm:w-auto"
-            >
-              <Pencil aria-hidden className="size-4" />
-              Ubah Catatan
-            </Button>
-          )}
-        </div>
-
-        {!editingNote ? (
-          ev.note ? (
-            <p className="whitespace-pre-line text-sm text-fg">{ev.note}</p>
-          ) : (
-            <p className="text-sm text-muted">{t("event.noteEmpty")}</p>
-          )
-        ) : (
-          <form onSubmit={handleSaveNote} className="space-y-3">
-            <textarea
-              rows={5}
-              value={noteDraft}
-              onChange={(e) => setNoteDraft(e.target.value)}
-              placeholder="Tulis notulensi rapat, ringkasan hasil, atau catatan kegiatan…"
-              className="w-full rounded-lg border border-line bg-canvas px-3.5 py-2.5 text-sm text-fg placeholder:text-muted"
-            />
-            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-between">
-              {ev.note ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={updateEvent.isPending}
-                  onClick={handleClearNote}
-                  className="w-full sm:w-auto"
-                >
-                  Hapus Catatan
-                </Button>
-              ) : (
-                <span />
-              )}
-              <div className="flex flex-col-reverse gap-2 sm:flex-row">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setEditingNote(false)}
-                  className="w-full sm:w-auto"
-                >
-                  Batal
-                </Button>
-                <Button
-                  type="submit"
-                  disabled={updateEvent.isPending}
-                  className="w-full sm:w-auto"
-                >
-                  {updateEvent.isPending ? "Menyimpan…" : "Simpan Catatan"}
-                </Button>
-              </div>
-            </div>
-          </form>
-        )}
-      </Card>
-
-      <Card className="space-y-4 p-4 sm:p-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-lg font-semibold text-fg">
-            {t("event.attachmentsCardTitle")}
-          </h2>
-          {canManage && (ev.attachments?.length ?? 0) < 10 && (
-            <EventMediaUploadButton
-              accept={EVENT_ATTACHMENT_ACCEPT}
-              label="Unggah Lampiran"
-              onUploaded={async (res, filename) => {
-                setActionError(null);
-                const current = ev.attachments ?? [];
-                try {
-                  await updateEvent.mutateAsync({
-                    attachments: [
-                      ...current,
-                      {
-                        type: res.type,
-                        title: res.title || filename,
-                        s3Key: res.s3Key,
-                        viewUrl: res.viewUrl,
-                        downloadUrl: res.downloadUrl,
-                        mimeType: res.mimeType,
-                        sizeBytes: res.sizeBytes,
-                      },
-                    ],
-                  });
-                } catch (err) {
-                  setActionError(resolveEventError(err));
-                }
-              }}
-              onError={(msg) => setActionError(msg)}
-            />
-          )}
-        </div>
-
-        {(ev.attachments?.length ?? 0) === 0 ? (
-          <p className="text-sm text-muted">{t("event.attachmentsEmpty")}</p>
-        ) : (
-          <ul className="divide-y divide-line rounded-lg border border-line">
-            {(ev.attachments ?? []).map((att, idx) => (
-              <li
-                key={`${att.s3Key || att.viewUrl}-${idx}`}
-                className="flex flex-col gap-2 px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between"
-              >
-                <div className="flex min-w-0 items-center gap-2.5">
-                  <FileText
-                    aria-hidden
-                    className="size-4 shrink-0 text-muted"
-                  />
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-fg">
-                      {att.title}
-                    </p>
-                    <p className="text-xs text-muted">
-                      {(att.type ?? "document").toUpperCase()}
-                      {att.sizeBytes
-                        ? ` · ${Math.max(1, Math.round(att.sizeBytes / 1024))} KB`
-                        : ""}
-                    </p>
-                  </div>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <a
-                    href={att.viewUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={buttonClass("outline")}
-                  >
-                    <ExternalLink aria-hidden className="size-3.5" />
-                    Lihat
-                  </a>
-                  <a
-                    href={att.downloadUrl || att.viewUrl}
-                    download={att.title}
-                    className={buttonClass("outline")}
-                  >
-                    <Download aria-hidden className="size-3.5" />
-                    Unduh
-                  </a>
-                  {canManage && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      disabled={updateEvent.isPending}
-                      onClick={() => handleRemoveAttachment(idx)}
-                      aria-label={`Hapus ${att.title}`}
-                    >
-                      <Trash2 aria-hidden className="size-4" />
-                    </Button>
-                  )}
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
+      <EventRsvpSection
+        eventId={eventId}
+        ev={ev}
+        parokiTimezone={parokiTimezone}
+        hasParish={hasParish}
+      />
 
       {ev.jenis === "misa" && (
         <InductiveStepCard
@@ -893,246 +777,254 @@ export default function EventDetailPage() {
         />
       )}
 
-      {!canRsvp ? (
-        <Card className="p-4 sm:p-6">
-          <h2 className="text-base font-semibold text-fg">
-            {t("event.rsvpRestrictedTitle")}
-          </h2>
-          {ev.orgId ? (
-            <p className="mt-1 text-sm text-muted">
-              Konfirmasi kehadiran (RSVP) dan daftar peserta hanya tersedia bagi
-              anggota aktif{" "}
-              <Link
-                to={`/org/${ev.orgId}`}
-                className="font-medium text-accent hover:underline"
+      {(canManage || Boolean(ev.note)) && (
+        <Card className="space-y-4 p-4 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-lg font-semibold text-fg">
+              {t("event.noteCardTitle")}
+            </h2>
+            {canManage && !editingNote && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setNoteDraft(ev.note ?? "");
+                  setNoteError(null);
+                  setNoteSaved(false);
+                  setEditingNote(true);
+                }}
+                className="w-full sm:w-auto"
               >
-                {ev.orgName}
-              </Link>
-              .
-            </p>
-          ) : (
-            <p className="mt-1 text-sm text-muted">
-              Konfirmasi kehadiran (RSVP) dan daftar peserta hanya tersedia bagi
-              umat terdaftar di paroki ini.
+                <Pencil aria-hidden className="size-4" />
+                {t("event.editNoteAction")}
+              </Button>
+            )}
+          </div>
+
+          {noteSaved && !editingNote && (
+            <p
+              role="status"
+              aria-live="polite"
+              className="rounded-lg border border-success-fg/30 bg-success-bg px-3.5 py-2 text-sm font-medium text-success-fg"
+            >
+              {t("event.noteSavedFeedback")}
             </p>
           )}
-        </Card>
-      ) : (
-        <>
-          <Card className="space-y-4 p-4 sm:p-6">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-lg font-semibold text-fg">
-                Konfirmasi Kehadiran (RSVP)
-              </h2>
-              {myRsvpMeta && (
-                <Badge tone={myRsvpMeta.tone}>Status: {myRsvpMeta.label}</Badge>
-              )}
+
+          {noteError && (
+            <div
+              role="alert"
+              className="rounded-lg border border-danger-fg/30 bg-danger-bg px-3.5 py-2.5 text-sm text-danger-fg"
+            >
+              {noteError}
             </div>
+          )}
 
-            {ev.myRsvp?.note && (
-              <p className="text-sm text-muted">
-                Catatan Anda: <span className="text-fg">{ev.myRsvp.note}</span>
-              </p>
-            )}
-
-            {ev.rsvpOpen ? (
-              <div className="space-y-3">
-                <input
-                  type="text"
-                  value={rsvpNote}
-                  onChange={(e) => setRsvpNote(e.target.value)}
-                  placeholder="Catatan kehadiran (opsional)"
-                  className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg placeholder:text-muted"
-                />
-                <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-                  <div className="grid grid-cols-3 gap-2 sm:flex sm:items-center">
-                    {(
-                      [
-                        { status: "going", label: "Hadir" },
-                        { status: "maybe", label: "Mungkin" },
-                        { status: "not_going", label: "Tidak Hadir" },
-                      ] as const
-                    ).map((opt) => (
-                      <Button
-                        key={opt.status}
-                        type="button"
-                        variant={
-                          ev.myRsvp?.status === opt.status
-                            ? "primary"
-                            : "outline"
-                        }
-                        disabled={upsertRSVP.isPending}
-                        onClick={() => handleSubmitRSVP(opt.status)}
-                        className="w-full sm:w-auto"
-                      >
-                        {opt.label}
-                      </Button>
-                    ))}
-                  </div>
-                  {ev.myRsvp && (
-                    <Button
-                      type="button"
-                      variant="danger"
-                      disabled={deleteRSVP.isPending}
-                      onClick={() => setPendingDeleteRsvp(true)}
-                      className="w-full sm:w-auto"
-                    >
-                      {t("event.removeRsvp")}
-                    </Button>
-                  )}
+          {!editingNote ? (
+            ev.note ? (
+              <p className="whitespace-pre-line text-sm text-fg">{ev.note}</p>
+            ) : (
+              <p className="text-sm text-muted">{t("event.noteEmpty")}</p>
+            )
+          ) : (
+            <form onSubmit={handleSaveNote} className="space-y-3">
+              <textarea
+                rows={5}
+                aria-label={t("event.noteCardTitle")}
+                value={noteDraft}
+                onChange={(e) => setNoteDraft(e.target.value)}
+                placeholder={t("event.notePlaceholder")}
+                className="w-full rounded-lg border border-line bg-canvas px-3.5 py-2.5 text-base text-fg placeholder:text-muted sm:text-sm"
+              />
+              <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-between">
+                {ev.note ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={updateEvent.isPending}
+                    onClick={() => setPendingDeleteNote(true)}
+                    className="w-full sm:w-auto"
+                  >
+                    {t("event.deleteNoteAction")}
+                  </Button>
+                ) : (
+                  <span />
+                )}
+                <div className="flex flex-col-reverse gap-2 sm:flex-row">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => {
+                      setNoteError(null);
+                      setEditingNote(false);
+                    }}
+                    className="w-full sm:w-auto"
+                  >
+                    {t("event.cancelAction")}
+                  </Button>
+                  <Button
+                    type="submit"
+                    disabled={updateEvent.isPending}
+                    className="w-full sm:w-auto"
+                  >
+                    {updateEvent.isPending
+                      ? t("event.savingAction")
+                      : t("event.saveNoteAction")}
+                  </Button>
                 </div>
               </div>
-            ) : (
-              <p className="text-sm text-muted">{t("event.rsvpClosed")}</p>
-            )}
-          </Card>
+            </form>
+          )}
+        </Card>
+      )}
 
-          {summary && (
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-              <Card className="p-4 sm:p-6">
-                <p className="text-xs font-medium text-muted">Hadir</p>
-                <p className="mt-1 text-2xl font-bold text-success-fg">
-                  {summary.going}
-                </p>
-              </Card>
-              <Card className="p-4 sm:p-6">
-                <p className="text-xs font-medium text-muted">Mungkin</p>
-                <p className="mt-1 text-2xl font-bold text-warning-fg">
-                  {summary.maybe}
-                </p>
-              </Card>
-              <Card className="p-4 sm:p-6">
-                <p className="text-xs font-medium text-muted">Tidak Hadir</p>
-                <p className="mt-1 text-2xl font-bold text-danger-fg">
-                  {summary.notGoing}
-                </p>
-              </Card>
-              <Card className="p-4 sm:p-6">
-                <p className="text-xs font-medium text-muted">
-                  Belum Konfirmasi
-                </p>
-                <p className="mt-1 text-2xl font-bold text-fg">
-                  {summary.unresponded}
-                </p>
-                <p className="text-xs text-muted">
-                  {ev.orgId
-                    ? `dari ${summary.totalActiveMembers} anggota aktif`
-                    : `dari ${summary.totalActiveMembers} umat paroki aktif`}
-                </p>
-              </Card>
+      {(canManage || (ev.attachments?.length ?? 0) > 0) && (
+        <Card className="space-y-4 p-4 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-lg font-semibold text-fg">
+              {t("event.attachmentsCardTitle")}
+            </h2>
+            {canManage && (ev.attachments?.length ?? 0) >= 10 && (
+              <span className="text-xs text-muted">
+                {t("event.attachmentsLimitReached")}
+              </span>
+            )}
+            {canManage && (ev.attachments?.length ?? 0) < 10 && (
+              <EventMediaUploadButton
+                accept={EVENT_ATTACHMENT_ACCEPT}
+                label={t("event.uploadAttachmentAction")}
+                disabled={updateEvent.isPending}
+                onUploaded={async (res, filename) => {
+                  setAttachmentsError(null);
+                  const current = ev.attachments ?? [];
+                  try {
+                    await updateEvent.mutateAsync({
+                      attachments: [
+                        ...current,
+                        {
+                          type: res.type,
+                          title: res.title || filename,
+                          s3Key: res.s3Key,
+                          viewUrl: res.viewUrl,
+                          downloadUrl: res.downloadUrl,
+                          mimeType: res.mimeType,
+                          sizeBytes: res.sizeBytes,
+                        },
+                      ],
+                    });
+                  } catch (err) {
+                    setAttachmentsError(resolveEventError(err));
+                  }
+                }}
+                onError={(msg) => setAttachmentsError(msg)}
+              />
+            )}
+          </div>
+
+          {attachmentsError && (
+            <div
+              role="alert"
+              className="rounded-lg border border-danger-fg/30 bg-danger-bg px-3.5 py-2.5 text-sm text-danger-fg"
+            >
+              {attachmentsError}
             </div>
           )}
 
-          <Card className="space-y-4 p-4 sm:p-6">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <h2 className="text-lg font-semibold text-fg">
-                {t("event.rsvpRosterTitle")}
-              </h2>
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                <select
-                  aria-label="Filter status kehadiran"
-                  value={rosterStatus}
-                  onChange={(e) => setRosterStatus(e.target.value)}
-                  className="h-11 w-full rounded-lg border border-line bg-canvas px-3 text-sm text-fg sm:w-auto"
+          {(ev.attachments?.length ?? 0) === 0 ? (
+            <p className="text-sm text-muted">{t("event.attachmentsEmpty")}</p>
+          ) : (
+            <ul className="divide-y divide-line rounded-lg border border-line">
+              {(ev.attachments ?? []).map((att, idx) => (
+                <li
+                  key={`${att.s3Key || att.viewUrl}-${idx}`}
+                  className="flex flex-col gap-2 px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between"
                 >
-                  <option value="">Semua Status</option>
-                  <option value="going">Hadir</option>
-                  <option value="maybe">Mungkin</option>
-                  <option value="not_going">Tidak Hadir</option>
-                </select>
-                <input
-                  type="search"
-                  value={rosterQ}
-                  onChange={(e) => setRosterQ(e.target.value)}
-                  placeholder="Cari nama, email, catatan…"
-                  className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg placeholder:text-muted sm:w-auto"
-                />
-              </div>
-            </div>
-
-            {rsvpsQuery.isLoading ? (
-              <p className="text-sm text-muted">Memuat daftar peserta…</p>
-            ) : rsvpRows.length === 0 ? (
-              <p className="text-sm text-muted">
-                Belum ada anggota yang mengirimkan konfirmasi kehadiran.
-              </p>
-            ) : (
-              <div className="divide-y divide-line">
-                {rsvpRows.map((row) => {
-                  const st = rsvpStatusMeta(row.status ?? "");
-                  return (
-                    <div
-                      key={row.id}
-                      className="flex flex-wrap items-center justify-between gap-3 py-3"
-                    >
-                      <div className="min-w-0 flex-1 space-y-0.5">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="truncate font-medium text-fg">
-                            {row.name}
-                          </span>
-                          {row.orgRole && (
-                            <Badge tone="neutral">{row.orgRole}</Badge>
-                          )}
-                        </div>
-                        <p className="truncate text-xs text-muted">
-                          {row.email}
-                        </p>
-                        {row.note && (
-                          <p className="text-sm text-fg">{row.note}</p>
-                        )}
-                      </div>
-                      <div className="shrink-0 text-right">
-                        <Badge tone={st.tone}>{st.label}</Badge>
-                        <p className="mt-1 text-xs text-muted">
-                          {formatEventRange(
-                            row.updatedAt,
-                            undefined,
-                            parokiTimezone,
-                          )}
-                        </p>
-                      </div>
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <FileText
+                      aria-hidden
+                      className="size-4 shrink-0 text-muted"
+                    />
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium text-fg">
+                        {att.title}
+                      </p>
+                      <p className="text-xs text-muted">
+                        {att.type === "image"
+                          ? t("event.attachmentTypeImage")
+                          : att.type === "pdf"
+                            ? t("event.attachmentTypePdf")
+                            : t("event.attachmentTypeDocument")}
+                        {att.sizeBytes
+                          ? ` · ${Math.max(1, Math.round(att.sizeBytes / 1024))} KB`
+                          : ""}
+                      </p>
                     </div>
-                  );
-                })}
-              </div>
-            )}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <a
+                      href={att.viewUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={buttonClass("outline")}
+                    >
+                      <ExternalLink aria-hidden className="size-3.5" />
+                      {t("event.viewAttachmentAction")}
+                    </a>
+                    <a
+                      href={att.downloadUrl || att.viewUrl}
+                      download={att.title}
+                      className={buttonClass("outline")}
+                    >
+                      <Download aria-hidden className="size-3.5" />
+                      {t("event.downloadAttachmentAction")}
+                    </a>
+                    {canManage && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        disabled={updateEvent.isPending}
+                        onClick={() => setPendingRemoveAttachmentIndex(idx)}
+                        aria-label={t("event.removeAttachmentLabel", {
+                          title: att.title ?? "",
+                        })}
+                      >
+                        <Trash2 aria-hidden className="size-4" />
+                      </Button>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+      )}
 
-            {rsvpsQuery.hasNextPage && (
-              <div className="flex justify-center pt-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={rsvpsQuery.isFetchingNextPage}
-                  onClick={() => rsvpsQuery.fetchNextPage()}
-                  className="w-full sm:w-auto"
-                >
-                  {rsvpsQuery.isFetchingNextPage
-                    ? "Memuat…"
-                    : t("event.loadMore")}
-                </Button>
-              </div>
-            )}
-          </Card>
-        </>
+      {canManage && dangerError && (
+        <div
+          role="alert"
+          className="rounded-lg border border-danger-fg/30 bg-danger-bg px-4 py-3 text-sm text-danger-fg"
+        >
+          {dangerError}
+        </div>
       )}
 
       {canManage && (
         <InductiveDangerZone
-          title="Zona Berbahaya"
-          description="Tindakan di bawah ini membatalkan, menjadwalkan kembali, atau menghapus kegiatan secara permanen."
+          title={t("event.dangerZoneTitle")}
+          description={t("event.dangerZoneDescription")}
           action={
             <div className="flex flex-col gap-2 sm:flex-row">
-              <Button
-                type="button"
-                variant="outline"
-                disabled={updateEvent.isPending}
-                onClick={() => setPendingCancelToggle(true)}
-                className="w-full sm:w-auto"
-              >
-                {isCancelled
-                  ? t("event.rescheduleEvent")
-                  : t("event.cancelEvent")}
-              </Button>
+              {!isCancelled && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={updateEvent.isPending}
+                  onClick={() => setPendingCancelToggle(true)}
+                  className="w-full sm:w-auto"
+                >
+                  {t("event.cancelEvent")}
+                </Button>
+              )}
               <Button
                 type="button"
                 variant="danger"
@@ -1155,8 +1047,8 @@ export default function EventDetailPage() {
         }
         description={
           isCancelled
-            ? "Jadwalkan kembali kegiatan ini?"
-            : "Batalkan kegiatan ini? Anggota tidak lagi dapat mengirim RSVP."
+            ? t("event.confirmRescheduleDescription")
+            : t("event.confirmCancelDescription")
         }
         confirmLabel={
           isCancelled ? t("event.rescheduleEvent") : t("event.cancelEvent")
@@ -1167,36 +1059,18 @@ export default function EventDetailPage() {
         onCancel={() => setPendingCancelToggle(false)}
       >
         {Boolean(ev.seriesId) && (
-          <div className="mt-4 space-y-2">
-            <p className="text-xs font-semibold text-muted">
-              {t("event.scopeLabel")}
-            </p>
-            <label className="flex cursor-pointer items-center gap-2 text-sm text-fg">
-              <input
-                type="radio"
-                name="cancelScope"
-                checked={cancelScope === "single"}
-                onChange={() => setCancelScope("single")}
-              />
-              {t("event.scopeSingle")}
-            </label>
-            <label className="flex cursor-pointer items-center gap-2 text-sm text-fg">
-              <input
-                type="radio"
-                name="cancelScope"
-                checked={cancelScope === "future"}
-                onChange={() => setCancelScope("future")}
-              />
-              {t("event.scopeFuture")}
-            </label>
-          </div>
+          <RecurrenceScopeField
+            name="cancelScope"
+            value={cancelScope}
+            onChange={setCancelScope}
+          />
         )}
       </ConfirmDialog>
 
       <ConfirmDialog
         open={pendingDeleteEvent}
         title={t("event.deleteEvent")}
-        description="Hapus kegiatan ini secara permanen?"
+        description={t("event.confirmDeleteDescription")}
         confirmLabel={t("event.deleteEvent")}
         confirmVariant="danger"
         pending={deleteEvent.isPending}
@@ -1204,41 +1078,39 @@ export default function EventDetailPage() {
         onCancel={() => setPendingDeleteEvent(false)}
       >
         {Boolean(ev.seriesId) && (
-          <div className="mt-4 space-y-2">
-            <p className="text-xs font-semibold text-muted">
-              {t("event.scopeLabel")}
-            </p>
-            <label className="flex cursor-pointer items-center gap-2 text-sm text-fg">
-              <input
-                type="radio"
-                name="deleteScope"
-                checked={deleteScope === "single"}
-                onChange={() => setDeleteScope("single")}
-              />
-              {t("event.scopeSingle")}
-            </label>
-            <label className="flex cursor-pointer items-center gap-2 text-sm text-fg">
-              <input
-                type="radio"
-                name="deleteScope"
-                checked={deleteScope === "future"}
-                onChange={() => setDeleteScope("future")}
-              />
-              {t("event.scopeFuture")}
-            </label>
-          </div>
+          <RecurrenceScopeField
+            name="deleteScope"
+            value={deleteScope}
+            onChange={setDeleteScope}
+          />
         )}
       </ConfirmDialog>
 
       <ConfirmDialog
-        open={pendingDeleteRsvp}
-        title={t("event.removeRsvp")}
-        description="Hapus konfirmasi kehadiran (RSVP) Anda?"
-        confirmLabel={t("event.removeRsvp")}
+        open={pendingDeleteNote}
+        title={t("event.confirmDeleteNoteTitle")}
+        description={t("event.confirmDeleteNoteDescription")}
+        confirmLabel={t("event.deleteNoteAction")}
         confirmVariant="danger"
-        pending={deleteRSVP.isPending}
-        onConfirm={confirmDeleteRSVP}
-        onCancel={() => setPendingDeleteRsvp(false)}
+        pending={updateEvent.isPending}
+        onConfirm={confirmClearNote}
+        onCancel={() => setPendingDeleteNote(false)}
+      />
+
+      <ConfirmDialog
+        open={pendingRemoveAttachmentIndex !== null}
+        title={t("event.confirmRemoveAttachmentTitle")}
+        description={t("event.confirmRemoveAttachmentDescription", {
+          title:
+            pendingRemoveAttachmentIndex !== null
+              ? (ev.attachments?.[pendingRemoveAttachmentIndex]?.title ?? "")
+              : "",
+        })}
+        confirmLabel={t("event.confirmRemoveAttachmentTitle")}
+        confirmVariant="danger"
+        pending={updateEvent.isPending}
+        onConfirm={confirmRemoveAttachment}
+        onCancel={() => setPendingRemoveAttachmentIndex(null)}
       />
     </div>
   );
