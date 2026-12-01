@@ -1,9 +1,15 @@
-import type { ButtonHTMLAttributes } from "react";
+import type { ButtonHTMLAttributes, Ref } from "react";
 
 export type ButtonVariant = "primary" | "outline" | "ghost" | "danger";
+export type ButtonSize = "md" | "sm";
 
 const base =
-  "inline-flex h-11 items-center justify-center gap-2 rounded-lg px-5 text-sm font-semibold no-underline transition-colors disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex items-center justify-center rounded-lg font-semibold no-underline transition-colors disabled:cursor-not-allowed disabled:opacity-50";
+
+const sizes: Record<ButtonSize, string> = {
+  md: "h-11 gap-2 px-5 text-sm",
+  sm: "min-h-11 gap-1.5 px-3 text-xs sm:h-9 sm:min-h-0",
+};
 
 const variants: Record<ButtonVariant, string> = {
   primary: "bg-primary text-on-primary hover:opacity-90",
@@ -14,20 +20,28 @@ const variants: Record<ButtonVariant, string> = {
 };
 
 /** Class names for button styling; use on <Link> or <a> too. */
-export function buttonClass(variant: ButtonVariant = "primary") {
-  return `${base} ${variants[variant]}`;
+export function buttonClass(
+  variant: ButtonVariant = "primary",
+  size: ButtonSize = "md",
+) {
+  return `${base} ${sizes[size]} ${variants[variant]}`;
 }
 
 export function Button({
   variant = "primary",
+  size = "md",
   type = "button",
   className = "",
   ...props
-}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: ButtonVariant }) {
+}: ButtonHTMLAttributes<HTMLButtonElement> & {
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  ref?: Ref<HTMLButtonElement>;
+}) {
   return (
     <button
       type={type}
-      className={`${buttonClass(variant)} ${className}`}
+      className={`${buttonClass(variant, size)} ${className}`}
       {...props}
     />
   );
