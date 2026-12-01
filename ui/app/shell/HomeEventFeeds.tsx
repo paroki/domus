@@ -321,6 +321,7 @@ export function HomeEventFeeds({
       filter: {
         endFrom: nowIso,
         status: "scheduled",
+        myOrgsOnly: true,
       },
       limit: HOME_EVENTS_LIMIT,
     },
