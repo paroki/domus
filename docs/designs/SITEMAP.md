@@ -1,0 +1,71 @@
+# Domus Design Specifications
+
+This directory contains the canonical Elephant-Goldfish Model (EGM) design specifications for **Domus** (`paroki/domus`). New specifications drafted via `/egm:egm-brainstorm` or `/egm:egm-draft` belong directly in `docs/designs/<feature_name>.md` (lowercase `snake_case`) and must be registered in this index.
+
+## Core & Platform Specifications
+
+| Link | Date | Author | Components | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| [api.md](api.md) | 2026-12-01 | Anthonius Munthi | `internal/platform/httpx`, `internal/platform/errx`, `internal/app` | HTTP API envelope (`httpx.Envelope`), cursor pagination, `errx.Kind` error mapping, CORS, and OpenAPI conventions |
+| [conventions.md](conventions.md) | 2026-12-01 | Anthonius Munthi | `internal/`, `ent/`, `ui/app/`, `ui/src-tauri/` | Monolith architecture, Ent schema rules, Casbin v3 RBAC, Inductive UI patterns, and Tauri v2 client conventions |
+| [tauri.md](tauri.md) | 2026-12-01 | Anthonius Munthi | `ui/src-tauri/`, `ui/app/shared/platform/`, `internal/platform/pushx` | Tauri v2 desktop/mobile wrapper, native keyring auth, and planned self-updater and native push milestones |
+| [pwa.md](pwa.md) | 2026-12-01 | Anthonius Munthi | `internal/platform/pushx`, `internal/user/` | Superseded historical PWA and Web Push (VAPID) record replaced by [tauri.md](tauri.md) |
+
+## Feature Specifications
+
+| Link | Date | Author | Components | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| [agent.md](agent.md) | 2026-12-01 | Anthonius Munthi | `internal/agent/`, `ui/app/features/agent/` | Eino multi-agent supervisor parish AI assistant, MCP tools, ParadeDB hybrid RAG memory, S3 media, and AI Vision facades |
+| [cantus.md](cantus.md) | 2026-12-01 | Anthonius Munthi | `internal/cantus/`, `ui/app/features/cantus/` | Global Catholic hymnal and psalm catalog with lyrics, liturgical tags, S3 sheet music, and AI PDF extraction |
+| [event.md](event.md) | 2026-12-01 | Anthonius Munthi | `internal/event/`, `ui/app/features/event/` | Parish and organization events, materialized recurrence, RSVP, `.ics` export, and reminder scheduling |
+| [klerus.md](klerus.md) | 2026-12-01 | Anthonius Munthi | `internal/klerus/`, `ui/app/features/klerus/` | Catholic clergy directory (`klerus`) and parish/diocese assignment history (`klerus_penugasan`) with auto-sync to `ref` |
+| [liturgi.md](liturgi.md) | 2026-12-01 | Anthonius Munthi | `internal/liturgi/`, `ui/app/features/liturgi/` | Liturgical ministry divisions (`liturgi_bidang`), minister scheduling (`liturgi_petugas`), song lineups, and reminders |
+| [org.md](org.md) | 2026-12-01 | Anthonius Munthi | `internal/org/`, `ui/app/features/org/` | Parish organizations, term periods (`org_periode`), hierarchical positions (`org_jabatan`), memberships, and invite codes |
+| [ref.md](ref.md) | 2026-12-01 | Anthonius Munthi | `internal/ref/`, `ui/app/features/ref/` | Ecclesiastical macro directory (`keuskupan`, `kevikepan`, `paroki`), civil divisions, and hybrid reference lookups |
+| [tenant.md](tenant.md) | 2026-12-01 | Anthonius Munthi | `internal/tenant/`, `ui/app/features/tenant/` | Multi-tenant diocese and parish workspaces, membership delegation, and parish territorial hierarchy (`wilayah`, `lingkungan`) |
+| [umat.md](umat.md) | 2026-12-01 | Anthonius Munthi | `internal/umat/`, `ui/app/features/umat/` | Per-parish parishioner census (*Buku Induk Data Umat*), households (`keluarga`), sacraments, and AES-256-GCM encrypted PII |
+| [user.md](user.md) | 2026-12-01 | Anthonius Munthi | `internal/user/`, `ui/app/features/user/` | Passwordless auth (OTP/OAuth2), personal API tokens (`dms_`), onboarding, identity verification, and native push tokens |
+
+## Module Dependency Map
+
+Read `A --> B` as **B depends on A**.
+
+```mermaid
+flowchart LR
+  user["user (/auth, /me, /users)"] --> ref["ref (/ref)"]
+  user --> tenant["tenant (/tenant)"]
+  ref --> tenant
+  user --> klerus["klerus (/klerus)"]
+  ref --> klerus
+  tenant --> klerus
+  user --> org["org (/orgs)"]
+  ref --> org
+  tenant --> org
+  user --> event["event (/events)"]
+  ref --> event
+  tenant --> event
+  org --> event
+  user --> cantus["cantus (/cantus)"]
+  user --> liturgi["liturgi (/liturgi)"]
+  ref --> liturgi
+  tenant --> liturgi
+  org --> liturgi
+  event --> liturgi
+  cantus --> liturgi
+  user --> umat["umat (/umat)"]
+  ref --> umat
+  tenant --> umat
+  user --> agent["agent (/agent)"]
+  ref --> agent
+  tenant --> agent
+  klerus --> agent
+  org --> agent
+  event --> agent
+  cantus --> agent
+  liturgi --> agent
+  umat -.-> agent
+  user --> tauri["tauri (ui/src-tauri)"]
+  all(("SPA & /api/*")) --> tauri
+  user --> all
+  tenant --> all
+```
