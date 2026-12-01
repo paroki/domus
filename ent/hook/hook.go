@@ -165,6 +165,30 @@ func (f KevikepanFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, e
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.KevikepanMutation", m)
 }
 
+// The KlerusFunc type is an adapter to allow the use of ordinary
+// function as Klerus mutator.
+type KlerusFunc func(context.Context, *ent.KlerusMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f KlerusFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.KlerusMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.KlerusMutation", m)
+}
+
+// The KlerusPenugasanFunc type is an adapter to allow the use of ordinary
+// function as KlerusPenugasan mutator.
+type KlerusPenugasanFunc func(context.Context, *ent.KlerusPenugasanMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f KlerusPenugasanFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.KlerusPenugasanMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.KlerusPenugasanMutation", m)
+}
+
 // The KotaFunc type is an adapter to allow the use of ordinary
 // function as Kota mutator.
 type KotaFunc func(context.Context, *ent.KotaMutation) (ent.Value, error)

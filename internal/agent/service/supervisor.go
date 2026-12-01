@@ -142,7 +142,7 @@ func buildSupervisorRunner(ctx context.Context, cfg supervisorConfig) (*adk.Runn
 		},
 		{
 			name:   "rafael",
-			desc:   "Parish organization, tenant workspace, reference master data, and user directory specialist. Handles org_*, ref_*, tenant_*, and user_* tools.",
+			desc:   "Parish organization, clergy (klerus) directory & assignments, tenant workspace, reference master data, and user directory specialist. Handles org_*, klerus_*, ref_*, tenant_*, and user_* tools.",
 			model:  cfg.RafaelModel,
 			prompt: cfg.RafaelPrompt,
 			tools:  cfg.RafaelTools,

@@ -8,6 +8,7 @@ import (
 	"github.com/paroki/domus/internal/app"
 	"github.com/paroki/domus/internal/cantus"
 	"github.com/paroki/domus/internal/event"
+	"github.com/paroki/domus/internal/klerus"
 	"github.com/paroki/domus/internal/liturgi"
 	"github.com/paroki/domus/internal/org"
 	"github.com/paroki/domus/internal/platform/authz"
@@ -85,6 +86,8 @@ func newServeCmd() *cobra.Command {
 			}
 			userFeature := user.New(db, enforcer, userCfg, logger, userOpts...)
 			refFeature := ref.New(db, enforcer, userFeature)
+			klerusFeature := klerus.New(db, enforcer, userFeature, refFeature)
+			refFeature.SetKlerusInUseChecker(klerusFeature)
 			tenantFeature := tenant.New(db, enforcer, userFeature, refFeature)
 			userFeature.SetParokiTenantDirectory(tenantFeature)
 			umatFeature := umat.New(db, enforcer, userFeature, refFeature, cipher, umat.WithTenant(tenantFeature))
@@ -114,7 +117,7 @@ func newServeCmd() *cobra.Command {
 			)
 			userFeature.SetIdentityExtractor(agentFeature)
 			userFeature.SetCensusVerifier(umatFeature)
-			if err := authz.RegisterFeatures(ctx, enforcer, userFeature, refFeature, tenantFeature, orgFeature, eventFeature, liturgiFeature, umatFeature, cantusFeature, agentFeature); err != nil {
+			if err := authz.RegisterFeatures(ctx, enforcer, userFeature, refFeature, klerusFeature, tenantFeature, orgFeature, eventFeature, liturgiFeature, umatFeature, cantusFeature, agentFeature); err != nil {
 				return err
 			}
 			setting.RegisterFeatures(settingStore, userFeature, refFeature, orgFeature, eventFeature, cantusFeature, agentFeature)
@@ -131,10 +134,13 @@ func newServeCmd() *cobra.Command {
 			if err := userFeature.Bootstrap(ctx); err != nil {
 				return err
 			}
+			if err := refFeature.Bootstrap(ctx); err != nil {
+				return err
+			}
 			eventFeature.StartReminderScheduler(ctx, time.Minute, logger)
 			liturgiFeature.StartReminderScheduler(ctx, time.Minute, logger)
 
-			fiberApp := app.GetFiber(cfg, logger, userFeature, refFeature, tenantFeature, orgFeature, eventFeature, liturgiFeature, umatFeature, cantusFeature, settingFeature, agentFeature)
+			fiberApp := app.GetFiber(cfg, logger, userFeature, refFeature, klerusFeature, tenantFeature, orgFeature, eventFeature, liturgiFeature, umatFeature, cantusFeature, settingFeature, agentFeature)
 			return app.New(cfg, fiberApp, logger).Serve(ctx)
 		},
 	}

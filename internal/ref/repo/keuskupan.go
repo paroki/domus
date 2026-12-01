@@ -219,6 +219,19 @@ func (r *Repository) HasParokiByKeuskupan(ctx context.Context, keuskupanID uuid.
 		Exist(ctx)
 }
 
+// SyncKeuskupanUskup updates the denormalized uskup display name on a non-deleted Keuskupan.
+func (r *Repository) SyncKeuskupanUskup(ctx context.Context, id uuid.UUID, uskup *string) error {
+	upd := r.client.Keuskupan.Update().
+		Where(keuskupan.IDEQ(id), keuskupan.DeletedAtIsNil())
+	if uskup == nil || *uskup == "" {
+		upd.ClearUskup()
+	} else {
+		upd.SetUskup(*uskup)
+	}
+	_, err := upd.Save(ctx)
+	return err
+}
+
 // HasUmatSakramenByKeuskupan reports whether any UmatSakramen references keuskupanID.
 func (r *Repository) HasUmatSakramenByKeuskupan(ctx context.Context, keuskupanID uuid.UUID) (bool, error) {
 	return r.client.UmatSakramen.Query().

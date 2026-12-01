@@ -303,6 +303,19 @@ func (r *Repository) SoftDeleteParoki(ctx context.Context, id uuid.UUID, at time
 		Exec(ctx)
 }
 
+// SyncParokiPastor updates the denormalized pastor display name on a non-deleted Paroki.
+func (r *Repository) SyncParokiPastor(ctx context.Context, id uuid.UUID, pastor *string) error {
+	upd := r.client.Paroki.Update().
+		Where(paroki.IDEQ(id), paroki.DeletedAtIsNil())
+	if pastor == nil || *pastor == "" {
+		upd.ClearPastor()
+	} else {
+		upd.SetPastor(*pastor)
+	}
+	_, err := upd.Save(ctx)
+	return err
+}
+
 // HasChildParoki reports whether any non-deleted child Paroki references parokiID via induk_id.
 func (r *Repository) HasChildParoki(ctx context.Context, parokiID uuid.UUID) (bool, error) {
 	return r.client.Paroki.Query().

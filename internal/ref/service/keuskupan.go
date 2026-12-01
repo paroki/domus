@@ -253,7 +253,21 @@ func (s *Service) DeleteKeuskupan(ctx context.Context, p authx.Principal, id uui
 	if inUse {
 		return domain.ErrInUse
 	}
+	if s.klerusInUse != nil {
+		inUse, err = s.klerusInUse.IsKeuskupanInUseByKlerus(ctx, id)
+		if err != nil {
+			return err
+		}
+		if inUse {
+			return domain.ErrInUse
+		}
+	}
 	return s.repo.SoftDeleteKeuskupan(ctx, id, time.Now().UTC())
+}
+
+// SyncKeuskupanUskup updates the denormalized uskup display name on Keuskupan.
+func (s *Service) SyncKeuskupanUskup(ctx context.Context, id uuid.UUID, uskup *string) error {
+	return s.repo.SyncKeuskupanUskup(ctx, id, trimOptNonEmpty(uskup))
 }
 
 func toKeuskupanResponse(d *ent.Keuskupan) domain.KeuskupanResponse {

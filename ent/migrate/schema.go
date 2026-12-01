@@ -559,6 +559,130 @@ var (
 			},
 		},
 	}
+	// KlerusColumns holds the columns for the "klerus" table.
+	KlerusColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
+		{Name: "kode", Type: field.TypeString},
+		{Name: "nama", Type: field.TypeString},
+		{Name: "tahbisan", Type: field.TypeEnum, Enums: []string{"diakon", "imam", "uskup"}},
+		{Name: "jenis", Type: field.TypeEnum, Enums: []string{"diosesan", "religius"}},
+		{Name: "kongregasi", Type: field.TypeString, Nullable: true},
+		{Name: "keuskupan_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "user_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "tempat_lahir", Type: field.TypeString, Nullable: true},
+		{Name: "tanggal_lahir", Type: field.TypeTime, Nullable: true},
+		{Name: "tanggal_tahbisan", Type: field.TypeTime, Nullable: true},
+		{Name: "telepon", Type: field.TypeString, Nullable: true},
+		{Name: "email", Type: field.TypeString, Nullable: true},
+		{Name: "foto_url", Type: field.TypeString, Nullable: true},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"aktif", "cuti_studi", "emeritus", "wafat", "nonaktif"}, Default: "aktif"},
+		{Name: "catatan", Type: field.TypeString, Nullable: true, Size: 2147483647},
+	}
+	// KlerusTable holds the schema information for the "klerus" table.
+	KlerusTable = &schema.Table{
+		Name:       "klerus",
+		Columns:    KlerusColumns,
+		PrimaryKey: []*schema.Column{KlerusColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "klerus_kode_active_unique",
+				Unique:  true,
+				Columns: []*schema.Column{KlerusColumns[6]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "deleted_at IS NULL",
+				},
+			},
+			{
+				Name:    "klerus_user_active_unique",
+				Unique:  true,
+				Columns: []*schema.Column{KlerusColumns[12]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "user_id IS NOT NULL AND deleted_at IS NULL",
+				},
+			},
+			{
+				Name:    "klerus_keuskupan_id_status",
+				Unique:  false,
+				Columns: []*schema.Column{KlerusColumns[11], KlerusColumns[19]},
+			},
+			{
+				Name:    "klerus_tahbisan_jenis_status",
+				Unique:  false,
+				Columns: []*schema.Column{KlerusColumns[8], KlerusColumns[9], KlerusColumns[19]},
+			},
+			{
+				Name:    "klerus_nama",
+				Unique:  false,
+				Columns: []*schema.Column{KlerusColumns[7]},
+			},
+		},
+	}
+	// KlerusPenugasanColumns holds the columns for the "klerus_penugasan" table.
+	KlerusPenugasanColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "scope_type", Type: field.TypeEnum, Enums: []string{"keuskupan", "kevikepan", "paroki"}},
+		{Name: "keuskupan_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "kevikepan_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "paroki_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "jabatan", Type: field.TypeEnum, Enums: []string{"uskup", "vikjen", "sekjen", "ekonom", "vikep", "pastor_kepala", "pastor_rekan", "administrator_paroki", "diakon", "lainnya"}},
+		{Name: "keterangan_jabatan", Type: field.TypeString, Nullable: true},
+		{Name: "nomor_sk", Type: field.TypeString, Nullable: true},
+		{Name: "tanggal_mulai", Type: field.TypeTime},
+		{Name: "tanggal_selesai", Type: field.TypeTime, Nullable: true},
+		{Name: "aktif", Type: field.TypeBool, Default: true},
+		{Name: "catatan", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "klerus_id", Type: field.TypeUUID},
+	}
+	// KlerusPenugasanTable holds the schema information for the "klerus_penugasan" table.
+	KlerusPenugasanTable = &schema.Table{
+		Name:       "klerus_penugasan",
+		Columns:    KlerusPenugasanColumns,
+		PrimaryKey: []*schema.Column{KlerusPenugasanColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "klerus_penugasan_klerus_penugasan",
+				Columns:    []*schema.Column{KlerusPenugasanColumns[16]},
+				RefColumns: []*schema.Column{KlerusColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "kleruspenugasan_klerus_id_aktif",
+				Unique:  false,
+				Columns: []*schema.Column{KlerusPenugasanColumns[16], KlerusPenugasanColumns[14]},
+			},
+			{
+				Name:    "kleruspenugasan_scope_type_keuskupan_id_aktif",
+				Unique:  false,
+				Columns: []*schema.Column{KlerusPenugasanColumns[5], KlerusPenugasanColumns[6], KlerusPenugasanColumns[14]},
+			},
+			{
+				Name:    "kleruspenugasan_scope_type_kevikepan_id_aktif",
+				Unique:  false,
+				Columns: []*schema.Column{KlerusPenugasanColumns[5], KlerusPenugasanColumns[7], KlerusPenugasanColumns[14]},
+			},
+			{
+				Name:    "kleruspenugasan_scope_type_paroki_id_aktif",
+				Unique:  false,
+				Columns: []*schema.Column{KlerusPenugasanColumns[5], KlerusPenugasanColumns[8], KlerusPenugasanColumns[14]},
+			},
+			{
+				Name:    "kleruspenugasan_jabatan_aktif",
+				Unique:  false,
+				Columns: []*schema.Column{KlerusPenugasanColumns[9], KlerusPenugasanColumns[14]},
+			},
+		},
+	}
 	// KotaColumns holds the columns for the "kota" table.
 	KotaColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
@@ -1854,6 +1978,8 @@ var (
 		KelurahanTable,
 		KeuskupanTable,
 		KevikepanTable,
+		KlerusTable,
+		KlerusPenugasanTable,
 		KotaTable,
 		LingkunganTable,
 		LiturgiBidangTable,
@@ -1925,6 +2051,13 @@ func init() {
 	KevikepanTable.ForeignKeys[0].RefTable = KeuskupanTable
 	KevikepanTable.Annotation = &entsql.Annotation{
 		Table: "kevikepan",
+	}
+	KlerusTable.Annotation = &entsql.Annotation{
+		Table: "klerus",
+	}
+	KlerusPenugasanTable.ForeignKeys[0].RefTable = KlerusTable
+	KlerusPenugasanTable.Annotation = &entsql.Annotation{
+		Table: "klerus_penugasan",
 	}
 	KotaTable.Annotation = &entsql.Annotation{
 		Table: "kota",

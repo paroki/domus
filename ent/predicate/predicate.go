@@ -45,6 +45,12 @@ type Keuskupan func(*sql.Selector)
 // Kevikepan is the predicate function for kevikepan builders.
 type Kevikepan func(*sql.Selector)
 
+// Klerus is the predicate function for klerus builders.
+type Klerus func(*sql.Selector)
+
+// KlerusPenugasan is the predicate function for kleruspenugasan builders.
+type KlerusPenugasan func(*sql.Selector)
+
 // Kota is the predicate function for kota builders.
 type Kota func(*sql.Selector)
 

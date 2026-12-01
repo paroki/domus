@@ -348,7 +348,21 @@ func (s *Service) DeleteParoki(ctx context.Context, p authx.Principal, id uuid.U
 	if inUse {
 		return domain.ErrInUse
 	}
+	if s.klerusInUse != nil {
+		inUse, err = s.klerusInUse.IsParokiInUseByKlerus(ctx, id)
+		if err != nil {
+			return err
+		}
+		if inUse {
+			return domain.ErrInUse
+		}
+	}
 	return s.repo.SoftDeleteParoki(ctx, id, time.Now().UTC())
+}
+
+// SyncParokiPastor updates the denormalized pastor display name on Paroki.
+func (s *Service) SyncParokiPastor(ctx context.Context, id uuid.UUID, pastor *string) error {
+	return s.repo.SyncParokiPastor(ctx, id, trimOptNonEmpty(pastor))
 }
 
 func (s *Service) validateParokiHierarchy(

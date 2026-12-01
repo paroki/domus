@@ -18,6 +18,7 @@ var allowedRoutePrefixes = []string{
 	"/umat",
 	"/liturgi",
 	"/cantus",
+	"/klerus",
 	"/me",
 	"/users",
 	"/settings",

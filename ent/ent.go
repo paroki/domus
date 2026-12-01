@@ -25,6 +25,8 @@ import (
 	"github.com/paroki/domus/ent/kelurahan"
 	"github.com/paroki/domus/ent/keuskupan"
 	"github.com/paroki/domus/ent/kevikepan"
+	"github.com/paroki/domus/ent/klerus"
+	"github.com/paroki/domus/ent/kleruspenugasan"
 	"github.com/paroki/domus/ent/kota"
 	"github.com/paroki/domus/ent/lingkungan"
 	"github.com/paroki/domus/ent/liturgibidang"
@@ -125,6 +127,8 @@ func checkColumn(t, c string) error {
 			kelurahan.Table:            kelurahan.ValidColumn,
 			keuskupan.Table:            keuskupan.ValidColumn,
 			kevikepan.Table:            kevikepan.ValidColumn,
+			klerus.Table:               klerus.ValidColumn,
+			kleruspenugasan.Table:      kleruspenugasan.ValidColumn,
 			kota.Table:                 kota.ValidColumn,
 			lingkungan.Table:           lingkungan.ValidColumn,
 			liturgibidang.Table:        liturgibidang.ValidColumn,

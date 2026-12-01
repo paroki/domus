@@ -17,7 +17,7 @@ var (
 	GabrielAllowedMCPTools = map[string]bool{}
 
 	MikaelMCPPrefixes   = []string{"event_"}
-	RafaelMCPPrefixes   = []string{"org_", "ref_", "tenant_", "user_"}
+	RafaelMCPPrefixes   = []string{"org_", "ref_", "tenant_", "user_", "klerus_"}
 	YosefMCPPrefixes    = []string{"umat_"}
 	YosefSharedMCPTools = map[string]bool{
 		"ref_get_paroki":         true,

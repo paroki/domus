@@ -116,9 +116,21 @@ func (f *Feature) RegisterPermissions(ctx context.Context, e *authz.Enforcer) er
 	return nil
 }
 
+// KlerusInUseChecker reports whether reference entities or kongregasi codes are referenced by klerus records.
+type KlerusInUseChecker = service.KlerusInUseChecker
+
 // GetKeuskupan returns a non-deleted Keuskupan by ID.
 func (f *Feature) GetKeuskupan(ctx context.Context, id uuid.UUID) (*Keuskupan, error) {
 	res, err := f.service.GetKeuskupan(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+// GetKevikepan returns a non-deleted Kevikepan by ID.
+func (f *Feature) GetKevikepan(ctx context.Context, id uuid.UUID) (*Kevikepan, error) {
+	res, err := f.service.GetKevikepan(ctx, id)
 	if err != nil {
 		return nil, err
 	}
@@ -153,6 +165,31 @@ func (f *Feature) GetParokiByCode(ctx context.Context, code string) (*Paroki, er
 // HasActiveLookup reports whether code is an active lookup in category for global or parokiID.
 func (f *Feature) HasActiveLookup(ctx context.Context, parokiID uuid.UUID, category, code string) (bool, error) {
 	return f.service.HasActiveLookup(ctx, parokiID, category, code)
+}
+
+// Bootstrap seeds default global reference lookups idempotently.
+func (f *Feature) Bootstrap(ctx context.Context) error {
+	return f.service.Bootstrap(ctx)
+}
+
+// SetKlerusInUseChecker registers a dependency checker called before soft-deleting referenced entities.
+func (f *Feature) SetKlerusInUseChecker(c KlerusInUseChecker) {
+	f.service.SetKlerusInUseChecker(c)
+}
+
+// SyncKeuskupanUskup writes through the active bishop display name onto Keuskupan.uskup.
+func (f *Feature) SyncKeuskupanUskup(ctx context.Context, id uuid.UUID, uskup *string) error {
+	return f.service.SyncKeuskupanUskup(ctx, id, uskup)
+}
+
+// SyncKevikepanVikep writes through the active vikep display name onto Kevikepan.vikep.
+func (f *Feature) SyncKevikepanVikep(ctx context.Context, id uuid.UUID, vikep *string) error {
+	return f.service.SyncKevikepanVikep(ctx, id, vikep)
+}
+
+// SyncParokiPastor writes through the active head pastor display name onto Paroki.pastor.
+func (f *Feature) SyncParokiPastor(ctx context.Context, id uuid.UUID, pastor *string) error {
+	return f.service.SyncParokiPastor(ctx, id, pastor)
 }
 
 func parokiDomainFromContext(c fiber.Ctx) (string, error) {

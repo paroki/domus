@@ -287,7 +287,45 @@ func (s *Service) DeleteLookup(ctx context.Context, p authx.Principal, id uuid.U
 	if err := s.authorizeLookupWrite(ctx, p, existing); err != nil {
 		return err
 	}
+	if s.klerusInUse != nil && existing.ParokiID == nil && strings.EqualFold(existing.Category, "kongregasi") {
+		inUse, err := s.klerusInUse.IsKongregasiInUseByKlerus(ctx, existing.Code)
+		if err != nil {
+			return err
+		}
+		if inUse {
+			return domain.ErrInUse
+		}
+	}
 	return s.repo.SoftDeleteLookup(ctx, id, time.Now().UTC())
+}
+
+// Bootstrap seeds default global reference lookups idempotently if not already present.
+func (s *Service) Bootstrap(ctx context.Context) error {
+	defaults := []repo.LookupInput{
+		{Category: "kongregasi", Code: "svd", Label: "SVD - Serikat Sabda Allah", SortOrder: 1},
+		{Category: "kongregasi", Code: "msf", Label: "MSF - Misionaris Keluarga Kudus", SortOrder: 2},
+		{Category: "kongregasi", Code: "sj", Label: "SJ - Serikat Yesus", SortOrder: 3},
+		{Category: "kongregasi", Code: "ofmcap", Label: "OFMCap - Ordo Saudara Dina Kapusin", SortOrder: 4},
+		{Category: "kongregasi", Code: "ofm", Label: "OFM - Ordo Saudara Dina", SortOrder: 5},
+		{Category: "kongregasi", Code: "osc", Label: "OSC - Ordo Salib Suci", SortOrder: 6},
+		{Category: "kongregasi", Code: "cm", Label: "CM - Kongregasi Misi", SortOrder: 7},
+		{Category: "kongregasi", Code: "ocarm", Label: "O.Carm - Ordo Karmel", SortOrder: 8},
+		{Category: "kongregasi", Code: "scj", Label: "SCJ - Kongregasi Hati Kudus Yesus", SortOrder: 9},
+		{Category: "kongregasi", Code: "pr", Label: "Pr - Imam Diosesan (Praja)", SortOrder: 10},
+	}
+	for _, item := range defaults {
+		_, err := s.repo.FindLookupByKeyIncludeDeleted(ctx, nil, item.Category, item.Code)
+		if err == nil {
+			continue
+		}
+		if !ent.IsNotFound(err) {
+			return err
+		}
+		if _, err := s.repo.CreateLookup(ctx, item); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (s *Service) authorizeLookupWrite(ctx context.Context, p authx.Principal, row *ent.Lookup) error {

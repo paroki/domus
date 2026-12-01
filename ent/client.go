@@ -29,6 +29,8 @@ import (
 	"github.com/paroki/domus/ent/kelurahan"
 	"github.com/paroki/domus/ent/keuskupan"
 	"github.com/paroki/domus/ent/kevikepan"
+	"github.com/paroki/domus/ent/klerus"
+	"github.com/paroki/domus/ent/kleruspenugasan"
 	"github.com/paroki/domus/ent/kota"
 	"github.com/paroki/domus/ent/lingkungan"
 	"github.com/paroki/domus/ent/liturgibidang"
@@ -89,6 +91,10 @@ type Client struct {
 	Keuskupan *KeuskupanClient
 	// Kevikepan is the client for interacting with the Kevikepan builders.
 	Kevikepan *KevikepanClient
+	// Klerus is the client for interacting with the Klerus builders.
+	Klerus *KlerusClient
+	// KlerusPenugasan is the client for interacting with the KlerusPenugasan builders.
+	KlerusPenugasan *KlerusPenugasanClient
 	// Kota is the client for interacting with the Kota builders.
 	Kota *KotaClient
 	// Lingkungan is the client for interacting with the Lingkungan builders.
@@ -167,6 +173,8 @@ func (c *Client) init() {
 	c.Kelurahan = NewKelurahanClient(c.config)
 	c.Keuskupan = NewKeuskupanClient(c.config)
 	c.Kevikepan = NewKevikepanClient(c.config)
+	c.Klerus = NewKlerusClient(c.config)
+	c.KlerusPenugasan = NewKlerusPenugasanClient(c.config)
 	c.Kota = NewKotaClient(c.config)
 	c.Lingkungan = NewLingkunganClient(c.config)
 	c.LiturgiBidang = NewLiturgiBidangClient(c.config)
@@ -299,6 +307,8 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		Kelurahan:            NewKelurahanClient(cfg),
 		Keuskupan:            NewKeuskupanClient(cfg),
 		Kevikepan:            NewKevikepanClient(cfg),
+		Klerus:               NewKlerusClient(cfg),
+		KlerusPenugasan:      NewKlerusPenugasanClient(cfg),
 		Kota:                 NewKotaClient(cfg),
 		Lingkungan:           NewLingkunganClient(cfg),
 		LiturgiBidang:        NewLiturgiBidangClient(cfg),
@@ -358,6 +368,8 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		Kelurahan:            NewKelurahanClient(cfg),
 		Keuskupan:            NewKeuskupanClient(cfg),
 		Kevikepan:            NewKevikepanClient(cfg),
+		Klerus:               NewKlerusClient(cfg),
+		KlerusPenugasan:      NewKlerusPenugasanClient(cfg),
 		Kota:                 NewKotaClient(cfg),
 		Lingkungan:           NewLingkunganClient(cfg),
 		LiturgiBidang:        NewLiturgiBidangClient(cfg),
@@ -416,12 +428,12 @@ func (c *Client) Use(hooks ...Hook) {
 	for _, n := range []interface{ Use(...Hook) }{
 		c.AgentMemory, c.AgentMessage, c.AgentProvider, c.AgentSession, c.Cantus,
 		c.CasbinRule, c.Event, c.EventRSVP, c.Kecamatan, c.Keluarga, c.Kelurahan,
-		c.Keuskupan, c.Kevikepan, c.Kota, c.Lingkungan, c.LiturgiBidang, c.LiturgiLagu,
-		c.LiturgiPetugas, c.Lookup, c.OrgInvite, c.OrgJabatan, c.OrgMember,
-		c.OrgPeriode, c.Organization, c.Paroki, c.Setting, c.Tenant, c.TenantMember,
-		c.Umat, c.UmatDokumen, c.UmatReferensi, c.UmatSakramen, c.User, c.UserAccount,
-		c.UserNotificationLog, c.UserOTP, c.UserPushSubscription, c.UserSession,
-		c.UserToken, c.Wilayah,
+		c.Keuskupan, c.Kevikepan, c.Klerus, c.KlerusPenugasan, c.Kota, c.Lingkungan,
+		c.LiturgiBidang, c.LiturgiLagu, c.LiturgiPetugas, c.Lookup, c.OrgInvite,
+		c.OrgJabatan, c.OrgMember, c.OrgPeriode, c.Organization, c.Paroki, c.Setting,
+		c.Tenant, c.TenantMember, c.Umat, c.UmatDokumen, c.UmatReferensi,
+		c.UmatSakramen, c.User, c.UserAccount, c.UserNotificationLog, c.UserOTP,
+		c.UserPushSubscription, c.UserSession, c.UserToken, c.Wilayah,
 	} {
 		n.Use(hooks...)
 	}
@@ -433,12 +445,12 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 	for _, n := range []interface{ Intercept(...Interceptor) }{
 		c.AgentMemory, c.AgentMessage, c.AgentProvider, c.AgentSession, c.Cantus,
 		c.CasbinRule, c.Event, c.EventRSVP, c.Kecamatan, c.Keluarga, c.Kelurahan,
-		c.Keuskupan, c.Kevikepan, c.Kota, c.Lingkungan, c.LiturgiBidang, c.LiturgiLagu,
-		c.LiturgiPetugas, c.Lookup, c.OrgInvite, c.OrgJabatan, c.OrgMember,
-		c.OrgPeriode, c.Organization, c.Paroki, c.Setting, c.Tenant, c.TenantMember,
-		c.Umat, c.UmatDokumen, c.UmatReferensi, c.UmatSakramen, c.User, c.UserAccount,
-		c.UserNotificationLog, c.UserOTP, c.UserPushSubscription, c.UserSession,
-		c.UserToken, c.Wilayah,
+		c.Keuskupan, c.Kevikepan, c.Klerus, c.KlerusPenugasan, c.Kota, c.Lingkungan,
+		c.LiturgiBidang, c.LiturgiLagu, c.LiturgiPetugas, c.Lookup, c.OrgInvite,
+		c.OrgJabatan, c.OrgMember, c.OrgPeriode, c.Organization, c.Paroki, c.Setting,
+		c.Tenant, c.TenantMember, c.Umat, c.UmatDokumen, c.UmatReferensi,
+		c.UmatSakramen, c.User, c.UserAccount, c.UserNotificationLog, c.UserOTP,
+		c.UserPushSubscription, c.UserSession, c.UserToken, c.Wilayah,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -473,6 +485,10 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.Keuskupan.mutate(ctx, m)
 	case *KevikepanMutation:
 		return c.Kevikepan.mutate(ctx, m)
+	case *KlerusMutation:
+		return c.Klerus.mutate(ctx, m)
+	case *KlerusPenugasanMutation:
+		return c.KlerusPenugasan.mutate(ctx, m)
 	case *KotaMutation:
 		return c.Kota.mutate(ctx, m)
 	case *LingkunganMutation:
@@ -2590,6 +2606,306 @@ func (c *KevikepanClient) mutate(ctx context.Context, m *KevikepanMutation) (Val
 		return (&KevikepanDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown Kevikepan mutation op: %q", m.Op())
+	}
+}
+
+// KlerusClient is a client for the Klerus schema.
+type KlerusClient struct {
+	config
+}
+
+// NewKlerusClient returns a client for the Klerus from the given config.
+func NewKlerusClient(c config) *KlerusClient {
+	return &KlerusClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `klerus.Hooks(f(g(h())))`.
+func (c *KlerusClient) Use(hooks ...Hook) {
+	c.hooks.Klerus = append(c.hooks.Klerus, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `klerus.Intercept(f(g(h())))`.
+func (c *KlerusClient) Intercept(interceptors ...Interceptor) {
+	c.inters.Klerus = append(c.inters.Klerus, interceptors...)
+}
+
+// Create returns a builder for creating a Klerus entity.
+func (c *KlerusClient) Create() *KlerusCreate {
+	mutation := newKlerusMutation(c.config, OpCreate)
+	return &KlerusCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of Klerus entities.
+func (c *KlerusClient) CreateBulk(builders ...*KlerusCreate) *KlerusCreateBulk {
+	return &KlerusCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *KlerusClient) MapCreateBulk(slice any, setFunc func(*KlerusCreate, int)) *KlerusCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &KlerusCreateBulk{err: fmt.Errorf("calling to KlerusClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*KlerusCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &KlerusCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for Klerus.
+func (c *KlerusClient) Update() *KlerusUpdate {
+	mutation := newKlerusMutation(c.config, OpUpdate)
+	return &KlerusUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *KlerusClient) UpdateOne(_m *Klerus) *KlerusUpdateOne {
+	mutation := newKlerusMutation(c.config, OpUpdateOne, withKlerus(_m))
+	return &KlerusUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *KlerusClient) UpdateOneID(id uuid.UUID) *KlerusUpdateOne {
+	mutation := newKlerusMutation(c.config, OpUpdateOne, withKlerusID(id))
+	return &KlerusUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for Klerus.
+func (c *KlerusClient) Delete() *KlerusDelete {
+	mutation := newKlerusMutation(c.config, OpDelete)
+	return &KlerusDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *KlerusClient) DeleteOne(_m *Klerus) *KlerusDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *KlerusClient) DeleteOneID(id uuid.UUID) *KlerusDeleteOne {
+	builder := c.Delete().Where(klerus.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &KlerusDeleteOne{builder}
+}
+
+// Query returns a query builder for Klerus.
+func (c *KlerusClient) Query() *KlerusQuery {
+	return &KlerusQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeKlerus},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a Klerus entity by its id.
+func (c *KlerusClient) Get(ctx context.Context, id uuid.UUID) (*Klerus, error) {
+	return c.Query().Where(klerus.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *KlerusClient) GetX(ctx context.Context, id uuid.UUID) *Klerus {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryPenugasan queries the penugasan edge of a Klerus.
+func (c *KlerusClient) QueryPenugasan(_m *Klerus) *KlerusPenugasanQuery {
+	query := (&KlerusPenugasanClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(klerus.Table, klerus.FieldID, id),
+			sqlgraph.To(kleruspenugasan.Table, kleruspenugasan.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, klerus.PenugasanTable, klerus.PenugasanColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *KlerusClient) Hooks() []Hook {
+	hooks := c.hooks.Klerus
+	return append(hooks[:len(hooks):len(hooks)], klerus.Hooks[:]...)
+}
+
+// Interceptors returns the client interceptors.
+func (c *KlerusClient) Interceptors() []Interceptor {
+	return c.inters.Klerus
+}
+
+func (c *KlerusClient) mutate(ctx context.Context, m *KlerusMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&KlerusCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&KlerusUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&KlerusUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&KlerusDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown Klerus mutation op: %q", m.Op())
+	}
+}
+
+// KlerusPenugasanClient is a client for the KlerusPenugasan schema.
+type KlerusPenugasanClient struct {
+	config
+}
+
+// NewKlerusPenugasanClient returns a client for the KlerusPenugasan from the given config.
+func NewKlerusPenugasanClient(c config) *KlerusPenugasanClient {
+	return &KlerusPenugasanClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `kleruspenugasan.Hooks(f(g(h())))`.
+func (c *KlerusPenugasanClient) Use(hooks ...Hook) {
+	c.hooks.KlerusPenugasan = append(c.hooks.KlerusPenugasan, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `kleruspenugasan.Intercept(f(g(h())))`.
+func (c *KlerusPenugasanClient) Intercept(interceptors ...Interceptor) {
+	c.inters.KlerusPenugasan = append(c.inters.KlerusPenugasan, interceptors...)
+}
+
+// Create returns a builder for creating a KlerusPenugasan entity.
+func (c *KlerusPenugasanClient) Create() *KlerusPenugasanCreate {
+	mutation := newKlerusPenugasanMutation(c.config, OpCreate)
+	return &KlerusPenugasanCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of KlerusPenugasan entities.
+func (c *KlerusPenugasanClient) CreateBulk(builders ...*KlerusPenugasanCreate) *KlerusPenugasanCreateBulk {
+	return &KlerusPenugasanCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *KlerusPenugasanClient) MapCreateBulk(slice any, setFunc func(*KlerusPenugasanCreate, int)) *KlerusPenugasanCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &KlerusPenugasanCreateBulk{err: fmt.Errorf("calling to KlerusPenugasanClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*KlerusPenugasanCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &KlerusPenugasanCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for KlerusPenugasan.
+func (c *KlerusPenugasanClient) Update() *KlerusPenugasanUpdate {
+	mutation := newKlerusPenugasanMutation(c.config, OpUpdate)
+	return &KlerusPenugasanUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *KlerusPenugasanClient) UpdateOne(_m *KlerusPenugasan) *KlerusPenugasanUpdateOne {
+	mutation := newKlerusPenugasanMutation(c.config, OpUpdateOne, withKlerusPenugasan(_m))
+	return &KlerusPenugasanUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *KlerusPenugasanClient) UpdateOneID(id uuid.UUID) *KlerusPenugasanUpdateOne {
+	mutation := newKlerusPenugasanMutation(c.config, OpUpdateOne, withKlerusPenugasanID(id))
+	return &KlerusPenugasanUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for KlerusPenugasan.
+func (c *KlerusPenugasanClient) Delete() *KlerusPenugasanDelete {
+	mutation := newKlerusPenugasanMutation(c.config, OpDelete)
+	return &KlerusPenugasanDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *KlerusPenugasanClient) DeleteOne(_m *KlerusPenugasan) *KlerusPenugasanDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *KlerusPenugasanClient) DeleteOneID(id uuid.UUID) *KlerusPenugasanDeleteOne {
+	builder := c.Delete().Where(kleruspenugasan.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &KlerusPenugasanDeleteOne{builder}
+}
+
+// Query returns a query builder for KlerusPenugasan.
+func (c *KlerusPenugasanClient) Query() *KlerusPenugasanQuery {
+	return &KlerusPenugasanQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeKlerusPenugasan},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a KlerusPenugasan entity by its id.
+func (c *KlerusPenugasanClient) Get(ctx context.Context, id uuid.UUID) (*KlerusPenugasan, error) {
+	return c.Query().Where(kleruspenugasan.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *KlerusPenugasanClient) GetX(ctx context.Context, id uuid.UUID) *KlerusPenugasan {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryKlerus queries the klerus edge of a KlerusPenugasan.
+func (c *KlerusPenugasanClient) QueryKlerus(_m *KlerusPenugasan) *KlerusQuery {
+	query := (&KlerusClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(kleruspenugasan.Table, kleruspenugasan.FieldID, id),
+			sqlgraph.To(klerus.Table, klerus.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, kleruspenugasan.KlerusTable, kleruspenugasan.KlerusColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *KlerusPenugasanClient) Hooks() []Hook {
+	hooks := c.hooks.KlerusPenugasan
+	return append(hooks[:len(hooks):len(hooks)], kleruspenugasan.Hooks[:]...)
+}
+
+// Interceptors returns the client interceptors.
+func (c *KlerusPenugasanClient) Interceptors() []Interceptor {
+	return c.inters.KlerusPenugasan
+}
+
+func (c *KlerusPenugasanClient) mutate(ctx context.Context, m *KlerusPenugasanMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&KlerusPenugasanCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&KlerusPenugasanUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&KlerusPenugasanUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&KlerusPenugasanDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown KlerusPenugasan mutation op: %q", m.Op())
 	}
 }
 
@@ -6919,20 +7235,20 @@ func (c *WilayahClient) mutate(ctx context.Context, m *WilayahMutation) (Value, 
 type (
 	hooks struct {
 		AgentMemory, AgentMessage, AgentProvider, AgentSession, Cantus, CasbinRule,
-		Event, EventRSVP, Kecamatan, Keluarga, Kelurahan, Keuskupan, Kevikepan, Kota,
-		Lingkungan, LiturgiBidang, LiturgiLagu, LiturgiPetugas, Lookup, OrgInvite,
-		OrgJabatan, OrgMember, OrgPeriode, Organization, Paroki, Setting, Tenant,
-		TenantMember, Umat, UmatDokumen, UmatReferensi, UmatSakramen, User,
-		UserAccount, UserNotificationLog, UserOTP, UserPushSubscription, UserSession,
-		UserToken, Wilayah []ent.Hook
+		Event, EventRSVP, Kecamatan, Keluarga, Kelurahan, Keuskupan, Kevikepan, Klerus,
+		KlerusPenugasan, Kota, Lingkungan, LiturgiBidang, LiturgiLagu, LiturgiPetugas,
+		Lookup, OrgInvite, OrgJabatan, OrgMember, OrgPeriode, Organization, Paroki,
+		Setting, Tenant, TenantMember, Umat, UmatDokumen, UmatReferensi, UmatSakramen,
+		User, UserAccount, UserNotificationLog, UserOTP, UserPushSubscription,
+		UserSession, UserToken, Wilayah []ent.Hook
 	}
 	inters struct {
 		AgentMemory, AgentMessage, AgentProvider, AgentSession, Cantus, CasbinRule,
-		Event, EventRSVP, Kecamatan, Keluarga, Kelurahan, Keuskupan, Kevikepan, Kota,
-		Lingkungan, LiturgiBidang, LiturgiLagu, LiturgiPetugas, Lookup, OrgInvite,
-		OrgJabatan, OrgMember, OrgPeriode, Organization, Paroki, Setting, Tenant,
-		TenantMember, Umat, UmatDokumen, UmatReferensi, UmatSakramen, User,
-		UserAccount, UserNotificationLog, UserOTP, UserPushSubscription, UserSession,
-		UserToken, Wilayah []ent.Interceptor
+		Event, EventRSVP, Kecamatan, Keluarga, Kelurahan, Keuskupan, Kevikepan, Klerus,
+		KlerusPenugasan, Kota, Lingkungan, LiturgiBidang, LiturgiLagu, LiturgiPetugas,
+		Lookup, OrgInvite, OrgJabatan, OrgMember, OrgPeriode, Organization, Paroki,
+		Setting, Tenant, TenantMember, Umat, UmatDokumen, UmatReferensi, UmatSakramen,
+		User, UserAccount, UserNotificationLog, UserOTP, UserPushSubscription,
+		UserSession, UserToken, Wilayah []ent.Interceptor
 	}
 )

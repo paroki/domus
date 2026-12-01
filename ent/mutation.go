@@ -25,6 +25,8 @@ import (
 	"github.com/paroki/domus/ent/kelurahan"
 	"github.com/paroki/domus/ent/keuskupan"
 	"github.com/paroki/domus/ent/kevikepan"
+	"github.com/paroki/domus/ent/klerus"
+	"github.com/paroki/domus/ent/kleruspenugasan"
 	"github.com/paroki/domus/ent/kota"
 	"github.com/paroki/domus/ent/lingkungan"
 	"github.com/paroki/domus/ent/liturgibidang"
@@ -78,6 +80,8 @@ const (
 	TypeKelurahan            = "Kelurahan"
 	TypeKeuskupan            = "Keuskupan"
 	TypeKevikepan            = "Kevikepan"
+	TypeKlerus               = "Klerus"
+	TypeKlerusPenugasan      = "KlerusPenugasan"
 	TypeKota                 = "Kota"
 	TypeLingkungan           = "Lingkungan"
 	TypeLiturgiBidang        = "LiturgiBidang"
@@ -15899,6 +15903,3077 @@ func (m *KevikepanMutation) ResetEdge(name string) error {
 		return nil
 	}
 	return fmt.Errorf("unknown Kevikepan edge %s", name)
+}
+
+// KlerusMutation represents an operation that mutates the Klerus nodes in the graph.
+type KlerusMutation struct {
+	config
+	op               Op
+	typ              string
+	id               *uuid.UUID
+	created_at       *time.Time
+	updated_at       *time.Time
+	created_by       *uuid.UUID
+	updated_by       *uuid.UUID
+	deleted_at       *time.Time
+	kode             *string
+	nama             *string
+	tahbisan         *klerus.Tahbisan
+	jenis            *klerus.Jenis
+	kongregasi       *string
+	keuskupan_id     *uuid.UUID
+	user_id          *uuid.UUID
+	tempat_lahir     *string
+	tanggal_lahir    *time.Time
+	tanggal_tahbisan *time.Time
+	telepon          *string
+	email            *string
+	foto_url         *string
+	status           *klerus.Status
+	catatan          *string
+	clearedFields    map[string]struct{}
+	penugasan        map[uuid.UUID]struct{}
+	removedpenugasan map[uuid.UUID]struct{}
+	clearedpenugasan bool
+	done             bool
+	oldValue         func(context.Context) (*Klerus, error)
+	predicates       []predicate.Klerus
+}
+
+var _ ent.Mutation = (*KlerusMutation)(nil)
+
+// klerusOption allows management of the mutation configuration using functional options.
+type klerusOption func(*KlerusMutation)
+
+// newKlerusMutation creates new mutation for the Klerus entity.
+func newKlerusMutation(c config, op Op, opts ...klerusOption) *KlerusMutation {
+	m := &KlerusMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeKlerus,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withKlerusID sets the ID field of the mutation.
+func withKlerusID(id uuid.UUID) klerusOption {
+	return func(m *KlerusMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *Klerus
+		)
+		m.oldValue = func(ctx context.Context) (*Klerus, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().Klerus.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withKlerus sets the old Klerus of the mutation.
+func withKlerus(node *Klerus) klerusOption {
+	return func(m *KlerusMutation) {
+		m.oldValue = func(context.Context) (*Klerus, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m KlerusMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m KlerusMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of Klerus entities.
+func (m *KlerusMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *KlerusMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *KlerusMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().Klerus.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *KlerusMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *KlerusMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the Klerus entity.
+// If the Klerus object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KlerusMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *KlerusMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *KlerusMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *KlerusMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the Klerus entity.
+// If the Klerus object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KlerusMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *KlerusMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (m *KlerusMutation) SetCreatedBy(u uuid.UUID) {
+	m.created_by = &u
+}
+
+// CreatedBy returns the value of the "created_by" field in the mutation.
+func (m *KlerusMutation) CreatedBy() (r uuid.UUID, exists bool) {
+	v := m.created_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedBy returns the old "created_by" field's value of the Klerus entity.
+// If the Klerus object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KlerusMutation) OldCreatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedBy: %w", err)
+	}
+	return oldValue.CreatedBy, nil
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (m *KlerusMutation) ClearCreatedBy() {
+	m.created_by = nil
+	m.clearedFields[klerus.FieldCreatedBy] = struct{}{}
+}
+
+// CreatedByCleared returns if the "created_by" field was cleared in this mutation.
+func (m *KlerusMutation) CreatedByCleared() bool {
+	_, ok := m.clearedFields[klerus.FieldCreatedBy]
+	return ok
+}
+
+// ResetCreatedBy resets all changes to the "created_by" field.
+func (m *KlerusMutation) ResetCreatedBy() {
+	m.created_by = nil
+	delete(m.clearedFields, klerus.FieldCreatedBy)
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (m *KlerusMutation) SetUpdatedBy(u uuid.UUID) {
+	m.updated_by = &u
+}
+
+// UpdatedBy returns the value of the "updated_by" field in the mutation.
+func (m *KlerusMutation) UpdatedBy() (r uuid.UUID, exists bool) {
+	v := m.updated_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedBy returns the old "updated_by" field's value of the Klerus entity.
+// If the Klerus object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KlerusMutation) OldUpdatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedBy: %w", err)
+	}
+	return oldValue.UpdatedBy, nil
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (m *KlerusMutation) ClearUpdatedBy() {
+	m.updated_by = nil
+	m.clearedFields[klerus.FieldUpdatedBy] = struct{}{}
+}
+
+// UpdatedByCleared returns if the "updated_by" field was cleared in this mutation.
+func (m *KlerusMutation) UpdatedByCleared() bool {
+	_, ok := m.clearedFields[klerus.FieldUpdatedBy]
+	return ok
+}
+
+// ResetUpdatedBy resets all changes to the "updated_by" field.
+func (m *KlerusMutation) ResetUpdatedBy() {
+	m.updated_by = nil
+	delete(m.clearedFields, klerus.FieldUpdatedBy)
+}
+
+// SetDeletedAt sets the "deleted_at" field.
+func (m *KlerusMutation) SetDeletedAt(t time.Time) {
+	m.deleted_at = &t
+}
+
+// DeletedAt returns the value of the "deleted_at" field in the mutation.
+func (m *KlerusMutation) DeletedAt() (r time.Time, exists bool) {
+	v := m.deleted_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDeletedAt returns the old "deleted_at" field's value of the Klerus entity.
+// If the Klerus object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KlerusMutation) OldDeletedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDeletedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDeletedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDeletedAt: %w", err)
+	}
+	return oldValue.DeletedAt, nil
+}
+
+// ClearDeletedAt clears the value of the "deleted_at" field.
+func (m *KlerusMutation) ClearDeletedAt() {
+	m.deleted_at = nil
+	m.clearedFields[klerus.FieldDeletedAt] = struct{}{}
+}
+
+// DeletedAtCleared returns if the "deleted_at" field was cleared in this mutation.
+func (m *KlerusMutation) DeletedAtCleared() bool {
+	_, ok := m.clearedFields[klerus.FieldDeletedAt]
+	return ok
+}
+
+// ResetDeletedAt resets all changes to the "deleted_at" field.
+func (m *KlerusMutation) ResetDeletedAt() {
+	m.deleted_at = nil
+	delete(m.clearedFields, klerus.FieldDeletedAt)
+}
+
+// SetKode sets the "kode" field.
+func (m *KlerusMutation) SetKode(s string) {
+	m.kode = &s
+}
+
+// Kode returns the value of the "kode" field in the mutation.
+func (m *KlerusMutation) Kode() (r string, exists bool) {
+	v := m.kode
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldKode returns the old "kode" field's value of the Klerus entity.
+// If the Klerus object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KlerusMutation) OldKode(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldKode is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldKode requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldKode: %w", err)
+	}
+	return oldValue.Kode, nil
+}
+
+// ResetKode resets all changes to the "kode" field.
+func (m *KlerusMutation) ResetKode() {
+	m.kode = nil
+}
+
+// SetNama sets the "nama" field.
+func (m *KlerusMutation) SetNama(s string) {
+	m.nama = &s
+}
+
+// Nama returns the value of the "nama" field in the mutation.
+func (m *KlerusMutation) Nama() (r string, exists bool) {
+	v := m.nama
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldNama returns the old "nama" field's value of the Klerus entity.
+// If the Klerus object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KlerusMutation) OldNama(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldNama is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldNama requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldNama: %w", err)
+	}
+	return oldValue.Nama, nil
+}
+
+// ResetNama resets all changes to the "nama" field.
+func (m *KlerusMutation) ResetNama() {
+	m.nama = nil
+}
+
+// SetTahbisan sets the "tahbisan" field.
+func (m *KlerusMutation) SetTahbisan(k klerus.Tahbisan) {
+	m.tahbisan = &k
+}
+
+// Tahbisan returns the value of the "tahbisan" field in the mutation.
+func (m *KlerusMutation) Tahbisan() (r klerus.Tahbisan, exists bool) {
+	v := m.tahbisan
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTahbisan returns the old "tahbisan" field's value of the Klerus entity.
+// If the Klerus object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KlerusMutation) OldTahbisan(ctx context.Context) (v klerus.Tahbisan, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTahbisan is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTahbisan requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTahbisan: %w", err)
+	}
+	return oldValue.Tahbisan, nil
+}
+
+// ResetTahbisan resets all changes to the "tahbisan" field.
+func (m *KlerusMutation) ResetTahbisan() {
+	m.tahbisan = nil
+}
+
+// SetJenis sets the "jenis" field.
+func (m *KlerusMutation) SetJenis(k klerus.Jenis) {
+	m.jenis = &k
+}
+
+// Jenis returns the value of the "jenis" field in the mutation.
+func (m *KlerusMutation) Jenis() (r klerus.Jenis, exists bool) {
+	v := m.jenis
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldJenis returns the old "jenis" field's value of the Klerus entity.
+// If the Klerus object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KlerusMutation) OldJenis(ctx context.Context) (v klerus.Jenis, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldJenis is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldJenis requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldJenis: %w", err)
+	}
+	return oldValue.Jenis, nil
+}
+
+// ResetJenis resets all changes to the "jenis" field.
+func (m *KlerusMutation) ResetJenis() {
+	m.jenis = nil
+}
+
+// SetKongregasi sets the "kongregasi" field.
+func (m *KlerusMutation) SetKongregasi(s string) {
+	m.kongregasi = &s
+}
+
+// Kongregasi returns the value of the "kongregasi" field in the mutation.
+func (m *KlerusMutation) Kongregasi() (r string, exists bool) {
+	v := m.kongregasi
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldKongregasi returns the old "kongregasi" field's value of the Klerus entity.
+// If the Klerus object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KlerusMutation) OldKongregasi(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldKongregasi is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldKongregasi requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldKongregasi: %w", err)
+	}
+	return oldValue.Kongregasi, nil
+}
+
+// ClearKongregasi clears the value of the "kongregasi" field.
+func (m *KlerusMutation) ClearKongregasi() {
+	m.kongregasi = nil
+	m.clearedFields[klerus.FieldKongregasi] = struct{}{}
+}
+
+// KongregasiCleared returns if the "kongregasi" field was cleared in this mutation.
+func (m *KlerusMutation) KongregasiCleared() bool {
+	_, ok := m.clearedFields[klerus.FieldKongregasi]
+	return ok
+}
+
+// ResetKongregasi resets all changes to the "kongregasi" field.
+func (m *KlerusMutation) ResetKongregasi() {
+	m.kongregasi = nil
+	delete(m.clearedFields, klerus.FieldKongregasi)
+}
+
+// SetKeuskupanID sets the "keuskupan_id" field.
+func (m *KlerusMutation) SetKeuskupanID(u uuid.UUID) {
+	m.keuskupan_id = &u
+}
+
+// KeuskupanID returns the value of the "keuskupan_id" field in the mutation.
+func (m *KlerusMutation) KeuskupanID() (r uuid.UUID, exists bool) {
+	v := m.keuskupan_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldKeuskupanID returns the old "keuskupan_id" field's value of the Klerus entity.
+// If the Klerus object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KlerusMutation) OldKeuskupanID(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldKeuskupanID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldKeuskupanID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldKeuskupanID: %w", err)
+	}
+	return oldValue.KeuskupanID, nil
+}
+
+// ClearKeuskupanID clears the value of the "keuskupan_id" field.
+func (m *KlerusMutation) ClearKeuskupanID() {
+	m.keuskupan_id = nil
+	m.clearedFields[klerus.FieldKeuskupanID] = struct{}{}
+}
+
+// KeuskupanIDCleared returns if the "keuskupan_id" field was cleared in this mutation.
+func (m *KlerusMutation) KeuskupanIDCleared() bool {
+	_, ok := m.clearedFields[klerus.FieldKeuskupanID]
+	return ok
+}
+
+// ResetKeuskupanID resets all changes to the "keuskupan_id" field.
+func (m *KlerusMutation) ResetKeuskupanID() {
+	m.keuskupan_id = nil
+	delete(m.clearedFields, klerus.FieldKeuskupanID)
+}
+
+// SetUserID sets the "user_id" field.
+func (m *KlerusMutation) SetUserID(u uuid.UUID) {
+	m.user_id = &u
+}
+
+// UserID returns the value of the "user_id" field in the mutation.
+func (m *KlerusMutation) UserID() (r uuid.UUID, exists bool) {
+	v := m.user_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUserID returns the old "user_id" field's value of the Klerus entity.
+// If the Klerus object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KlerusMutation) OldUserID(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUserID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUserID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUserID: %w", err)
+	}
+	return oldValue.UserID, nil
+}
+
+// ClearUserID clears the value of the "user_id" field.
+func (m *KlerusMutation) ClearUserID() {
+	m.user_id = nil
+	m.clearedFields[klerus.FieldUserID] = struct{}{}
+}
+
+// UserIDCleared returns if the "user_id" field was cleared in this mutation.
+func (m *KlerusMutation) UserIDCleared() bool {
+	_, ok := m.clearedFields[klerus.FieldUserID]
+	return ok
+}
+
+// ResetUserID resets all changes to the "user_id" field.
+func (m *KlerusMutation) ResetUserID() {
+	m.user_id = nil
+	delete(m.clearedFields, klerus.FieldUserID)
+}
+
+// SetTempatLahir sets the "tempat_lahir" field.
+func (m *KlerusMutation) SetTempatLahir(s string) {
+	m.tempat_lahir = &s
+}
+
+// TempatLahir returns the value of the "tempat_lahir" field in the mutation.
+func (m *KlerusMutation) TempatLahir() (r string, exists bool) {
+	v := m.tempat_lahir
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTempatLahir returns the old "tempat_lahir" field's value of the Klerus entity.
+// If the Klerus object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KlerusMutation) OldTempatLahir(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTempatLahir is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTempatLahir requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTempatLahir: %w", err)
+	}
+	return oldValue.TempatLahir, nil
+}
+
+// ClearTempatLahir clears the value of the "tempat_lahir" field.
+func (m *KlerusMutation) ClearTempatLahir() {
+	m.tempat_lahir = nil
+	m.clearedFields[klerus.FieldTempatLahir] = struct{}{}
+}
+
+// TempatLahirCleared returns if the "tempat_lahir" field was cleared in this mutation.
+func (m *KlerusMutation) TempatLahirCleared() bool {
+	_, ok := m.clearedFields[klerus.FieldTempatLahir]
+	return ok
+}
+
+// ResetTempatLahir resets all changes to the "tempat_lahir" field.
+func (m *KlerusMutation) ResetTempatLahir() {
+	m.tempat_lahir = nil
+	delete(m.clearedFields, klerus.FieldTempatLahir)
+}
+
+// SetTanggalLahir sets the "tanggal_lahir" field.
+func (m *KlerusMutation) SetTanggalLahir(t time.Time) {
+	m.tanggal_lahir = &t
+}
+
+// TanggalLahir returns the value of the "tanggal_lahir" field in the mutation.
+func (m *KlerusMutation) TanggalLahir() (r time.Time, exists bool) {
+	v := m.tanggal_lahir
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTanggalLahir returns the old "tanggal_lahir" field's value of the Klerus entity.
+// If the Klerus object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KlerusMutation) OldTanggalLahir(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTanggalLahir is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTanggalLahir requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTanggalLahir: %w", err)
+	}
+	return oldValue.TanggalLahir, nil
+}
+
+// ClearTanggalLahir clears the value of the "tanggal_lahir" field.
+func (m *KlerusMutation) ClearTanggalLahir() {
+	m.tanggal_lahir = nil
+	m.clearedFields[klerus.FieldTanggalLahir] = struct{}{}
+}
+
+// TanggalLahirCleared returns if the "tanggal_lahir" field was cleared in this mutation.
+func (m *KlerusMutation) TanggalLahirCleared() bool {
+	_, ok := m.clearedFields[klerus.FieldTanggalLahir]
+	return ok
+}
+
+// ResetTanggalLahir resets all changes to the "tanggal_lahir" field.
+func (m *KlerusMutation) ResetTanggalLahir() {
+	m.tanggal_lahir = nil
+	delete(m.clearedFields, klerus.FieldTanggalLahir)
+}
+
+// SetTanggalTahbisan sets the "tanggal_tahbisan" field.
+func (m *KlerusMutation) SetTanggalTahbisan(t time.Time) {
+	m.tanggal_tahbisan = &t
+}
+
+// TanggalTahbisan returns the value of the "tanggal_tahbisan" field in the mutation.
+func (m *KlerusMutation) TanggalTahbisan() (r time.Time, exists bool) {
+	v := m.tanggal_tahbisan
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTanggalTahbisan returns the old "tanggal_tahbisan" field's value of the Klerus entity.
+// If the Klerus object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KlerusMutation) OldTanggalTahbisan(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTanggalTahbisan is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTanggalTahbisan requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTanggalTahbisan: %w", err)
+	}
+	return oldValue.TanggalTahbisan, nil
+}
+
+// ClearTanggalTahbisan clears the value of the "tanggal_tahbisan" field.
+func (m *KlerusMutation) ClearTanggalTahbisan() {
+	m.tanggal_tahbisan = nil
+	m.clearedFields[klerus.FieldTanggalTahbisan] = struct{}{}
+}
+
+// TanggalTahbisanCleared returns if the "tanggal_tahbisan" field was cleared in this mutation.
+func (m *KlerusMutation) TanggalTahbisanCleared() bool {
+	_, ok := m.clearedFields[klerus.FieldTanggalTahbisan]
+	return ok
+}
+
+// ResetTanggalTahbisan resets all changes to the "tanggal_tahbisan" field.
+func (m *KlerusMutation) ResetTanggalTahbisan() {
+	m.tanggal_tahbisan = nil
+	delete(m.clearedFields, klerus.FieldTanggalTahbisan)
+}
+
+// SetTelepon sets the "telepon" field.
+func (m *KlerusMutation) SetTelepon(s string) {
+	m.telepon = &s
+}
+
+// Telepon returns the value of the "telepon" field in the mutation.
+func (m *KlerusMutation) Telepon() (r string, exists bool) {
+	v := m.telepon
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTelepon returns the old "telepon" field's value of the Klerus entity.
+// If the Klerus object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KlerusMutation) OldTelepon(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTelepon is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTelepon requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTelepon: %w", err)
+	}
+	return oldValue.Telepon, nil
+}
+
+// ClearTelepon clears the value of the "telepon" field.
+func (m *KlerusMutation) ClearTelepon() {
+	m.telepon = nil
+	m.clearedFields[klerus.FieldTelepon] = struct{}{}
+}
+
+// TeleponCleared returns if the "telepon" field was cleared in this mutation.
+func (m *KlerusMutation) TeleponCleared() bool {
+	_, ok := m.clearedFields[klerus.FieldTelepon]
+	return ok
+}
+
+// ResetTelepon resets all changes to the "telepon" field.
+func (m *KlerusMutation) ResetTelepon() {
+	m.telepon = nil
+	delete(m.clearedFields, klerus.FieldTelepon)
+}
+
+// SetEmail sets the "email" field.
+func (m *KlerusMutation) SetEmail(s string) {
+	m.email = &s
+}
+
+// Email returns the value of the "email" field in the mutation.
+func (m *KlerusMutation) Email() (r string, exists bool) {
+	v := m.email
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEmail returns the old "email" field's value of the Klerus entity.
+// If the Klerus object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KlerusMutation) OldEmail(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEmail is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEmail requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEmail: %w", err)
+	}
+	return oldValue.Email, nil
+}
+
+// ClearEmail clears the value of the "email" field.
+func (m *KlerusMutation) ClearEmail() {
+	m.email = nil
+	m.clearedFields[klerus.FieldEmail] = struct{}{}
+}
+
+// EmailCleared returns if the "email" field was cleared in this mutation.
+func (m *KlerusMutation) EmailCleared() bool {
+	_, ok := m.clearedFields[klerus.FieldEmail]
+	return ok
+}
+
+// ResetEmail resets all changes to the "email" field.
+func (m *KlerusMutation) ResetEmail() {
+	m.email = nil
+	delete(m.clearedFields, klerus.FieldEmail)
+}
+
+// SetFotoURL sets the "foto_url" field.
+func (m *KlerusMutation) SetFotoURL(s string) {
+	m.foto_url = &s
+}
+
+// FotoURL returns the value of the "foto_url" field in the mutation.
+func (m *KlerusMutation) FotoURL() (r string, exists bool) {
+	v := m.foto_url
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFotoURL returns the old "foto_url" field's value of the Klerus entity.
+// If the Klerus object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KlerusMutation) OldFotoURL(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFotoURL is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFotoURL requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFotoURL: %w", err)
+	}
+	return oldValue.FotoURL, nil
+}
+
+// ClearFotoURL clears the value of the "foto_url" field.
+func (m *KlerusMutation) ClearFotoURL() {
+	m.foto_url = nil
+	m.clearedFields[klerus.FieldFotoURL] = struct{}{}
+}
+
+// FotoURLCleared returns if the "foto_url" field was cleared in this mutation.
+func (m *KlerusMutation) FotoURLCleared() bool {
+	_, ok := m.clearedFields[klerus.FieldFotoURL]
+	return ok
+}
+
+// ResetFotoURL resets all changes to the "foto_url" field.
+func (m *KlerusMutation) ResetFotoURL() {
+	m.foto_url = nil
+	delete(m.clearedFields, klerus.FieldFotoURL)
+}
+
+// SetStatus sets the "status" field.
+func (m *KlerusMutation) SetStatus(k klerus.Status) {
+	m.status = &k
+}
+
+// Status returns the value of the "status" field in the mutation.
+func (m *KlerusMutation) Status() (r klerus.Status, exists bool) {
+	v := m.status
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStatus returns the old "status" field's value of the Klerus entity.
+// If the Klerus object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KlerusMutation) OldStatus(ctx context.Context) (v klerus.Status, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStatus is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStatus requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStatus: %w", err)
+	}
+	return oldValue.Status, nil
+}
+
+// ResetStatus resets all changes to the "status" field.
+func (m *KlerusMutation) ResetStatus() {
+	m.status = nil
+}
+
+// SetCatatan sets the "catatan" field.
+func (m *KlerusMutation) SetCatatan(s string) {
+	m.catatan = &s
+}
+
+// Catatan returns the value of the "catatan" field in the mutation.
+func (m *KlerusMutation) Catatan() (r string, exists bool) {
+	v := m.catatan
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCatatan returns the old "catatan" field's value of the Klerus entity.
+// If the Klerus object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KlerusMutation) OldCatatan(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCatatan is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCatatan requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCatatan: %w", err)
+	}
+	return oldValue.Catatan, nil
+}
+
+// ClearCatatan clears the value of the "catatan" field.
+func (m *KlerusMutation) ClearCatatan() {
+	m.catatan = nil
+	m.clearedFields[klerus.FieldCatatan] = struct{}{}
+}
+
+// CatatanCleared returns if the "catatan" field was cleared in this mutation.
+func (m *KlerusMutation) CatatanCleared() bool {
+	_, ok := m.clearedFields[klerus.FieldCatatan]
+	return ok
+}
+
+// ResetCatatan resets all changes to the "catatan" field.
+func (m *KlerusMutation) ResetCatatan() {
+	m.catatan = nil
+	delete(m.clearedFields, klerus.FieldCatatan)
+}
+
+// AddPenugasanIDs adds the "penugasan" edge to the KlerusPenugasan entity by ids.
+func (m *KlerusMutation) AddPenugasanIDs(ids ...uuid.UUID) {
+	if m.penugasan == nil {
+		m.penugasan = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		m.penugasan[ids[i]] = struct{}{}
+	}
+}
+
+// ClearPenugasan clears the "penugasan" edge to the KlerusPenugasan entity.
+func (m *KlerusMutation) ClearPenugasan() {
+	m.clearedpenugasan = true
+}
+
+// PenugasanCleared reports if the "penugasan" edge to the KlerusPenugasan entity was cleared.
+func (m *KlerusMutation) PenugasanCleared() bool {
+	return m.clearedpenugasan
+}
+
+// RemovePenugasanIDs removes the "penugasan" edge to the KlerusPenugasan entity by IDs.
+func (m *KlerusMutation) RemovePenugasanIDs(ids ...uuid.UUID) {
+	if m.removedpenugasan == nil {
+		m.removedpenugasan = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		delete(m.penugasan, ids[i])
+		m.removedpenugasan[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedPenugasan returns the removed IDs of the "penugasan" edge to the KlerusPenugasan entity.
+func (m *KlerusMutation) RemovedPenugasanIDs() (ids []uuid.UUID) {
+	for id := range m.removedpenugasan {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// PenugasanIDs returns the "penugasan" edge IDs in the mutation.
+func (m *KlerusMutation) PenugasanIDs() (ids []uuid.UUID) {
+	for id := range m.penugasan {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetPenugasan resets all changes to the "penugasan" edge.
+func (m *KlerusMutation) ResetPenugasan() {
+	m.penugasan = nil
+	m.clearedpenugasan = false
+	m.removedpenugasan = nil
+}
+
+// Where appends a list predicates to the KlerusMutation builder.
+func (m *KlerusMutation) Where(ps ...predicate.Klerus) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the KlerusMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *KlerusMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.Klerus, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *KlerusMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *KlerusMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (Klerus).
+func (m *KlerusMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *KlerusMutation) Fields() []string {
+	fields := make([]string, 0, 20)
+	if m.created_at != nil {
+		fields = append(fields, klerus.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, klerus.FieldUpdatedAt)
+	}
+	if m.created_by != nil {
+		fields = append(fields, klerus.FieldCreatedBy)
+	}
+	if m.updated_by != nil {
+		fields = append(fields, klerus.FieldUpdatedBy)
+	}
+	if m.deleted_at != nil {
+		fields = append(fields, klerus.FieldDeletedAt)
+	}
+	if m.kode != nil {
+		fields = append(fields, klerus.FieldKode)
+	}
+	if m.nama != nil {
+		fields = append(fields, klerus.FieldNama)
+	}
+	if m.tahbisan != nil {
+		fields = append(fields, klerus.FieldTahbisan)
+	}
+	if m.jenis != nil {
+		fields = append(fields, klerus.FieldJenis)
+	}
+	if m.kongregasi != nil {
+		fields = append(fields, klerus.FieldKongregasi)
+	}
+	if m.keuskupan_id != nil {
+		fields = append(fields, klerus.FieldKeuskupanID)
+	}
+	if m.user_id != nil {
+		fields = append(fields, klerus.FieldUserID)
+	}
+	if m.tempat_lahir != nil {
+		fields = append(fields, klerus.FieldTempatLahir)
+	}
+	if m.tanggal_lahir != nil {
+		fields = append(fields, klerus.FieldTanggalLahir)
+	}
+	if m.tanggal_tahbisan != nil {
+		fields = append(fields, klerus.FieldTanggalTahbisan)
+	}
+	if m.telepon != nil {
+		fields = append(fields, klerus.FieldTelepon)
+	}
+	if m.email != nil {
+		fields = append(fields, klerus.FieldEmail)
+	}
+	if m.foto_url != nil {
+		fields = append(fields, klerus.FieldFotoURL)
+	}
+	if m.status != nil {
+		fields = append(fields, klerus.FieldStatus)
+	}
+	if m.catatan != nil {
+		fields = append(fields, klerus.FieldCatatan)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *KlerusMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case klerus.FieldCreatedAt:
+		return m.CreatedAt()
+	case klerus.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case klerus.FieldCreatedBy:
+		return m.CreatedBy()
+	case klerus.FieldUpdatedBy:
+		return m.UpdatedBy()
+	case klerus.FieldDeletedAt:
+		return m.DeletedAt()
+	case klerus.FieldKode:
+		return m.Kode()
+	case klerus.FieldNama:
+		return m.Nama()
+	case klerus.FieldTahbisan:
+		return m.Tahbisan()
+	case klerus.FieldJenis:
+		return m.Jenis()
+	case klerus.FieldKongregasi:
+		return m.Kongregasi()
+	case klerus.FieldKeuskupanID:
+		return m.KeuskupanID()
+	case klerus.FieldUserID:
+		return m.UserID()
+	case klerus.FieldTempatLahir:
+		return m.TempatLahir()
+	case klerus.FieldTanggalLahir:
+		return m.TanggalLahir()
+	case klerus.FieldTanggalTahbisan:
+		return m.TanggalTahbisan()
+	case klerus.FieldTelepon:
+		return m.Telepon()
+	case klerus.FieldEmail:
+		return m.Email()
+	case klerus.FieldFotoURL:
+		return m.FotoURL()
+	case klerus.FieldStatus:
+		return m.Status()
+	case klerus.FieldCatatan:
+		return m.Catatan()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *KlerusMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case klerus.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case klerus.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case klerus.FieldCreatedBy:
+		return m.OldCreatedBy(ctx)
+	case klerus.FieldUpdatedBy:
+		return m.OldUpdatedBy(ctx)
+	case klerus.FieldDeletedAt:
+		return m.OldDeletedAt(ctx)
+	case klerus.FieldKode:
+		return m.OldKode(ctx)
+	case klerus.FieldNama:
+		return m.OldNama(ctx)
+	case klerus.FieldTahbisan:
+		return m.OldTahbisan(ctx)
+	case klerus.FieldJenis:
+		return m.OldJenis(ctx)
+	case klerus.FieldKongregasi:
+		return m.OldKongregasi(ctx)
+	case klerus.FieldKeuskupanID:
+		return m.OldKeuskupanID(ctx)
+	case klerus.FieldUserID:
+		return m.OldUserID(ctx)
+	case klerus.FieldTempatLahir:
+		return m.OldTempatLahir(ctx)
+	case klerus.FieldTanggalLahir:
+		return m.OldTanggalLahir(ctx)
+	case klerus.FieldTanggalTahbisan:
+		return m.OldTanggalTahbisan(ctx)
+	case klerus.FieldTelepon:
+		return m.OldTelepon(ctx)
+	case klerus.FieldEmail:
+		return m.OldEmail(ctx)
+	case klerus.FieldFotoURL:
+		return m.OldFotoURL(ctx)
+	case klerus.FieldStatus:
+		return m.OldStatus(ctx)
+	case klerus.FieldCatatan:
+		return m.OldCatatan(ctx)
+	}
+	return nil, fmt.Errorf("unknown Klerus field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *KlerusMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case klerus.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case klerus.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case klerus.FieldCreatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedBy(v)
+		return nil
+	case klerus.FieldUpdatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedBy(v)
+		return nil
+	case klerus.FieldDeletedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDeletedAt(v)
+		return nil
+	case klerus.FieldKode:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetKode(v)
+		return nil
+	case klerus.FieldNama:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetNama(v)
+		return nil
+	case klerus.FieldTahbisan:
+		v, ok := value.(klerus.Tahbisan)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTahbisan(v)
+		return nil
+	case klerus.FieldJenis:
+		v, ok := value.(klerus.Jenis)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetJenis(v)
+		return nil
+	case klerus.FieldKongregasi:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetKongregasi(v)
+		return nil
+	case klerus.FieldKeuskupanID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetKeuskupanID(v)
+		return nil
+	case klerus.FieldUserID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUserID(v)
+		return nil
+	case klerus.FieldTempatLahir:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTempatLahir(v)
+		return nil
+	case klerus.FieldTanggalLahir:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTanggalLahir(v)
+		return nil
+	case klerus.FieldTanggalTahbisan:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTanggalTahbisan(v)
+		return nil
+	case klerus.FieldTelepon:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTelepon(v)
+		return nil
+	case klerus.FieldEmail:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEmail(v)
+		return nil
+	case klerus.FieldFotoURL:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFotoURL(v)
+		return nil
+	case klerus.FieldStatus:
+		v, ok := value.(klerus.Status)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStatus(v)
+		return nil
+	case klerus.FieldCatatan:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCatatan(v)
+		return nil
+	}
+	return fmt.Errorf("unknown Klerus field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *KlerusMutation) AddedFields() []string {
+	return nil
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *KlerusMutation) AddedField(name string) (ent.Value, bool) {
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *KlerusMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown Klerus numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *KlerusMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(klerus.FieldCreatedBy) {
+		fields = append(fields, klerus.FieldCreatedBy)
+	}
+	if m.FieldCleared(klerus.FieldUpdatedBy) {
+		fields = append(fields, klerus.FieldUpdatedBy)
+	}
+	if m.FieldCleared(klerus.FieldDeletedAt) {
+		fields = append(fields, klerus.FieldDeletedAt)
+	}
+	if m.FieldCleared(klerus.FieldKongregasi) {
+		fields = append(fields, klerus.FieldKongregasi)
+	}
+	if m.FieldCleared(klerus.FieldKeuskupanID) {
+		fields = append(fields, klerus.FieldKeuskupanID)
+	}
+	if m.FieldCleared(klerus.FieldUserID) {
+		fields = append(fields, klerus.FieldUserID)
+	}
+	if m.FieldCleared(klerus.FieldTempatLahir) {
+		fields = append(fields, klerus.FieldTempatLahir)
+	}
+	if m.FieldCleared(klerus.FieldTanggalLahir) {
+		fields = append(fields, klerus.FieldTanggalLahir)
+	}
+	if m.FieldCleared(klerus.FieldTanggalTahbisan) {
+		fields = append(fields, klerus.FieldTanggalTahbisan)
+	}
+	if m.FieldCleared(klerus.FieldTelepon) {
+		fields = append(fields, klerus.FieldTelepon)
+	}
+	if m.FieldCleared(klerus.FieldEmail) {
+		fields = append(fields, klerus.FieldEmail)
+	}
+	if m.FieldCleared(klerus.FieldFotoURL) {
+		fields = append(fields, klerus.FieldFotoURL)
+	}
+	if m.FieldCleared(klerus.FieldCatatan) {
+		fields = append(fields, klerus.FieldCatatan)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *KlerusMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *KlerusMutation) ClearField(name string) error {
+	switch name {
+	case klerus.FieldCreatedBy:
+		m.ClearCreatedBy()
+		return nil
+	case klerus.FieldUpdatedBy:
+		m.ClearUpdatedBy()
+		return nil
+	case klerus.FieldDeletedAt:
+		m.ClearDeletedAt()
+		return nil
+	case klerus.FieldKongregasi:
+		m.ClearKongregasi()
+		return nil
+	case klerus.FieldKeuskupanID:
+		m.ClearKeuskupanID()
+		return nil
+	case klerus.FieldUserID:
+		m.ClearUserID()
+		return nil
+	case klerus.FieldTempatLahir:
+		m.ClearTempatLahir()
+		return nil
+	case klerus.FieldTanggalLahir:
+		m.ClearTanggalLahir()
+		return nil
+	case klerus.FieldTanggalTahbisan:
+		m.ClearTanggalTahbisan()
+		return nil
+	case klerus.FieldTelepon:
+		m.ClearTelepon()
+		return nil
+	case klerus.FieldEmail:
+		m.ClearEmail()
+		return nil
+	case klerus.FieldFotoURL:
+		m.ClearFotoURL()
+		return nil
+	case klerus.FieldCatatan:
+		m.ClearCatatan()
+		return nil
+	}
+	return fmt.Errorf("unknown Klerus nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *KlerusMutation) ResetField(name string) error {
+	switch name {
+	case klerus.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case klerus.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case klerus.FieldCreatedBy:
+		m.ResetCreatedBy()
+		return nil
+	case klerus.FieldUpdatedBy:
+		m.ResetUpdatedBy()
+		return nil
+	case klerus.FieldDeletedAt:
+		m.ResetDeletedAt()
+		return nil
+	case klerus.FieldKode:
+		m.ResetKode()
+		return nil
+	case klerus.FieldNama:
+		m.ResetNama()
+		return nil
+	case klerus.FieldTahbisan:
+		m.ResetTahbisan()
+		return nil
+	case klerus.FieldJenis:
+		m.ResetJenis()
+		return nil
+	case klerus.FieldKongregasi:
+		m.ResetKongregasi()
+		return nil
+	case klerus.FieldKeuskupanID:
+		m.ResetKeuskupanID()
+		return nil
+	case klerus.FieldUserID:
+		m.ResetUserID()
+		return nil
+	case klerus.FieldTempatLahir:
+		m.ResetTempatLahir()
+		return nil
+	case klerus.FieldTanggalLahir:
+		m.ResetTanggalLahir()
+		return nil
+	case klerus.FieldTanggalTahbisan:
+		m.ResetTanggalTahbisan()
+		return nil
+	case klerus.FieldTelepon:
+		m.ResetTelepon()
+		return nil
+	case klerus.FieldEmail:
+		m.ResetEmail()
+		return nil
+	case klerus.FieldFotoURL:
+		m.ResetFotoURL()
+		return nil
+	case klerus.FieldStatus:
+		m.ResetStatus()
+		return nil
+	case klerus.FieldCatatan:
+		m.ResetCatatan()
+		return nil
+	}
+	return fmt.Errorf("unknown Klerus field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *KlerusMutation) AddedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.penugasan != nil {
+		edges = append(edges, klerus.EdgePenugasan)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *KlerusMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case klerus.EdgePenugasan:
+		ids := make([]ent.Value, 0, len(m.penugasan))
+		for id := range m.penugasan {
+			ids = append(ids, id)
+		}
+		return ids
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *KlerusMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.removedpenugasan != nil {
+		edges = append(edges, klerus.EdgePenugasan)
+	}
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *KlerusMutation) RemovedIDs(name string) []ent.Value {
+	switch name {
+	case klerus.EdgePenugasan:
+		ids := make([]ent.Value, 0, len(m.removedpenugasan))
+		for id := range m.removedpenugasan {
+			ids = append(ids, id)
+		}
+		return ids
+	}
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *KlerusMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.clearedpenugasan {
+		edges = append(edges, klerus.EdgePenugasan)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *KlerusMutation) EdgeCleared(name string) bool {
+	switch name {
+	case klerus.EdgePenugasan:
+		return m.clearedpenugasan
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *KlerusMutation) ClearEdge(name string) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown Klerus unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *KlerusMutation) ResetEdge(name string) error {
+	switch name {
+	case klerus.EdgePenugasan:
+		m.ResetPenugasan()
+		return nil
+	}
+	return fmt.Errorf("unknown Klerus edge %s", name)
+}
+
+// KlerusPenugasanMutation represents an operation that mutates the KlerusPenugasan nodes in the graph.
+type KlerusPenugasanMutation struct {
+	config
+	op                 Op
+	typ                string
+	id                 *uuid.UUID
+	created_at         *time.Time
+	updated_at         *time.Time
+	created_by         *uuid.UUID
+	updated_by         *uuid.UUID
+	scope_type         *kleruspenugasan.ScopeType
+	keuskupan_id       *uuid.UUID
+	kevikepan_id       *uuid.UUID
+	paroki_id          *uuid.UUID
+	jabatan            *kleruspenugasan.Jabatan
+	keterangan_jabatan *string
+	nomor_sk           *string
+	tanggal_mulai      *time.Time
+	tanggal_selesai    *time.Time
+	aktif              *bool
+	catatan            *string
+	clearedFields      map[string]struct{}
+	klerus             *uuid.UUID
+	clearedklerus      bool
+	done               bool
+	oldValue           func(context.Context) (*KlerusPenugasan, error)
+	predicates         []predicate.KlerusPenugasan
+}
+
+var _ ent.Mutation = (*KlerusPenugasanMutation)(nil)
+
+// kleruspenugasanOption allows management of the mutation configuration using functional options.
+type kleruspenugasanOption func(*KlerusPenugasanMutation)
+
+// newKlerusPenugasanMutation creates new mutation for the KlerusPenugasan entity.
+func newKlerusPenugasanMutation(c config, op Op, opts ...kleruspenugasanOption) *KlerusPenugasanMutation {
+	m := &KlerusPenugasanMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeKlerusPenugasan,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withKlerusPenugasanID sets the ID field of the mutation.
+func withKlerusPenugasanID(id uuid.UUID) kleruspenugasanOption {
+	return func(m *KlerusPenugasanMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *KlerusPenugasan
+		)
+		m.oldValue = func(ctx context.Context) (*KlerusPenugasan, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().KlerusPenugasan.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withKlerusPenugasan sets the old KlerusPenugasan of the mutation.
+func withKlerusPenugasan(node *KlerusPenugasan) kleruspenugasanOption {
+	return func(m *KlerusPenugasanMutation) {
+		m.oldValue = func(context.Context) (*KlerusPenugasan, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m KlerusPenugasanMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m KlerusPenugasanMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of KlerusPenugasan entities.
+func (m *KlerusPenugasanMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *KlerusPenugasanMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *KlerusPenugasanMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().KlerusPenugasan.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *KlerusPenugasanMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *KlerusPenugasanMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the KlerusPenugasan entity.
+// If the KlerusPenugasan object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KlerusPenugasanMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *KlerusPenugasanMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *KlerusPenugasanMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *KlerusPenugasanMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the KlerusPenugasan entity.
+// If the KlerusPenugasan object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KlerusPenugasanMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *KlerusPenugasanMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (m *KlerusPenugasanMutation) SetCreatedBy(u uuid.UUID) {
+	m.created_by = &u
+}
+
+// CreatedBy returns the value of the "created_by" field in the mutation.
+func (m *KlerusPenugasanMutation) CreatedBy() (r uuid.UUID, exists bool) {
+	v := m.created_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedBy returns the old "created_by" field's value of the KlerusPenugasan entity.
+// If the KlerusPenugasan object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KlerusPenugasanMutation) OldCreatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedBy: %w", err)
+	}
+	return oldValue.CreatedBy, nil
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (m *KlerusPenugasanMutation) ClearCreatedBy() {
+	m.created_by = nil
+	m.clearedFields[kleruspenugasan.FieldCreatedBy] = struct{}{}
+}
+
+// CreatedByCleared returns if the "created_by" field was cleared in this mutation.
+func (m *KlerusPenugasanMutation) CreatedByCleared() bool {
+	_, ok := m.clearedFields[kleruspenugasan.FieldCreatedBy]
+	return ok
+}
+
+// ResetCreatedBy resets all changes to the "created_by" field.
+func (m *KlerusPenugasanMutation) ResetCreatedBy() {
+	m.created_by = nil
+	delete(m.clearedFields, kleruspenugasan.FieldCreatedBy)
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (m *KlerusPenugasanMutation) SetUpdatedBy(u uuid.UUID) {
+	m.updated_by = &u
+}
+
+// UpdatedBy returns the value of the "updated_by" field in the mutation.
+func (m *KlerusPenugasanMutation) UpdatedBy() (r uuid.UUID, exists bool) {
+	v := m.updated_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedBy returns the old "updated_by" field's value of the KlerusPenugasan entity.
+// If the KlerusPenugasan object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KlerusPenugasanMutation) OldUpdatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedBy: %w", err)
+	}
+	return oldValue.UpdatedBy, nil
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (m *KlerusPenugasanMutation) ClearUpdatedBy() {
+	m.updated_by = nil
+	m.clearedFields[kleruspenugasan.FieldUpdatedBy] = struct{}{}
+}
+
+// UpdatedByCleared returns if the "updated_by" field was cleared in this mutation.
+func (m *KlerusPenugasanMutation) UpdatedByCleared() bool {
+	_, ok := m.clearedFields[kleruspenugasan.FieldUpdatedBy]
+	return ok
+}
+
+// ResetUpdatedBy resets all changes to the "updated_by" field.
+func (m *KlerusPenugasanMutation) ResetUpdatedBy() {
+	m.updated_by = nil
+	delete(m.clearedFields, kleruspenugasan.FieldUpdatedBy)
+}
+
+// SetKlerusID sets the "klerus_id" field.
+func (m *KlerusPenugasanMutation) SetKlerusID(u uuid.UUID) {
+	m.klerus = &u
+}
+
+// KlerusID returns the value of the "klerus_id" field in the mutation.
+func (m *KlerusPenugasanMutation) KlerusID() (r uuid.UUID, exists bool) {
+	v := m.klerus
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldKlerusID returns the old "klerus_id" field's value of the KlerusPenugasan entity.
+// If the KlerusPenugasan object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KlerusPenugasanMutation) OldKlerusID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldKlerusID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldKlerusID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldKlerusID: %w", err)
+	}
+	return oldValue.KlerusID, nil
+}
+
+// ResetKlerusID resets all changes to the "klerus_id" field.
+func (m *KlerusPenugasanMutation) ResetKlerusID() {
+	m.klerus = nil
+}
+
+// SetScopeType sets the "scope_type" field.
+func (m *KlerusPenugasanMutation) SetScopeType(kt kleruspenugasan.ScopeType) {
+	m.scope_type = &kt
+}
+
+// ScopeType returns the value of the "scope_type" field in the mutation.
+func (m *KlerusPenugasanMutation) ScopeType() (r kleruspenugasan.ScopeType, exists bool) {
+	v := m.scope_type
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldScopeType returns the old "scope_type" field's value of the KlerusPenugasan entity.
+// If the KlerusPenugasan object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KlerusPenugasanMutation) OldScopeType(ctx context.Context) (v kleruspenugasan.ScopeType, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldScopeType is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldScopeType requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldScopeType: %w", err)
+	}
+	return oldValue.ScopeType, nil
+}
+
+// ResetScopeType resets all changes to the "scope_type" field.
+func (m *KlerusPenugasanMutation) ResetScopeType() {
+	m.scope_type = nil
+}
+
+// SetKeuskupanID sets the "keuskupan_id" field.
+func (m *KlerusPenugasanMutation) SetKeuskupanID(u uuid.UUID) {
+	m.keuskupan_id = &u
+}
+
+// KeuskupanID returns the value of the "keuskupan_id" field in the mutation.
+func (m *KlerusPenugasanMutation) KeuskupanID() (r uuid.UUID, exists bool) {
+	v := m.keuskupan_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldKeuskupanID returns the old "keuskupan_id" field's value of the KlerusPenugasan entity.
+// If the KlerusPenugasan object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KlerusPenugasanMutation) OldKeuskupanID(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldKeuskupanID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldKeuskupanID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldKeuskupanID: %w", err)
+	}
+	return oldValue.KeuskupanID, nil
+}
+
+// ClearKeuskupanID clears the value of the "keuskupan_id" field.
+func (m *KlerusPenugasanMutation) ClearKeuskupanID() {
+	m.keuskupan_id = nil
+	m.clearedFields[kleruspenugasan.FieldKeuskupanID] = struct{}{}
+}
+
+// KeuskupanIDCleared returns if the "keuskupan_id" field was cleared in this mutation.
+func (m *KlerusPenugasanMutation) KeuskupanIDCleared() bool {
+	_, ok := m.clearedFields[kleruspenugasan.FieldKeuskupanID]
+	return ok
+}
+
+// ResetKeuskupanID resets all changes to the "keuskupan_id" field.
+func (m *KlerusPenugasanMutation) ResetKeuskupanID() {
+	m.keuskupan_id = nil
+	delete(m.clearedFields, kleruspenugasan.FieldKeuskupanID)
+}
+
+// SetKevikepanID sets the "kevikepan_id" field.
+func (m *KlerusPenugasanMutation) SetKevikepanID(u uuid.UUID) {
+	m.kevikepan_id = &u
+}
+
+// KevikepanID returns the value of the "kevikepan_id" field in the mutation.
+func (m *KlerusPenugasanMutation) KevikepanID() (r uuid.UUID, exists bool) {
+	v := m.kevikepan_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldKevikepanID returns the old "kevikepan_id" field's value of the KlerusPenugasan entity.
+// If the KlerusPenugasan object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KlerusPenugasanMutation) OldKevikepanID(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldKevikepanID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldKevikepanID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldKevikepanID: %w", err)
+	}
+	return oldValue.KevikepanID, nil
+}
+
+// ClearKevikepanID clears the value of the "kevikepan_id" field.
+func (m *KlerusPenugasanMutation) ClearKevikepanID() {
+	m.kevikepan_id = nil
+	m.clearedFields[kleruspenugasan.FieldKevikepanID] = struct{}{}
+}
+
+// KevikepanIDCleared returns if the "kevikepan_id" field was cleared in this mutation.
+func (m *KlerusPenugasanMutation) KevikepanIDCleared() bool {
+	_, ok := m.clearedFields[kleruspenugasan.FieldKevikepanID]
+	return ok
+}
+
+// ResetKevikepanID resets all changes to the "kevikepan_id" field.
+func (m *KlerusPenugasanMutation) ResetKevikepanID() {
+	m.kevikepan_id = nil
+	delete(m.clearedFields, kleruspenugasan.FieldKevikepanID)
+}
+
+// SetParokiID sets the "paroki_id" field.
+func (m *KlerusPenugasanMutation) SetParokiID(u uuid.UUID) {
+	m.paroki_id = &u
+}
+
+// ParokiID returns the value of the "paroki_id" field in the mutation.
+func (m *KlerusPenugasanMutation) ParokiID() (r uuid.UUID, exists bool) {
+	v := m.paroki_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldParokiID returns the old "paroki_id" field's value of the KlerusPenugasan entity.
+// If the KlerusPenugasan object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KlerusPenugasanMutation) OldParokiID(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldParokiID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldParokiID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldParokiID: %w", err)
+	}
+	return oldValue.ParokiID, nil
+}
+
+// ClearParokiID clears the value of the "paroki_id" field.
+func (m *KlerusPenugasanMutation) ClearParokiID() {
+	m.paroki_id = nil
+	m.clearedFields[kleruspenugasan.FieldParokiID] = struct{}{}
+}
+
+// ParokiIDCleared returns if the "paroki_id" field was cleared in this mutation.
+func (m *KlerusPenugasanMutation) ParokiIDCleared() bool {
+	_, ok := m.clearedFields[kleruspenugasan.FieldParokiID]
+	return ok
+}
+
+// ResetParokiID resets all changes to the "paroki_id" field.
+func (m *KlerusPenugasanMutation) ResetParokiID() {
+	m.paroki_id = nil
+	delete(m.clearedFields, kleruspenugasan.FieldParokiID)
+}
+
+// SetJabatan sets the "jabatan" field.
+func (m *KlerusPenugasanMutation) SetJabatan(k kleruspenugasan.Jabatan) {
+	m.jabatan = &k
+}
+
+// Jabatan returns the value of the "jabatan" field in the mutation.
+func (m *KlerusPenugasanMutation) Jabatan() (r kleruspenugasan.Jabatan, exists bool) {
+	v := m.jabatan
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldJabatan returns the old "jabatan" field's value of the KlerusPenugasan entity.
+// If the KlerusPenugasan object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KlerusPenugasanMutation) OldJabatan(ctx context.Context) (v kleruspenugasan.Jabatan, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldJabatan is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldJabatan requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldJabatan: %w", err)
+	}
+	return oldValue.Jabatan, nil
+}
+
+// ResetJabatan resets all changes to the "jabatan" field.
+func (m *KlerusPenugasanMutation) ResetJabatan() {
+	m.jabatan = nil
+}
+
+// SetKeteranganJabatan sets the "keterangan_jabatan" field.
+func (m *KlerusPenugasanMutation) SetKeteranganJabatan(s string) {
+	m.keterangan_jabatan = &s
+}
+
+// KeteranganJabatan returns the value of the "keterangan_jabatan" field in the mutation.
+func (m *KlerusPenugasanMutation) KeteranganJabatan() (r string, exists bool) {
+	v := m.keterangan_jabatan
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldKeteranganJabatan returns the old "keterangan_jabatan" field's value of the KlerusPenugasan entity.
+// If the KlerusPenugasan object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KlerusPenugasanMutation) OldKeteranganJabatan(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldKeteranganJabatan is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldKeteranganJabatan requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldKeteranganJabatan: %w", err)
+	}
+	return oldValue.KeteranganJabatan, nil
+}
+
+// ClearKeteranganJabatan clears the value of the "keterangan_jabatan" field.
+func (m *KlerusPenugasanMutation) ClearKeteranganJabatan() {
+	m.keterangan_jabatan = nil
+	m.clearedFields[kleruspenugasan.FieldKeteranganJabatan] = struct{}{}
+}
+
+// KeteranganJabatanCleared returns if the "keterangan_jabatan" field was cleared in this mutation.
+func (m *KlerusPenugasanMutation) KeteranganJabatanCleared() bool {
+	_, ok := m.clearedFields[kleruspenugasan.FieldKeteranganJabatan]
+	return ok
+}
+
+// ResetKeteranganJabatan resets all changes to the "keterangan_jabatan" field.
+func (m *KlerusPenugasanMutation) ResetKeteranganJabatan() {
+	m.keterangan_jabatan = nil
+	delete(m.clearedFields, kleruspenugasan.FieldKeteranganJabatan)
+}
+
+// SetNomorSk sets the "nomor_sk" field.
+func (m *KlerusPenugasanMutation) SetNomorSk(s string) {
+	m.nomor_sk = &s
+}
+
+// NomorSk returns the value of the "nomor_sk" field in the mutation.
+func (m *KlerusPenugasanMutation) NomorSk() (r string, exists bool) {
+	v := m.nomor_sk
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldNomorSk returns the old "nomor_sk" field's value of the KlerusPenugasan entity.
+// If the KlerusPenugasan object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KlerusPenugasanMutation) OldNomorSk(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldNomorSk is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldNomorSk requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldNomorSk: %w", err)
+	}
+	return oldValue.NomorSk, nil
+}
+
+// ClearNomorSk clears the value of the "nomor_sk" field.
+func (m *KlerusPenugasanMutation) ClearNomorSk() {
+	m.nomor_sk = nil
+	m.clearedFields[kleruspenugasan.FieldNomorSk] = struct{}{}
+}
+
+// NomorSkCleared returns if the "nomor_sk" field was cleared in this mutation.
+func (m *KlerusPenugasanMutation) NomorSkCleared() bool {
+	_, ok := m.clearedFields[kleruspenugasan.FieldNomorSk]
+	return ok
+}
+
+// ResetNomorSk resets all changes to the "nomor_sk" field.
+func (m *KlerusPenugasanMutation) ResetNomorSk() {
+	m.nomor_sk = nil
+	delete(m.clearedFields, kleruspenugasan.FieldNomorSk)
+}
+
+// SetTanggalMulai sets the "tanggal_mulai" field.
+func (m *KlerusPenugasanMutation) SetTanggalMulai(t time.Time) {
+	m.tanggal_mulai = &t
+}
+
+// TanggalMulai returns the value of the "tanggal_mulai" field in the mutation.
+func (m *KlerusPenugasanMutation) TanggalMulai() (r time.Time, exists bool) {
+	v := m.tanggal_mulai
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTanggalMulai returns the old "tanggal_mulai" field's value of the KlerusPenugasan entity.
+// If the KlerusPenugasan object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KlerusPenugasanMutation) OldTanggalMulai(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTanggalMulai is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTanggalMulai requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTanggalMulai: %w", err)
+	}
+	return oldValue.TanggalMulai, nil
+}
+
+// ResetTanggalMulai resets all changes to the "tanggal_mulai" field.
+func (m *KlerusPenugasanMutation) ResetTanggalMulai() {
+	m.tanggal_mulai = nil
+}
+
+// SetTanggalSelesai sets the "tanggal_selesai" field.
+func (m *KlerusPenugasanMutation) SetTanggalSelesai(t time.Time) {
+	m.tanggal_selesai = &t
+}
+
+// TanggalSelesai returns the value of the "tanggal_selesai" field in the mutation.
+func (m *KlerusPenugasanMutation) TanggalSelesai() (r time.Time, exists bool) {
+	v := m.tanggal_selesai
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTanggalSelesai returns the old "tanggal_selesai" field's value of the KlerusPenugasan entity.
+// If the KlerusPenugasan object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KlerusPenugasanMutation) OldTanggalSelesai(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTanggalSelesai is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTanggalSelesai requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTanggalSelesai: %w", err)
+	}
+	return oldValue.TanggalSelesai, nil
+}
+
+// ClearTanggalSelesai clears the value of the "tanggal_selesai" field.
+func (m *KlerusPenugasanMutation) ClearTanggalSelesai() {
+	m.tanggal_selesai = nil
+	m.clearedFields[kleruspenugasan.FieldTanggalSelesai] = struct{}{}
+}
+
+// TanggalSelesaiCleared returns if the "tanggal_selesai" field was cleared in this mutation.
+func (m *KlerusPenugasanMutation) TanggalSelesaiCleared() bool {
+	_, ok := m.clearedFields[kleruspenugasan.FieldTanggalSelesai]
+	return ok
+}
+
+// ResetTanggalSelesai resets all changes to the "tanggal_selesai" field.
+func (m *KlerusPenugasanMutation) ResetTanggalSelesai() {
+	m.tanggal_selesai = nil
+	delete(m.clearedFields, kleruspenugasan.FieldTanggalSelesai)
+}
+
+// SetAktif sets the "aktif" field.
+func (m *KlerusPenugasanMutation) SetAktif(b bool) {
+	m.aktif = &b
+}
+
+// Aktif returns the value of the "aktif" field in the mutation.
+func (m *KlerusPenugasanMutation) Aktif() (r bool, exists bool) {
+	v := m.aktif
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAktif returns the old "aktif" field's value of the KlerusPenugasan entity.
+// If the KlerusPenugasan object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KlerusPenugasanMutation) OldAktif(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAktif is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAktif requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAktif: %w", err)
+	}
+	return oldValue.Aktif, nil
+}
+
+// ResetAktif resets all changes to the "aktif" field.
+func (m *KlerusPenugasanMutation) ResetAktif() {
+	m.aktif = nil
+}
+
+// SetCatatan sets the "catatan" field.
+func (m *KlerusPenugasanMutation) SetCatatan(s string) {
+	m.catatan = &s
+}
+
+// Catatan returns the value of the "catatan" field in the mutation.
+func (m *KlerusPenugasanMutation) Catatan() (r string, exists bool) {
+	v := m.catatan
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCatatan returns the old "catatan" field's value of the KlerusPenugasan entity.
+// If the KlerusPenugasan object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KlerusPenugasanMutation) OldCatatan(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCatatan is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCatatan requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCatatan: %w", err)
+	}
+	return oldValue.Catatan, nil
+}
+
+// ClearCatatan clears the value of the "catatan" field.
+func (m *KlerusPenugasanMutation) ClearCatatan() {
+	m.catatan = nil
+	m.clearedFields[kleruspenugasan.FieldCatatan] = struct{}{}
+}
+
+// CatatanCleared returns if the "catatan" field was cleared in this mutation.
+func (m *KlerusPenugasanMutation) CatatanCleared() bool {
+	_, ok := m.clearedFields[kleruspenugasan.FieldCatatan]
+	return ok
+}
+
+// ResetCatatan resets all changes to the "catatan" field.
+func (m *KlerusPenugasanMutation) ResetCatatan() {
+	m.catatan = nil
+	delete(m.clearedFields, kleruspenugasan.FieldCatatan)
+}
+
+// ClearKlerus clears the "klerus" edge to the Klerus entity.
+func (m *KlerusPenugasanMutation) ClearKlerus() {
+	m.clearedklerus = true
+	m.clearedFields[kleruspenugasan.FieldKlerusID] = struct{}{}
+}
+
+// KlerusCleared reports if the "klerus" edge to the Klerus entity was cleared.
+func (m *KlerusPenugasanMutation) KlerusCleared() bool {
+	return m.clearedklerus
+}
+
+// KlerusIDs returns the "klerus" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// KlerusID instead. It exists only for internal usage by the builders.
+func (m *KlerusPenugasanMutation) KlerusIDs() (ids []uuid.UUID) {
+	if id := m.klerus; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetKlerus resets all changes to the "klerus" edge.
+func (m *KlerusPenugasanMutation) ResetKlerus() {
+	m.klerus = nil
+	m.clearedklerus = false
+}
+
+// Where appends a list predicates to the KlerusPenugasanMutation builder.
+func (m *KlerusPenugasanMutation) Where(ps ...predicate.KlerusPenugasan) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the KlerusPenugasanMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *KlerusPenugasanMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.KlerusPenugasan, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *KlerusPenugasanMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *KlerusPenugasanMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (KlerusPenugasan).
+func (m *KlerusPenugasanMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *KlerusPenugasanMutation) Fields() []string {
+	fields := make([]string, 0, 16)
+	if m.created_at != nil {
+		fields = append(fields, kleruspenugasan.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, kleruspenugasan.FieldUpdatedAt)
+	}
+	if m.created_by != nil {
+		fields = append(fields, kleruspenugasan.FieldCreatedBy)
+	}
+	if m.updated_by != nil {
+		fields = append(fields, kleruspenugasan.FieldUpdatedBy)
+	}
+	if m.klerus != nil {
+		fields = append(fields, kleruspenugasan.FieldKlerusID)
+	}
+	if m.scope_type != nil {
+		fields = append(fields, kleruspenugasan.FieldScopeType)
+	}
+	if m.keuskupan_id != nil {
+		fields = append(fields, kleruspenugasan.FieldKeuskupanID)
+	}
+	if m.kevikepan_id != nil {
+		fields = append(fields, kleruspenugasan.FieldKevikepanID)
+	}
+	if m.paroki_id != nil {
+		fields = append(fields, kleruspenugasan.FieldParokiID)
+	}
+	if m.jabatan != nil {
+		fields = append(fields, kleruspenugasan.FieldJabatan)
+	}
+	if m.keterangan_jabatan != nil {
+		fields = append(fields, kleruspenugasan.FieldKeteranganJabatan)
+	}
+	if m.nomor_sk != nil {
+		fields = append(fields, kleruspenugasan.FieldNomorSk)
+	}
+	if m.tanggal_mulai != nil {
+		fields = append(fields, kleruspenugasan.FieldTanggalMulai)
+	}
+	if m.tanggal_selesai != nil {
+		fields = append(fields, kleruspenugasan.FieldTanggalSelesai)
+	}
+	if m.aktif != nil {
+		fields = append(fields, kleruspenugasan.FieldAktif)
+	}
+	if m.catatan != nil {
+		fields = append(fields, kleruspenugasan.FieldCatatan)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *KlerusPenugasanMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case kleruspenugasan.FieldCreatedAt:
+		return m.CreatedAt()
+	case kleruspenugasan.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case kleruspenugasan.FieldCreatedBy:
+		return m.CreatedBy()
+	case kleruspenugasan.FieldUpdatedBy:
+		return m.UpdatedBy()
+	case kleruspenugasan.FieldKlerusID:
+		return m.KlerusID()
+	case kleruspenugasan.FieldScopeType:
+		return m.ScopeType()
+	case kleruspenugasan.FieldKeuskupanID:
+		return m.KeuskupanID()
+	case kleruspenugasan.FieldKevikepanID:
+		return m.KevikepanID()
+	case kleruspenugasan.FieldParokiID:
+		return m.ParokiID()
+	case kleruspenugasan.FieldJabatan:
+		return m.Jabatan()
+	case kleruspenugasan.FieldKeteranganJabatan:
+		return m.KeteranganJabatan()
+	case kleruspenugasan.FieldNomorSk:
+		return m.NomorSk()
+	case kleruspenugasan.FieldTanggalMulai:
+		return m.TanggalMulai()
+	case kleruspenugasan.FieldTanggalSelesai:
+		return m.TanggalSelesai()
+	case kleruspenugasan.FieldAktif:
+		return m.Aktif()
+	case kleruspenugasan.FieldCatatan:
+		return m.Catatan()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *KlerusPenugasanMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case kleruspenugasan.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case kleruspenugasan.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case kleruspenugasan.FieldCreatedBy:
+		return m.OldCreatedBy(ctx)
+	case kleruspenugasan.FieldUpdatedBy:
+		return m.OldUpdatedBy(ctx)
+	case kleruspenugasan.FieldKlerusID:
+		return m.OldKlerusID(ctx)
+	case kleruspenugasan.FieldScopeType:
+		return m.OldScopeType(ctx)
+	case kleruspenugasan.FieldKeuskupanID:
+		return m.OldKeuskupanID(ctx)
+	case kleruspenugasan.FieldKevikepanID:
+		return m.OldKevikepanID(ctx)
+	case kleruspenugasan.FieldParokiID:
+		return m.OldParokiID(ctx)
+	case kleruspenugasan.FieldJabatan:
+		return m.OldJabatan(ctx)
+	case kleruspenugasan.FieldKeteranganJabatan:
+		return m.OldKeteranganJabatan(ctx)
+	case kleruspenugasan.FieldNomorSk:
+		return m.OldNomorSk(ctx)
+	case kleruspenugasan.FieldTanggalMulai:
+		return m.OldTanggalMulai(ctx)
+	case kleruspenugasan.FieldTanggalSelesai:
+		return m.OldTanggalSelesai(ctx)
+	case kleruspenugasan.FieldAktif:
+		return m.OldAktif(ctx)
+	case kleruspenugasan.FieldCatatan:
+		return m.OldCatatan(ctx)
+	}
+	return nil, fmt.Errorf("unknown KlerusPenugasan field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *KlerusPenugasanMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case kleruspenugasan.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case kleruspenugasan.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case kleruspenugasan.FieldCreatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedBy(v)
+		return nil
+	case kleruspenugasan.FieldUpdatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedBy(v)
+		return nil
+	case kleruspenugasan.FieldKlerusID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetKlerusID(v)
+		return nil
+	case kleruspenugasan.FieldScopeType:
+		v, ok := value.(kleruspenugasan.ScopeType)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetScopeType(v)
+		return nil
+	case kleruspenugasan.FieldKeuskupanID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetKeuskupanID(v)
+		return nil
+	case kleruspenugasan.FieldKevikepanID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetKevikepanID(v)
+		return nil
+	case kleruspenugasan.FieldParokiID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetParokiID(v)
+		return nil
+	case kleruspenugasan.FieldJabatan:
+		v, ok := value.(kleruspenugasan.Jabatan)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetJabatan(v)
+		return nil
+	case kleruspenugasan.FieldKeteranganJabatan:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetKeteranganJabatan(v)
+		return nil
+	case kleruspenugasan.FieldNomorSk:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetNomorSk(v)
+		return nil
+	case kleruspenugasan.FieldTanggalMulai:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTanggalMulai(v)
+		return nil
+	case kleruspenugasan.FieldTanggalSelesai:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTanggalSelesai(v)
+		return nil
+	case kleruspenugasan.FieldAktif:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAktif(v)
+		return nil
+	case kleruspenugasan.FieldCatatan:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCatatan(v)
+		return nil
+	}
+	return fmt.Errorf("unknown KlerusPenugasan field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *KlerusPenugasanMutation) AddedFields() []string {
+	return nil
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *KlerusPenugasanMutation) AddedField(name string) (ent.Value, bool) {
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *KlerusPenugasanMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown KlerusPenugasan numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *KlerusPenugasanMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(kleruspenugasan.FieldCreatedBy) {
+		fields = append(fields, kleruspenugasan.FieldCreatedBy)
+	}
+	if m.FieldCleared(kleruspenugasan.FieldUpdatedBy) {
+		fields = append(fields, kleruspenugasan.FieldUpdatedBy)
+	}
+	if m.FieldCleared(kleruspenugasan.FieldKeuskupanID) {
+		fields = append(fields, kleruspenugasan.FieldKeuskupanID)
+	}
+	if m.FieldCleared(kleruspenugasan.FieldKevikepanID) {
+		fields = append(fields, kleruspenugasan.FieldKevikepanID)
+	}
+	if m.FieldCleared(kleruspenugasan.FieldParokiID) {
+		fields = append(fields, kleruspenugasan.FieldParokiID)
+	}
+	if m.FieldCleared(kleruspenugasan.FieldKeteranganJabatan) {
+		fields = append(fields, kleruspenugasan.FieldKeteranganJabatan)
+	}
+	if m.FieldCleared(kleruspenugasan.FieldNomorSk) {
+		fields = append(fields, kleruspenugasan.FieldNomorSk)
+	}
+	if m.FieldCleared(kleruspenugasan.FieldTanggalSelesai) {
+		fields = append(fields, kleruspenugasan.FieldTanggalSelesai)
+	}
+	if m.FieldCleared(kleruspenugasan.FieldCatatan) {
+		fields = append(fields, kleruspenugasan.FieldCatatan)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *KlerusPenugasanMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *KlerusPenugasanMutation) ClearField(name string) error {
+	switch name {
+	case kleruspenugasan.FieldCreatedBy:
+		m.ClearCreatedBy()
+		return nil
+	case kleruspenugasan.FieldUpdatedBy:
+		m.ClearUpdatedBy()
+		return nil
+	case kleruspenugasan.FieldKeuskupanID:
+		m.ClearKeuskupanID()
+		return nil
+	case kleruspenugasan.FieldKevikepanID:
+		m.ClearKevikepanID()
+		return nil
+	case kleruspenugasan.FieldParokiID:
+		m.ClearParokiID()
+		return nil
+	case kleruspenugasan.FieldKeteranganJabatan:
+		m.ClearKeteranganJabatan()
+		return nil
+	case kleruspenugasan.FieldNomorSk:
+		m.ClearNomorSk()
+		return nil
+	case kleruspenugasan.FieldTanggalSelesai:
+		m.ClearTanggalSelesai()
+		return nil
+	case kleruspenugasan.FieldCatatan:
+		m.ClearCatatan()
+		return nil
+	}
+	return fmt.Errorf("unknown KlerusPenugasan nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *KlerusPenugasanMutation) ResetField(name string) error {
+	switch name {
+	case kleruspenugasan.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case kleruspenugasan.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case kleruspenugasan.FieldCreatedBy:
+		m.ResetCreatedBy()
+		return nil
+	case kleruspenugasan.FieldUpdatedBy:
+		m.ResetUpdatedBy()
+		return nil
+	case kleruspenugasan.FieldKlerusID:
+		m.ResetKlerusID()
+		return nil
+	case kleruspenugasan.FieldScopeType:
+		m.ResetScopeType()
+		return nil
+	case kleruspenugasan.FieldKeuskupanID:
+		m.ResetKeuskupanID()
+		return nil
+	case kleruspenugasan.FieldKevikepanID:
+		m.ResetKevikepanID()
+		return nil
+	case kleruspenugasan.FieldParokiID:
+		m.ResetParokiID()
+		return nil
+	case kleruspenugasan.FieldJabatan:
+		m.ResetJabatan()
+		return nil
+	case kleruspenugasan.FieldKeteranganJabatan:
+		m.ResetKeteranganJabatan()
+		return nil
+	case kleruspenugasan.FieldNomorSk:
+		m.ResetNomorSk()
+		return nil
+	case kleruspenugasan.FieldTanggalMulai:
+		m.ResetTanggalMulai()
+		return nil
+	case kleruspenugasan.FieldTanggalSelesai:
+		m.ResetTanggalSelesai()
+		return nil
+	case kleruspenugasan.FieldAktif:
+		m.ResetAktif()
+		return nil
+	case kleruspenugasan.FieldCatatan:
+		m.ResetCatatan()
+		return nil
+	}
+	return fmt.Errorf("unknown KlerusPenugasan field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *KlerusPenugasanMutation) AddedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.klerus != nil {
+		edges = append(edges, kleruspenugasan.EdgeKlerus)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *KlerusPenugasanMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case kleruspenugasan.EdgeKlerus:
+		if id := m.klerus; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *KlerusPenugasanMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 1)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *KlerusPenugasanMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *KlerusPenugasanMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.clearedklerus {
+		edges = append(edges, kleruspenugasan.EdgeKlerus)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *KlerusPenugasanMutation) EdgeCleared(name string) bool {
+	switch name {
+	case kleruspenugasan.EdgeKlerus:
+		return m.clearedklerus
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *KlerusPenugasanMutation) ClearEdge(name string) error {
+	switch name {
+	case kleruspenugasan.EdgeKlerus:
+		m.ClearKlerus()
+		return nil
+	}
+	return fmt.Errorf("unknown KlerusPenugasan unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *KlerusPenugasanMutation) ResetEdge(name string) error {
+	switch name {
+	case kleruspenugasan.EdgeKlerus:
+		m.ResetKlerus()
+		return nil
+	}
+	return fmt.Errorf("unknown KlerusPenugasan edge %s", name)
 }
 
 // KotaMutation represents an operation that mutates the Kota nodes in the graph.

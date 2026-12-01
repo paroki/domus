@@ -38,6 +38,10 @@ type Tx struct {
 	Keuskupan *KeuskupanClient
 	// Kevikepan is the client for interacting with the Kevikepan builders.
 	Kevikepan *KevikepanClient
+	// Klerus is the client for interacting with the Klerus builders.
+	Klerus *KlerusClient
+	// KlerusPenugasan is the client for interacting with the KlerusPenugasan builders.
+	KlerusPenugasan *KlerusPenugasanClient
 	// Kota is the client for interacting with the Kota builders.
 	Kota *KotaClient
 	// Lingkungan is the client for interacting with the Lingkungan builders.
@@ -236,6 +240,8 @@ func (tx *Tx) init() {
 	tx.Kelurahan = NewKelurahanClient(tx.config)
 	tx.Keuskupan = NewKeuskupanClient(tx.config)
 	tx.Kevikepan = NewKevikepanClient(tx.config)
+	tx.Klerus = NewKlerusClient(tx.config)
+	tx.KlerusPenugasan = NewKlerusPenugasanClient(tx.config)
 	tx.Kota = NewKotaClient(tx.config)
 	tx.Lingkungan = NewLingkunganClient(tx.config)
 	tx.LiturgiBidang = NewLiturgiBidangClient(tx.config)

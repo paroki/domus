@@ -159,6 +159,19 @@ func (r *Repository) SoftDeleteKevikepan(ctx context.Context, id uuid.UUID, at t
 		Exec(ctx)
 }
 
+// SyncKevikepanVikep updates the denormalized vikep display name on a non-deleted Kevikepan.
+func (r *Repository) SyncKevikepanVikep(ctx context.Context, id uuid.UUID, vikep *string) error {
+	upd := r.client.Kevikepan.Update().
+		Where(kevikepan.IDEQ(id), kevikepan.DeletedAtIsNil())
+	if vikep == nil || *vikep == "" {
+		upd.ClearVikep()
+	} else {
+		upd.SetVikep(*vikep)
+	}
+	_, err := upd.Save(ctx)
+	return err
+}
+
 // HasKevikepanByKeuskupan reports whether any non-deleted Kevikepan references keuskupanID.
 func (r *Repository) HasKevikepanByKeuskupan(ctx context.Context, keuskupanID uuid.UUID) (bool, error) {
 	return r.client.Kevikepan.Query().

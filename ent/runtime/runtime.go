@@ -19,6 +19,8 @@ import (
 	"github.com/paroki/domus/ent/kelurahan"
 	"github.com/paroki/domus/ent/keuskupan"
 	"github.com/paroki/domus/ent/kevikepan"
+	"github.com/paroki/domus/ent/klerus"
+	"github.com/paroki/domus/ent/kleruspenugasan"
 	"github.com/paroki/domus/ent/kota"
 	"github.com/paroki/domus/ent/lingkungan"
 	"github.com/paroki/domus/ent/liturgibidang"
@@ -490,6 +492,64 @@ func init() {
 	kevikepanDescID := kevikepanMixinFields0[0].Descriptor()
 	// kevikepan.DefaultID holds the default value on creation for the id field.
 	kevikepan.DefaultID = kevikepanDescID.Default.(func() uuid.UUID)
+	klerusMixin := schema.Klerus{}.Mixin()
+	klerusMixinHooks1 := klerusMixin[1].Hooks()
+	klerus.Hooks[0] = klerusMixinHooks1[0]
+	klerusMixinFields0 := klerusMixin[0].Fields()
+	_ = klerusMixinFields0
+	klerusMixinFields1 := klerusMixin[1].Fields()
+	_ = klerusMixinFields1
+	klerusFields := schema.Klerus{}.Fields()
+	_ = klerusFields
+	// klerusDescCreatedAt is the schema descriptor for created_at field.
+	klerusDescCreatedAt := klerusMixinFields1[0].Descriptor()
+	// klerus.DefaultCreatedAt holds the default value on creation for the created_at field.
+	klerus.DefaultCreatedAt = klerusDescCreatedAt.Default.(func() time.Time)
+	// klerusDescUpdatedAt is the schema descriptor for updated_at field.
+	klerusDescUpdatedAt := klerusMixinFields1[1].Descriptor()
+	// klerus.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	klerus.DefaultUpdatedAt = klerusDescUpdatedAt.Default.(func() time.Time)
+	// klerus.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	klerus.UpdateDefaultUpdatedAt = klerusDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// klerusDescKode is the schema descriptor for kode field.
+	klerusDescKode := klerusFields[0].Descriptor()
+	// klerus.KodeValidator is a validator for the "kode" field. It is called by the builders before save.
+	klerus.KodeValidator = klerusDescKode.Validators[0].(func(string) error)
+	// klerusDescNama is the schema descriptor for nama field.
+	klerusDescNama := klerusFields[1].Descriptor()
+	// klerus.NamaValidator is a validator for the "nama" field. It is called by the builders before save.
+	klerus.NamaValidator = klerusDescNama.Validators[0].(func(string) error)
+	// klerusDescID is the schema descriptor for id field.
+	klerusDescID := klerusMixinFields0[0].Descriptor()
+	// klerus.DefaultID holds the default value on creation for the id field.
+	klerus.DefaultID = klerusDescID.Default.(func() uuid.UUID)
+	kleruspenugasanMixin := schema.KlerusPenugasan{}.Mixin()
+	kleruspenugasanMixinHooks1 := kleruspenugasanMixin[1].Hooks()
+	kleruspenugasan.Hooks[0] = kleruspenugasanMixinHooks1[0]
+	kleruspenugasanMixinFields0 := kleruspenugasanMixin[0].Fields()
+	_ = kleruspenugasanMixinFields0
+	kleruspenugasanMixinFields1 := kleruspenugasanMixin[1].Fields()
+	_ = kleruspenugasanMixinFields1
+	kleruspenugasanFields := schema.KlerusPenugasan{}.Fields()
+	_ = kleruspenugasanFields
+	// kleruspenugasanDescCreatedAt is the schema descriptor for created_at field.
+	kleruspenugasanDescCreatedAt := kleruspenugasanMixinFields1[0].Descriptor()
+	// kleruspenugasan.DefaultCreatedAt holds the default value on creation for the created_at field.
+	kleruspenugasan.DefaultCreatedAt = kleruspenugasanDescCreatedAt.Default.(func() time.Time)
+	// kleruspenugasanDescUpdatedAt is the schema descriptor for updated_at field.
+	kleruspenugasanDescUpdatedAt := kleruspenugasanMixinFields1[1].Descriptor()
+	// kleruspenugasan.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	kleruspenugasan.DefaultUpdatedAt = kleruspenugasanDescUpdatedAt.Default.(func() time.Time)
+	// kleruspenugasan.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	kleruspenugasan.UpdateDefaultUpdatedAt = kleruspenugasanDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// kleruspenugasanDescAktif is the schema descriptor for aktif field.
+	kleruspenugasanDescAktif := kleruspenugasanFields[10].Descriptor()
+	// kleruspenugasan.DefaultAktif holds the default value on creation for the aktif field.
+	kleruspenugasan.DefaultAktif = kleruspenugasanDescAktif.Default.(bool)
+	// kleruspenugasanDescID is the schema descriptor for id field.
+	kleruspenugasanDescID := kleruspenugasanMixinFields0[0].Descriptor()
+	// kleruspenugasan.DefaultID holds the default value on creation for the id field.
+	kleruspenugasan.DefaultID = kleruspenugasanDescID.Default.(func() uuid.UUID)
 	kotaMixin := schema.Kota{}.Mixin()
 	kotaMixinHooks1 := kotaMixin[1].Hooks()
 	kota.Hooks[0] = kotaMixinHooks1[0]

@@ -25,10 +25,19 @@ var (
 	e164Re = regexp.MustCompile(`^\+[1-9][0-9]{6,14}$`)
 )
 
+// KlerusInUseChecker reports whether reference entities or kongregasi codes are referenced by klerus records.
+type KlerusInUseChecker interface {
+	IsKeuskupanInUseByKlerus(ctx context.Context, keuskupanID uuid.UUID) (bool, error)
+	IsKevikepanInUseByKlerus(ctx context.Context, kevikepanID uuid.UUID) (bool, error)
+	IsParokiInUseByKlerus(ctx context.Context, parokiID uuid.UUID) (bool, error)
+	IsKongregasiInUseByKlerus(ctx context.Context, code string) (bool, error)
+}
+
 // Service implements business logic for keuskupan, paroki, lookups, and ref facade helpers.
 type Service struct {
-	repo     *repo.Repository
-	enforcer *authz.Enforcer
+	repo        *repo.Repository
+	enforcer    *authz.Enforcer
+	klerusInUse KlerusInUseChecker
 }
 
 // New constructs a ref Service.
@@ -37,6 +46,11 @@ func New(r *repo.Repository, enforcer *authz.Enforcer) *Service {
 		repo:     r,
 		enforcer: enforcer,
 	}
+}
+
+// SetKlerusInUseChecker registers the cross-feature dependency checker for klerus references.
+func (s *Service) SetKlerusInUseChecker(c KlerusInUseChecker) {
+	s.klerusInUse = c
 }
 
 func (s *Service) isSuperAdmin(p authx.Principal) bool {

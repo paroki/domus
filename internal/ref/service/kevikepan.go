@@ -217,7 +217,21 @@ func (s *Service) DeleteKevikepan(ctx context.Context, p authx.Principal, id uui
 	if inUse {
 		return domain.ErrInUse
 	}
+	if s.klerusInUse != nil {
+		inUse, err = s.klerusInUse.IsKevikepanInUseByKlerus(ctx, id)
+		if err != nil {
+			return err
+		}
+		if inUse {
+			return domain.ErrInUse
+		}
+	}
 	return s.repo.SoftDeleteKevikepan(ctx, id, time.Now().UTC())
+}
+
+// SyncKevikepanVikep updates the denormalized vikep display name on Kevikepan.
+func (s *Service) SyncKevikepanVikep(ctx context.Context, id uuid.UUID, vikep *string) error {
+	return s.repo.SyncKevikepanVikep(ctx, id, trimOptNonEmpty(vikep))
 }
 
 func trimOptNonEmpty(raw *string) *string {
