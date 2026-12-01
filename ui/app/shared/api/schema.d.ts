@@ -2524,7 +2524,7 @@ export interface paths {
     put?: never;
     /**
      * Create umat referensi
-     * @description Creates a global (super-admin) or parish-scoped (umat:admin) umat referensi, reactivating soft-deleted matches.
+     * @description Creates a global (super-admin or keuskupan-admin) umat referensi, reactivating soft-deleted matches.
      */
     post: operations["createUmatReferensi"];
     delete?: never;
@@ -2544,7 +2544,7 @@ export interface paths {
     put?: never;
     /**
      * Search umat referensi
-     * @description Searches global and/or parish-scoped Data Umat referensi entries with tenant override on matching (category, code).
+     * @description Searches global Data Umat referensi entries.
      */
     post: operations["searchUmatReferensi"];
     delete?: never;
@@ -2562,21 +2562,21 @@ export interface paths {
     };
     /**
      * Get umat referensi
-     * @description Returns a single non-deleted umat referensi if global or owned by the active parish.
+     * @description Returns a single non-deleted global umat referensi.
      */
     get: operations["getUmatReferensi"];
     put?: never;
     post?: never;
     /**
      * Delete umat referensi
-     * @description Soft-deletes a global (super-admin) or parish-scoped (umat:admin) umat referensi if not in use.
+     * @description Soft-deletes a global (super-admin or keuskupan-admin) umat referensi if not in use.
      */
     delete: operations["deleteUmatReferensi"];
     options?: never;
     head?: never;
     /**
      * Update umat referensi
-     * @description Updates mutable fields of a global (super-admin) or parish-scoped (umat:admin) umat referensi.
+     * @description Updates mutable fields of a global (super-admin or keuskupan-admin) umat referensi.
      */
     patch: operations["updateUmatReferensi"];
     trace?: never;
@@ -3094,7 +3094,6 @@ export interface components {
     "domain.CreateUmatReferensiRequest": {
       category: string;
       code: string;
-      global?: boolean;
       label: string;
       sortOrder?: number;
     };
@@ -3317,6 +3316,7 @@ export interface components {
     "domain.KeluargaSearchFilter": {
       aktif?: boolean;
       lingkunganId?: string;
+      namaKeluarga?: string;
       nomorKk?: string;
       wilayahId?: string;
     };
@@ -4227,15 +4227,13 @@ export interface components {
       createdAt?: string;
       id?: string;
       label?: string;
-      parokiId?: string;
       sortOrder?: number;
       updatedAt?: string;
     };
     "domain.UmatReferensiSearchFilter": {
       active?: boolean;
       category?: string;
-      /** @enum {string} */
-      scope?: "all" | "global" | "paroki";
+      code?: string;
     };
     "domain.UmatSakramenResponse": {
       buku?: string;
@@ -4260,6 +4258,7 @@ export interface components {
       jenisKelamin?: "pria" | "wanita";
       keluargaId?: string;
       lingkunganId?: string;
+      nama?: string;
       nik?: string;
       statusPernikahan?: string;
       tanggalLahir?: string;

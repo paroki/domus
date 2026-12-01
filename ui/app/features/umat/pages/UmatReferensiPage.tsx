@@ -15,10 +15,8 @@ import {
 import { useDebouncedValue } from "~/shared/util/use-debounced-value";
 import { useUmatReferensiSearch } from "../api/queries";
 import {
-  canEditUmatReferensi,
+  canManageUmatReferensi,
   getUmatReferensiCategoryLabel,
-  isSuperAdmin,
-  isUmatAdmin,
   UMAT_REFERENSI_CATEGORIES,
 } from "../model";
 
@@ -29,12 +27,11 @@ export function meta() {
 export default function UmatReferensiPage() {
   const { data: me } = useMe();
   const parokiId = me?.activeParokiId ?? "";
-  const canCreate = isUmatAdmin(me) || isSuperAdmin(me);
+  const canManage = canManageUmatReferensi(me?.roles);
 
   const [searchParams, setSearchParams] = useSearchParams();
   const category = searchParams.get("category") ?? "";
   const [q, setQ] = useState("");
-  const [scope, setScope] = useState<"all" | "global" | "paroki">("all");
   const [status, setStatus] = useState<"all" | "active" | "inactive">("all");
   const debouncedQ = useDebouncedValue(q);
 
@@ -48,7 +45,6 @@ export default function UmatReferensiPage() {
       filter: category
         ? {
             category,
-            scope,
             ...(activeFilter !== undefined ? { active: activeFilter } : {}),
           }
         : undefined,
@@ -77,7 +73,7 @@ export default function UmatReferensiPage() {
         }
         subtitle={
           category
-            ? "Daftar nilai referensi Data Umat global maupun khusus paroki aktif."
+            ? "Daftar nilai referensi Data Umat global."
             : "Pilih kategori kamus referensi Data Umat untuk melihat atau mengelola item."
         }
         action={
@@ -94,7 +90,7 @@ export default function UmatReferensiPage() {
               >
                 Ganti Kategori
               </button>
-              {canCreate ? (
+              {canManage ? (
                 <Link
                   to={`/umat/referensi/new?category=${encodeURIComponent(category)}`}
                   className={buttonClass("primary")}
@@ -143,27 +139,6 @@ export default function UmatReferensiPage() {
 
             <div className="flex min-w-40 flex-col gap-1.5">
               <label
-                htmlFor="referensi-scope-filter"
-                className="text-xs font-semibold text-muted"
-              >
-                Cakupan
-              </label>
-              <select
-                id="referensi-scope-filter"
-                value={scope}
-                onChange={(e) =>
-                  setScope(e.target.value as "all" | "global" | "paroki")
-                }
-                className="h-11 rounded-lg border border-line bg-canvas px-3 text-base text-fg focus:border-primary focus:outline-none sm:text-sm"
-              >
-                <option value="all">Semua</option>
-                <option value="global">Global</option>
-                <option value="paroki">Paroki</option>
-              </select>
-            </div>
-
-            <div className="flex min-w-40 flex-col gap-1.5">
-              <label
                 htmlFor="referensi-status-filter"
                 className="text-xs font-semibold text-muted"
               >
@@ -192,7 +167,7 @@ export default function UmatReferensiPage() {
               title="Belum ada item referensi"
               description="Belum ada item referensi yang sesuai pada kategori ini."
               action={
-                canCreate ? (
+                canManage ? (
                   <Link
                     to={`/umat/referensi/new?category=${encodeURIComponent(category)}`}
                     className={buttonClass("primary")}
@@ -214,9 +189,6 @@ export default function UmatReferensiPage() {
                       <span className="text-base font-semibold text-fg">
                         {item.label}
                       </span>
-                      <Badge tone={item.parokiId ? "neutral" : "warning"}>
-                        {item.parokiId ? "Paroki" : "Global"}
-                      </Badge>
                       <Badge tone={item.active ? "success" : "neutral"}>
                         {item.active ? "Aktif" : "Nonaktif"}
                       </Badge>
@@ -226,7 +198,7 @@ export default function UmatReferensiPage() {
                       Urutan: {item.sortOrder}
                     </p>
                   </div>
-                  {canEditUmatReferensi(me, item.parokiId) ? (
+                  {canManage ? (
                     <Link
                       to={`/umat/referensi/${item.id}`}
                       className={buttonClass("outline")}

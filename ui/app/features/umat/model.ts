@@ -2,6 +2,7 @@ import type { User } from "./api/types";
 
 export const ROLE_UMAT_ADMIN = "umat:admin";
 export const ROLE_SUPER_ADMIN = "user:super-admin";
+export const ROLE_KEUSKUPAN_ADMIN = "tenant:keuskupan-admin";
 export const NIL_UUID = "00000000-0000-0000-0000-000000000000";
 
 export function isUmatAdmin(user?: User | null): boolean {
@@ -12,14 +13,13 @@ export function isSuperAdmin(user?: User | null): boolean {
   return Boolean(user?.roles?.includes(ROLE_SUPER_ADMIN));
 }
 
-export function canEditUmatReferensi(
-  user?: User | null,
-  parokiId?: string,
+export function canManageUmatReferensi(
+  roles?: readonly string[] | null,
 ): boolean {
-  if (parokiId) {
-    return isUmatAdmin(user);
-  }
-  return isSuperAdmin(user);
+  if (!roles) return false;
+  return (
+    roles.includes(ROLE_SUPER_ADMIN) || roles.includes(ROLE_KEUSKUPAN_ADMIN)
+  );
 }
 
 export interface UmatReferensiCategoryMeta {

@@ -7,7 +7,7 @@ import {
 } from "./api/errors";
 import type { User } from "./api/types";
 import {
-  canEditUmatReferensi,
+  canManageUmatReferensi,
   countActiveAdvancedUmatFilters,
   genderLabel,
   getUmatReferensiCategoryLabel,
@@ -17,6 +17,7 @@ import {
   optionalUuidForPatch,
   parseKeluargaDirectoryFilters,
   parseUmatDirectoryFilters,
+  ROLE_KEUSKUPAN_ADMIN,
   ROLE_SUPER_ADMIN,
   ROLE_UMAT_ADMIN,
   slugifyReferensiCode,
@@ -30,21 +31,20 @@ test("isUmatAdmin checks umat:admin role", () => {
   assert.equal(isUmatAdmin(null), false);
 });
 
-test("isSuperAdmin and canEditUmatReferensi enforce parish vs global permissions", () => {
+test("isSuperAdmin and canManageUmatReferensi enforce global dictionary permissions", () => {
   const superAdminUser = { roles: [ROLE_SUPER_ADMIN] } as User;
   const umatAdminUser = { roles: [ROLE_UMAT_ADMIN] } as User;
-  const plainUser = { roles: ["user:user"] } as User;
 
   assert.equal(isSuperAdmin(superAdminUser), true);
   assert.equal(isSuperAdmin(umatAdminUser), false);
   assert.equal(isSuperAdmin(null), false);
 
-  assert.equal(canEditUmatReferensi(umatAdminUser, "paroki-1"), true);
-  assert.equal(canEditUmatReferensi(umatAdminUser, undefined), false);
-  assert.equal(canEditUmatReferensi(superAdminUser, undefined), true);
-  assert.equal(canEditUmatReferensi(superAdminUser, "paroki-1"), false);
-  assert.equal(canEditUmatReferensi(plainUser, "paroki-1"), false);
-  assert.equal(canEditUmatReferensi(plainUser, undefined), false);
+  assert.equal(canManageUmatReferensi([ROLE_SUPER_ADMIN]), true);
+  assert.equal(canManageUmatReferensi([ROLE_KEUSKUPAN_ADMIN]), true);
+  assert.equal(canManageUmatReferensi([ROLE_UMAT_ADMIN]), false);
+  assert.equal(canManageUmatReferensi(["user:user"]), false);
+  assert.equal(canManageUmatReferensi(null), false);
+  assert.equal(canManageUmatReferensi(undefined), false);
 });
 
 test("UMAT_REFERENSI_CATEGORIES has all 12 Data Umat categories and helpers", () => {

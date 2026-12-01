@@ -16,10 +16,8 @@ import {
 import { resolveUmatReferensiErrorMessage } from "../api/errors";
 import { useUmatReferensiDetail } from "../api/queries";
 import {
-  canEditUmatReferensi,
+  canManageUmatReferensi,
   getUmatReferensiCategoryLabel,
-  isSuperAdmin,
-  isUmatAdmin,
   slugifyReferensiCode,
   UMAT_REFERENSI_CATEGORIES,
 } from "../model";
@@ -35,9 +33,7 @@ export default function UmatReferensiFormPage() {
   const navigate = useNavigate();
   const { data: me, isLoading: meLoading } = useMe();
   const parokiId = me?.activeParokiId ?? "";
-  const superAdmin = isSuperAdmin(me);
-  const umatAdmin = isUmatAdmin(me);
-  const canCreate = umatAdmin || superAdmin;
+  const canModify = canManageUmatReferensi(me?.roles);
 
   const detail = useUmatReferensiDetail(
     parokiId,
@@ -55,7 +51,6 @@ export default function UmatReferensiFormPage() {
   const [code, setCode] = useState("");
   const [codeTouched, setCodeTouched] = useState(false);
   const [sortOrder, setSortOrder] = useState(0);
-  const [isGlobal, setIsGlobal] = useState(superAdmin && !umatAdmin);
   const [active, setActive] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -66,15 +61,8 @@ export default function UmatReferensiFormPage() {
     setLabel(detail.data.label ?? "");
     setCode(detail.data.code ?? "");
     setSortOrder(detail.data.sortOrder ?? 0);
-    setIsGlobal(!detail.data.parokiId);
     setActive(detail.data.active ?? true);
   }, [detail.data]);
-
-  const canModify = isEdit
-    ? detail.data
-      ? canEditUmatReferensi(me, detail.data.parokiId)
-      : canCreate
-    : canCreate;
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -97,7 +85,6 @@ export default function UmatReferensiFormPage() {
           code: (code || slugifyReferensiCode(label)).trim(),
           label: label.trim(),
           sortOrder,
-          global: superAdmin ? isGlobal : false,
         });
       }
       navigate(`/umat/referensi?category=${encodeURIComponent(category)}`);
@@ -186,24 +173,6 @@ export default function UmatReferensiFormPage() {
                     ))}
                   </select>
                 </div>
-
-                {!isEdit && superAdmin ? (
-                  <div className="flex items-end pb-2">
-                    <label
-                      htmlFor="referensi-global"
-                      className="inline-flex h-11 items-center gap-2 text-base text-fg sm:text-sm"
-                    >
-                      <input
-                        id="referensi-global"
-                        type="checkbox"
-                        checked={isGlobal}
-                        onChange={(e) => setIsGlobal(e.target.checked)}
-                        className="size-4 accent-primary"
-                      />
-                      Item Global (semua paroki)
-                    </label>
-                  </div>
-                ) : null}
               </div>
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
