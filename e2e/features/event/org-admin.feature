@@ -76,3 +76,17 @@ Feature: Organization Admin public and private events lifecycle
     When I search events for "Latihan Mingguan"
     Then I see 0 event cards for "Latihan Mingguan Baru E2E"
     And I see 1 event cards for "Latihan Mingguan E2E"
+
+  @org-admin
+  Scenario: Org Admin creates event with locationUrl, edits note separately, and downloads .ics
+    When I open "/event"
+    Then I see the events page
+    When I create an event with title "Rapat OMK Media E2E" start "2099-07-10T18:00" end "2099-07-10T20:00" location "Ruang OMK" locationUrl "https://maps.example.com/ruang-omk"
+    Then I see event detail "Rapat OMK Media E2E"
+    And I see event detail location URL "https://maps.example.com/ruang-omk"
+    When I update the event note to "Notulensi E2E: siapkan agenda bulan depan."
+    Then I see event detail note "Notulensi E2E: siapkan agenda bulan depan."
+    And I can download the event .ics file for "Rapat OMK Media E2E" with locationUrl "https://maps.example.com/ruang-omk"
+    When I delete the event
+    Then I am on "/event"
+    And I do not see event card "Rapat OMK Media E2E"

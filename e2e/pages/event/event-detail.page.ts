@@ -76,7 +76,7 @@ export class EventDetailPage extends BasePage {
         .selectOption({ label: input.jenisLabel });
     }
     if (input.location !== undefined) {
-      await form.getByLabel("Lokasi").fill(input.location);
+      await form.getByLabel("Lokasi", { exact: true }).fill(input.location);
     }
     if (input.visibilityLabel) {
       const visSelect = form.getByLabel("Visibilitas");
@@ -102,6 +102,68 @@ export class EventDetailPage extends BasePage {
 
     await form.getByRole("button", { name: "Simpan Perubahan" }).click();
     await form.waitFor({ state: "detached", timeout: 10_000 });
+  }
+
+  async editNote(note: string): Promise<void> {
+    await this.page
+      .getByRole("button", { name: "Ubah Catatan", exact: true })
+      .click();
+    const form = this.page.locator("form").filter({
+      has: this.page.getByRole("button", { name: "Simpan Catatan" }),
+    });
+    await form.waitFor({ state: "visible", timeout: 10_000 });
+    await form.locator("textarea").fill(note);
+    await form.getByRole("button", { name: "Simpan Catatan" }).click();
+    await form.waitFor({ state: "detached", timeout: 10_000 });
+  }
+
+  async expectNoteVisible(note: string): Promise<void> {
+    await this.page
+      .getByText(note, { exact: true })
+      .waitFor({ state: "visible", timeout: 10_000 });
+  }
+
+  async expectLocationUrlLink(url: string): Promise<void> {
+    const link = this.page.getByRole("link", {
+      name: "Tautan Lokasi / Rapat",
+    });
+    await link.waitFor({ state: "visible", timeout: 10_000 });
+    const href = await link.getAttribute("href");
+    assert.equal(href, url);
+  }
+
+  async verifyIcsDownload(
+    expectedSummary: string,
+    expectedLocationUrl?: string,
+  ): Promise<void> {
+    const link = this.page.getByRole("link", {
+      name: "Unduh Kalender (.ics)",
+    });
+    await link.waitFor({ state: "visible", timeout: 10_000 });
+    const href = await link.getAttribute("href");
+    if (!href || !href.endsWith("/ics")) {
+      assert.fail(`expected /ics href, got ${href}`);
+    }
+    const resp = await this.page.request.get(href);
+    assert.equal(resp.status(), 200);
+    const contentType = resp.headers()["content-type"] ?? "";
+    assert.ok(
+      contentType.includes("text/calendar"),
+      `expected text/calendar, got ${contentType}`,
+    );
+    const body = await resp.text();
+    assert.ok(body.includes("BEGIN:VCALENDAR"), "missing BEGIN:VCALENDAR");
+    assert.ok(body.includes("BEGIN:VEVENT"), "missing BEGIN:VEVENT");
+    assert.ok(
+      body.includes(`SUMMARY:${expectedSummary}`),
+      `missing SUMMARY:${expectedSummary}`,
+    );
+    if (expectedLocationUrl) {
+      assert.ok(
+        body.includes(`URL:${expectedLocationUrl}`),
+        `missing URL:${expectedLocationUrl}`,
+      );
+    }
   }
 
   async cancelEvent(): Promise<void> {

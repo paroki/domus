@@ -43,6 +43,8 @@ export class EventsPage extends BasePage {
     startAt: string;
     endAt: string;
     location?: string;
+    locationUrl?: string;
+    note?: string;
     rsvpDeadline?: string;
     description?: string;
     rsvpEnabled?: boolean;
@@ -83,7 +85,15 @@ export class EventsPage extends BasePage {
     await form.getByLabel(/Waktu Mulai/).fill(input.startAt);
     await form.getByLabel(/Waktu Selesai/).fill(input.endAt);
     if (input.location !== undefined) {
-      await form.getByLabel("Lokasi (opsional)").fill(input.location);
+      await form
+        .getByLabel("Lokasi (opsional)", { exact: true })
+        .fill(input.location);
+    }
+    if (input.locationUrl !== undefined) {
+      await form.getByLabel(/Tautan Lokasi \/ Rapat/).fill(input.locationUrl);
+    }
+    if (input.note !== undefined) {
+      await form.getByLabel(/Notulensi & Catatan Kegiatan/).fill(input.note);
     }
     if (input.rsvpDeadline !== undefined) {
       await form.getByLabel(/Batas Waktu RSVP/).fill(input.rsvpDeadline);

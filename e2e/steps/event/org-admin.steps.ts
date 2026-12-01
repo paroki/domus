@@ -326,3 +326,52 @@ When(
     await this.page.waitForURL(/\/event$/, { timeout: 10_000 });
   },
 );
+
+When(
+  "I create an event with title {string} start {string} end {string} location {string} locationUrl {string}",
+  async function (
+    this: DomusWorld,
+    title: string,
+    startAt: string,
+    endAt: string,
+    location: string,
+    locationUrl: string,
+  ) {
+    await this.pages.event.events.createEvent({
+      title,
+      startAt,
+      endAt,
+      location,
+      locationUrl,
+    });
+    await this.pages.event.events.expectCreatedRedirect();
+  },
+);
+
+Then(
+  "I see event detail location URL {string}",
+  async function (this: DomusWorld, url: string) {
+    await this.pages.event.detail.expectLocationUrlLink(url);
+  },
+);
+
+When(
+  "I update the event note to {string}",
+  async function (this: DomusWorld, note: string) {
+    await this.pages.event.detail.editNote(note);
+  },
+);
+
+Then(
+  "I see event detail note {string}",
+  async function (this: DomusWorld, note: string) {
+    await this.pages.event.detail.expectNoteVisible(note);
+  },
+);
+
+Then(
+  "I can download the event .ics file for {string} with locationUrl {string}",
+  async function (this: DomusWorld, title: string, locationUrl: string) {
+    await this.pages.event.detail.verifyIcsDownload(title, locationUrl);
+  },
+);
