@@ -46,6 +46,10 @@ export class LookupsPage extends BasePage {
       .filter({ has: this.page.getByText(currentLabel, { exact: true }) })
       .first();
     await card.getByRole("link", { name: "Ubah" }).click();
+    await this.page.waitForFunction(() => {
+      const code = document.querySelector<HTMLInputElement>("#lookup-code");
+      return Boolean(code && code.value.length > 0);
+    });
     await this.page.locator("#lookup-label").fill(input.label);
     if (input.sortOrder !== undefined) {
       await this.page.locator("#lookup-sort").fill(String(input.sortOrder));
@@ -62,6 +66,10 @@ export class LookupsPage extends BasePage {
       .filter({ has: this.page.getByText(label, { exact: true }) })
       .first();
     await card.getByRole("link", { name: "Ubah" }).click();
+    await this.page.waitForFunction(() => {
+      const code = document.querySelector<HTMLInputElement>("#lookup-code");
+      return Boolean(code && code.value.length > 0);
+    });
     await this.page.getByLabel("Item Aktif").click();
     await this.page.getByRole("button", { name: "Simpan Item" }).click();
     await this.page.waitForURL(/\/settings\/lookups\?category=/, {
