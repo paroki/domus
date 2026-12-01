@@ -50,6 +50,34 @@ func (_c *UserAccountCreate) SetNillableUpdatedAt(v *time.Time) *UserAccountCrea
 	return _c
 }
 
+// SetCreatedBy sets the "created_by" field.
+func (_c *UserAccountCreate) SetCreatedBy(v uuid.UUID) *UserAccountCreate {
+	_c.mutation.SetCreatedBy(v)
+	return _c
+}
+
+// SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
+func (_c *UserAccountCreate) SetNillableCreatedBy(v *uuid.UUID) *UserAccountCreate {
+	if v != nil {
+		_c.SetCreatedBy(*v)
+	}
+	return _c
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (_c *UserAccountCreate) SetUpdatedBy(v uuid.UUID) *UserAccountCreate {
+	_c.mutation.SetUpdatedBy(v)
+	return _c
+}
+
+// SetNillableUpdatedBy sets the "updated_by" field if the given value is not nil.
+func (_c *UserAccountCreate) SetNillableUpdatedBy(v *uuid.UUID) *UserAccountCreate {
+	if v != nil {
+		_c.SetUpdatedBy(*v)
+	}
+	return _c
+}
+
 // SetUserID sets the "user_id" field.
 func (_c *UserAccountCreate) SetUserID(v uuid.UUID) *UserAccountCreate {
 	_c.mutation.SetUserID(v)
@@ -178,7 +206,9 @@ func (_c *UserAccountCreate) Mutation() *UserAccountMutation {
 
 // Save creates the UserAccount in the database.
 func (_c *UserAccountCreate) Save(ctx context.Context) (*UserAccount, error) {
-	_c.defaults()
+	if err := _c.defaults(); err != nil {
+		return nil, err
+	}
 	return withHooks(ctx, _c.sqlSave, _c.mutation, _c.hooks)
 }
 
@@ -205,19 +235,29 @@ func (_c *UserAccountCreate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_c *UserAccountCreate) defaults() {
+func (_c *UserAccountCreate) defaults() error {
 	if _, ok := _c.mutation.CreatedAt(); !ok {
+		if useraccount.DefaultCreatedAt == nil {
+			return fmt.Errorf("ent: uninitialized useraccount.DefaultCreatedAt (forgotten import ent/runtime?)")
+		}
 		v := useraccount.DefaultCreatedAt()
 		_c.mutation.SetCreatedAt(v)
 	}
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
+		if useraccount.DefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized useraccount.DefaultUpdatedAt (forgotten import ent/runtime?)")
+		}
 		v := useraccount.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
 	}
 	if _, ok := _c.mutation.ID(); !ok {
+		if useraccount.DefaultID == nil {
+			return fmt.Errorf("ent: uninitialized useraccount.DefaultID (forgotten import ent/runtime?)")
+		}
 		v := useraccount.DefaultID()
 		_c.mutation.SetID(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -292,6 +332,14 @@ func (_c *UserAccountCreate) createSpec() (*UserAccount, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.UpdatedAt(); ok {
 		_spec.SetField(useraccount.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
+	}
+	if value, ok := _c.mutation.CreatedBy(); ok {
+		_spec.SetField(useraccount.FieldCreatedBy, field.TypeUUID, value)
+		_node.CreatedBy = &value
+	}
+	if value, ok := _c.mutation.UpdatedBy(); ok {
+		_spec.SetField(useraccount.FieldUpdatedBy, field.TypeUUID, value)
+		_node.UpdatedBy = &value
 	}
 	if value, ok := _c.mutation.Provider(); ok {
 		_spec.SetField(useraccount.FieldProvider, field.TypeString, value)

@@ -2,6 +2,7 @@ package repo
 
 import (
 	"context"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -19,20 +20,20 @@ type LookupInput struct {
 }
 
 // ListGlobalLookups returns non-deleted global lookups matching optional filters.
-func (r *Repository) ListGlobalLookups(ctx context.Context, q, category string, active *bool) ([]*ent.Lookup, error) {
+func (r *Repository) ListGlobalLookups(ctx context.Context, q, category, code string, active *bool) ([]*ent.Lookup, error) {
 	query := r.client.Lookup.Query().Where(lookup.ParokiIDIsNil(), lookup.DeletedAtIsNil())
-	query = applyLookupFilters(query, q, category, active)
+	query = applyLookupFilters(query, q, category, code, active)
 	return query.Order(ent.Desc(lookup.FieldCreatedAt), ent.Desc(lookup.FieldID)).All(ctx)
 }
 
 // ListParokiLookups returns non-deleted tenant lookups for parokiID matching optional filters.
-func (r *Repository) ListParokiLookups(ctx context.Context, parokiID uuid.UUID, q, category string, active *bool) ([]*ent.Lookup, error) {
+func (r *Repository) ListParokiLookups(ctx context.Context, parokiID uuid.UUID, q, category, code string, active *bool) ([]*ent.Lookup, error) {
 	query := r.client.Lookup.Query().Where(lookup.ParokiIDEQ(parokiID), lookup.DeletedAtIsNil())
-	query = applyLookupFilters(query, q, category, active)
+	query = applyLookupFilters(query, q, category, code, active)
 	return query.Order(ent.Desc(lookup.FieldCreatedAt), ent.Desc(lookup.FieldID)).All(ctx)
 }
 
-func applyLookupFilters(query *ent.LookupQuery, q, category string, active *bool) *ent.LookupQuery {
+func applyLookupFilters(query *ent.LookupQuery, q, category, code string, active *bool) *ent.LookupQuery {
 	if q != "" {
 		query = query.Where(lookup.Or(
 			lookup.CodeContainsFold(q),
@@ -42,6 +43,9 @@ func applyLookupFilters(query *ent.LookupQuery, q, category string, active *bool
 	}
 	if category != "" {
 		query = query.Where(lookup.CategoryEQ(category))
+	}
+	if code = strings.ToLower(strings.TrimSpace(code)); code != "" {
+		query = query.Where(lookup.CodeEQ(code))
 	}
 	if active != nil {
 		query = query.Where(lookup.ActiveEQ(*active))

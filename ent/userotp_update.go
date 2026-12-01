@@ -11,6 +11,7 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
+	"github.com/google/uuid"
 	"github.com/paroki/domus/ent/predicate"
 	"github.com/paroki/domus/ent/userotp"
 )
@@ -31,6 +32,46 @@ func (_u *UserOTPUpdate) Where(ps ...predicate.UserOTP) *UserOTPUpdate {
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *UserOTPUpdate) SetUpdatedAt(v time.Time) *UserOTPUpdate {
 	_u.mutation.SetUpdatedAt(v)
+	return _u
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (_u *UserOTPUpdate) SetCreatedBy(v uuid.UUID) *UserOTPUpdate {
+	_u.mutation.SetCreatedBy(v)
+	return _u
+}
+
+// SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
+func (_u *UserOTPUpdate) SetNillableCreatedBy(v *uuid.UUID) *UserOTPUpdate {
+	if v != nil {
+		_u.SetCreatedBy(*v)
+	}
+	return _u
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (_u *UserOTPUpdate) ClearCreatedBy() *UserOTPUpdate {
+	_u.mutation.ClearCreatedBy()
+	return _u
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (_u *UserOTPUpdate) SetUpdatedBy(v uuid.UUID) *UserOTPUpdate {
+	_u.mutation.SetUpdatedBy(v)
+	return _u
+}
+
+// SetNillableUpdatedBy sets the "updated_by" field if the given value is not nil.
+func (_u *UserOTPUpdate) SetNillableUpdatedBy(v *uuid.UUID) *UserOTPUpdate {
+	if v != nil {
+		_u.SetUpdatedBy(*v)
+	}
+	return _u
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (_u *UserOTPUpdate) ClearUpdatedBy() *UserOTPUpdate {
+	_u.mutation.ClearUpdatedBy()
 	return _u
 }
 
@@ -118,7 +159,9 @@ func (_u *UserOTPUpdate) Mutation() *UserOTPMutation {
 
 // Save executes the query and returns the number of nodes affected by the update operation.
 func (_u *UserOTPUpdate) Save(ctx context.Context) (int, error) {
-	_u.defaults()
+	if err := _u.defaults(); err != nil {
+		return 0, err
+	}
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -145,11 +188,15 @@ func (_u *UserOTPUpdate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_u *UserOTPUpdate) defaults() {
+func (_u *UserOTPUpdate) defaults() error {
 	if _, ok := _u.mutation.UpdatedAt(); !ok {
+		if userotp.UpdateDefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized userotp.UpdateDefaultUpdatedAt (forgotten import ent/runtime?)")
+		}
 		v := userotp.UpdateDefaultUpdatedAt()
 		_u.mutation.SetUpdatedAt(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -186,6 +233,18 @@ func (_u *UserOTPUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(userotp.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.CreatedBy(); ok {
+		_spec.SetField(userotp.FieldCreatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.CreatedByCleared() {
+		_spec.ClearField(userotp.FieldCreatedBy, field.TypeUUID)
+	}
+	if value, ok := _u.mutation.UpdatedBy(); ok {
+		_spec.SetField(userotp.FieldUpdatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.UpdatedByCleared() {
+		_spec.ClearField(userotp.FieldUpdatedBy, field.TypeUUID)
 	}
 	if value, ok := _u.mutation.Channel(); ok {
 		_spec.SetField(userotp.FieldChannel, field.TypeString, value)
@@ -228,6 +287,46 @@ type UserOTPUpdateOne struct {
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *UserOTPUpdateOne) SetUpdatedAt(v time.Time) *UserOTPUpdateOne {
 	_u.mutation.SetUpdatedAt(v)
+	return _u
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (_u *UserOTPUpdateOne) SetCreatedBy(v uuid.UUID) *UserOTPUpdateOne {
+	_u.mutation.SetCreatedBy(v)
+	return _u
+}
+
+// SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
+func (_u *UserOTPUpdateOne) SetNillableCreatedBy(v *uuid.UUID) *UserOTPUpdateOne {
+	if v != nil {
+		_u.SetCreatedBy(*v)
+	}
+	return _u
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (_u *UserOTPUpdateOne) ClearCreatedBy() *UserOTPUpdateOne {
+	_u.mutation.ClearCreatedBy()
+	return _u
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (_u *UserOTPUpdateOne) SetUpdatedBy(v uuid.UUID) *UserOTPUpdateOne {
+	_u.mutation.SetUpdatedBy(v)
+	return _u
+}
+
+// SetNillableUpdatedBy sets the "updated_by" field if the given value is not nil.
+func (_u *UserOTPUpdateOne) SetNillableUpdatedBy(v *uuid.UUID) *UserOTPUpdateOne {
+	if v != nil {
+		_u.SetUpdatedBy(*v)
+	}
+	return _u
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (_u *UserOTPUpdateOne) ClearUpdatedBy() *UserOTPUpdateOne {
+	_u.mutation.ClearUpdatedBy()
 	return _u
 }
 
@@ -328,7 +427,9 @@ func (_u *UserOTPUpdateOne) Select(field string, fields ...string) *UserOTPUpdat
 
 // Save executes the query and returns the updated UserOTP entity.
 func (_u *UserOTPUpdateOne) Save(ctx context.Context) (*UserOTP, error) {
-	_u.defaults()
+	if err := _u.defaults(); err != nil {
+		return nil, err
+	}
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -355,11 +456,15 @@ func (_u *UserOTPUpdateOne) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_u *UserOTPUpdateOne) defaults() {
+func (_u *UserOTPUpdateOne) defaults() error {
 	if _, ok := _u.mutation.UpdatedAt(); !ok {
+		if userotp.UpdateDefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized userotp.UpdateDefaultUpdatedAt (forgotten import ent/runtime?)")
+		}
 		v := userotp.UpdateDefaultUpdatedAt()
 		_u.mutation.SetUpdatedAt(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -413,6 +518,18 @@ func (_u *UserOTPUpdateOne) sqlSave(ctx context.Context) (_node *UserOTP, err er
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(userotp.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.CreatedBy(); ok {
+		_spec.SetField(userotp.FieldCreatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.CreatedByCleared() {
+		_spec.ClearField(userotp.FieldCreatedBy, field.TypeUUID)
+	}
+	if value, ok := _u.mutation.UpdatedBy(); ok {
+		_spec.SetField(userotp.FieldUpdatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.UpdatedByCleared() {
+		_spec.ClearField(userotp.FieldUpdatedBy, field.TypeUUID)
 	}
 	if value, ok := _u.mutation.Channel(); ok {
 		_spec.SetField(userotp.FieldChannel, field.TypeString, value)

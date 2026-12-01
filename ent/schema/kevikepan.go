@@ -26,7 +26,7 @@ func (Kevikepan) Annotations() []schema.Annotation {
 func (Kevikepan) Mixin() []ent.Mixin {
 	return []ent.Mixin{
 		IDMixin{},
-		TimeMixin{},
+		AuditMixin{},
 		SoftDeleteMixin{},
 	}
 }
@@ -38,6 +38,9 @@ func (Kevikepan) Fields() []ent.Field {
 		field.String("kode").NotEmpty(),
 		field.String("nama").NotEmpty(),
 		field.String("vikep").Optional().Nillable(),
+		field.String("alamat").Optional().Nillable(),
+		field.String("telepon").Optional().Nillable(),
+		field.String("email").Optional().Nillable(),
 		field.Bool("active").Default(true),
 	}
 }

@@ -66,6 +66,16 @@ func UpdatedAt(v time.Time) predicate.Kecamatan {
 	return predicate.Kecamatan(sql.FieldEQ(FieldUpdatedAt, v))
 }
 
+// CreatedBy applies equality check predicate on the "created_by" field. It's identical to CreatedByEQ.
+func CreatedBy(v uuid.UUID) predicate.Kecamatan {
+	return predicate.Kecamatan(sql.FieldEQ(FieldCreatedBy, v))
+}
+
+// UpdatedBy applies equality check predicate on the "updated_by" field. It's identical to UpdatedByEQ.
+func UpdatedBy(v uuid.UUID) predicate.Kecamatan {
+	return predicate.Kecamatan(sql.FieldEQ(FieldUpdatedBy, v))
+}
+
 // DeletedAt applies equality check predicate on the "deleted_at" field. It's identical to DeletedAtEQ.
 func DeletedAt(v time.Time) predicate.Kecamatan {
 	return predicate.Kecamatan(sql.FieldEQ(FieldDeletedAt, v))
@@ -169,6 +179,106 @@ func UpdatedAtLT(v time.Time) predicate.Kecamatan {
 // UpdatedAtLTE applies the LTE predicate on the "updated_at" field.
 func UpdatedAtLTE(v time.Time) predicate.Kecamatan {
 	return predicate.Kecamatan(sql.FieldLTE(FieldUpdatedAt, v))
+}
+
+// CreatedByEQ applies the EQ predicate on the "created_by" field.
+func CreatedByEQ(v uuid.UUID) predicate.Kecamatan {
+	return predicate.Kecamatan(sql.FieldEQ(FieldCreatedBy, v))
+}
+
+// CreatedByNEQ applies the NEQ predicate on the "created_by" field.
+func CreatedByNEQ(v uuid.UUID) predicate.Kecamatan {
+	return predicate.Kecamatan(sql.FieldNEQ(FieldCreatedBy, v))
+}
+
+// CreatedByIn applies the In predicate on the "created_by" field.
+func CreatedByIn(vs ...uuid.UUID) predicate.Kecamatan {
+	return predicate.Kecamatan(sql.FieldIn(FieldCreatedBy, vs...))
+}
+
+// CreatedByNotIn applies the NotIn predicate on the "created_by" field.
+func CreatedByNotIn(vs ...uuid.UUID) predicate.Kecamatan {
+	return predicate.Kecamatan(sql.FieldNotIn(FieldCreatedBy, vs...))
+}
+
+// CreatedByGT applies the GT predicate on the "created_by" field.
+func CreatedByGT(v uuid.UUID) predicate.Kecamatan {
+	return predicate.Kecamatan(sql.FieldGT(FieldCreatedBy, v))
+}
+
+// CreatedByGTE applies the GTE predicate on the "created_by" field.
+func CreatedByGTE(v uuid.UUID) predicate.Kecamatan {
+	return predicate.Kecamatan(sql.FieldGTE(FieldCreatedBy, v))
+}
+
+// CreatedByLT applies the LT predicate on the "created_by" field.
+func CreatedByLT(v uuid.UUID) predicate.Kecamatan {
+	return predicate.Kecamatan(sql.FieldLT(FieldCreatedBy, v))
+}
+
+// CreatedByLTE applies the LTE predicate on the "created_by" field.
+func CreatedByLTE(v uuid.UUID) predicate.Kecamatan {
+	return predicate.Kecamatan(sql.FieldLTE(FieldCreatedBy, v))
+}
+
+// CreatedByIsNil applies the IsNil predicate on the "created_by" field.
+func CreatedByIsNil() predicate.Kecamatan {
+	return predicate.Kecamatan(sql.FieldIsNull(FieldCreatedBy))
+}
+
+// CreatedByNotNil applies the NotNil predicate on the "created_by" field.
+func CreatedByNotNil() predicate.Kecamatan {
+	return predicate.Kecamatan(sql.FieldNotNull(FieldCreatedBy))
+}
+
+// UpdatedByEQ applies the EQ predicate on the "updated_by" field.
+func UpdatedByEQ(v uuid.UUID) predicate.Kecamatan {
+	return predicate.Kecamatan(sql.FieldEQ(FieldUpdatedBy, v))
+}
+
+// UpdatedByNEQ applies the NEQ predicate on the "updated_by" field.
+func UpdatedByNEQ(v uuid.UUID) predicate.Kecamatan {
+	return predicate.Kecamatan(sql.FieldNEQ(FieldUpdatedBy, v))
+}
+
+// UpdatedByIn applies the In predicate on the "updated_by" field.
+func UpdatedByIn(vs ...uuid.UUID) predicate.Kecamatan {
+	return predicate.Kecamatan(sql.FieldIn(FieldUpdatedBy, vs...))
+}
+
+// UpdatedByNotIn applies the NotIn predicate on the "updated_by" field.
+func UpdatedByNotIn(vs ...uuid.UUID) predicate.Kecamatan {
+	return predicate.Kecamatan(sql.FieldNotIn(FieldUpdatedBy, vs...))
+}
+
+// UpdatedByGT applies the GT predicate on the "updated_by" field.
+func UpdatedByGT(v uuid.UUID) predicate.Kecamatan {
+	return predicate.Kecamatan(sql.FieldGT(FieldUpdatedBy, v))
+}
+
+// UpdatedByGTE applies the GTE predicate on the "updated_by" field.
+func UpdatedByGTE(v uuid.UUID) predicate.Kecamatan {
+	return predicate.Kecamatan(sql.FieldGTE(FieldUpdatedBy, v))
+}
+
+// UpdatedByLT applies the LT predicate on the "updated_by" field.
+func UpdatedByLT(v uuid.UUID) predicate.Kecamatan {
+	return predicate.Kecamatan(sql.FieldLT(FieldUpdatedBy, v))
+}
+
+// UpdatedByLTE applies the LTE predicate on the "updated_by" field.
+func UpdatedByLTE(v uuid.UUID) predicate.Kecamatan {
+	return predicate.Kecamatan(sql.FieldLTE(FieldUpdatedBy, v))
+}
+
+// UpdatedByIsNil applies the IsNil predicate on the "updated_by" field.
+func UpdatedByIsNil() predicate.Kecamatan {
+	return predicate.Kecamatan(sql.FieldIsNull(FieldUpdatedBy))
+}
+
+// UpdatedByNotNil applies the NotNil predicate on the "updated_by" field.
+func UpdatedByNotNil() predicate.Kecamatan {
+	return predicate.Kecamatan(sql.FieldNotNull(FieldUpdatedBy))
 }
 
 // DeletedAtEQ applies the EQ predicate on the "deleted_at" field.
@@ -419,6 +529,29 @@ func HasKelurahan() predicate.Kecamatan {
 func HasKelurahanWith(preds ...predicate.Kelurahan) predicate.Kecamatan {
 	return predicate.Kecamatan(func(s *sql.Selector) {
 		step := newKelurahanStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasKeuskupan applies the HasEdge predicate on the "keuskupan" edge.
+func HasKeuskupan() predicate.Kecamatan {
+	return predicate.Kecamatan(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, KeuskupanTable, KeuskupanColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasKeuskupanWith applies the HasEdge predicate on the "keuskupan" edge with a given conditions (other predicates).
+func HasKeuskupanWith(preds ...predicate.Keuskupan) predicate.Kecamatan {
+	return predicate.Kecamatan(func(s *sql.Selector) {
+		step := newKeuskupanStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)

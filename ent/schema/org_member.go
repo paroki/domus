@@ -17,7 +17,7 @@ type OrgMember struct {
 func (OrgMember) Mixin() []ent.Mixin {
 	return []ent.Mixin{
 		IDMixin{},
-		TimeMixin{},
+		AuditMixin{},
 	}
 }
 

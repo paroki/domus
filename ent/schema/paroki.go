@@ -26,7 +26,7 @@ func (Paroki) Annotations() []schema.Annotation {
 func (Paroki) Mixin() []ent.Mixin {
 	return []ent.Mixin{
 		IDMixin{},
-		TimeMixin{},
+		AuditMixin{},
 		SoftDeleteMixin{},
 	}
 }

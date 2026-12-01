@@ -26,7 +26,7 @@ func (EventRSVP) Annotations() []schema.Annotation {
 func (EventRSVP) Mixin() []ent.Mixin {
 	return []ent.Mixin{
 		IDMixin{},
-		TimeMixin{},
+		AuditMixin{},
 	}
 }
 

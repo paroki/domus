@@ -28,7 +28,7 @@ func (AgentSession) Annotations() []schema.Annotation {
 func (AgentSession) Mixin() []ent.Mixin {
 	return []ent.Mixin{
 		IDMixin{},
-		TimeMixin{},
+		AuditMixin{},
 		SoftDeleteMixin{},
 	}
 }

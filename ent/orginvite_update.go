@@ -36,6 +36,46 @@ func (_u *OrgInviteUpdate) SetUpdatedAt(v time.Time) *OrgInviteUpdate {
 	return _u
 }
 
+// SetCreatedBy sets the "created_by" field.
+func (_u *OrgInviteUpdate) SetCreatedBy(v uuid.UUID) *OrgInviteUpdate {
+	_u.mutation.SetCreatedBy(v)
+	return _u
+}
+
+// SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
+func (_u *OrgInviteUpdate) SetNillableCreatedBy(v *uuid.UUID) *OrgInviteUpdate {
+	if v != nil {
+		_u.SetCreatedBy(*v)
+	}
+	return _u
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (_u *OrgInviteUpdate) ClearCreatedBy() *OrgInviteUpdate {
+	_u.mutation.ClearCreatedBy()
+	return _u
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (_u *OrgInviteUpdate) SetUpdatedBy(v uuid.UUID) *OrgInviteUpdate {
+	_u.mutation.SetUpdatedBy(v)
+	return _u
+}
+
+// SetNillableUpdatedBy sets the "updated_by" field if the given value is not nil.
+func (_u *OrgInviteUpdate) SetNillableUpdatedBy(v *uuid.UUID) *OrgInviteUpdate {
+	if v != nil {
+		_u.SetUpdatedBy(*v)
+	}
+	return _u
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (_u *OrgInviteUpdate) ClearUpdatedBy() *OrgInviteUpdate {
+	_u.mutation.ClearUpdatedBy()
+	return _u
+}
+
 // SetParokiID sets the "paroki_id" field.
 func (_u *OrgInviteUpdate) SetParokiID(v uuid.UUID) *OrgInviteUpdate {
 	_u.mutation.SetParokiID(v)
@@ -174,20 +214,6 @@ func (_u *OrgInviteUpdate) ClearRevokedAt() *OrgInviteUpdate {
 	return _u
 }
 
-// SetCreatedBy sets the "created_by" field.
-func (_u *OrgInviteUpdate) SetCreatedBy(v uuid.UUID) *OrgInviteUpdate {
-	_u.mutation.SetCreatedBy(v)
-	return _u
-}
-
-// SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
-func (_u *OrgInviteUpdate) SetNillableCreatedBy(v *uuid.UUID) *OrgInviteUpdate {
-	if v != nil {
-		_u.SetCreatedBy(*v)
-	}
-	return _u
-}
-
 // SetOrganizationID sets the "organization" edge to the Organization entity by ID.
 func (_u *OrgInviteUpdate) SetOrganizationID(id uuid.UUID) *OrgInviteUpdate {
 	_u.mutation.SetOrganizationID(id)
@@ -212,7 +238,9 @@ func (_u *OrgInviteUpdate) ClearOrganization() *OrgInviteUpdate {
 
 // Save executes the query and returns the number of nodes affected by the update operation.
 func (_u *OrgInviteUpdate) Save(ctx context.Context) (int, error) {
-	_u.defaults()
+	if err := _u.defaults(); err != nil {
+		return 0, err
+	}
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -239,11 +267,15 @@ func (_u *OrgInviteUpdate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_u *OrgInviteUpdate) defaults() {
+func (_u *OrgInviteUpdate) defaults() error {
 	if _, ok := _u.mutation.UpdatedAt(); !ok {
+		if orginvite.UpdateDefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized orginvite.UpdateDefaultUpdatedAt (forgotten import ent/runtime?)")
+		}
 		v := orginvite.UpdateDefaultUpdatedAt()
 		_u.mutation.SetUpdatedAt(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -279,6 +311,18 @@ func (_u *OrgInviteUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(orginvite.FieldUpdatedAt, field.TypeTime, value)
 	}
+	if value, ok := _u.mutation.CreatedBy(); ok {
+		_spec.SetField(orginvite.FieldCreatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.CreatedByCleared() {
+		_spec.ClearField(orginvite.FieldCreatedBy, field.TypeUUID)
+	}
+	if value, ok := _u.mutation.UpdatedBy(); ok {
+		_spec.SetField(orginvite.FieldUpdatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.UpdatedByCleared() {
+		_spec.ClearField(orginvite.FieldUpdatedBy, field.TypeUUID)
+	}
 	if value, ok := _u.mutation.ParokiID(); ok {
 		_spec.SetField(orginvite.FieldParokiID, field.TypeUUID, value)
 	}
@@ -311,9 +355,6 @@ func (_u *OrgInviteUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if _u.mutation.RevokedAtCleared() {
 		_spec.ClearField(orginvite.FieldRevokedAt, field.TypeTime)
-	}
-	if value, ok := _u.mutation.CreatedBy(); ok {
-		_spec.SetField(orginvite.FieldCreatedBy, field.TypeUUID, value)
 	}
 	if _u.mutation.OrganizationCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -367,6 +408,46 @@ type OrgInviteUpdateOne struct {
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *OrgInviteUpdateOne) SetUpdatedAt(v time.Time) *OrgInviteUpdateOne {
 	_u.mutation.SetUpdatedAt(v)
+	return _u
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (_u *OrgInviteUpdateOne) SetCreatedBy(v uuid.UUID) *OrgInviteUpdateOne {
+	_u.mutation.SetCreatedBy(v)
+	return _u
+}
+
+// SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
+func (_u *OrgInviteUpdateOne) SetNillableCreatedBy(v *uuid.UUID) *OrgInviteUpdateOne {
+	if v != nil {
+		_u.SetCreatedBy(*v)
+	}
+	return _u
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (_u *OrgInviteUpdateOne) ClearCreatedBy() *OrgInviteUpdateOne {
+	_u.mutation.ClearCreatedBy()
+	return _u
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (_u *OrgInviteUpdateOne) SetUpdatedBy(v uuid.UUID) *OrgInviteUpdateOne {
+	_u.mutation.SetUpdatedBy(v)
+	return _u
+}
+
+// SetNillableUpdatedBy sets the "updated_by" field if the given value is not nil.
+func (_u *OrgInviteUpdateOne) SetNillableUpdatedBy(v *uuid.UUID) *OrgInviteUpdateOne {
+	if v != nil {
+		_u.SetUpdatedBy(*v)
+	}
+	return _u
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (_u *OrgInviteUpdateOne) ClearUpdatedBy() *OrgInviteUpdateOne {
+	_u.mutation.ClearUpdatedBy()
 	return _u
 }
 
@@ -508,20 +589,6 @@ func (_u *OrgInviteUpdateOne) ClearRevokedAt() *OrgInviteUpdateOne {
 	return _u
 }
 
-// SetCreatedBy sets the "created_by" field.
-func (_u *OrgInviteUpdateOne) SetCreatedBy(v uuid.UUID) *OrgInviteUpdateOne {
-	_u.mutation.SetCreatedBy(v)
-	return _u
-}
-
-// SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
-func (_u *OrgInviteUpdateOne) SetNillableCreatedBy(v *uuid.UUID) *OrgInviteUpdateOne {
-	if v != nil {
-		_u.SetCreatedBy(*v)
-	}
-	return _u
-}
-
 // SetOrganizationID sets the "organization" edge to the Organization entity by ID.
 func (_u *OrgInviteUpdateOne) SetOrganizationID(id uuid.UUID) *OrgInviteUpdateOne {
 	_u.mutation.SetOrganizationID(id)
@@ -559,7 +626,9 @@ func (_u *OrgInviteUpdateOne) Select(field string, fields ...string) *OrgInviteU
 
 // Save executes the query and returns the updated OrgInvite entity.
 func (_u *OrgInviteUpdateOne) Save(ctx context.Context) (*OrgInvite, error) {
-	_u.defaults()
+	if err := _u.defaults(); err != nil {
+		return nil, err
+	}
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -586,11 +655,15 @@ func (_u *OrgInviteUpdateOne) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_u *OrgInviteUpdateOne) defaults() {
+func (_u *OrgInviteUpdateOne) defaults() error {
 	if _, ok := _u.mutation.UpdatedAt(); !ok {
+		if orginvite.UpdateDefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized orginvite.UpdateDefaultUpdatedAt (forgotten import ent/runtime?)")
+		}
 		v := orginvite.UpdateDefaultUpdatedAt()
 		_u.mutation.SetUpdatedAt(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -643,6 +716,18 @@ func (_u *OrgInviteUpdateOne) sqlSave(ctx context.Context) (_node *OrgInvite, er
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(orginvite.FieldUpdatedAt, field.TypeTime, value)
 	}
+	if value, ok := _u.mutation.CreatedBy(); ok {
+		_spec.SetField(orginvite.FieldCreatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.CreatedByCleared() {
+		_spec.ClearField(orginvite.FieldCreatedBy, field.TypeUUID)
+	}
+	if value, ok := _u.mutation.UpdatedBy(); ok {
+		_spec.SetField(orginvite.FieldUpdatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.UpdatedByCleared() {
+		_spec.ClearField(orginvite.FieldUpdatedBy, field.TypeUUID)
+	}
 	if value, ok := _u.mutation.ParokiID(); ok {
 		_spec.SetField(orginvite.FieldParokiID, field.TypeUUID, value)
 	}
@@ -675,9 +760,6 @@ func (_u *OrgInviteUpdateOne) sqlSave(ctx context.Context) (_node *OrgInvite, er
 	}
 	if _u.mutation.RevokedAtCleared() {
 		_spec.ClearField(orginvite.FieldRevokedAt, field.TypeTime)
-	}
-	if value, ok := _u.mutation.CreatedBy(); ok {
-		_spec.SetField(orginvite.FieldCreatedBy, field.TypeUUID, value)
 	}
 	if _u.mutation.OrganizationCleared() {
 		edge := &sqlgraph.EdgeSpec{

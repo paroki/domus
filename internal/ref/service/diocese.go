@@ -7,6 +7,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/paroki/domus/ent"
+	"github.com/paroki/domus/internal/platform/authx"
 	"github.com/paroki/domus/internal/ref/domain"
 	"github.com/paroki/domus/internal/ref/repo"
 )
@@ -19,11 +20,13 @@ func (s *Service) SearchKeuskupan(
 	cursorID *uuid.UUID,
 	limit int,
 ) ([]domain.KeuskupanResponse, bool, error) {
+	var kode string
 	var active *bool
 	if req.Filter != nil {
+		kode = strings.TrimSpace(req.Filter.Kode)
 		active = req.Filter.Active
 	}
-	rows, err := s.repo.SearchKeuskupan(ctx, strings.TrimSpace(req.Q), active, cursorCreatedAt, cursorID, limit+1)
+	rows, err := s.repo.SearchKeuskupan(ctx, strings.TrimSpace(req.Q), kode, active, cursorCreatedAt, cursorID, limit+1)
 	if err != nil {
 		return nil, false, err
 	}
@@ -51,7 +54,10 @@ func (s *Service) GetKeuskupan(ctx context.Context, id uuid.UUID) (domain.Keusku
 }
 
 // CreateKeuskupan creates a Keuskupan or reactivates a soft-deleted one with the same kode.
-func (s *Service) CreateKeuskupan(ctx context.Context, req domain.CreateKeuskupanRequest) (domain.KeuskupanResponse, error) {
+func (s *Service) CreateKeuskupan(ctx context.Context, p authx.Principal, req domain.CreateKeuskupanRequest) (domain.KeuskupanResponse, error) {
+	if !s.isSuperAdmin(p) {
+		return domain.KeuskupanResponse{}, domain.ErrRefForbidden
+	}
 	kode, err := normalizeKode(req.Kode)
 	if err != nil {
 		return domain.KeuskupanResponse{}, err
@@ -64,19 +70,38 @@ func (s *Service) CreateKeuskupan(ctx context.Context, req domain.CreateKeuskupa
 	if err != nil {
 		return domain.KeuskupanResponse{}, err
 	}
+	fax, err := normalizeOptMaxString("fax", req.Fax, 32, false)
+	if err != nil {
+		return domain.KeuskupanResponse{}, err
+	}
+	kotaID := nonNilUUID(req.KotaID)
+	kecamatanID := nonNilUUID(req.KecamatanID)
+	kelurahanID := nonNilUUID(req.KelurahanID)
+	if err := s.validateCivilHierarchy(ctx, kotaID, kecamatanID, kelurahanID); err != nil {
+		return domain.KeuskupanResponse{}, err
+	}
+	if err := validateCoordinates(req.Latitude, req.Longitude); err != nil {
+		return domain.KeuskupanResponse{}, err
+	}
 	active := true
 	if req.Active != nil {
 		active = *req.Active
 	}
 	in := repo.KeuskupanInput{
-		Kode:    kode,
-		Nama:    nama,
-		Uskup:   trimOptString(req.Uskup),
-		Alamat:  trimOptString(req.Alamat),
-		Telepon: telepon,
-		Email:   normalizeOptEmail(req.Email),
-		Website: trimOptString(req.Website),
-		Active:  active,
+		Kode:        kode,
+		Nama:        nama,
+		Uskup:       trimOptString(req.Uskup),
+		Alamat:      trimOptString(req.Alamat),
+		KotaID:      kotaID,
+		KecamatanID: kecamatanID,
+		KelurahanID: kelurahanID,
+		Telepon:     telepon,
+		Fax:         fax,
+		Email:       normalizeOptEmail(req.Email),
+		Website:     trimOptString(req.Website),
+		Latitude:    req.Latitude,
+		Longitude:   req.Longitude,
+		Active:      active,
 	}
 
 	var out *ent.Keuskupan
@@ -105,12 +130,15 @@ func (s *Service) CreateKeuskupan(ctx context.Context, req domain.CreateKeuskupa
 }
 
 // UpdateKeuskupan updates mutable fields of a non-deleted Keuskupan.
-func (s *Service) UpdateKeuskupan(ctx context.Context, id uuid.UUID, req domain.UpdateKeuskupanRequest) (domain.KeuskupanResponse, error) {
+func (s *Service) UpdateKeuskupan(ctx context.Context, p authx.Principal, id uuid.UUID, req domain.UpdateKeuskupanRequest) (domain.KeuskupanResponse, error) {
 	existing, err := s.repo.FindKeuskupanByID(ctx, id)
 	if ent.IsNotFound(err) {
 		return domain.KeuskupanResponse{}, domain.ErrKeuskupanNotFound
 	}
 	if err != nil {
+		return domain.KeuskupanResponse{}, err
+	}
+	if err := s.requireKeuskupanDirectoryWrite(p, id); err != nil {
 		return domain.KeuskupanResponse{}, err
 	}
 
@@ -143,19 +171,40 @@ func (s *Service) UpdateKeuskupan(ctx context.Context, id uuid.UUID, req domain.
 	if err != nil {
 		return domain.KeuskupanResponse{}, err
 	}
+	faxPtr, err := normalizeOptMaxString("fax", req.Fax, 32, true)
+	if err != nil {
+		return domain.KeuskupanResponse{}, err
+	}
+	clearCoords := req.ClearCoordinates != nil && *req.ClearCoordinates
+	effLat, effLng, err := resolveUpdateCoordinates(existing.Latitude, existing.Longitude, req.Latitude, req.Longitude, clearCoords)
+	if err != nil {
+		return domain.KeuskupanResponse{}, err
+	}
+	kotaReq, kecReq, kelReq := cascadeCivilClear(req.KotaID, req.KecamatanID, req.KelurahanID)
+	effKotaID := resolveOptUUID(existing.KotaID, kotaReq)
+	effKecamatanID := resolveOptUUID(existing.KecamatanID, kecReq)
+	effKelurahanID := resolveOptUUID(existing.KelurahanID, kelReq)
+	if err := s.validateCivilHierarchy(ctx, effKotaID, effKecamatanID, effKelurahanID); err != nil {
+		return domain.KeuskupanResponse{}, err
+	}
 
-	updated, err := s.repo.UpdateKeuskupan(
-		ctx,
-		id,
-		kodePtr,
-		namaPtr,
-		trimOptString(req.Uskup),
-		trimOptString(req.Alamat),
-		teleponPtr,
-		normalizeOptEmail(req.Email),
-		trimOptString(req.Website),
-		req.Active,
-	)
+	updated, err := s.repo.UpdateKeuskupan(ctx, id, repo.KeuskupanUpdate{
+		Kode:             kodePtr,
+		Nama:             namaPtr,
+		Uskup:            trimOptString(req.Uskup),
+		Alamat:           trimOptString(req.Alamat),
+		KotaID:           kotaReq,
+		KecamatanID:      kecReq,
+		KelurahanID:      kelReq,
+		Telepon:          teleponPtr,
+		Fax:              faxPtr,
+		Email:            normalizeOptEmail(req.Email),
+		Website:          trimOptString(req.Website),
+		Latitude:         effLat,
+		Longitude:        effLng,
+		ClearCoordinates: clearCoords,
+		Active:           req.Active,
+	})
 	if err != nil {
 		if ent.IsConstraintError(err) {
 			return domain.KeuskupanResponse{}, domain.ErrCodeConflict
@@ -166,7 +215,10 @@ func (s *Service) UpdateKeuskupan(ctx context.Context, id uuid.UUID, req domain.
 }
 
 // DeleteKeuskupan soft-deletes a Keuskupan if it has no non-deleted kevikepan or paroki.
-func (s *Service) DeleteKeuskupan(ctx context.Context, id uuid.UUID) error {
+func (s *Service) DeleteKeuskupan(ctx context.Context, p authx.Principal, id uuid.UUID) error {
+	if !s.isSuperAdmin(p) {
+		return domain.ErrRefForbidden
+	}
 	if _, err := s.repo.FindKeuskupanByID(ctx, id); ent.IsNotFound(err) {
 		return domain.ErrKeuskupanNotFound
 	} else if err != nil {
@@ -206,16 +258,22 @@ func (s *Service) DeleteKeuskupan(ctx context.Context, id uuid.UUID) error {
 
 func toKeuskupanResponse(d *ent.Keuskupan) domain.KeuskupanResponse {
 	return domain.KeuskupanResponse{
-		ID:        d.ID,
-		Kode:      d.Kode,
-		Nama:      d.Nama,
-		Uskup:     d.Uskup,
-		Alamat:    d.Alamat,
-		Telepon:   d.Telepon,
-		Email:     d.Email,
-		Website:   d.Website,
-		Active:    d.Active,
-		CreatedAt: d.CreatedAt,
-		UpdatedAt: d.UpdatedAt,
+		ID:          d.ID,
+		Kode:        d.Kode,
+		Nama:        d.Nama,
+		Uskup:       d.Uskup,
+		Alamat:      d.Alamat,
+		KotaID:      d.KotaID,
+		KecamatanID: d.KecamatanID,
+		KelurahanID: d.KelurahanID,
+		Telepon:     d.Telepon,
+		Fax:         d.Fax,
+		Email:       d.Email,
+		Website:     d.Website,
+		Latitude:    d.Latitude,
+		Longitude:   d.Longitude,
+		Active:      d.Active,
+		CreatedAt:   d.CreatedAt,
+		UpdatedAt:   d.UpdatedAt,
 	}
 }

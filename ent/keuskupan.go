@@ -10,7 +10,10 @@ import (
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
 	"github.com/google/uuid"
+	"github.com/paroki/domus/ent/kecamatan"
+	"github.com/paroki/domus/ent/kelurahan"
 	"github.com/paroki/domus/ent/keuskupan"
+	"github.com/paroki/domus/ent/kota"
 )
 
 // Keuskupan is the model entity for the Keuskupan schema.
@@ -22,6 +25,10 @@ type Keuskupan struct {
 	CreatedAt time.Time `json:"created_at,omitempty"`
 	// UpdatedAt holds the value of the "updated_at" field.
 	UpdatedAt time.Time `json:"updated_at,omitempty"`
+	// CreatedBy holds the value of the "created_by" field.
+	CreatedBy *uuid.UUID `json:"created_by,omitempty"`
+	// UpdatedBy holds the value of the "updated_by" field.
+	UpdatedBy *uuid.UUID `json:"updated_by,omitempty"`
 	// DeletedAt holds the value of the "deleted_at" field.
 	DeletedAt *time.Time `json:"deleted_at,omitempty"`
 	// Kode holds the value of the "kode" field.
@@ -32,12 +39,24 @@ type Keuskupan struct {
 	Uskup *string `json:"uskup,omitempty"`
 	// Alamat holds the value of the "alamat" field.
 	Alamat *string `json:"alamat,omitempty"`
+	// KotaID holds the value of the "kota_id" field.
+	KotaID *uuid.UUID `json:"kota_id,omitempty"`
+	// KecamatanID holds the value of the "kecamatan_id" field.
+	KecamatanID *uuid.UUID `json:"kecamatan_id,omitempty"`
+	// KelurahanID holds the value of the "kelurahan_id" field.
+	KelurahanID *uuid.UUID `json:"kelurahan_id,omitempty"`
 	// Telepon holds the value of the "telepon" field.
 	Telepon *string `json:"telepon,omitempty"`
+	// Fax holds the value of the "fax" field.
+	Fax *string `json:"fax,omitempty"`
 	// Email holds the value of the "email" field.
 	Email *string `json:"email,omitempty"`
 	// Website holds the value of the "website" field.
 	Website *string `json:"website,omitempty"`
+	// Latitude holds the value of the "latitude" field.
+	Latitude *float64 `json:"latitude,omitempty"`
+	// Longitude holds the value of the "longitude" field.
+	Longitude *float64 `json:"longitude,omitempty"`
 	// Active holds the value of the "active" field.
 	Active bool `json:"active,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
@@ -52,9 +71,15 @@ type KeuskupanEdges struct {
 	Paroki []*Paroki `json:"paroki,omitempty"`
 	// Kevikepan holds the value of the kevikepan edge.
 	Kevikepan []*Kevikepan `json:"kevikepan,omitempty"`
+	// Kota holds the value of the kota edge.
+	Kota *Kota `json:"kota,omitempty"`
+	// Kecamatan holds the value of the kecamatan edge.
+	Kecamatan *Kecamatan `json:"kecamatan,omitempty"`
+	// Kelurahan holds the value of the kelurahan edge.
+	Kelurahan *Kelurahan `json:"kelurahan,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [2]bool
+	loadedTypes [5]bool
 }
 
 // ParokiOrErr returns the Paroki value or an error if the edge
@@ -75,14 +100,51 @@ func (e KeuskupanEdges) KevikepanOrErr() ([]*Kevikepan, error) {
 	return nil, &NotLoadedError{edge: "kevikepan"}
 }
 
+// KotaOrErr returns the Kota value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e KeuskupanEdges) KotaOrErr() (*Kota, error) {
+	if e.Kota != nil {
+		return e.Kota, nil
+	} else if e.loadedTypes[2] {
+		return nil, &NotFoundError{label: kota.Label}
+	}
+	return nil, &NotLoadedError{edge: "kota"}
+}
+
+// KecamatanOrErr returns the Kecamatan value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e KeuskupanEdges) KecamatanOrErr() (*Kecamatan, error) {
+	if e.Kecamatan != nil {
+		return e.Kecamatan, nil
+	} else if e.loadedTypes[3] {
+		return nil, &NotFoundError{label: kecamatan.Label}
+	}
+	return nil, &NotLoadedError{edge: "kecamatan"}
+}
+
+// KelurahanOrErr returns the Kelurahan value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e KeuskupanEdges) KelurahanOrErr() (*Kelurahan, error) {
+	if e.Kelurahan != nil {
+		return e.Kelurahan, nil
+	} else if e.loadedTypes[4] {
+		return nil, &NotFoundError{label: kelurahan.Label}
+	}
+	return nil, &NotLoadedError{edge: "kelurahan"}
+}
+
 // scanValues returns the types for scanning values from sql.Rows.
 func (*Keuskupan) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
+		case keuskupan.FieldCreatedBy, keuskupan.FieldUpdatedBy, keuskupan.FieldKotaID, keuskupan.FieldKecamatanID, keuskupan.FieldKelurahanID:
+			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
 		case keuskupan.FieldActive:
 			values[i] = new(sql.NullBool)
-		case keuskupan.FieldKode, keuskupan.FieldNama, keuskupan.FieldUskup, keuskupan.FieldAlamat, keuskupan.FieldTelepon, keuskupan.FieldEmail, keuskupan.FieldWebsite:
+		case keuskupan.FieldLatitude, keuskupan.FieldLongitude:
+			values[i] = new(sql.NullFloat64)
+		case keuskupan.FieldKode, keuskupan.FieldNama, keuskupan.FieldUskup, keuskupan.FieldAlamat, keuskupan.FieldTelepon, keuskupan.FieldFax, keuskupan.FieldEmail, keuskupan.FieldWebsite:
 			values[i] = new(sql.NullString)
 		case keuskupan.FieldCreatedAt, keuskupan.FieldUpdatedAt, keuskupan.FieldDeletedAt:
 			values[i] = new(sql.NullTime)
@@ -121,6 +183,20 @@ func (_m *Keuskupan) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.UpdatedAt = value.Time
 			}
+		case keuskupan.FieldCreatedBy:
+			if value, ok := values[i].(*sql.NullScanner); !ok {
+				return fmt.Errorf("unexpected type %T for field created_by", values[i])
+			} else if value.Valid {
+				_m.CreatedBy = new(uuid.UUID)
+				*_m.CreatedBy = *value.S.(*uuid.UUID)
+			}
+		case keuskupan.FieldUpdatedBy:
+			if value, ok := values[i].(*sql.NullScanner); !ok {
+				return fmt.Errorf("unexpected type %T for field updated_by", values[i])
+			} else if value.Valid {
+				_m.UpdatedBy = new(uuid.UUID)
+				*_m.UpdatedBy = *value.S.(*uuid.UUID)
+			}
 		case keuskupan.FieldDeletedAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field deleted_at", values[i])
@@ -154,12 +230,40 @@ func (_m *Keuskupan) assignValues(columns []string, values []any) error {
 				_m.Alamat = new(string)
 				*_m.Alamat = value.String
 			}
+		case keuskupan.FieldKotaID:
+			if value, ok := values[i].(*sql.NullScanner); !ok {
+				return fmt.Errorf("unexpected type %T for field kota_id", values[i])
+			} else if value.Valid {
+				_m.KotaID = new(uuid.UUID)
+				*_m.KotaID = *value.S.(*uuid.UUID)
+			}
+		case keuskupan.FieldKecamatanID:
+			if value, ok := values[i].(*sql.NullScanner); !ok {
+				return fmt.Errorf("unexpected type %T for field kecamatan_id", values[i])
+			} else if value.Valid {
+				_m.KecamatanID = new(uuid.UUID)
+				*_m.KecamatanID = *value.S.(*uuid.UUID)
+			}
+		case keuskupan.FieldKelurahanID:
+			if value, ok := values[i].(*sql.NullScanner); !ok {
+				return fmt.Errorf("unexpected type %T for field kelurahan_id", values[i])
+			} else if value.Valid {
+				_m.KelurahanID = new(uuid.UUID)
+				*_m.KelurahanID = *value.S.(*uuid.UUID)
+			}
 		case keuskupan.FieldTelepon:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field telepon", values[i])
 			} else if value.Valid {
 				_m.Telepon = new(string)
 				*_m.Telepon = value.String
+			}
+		case keuskupan.FieldFax:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field fax", values[i])
+			} else if value.Valid {
+				_m.Fax = new(string)
+				*_m.Fax = value.String
 			}
 		case keuskupan.FieldEmail:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -174,6 +278,20 @@ func (_m *Keuskupan) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.Website = new(string)
 				*_m.Website = value.String
+			}
+		case keuskupan.FieldLatitude:
+			if value, ok := values[i].(*sql.NullFloat64); !ok {
+				return fmt.Errorf("unexpected type %T for field latitude", values[i])
+			} else if value.Valid {
+				_m.Latitude = new(float64)
+				*_m.Latitude = value.Float64
+			}
+		case keuskupan.FieldLongitude:
+			if value, ok := values[i].(*sql.NullFloat64); !ok {
+				return fmt.Errorf("unexpected type %T for field longitude", values[i])
+			} else if value.Valid {
+				_m.Longitude = new(float64)
+				*_m.Longitude = value.Float64
 			}
 		case keuskupan.FieldActive:
 			if value, ok := values[i].(*sql.NullBool); !ok {
@@ -202,6 +320,21 @@ func (_m *Keuskupan) QueryParoki() *ParokiQuery {
 // QueryKevikepan queries the "kevikepan" edge of the Keuskupan entity.
 func (_m *Keuskupan) QueryKevikepan() *KevikepanQuery {
 	return NewKeuskupanClient(_m.config).QueryKevikepan(_m)
+}
+
+// QueryKota queries the "kota" edge of the Keuskupan entity.
+func (_m *Keuskupan) QueryKota() *KotaQuery {
+	return NewKeuskupanClient(_m.config).QueryKota(_m)
+}
+
+// QueryKecamatan queries the "kecamatan" edge of the Keuskupan entity.
+func (_m *Keuskupan) QueryKecamatan() *KecamatanQuery {
+	return NewKeuskupanClient(_m.config).QueryKecamatan(_m)
+}
+
+// QueryKelurahan queries the "kelurahan" edge of the Keuskupan entity.
+func (_m *Keuskupan) QueryKelurahan() *KelurahanQuery {
+	return NewKeuskupanClient(_m.config).QueryKelurahan(_m)
 }
 
 // Update returns a builder for updating this Keuskupan.
@@ -233,6 +366,16 @@ func (_m *Keuskupan) String() string {
 	builder.WriteString("updated_at=")
 	builder.WriteString(_m.UpdatedAt.Format(time.ANSIC))
 	builder.WriteString(", ")
+	if v := _m.CreatedBy; v != nil {
+		builder.WriteString("created_by=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.UpdatedBy; v != nil {
+		builder.WriteString("updated_by=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
 	if v := _m.DeletedAt; v != nil {
 		builder.WriteString("deleted_at=")
 		builder.WriteString(v.Format(time.ANSIC))
@@ -254,8 +397,28 @@ func (_m *Keuskupan) String() string {
 		builder.WriteString(*v)
 	}
 	builder.WriteString(", ")
+	if v := _m.KotaID; v != nil {
+		builder.WriteString("kota_id=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.KecamatanID; v != nil {
+		builder.WriteString("kecamatan_id=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.KelurahanID; v != nil {
+		builder.WriteString("kelurahan_id=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
 	if v := _m.Telepon; v != nil {
 		builder.WriteString("telepon=")
+		builder.WriteString(*v)
+	}
+	builder.WriteString(", ")
+	if v := _m.Fax; v != nil {
+		builder.WriteString("fax=")
 		builder.WriteString(*v)
 	}
 	builder.WriteString(", ")
@@ -267,6 +430,16 @@ func (_m *Keuskupan) String() string {
 	if v := _m.Website; v != nil {
 		builder.WriteString("website=")
 		builder.WriteString(*v)
+	}
+	builder.WriteString(", ")
+	if v := _m.Latitude; v != nil {
+		builder.WriteString("latitude=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.Longitude; v != nil {
+		builder.WriteString("longitude=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
 	builder.WriteString(", ")
 	builder.WriteString("active=")

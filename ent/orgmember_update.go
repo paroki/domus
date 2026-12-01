@@ -36,6 +36,46 @@ func (_u *OrgMemberUpdate) SetUpdatedAt(v time.Time) *OrgMemberUpdate {
 	return _u
 }
 
+// SetCreatedBy sets the "created_by" field.
+func (_u *OrgMemberUpdate) SetCreatedBy(v uuid.UUID) *OrgMemberUpdate {
+	_u.mutation.SetCreatedBy(v)
+	return _u
+}
+
+// SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
+func (_u *OrgMemberUpdate) SetNillableCreatedBy(v *uuid.UUID) *OrgMemberUpdate {
+	if v != nil {
+		_u.SetCreatedBy(*v)
+	}
+	return _u
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (_u *OrgMemberUpdate) ClearCreatedBy() *OrgMemberUpdate {
+	_u.mutation.ClearCreatedBy()
+	return _u
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (_u *OrgMemberUpdate) SetUpdatedBy(v uuid.UUID) *OrgMemberUpdate {
+	_u.mutation.SetUpdatedBy(v)
+	return _u
+}
+
+// SetNillableUpdatedBy sets the "updated_by" field if the given value is not nil.
+func (_u *OrgMemberUpdate) SetNillableUpdatedBy(v *uuid.UUID) *OrgMemberUpdate {
+	if v != nil {
+		_u.SetUpdatedBy(*v)
+	}
+	return _u
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (_u *OrgMemberUpdate) ClearUpdatedBy() *OrgMemberUpdate {
+	_u.mutation.ClearUpdatedBy()
+	return _u
+}
+
 // SetParokiID sets the "paroki_id" field.
 func (_u *OrgMemberUpdate) SetParokiID(v uuid.UUID) *OrgMemberUpdate {
 	_u.mutation.SetParokiID(v)
@@ -130,7 +170,9 @@ func (_u *OrgMemberUpdate) ClearOrganization() *OrgMemberUpdate {
 
 // Save executes the query and returns the number of nodes affected by the update operation.
 func (_u *OrgMemberUpdate) Save(ctx context.Context) (int, error) {
-	_u.defaults()
+	if err := _u.defaults(); err != nil {
+		return 0, err
+	}
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -157,11 +199,15 @@ func (_u *OrgMemberUpdate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_u *OrgMemberUpdate) defaults() {
+func (_u *OrgMemberUpdate) defaults() error {
 	if _, ok := _u.mutation.UpdatedAt(); !ok {
+		if orgmember.UpdateDefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized orgmember.UpdateDefaultUpdatedAt (forgotten import ent/runtime?)")
+		}
 		v := orgmember.UpdateDefaultUpdatedAt()
 		_u.mutation.SetUpdatedAt(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -196,6 +242,18 @@ func (_u *OrgMemberUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(orgmember.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.CreatedBy(); ok {
+		_spec.SetField(orgmember.FieldCreatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.CreatedByCleared() {
+		_spec.ClearField(orgmember.FieldCreatedBy, field.TypeUUID)
+	}
+	if value, ok := _u.mutation.UpdatedBy(); ok {
+		_spec.SetField(orgmember.FieldUpdatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.UpdatedByCleared() {
+		_spec.ClearField(orgmember.FieldUpdatedBy, field.TypeUUID)
 	}
 	if value, ok := _u.mutation.ParokiID(); ok {
 		_spec.SetField(orgmember.FieldParokiID, field.TypeUUID, value)
@@ -261,6 +319,46 @@ type OrgMemberUpdateOne struct {
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *OrgMemberUpdateOne) SetUpdatedAt(v time.Time) *OrgMemberUpdateOne {
 	_u.mutation.SetUpdatedAt(v)
+	return _u
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (_u *OrgMemberUpdateOne) SetCreatedBy(v uuid.UUID) *OrgMemberUpdateOne {
+	_u.mutation.SetCreatedBy(v)
+	return _u
+}
+
+// SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
+func (_u *OrgMemberUpdateOne) SetNillableCreatedBy(v *uuid.UUID) *OrgMemberUpdateOne {
+	if v != nil {
+		_u.SetCreatedBy(*v)
+	}
+	return _u
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (_u *OrgMemberUpdateOne) ClearCreatedBy() *OrgMemberUpdateOne {
+	_u.mutation.ClearCreatedBy()
+	return _u
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (_u *OrgMemberUpdateOne) SetUpdatedBy(v uuid.UUID) *OrgMemberUpdateOne {
+	_u.mutation.SetUpdatedBy(v)
+	return _u
+}
+
+// SetNillableUpdatedBy sets the "updated_by" field if the given value is not nil.
+func (_u *OrgMemberUpdateOne) SetNillableUpdatedBy(v *uuid.UUID) *OrgMemberUpdateOne {
+	if v != nil {
+		_u.SetUpdatedBy(*v)
+	}
+	return _u
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (_u *OrgMemberUpdateOne) ClearUpdatedBy() *OrgMemberUpdateOne {
+	_u.mutation.ClearUpdatedBy()
 	return _u
 }
 
@@ -371,7 +469,9 @@ func (_u *OrgMemberUpdateOne) Select(field string, fields ...string) *OrgMemberU
 
 // Save executes the query and returns the updated OrgMember entity.
 func (_u *OrgMemberUpdateOne) Save(ctx context.Context) (*OrgMember, error) {
-	_u.defaults()
+	if err := _u.defaults(); err != nil {
+		return nil, err
+	}
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -398,11 +498,15 @@ func (_u *OrgMemberUpdateOne) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_u *OrgMemberUpdateOne) defaults() {
+func (_u *OrgMemberUpdateOne) defaults() error {
 	if _, ok := _u.mutation.UpdatedAt(); !ok {
+		if orgmember.UpdateDefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized orgmember.UpdateDefaultUpdatedAt (forgotten import ent/runtime?)")
+		}
 		v := orgmember.UpdateDefaultUpdatedAt()
 		_u.mutation.SetUpdatedAt(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -454,6 +558,18 @@ func (_u *OrgMemberUpdateOne) sqlSave(ctx context.Context) (_node *OrgMember, er
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(orgmember.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.CreatedBy(); ok {
+		_spec.SetField(orgmember.FieldCreatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.CreatedByCleared() {
+		_spec.ClearField(orgmember.FieldCreatedBy, field.TypeUUID)
+	}
+	if value, ok := _u.mutation.UpdatedBy(); ok {
+		_spec.SetField(orgmember.FieldUpdatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.UpdatedByCleared() {
+		_spec.ClearField(orgmember.FieldUpdatedBy, field.TypeUUID)
 	}
 	if value, ok := _u.mutation.ParokiID(); ok {
 		_spec.SetField(orgmember.FieldParokiID, field.TypeUUID, value)

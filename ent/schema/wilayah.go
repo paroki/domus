@@ -26,7 +26,7 @@ func (Wilayah) Annotations() []schema.Annotation {
 func (Wilayah) Mixin() []ent.Mixin {
 	return []ent.Mixin{
 		IDMixin{},
-		TimeMixin{},
+		AuditMixin{},
 		SoftDeleteMixin{},
 	}
 }

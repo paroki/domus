@@ -37,6 +37,46 @@ func (_u *KeluargaUpdate) SetUpdatedAt(v time.Time) *KeluargaUpdate {
 	return _u
 }
 
+// SetCreatedBy sets the "created_by" field.
+func (_u *KeluargaUpdate) SetCreatedBy(v uuid.UUID) *KeluargaUpdate {
+	_u.mutation.SetCreatedBy(v)
+	return _u
+}
+
+// SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
+func (_u *KeluargaUpdate) SetNillableCreatedBy(v *uuid.UUID) *KeluargaUpdate {
+	if v != nil {
+		_u.SetCreatedBy(*v)
+	}
+	return _u
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (_u *KeluargaUpdate) ClearCreatedBy() *KeluargaUpdate {
+	_u.mutation.ClearCreatedBy()
+	return _u
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (_u *KeluargaUpdate) SetUpdatedBy(v uuid.UUID) *KeluargaUpdate {
+	_u.mutation.SetUpdatedBy(v)
+	return _u
+}
+
+// SetNillableUpdatedBy sets the "updated_by" field if the given value is not nil.
+func (_u *KeluargaUpdate) SetNillableUpdatedBy(v *uuid.UUID) *KeluargaUpdate {
+	if v != nil {
+		_u.SetUpdatedBy(*v)
+	}
+	return _u
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (_u *KeluargaUpdate) ClearUpdatedBy() *KeluargaUpdate {
+	_u.mutation.ClearUpdatedBy()
+	return _u
+}
+
 // SetDeletedAt sets the "deleted_at" field.
 func (_u *KeluargaUpdate) SetDeletedAt(v time.Time) *KeluargaUpdate {
 	_u.mutation.SetDeletedAt(v)
@@ -432,7 +472,9 @@ func (_u *KeluargaUpdate) RemoveDokumen(v ...*UmatDokumen) *KeluargaUpdate {
 
 // Save executes the query and returns the number of nodes affected by the update operation.
 func (_u *KeluargaUpdate) Save(ctx context.Context) (int, error) {
-	_u.defaults()
+	if err := _u.defaults(); err != nil {
+		return 0, err
+	}
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -459,11 +501,15 @@ func (_u *KeluargaUpdate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_u *KeluargaUpdate) defaults() {
+func (_u *KeluargaUpdate) defaults() error {
 	if _, ok := _u.mutation.UpdatedAt(); !ok {
+		if keluarga.UpdateDefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized keluarga.UpdateDefaultUpdatedAt (forgotten import ent/runtime?)")
+		}
 		v := keluarga.UpdateDefaultUpdatedAt()
 		_u.mutation.SetUpdatedAt(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -495,6 +541,18 @@ func (_u *KeluargaUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(keluarga.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.CreatedBy(); ok {
+		_spec.SetField(keluarga.FieldCreatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.CreatedByCleared() {
+		_spec.ClearField(keluarga.FieldCreatedBy, field.TypeUUID)
+	}
+	if value, ok := _u.mutation.UpdatedBy(); ok {
+		_spec.SetField(keluarga.FieldUpdatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.UpdatedByCleared() {
+		_spec.ClearField(keluarga.FieldUpdatedBy, field.TypeUUID)
 	}
 	if value, ok := _u.mutation.DeletedAt(); ok {
 		_spec.SetField(keluarga.FieldDeletedAt, field.TypeTime, value)
@@ -699,6 +757,46 @@ type KeluargaUpdateOne struct {
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *KeluargaUpdateOne) SetUpdatedAt(v time.Time) *KeluargaUpdateOne {
 	_u.mutation.SetUpdatedAt(v)
+	return _u
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (_u *KeluargaUpdateOne) SetCreatedBy(v uuid.UUID) *KeluargaUpdateOne {
+	_u.mutation.SetCreatedBy(v)
+	return _u
+}
+
+// SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
+func (_u *KeluargaUpdateOne) SetNillableCreatedBy(v *uuid.UUID) *KeluargaUpdateOne {
+	if v != nil {
+		_u.SetCreatedBy(*v)
+	}
+	return _u
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (_u *KeluargaUpdateOne) ClearCreatedBy() *KeluargaUpdateOne {
+	_u.mutation.ClearCreatedBy()
+	return _u
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (_u *KeluargaUpdateOne) SetUpdatedBy(v uuid.UUID) *KeluargaUpdateOne {
+	_u.mutation.SetUpdatedBy(v)
+	return _u
+}
+
+// SetNillableUpdatedBy sets the "updated_by" field if the given value is not nil.
+func (_u *KeluargaUpdateOne) SetNillableUpdatedBy(v *uuid.UUID) *KeluargaUpdateOne {
+	if v != nil {
+		_u.SetUpdatedBy(*v)
+	}
+	return _u
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (_u *KeluargaUpdateOne) ClearUpdatedBy() *KeluargaUpdateOne {
+	_u.mutation.ClearUpdatedBy()
 	return _u
 }
 
@@ -1110,7 +1208,9 @@ func (_u *KeluargaUpdateOne) Select(field string, fields ...string) *KeluargaUpd
 
 // Save executes the query and returns the updated Keluarga entity.
 func (_u *KeluargaUpdateOne) Save(ctx context.Context) (*Keluarga, error) {
-	_u.defaults()
+	if err := _u.defaults(); err != nil {
+		return nil, err
+	}
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -1137,11 +1237,15 @@ func (_u *KeluargaUpdateOne) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_u *KeluargaUpdateOne) defaults() {
+func (_u *KeluargaUpdateOne) defaults() error {
 	if _, ok := _u.mutation.UpdatedAt(); !ok {
+		if keluarga.UpdateDefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized keluarga.UpdateDefaultUpdatedAt (forgotten import ent/runtime?)")
+		}
 		v := keluarga.UpdateDefaultUpdatedAt()
 		_u.mutation.SetUpdatedAt(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -1190,6 +1294,18 @@ func (_u *KeluargaUpdateOne) sqlSave(ctx context.Context) (_node *Keluarga, err 
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(keluarga.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.CreatedBy(); ok {
+		_spec.SetField(keluarga.FieldCreatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.CreatedByCleared() {
+		_spec.ClearField(keluarga.FieldCreatedBy, field.TypeUUID)
+	}
+	if value, ok := _u.mutation.UpdatedBy(); ok {
+		_spec.SetField(keluarga.FieldUpdatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.UpdatedByCleared() {
+		_spec.ClearField(keluarga.FieldUpdatedBy, field.TypeUUID)
 	}
 	if value, ok := _u.mutation.DeletedAt(); ok {
 		_spec.SetField(keluarga.FieldDeletedAt, field.TypeTime, value)

@@ -23,17 +23,19 @@ func (s *Service) SearchParoki(
 	limit int,
 ) ([]domain.ParokiResponse, bool, error) {
 	var keuskupanID, kevikepanID, memberUserID *uuid.UUID
+	var kode string
 	var active *bool
 	if req.Filter != nil {
 		keuskupanID = req.Filter.KeuskupanID
 		kevikepanID = req.Filter.KevikepanID
+		kode = strings.TrimSpace(req.Filter.Kode)
 		active = req.Filter.Active
 		if req.Filter.MemberOnly != nil && *req.Filter.MemberOnly {
 			uid := p.UserID
 			memberUserID = &uid
 		}
 	}
-	rows, err := s.repo.SearchParoki(ctx, strings.TrimSpace(req.Q), keuskupanID, kevikepanID, active, memberUserID, cursorCreatedAt, cursorID, limit+1)
+	rows, err := s.repo.SearchParoki(ctx, strings.TrimSpace(req.Q), kode, keuskupanID, kevikepanID, active, memberUserID, cursorCreatedAt, cursorID, limit+1)
 	if err != nil {
 		return nil, false, err
 	}
@@ -102,6 +104,15 @@ func (s *Service) CreateParoki(ctx context.Context, p authx.Principal, req domai
 	statusParoki, err := normalizeOptStatusParoki(req.StatusParoki, false)
 	if err != nil {
 		return domain.ParokiResponse{}, err
+	}
+	if statusParoki != nil && *statusParoki != "" {
+		ok, err := s.HasActiveLookup(ctx, uuid.Nil, "status_paroki", *statusParoki)
+		if err != nil {
+			return domain.ParokiResponse{}, err
+		}
+		if !ok {
+			return domain.ParokiResponse{}, domain.ValidationError("statusParoki", "INVALID_LOOKUP", "Status paroki must reference an active status_paroki lookup.")
+		}
 	}
 	if _, err := s.repo.FindKeuskupanByID(ctx, req.KeuskupanID); ent.IsNotFound(err) {
 		return domain.ParokiResponse{}, domain.ErrKeuskupanNotFound
@@ -259,6 +270,15 @@ func (s *Service) UpdateParoki(ctx context.Context, p authx.Principal, id uuid.U
 	if err != nil {
 		return domain.ParokiResponse{}, err
 	}
+	if statusParokiPtr != nil && *statusParokiPtr != "" {
+		ok, err := s.HasActiveLookup(ctx, id, "status_paroki", *statusParokiPtr)
+		if err != nil {
+			return domain.ParokiResponse{}, err
+		}
+		if !ok {
+			return domain.ParokiResponse{}, domain.ValidationError("statusParoki", "INVALID_LOOKUP", "Status paroki must reference an active status_paroki lookup.")
+		}
+	}
 
 	clearCoords := req.ClearCoordinates != nil && *req.ClearCoordinates
 	effLat, effLng, err := resolveUpdateCoordinates(existing.Latitude, existing.Longitude, req.Latitude, req.Longitude, clearCoords)
@@ -382,6 +402,10 @@ func (s *Service) validateParokiHierarchy(
 		}
 	}
 
+	return s.validateCivilHierarchy(ctx, kotaID, kecamatanID, kelurahanID)
+}
+
+func (s *Service) validateCivilHierarchy(ctx context.Context, kotaID, kecamatanID, kelurahanID *uuid.UUID) error {
 	if kotaID != nil {
 		if _, err := s.repo.FindKotaByID(ctx, *kotaID); ent.IsNotFound(err) {
 			return domain.ErrKotaNotFound

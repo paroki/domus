@@ -23,6 +23,10 @@ type Kevikepan struct {
 	CreatedAt time.Time `json:"created_at,omitempty"`
 	// UpdatedAt holds the value of the "updated_at" field.
 	UpdatedAt time.Time `json:"updated_at,omitempty"`
+	// CreatedBy holds the value of the "created_by" field.
+	CreatedBy *uuid.UUID `json:"created_by,omitempty"`
+	// UpdatedBy holds the value of the "updated_by" field.
+	UpdatedBy *uuid.UUID `json:"updated_by,omitempty"`
 	// DeletedAt holds the value of the "deleted_at" field.
 	DeletedAt *time.Time `json:"deleted_at,omitempty"`
 	// KeuskupanID holds the value of the "keuskupan_id" field.
@@ -33,6 +37,12 @@ type Kevikepan struct {
 	Nama string `json:"nama,omitempty"`
 	// Vikep holds the value of the "vikep" field.
 	Vikep *string `json:"vikep,omitempty"`
+	// Alamat holds the value of the "alamat" field.
+	Alamat *string `json:"alamat,omitempty"`
+	// Telepon holds the value of the "telepon" field.
+	Telepon *string `json:"telepon,omitempty"`
+	// Email holds the value of the "email" field.
+	Email *string `json:"email,omitempty"`
 	// Active holds the value of the "active" field.
 	Active bool `json:"active,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
@@ -77,9 +87,11 @@ func (*Kevikepan) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
+		case kevikepan.FieldCreatedBy, kevikepan.FieldUpdatedBy:
+			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
 		case kevikepan.FieldActive:
 			values[i] = new(sql.NullBool)
-		case kevikepan.FieldKode, kevikepan.FieldNama, kevikepan.FieldVikep:
+		case kevikepan.FieldKode, kevikepan.FieldNama, kevikepan.FieldVikep, kevikepan.FieldAlamat, kevikepan.FieldTelepon, kevikepan.FieldEmail:
 			values[i] = new(sql.NullString)
 		case kevikepan.FieldCreatedAt, kevikepan.FieldUpdatedAt, kevikepan.FieldDeletedAt:
 			values[i] = new(sql.NullTime)
@@ -118,6 +130,20 @@ func (_m *Kevikepan) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.UpdatedAt = value.Time
 			}
+		case kevikepan.FieldCreatedBy:
+			if value, ok := values[i].(*sql.NullScanner); !ok {
+				return fmt.Errorf("unexpected type %T for field created_by", values[i])
+			} else if value.Valid {
+				_m.CreatedBy = new(uuid.UUID)
+				*_m.CreatedBy = *value.S.(*uuid.UUID)
+			}
+		case kevikepan.FieldUpdatedBy:
+			if value, ok := values[i].(*sql.NullScanner); !ok {
+				return fmt.Errorf("unexpected type %T for field updated_by", values[i])
+			} else if value.Valid {
+				_m.UpdatedBy = new(uuid.UUID)
+				*_m.UpdatedBy = *value.S.(*uuid.UUID)
+			}
 		case kevikepan.FieldDeletedAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field deleted_at", values[i])
@@ -149,6 +175,27 @@ func (_m *Kevikepan) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.Vikep = new(string)
 				*_m.Vikep = value.String
+			}
+		case kevikepan.FieldAlamat:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field alamat", values[i])
+			} else if value.Valid {
+				_m.Alamat = new(string)
+				*_m.Alamat = value.String
+			}
+		case kevikepan.FieldTelepon:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field telepon", values[i])
+			} else if value.Valid {
+				_m.Telepon = new(string)
+				*_m.Telepon = value.String
+			}
+		case kevikepan.FieldEmail:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field email", values[i])
+			} else if value.Valid {
+				_m.Email = new(string)
+				*_m.Email = value.String
 			}
 		case kevikepan.FieldActive:
 			if value, ok := values[i].(*sql.NullBool); !ok {
@@ -208,6 +255,16 @@ func (_m *Kevikepan) String() string {
 	builder.WriteString("updated_at=")
 	builder.WriteString(_m.UpdatedAt.Format(time.ANSIC))
 	builder.WriteString(", ")
+	if v := _m.CreatedBy; v != nil {
+		builder.WriteString("created_by=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.UpdatedBy; v != nil {
+		builder.WriteString("updated_by=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
 	if v := _m.DeletedAt; v != nil {
 		builder.WriteString("deleted_at=")
 		builder.WriteString(v.Format(time.ANSIC))
@@ -224,6 +281,21 @@ func (_m *Kevikepan) String() string {
 	builder.WriteString(", ")
 	if v := _m.Vikep; v != nil {
 		builder.WriteString("vikep=")
+		builder.WriteString(*v)
+	}
+	builder.WriteString(", ")
+	if v := _m.Alamat; v != nil {
+		builder.WriteString("alamat=")
+		builder.WriteString(*v)
+	}
+	builder.WriteString(", ")
+	if v := _m.Telepon; v != nil {
+		builder.WriteString("telepon=")
+		builder.WriteString(*v)
+	}
+	builder.WriteString(", ")
+	if v := _m.Email; v != nil {
+		builder.WriteString("email=")
 		builder.WriteString(*v)
 	}
 	builder.WriteString(", ")

@@ -26,7 +26,7 @@ func (OrgPeriode) Annotations() []schema.Annotation {
 func (OrgPeriode) Mixin() []ent.Mixin {
 	return []ent.Mixin{
 		IDMixin{},
-		TimeMixin{},
+		AuditMixin{},
 		SoftDeleteMixin{},
 	}
 }

@@ -50,6 +50,34 @@ func (_c *EventCreate) SetNillableUpdatedAt(v *time.Time) *EventCreate {
 	return _c
 }
 
+// SetCreatedBy sets the "created_by" field.
+func (_c *EventCreate) SetCreatedBy(v uuid.UUID) *EventCreate {
+	_c.mutation.SetCreatedBy(v)
+	return _c
+}
+
+// SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
+func (_c *EventCreate) SetNillableCreatedBy(v *uuid.UUID) *EventCreate {
+	if v != nil {
+		_c.SetCreatedBy(*v)
+	}
+	return _c
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (_c *EventCreate) SetUpdatedBy(v uuid.UUID) *EventCreate {
+	_c.mutation.SetUpdatedBy(v)
+	return _c
+}
+
+// SetNillableUpdatedBy sets the "updated_by" field if the given value is not nil.
+func (_c *EventCreate) SetNillableUpdatedBy(v *uuid.UUID) *EventCreate {
+	if v != nil {
+		_c.SetUpdatedBy(*v)
+	}
+	return _c
+}
+
 // SetDeletedAt sets the "deleted_at" field.
 func (_c *EventCreate) SetDeletedAt(v time.Time) *EventCreate {
 	_c.mutation.SetDeletedAt(v)
@@ -81,12 +109,6 @@ func (_c *EventCreate) SetNillableOrgID(v *uuid.UUID) *EventCreate {
 	if v != nil {
 		_c.SetOrgID(*v)
 	}
-	return _c
-}
-
-// SetCreatedBy sets the "created_by" field.
-func (_c *EventCreate) SetCreatedBy(v uuid.UUID) *EventCreate {
-	_c.mutation.SetCreatedBy(v)
 	return _c
 }
 
@@ -242,7 +264,9 @@ func (_c *EventCreate) Mutation() *EventMutation {
 
 // Save creates the Event in the database.
 func (_c *EventCreate) Save(ctx context.Context) (*Event, error) {
-	_c.defaults()
+	if err := _c.defaults(); err != nil {
+		return nil, err
+	}
 	return withHooks(ctx, _c.sqlSave, _c.mutation, _c.hooks)
 }
 
@@ -269,12 +293,18 @@ func (_c *EventCreate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_c *EventCreate) defaults() {
+func (_c *EventCreate) defaults() error {
 	if _, ok := _c.mutation.CreatedAt(); !ok {
+		if event.DefaultCreatedAt == nil {
+			return fmt.Errorf("ent: uninitialized event.DefaultCreatedAt (forgotten import ent/runtime?)")
+		}
 		v := event.DefaultCreatedAt()
 		_c.mutation.SetCreatedAt(v)
 	}
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
+		if event.DefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized event.DefaultUpdatedAt (forgotten import ent/runtime?)")
+		}
 		v := event.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
 	}
@@ -291,9 +321,13 @@ func (_c *EventCreate) defaults() {
 		_c.mutation.SetStatus(v)
 	}
 	if _, ok := _c.mutation.ID(); !ok {
+		if event.DefaultID == nil {
+			return fmt.Errorf("ent: uninitialized event.DefaultID (forgotten import ent/runtime?)")
+		}
 		v := event.DefaultID()
 		_c.mutation.SetID(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -306,9 +340,6 @@ func (_c *EventCreate) check() error {
 	}
 	if _, ok := _c.mutation.ParokiID(); !ok {
 		return &ValidationError{Name: "paroki_id", err: errors.New(`ent: missing required field "Event.paroki_id"`)}
-	}
-	if _, ok := _c.mutation.CreatedBy(); !ok {
-		return &ValidationError{Name: "created_by", err: errors.New(`ent: missing required field "Event.created_by"`)}
 	}
 	if _, ok := _c.mutation.Title(); !ok {
 		return &ValidationError{Name: "title", err: errors.New(`ent: missing required field "Event.title"`)}
@@ -386,6 +417,14 @@ func (_c *EventCreate) createSpec() (*Event, *sqlgraph.CreateSpec) {
 		_spec.SetField(event.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
 	}
+	if value, ok := _c.mutation.CreatedBy(); ok {
+		_spec.SetField(event.FieldCreatedBy, field.TypeUUID, value)
+		_node.CreatedBy = &value
+	}
+	if value, ok := _c.mutation.UpdatedBy(); ok {
+		_spec.SetField(event.FieldUpdatedBy, field.TypeUUID, value)
+		_node.UpdatedBy = &value
+	}
 	if value, ok := _c.mutation.DeletedAt(); ok {
 		_spec.SetField(event.FieldDeletedAt, field.TypeTime, value)
 		_node.DeletedAt = &value
@@ -397,10 +436,6 @@ func (_c *EventCreate) createSpec() (*Event, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.OrgID(); ok {
 		_spec.SetField(event.FieldOrgID, field.TypeUUID, value)
 		_node.OrgID = &value
-	}
-	if value, ok := _c.mutation.CreatedBy(); ok {
-		_spec.SetField(event.FieldCreatedBy, field.TypeUUID, value)
-		_node.CreatedBy = value
 	}
 	if value, ok := _c.mutation.Title(); ok {
 		_spec.SetField(event.FieldTitle, field.TypeString, value)

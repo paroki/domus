@@ -634,8 +634,26 @@
                     "email": {
                         "type": "string"
                     },
+                    "fax": {
+                        "type": "string"
+                    },
+                    "kecamatanId": {
+                        "type": "string"
+                    },
+                    "kelurahanId": {
+                        "type": "string"
+                    },
                     "kode": {
                         "type": "string"
+                    },
+                    "kotaId": {
+                        "type": "string"
+                    },
+                    "latitude": {
+                        "type": "number"
+                    },
+                    "longitude": {
+                        "type": "number"
                     },
                     "nama": {
                         "minLength": 1,
@@ -662,6 +680,12 @@
                     "active": {
                         "type": "boolean"
                     },
+                    "alamat": {
+                        "type": "string"
+                    },
+                    "email": {
+                        "type": "string"
+                    },
                     "keuskupanId": {
                         "type": "string"
                     },
@@ -670,6 +694,9 @@
                     },
                     "nama": {
                         "minLength": 1,
+                        "type": "string"
+                    },
+                    "telepon": {
                         "type": "string"
                     },
                     "vikep": {
@@ -1624,6 +1651,9 @@
                     "active": {
                         "type": "boolean"
                     },
+                    "kode": {
+                        "type": "string"
+                    },
                     "kotaId": {
                         "type": "string"
                     }
@@ -1840,6 +1870,9 @@
                     },
                     "kecamatanId": {
                         "type": "string"
+                    },
+                    "kode": {
+                        "type": "string"
                     }
                 },
                 "type": "object"
@@ -1858,11 +1891,29 @@
                     "email": {
                         "type": "string"
                     },
+                    "fax": {
+                        "type": "string"
+                    },
                     "id": {
+                        "type": "string"
+                    },
+                    "kecamatanId": {
+                        "type": "string"
+                    },
+                    "kelurahanId": {
                         "type": "string"
                     },
                     "kode": {
                         "type": "string"
+                    },
+                    "kotaId": {
+                        "type": "string"
+                    },
+                    "latitude": {
+                        "type": "number"
+                    },
+                    "longitude": {
+                        "type": "number"
                     },
                     "nama": {
                         "type": "string"
@@ -1886,6 +1937,9 @@
                 "properties": {
                     "active": {
                         "type": "boolean"
+                    },
+                    "kode": {
+                        "type": "string"
                     }
                 },
                 "type": "object"
@@ -1895,7 +1949,13 @@
                     "active": {
                         "type": "boolean"
                     },
+                    "alamat": {
+                        "type": "string"
+                    },
                     "createdAt": {
+                        "type": "string"
+                    },
+                    "email": {
                         "type": "string"
                     },
                     "id": {
@@ -1908,6 +1968,9 @@
                         "type": "string"
                     },
                     "nama": {
+                        "type": "string"
+                    },
+                    "telepon": {
                         "type": "string"
                     },
                     "updatedAt": {
@@ -1925,6 +1988,9 @@
                         "type": "boolean"
                     },
                     "keuskupanId": {
+                        "type": "string"
+                    },
+                    "kode": {
                         "type": "string"
                     }
                 },
@@ -1957,6 +2023,9 @@
                 "properties": {
                     "active": {
                         "type": "boolean"
+                    },
+                    "kode": {
+                        "type": "string"
                     }
                 },
                 "type": "object"
@@ -2353,6 +2422,9 @@
                         "type": "boolean"
                     },
                     "category": {
+                        "type": "string"
+                    },
+                    "code": {
                         "type": "string"
                     },
                     "scope": {
@@ -2922,6 +2994,9 @@
                         "type": "string"
                     },
                     "kevikepanId": {
+                        "type": "string"
+                    },
+                    "kode": {
                         "type": "string"
                     },
                     "memberOnly": {
@@ -3873,6 +3948,9 @@
                     "active": {
                         "type": "boolean"
                     },
+                    "kode": {
+                        "type": "string"
+                    },
                     "wilayahId": {
                         "type": "string"
                     }
@@ -4161,6 +4239,9 @@
                             "wilayah",
                             "stasi"
                         ],
+                        "type": "string"
+                    },
+                    "kode": {
                         "type": "string"
                     }
                 },
@@ -4853,11 +4934,32 @@
                     "alamat": {
                         "type": "string"
                     },
+                    "clearCoordinates": {
+                        "type": "boolean"
+                    },
                     "email": {
+                        "type": "string"
+                    },
+                    "fax": {
+                        "type": "string"
+                    },
+                    "kecamatanId": {
+                        "type": "string"
+                    },
+                    "kelurahanId": {
                         "type": "string"
                     },
                     "kode": {
                         "type": "string"
+                    },
+                    "kotaId": {
+                        "type": "string"
+                    },
+                    "latitude": {
+                        "type": "number"
+                    },
+                    "longitude": {
+                        "type": "number"
                     },
                     "nama": {
                         "minLength": 1,
@@ -4880,6 +4982,12 @@
                     "active": {
                         "type": "boolean"
                     },
+                    "alamat": {
+                        "type": "string"
+                    },
+                    "email": {
+                        "type": "string"
+                    },
                     "keuskupanId": {
                         "type": "string"
                     },
@@ -4888,6 +4996,9 @@
                     },
                     "nama": {
                         "minLength": 1,
+                        "type": "string"
+                    },
+                    "telepon": {
                         "type": "string"
                     },
                     "vikep": {

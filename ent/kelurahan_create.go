@@ -13,6 +13,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/paroki/domus/ent/kecamatan"
 	"github.com/paroki/domus/ent/kelurahan"
+	"github.com/paroki/domus/ent/keuskupan"
 	"github.com/paroki/domus/ent/paroki"
 )
 
@@ -47,6 +48,34 @@ func (_c *KelurahanCreate) SetUpdatedAt(v time.Time) *KelurahanCreate {
 func (_c *KelurahanCreate) SetNillableUpdatedAt(v *time.Time) *KelurahanCreate {
 	if v != nil {
 		_c.SetUpdatedAt(*v)
+	}
+	return _c
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (_c *KelurahanCreate) SetCreatedBy(v uuid.UUID) *KelurahanCreate {
+	_c.mutation.SetCreatedBy(v)
+	return _c
+}
+
+// SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
+func (_c *KelurahanCreate) SetNillableCreatedBy(v *uuid.UUID) *KelurahanCreate {
+	if v != nil {
+		_c.SetCreatedBy(*v)
+	}
+	return _c
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (_c *KelurahanCreate) SetUpdatedBy(v uuid.UUID) *KelurahanCreate {
+	_c.mutation.SetUpdatedBy(v)
+	return _c
+}
+
+// SetNillableUpdatedBy sets the "updated_by" field if the given value is not nil.
+func (_c *KelurahanCreate) SetNillableUpdatedBy(v *uuid.UUID) *KelurahanCreate {
+	if v != nil {
+		_c.SetUpdatedBy(*v)
 	}
 	return _c
 }
@@ -130,6 +159,21 @@ func (_c *KelurahanCreate) SetKecamatan(v *Kecamatan) *KelurahanCreate {
 	return _c.SetKecamatanID(v.ID)
 }
 
+// AddKeuskupanIDs adds the "keuskupan" edge to the Keuskupan entity by IDs.
+func (_c *KelurahanCreate) AddKeuskupanIDs(ids ...uuid.UUID) *KelurahanCreate {
+	_c.mutation.AddKeuskupanIDs(ids...)
+	return _c
+}
+
+// AddKeuskupan adds the "keuskupan" edges to the Keuskupan entity.
+func (_c *KelurahanCreate) AddKeuskupan(v ...*Keuskupan) *KelurahanCreate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddKeuskupanIDs(ids...)
+}
+
 // AddParokiIDs adds the "paroki" edge to the Paroki entity by IDs.
 func (_c *KelurahanCreate) AddParokiIDs(ids ...uuid.UUID) *KelurahanCreate {
 	_c.mutation.AddParokiIDs(ids...)
@@ -152,7 +196,9 @@ func (_c *KelurahanCreate) Mutation() *KelurahanMutation {
 
 // Save creates the Kelurahan in the database.
 func (_c *KelurahanCreate) Save(ctx context.Context) (*Kelurahan, error) {
-	_c.defaults()
+	if err := _c.defaults(); err != nil {
+		return nil, err
+	}
 	return withHooks(ctx, _c.sqlSave, _c.mutation, _c.hooks)
 }
 
@@ -179,12 +225,18 @@ func (_c *KelurahanCreate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_c *KelurahanCreate) defaults() {
+func (_c *KelurahanCreate) defaults() error {
 	if _, ok := _c.mutation.CreatedAt(); !ok {
+		if kelurahan.DefaultCreatedAt == nil {
+			return fmt.Errorf("ent: uninitialized kelurahan.DefaultCreatedAt (forgotten import ent/runtime?)")
+		}
 		v := kelurahan.DefaultCreatedAt()
 		_c.mutation.SetCreatedAt(v)
 	}
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
+		if kelurahan.DefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized kelurahan.DefaultUpdatedAt (forgotten import ent/runtime?)")
+		}
 		v := kelurahan.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
 	}
@@ -193,9 +245,13 @@ func (_c *KelurahanCreate) defaults() {
 		_c.mutation.SetActive(v)
 	}
 	if _, ok := _c.mutation.ID(); !ok {
+		if kelurahan.DefaultID == nil {
+			return fmt.Errorf("ent: uninitialized kelurahan.DefaultID (forgotten import ent/runtime?)")
+		}
 		v := kelurahan.DefaultID()
 		_c.mutation.SetID(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -274,6 +330,14 @@ func (_c *KelurahanCreate) createSpec() (*Kelurahan, *sqlgraph.CreateSpec) {
 		_spec.SetField(kelurahan.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
 	}
+	if value, ok := _c.mutation.CreatedBy(); ok {
+		_spec.SetField(kelurahan.FieldCreatedBy, field.TypeUUID, value)
+		_node.CreatedBy = &value
+	}
+	if value, ok := _c.mutation.UpdatedBy(); ok {
+		_spec.SetField(kelurahan.FieldUpdatedBy, field.TypeUUID, value)
+		_node.UpdatedBy = &value
+	}
 	if value, ok := _c.mutation.DeletedAt(); ok {
 		_spec.SetField(kelurahan.FieldDeletedAt, field.TypeTime, value)
 		_node.DeletedAt = &value
@@ -309,6 +373,22 @@ func (_c *KelurahanCreate) createSpec() (*Kelurahan, *sqlgraph.CreateSpec) {
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
 		_node.KecamatanID = nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.KeuskupanIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   kelurahan.KeuskupanTable,
+			Columns: []string{kelurahan.KeuskupanColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(keuskupan.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	if nodes := _c.mutation.ParokiIDs(); len(nodes) > 0 {

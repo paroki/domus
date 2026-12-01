@@ -26,7 +26,7 @@ func (OrgJabatan) Annotations() []schema.Annotation {
 func (OrgJabatan) Mixin() []ent.Mixin {
 	return []ent.Mixin{
 		IDMixin{},
-		TimeMixin{},
+		AuditMixin{},
 		SoftDeleteMixin{},
 	}
 }

@@ -66,6 +66,16 @@ func UpdatedAt(v time.Time) predicate.Keuskupan {
 	return predicate.Keuskupan(sql.FieldEQ(FieldUpdatedAt, v))
 }
 
+// CreatedBy applies equality check predicate on the "created_by" field. It's identical to CreatedByEQ.
+func CreatedBy(v uuid.UUID) predicate.Keuskupan {
+	return predicate.Keuskupan(sql.FieldEQ(FieldCreatedBy, v))
+}
+
+// UpdatedBy applies equality check predicate on the "updated_by" field. It's identical to UpdatedByEQ.
+func UpdatedBy(v uuid.UUID) predicate.Keuskupan {
+	return predicate.Keuskupan(sql.FieldEQ(FieldUpdatedBy, v))
+}
+
 // DeletedAt applies equality check predicate on the "deleted_at" field. It's identical to DeletedAtEQ.
 func DeletedAt(v time.Time) predicate.Keuskupan {
 	return predicate.Keuskupan(sql.FieldEQ(FieldDeletedAt, v))
@@ -91,9 +101,29 @@ func Alamat(v string) predicate.Keuskupan {
 	return predicate.Keuskupan(sql.FieldEQ(FieldAlamat, v))
 }
 
+// KotaID applies equality check predicate on the "kota_id" field. It's identical to KotaIDEQ.
+func KotaID(v uuid.UUID) predicate.Keuskupan {
+	return predicate.Keuskupan(sql.FieldEQ(FieldKotaID, v))
+}
+
+// KecamatanID applies equality check predicate on the "kecamatan_id" field. It's identical to KecamatanIDEQ.
+func KecamatanID(v uuid.UUID) predicate.Keuskupan {
+	return predicate.Keuskupan(sql.FieldEQ(FieldKecamatanID, v))
+}
+
+// KelurahanID applies equality check predicate on the "kelurahan_id" field. It's identical to KelurahanIDEQ.
+func KelurahanID(v uuid.UUID) predicate.Keuskupan {
+	return predicate.Keuskupan(sql.FieldEQ(FieldKelurahanID, v))
+}
+
 // Telepon applies equality check predicate on the "telepon" field. It's identical to TeleponEQ.
 func Telepon(v string) predicate.Keuskupan {
 	return predicate.Keuskupan(sql.FieldEQ(FieldTelepon, v))
+}
+
+// Fax applies equality check predicate on the "fax" field. It's identical to FaxEQ.
+func Fax(v string) predicate.Keuskupan {
+	return predicate.Keuskupan(sql.FieldEQ(FieldFax, v))
 }
 
 // Email applies equality check predicate on the "email" field. It's identical to EmailEQ.
@@ -104,6 +134,16 @@ func Email(v string) predicate.Keuskupan {
 // Website applies equality check predicate on the "website" field. It's identical to WebsiteEQ.
 func Website(v string) predicate.Keuskupan {
 	return predicate.Keuskupan(sql.FieldEQ(FieldWebsite, v))
+}
+
+// Latitude applies equality check predicate on the "latitude" field. It's identical to LatitudeEQ.
+func Latitude(v float64) predicate.Keuskupan {
+	return predicate.Keuskupan(sql.FieldEQ(FieldLatitude, v))
+}
+
+// Longitude applies equality check predicate on the "longitude" field. It's identical to LongitudeEQ.
+func Longitude(v float64) predicate.Keuskupan {
+	return predicate.Keuskupan(sql.FieldEQ(FieldLongitude, v))
 }
 
 // Active applies equality check predicate on the "active" field. It's identical to ActiveEQ.
@@ -189,6 +229,106 @@ func UpdatedAtLT(v time.Time) predicate.Keuskupan {
 // UpdatedAtLTE applies the LTE predicate on the "updated_at" field.
 func UpdatedAtLTE(v time.Time) predicate.Keuskupan {
 	return predicate.Keuskupan(sql.FieldLTE(FieldUpdatedAt, v))
+}
+
+// CreatedByEQ applies the EQ predicate on the "created_by" field.
+func CreatedByEQ(v uuid.UUID) predicate.Keuskupan {
+	return predicate.Keuskupan(sql.FieldEQ(FieldCreatedBy, v))
+}
+
+// CreatedByNEQ applies the NEQ predicate on the "created_by" field.
+func CreatedByNEQ(v uuid.UUID) predicate.Keuskupan {
+	return predicate.Keuskupan(sql.FieldNEQ(FieldCreatedBy, v))
+}
+
+// CreatedByIn applies the In predicate on the "created_by" field.
+func CreatedByIn(vs ...uuid.UUID) predicate.Keuskupan {
+	return predicate.Keuskupan(sql.FieldIn(FieldCreatedBy, vs...))
+}
+
+// CreatedByNotIn applies the NotIn predicate on the "created_by" field.
+func CreatedByNotIn(vs ...uuid.UUID) predicate.Keuskupan {
+	return predicate.Keuskupan(sql.FieldNotIn(FieldCreatedBy, vs...))
+}
+
+// CreatedByGT applies the GT predicate on the "created_by" field.
+func CreatedByGT(v uuid.UUID) predicate.Keuskupan {
+	return predicate.Keuskupan(sql.FieldGT(FieldCreatedBy, v))
+}
+
+// CreatedByGTE applies the GTE predicate on the "created_by" field.
+func CreatedByGTE(v uuid.UUID) predicate.Keuskupan {
+	return predicate.Keuskupan(sql.FieldGTE(FieldCreatedBy, v))
+}
+
+// CreatedByLT applies the LT predicate on the "created_by" field.
+func CreatedByLT(v uuid.UUID) predicate.Keuskupan {
+	return predicate.Keuskupan(sql.FieldLT(FieldCreatedBy, v))
+}
+
+// CreatedByLTE applies the LTE predicate on the "created_by" field.
+func CreatedByLTE(v uuid.UUID) predicate.Keuskupan {
+	return predicate.Keuskupan(sql.FieldLTE(FieldCreatedBy, v))
+}
+
+// CreatedByIsNil applies the IsNil predicate on the "created_by" field.
+func CreatedByIsNil() predicate.Keuskupan {
+	return predicate.Keuskupan(sql.FieldIsNull(FieldCreatedBy))
+}
+
+// CreatedByNotNil applies the NotNil predicate on the "created_by" field.
+func CreatedByNotNil() predicate.Keuskupan {
+	return predicate.Keuskupan(sql.FieldNotNull(FieldCreatedBy))
+}
+
+// UpdatedByEQ applies the EQ predicate on the "updated_by" field.
+func UpdatedByEQ(v uuid.UUID) predicate.Keuskupan {
+	return predicate.Keuskupan(sql.FieldEQ(FieldUpdatedBy, v))
+}
+
+// UpdatedByNEQ applies the NEQ predicate on the "updated_by" field.
+func UpdatedByNEQ(v uuid.UUID) predicate.Keuskupan {
+	return predicate.Keuskupan(sql.FieldNEQ(FieldUpdatedBy, v))
+}
+
+// UpdatedByIn applies the In predicate on the "updated_by" field.
+func UpdatedByIn(vs ...uuid.UUID) predicate.Keuskupan {
+	return predicate.Keuskupan(sql.FieldIn(FieldUpdatedBy, vs...))
+}
+
+// UpdatedByNotIn applies the NotIn predicate on the "updated_by" field.
+func UpdatedByNotIn(vs ...uuid.UUID) predicate.Keuskupan {
+	return predicate.Keuskupan(sql.FieldNotIn(FieldUpdatedBy, vs...))
+}
+
+// UpdatedByGT applies the GT predicate on the "updated_by" field.
+func UpdatedByGT(v uuid.UUID) predicate.Keuskupan {
+	return predicate.Keuskupan(sql.FieldGT(FieldUpdatedBy, v))
+}
+
+// UpdatedByGTE applies the GTE predicate on the "updated_by" field.
+func UpdatedByGTE(v uuid.UUID) predicate.Keuskupan {
+	return predicate.Keuskupan(sql.FieldGTE(FieldUpdatedBy, v))
+}
+
+// UpdatedByLT applies the LT predicate on the "updated_by" field.
+func UpdatedByLT(v uuid.UUID) predicate.Keuskupan {
+	return predicate.Keuskupan(sql.FieldLT(FieldUpdatedBy, v))
+}
+
+// UpdatedByLTE applies the LTE predicate on the "updated_by" field.
+func UpdatedByLTE(v uuid.UUID) predicate.Keuskupan {
+	return predicate.Keuskupan(sql.FieldLTE(FieldUpdatedBy, v))
+}
+
+// UpdatedByIsNil applies the IsNil predicate on the "updated_by" field.
+func UpdatedByIsNil() predicate.Keuskupan {
+	return predicate.Keuskupan(sql.FieldIsNull(FieldUpdatedBy))
+}
+
+// UpdatedByNotNil applies the NotNil predicate on the "updated_by" field.
+func UpdatedByNotNil() predicate.Keuskupan {
+	return predicate.Keuskupan(sql.FieldNotNull(FieldUpdatedBy))
 }
 
 // DeletedAtEQ applies the EQ predicate on the "deleted_at" field.
@@ -521,6 +661,96 @@ func AlamatContainsFold(v string) predicate.Keuskupan {
 	return predicate.Keuskupan(sql.FieldContainsFold(FieldAlamat, v))
 }
 
+// KotaIDEQ applies the EQ predicate on the "kota_id" field.
+func KotaIDEQ(v uuid.UUID) predicate.Keuskupan {
+	return predicate.Keuskupan(sql.FieldEQ(FieldKotaID, v))
+}
+
+// KotaIDNEQ applies the NEQ predicate on the "kota_id" field.
+func KotaIDNEQ(v uuid.UUID) predicate.Keuskupan {
+	return predicate.Keuskupan(sql.FieldNEQ(FieldKotaID, v))
+}
+
+// KotaIDIn applies the In predicate on the "kota_id" field.
+func KotaIDIn(vs ...uuid.UUID) predicate.Keuskupan {
+	return predicate.Keuskupan(sql.FieldIn(FieldKotaID, vs...))
+}
+
+// KotaIDNotIn applies the NotIn predicate on the "kota_id" field.
+func KotaIDNotIn(vs ...uuid.UUID) predicate.Keuskupan {
+	return predicate.Keuskupan(sql.FieldNotIn(FieldKotaID, vs...))
+}
+
+// KotaIDIsNil applies the IsNil predicate on the "kota_id" field.
+func KotaIDIsNil() predicate.Keuskupan {
+	return predicate.Keuskupan(sql.FieldIsNull(FieldKotaID))
+}
+
+// KotaIDNotNil applies the NotNil predicate on the "kota_id" field.
+func KotaIDNotNil() predicate.Keuskupan {
+	return predicate.Keuskupan(sql.FieldNotNull(FieldKotaID))
+}
+
+// KecamatanIDEQ applies the EQ predicate on the "kecamatan_id" field.
+func KecamatanIDEQ(v uuid.UUID) predicate.Keuskupan {
+	return predicate.Keuskupan(sql.FieldEQ(FieldKecamatanID, v))
+}
+
+// KecamatanIDNEQ applies the NEQ predicate on the "kecamatan_id" field.
+func KecamatanIDNEQ(v uuid.UUID) predicate.Keuskupan {
+	return predicate.Keuskupan(sql.FieldNEQ(FieldKecamatanID, v))
+}
+
+// KecamatanIDIn applies the In predicate on the "kecamatan_id" field.
+func KecamatanIDIn(vs ...uuid.UUID) predicate.Keuskupan {
+	return predicate.Keuskupan(sql.FieldIn(FieldKecamatanID, vs...))
+}
+
+// KecamatanIDNotIn applies the NotIn predicate on the "kecamatan_id" field.
+func KecamatanIDNotIn(vs ...uuid.UUID) predicate.Keuskupan {
+	return predicate.Keuskupan(sql.FieldNotIn(FieldKecamatanID, vs...))
+}
+
+// KecamatanIDIsNil applies the IsNil predicate on the "kecamatan_id" field.
+func KecamatanIDIsNil() predicate.Keuskupan {
+	return predicate.Keuskupan(sql.FieldIsNull(FieldKecamatanID))
+}
+
+// KecamatanIDNotNil applies the NotNil predicate on the "kecamatan_id" field.
+func KecamatanIDNotNil() predicate.Keuskupan {
+	return predicate.Keuskupan(sql.FieldNotNull(FieldKecamatanID))
+}
+
+// KelurahanIDEQ applies the EQ predicate on the "kelurahan_id" field.
+func KelurahanIDEQ(v uuid.UUID) predicate.Keuskupan {
+	return predicate.Keuskupan(sql.FieldEQ(FieldKelurahanID, v))
+}
+
+// KelurahanIDNEQ applies the NEQ predicate on the "kelurahan_id" field.
+func KelurahanIDNEQ(v uuid.UUID) predicate.Keuskupan {
+	return predicate.Keuskupan(sql.FieldNEQ(FieldKelurahanID, v))
+}
+
+// KelurahanIDIn applies the In predicate on the "kelurahan_id" field.
+func KelurahanIDIn(vs ...uuid.UUID) predicate.Keuskupan {
+	return predicate.Keuskupan(sql.FieldIn(FieldKelurahanID, vs...))
+}
+
+// KelurahanIDNotIn applies the NotIn predicate on the "kelurahan_id" field.
+func KelurahanIDNotIn(vs ...uuid.UUID) predicate.Keuskupan {
+	return predicate.Keuskupan(sql.FieldNotIn(FieldKelurahanID, vs...))
+}
+
+// KelurahanIDIsNil applies the IsNil predicate on the "kelurahan_id" field.
+func KelurahanIDIsNil() predicate.Keuskupan {
+	return predicate.Keuskupan(sql.FieldIsNull(FieldKelurahanID))
+}
+
+// KelurahanIDNotNil applies the NotNil predicate on the "kelurahan_id" field.
+func KelurahanIDNotNil() predicate.Keuskupan {
+	return predicate.Keuskupan(sql.FieldNotNull(FieldKelurahanID))
+}
+
 // TeleponEQ applies the EQ predicate on the "telepon" field.
 func TeleponEQ(v string) predicate.Keuskupan {
 	return predicate.Keuskupan(sql.FieldEQ(FieldTelepon, v))
@@ -594,6 +824,81 @@ func TeleponEqualFold(v string) predicate.Keuskupan {
 // TeleponContainsFold applies the ContainsFold predicate on the "telepon" field.
 func TeleponContainsFold(v string) predicate.Keuskupan {
 	return predicate.Keuskupan(sql.FieldContainsFold(FieldTelepon, v))
+}
+
+// FaxEQ applies the EQ predicate on the "fax" field.
+func FaxEQ(v string) predicate.Keuskupan {
+	return predicate.Keuskupan(sql.FieldEQ(FieldFax, v))
+}
+
+// FaxNEQ applies the NEQ predicate on the "fax" field.
+func FaxNEQ(v string) predicate.Keuskupan {
+	return predicate.Keuskupan(sql.FieldNEQ(FieldFax, v))
+}
+
+// FaxIn applies the In predicate on the "fax" field.
+func FaxIn(vs ...string) predicate.Keuskupan {
+	return predicate.Keuskupan(sql.FieldIn(FieldFax, vs...))
+}
+
+// FaxNotIn applies the NotIn predicate on the "fax" field.
+func FaxNotIn(vs ...string) predicate.Keuskupan {
+	return predicate.Keuskupan(sql.FieldNotIn(FieldFax, vs...))
+}
+
+// FaxGT applies the GT predicate on the "fax" field.
+func FaxGT(v string) predicate.Keuskupan {
+	return predicate.Keuskupan(sql.FieldGT(FieldFax, v))
+}
+
+// FaxGTE applies the GTE predicate on the "fax" field.
+func FaxGTE(v string) predicate.Keuskupan {
+	return predicate.Keuskupan(sql.FieldGTE(FieldFax, v))
+}
+
+// FaxLT applies the LT predicate on the "fax" field.
+func FaxLT(v string) predicate.Keuskupan {
+	return predicate.Keuskupan(sql.FieldLT(FieldFax, v))
+}
+
+// FaxLTE applies the LTE predicate on the "fax" field.
+func FaxLTE(v string) predicate.Keuskupan {
+	return predicate.Keuskupan(sql.FieldLTE(FieldFax, v))
+}
+
+// FaxContains applies the Contains predicate on the "fax" field.
+func FaxContains(v string) predicate.Keuskupan {
+	return predicate.Keuskupan(sql.FieldContains(FieldFax, v))
+}
+
+// FaxHasPrefix applies the HasPrefix predicate on the "fax" field.
+func FaxHasPrefix(v string) predicate.Keuskupan {
+	return predicate.Keuskupan(sql.FieldHasPrefix(FieldFax, v))
+}
+
+// FaxHasSuffix applies the HasSuffix predicate on the "fax" field.
+func FaxHasSuffix(v string) predicate.Keuskupan {
+	return predicate.Keuskupan(sql.FieldHasSuffix(FieldFax, v))
+}
+
+// FaxIsNil applies the IsNil predicate on the "fax" field.
+func FaxIsNil() predicate.Keuskupan {
+	return predicate.Keuskupan(sql.FieldIsNull(FieldFax))
+}
+
+// FaxNotNil applies the NotNil predicate on the "fax" field.
+func FaxNotNil() predicate.Keuskupan {
+	return predicate.Keuskupan(sql.FieldNotNull(FieldFax))
+}
+
+// FaxEqualFold applies the EqualFold predicate on the "fax" field.
+func FaxEqualFold(v string) predicate.Keuskupan {
+	return predicate.Keuskupan(sql.FieldEqualFold(FieldFax, v))
+}
+
+// FaxContainsFold applies the ContainsFold predicate on the "fax" field.
+func FaxContainsFold(v string) predicate.Keuskupan {
+	return predicate.Keuskupan(sql.FieldContainsFold(FieldFax, v))
 }
 
 // EmailEQ applies the EQ predicate on the "email" field.
@@ -746,6 +1051,106 @@ func WebsiteContainsFold(v string) predicate.Keuskupan {
 	return predicate.Keuskupan(sql.FieldContainsFold(FieldWebsite, v))
 }
 
+// LatitudeEQ applies the EQ predicate on the "latitude" field.
+func LatitudeEQ(v float64) predicate.Keuskupan {
+	return predicate.Keuskupan(sql.FieldEQ(FieldLatitude, v))
+}
+
+// LatitudeNEQ applies the NEQ predicate on the "latitude" field.
+func LatitudeNEQ(v float64) predicate.Keuskupan {
+	return predicate.Keuskupan(sql.FieldNEQ(FieldLatitude, v))
+}
+
+// LatitudeIn applies the In predicate on the "latitude" field.
+func LatitudeIn(vs ...float64) predicate.Keuskupan {
+	return predicate.Keuskupan(sql.FieldIn(FieldLatitude, vs...))
+}
+
+// LatitudeNotIn applies the NotIn predicate on the "latitude" field.
+func LatitudeNotIn(vs ...float64) predicate.Keuskupan {
+	return predicate.Keuskupan(sql.FieldNotIn(FieldLatitude, vs...))
+}
+
+// LatitudeGT applies the GT predicate on the "latitude" field.
+func LatitudeGT(v float64) predicate.Keuskupan {
+	return predicate.Keuskupan(sql.FieldGT(FieldLatitude, v))
+}
+
+// LatitudeGTE applies the GTE predicate on the "latitude" field.
+func LatitudeGTE(v float64) predicate.Keuskupan {
+	return predicate.Keuskupan(sql.FieldGTE(FieldLatitude, v))
+}
+
+// LatitudeLT applies the LT predicate on the "latitude" field.
+func LatitudeLT(v float64) predicate.Keuskupan {
+	return predicate.Keuskupan(sql.FieldLT(FieldLatitude, v))
+}
+
+// LatitudeLTE applies the LTE predicate on the "latitude" field.
+func LatitudeLTE(v float64) predicate.Keuskupan {
+	return predicate.Keuskupan(sql.FieldLTE(FieldLatitude, v))
+}
+
+// LatitudeIsNil applies the IsNil predicate on the "latitude" field.
+func LatitudeIsNil() predicate.Keuskupan {
+	return predicate.Keuskupan(sql.FieldIsNull(FieldLatitude))
+}
+
+// LatitudeNotNil applies the NotNil predicate on the "latitude" field.
+func LatitudeNotNil() predicate.Keuskupan {
+	return predicate.Keuskupan(sql.FieldNotNull(FieldLatitude))
+}
+
+// LongitudeEQ applies the EQ predicate on the "longitude" field.
+func LongitudeEQ(v float64) predicate.Keuskupan {
+	return predicate.Keuskupan(sql.FieldEQ(FieldLongitude, v))
+}
+
+// LongitudeNEQ applies the NEQ predicate on the "longitude" field.
+func LongitudeNEQ(v float64) predicate.Keuskupan {
+	return predicate.Keuskupan(sql.FieldNEQ(FieldLongitude, v))
+}
+
+// LongitudeIn applies the In predicate on the "longitude" field.
+func LongitudeIn(vs ...float64) predicate.Keuskupan {
+	return predicate.Keuskupan(sql.FieldIn(FieldLongitude, vs...))
+}
+
+// LongitudeNotIn applies the NotIn predicate on the "longitude" field.
+func LongitudeNotIn(vs ...float64) predicate.Keuskupan {
+	return predicate.Keuskupan(sql.FieldNotIn(FieldLongitude, vs...))
+}
+
+// LongitudeGT applies the GT predicate on the "longitude" field.
+func LongitudeGT(v float64) predicate.Keuskupan {
+	return predicate.Keuskupan(sql.FieldGT(FieldLongitude, v))
+}
+
+// LongitudeGTE applies the GTE predicate on the "longitude" field.
+func LongitudeGTE(v float64) predicate.Keuskupan {
+	return predicate.Keuskupan(sql.FieldGTE(FieldLongitude, v))
+}
+
+// LongitudeLT applies the LT predicate on the "longitude" field.
+func LongitudeLT(v float64) predicate.Keuskupan {
+	return predicate.Keuskupan(sql.FieldLT(FieldLongitude, v))
+}
+
+// LongitudeLTE applies the LTE predicate on the "longitude" field.
+func LongitudeLTE(v float64) predicate.Keuskupan {
+	return predicate.Keuskupan(sql.FieldLTE(FieldLongitude, v))
+}
+
+// LongitudeIsNil applies the IsNil predicate on the "longitude" field.
+func LongitudeIsNil() predicate.Keuskupan {
+	return predicate.Keuskupan(sql.FieldIsNull(FieldLongitude))
+}
+
+// LongitudeNotNil applies the NotNil predicate on the "longitude" field.
+func LongitudeNotNil() predicate.Keuskupan {
+	return predicate.Keuskupan(sql.FieldNotNull(FieldLongitude))
+}
+
 // ActiveEQ applies the EQ predicate on the "active" field.
 func ActiveEQ(v bool) predicate.Keuskupan {
 	return predicate.Keuskupan(sql.FieldEQ(FieldActive, v))
@@ -794,6 +1199,75 @@ func HasKevikepan() predicate.Keuskupan {
 func HasKevikepanWith(preds ...predicate.Kevikepan) predicate.Keuskupan {
 	return predicate.Keuskupan(func(s *sql.Selector) {
 		step := newKevikepanStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasKota applies the HasEdge predicate on the "kota" edge.
+func HasKota() predicate.Keuskupan {
+	return predicate.Keuskupan(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, KotaTable, KotaColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasKotaWith applies the HasEdge predicate on the "kota" edge with a given conditions (other predicates).
+func HasKotaWith(preds ...predicate.Kota) predicate.Keuskupan {
+	return predicate.Keuskupan(func(s *sql.Selector) {
+		step := newKotaStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasKecamatan applies the HasEdge predicate on the "kecamatan" edge.
+func HasKecamatan() predicate.Keuskupan {
+	return predicate.Keuskupan(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, KecamatanTable, KecamatanColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasKecamatanWith applies the HasEdge predicate on the "kecamatan" edge with a given conditions (other predicates).
+func HasKecamatanWith(preds ...predicate.Kecamatan) predicate.Keuskupan {
+	return predicate.Keuskupan(func(s *sql.Selector) {
+		step := newKecamatanStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasKelurahan applies the HasEdge predicate on the "kelurahan" edge.
+func HasKelurahan() predicate.Keuskupan {
+	return predicate.Keuskupan(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, KelurahanTable, KelurahanColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasKelurahanWith applies the HasEdge predicate on the "kelurahan" edge with a given conditions (other predicates).
+func HasKelurahanWith(preds ...predicate.Kelurahan) predicate.Keuskupan {
+	return predicate.Keuskupan(func(s *sql.Selector) {
+		step := newKelurahanStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)

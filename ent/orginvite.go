@@ -23,6 +23,10 @@ type OrgInvite struct {
 	CreatedAt time.Time `json:"created_at,omitempty"`
 	// UpdatedAt holds the value of the "updated_at" field.
 	UpdatedAt time.Time `json:"updated_at,omitempty"`
+	// CreatedBy holds the value of the "created_by" field.
+	CreatedBy *uuid.UUID `json:"created_by,omitempty"`
+	// UpdatedBy holds the value of the "updated_by" field.
+	UpdatedBy *uuid.UUID `json:"updated_by,omitempty"`
 	// ParokiID holds the value of the "paroki_id" field.
 	ParokiID uuid.UUID `json:"paroki_id,omitempty"`
 	// OrgID holds the value of the "org_id" field.
@@ -39,8 +43,6 @@ type OrgInvite struct {
 	ExpiresAt time.Time `json:"expires_at,omitempty"`
 	// RevokedAt holds the value of the "revoked_at" field.
 	RevokedAt *time.Time `json:"revoked_at,omitempty"`
-	// CreatedBy holds the value of the "created_by" field.
-	CreatedBy uuid.UUID `json:"created_by,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the OrgInviteQuery when eager-loading is set.
 	Edges        OrgInviteEdges `json:"edges"`
@@ -72,13 +74,15 @@ func (*OrgInvite) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
+		case orginvite.FieldCreatedBy, orginvite.FieldUpdatedBy:
+			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
 		case orginvite.FieldMaxUses, orginvite.FieldUsedCount:
 			values[i] = new(sql.NullInt64)
 		case orginvite.FieldCode, orginvite.FieldRole:
 			values[i] = new(sql.NullString)
 		case orginvite.FieldCreatedAt, orginvite.FieldUpdatedAt, orginvite.FieldExpiresAt, orginvite.FieldRevokedAt:
 			values[i] = new(sql.NullTime)
-		case orginvite.FieldID, orginvite.FieldParokiID, orginvite.FieldOrgID, orginvite.FieldCreatedBy:
+		case orginvite.FieldID, orginvite.FieldParokiID, orginvite.FieldOrgID:
 			values[i] = new(uuid.UUID)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -112,6 +116,20 @@ func (_m *OrgInvite) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field updated_at", values[i])
 			} else if value.Valid {
 				_m.UpdatedAt = value.Time
+			}
+		case orginvite.FieldCreatedBy:
+			if value, ok := values[i].(*sql.NullScanner); !ok {
+				return fmt.Errorf("unexpected type %T for field created_by", values[i])
+			} else if value.Valid {
+				_m.CreatedBy = new(uuid.UUID)
+				*_m.CreatedBy = *value.S.(*uuid.UUID)
+			}
+		case orginvite.FieldUpdatedBy:
+			if value, ok := values[i].(*sql.NullScanner); !ok {
+				return fmt.Errorf("unexpected type %T for field updated_by", values[i])
+			} else if value.Valid {
+				_m.UpdatedBy = new(uuid.UUID)
+				*_m.UpdatedBy = *value.S.(*uuid.UUID)
 			}
 		case orginvite.FieldParokiID:
 			if value, ok := values[i].(*uuid.UUID); !ok {
@@ -163,12 +181,6 @@ func (_m *OrgInvite) assignValues(columns []string, values []any) error {
 				_m.RevokedAt = new(time.Time)
 				*_m.RevokedAt = value.Time
 			}
-		case orginvite.FieldCreatedBy:
-			if value, ok := values[i].(*uuid.UUID); !ok {
-				return fmt.Errorf("unexpected type %T for field created_by", values[i])
-			} else if value != nil {
-				_m.CreatedBy = *value
-			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
 		}
@@ -216,6 +228,16 @@ func (_m *OrgInvite) String() string {
 	builder.WriteString("updated_at=")
 	builder.WriteString(_m.UpdatedAt.Format(time.ANSIC))
 	builder.WriteString(", ")
+	if v := _m.CreatedBy; v != nil {
+		builder.WriteString("created_by=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.UpdatedBy; v != nil {
+		builder.WriteString("updated_by=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
 	builder.WriteString("paroki_id=")
 	builder.WriteString(fmt.Sprintf("%v", _m.ParokiID))
 	builder.WriteString(", ")
@@ -243,9 +265,6 @@ func (_m *OrgInvite) String() string {
 		builder.WriteString("revoked_at=")
 		builder.WriteString(v.Format(time.ANSIC))
 	}
-	builder.WriteString(", ")
-	builder.WriteString("created_by=")
-	builder.WriteString(fmt.Sprintf("%v", _m.CreatedBy))
 	builder.WriteByte(')')
 	return builder.String()
 }

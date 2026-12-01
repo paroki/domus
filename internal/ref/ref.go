@@ -97,6 +97,8 @@ func (f *Feature) RegisterPermissions(ctx context.Context, e *authz.Enforcer) er
 		{user.RoleUser, PermSipil, authz.ActionRead},
 		{user.RoleUser, PermParoki, authz.ActionRead},
 		{user.RoleUser, PermMasterData, authz.ActionRead},
+		{"tenant:keuskupan-admin", PermKeuskupan, authz.ActionRead},
+		{"tenant:keuskupan-admin", PermKeuskupan, authz.ActionWrite},
 		{"tenant:keuskupan-admin", PermKevikepan, authz.ActionRead},
 		{"tenant:keuskupan-admin", PermKevikepan, authz.ActionWrite},
 		{"tenant:keuskupan-admin", PermParoki, authz.ActionRead},

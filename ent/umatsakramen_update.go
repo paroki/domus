@@ -36,6 +36,46 @@ func (_u *UmatSakramenUpdate) SetUpdatedAt(v time.Time) *UmatSakramenUpdate {
 	return _u
 }
 
+// SetCreatedBy sets the "created_by" field.
+func (_u *UmatSakramenUpdate) SetCreatedBy(v uuid.UUID) *UmatSakramenUpdate {
+	_u.mutation.SetCreatedBy(v)
+	return _u
+}
+
+// SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
+func (_u *UmatSakramenUpdate) SetNillableCreatedBy(v *uuid.UUID) *UmatSakramenUpdate {
+	if v != nil {
+		_u.SetCreatedBy(*v)
+	}
+	return _u
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (_u *UmatSakramenUpdate) ClearCreatedBy() *UmatSakramenUpdate {
+	_u.mutation.ClearCreatedBy()
+	return _u
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (_u *UmatSakramenUpdate) SetUpdatedBy(v uuid.UUID) *UmatSakramenUpdate {
+	_u.mutation.SetUpdatedBy(v)
+	return _u
+}
+
+// SetNillableUpdatedBy sets the "updated_by" field if the given value is not nil.
+func (_u *UmatSakramenUpdate) SetNillableUpdatedBy(v *uuid.UUID) *UmatSakramenUpdate {
+	if v != nil {
+		_u.SetUpdatedBy(*v)
+	}
+	return _u
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (_u *UmatSakramenUpdate) ClearUpdatedBy() *UmatSakramenUpdate {
+	_u.mutation.ClearUpdatedBy()
+	return _u
+}
+
 // SetParokiID sets the "paroki_id" field.
 func (_u *UmatSakramenUpdate) SetParokiID(v uuid.UUID) *UmatSakramenUpdate {
 	_u.mutation.SetParokiID(v)
@@ -256,7 +296,9 @@ func (_u *UmatSakramenUpdate) ClearUmat() *UmatSakramenUpdate {
 
 // Save executes the query and returns the number of nodes affected by the update operation.
 func (_u *UmatSakramenUpdate) Save(ctx context.Context) (int, error) {
-	_u.defaults()
+	if err := _u.defaults(); err != nil {
+		return 0, err
+	}
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -283,11 +325,15 @@ func (_u *UmatSakramenUpdate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_u *UmatSakramenUpdate) defaults() {
+func (_u *UmatSakramenUpdate) defaults() error {
 	if _, ok := _u.mutation.UpdatedAt(); !ok {
+		if umatsakramen.UpdateDefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized umatsakramen.UpdateDefaultUpdatedAt (forgotten import ent/runtime?)")
+		}
 		v := umatsakramen.UpdateDefaultUpdatedAt()
 		_u.mutation.SetUpdatedAt(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -317,6 +363,18 @@ func (_u *UmatSakramenUpdate) sqlSave(ctx context.Context) (_node int, err error
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(umatsakramen.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.CreatedBy(); ok {
+		_spec.SetField(umatsakramen.FieldCreatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.CreatedByCleared() {
+		_spec.ClearField(umatsakramen.FieldCreatedBy, field.TypeUUID)
+	}
+	if value, ok := _u.mutation.UpdatedBy(); ok {
+		_spec.SetField(umatsakramen.FieldUpdatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.UpdatedByCleared() {
+		_spec.ClearField(umatsakramen.FieldUpdatedBy, field.TypeUUID)
 	}
 	if value, ok := _u.mutation.ParokiID(); ok {
 		_spec.SetField(umatsakramen.FieldParokiID, field.TypeUUID, value)
@@ -424,6 +482,46 @@ type UmatSakramenUpdateOne struct {
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *UmatSakramenUpdateOne) SetUpdatedAt(v time.Time) *UmatSakramenUpdateOne {
 	_u.mutation.SetUpdatedAt(v)
+	return _u
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (_u *UmatSakramenUpdateOne) SetCreatedBy(v uuid.UUID) *UmatSakramenUpdateOne {
+	_u.mutation.SetCreatedBy(v)
+	return _u
+}
+
+// SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
+func (_u *UmatSakramenUpdateOne) SetNillableCreatedBy(v *uuid.UUID) *UmatSakramenUpdateOne {
+	if v != nil {
+		_u.SetCreatedBy(*v)
+	}
+	return _u
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (_u *UmatSakramenUpdateOne) ClearCreatedBy() *UmatSakramenUpdateOne {
+	_u.mutation.ClearCreatedBy()
+	return _u
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (_u *UmatSakramenUpdateOne) SetUpdatedBy(v uuid.UUID) *UmatSakramenUpdateOne {
+	_u.mutation.SetUpdatedBy(v)
+	return _u
+}
+
+// SetNillableUpdatedBy sets the "updated_by" field if the given value is not nil.
+func (_u *UmatSakramenUpdateOne) SetNillableUpdatedBy(v *uuid.UUID) *UmatSakramenUpdateOne {
+	if v != nil {
+		_u.SetUpdatedBy(*v)
+	}
+	return _u
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (_u *UmatSakramenUpdateOne) ClearUpdatedBy() *UmatSakramenUpdateOne {
+	_u.mutation.ClearUpdatedBy()
 	return _u
 }
 
@@ -660,7 +758,9 @@ func (_u *UmatSakramenUpdateOne) Select(field string, fields ...string) *UmatSak
 
 // Save executes the query and returns the updated UmatSakramen entity.
 func (_u *UmatSakramenUpdateOne) Save(ctx context.Context) (*UmatSakramen, error) {
-	_u.defaults()
+	if err := _u.defaults(); err != nil {
+		return nil, err
+	}
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -687,11 +787,15 @@ func (_u *UmatSakramenUpdateOne) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_u *UmatSakramenUpdateOne) defaults() {
+func (_u *UmatSakramenUpdateOne) defaults() error {
 	if _, ok := _u.mutation.UpdatedAt(); !ok {
+		if umatsakramen.UpdateDefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized umatsakramen.UpdateDefaultUpdatedAt (forgotten import ent/runtime?)")
+		}
 		v := umatsakramen.UpdateDefaultUpdatedAt()
 		_u.mutation.SetUpdatedAt(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -738,6 +842,18 @@ func (_u *UmatSakramenUpdateOne) sqlSave(ctx context.Context) (_node *UmatSakram
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(umatsakramen.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.CreatedBy(); ok {
+		_spec.SetField(umatsakramen.FieldCreatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.CreatedByCleared() {
+		_spec.ClearField(umatsakramen.FieldCreatedBy, field.TypeUUID)
+	}
+	if value, ok := _u.mutation.UpdatedBy(); ok {
+		_spec.SetField(umatsakramen.FieldUpdatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.UpdatedByCleared() {
+		_spec.ClearField(umatsakramen.FieldUpdatedBy, field.TypeUUID)
 	}
 	if value, ok := _u.mutation.ParokiID(); ok {
 		_spec.SetField(umatsakramen.FieldParokiID, field.TypeUUID, value)

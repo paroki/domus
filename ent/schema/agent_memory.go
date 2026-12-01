@@ -25,7 +25,7 @@ func (AgentMemory) Annotations() []schema.Annotation {
 func (AgentMemory) Mixin() []ent.Mixin {
 	return []ent.Mixin{
 		IDMixin{},
-		TimeMixin{},
+		AuditMixin{},
 	}
 }
 

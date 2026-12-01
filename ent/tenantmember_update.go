@@ -36,6 +36,46 @@ func (_u *TenantMemberUpdate) SetUpdatedAt(v time.Time) *TenantMemberUpdate {
 	return _u
 }
 
+// SetCreatedBy sets the "created_by" field.
+func (_u *TenantMemberUpdate) SetCreatedBy(v uuid.UUID) *TenantMemberUpdate {
+	_u.mutation.SetCreatedBy(v)
+	return _u
+}
+
+// SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
+func (_u *TenantMemberUpdate) SetNillableCreatedBy(v *uuid.UUID) *TenantMemberUpdate {
+	if v != nil {
+		_u.SetCreatedBy(*v)
+	}
+	return _u
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (_u *TenantMemberUpdate) ClearCreatedBy() *TenantMemberUpdate {
+	_u.mutation.ClearCreatedBy()
+	return _u
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (_u *TenantMemberUpdate) SetUpdatedBy(v uuid.UUID) *TenantMemberUpdate {
+	_u.mutation.SetUpdatedBy(v)
+	return _u
+}
+
+// SetNillableUpdatedBy sets the "updated_by" field if the given value is not nil.
+func (_u *TenantMemberUpdate) SetNillableUpdatedBy(v *uuid.UUID) *TenantMemberUpdate {
+	if v != nil {
+		_u.SetUpdatedBy(*v)
+	}
+	return _u
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (_u *TenantMemberUpdate) ClearUpdatedBy() *TenantMemberUpdate {
+	_u.mutation.ClearUpdatedBy()
+	return _u
+}
+
 // SetTenantID sets the "tenant_id" field.
 func (_u *TenantMemberUpdate) SetTenantID(v uuid.UUID) *TenantMemberUpdate {
 	_u.mutation.SetTenantID(v)
@@ -124,7 +164,9 @@ func (_u *TenantMemberUpdate) ClearTenant() *TenantMemberUpdate {
 
 // Save executes the query and returns the number of nodes affected by the update operation.
 func (_u *TenantMemberUpdate) Save(ctx context.Context) (int, error) {
-	_u.defaults()
+	if err := _u.defaults(); err != nil {
+		return 0, err
+	}
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -151,11 +193,15 @@ func (_u *TenantMemberUpdate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_u *TenantMemberUpdate) defaults() {
+func (_u *TenantMemberUpdate) defaults() error {
 	if _, ok := _u.mutation.UpdatedAt(); !ok {
+		if tenantmember.UpdateDefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized tenantmember.UpdateDefaultUpdatedAt (forgotten import ent/runtime?)")
+		}
 		v := tenantmember.UpdateDefaultUpdatedAt()
 		_u.mutation.SetUpdatedAt(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -185,6 +231,18 @@ func (_u *TenantMemberUpdate) sqlSave(ctx context.Context) (_node int, err error
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(tenantmember.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.CreatedBy(); ok {
+		_spec.SetField(tenantmember.FieldCreatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.CreatedByCleared() {
+		_spec.ClearField(tenantmember.FieldCreatedBy, field.TypeUUID)
+	}
+	if value, ok := _u.mutation.UpdatedBy(); ok {
+		_spec.SetField(tenantmember.FieldUpdatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.UpdatedByCleared() {
+		_spec.ClearField(tenantmember.FieldUpdatedBy, field.TypeUUID)
 	}
 	if value, ok := _u.mutation.UserID(); ok {
 		_spec.SetField(tenantmember.FieldUserID, field.TypeUUID, value)
@@ -250,6 +308,46 @@ type TenantMemberUpdateOne struct {
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *TenantMemberUpdateOne) SetUpdatedAt(v time.Time) *TenantMemberUpdateOne {
 	_u.mutation.SetUpdatedAt(v)
+	return _u
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (_u *TenantMemberUpdateOne) SetCreatedBy(v uuid.UUID) *TenantMemberUpdateOne {
+	_u.mutation.SetCreatedBy(v)
+	return _u
+}
+
+// SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
+func (_u *TenantMemberUpdateOne) SetNillableCreatedBy(v *uuid.UUID) *TenantMemberUpdateOne {
+	if v != nil {
+		_u.SetCreatedBy(*v)
+	}
+	return _u
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (_u *TenantMemberUpdateOne) ClearCreatedBy() *TenantMemberUpdateOne {
+	_u.mutation.ClearCreatedBy()
+	return _u
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (_u *TenantMemberUpdateOne) SetUpdatedBy(v uuid.UUID) *TenantMemberUpdateOne {
+	_u.mutation.SetUpdatedBy(v)
+	return _u
+}
+
+// SetNillableUpdatedBy sets the "updated_by" field if the given value is not nil.
+func (_u *TenantMemberUpdateOne) SetNillableUpdatedBy(v *uuid.UUID) *TenantMemberUpdateOne {
+	if v != nil {
+		_u.SetUpdatedBy(*v)
+	}
+	return _u
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (_u *TenantMemberUpdateOne) ClearUpdatedBy() *TenantMemberUpdateOne {
+	_u.mutation.ClearUpdatedBy()
 	return _u
 }
 
@@ -354,7 +452,9 @@ func (_u *TenantMemberUpdateOne) Select(field string, fields ...string) *TenantM
 
 // Save executes the query and returns the updated TenantMember entity.
 func (_u *TenantMemberUpdateOne) Save(ctx context.Context) (*TenantMember, error) {
-	_u.defaults()
+	if err := _u.defaults(); err != nil {
+		return nil, err
+	}
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -381,11 +481,15 @@ func (_u *TenantMemberUpdateOne) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_u *TenantMemberUpdateOne) defaults() {
+func (_u *TenantMemberUpdateOne) defaults() error {
 	if _, ok := _u.mutation.UpdatedAt(); !ok {
+		if tenantmember.UpdateDefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized tenantmember.UpdateDefaultUpdatedAt (forgotten import ent/runtime?)")
+		}
 		v := tenantmember.UpdateDefaultUpdatedAt()
 		_u.mutation.SetUpdatedAt(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -432,6 +536,18 @@ func (_u *TenantMemberUpdateOne) sqlSave(ctx context.Context) (_node *TenantMemb
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(tenantmember.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.CreatedBy(); ok {
+		_spec.SetField(tenantmember.FieldCreatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.CreatedByCleared() {
+		_spec.ClearField(tenantmember.FieldCreatedBy, field.TypeUUID)
+	}
+	if value, ok := _u.mutation.UpdatedBy(); ok {
+		_spec.SetField(tenantmember.FieldUpdatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.UpdatedByCleared() {
+		_spec.ClearField(tenantmember.FieldUpdatedBy, field.TypeUUID)
 	}
 	if value, ok := _u.mutation.UserID(); ok {
 		_spec.SetField(tenantmember.FieldUserID, field.TypeUUID, value)

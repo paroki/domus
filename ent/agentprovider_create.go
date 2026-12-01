@@ -50,6 +50,34 @@ func (_c *AgentProviderCreate) SetNillableUpdatedAt(v *time.Time) *AgentProvider
 	return _c
 }
 
+// SetCreatedBy sets the "created_by" field.
+func (_c *AgentProviderCreate) SetCreatedBy(v uuid.UUID) *AgentProviderCreate {
+	_c.mutation.SetCreatedBy(v)
+	return _c
+}
+
+// SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
+func (_c *AgentProviderCreate) SetNillableCreatedBy(v *uuid.UUID) *AgentProviderCreate {
+	if v != nil {
+		_c.SetCreatedBy(*v)
+	}
+	return _c
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (_c *AgentProviderCreate) SetUpdatedBy(v uuid.UUID) *AgentProviderCreate {
+	_c.mutation.SetUpdatedBy(v)
+	return _c
+}
+
+// SetNillableUpdatedBy sets the "updated_by" field if the given value is not nil.
+func (_c *AgentProviderCreate) SetNillableUpdatedBy(v *uuid.UUID) *AgentProviderCreate {
+	if v != nil {
+		_c.SetUpdatedBy(*v)
+	}
+	return _c
+}
+
 // SetName sets the "name" field.
 func (_c *AgentProviderCreate) SetName(v string) *AgentProviderCreate {
 	_c.mutation.SetName(v)
@@ -123,7 +151,9 @@ func (_c *AgentProviderCreate) Mutation() *AgentProviderMutation {
 
 // Save creates the AgentProvider in the database.
 func (_c *AgentProviderCreate) Save(ctx context.Context) (*AgentProvider, error) {
-	_c.defaults()
+	if err := _c.defaults(); err != nil {
+		return nil, err
+	}
 	return withHooks(ctx, _c.sqlSave, _c.mutation, _c.hooks)
 }
 
@@ -150,12 +180,18 @@ func (_c *AgentProviderCreate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_c *AgentProviderCreate) defaults() {
+func (_c *AgentProviderCreate) defaults() error {
 	if _, ok := _c.mutation.CreatedAt(); !ok {
+		if agentprovider.DefaultCreatedAt == nil {
+			return fmt.Errorf("ent: uninitialized agentprovider.DefaultCreatedAt (forgotten import ent/runtime?)")
+		}
 		v := agentprovider.DefaultCreatedAt()
 		_c.mutation.SetCreatedAt(v)
 	}
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
+		if agentprovider.DefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized agentprovider.DefaultUpdatedAt (forgotten import ent/runtime?)")
+		}
 		v := agentprovider.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
 	}
@@ -172,9 +208,13 @@ func (_c *AgentProviderCreate) defaults() {
 		_c.mutation.SetModels(v)
 	}
 	if _, ok := _c.mutation.ID(); !ok {
+		if agentprovider.DefaultID == nil {
+			return fmt.Errorf("ent: uninitialized agentprovider.DefaultID (forgotten import ent/runtime?)")
+		}
 		v := agentprovider.DefaultID()
 		_c.mutation.SetID(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -260,6 +300,14 @@ func (_c *AgentProviderCreate) createSpec() (*AgentProvider, *sqlgraph.CreateSpe
 	if value, ok := _c.mutation.UpdatedAt(); ok {
 		_spec.SetField(agentprovider.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
+	}
+	if value, ok := _c.mutation.CreatedBy(); ok {
+		_spec.SetField(agentprovider.FieldCreatedBy, field.TypeUUID, value)
+		_node.CreatedBy = &value
+	}
+	if value, ok := _c.mutation.UpdatedBy(); ok {
+		_spec.SetField(agentprovider.FieldUpdatedBy, field.TypeUUID, value)
+		_node.UpdatedBy = &value
 	}
 	if value, ok := _c.mutation.Name(); ok {
 		_spec.SetField(agentprovider.FieldName, field.TypeString, value)

@@ -17,7 +17,7 @@ type OrgInvite struct {
 func (OrgInvite) Mixin() []ent.Mixin {
 	return []ent.Mixin{
 		IDMixin{},
-		TimeMixin{},
+		AuditMixin{},
 	}
 }
 
@@ -32,7 +32,6 @@ func (OrgInvite) Fields() []ent.Field {
 		field.Int("used_count").Default(0),
 		field.Time("expires_at"),
 		field.Time("revoked_at").Optional().Nillable(),
-		field.UUID("created_by", uuid.UUID{}),
 	}
 }
 

@@ -14,6 +14,8 @@ var (
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
 		{Name: "paroki_id", Type: field.TypeUUID},
 		{Name: "user_id", Type: field.TypeUUID},
 		{Name: "category", Type: field.TypeEnum, Enums: []string{"preference", "fact", "context"}, Default: "fact"},
@@ -29,7 +31,7 @@ var (
 			{
 				Name:    "agentmemory_paroki_id_user_id_created_at",
 				Unique:  false,
-				Columns: []*schema.Column{AgentMemoriesColumns[3], AgentMemoriesColumns[4], AgentMemoriesColumns[1]},
+				Columns: []*schema.Column{AgentMemoriesColumns[5], AgentMemoriesColumns[6], AgentMemoriesColumns[1]},
 			},
 		},
 	}
@@ -38,6 +40,8 @@ var (
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
 		{Name: "paroki_id", Type: field.TypeUUID},
 		{Name: "user_id", Type: field.TypeUUID},
 		{Name: "agent_name", Type: field.TypeString, Default: "gabriel"},
@@ -57,7 +61,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "agent_messages_agent_sessions_messages",
-				Columns:    []*schema.Column{AgentMessagesColumns[12]},
+				Columns:    []*schema.Column{AgentMessagesColumns[14]},
 				RefColumns: []*schema.Column{AgentSessionsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -66,12 +70,12 @@ var (
 			{
 				Name:    "agentmessage_session_id_created_at",
 				Unique:  false,
-				Columns: []*schema.Column{AgentMessagesColumns[12], AgentMessagesColumns[1]},
+				Columns: []*schema.Column{AgentMessagesColumns[14], AgentMessagesColumns[1]},
 			},
 			{
 				Name:    "agentmessage_paroki_id_user_id_created_at",
 				Unique:  false,
-				Columns: []*schema.Column{AgentMessagesColumns[3], AgentMessagesColumns[4], AgentMessagesColumns[1]},
+				Columns: []*schema.Column{AgentMessagesColumns[5], AgentMessagesColumns[6], AgentMessagesColumns[1]},
 			},
 		},
 	}
@@ -80,6 +84,8 @@ var (
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
 		{Name: "name", Type: field.TypeString},
 		{Name: "description", Type: field.TypeString, Default: ""},
 		{Name: "provider", Type: field.TypeEnum, Enums: []string{"gemini", "anthropic", "openai", "openrouter"}},
@@ -98,6 +104,8 @@ var (
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
 		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
 		{Name: "paroki_id", Type: field.TypeUUID},
 		{Name: "user_id", Type: field.TypeUUID},
@@ -115,7 +123,7 @@ var (
 			{
 				Name:    "agentsession_paroki_id_user_id_last_message_at",
 				Unique:  false,
-				Columns: []*schema.Column{AgentSessionsColumns[4], AgentSessionsColumns[5], AgentSessionsColumns[9]},
+				Columns: []*schema.Column{AgentSessionsColumns[6], AgentSessionsColumns[7], AgentSessionsColumns[11]},
 			},
 		},
 	}
@@ -124,6 +132,8 @@ var (
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
 		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
 		{Name: "slug", Type: field.TypeString},
 		{Name: "jenis", Type: field.TypeEnum, Enums: []string{"lagu", "mazmur", "profan"}},
@@ -138,7 +148,6 @@ var (
 		{Name: "media", Type: field.TypeJSON, Nullable: true},
 		{Name: "meta", Type: field.TypeJSON, Nullable: true},
 		{Name: "active", Type: field.TypeBool, Default: true},
-		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
 	}
 	// CantusTable holds the schema information for the "cantus" table.
 	CantusTable = &schema.Table{
@@ -149,7 +158,7 @@ var (
 			{
 				Name:    "cantus_slug_active_unique",
 				Unique:  true,
-				Columns: []*schema.Column{CantusColumns[4]},
+				Columns: []*schema.Column{CantusColumns[6]},
 				Annotation: &entsql.IndexAnnotation{
 					Where: "deleted_at IS NULL",
 				},
@@ -157,17 +166,17 @@ var (
 			{
 				Name:    "cantus_sumber_nomor",
 				Unique:  false,
-				Columns: []*schema.Column{CantusColumns[6], CantusColumns[7]},
+				Columns: []*schema.Column{CantusColumns[8], CantusColumns[9]},
 			},
 			{
 				Name:    "cantus_jenis_sumber_active",
 				Unique:  false,
-				Columns: []*schema.Column{CantusColumns[5], CantusColumns[6], CantusColumns[16]},
+				Columns: []*schema.Column{CantusColumns[7], CantusColumns[8], CantusColumns[18]},
 			},
 			{
 				Name:    "cantus_judul",
 				Unique:  false,
-				Columns: []*schema.Column{CantusColumns[8]},
+				Columns: []*schema.Column{CantusColumns[10]},
 			},
 		},
 	}
@@ -200,10 +209,11 @@ var (
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
 		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
 		{Name: "paroki_id", Type: field.TypeUUID},
 		{Name: "org_id", Type: field.TypeUUID, Nullable: true},
-		{Name: "created_by", Type: field.TypeUUID},
 		{Name: "title", Type: field.TypeString},
 		{Name: "jenis", Type: field.TypeString, Nullable: true},
 		{Name: "description", Type: field.TypeString, Nullable: true},
@@ -224,27 +234,27 @@ var (
 			{
 				Name:    "event_paroki_id_start_at",
 				Unique:  false,
-				Columns: []*schema.Column{EventsColumns[4], EventsColumns[11]},
+				Columns: []*schema.Column{EventsColumns[6], EventsColumns[12]},
 			},
 			{
 				Name:    "event_paroki_id_jenis_start_at",
 				Unique:  false,
-				Columns: []*schema.Column{EventsColumns[4], EventsColumns[8], EventsColumns[11]},
+				Columns: []*schema.Column{EventsColumns[6], EventsColumns[9], EventsColumns[12]},
 			},
 			{
 				Name:    "event_paroki_id_org_id_start_at",
 				Unique:  false,
-				Columns: []*schema.Column{EventsColumns[4], EventsColumns[5], EventsColumns[11]},
+				Columns: []*schema.Column{EventsColumns[6], EventsColumns[7], EventsColumns[12]},
 			},
 			{
 				Name:    "event_paroki_id_visibility_status_start_at",
 				Unique:  false,
-				Columns: []*schema.Column{EventsColumns[4], EventsColumns[13], EventsColumns[16], EventsColumns[11]},
+				Columns: []*schema.Column{EventsColumns[6], EventsColumns[14], EventsColumns[17], EventsColumns[12]},
 			},
 			{
 				Name:    "event_org_id",
 				Unique:  false,
-				Columns: []*schema.Column{EventsColumns[5]},
+				Columns: []*schema.Column{EventsColumns[7]},
 			},
 		},
 	}
@@ -253,6 +263,8 @@ var (
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
 		{Name: "paroki_id", Type: field.TypeUUID},
 		{Name: "user_id", Type: field.TypeUUID},
 		{Name: "status", Type: field.TypeEnum, Enums: []string{"going", "maybe", "not_going"}},
@@ -267,7 +279,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "event_rsvps_events_rsvps",
-				Columns:    []*schema.Column{EventRsvpsColumns[7]},
+				Columns:    []*schema.Column{EventRsvpsColumns[9]},
 				RefColumns: []*schema.Column{EventsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -276,17 +288,17 @@ var (
 			{
 				Name:    "eventrsvp_event_id_user_id",
 				Unique:  true,
-				Columns: []*schema.Column{EventRsvpsColumns[7], EventRsvpsColumns[4]},
+				Columns: []*schema.Column{EventRsvpsColumns[9], EventRsvpsColumns[6]},
 			},
 			{
 				Name:    "eventrsvp_event_id_status_updated_at",
 				Unique:  false,
-				Columns: []*schema.Column{EventRsvpsColumns[7], EventRsvpsColumns[5], EventRsvpsColumns[2]},
+				Columns: []*schema.Column{EventRsvpsColumns[9], EventRsvpsColumns[7], EventRsvpsColumns[2]},
 			},
 			{
 				Name:    "eventrsvp_paroki_id_user_id",
 				Unique:  false,
-				Columns: []*schema.Column{EventRsvpsColumns[3], EventRsvpsColumns[4]},
+				Columns: []*schema.Column{EventRsvpsColumns[5], EventRsvpsColumns[6]},
 			},
 		},
 	}
@@ -295,6 +307,8 @@ var (
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
 		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
 		{Name: "kode", Type: field.TypeString},
 		{Name: "nama", Type: field.TypeString},
@@ -309,7 +323,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "kecamatan_kota_kecamatan",
-				Columns:    []*schema.Column{KecamatanColumns[7]},
+				Columns:    []*schema.Column{KecamatanColumns[9]},
 				RefColumns: []*schema.Column{KotaColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -318,12 +332,12 @@ var (
 			{
 				Name:    "kecamatan_kota_id_kode",
 				Unique:  true,
-				Columns: []*schema.Column{KecamatanColumns[7], KecamatanColumns[4]},
+				Columns: []*schema.Column{KecamatanColumns[9], KecamatanColumns[6]},
 			},
 			{
 				Name:    "kecamatan_kota_id_active",
 				Unique:  false,
-				Columns: []*schema.Column{KecamatanColumns[7], KecamatanColumns[6]},
+				Columns: []*schema.Column{KecamatanColumns[9], KecamatanColumns[8]},
 			},
 		},
 	}
@@ -332,6 +346,8 @@ var (
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
 		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
 		{Name: "paroki_id", Type: field.TypeUUID},
 		{Name: "wilayah_id", Type: field.TypeUUID, Nullable: true},
@@ -359,7 +375,7 @@ var (
 			{
 				Name:    "keluarga_paroki_nomor_registrasi_active",
 				Unique:  true,
-				Columns: []*schema.Column{KeluargaColumns[4], KeluargaColumns[7]},
+				Columns: []*schema.Column{KeluargaColumns[6], KeluargaColumns[9]},
 				Annotation: &entsql.IndexAnnotation{
 					Where: "deleted_at IS NULL",
 				},
@@ -367,7 +383,7 @@ var (
 			{
 				Name:    "keluarga_paroki_nomor_kk_hash_active",
 				Unique:  true,
-				Columns: []*schema.Column{KeluargaColumns[4], KeluargaColumns[9]},
+				Columns: []*schema.Column{KeluargaColumns[6], KeluargaColumns[11]},
 				Annotation: &entsql.IndexAnnotation{
 					Where: "nomor_kk_hash IS NOT NULL AND deleted_at IS NULL",
 				},
@@ -375,12 +391,12 @@ var (
 			{
 				Name:    "keluarga_paroki_id_wilayah_id_lingkungan_id_aktif",
 				Unique:  false,
-				Columns: []*schema.Column{KeluargaColumns[4], KeluargaColumns[5], KeluargaColumns[6], KeluargaColumns[18]},
+				Columns: []*schema.Column{KeluargaColumns[6], KeluargaColumns[7], KeluargaColumns[8], KeluargaColumns[20]},
 			},
 			{
 				Name:    "keluarga_paroki_id_nama_keluarga",
 				Unique:  false,
-				Columns: []*schema.Column{KeluargaColumns[4], KeluargaColumns[10]},
+				Columns: []*schema.Column{KeluargaColumns[6], KeluargaColumns[12]},
 			},
 		},
 	}
@@ -389,6 +405,8 @@ var (
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
 		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
 		{Name: "kode", Type: field.TypeString},
 		{Name: "nama", Type: field.TypeString},
@@ -404,7 +422,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "kelurahan_kecamatan_kelurahan",
-				Columns:    []*schema.Column{KelurahanColumns[8]},
+				Columns:    []*schema.Column{KelurahanColumns[10]},
 				RefColumns: []*schema.Column{KecamatanColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -413,12 +431,12 @@ var (
 			{
 				Name:    "kelurahan_kecamatan_id_kode",
 				Unique:  true,
-				Columns: []*schema.Column{KelurahanColumns[8], KelurahanColumns[4]},
+				Columns: []*schema.Column{KelurahanColumns[10], KelurahanColumns[6]},
 			},
 			{
 				Name:    "kelurahan_kecamatan_id_active",
 				Unique:  false,
-				Columns: []*schema.Column{KelurahanColumns[8], KelurahanColumns[7]},
+				Columns: []*schema.Column{KelurahanColumns[10], KelurahanColumns[9]},
 			},
 		},
 	}
@@ -427,31 +445,74 @@ var (
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
 		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
 		{Name: "kode", Type: field.TypeString, Unique: true},
 		{Name: "nama", Type: field.TypeString},
 		{Name: "uskup", Type: field.TypeString, Nullable: true},
 		{Name: "alamat", Type: field.TypeString, Nullable: true},
 		{Name: "telepon", Type: field.TypeString, Nullable: true},
+		{Name: "fax", Type: field.TypeString, Nullable: true},
 		{Name: "email", Type: field.TypeString, Nullable: true},
 		{Name: "website", Type: field.TypeString, Nullable: true},
+		{Name: "latitude", Type: field.TypeFloat64, Nullable: true},
+		{Name: "longitude", Type: field.TypeFloat64, Nullable: true},
 		{Name: "active", Type: field.TypeBool, Default: true},
+		{Name: "kecamatan_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "kelurahan_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "kota_id", Type: field.TypeUUID, Nullable: true},
 	}
 	// KeuskupanTable holds the schema information for the "keuskupan" table.
 	KeuskupanTable = &schema.Table{
 		Name:       "keuskupan",
 		Columns:    KeuskupanColumns,
 		PrimaryKey: []*schema.Column{KeuskupanColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "keuskupan_kecamatan_keuskupan",
+				Columns:    []*schema.Column{KeuskupanColumns[17]},
+				RefColumns: []*schema.Column{KecamatanColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+			{
+				Symbol:     "keuskupan_kelurahan_keuskupan",
+				Columns:    []*schema.Column{KeuskupanColumns[18]},
+				RefColumns: []*schema.Column{KelurahanColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+			{
+				Symbol:     "keuskupan_kota_keuskupan",
+				Columns:    []*schema.Column{KeuskupanColumns[19]},
+				RefColumns: []*schema.Column{KotaColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+		},
 		Indexes: []*schema.Index{
 			{
 				Name:    "keuskupan_kode",
 				Unique:  true,
-				Columns: []*schema.Column{KeuskupanColumns[4]},
+				Columns: []*schema.Column{KeuskupanColumns[6]},
 			},
 			{
 				Name:    "keuskupan_active",
 				Unique:  false,
-				Columns: []*schema.Column{KeuskupanColumns[11]},
+				Columns: []*schema.Column{KeuskupanColumns[16]},
+			},
+			{
+				Name:    "keuskupan_kota_id",
+				Unique:  false,
+				Columns: []*schema.Column{KeuskupanColumns[19]},
+			},
+			{
+				Name:    "keuskupan_kecamatan_id",
+				Unique:  false,
+				Columns: []*schema.Column{KeuskupanColumns[17]},
+			},
+			{
+				Name:    "keuskupan_kelurahan_id",
+				Unique:  false,
+				Columns: []*schema.Column{KeuskupanColumns[18]},
 			},
 		},
 	}
@@ -460,10 +521,15 @@ var (
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
 		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
 		{Name: "kode", Type: field.TypeString},
 		{Name: "nama", Type: field.TypeString},
 		{Name: "vikep", Type: field.TypeString, Nullable: true},
+		{Name: "alamat", Type: field.TypeString, Nullable: true},
+		{Name: "telepon", Type: field.TypeString, Nullable: true},
+		{Name: "email", Type: field.TypeString, Nullable: true},
 		{Name: "active", Type: field.TypeBool, Default: true},
 		{Name: "keuskupan_id", Type: field.TypeUUID},
 	}
@@ -475,7 +541,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "kevikepan_keuskupan_kevikepan",
-				Columns:    []*schema.Column{KevikepanColumns[8]},
+				Columns:    []*schema.Column{KevikepanColumns[13]},
 				RefColumns: []*schema.Column{KeuskupanColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -484,12 +550,12 @@ var (
 			{
 				Name:    "kevikepan_keuskupan_id_kode",
 				Unique:  true,
-				Columns: []*schema.Column{KevikepanColumns[8], KevikepanColumns[4]},
+				Columns: []*schema.Column{KevikepanColumns[13], KevikepanColumns[6]},
 			},
 			{
 				Name:    "kevikepan_keuskupan_id_active",
 				Unique:  false,
-				Columns: []*schema.Column{KevikepanColumns[8], KevikepanColumns[7]},
+				Columns: []*schema.Column{KevikepanColumns[13], KevikepanColumns[12]},
 			},
 		},
 	}
@@ -498,6 +564,8 @@ var (
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
 		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
 		{Name: "kode", Type: field.TypeString, Unique: true},
 		{Name: "nama", Type: field.TypeString},
@@ -512,12 +580,12 @@ var (
 			{
 				Name:    "kota_kode",
 				Unique:  true,
-				Columns: []*schema.Column{KotaColumns[4]},
+				Columns: []*schema.Column{KotaColumns[6]},
 			},
 			{
 				Name:    "kota_active",
 				Unique:  false,
-				Columns: []*schema.Column{KotaColumns[6]},
+				Columns: []*schema.Column{KotaColumns[8]},
 			},
 		},
 	}
@@ -526,6 +594,8 @@ var (
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
 		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
 		{Name: "paroki_id", Type: field.TypeUUID},
 		{Name: "kode", Type: field.TypeString},
@@ -544,7 +614,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "lingkungan_wilayah_lingkungan",
-				Columns:    []*schema.Column{LingkunganColumns[11]},
+				Columns:    []*schema.Column{LingkunganColumns[13]},
 				RefColumns: []*schema.Column{WilayahColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -553,12 +623,12 @@ var (
 			{
 				Name:    "lingkungan_paroki_id_kode",
 				Unique:  true,
-				Columns: []*schema.Column{LingkunganColumns[4], LingkunganColumns[5]},
+				Columns: []*schema.Column{LingkunganColumns[6], LingkunganColumns[7]},
 			},
 			{
 				Name:    "lingkungan_paroki_id_wilayah_id_active",
 				Unique:  false,
-				Columns: []*schema.Column{LingkunganColumns[4], LingkunganColumns[11], LingkunganColumns[10]},
+				Columns: []*schema.Column{LingkunganColumns[6], LingkunganColumns[13], LingkunganColumns[12]},
 			},
 		},
 	}
@@ -567,6 +637,8 @@ var (
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
 		{Name: "paroki_id", Type: field.TypeUUID},
 		{Name: "event_id", Type: field.TypeUUID},
 		{Name: "urutan", Type: field.TypeInt, Default: 0},
@@ -587,17 +659,17 @@ var (
 			{
 				Name:    "liturgilagu_event_id_urutan",
 				Unique:  false,
-				Columns: []*schema.Column{LiturgiLaguColumns[4], LiturgiLaguColumns[5]},
+				Columns: []*schema.Column{LiturgiLaguColumns[6], LiturgiLaguColumns[7]},
 			},
 			{
 				Name:    "liturgilagu_paroki_id_event_id",
 				Unique:  false,
-				Columns: []*schema.Column{LiturgiLaguColumns[3], LiturgiLaguColumns[4]},
+				Columns: []*schema.Column{LiturgiLaguColumns[5], LiturgiLaguColumns[6]},
 			},
 			{
 				Name:    "liturgilagu_cantus_id",
 				Unique:  false,
-				Columns: []*schema.Column{LiturgiLaguColumns[7]},
+				Columns: []*schema.Column{LiturgiLaguColumns[9]},
 			},
 		},
 	}
@@ -606,6 +678,8 @@ var (
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
 		{Name: "paroki_id", Type: field.TypeUUID},
 		{Name: "role_slug", Type: field.TypeEnum, Enums: []string{"lektor", "mazmur", "pembagi-komuni", "misdinar", "organis", "kor"}},
 		{Name: "org_id", Type: field.TypeUUID, Nullable: true},
@@ -620,17 +694,17 @@ var (
 			{
 				Name:    "liturgiministry_paroki_id_role_slug",
 				Unique:  true,
-				Columns: []*schema.Column{LiturgiMinistriesColumns[3], LiturgiMinistriesColumns[4]},
+				Columns: []*schema.Column{LiturgiMinistriesColumns[5], LiturgiMinistriesColumns[6]},
 			},
 			{
 				Name:    "liturgiministry_org_id",
 				Unique:  false,
-				Columns: []*schema.Column{LiturgiMinistriesColumns[5]},
+				Columns: []*schema.Column{LiturgiMinistriesColumns[7]},
 			},
 			{
 				Name:    "liturgiministry_paroki_id_leader_user_id",
 				Unique:  false,
-				Columns: []*schema.Column{LiturgiMinistriesColumns[3], LiturgiMinistriesColumns[6]},
+				Columns: []*schema.Column{LiturgiMinistriesColumns[5], LiturgiMinistriesColumns[8]},
 			},
 		},
 	}
@@ -639,6 +713,8 @@ var (
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
 		{Name: "paroki_id", Type: field.TypeUUID},
 		{Name: "event_id", Type: field.TypeUUID},
 		{Name: "role", Type: field.TypeEnum, Enums: []string{"lektor", "mazmur", "pembagi-komuni", "misdinar", "organis", "kor"}},
@@ -664,32 +740,32 @@ var (
 			{
 				Name:    "liturgipetugas_event_id_role_urutan",
 				Unique:  false,
-				Columns: []*schema.Column{LiturgiPetugasColumns[4], LiturgiPetugasColumns[5], LiturgiPetugasColumns[10]},
+				Columns: []*schema.Column{LiturgiPetugasColumns[6], LiturgiPetugasColumns[7], LiturgiPetugasColumns[12]},
 			},
 			{
 				Name:    "liturgipetugas_paroki_id_event_id",
 				Unique:  false,
-				Columns: []*schema.Column{LiturgiPetugasColumns[3], LiturgiPetugasColumns[4]},
+				Columns: []*schema.Column{LiturgiPetugasColumns[5], LiturgiPetugasColumns[6]},
 			},
 			{
 				Name:    "liturgipetugas_paroki_id_user_id",
 				Unique:  false,
-				Columns: []*schema.Column{LiturgiPetugasColumns[3], LiturgiPetugasColumns[7]},
+				Columns: []*schema.Column{LiturgiPetugasColumns[5], LiturgiPetugasColumns[9]},
 			},
 			{
 				Name:    "liturgipetugas_paroki_id_org_id",
 				Unique:  false,
-				Columns: []*schema.Column{LiturgiPetugasColumns[3], LiturgiPetugasColumns[8]},
+				Columns: []*schema.Column{LiturgiPetugasColumns[5], LiturgiPetugasColumns[10]},
 			},
 			{
 				Name:    "liturgipetugas_paroki_id_substitute_org_id",
 				Unique:  false,
-				Columns: []*schema.Column{LiturgiPetugasColumns[3], LiturgiPetugasColumns[16]},
+				Columns: []*schema.Column{LiturgiPetugasColumns[5], LiturgiPetugasColumns[18]},
 			},
 			{
 				Name:    "liturgipetugas_paroki_id_status",
 				Unique:  false,
-				Columns: []*schema.Column{LiturgiPetugasColumns[3], LiturgiPetugasColumns[11]},
+				Columns: []*schema.Column{LiturgiPetugasColumns[5], LiturgiPetugasColumns[13]},
 			},
 		},
 	}
@@ -698,6 +774,8 @@ var (
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
 		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
 		{Name: "category", Type: field.TypeString},
 		{Name: "code", Type: field.TypeString},
@@ -714,7 +792,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "lookups_paroki_lookups",
-				Columns:    []*schema.Column{LookupsColumns[9]},
+				Columns:    []*schema.Column{LookupsColumns[11]},
 				RefColumns: []*schema.Column{ParokiColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
@@ -723,12 +801,12 @@ var (
 			{
 				Name:    "lookup_paroki_id_category_code",
 				Unique:  true,
-				Columns: []*schema.Column{LookupsColumns[9], LookupsColumns[4], LookupsColumns[5]},
+				Columns: []*schema.Column{LookupsColumns[11], LookupsColumns[6], LookupsColumns[7]},
 			},
 			{
 				Name:    "lookup_global_category_code",
 				Unique:  true,
-				Columns: []*schema.Column{LookupsColumns[4], LookupsColumns[5]},
+				Columns: []*schema.Column{LookupsColumns[6], LookupsColumns[7]},
 				Annotation: &entsql.IndexAnnotation{
 					Where: "paroki_id IS NULL",
 				},
@@ -736,7 +814,7 @@ var (
 			{
 				Name:    "lookup_paroki_id_category_sort_order",
 				Unique:  false,
-				Columns: []*schema.Column{LookupsColumns[9], LookupsColumns[4], LookupsColumns[7]},
+				Columns: []*schema.Column{LookupsColumns[11], LookupsColumns[6], LookupsColumns[9]},
 			},
 		},
 	}
@@ -745,6 +823,8 @@ var (
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
 		{Name: "paroki_id", Type: field.TypeUUID},
 		{Name: "code", Type: field.TypeString},
 		{Name: "role", Type: field.TypeEnum, Enums: []string{"admin", "member"}, Default: "member"},
@@ -752,7 +832,6 @@ var (
 		{Name: "used_count", Type: field.TypeInt, Default: 0},
 		{Name: "expires_at", Type: field.TypeTime},
 		{Name: "revoked_at", Type: field.TypeTime, Nullable: true},
-		{Name: "created_by", Type: field.TypeUUID},
 		{Name: "org_id", Type: field.TypeUUID},
 	}
 	// OrgInvitesTable holds the schema information for the "org_invites" table.
@@ -763,7 +842,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "org_invites_organizations_invites",
-				Columns:    []*schema.Column{OrgInvitesColumns[11]},
+				Columns:    []*schema.Column{OrgInvitesColumns[12]},
 				RefColumns: []*schema.Column{OrganizationsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -772,17 +851,17 @@ var (
 			{
 				Name:    "orginvite_code",
 				Unique:  false,
-				Columns: []*schema.Column{OrgInvitesColumns[4]},
+				Columns: []*schema.Column{OrgInvitesColumns[6]},
 			},
 			{
 				Name:    "orginvite_org_id_created_at",
 				Unique:  false,
-				Columns: []*schema.Column{OrgInvitesColumns[11], OrgInvitesColumns[1]},
+				Columns: []*schema.Column{OrgInvitesColumns[12], OrgInvitesColumns[1]},
 			},
 			{
 				Name:    "orginvite_paroki_id_org_id",
 				Unique:  false,
-				Columns: []*schema.Column{OrgInvitesColumns[3], OrgInvitesColumns[11]},
+				Columns: []*schema.Column{OrgInvitesColumns[5], OrgInvitesColumns[12]},
 			},
 		},
 	}
@@ -791,6 +870,8 @@ var (
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
 		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
 		{Name: "paroki_id", Type: field.TypeUUID},
 		{Name: "jabatan", Type: field.TypeString},
@@ -813,19 +894,19 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "org_jabatan_org_jabatan_children",
-				Columns:    []*schema.Column{OrgJabatanColumns[13]},
+				Columns:    []*schema.Column{OrgJabatanColumns[15]},
 				RefColumns: []*schema.Column{OrgJabatanColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 			{
 				Symbol:     "org_jabatan_org_periode_jabatan",
-				Columns:    []*schema.Column{OrgJabatanColumns[14]},
+				Columns:    []*schema.Column{OrgJabatanColumns[16]},
 				RefColumns: []*schema.Column{OrgPeriodeColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
 				Symbol:     "org_jabatan_organizations_jabatan",
-				Columns:    []*schema.Column{OrgJabatanColumns[15]},
+				Columns:    []*schema.Column{OrgJabatanColumns[17]},
 				RefColumns: []*schema.Column{OrganizationsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -834,27 +915,27 @@ var (
 			{
 				Name:    "orgjabatan_org_id_periode_id_parent_id_urutan",
 				Unique:  false,
-				Columns: []*schema.Column{OrgJabatanColumns[15], OrgJabatanColumns[14], OrgJabatanColumns[13], OrgJabatanColumns[11]},
+				Columns: []*schema.Column{OrgJabatanColumns[17], OrgJabatanColumns[16], OrgJabatanColumns[15], OrgJabatanColumns[13]},
 			},
 			{
 				Name:    "orgjabatan_org_id_periode_id_active",
 				Unique:  false,
-				Columns: []*schema.Column{OrgJabatanColumns[15], OrgJabatanColumns[14], OrgJabatanColumns[12]},
+				Columns: []*schema.Column{OrgJabatanColumns[17], OrgJabatanColumns[16], OrgJabatanColumns[14]},
 			},
 			{
 				Name:    "orgjabatan_paroki_id_user_id",
 				Unique:  false,
-				Columns: []*schema.Column{OrgJabatanColumns[4], OrgJabatanColumns[6]},
+				Columns: []*schema.Column{OrgJabatanColumns[6], OrgJabatanColumns[8]},
 			},
 			{
 				Name:    "orgjabatan_paroki_id_umat_id",
 				Unique:  false,
-				Columns: []*schema.Column{OrgJabatanColumns[4], OrgJabatanColumns[7]},
+				Columns: []*schema.Column{OrgJabatanColumns[6], OrgJabatanColumns[9]},
 			},
 			{
 				Name:    "orgjabatan_paroki_id_org_id",
 				Unique:  false,
-				Columns: []*schema.Column{OrgJabatanColumns[4], OrgJabatanColumns[15]},
+				Columns: []*schema.Column{OrgJabatanColumns[6], OrgJabatanColumns[17]},
 			},
 		},
 	}
@@ -863,6 +944,8 @@ var (
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
 		{Name: "paroki_id", Type: field.TypeUUID},
 		{Name: "user_id", Type: field.TypeUUID},
 		{Name: "role", Type: field.TypeEnum, Enums: []string{"admin", "member"}, Default: "member"},
@@ -877,7 +960,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "org_members_organizations_members",
-				Columns:    []*schema.Column{OrgMembersColumns[7]},
+				Columns:    []*schema.Column{OrgMembersColumns[9]},
 				RefColumns: []*schema.Column{OrganizationsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -886,17 +969,17 @@ var (
 			{
 				Name:    "orgmember_org_id_user_id",
 				Unique:  true,
-				Columns: []*schema.Column{OrgMembersColumns[7], OrgMembersColumns[4]},
+				Columns: []*schema.Column{OrgMembersColumns[9], OrgMembersColumns[6]},
 			},
 			{
 				Name:    "orgmember_paroki_id_user_id",
 				Unique:  false,
-				Columns: []*schema.Column{OrgMembersColumns[3], OrgMembersColumns[4]},
+				Columns: []*schema.Column{OrgMembersColumns[5], OrgMembersColumns[6]},
 			},
 			{
 				Name:    "orgmember_org_id_role_status",
 				Unique:  false,
-				Columns: []*schema.Column{OrgMembersColumns[7], OrgMembersColumns[5], OrgMembersColumns[6]},
+				Columns: []*schema.Column{OrgMembersColumns[9], OrgMembersColumns[7], OrgMembersColumns[8]},
 			},
 		},
 	}
@@ -905,6 +988,8 @@ var (
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
 		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
 		{Name: "paroki_id", Type: field.TypeUUID},
 		{Name: "kode", Type: field.TypeString},
@@ -923,7 +1008,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "org_periode_organizations_periode",
-				Columns:    []*schema.Column{OrgPeriodeColumns[11]},
+				Columns:    []*schema.Column{OrgPeriodeColumns[13]},
 				RefColumns: []*schema.Column{OrganizationsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -932,17 +1017,17 @@ var (
 			{
 				Name:    "orgperiode_org_id_kode",
 				Unique:  true,
-				Columns: []*schema.Column{OrgPeriodeColumns[11], OrgPeriodeColumns[5]},
+				Columns: []*schema.Column{OrgPeriodeColumns[13], OrgPeriodeColumns[7]},
 			},
 			{
 				Name:    "orgperiode_org_id_is_current",
 				Unique:  false,
-				Columns: []*schema.Column{OrgPeriodeColumns[11], OrgPeriodeColumns[10]},
+				Columns: []*schema.Column{OrgPeriodeColumns[13], OrgPeriodeColumns[12]},
 			},
 			{
 				Name:    "orgperiode_paroki_id_org_id",
 				Unique:  false,
-				Columns: []*schema.Column{OrgPeriodeColumns[4], OrgPeriodeColumns[11]},
+				Columns: []*schema.Column{OrgPeriodeColumns[6], OrgPeriodeColumns[13]},
 			},
 		},
 	}
@@ -951,6 +1036,8 @@ var (
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
 		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
 		{Name: "paroki_id", Type: field.TypeUUID},
 		{Name: "wilayah_id", Type: field.TypeUUID, Nullable: true},
@@ -970,7 +1057,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "organizations_organizations_children",
-				Columns:    []*schema.Column{OrganizationsColumns[12]},
+				Columns:    []*schema.Column{OrganizationsColumns[14]},
 				RefColumns: []*schema.Column{OrganizationsColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
@@ -979,27 +1066,27 @@ var (
 			{
 				Name:    "organization_paroki_id_code",
 				Unique:  true,
-				Columns: []*schema.Column{OrganizationsColumns[4], OrganizationsColumns[8]},
+				Columns: []*schema.Column{OrganizationsColumns[6], OrganizationsColumns[10]},
 			},
 			{
 				Name:    "organization_paroki_id_kind_active",
 				Unique:  false,
-				Columns: []*schema.Column{OrganizationsColumns[4], OrganizationsColumns[7], OrganizationsColumns[11]},
+				Columns: []*schema.Column{OrganizationsColumns[6], OrganizationsColumns[9], OrganizationsColumns[13]},
 			},
 			{
 				Name:    "organization_paroki_id_parent_id",
 				Unique:  false,
-				Columns: []*schema.Column{OrganizationsColumns[4], OrganizationsColumns[12]},
+				Columns: []*schema.Column{OrganizationsColumns[6], OrganizationsColumns[14]},
 			},
 			{
 				Name:    "organization_paroki_id_wilayah_id",
 				Unique:  false,
-				Columns: []*schema.Column{OrganizationsColumns[4], OrganizationsColumns[5]},
+				Columns: []*schema.Column{OrganizationsColumns[6], OrganizationsColumns[7]},
 			},
 			{
 				Name:    "organization_paroki_id_lingkungan_id",
 				Unique:  false,
-				Columns: []*schema.Column{OrganizationsColumns[4], OrganizationsColumns[6]},
+				Columns: []*schema.Column{OrganizationsColumns[6], OrganizationsColumns[8]},
 			},
 		},
 	}
@@ -1008,6 +1095,8 @@ var (
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
 		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
 		{Name: "kode", Type: field.TypeString, Unique: true},
 		{Name: "kode_resmi", Type: field.TypeString, Nullable: true},
@@ -1038,37 +1127,37 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "paroki_kecamatan_paroki",
-				Columns:    []*schema.Column{ParokiColumns[18]},
+				Columns:    []*schema.Column{ParokiColumns[20]},
 				RefColumns: []*schema.Column{KecamatanColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 			{
 				Symbol:     "paroki_kelurahan_paroki",
-				Columns:    []*schema.Column{ParokiColumns[19]},
+				Columns:    []*schema.Column{ParokiColumns[21]},
 				RefColumns: []*schema.Column{KelurahanColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 			{
 				Symbol:     "paroki_keuskupan_paroki",
-				Columns:    []*schema.Column{ParokiColumns[20]},
+				Columns:    []*schema.Column{ParokiColumns[22]},
 				RefColumns: []*schema.Column{KeuskupanColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
 				Symbol:     "paroki_kevikepan_paroki",
-				Columns:    []*schema.Column{ParokiColumns[21]},
+				Columns:    []*schema.Column{ParokiColumns[23]},
 				RefColumns: []*schema.Column{KevikepanColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 			{
 				Symbol:     "paroki_kota_paroki",
-				Columns:    []*schema.Column{ParokiColumns[22]},
+				Columns:    []*schema.Column{ParokiColumns[24]},
 				RefColumns: []*schema.Column{KotaColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 			{
 				Symbol:     "paroki_paroki_anak",
-				Columns:    []*schema.Column{ParokiColumns[23]},
+				Columns:    []*schema.Column{ParokiColumns[25]},
 				RefColumns: []*schema.Column{ParokiColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
@@ -1077,17 +1166,17 @@ var (
 			{
 				Name:    "paroki_kode",
 				Unique:  true,
-				Columns: []*schema.Column{ParokiColumns[4]},
+				Columns: []*schema.Column{ParokiColumns[6]},
 			},
 			{
 				Name:    "paroki_keuskupan_id_kevikepan_id_active",
 				Unique:  false,
-				Columns: []*schema.Column{ParokiColumns[20], ParokiColumns[21], ParokiColumns[17]},
+				Columns: []*schema.Column{ParokiColumns[22], ParokiColumns[23], ParokiColumns[19]},
 			},
 			{
 				Name:    "paroki_induk_id",
 				Unique:  false,
-				Columns: []*schema.Column{ParokiColumns[23]},
+				Columns: []*schema.Column{ParokiColumns[25]},
 			},
 		},
 	}
@@ -1096,6 +1185,8 @@ var (
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
 		{Name: "key", Type: field.TypeString, Unique: true},
 		{Name: "value", Type: field.TypeString, Default: ""},
 	}
@@ -1110,6 +1201,8 @@ var (
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
 		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
 		{Name: "scope_type", Type: field.TypeEnum, Enums: []string{"keuskupan", "paroki"}, Default: "paroki"},
 		{Name: "keuskupan_id", Type: field.TypeUUID},
@@ -1129,22 +1222,22 @@ var (
 			{
 				Name:    "tenant_keuskupan_id_scope_type",
 				Unique:  false,
-				Columns: []*schema.Column{TenantsColumns[5], TenantsColumns[4]},
+				Columns: []*schema.Column{TenantsColumns[7], TenantsColumns[6]},
 			},
 			{
 				Name:    "tenant_paroki_id",
 				Unique:  false,
-				Columns: []*schema.Column{TenantsColumns[6]},
+				Columns: []*schema.Column{TenantsColumns[8]},
 			},
 			{
 				Name:    "tenant_status",
 				Unique:  false,
-				Columns: []*schema.Column{TenantsColumns[7]},
+				Columns: []*schema.Column{TenantsColumns[9]},
 			},
 			{
 				Name:    "idx_tenants_keuskupan_active_uniq",
 				Unique:  true,
-				Columns: []*schema.Column{TenantsColumns[5]},
+				Columns: []*schema.Column{TenantsColumns[7]},
 				Annotation: &entsql.IndexAnnotation{
 					Where: "scope_type = 'keuskupan' AND deleted_at IS NULL",
 				},
@@ -1152,7 +1245,7 @@ var (
 			{
 				Name:    "idx_tenants_paroki_active_uniq",
 				Unique:  true,
-				Columns: []*schema.Column{TenantsColumns[6]},
+				Columns: []*schema.Column{TenantsColumns[8]},
 				Annotation: &entsql.IndexAnnotation{
 					Where: "scope_type = 'paroki' AND deleted_at IS NULL",
 				},
@@ -1164,6 +1257,8 @@ var (
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
 		{Name: "user_id", Type: field.TypeUUID},
 		{Name: "role", Type: field.TypeEnum, Enums: []string{"admin", "member"}, Default: "member"},
 		{Name: "umat_admin", Type: field.TypeBool, Default: false},
@@ -1178,7 +1273,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "tenant_members_tenants_members",
-				Columns:    []*schema.Column{TenantMembersColumns[7]},
+				Columns:    []*schema.Column{TenantMembersColumns[9]},
 				RefColumns: []*schema.Column{TenantsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -1187,12 +1282,12 @@ var (
 			{
 				Name:    "tenantmember_tenant_id_user_id",
 				Unique:  true,
-				Columns: []*schema.Column{TenantMembersColumns[7], TenantMembersColumns[3]},
+				Columns: []*schema.Column{TenantMembersColumns[9], TenantMembersColumns[5]},
 			},
 			{
 				Name:    "tenantmember_user_id",
 				Unique:  false,
-				Columns: []*schema.Column{TenantMembersColumns[3]},
+				Columns: []*schema.Column{TenantMembersColumns[5]},
 			},
 		},
 	}
@@ -1201,6 +1296,8 @@ var (
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
 		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
 		{Name: "paroki_id", Type: field.TypeUUID},
 		{Name: "wilayah_id", Type: field.TypeUUID, Nullable: true},
@@ -1247,7 +1344,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "umat_keluarga_anggota",
-				Columns:    []*schema.Column{UmatColumns[39]},
+				Columns:    []*schema.Column{UmatColumns[41]},
 				RefColumns: []*schema.Column{KeluargaColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
@@ -1256,7 +1353,7 @@ var (
 			{
 				Name:    "umat_paroki_nomor_induk_active",
 				Unique:  true,
-				Columns: []*schema.Column{UmatColumns[4], UmatColumns[8]},
+				Columns: []*schema.Column{UmatColumns[6], UmatColumns[10]},
 				Annotation: &entsql.IndexAnnotation{
 					Where: "deleted_at IS NULL",
 				},
@@ -1264,7 +1361,7 @@ var (
 			{
 				Name:    "umat_paroki_nik_hash_active",
 				Unique:  true,
-				Columns: []*schema.Column{UmatColumns[4], UmatColumns[12]},
+				Columns: []*schema.Column{UmatColumns[6], UmatColumns[14]},
 				Annotation: &entsql.IndexAnnotation{
 					Where: "nik_hash IS NOT NULL AND deleted_at IS NULL",
 				},
@@ -1272,7 +1369,7 @@ var (
 			{
 				Name:    "umat_paroki_user_id_active",
 				Unique:  true,
-				Columns: []*schema.Column{UmatColumns[4], UmatColumns[7]},
+				Columns: []*schema.Column{UmatColumns[6], UmatColumns[9]},
 				Annotation: &entsql.IndexAnnotation{
 					Where: "user_id IS NOT NULL AND deleted_at IS NULL",
 				},
@@ -1280,17 +1377,17 @@ var (
 			{
 				Name:    "umat_paroki_id_keluarga_id",
 				Unique:  false,
-				Columns: []*schema.Column{UmatColumns[4], UmatColumns[39]},
+				Columns: []*schema.Column{UmatColumns[6], UmatColumns[41]},
 			},
 			{
 				Name:    "umat_paroki_id_wilayah_id_lingkungan_id_almarhum",
 				Unique:  false,
-				Columns: []*schema.Column{UmatColumns[4], UmatColumns[5], UmatColumns[6], UmatColumns[23]},
+				Columns: []*schema.Column{UmatColumns[6], UmatColumns[7], UmatColumns[8], UmatColumns[25]},
 			},
 			{
 				Name:    "umat_paroki_id_nama",
 				Unique:  false,
-				Columns: []*schema.Column{UmatColumns[4], UmatColumns[9]},
+				Columns: []*schema.Column{UmatColumns[6], UmatColumns[11]},
 			},
 		},
 	}
@@ -1299,6 +1396,8 @@ var (
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
 		{Name: "paroki_id", Type: field.TypeUUID},
 		{Name: "jenis", Type: field.TypeEnum, Enums: []string{"ktp", "kia", "kartu_pelajar", "kk"}},
 		{Name: "mime_type", Type: field.TypeEnum, Enums: []string{"image/webp", "image/jpeg", "image/png"}},
@@ -1316,13 +1415,13 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "umat_dokumen_keluarga_dokumen",
-				Columns:    []*schema.Column{UmatDokumenColumns[9]},
+				Columns:    []*schema.Column{UmatDokumenColumns[11]},
 				RefColumns: []*schema.Column{KeluargaColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 			{
 				Symbol:     "umat_dokumen_umat_dokumen",
-				Columns:    []*schema.Column{UmatDokumenColumns[10]},
+				Columns:    []*schema.Column{UmatDokumenColumns[12]},
 				RefColumns: []*schema.Column{UmatColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
@@ -1331,7 +1430,7 @@ var (
 			{
 				Name:    "umat_dokumen_paroki_umat_jenis_uq",
 				Unique:  true,
-				Columns: []*schema.Column{UmatDokumenColumns[3], UmatDokumenColumns[10], UmatDokumenColumns[4]},
+				Columns: []*schema.Column{UmatDokumenColumns[5], UmatDokumenColumns[12], UmatDokumenColumns[6]},
 				Annotation: &entsql.IndexAnnotation{
 					Where: "umat_id IS NOT NULL",
 				},
@@ -1339,7 +1438,7 @@ var (
 			{
 				Name:    "umat_dokumen_paroki_keluarga_jenis_uq",
 				Unique:  true,
-				Columns: []*schema.Column{UmatDokumenColumns[3], UmatDokumenColumns[9], UmatDokumenColumns[4]},
+				Columns: []*schema.Column{UmatDokumenColumns[5], UmatDokumenColumns[11], UmatDokumenColumns[6]},
 				Annotation: &entsql.IndexAnnotation{
 					Where: "keluarga_id IS NOT NULL",
 				},
@@ -1351,6 +1450,8 @@ var (
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
 		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
 		{Name: "paroki_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "category", Type: field.TypeString},
@@ -1368,12 +1469,12 @@ var (
 			{
 				Name:    "umatreferensi_paroki_id_category_code",
 				Unique:  true,
-				Columns: []*schema.Column{UmatReferensiColumns[4], UmatReferensiColumns[5], UmatReferensiColumns[6]},
+				Columns: []*schema.Column{UmatReferensiColumns[6], UmatReferensiColumns[7], UmatReferensiColumns[8]},
 			},
 			{
 				Name:    "umat_referensi_global_category_code",
 				Unique:  true,
-				Columns: []*schema.Column{UmatReferensiColumns[5], UmatReferensiColumns[6]},
+				Columns: []*schema.Column{UmatReferensiColumns[7], UmatReferensiColumns[8]},
 				Annotation: &entsql.IndexAnnotation{
 					Where: "paroki_id IS NULL",
 				},
@@ -1381,7 +1482,7 @@ var (
 			{
 				Name:    "umatreferensi_paroki_id_category_sort_order",
 				Unique:  false,
-				Columns: []*schema.Column{UmatReferensiColumns[4], UmatReferensiColumns[5], UmatReferensiColumns[8]},
+				Columns: []*schema.Column{UmatReferensiColumns[6], UmatReferensiColumns[7], UmatReferensiColumns[10]},
 			},
 		},
 	}
@@ -1390,6 +1491,8 @@ var (
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
 		{Name: "paroki_id", Type: field.TypeUUID},
 		{Name: "jenis", Type: field.TypeEnum, Enums: []string{"baptis", "komuni_pertama", "krisma", "perkawinan", "imamat", "perminyakan", "kematian"}},
 		{Name: "tanggal", Type: field.TypeString, Nullable: true},
@@ -1410,7 +1513,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "umat_sakramen_umat_sakramen",
-				Columns:    []*schema.Column{UmatSakramenColumns[13]},
+				Columns:    []*schema.Column{UmatSakramenColumns[15]},
 				RefColumns: []*schema.Column{UmatColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -1419,12 +1522,12 @@ var (
 			{
 				Name:    "umatsakramen_paroki_id_umat_id_jenis",
 				Unique:  true,
-				Columns: []*schema.Column{UmatSakramenColumns[3], UmatSakramenColumns[13], UmatSakramenColumns[4]},
+				Columns: []*schema.Column{UmatSakramenColumns[5], UmatSakramenColumns[15], UmatSakramenColumns[6]},
 			},
 			{
 				Name:    "umatsakramen_paroki_id_jenis_tanggal",
 				Unique:  false,
-				Columns: []*schema.Column{UmatSakramenColumns[3], UmatSakramenColumns[4], UmatSakramenColumns[5]},
+				Columns: []*schema.Column{UmatSakramenColumns[5], UmatSakramenColumns[6], UmatSakramenColumns[7]},
 			},
 		},
 	}
@@ -1433,6 +1536,8 @@ var (
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
 		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
 		{Name: "email", Type: field.TypeString, Unique: true},
 		{Name: "name", Type: field.TypeString},
@@ -1462,12 +1567,12 @@ var (
 			{
 				Name:    "user_email",
 				Unique:  true,
-				Columns: []*schema.Column{UsersColumns[4]},
+				Columns: []*schema.Column{UsersColumns[6]},
 			},
 			{
 				Name:    "user_status",
 				Unique:  false,
-				Columns: []*schema.Column{UsersColumns[14]},
+				Columns: []*schema.Column{UsersColumns[16]},
 			},
 		},
 	}
@@ -1476,6 +1581,8 @@ var (
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
 		{Name: "provider", Type: field.TypeString},
 		{Name: "subject", Type: field.TypeString},
 		{Name: "email", Type: field.TypeString, Nullable: true},
@@ -1494,7 +1601,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "user_accounts_users_accounts",
-				Columns:    []*schema.Column{UserAccountsColumns[11]},
+				Columns:    []*schema.Column{UserAccountsColumns[13]},
 				RefColumns: []*schema.Column{UsersColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -1503,12 +1610,12 @@ var (
 			{
 				Name:    "useraccount_provider_subject",
 				Unique:  true,
-				Columns: []*schema.Column{UserAccountsColumns[3], UserAccountsColumns[4]},
+				Columns: []*schema.Column{UserAccountsColumns[5], UserAccountsColumns[6]},
 			},
 			{
 				Name:    "useraccount_user_id_provider",
 				Unique:  false,
-				Columns: []*schema.Column{UserAccountsColumns[11], UserAccountsColumns[3]},
+				Columns: []*schema.Column{UserAccountsColumns[13], UserAccountsColumns[5]},
 			},
 		},
 	}
@@ -1517,6 +1624,8 @@ var (
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
 		{Name: "user_id", Type: field.TypeUUID},
 		{Name: "paroki_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "kind", Type: field.TypeString},
@@ -1533,12 +1642,12 @@ var (
 			{
 				Name:    "usernotificationlog_user_id_kind_ref_id_window",
 				Unique:  true,
-				Columns: []*schema.Column{UserNotificationLogsColumns[3], UserNotificationLogsColumns[5], UserNotificationLogsColumns[6], UserNotificationLogsColumns[7]},
+				Columns: []*schema.Column{UserNotificationLogsColumns[5], UserNotificationLogsColumns[7], UserNotificationLogsColumns[8], UserNotificationLogsColumns[9]},
 			},
 			{
 				Name:    "usernotificationlog_sent_at",
 				Unique:  false,
-				Columns: []*schema.Column{UserNotificationLogsColumns[8]},
+				Columns: []*schema.Column{UserNotificationLogsColumns[10]},
 			},
 		},
 	}
@@ -1547,6 +1656,8 @@ var (
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
 		{Name: "channel", Type: field.TypeString, Default: "email"},
 		{Name: "target", Type: field.TypeString},
 		{Name: "code_hash", Type: field.TypeString},
@@ -1562,17 +1673,17 @@ var (
 			{
 				Name:    "userotp_channel_target",
 				Unique:  false,
-				Columns: []*schema.Column{UserOtpsColumns[3], UserOtpsColumns[4]},
+				Columns: []*schema.Column{UserOtpsColumns[5], UserOtpsColumns[6]},
 			},
 			{
 				Name:    "userotp_channel_code_hash",
 				Unique:  false,
-				Columns: []*schema.Column{UserOtpsColumns[3], UserOtpsColumns[5]},
+				Columns: []*schema.Column{UserOtpsColumns[5], UserOtpsColumns[7]},
 			},
 			{
 				Name:    "userotp_expires_at",
 				Unique:  false,
-				Columns: []*schema.Column{UserOtpsColumns[7]},
+				Columns: []*schema.Column{UserOtpsColumns[9]},
 			},
 		},
 	}
@@ -1581,6 +1692,8 @@ var (
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
 		{Name: "session_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "endpoint", Type: field.TypeString, Unique: true},
 		{Name: "p256dh", Type: field.TypeString},
@@ -1597,7 +1710,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "user_push_subscriptions_users_push_subscriptions",
-				Columns:    []*schema.Column{UserPushSubscriptionsColumns[9]},
+				Columns:    []*schema.Column{UserPushSubscriptionsColumns[11]},
 				RefColumns: []*schema.Column{UsersColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -1606,17 +1719,17 @@ var (
 			{
 				Name:    "userpushsubscription_endpoint",
 				Unique:  true,
-				Columns: []*schema.Column{UserPushSubscriptionsColumns[4]},
+				Columns: []*schema.Column{UserPushSubscriptionsColumns[6]},
 			},
 			{
 				Name:    "userpushsubscription_user_id",
 				Unique:  false,
-				Columns: []*schema.Column{UserPushSubscriptionsColumns[9]},
+				Columns: []*schema.Column{UserPushSubscriptionsColumns[11]},
 			},
 			{
 				Name:    "userpushsubscription_session_id",
 				Unique:  false,
-				Columns: []*schema.Column{UserPushSubscriptionsColumns[3]},
+				Columns: []*schema.Column{UserPushSubscriptionsColumns[5]},
 			},
 		},
 	}
@@ -1625,6 +1738,8 @@ var (
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
 		{Name: "token_hash", Type: field.TypeString, Unique: true},
 		{Name: "user_agent", Type: field.TypeString, Default: ""},
 		{Name: "ip_address", Type: field.TypeString, Default: ""},
@@ -1642,7 +1757,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "user_sessions_users_sessions",
-				Columns:    []*schema.Column{UserSessionsColumns[10]},
+				Columns:    []*schema.Column{UserSessionsColumns[12]},
 				RefColumns: []*schema.Column{UsersColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -1651,12 +1766,12 @@ var (
 			{
 				Name:    "usersession_token_hash",
 				Unique:  true,
-				Columns: []*schema.Column{UserSessionsColumns[3]},
+				Columns: []*schema.Column{UserSessionsColumns[5]},
 			},
 			{
 				Name:    "usersession_user_id_expires_at",
 				Unique:  false,
-				Columns: []*schema.Column{UserSessionsColumns[10], UserSessionsColumns[9]},
+				Columns: []*schema.Column{UserSessionsColumns[12], UserSessionsColumns[11]},
 			},
 		},
 	}
@@ -1665,6 +1780,8 @@ var (
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
 		{Name: "name", Type: field.TypeString, Size: 100},
 		{Name: "token_prefix", Type: field.TypeString},
 		{Name: "token_hash", Type: field.TypeString, Unique: true},
@@ -1680,7 +1797,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "user_tokens_users_tokens",
-				Columns:    []*schema.Column{UserTokensColumns[8]},
+				Columns:    []*schema.Column{UserTokensColumns[10]},
 				RefColumns: []*schema.Column{UsersColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -1689,12 +1806,12 @@ var (
 			{
 				Name:    "usertoken_token_hash",
 				Unique:  true,
-				Columns: []*schema.Column{UserTokensColumns[5]},
+				Columns: []*schema.Column{UserTokensColumns[7]},
 			},
 			{
 				Name:    "usertoken_user_id_created_at",
 				Unique:  false,
-				Columns: []*schema.Column{UserTokensColumns[8], UserTokensColumns[1]},
+				Columns: []*schema.Column{UserTokensColumns[10], UserTokensColumns[1]},
 			},
 		},
 	}
@@ -1703,6 +1820,8 @@ var (
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
 		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
 		{Name: "paroki_id", Type: field.TypeUUID},
 		{Name: "jenis", Type: field.TypeEnum, Enums: []string{"wilayah", "stasi"}, Default: "wilayah"},
@@ -1721,12 +1840,12 @@ var (
 			{
 				Name:    "wilayah_paroki_id_kode",
 				Unique:  true,
-				Columns: []*schema.Column{WilayahColumns[4], WilayahColumns[6]},
+				Columns: []*schema.Column{WilayahColumns[6], WilayahColumns[8]},
 			},
 			{
 				Name:    "wilayah_paroki_id_jenis_active",
 				Unique:  false,
-				Columns: []*schema.Column{WilayahColumns[4], WilayahColumns[5], WilayahColumns[10]},
+				Columns: []*schema.Column{WilayahColumns[6], WilayahColumns[7], WilayahColumns[12]},
 			},
 		},
 	}
@@ -1807,6 +1926,9 @@ func init() {
 	KelurahanTable.Annotation = &entsql.Annotation{
 		Table: "kelurahan",
 	}
+	KeuskupanTable.ForeignKeys[0].RefTable = KecamatanTable
+	KeuskupanTable.ForeignKeys[1].RefTable = KelurahanTable
+	KeuskupanTable.ForeignKeys[2].RefTable = KotaTable
 	KeuskupanTable.Annotation = &entsql.Annotation{
 		Table: "keuskupan",
 	}

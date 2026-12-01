@@ -33,7 +33,7 @@ func (AgentMessage) Annotations() []schema.Annotation {
 func (AgentMessage) Mixin() []ent.Mixin {
 	return []ent.Mixin{
 		IDMixin{},
-		TimeMixin{},
+		AuditMixin{},
 	}
 }
 

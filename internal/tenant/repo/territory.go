@@ -38,7 +38,7 @@ type LingkunganInput struct {
 func (r *Repository) SearchWilayah(
 	ctx context.Context,
 	parokiID uuid.UUID,
-	q, jenis string,
+	q, jenis, kode string,
 	active *bool,
 	cursorCreatedAt *time.Time,
 	cursorID *uuid.UUID,
@@ -53,6 +53,9 @@ func (r *Repository) SearchWilayah(
 	}
 	if jenis != "" {
 		query = query.Where(wilayah.JenisEQ(wilayah.Jenis(jenis)))
+	}
+	if kode != "" {
+		query = query.Where(wilayah.KodeEqualFold(kode))
 	}
 	if active != nil {
 		query = query.Where(wilayah.ActiveEQ(*active))
@@ -196,7 +199,7 @@ func (r *Repository) HasUmatByLingkungan(ctx context.Context, parokiID, lingkung
 func (r *Repository) SearchLingkungan(
 	ctx context.Context,
 	parokiID uuid.UUID,
-	q string,
+	q, kode string,
 	wilayahID *uuid.UUID,
 	active *bool,
 	cursorCreatedAt *time.Time,
@@ -209,6 +212,9 @@ func (r *Repository) SearchLingkungan(
 			lingkungan.KodeContainsFold(q),
 			lingkungan.NamaContainsFold(q),
 		))
+	}
+	if kode != "" {
+		query = query.Where(lingkungan.KodeEqualFold(kode))
 	}
 	if wilayahID != nil && *wilayahID != uuid.Nil {
 		query = query.Where(lingkungan.WilayahIDEQ(*wilayahID))

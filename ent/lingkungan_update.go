@@ -36,6 +36,46 @@ func (_u *LingkunganUpdate) SetUpdatedAt(v time.Time) *LingkunganUpdate {
 	return _u
 }
 
+// SetCreatedBy sets the "created_by" field.
+func (_u *LingkunganUpdate) SetCreatedBy(v uuid.UUID) *LingkunganUpdate {
+	_u.mutation.SetCreatedBy(v)
+	return _u
+}
+
+// SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
+func (_u *LingkunganUpdate) SetNillableCreatedBy(v *uuid.UUID) *LingkunganUpdate {
+	if v != nil {
+		_u.SetCreatedBy(*v)
+	}
+	return _u
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (_u *LingkunganUpdate) ClearCreatedBy() *LingkunganUpdate {
+	_u.mutation.ClearCreatedBy()
+	return _u
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (_u *LingkunganUpdate) SetUpdatedBy(v uuid.UUID) *LingkunganUpdate {
+	_u.mutation.SetUpdatedBy(v)
+	return _u
+}
+
+// SetNillableUpdatedBy sets the "updated_by" field if the given value is not nil.
+func (_u *LingkunganUpdate) SetNillableUpdatedBy(v *uuid.UUID) *LingkunganUpdate {
+	if v != nil {
+		_u.SetUpdatedBy(*v)
+	}
+	return _u
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (_u *LingkunganUpdate) ClearUpdatedBy() *LingkunganUpdate {
+	_u.mutation.ClearUpdatedBy()
+	return _u
+}
+
 // SetDeletedAt sets the "deleted_at" field.
 func (_u *LingkunganUpdate) SetDeletedAt(v time.Time) *LingkunganUpdate {
 	_u.mutation.SetDeletedAt(v)
@@ -204,7 +244,9 @@ func (_u *LingkunganUpdate) ClearWilayah() *LingkunganUpdate {
 
 // Save executes the query and returns the number of nodes affected by the update operation.
 func (_u *LingkunganUpdate) Save(ctx context.Context) (int, error) {
-	_u.defaults()
+	if err := _u.defaults(); err != nil {
+		return 0, err
+	}
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -231,11 +273,15 @@ func (_u *LingkunganUpdate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_u *LingkunganUpdate) defaults() {
+func (_u *LingkunganUpdate) defaults() error {
 	if _, ok := _u.mutation.UpdatedAt(); !ok {
+		if lingkungan.UpdateDefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized lingkungan.UpdateDefaultUpdatedAt (forgotten import ent/runtime?)")
+		}
 		v := lingkungan.UpdateDefaultUpdatedAt()
 		_u.mutation.SetUpdatedAt(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -270,6 +316,18 @@ func (_u *LingkunganUpdate) sqlSave(ctx context.Context) (_node int, err error) 
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(lingkungan.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.CreatedBy(); ok {
+		_spec.SetField(lingkungan.FieldCreatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.CreatedByCleared() {
+		_spec.ClearField(lingkungan.FieldCreatedBy, field.TypeUUID)
+	}
+	if value, ok := _u.mutation.UpdatedBy(); ok {
+		_spec.SetField(lingkungan.FieldUpdatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.UpdatedByCleared() {
+		_spec.ClearField(lingkungan.FieldUpdatedBy, field.TypeUUID)
 	}
 	if value, ok := _u.mutation.DeletedAt(); ok {
 		_spec.SetField(lingkungan.FieldDeletedAt, field.TypeTime, value)
@@ -359,6 +417,46 @@ type LingkunganUpdateOne struct {
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *LingkunganUpdateOne) SetUpdatedAt(v time.Time) *LingkunganUpdateOne {
 	_u.mutation.SetUpdatedAt(v)
+	return _u
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (_u *LingkunganUpdateOne) SetCreatedBy(v uuid.UUID) *LingkunganUpdateOne {
+	_u.mutation.SetCreatedBy(v)
+	return _u
+}
+
+// SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
+func (_u *LingkunganUpdateOne) SetNillableCreatedBy(v *uuid.UUID) *LingkunganUpdateOne {
+	if v != nil {
+		_u.SetCreatedBy(*v)
+	}
+	return _u
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (_u *LingkunganUpdateOne) ClearCreatedBy() *LingkunganUpdateOne {
+	_u.mutation.ClearCreatedBy()
+	return _u
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (_u *LingkunganUpdateOne) SetUpdatedBy(v uuid.UUID) *LingkunganUpdateOne {
+	_u.mutation.SetUpdatedBy(v)
+	return _u
+}
+
+// SetNillableUpdatedBy sets the "updated_by" field if the given value is not nil.
+func (_u *LingkunganUpdateOne) SetNillableUpdatedBy(v *uuid.UUID) *LingkunganUpdateOne {
+	if v != nil {
+		_u.SetUpdatedBy(*v)
+	}
+	return _u
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (_u *LingkunganUpdateOne) ClearUpdatedBy() *LingkunganUpdateOne {
+	_u.mutation.ClearUpdatedBy()
 	return _u
 }
 
@@ -543,7 +641,9 @@ func (_u *LingkunganUpdateOne) Select(field string, fields ...string) *Lingkunga
 
 // Save executes the query and returns the updated Lingkungan entity.
 func (_u *LingkunganUpdateOne) Save(ctx context.Context) (*Lingkungan, error) {
-	_u.defaults()
+	if err := _u.defaults(); err != nil {
+		return nil, err
+	}
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -570,11 +670,15 @@ func (_u *LingkunganUpdateOne) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_u *LingkunganUpdateOne) defaults() {
+func (_u *LingkunganUpdateOne) defaults() error {
 	if _, ok := _u.mutation.UpdatedAt(); !ok {
+		if lingkungan.UpdateDefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized lingkungan.UpdateDefaultUpdatedAt (forgotten import ent/runtime?)")
+		}
 		v := lingkungan.UpdateDefaultUpdatedAt()
 		_u.mutation.SetUpdatedAt(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -626,6 +730,18 @@ func (_u *LingkunganUpdateOne) sqlSave(ctx context.Context) (_node *Lingkungan, 
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(lingkungan.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.CreatedBy(); ok {
+		_spec.SetField(lingkungan.FieldCreatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.CreatedByCleared() {
+		_spec.ClearField(lingkungan.FieldCreatedBy, field.TypeUUID)
+	}
+	if value, ok := _u.mutation.UpdatedBy(); ok {
+		_spec.SetField(lingkungan.FieldUpdatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.UpdatedByCleared() {
+		_spec.ClearField(lingkungan.FieldUpdatedBy, field.TypeUUID)
 	}
 	if value, ok := _u.mutation.DeletedAt(); ok {
 		_spec.SetField(lingkungan.FieldDeletedAt, field.TypeTime, value)

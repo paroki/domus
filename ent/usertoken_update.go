@@ -36,6 +36,46 @@ func (_u *UserTokenUpdate) SetUpdatedAt(v time.Time) *UserTokenUpdate {
 	return _u
 }
 
+// SetCreatedBy sets the "created_by" field.
+func (_u *UserTokenUpdate) SetCreatedBy(v uuid.UUID) *UserTokenUpdate {
+	_u.mutation.SetCreatedBy(v)
+	return _u
+}
+
+// SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
+func (_u *UserTokenUpdate) SetNillableCreatedBy(v *uuid.UUID) *UserTokenUpdate {
+	if v != nil {
+		_u.SetCreatedBy(*v)
+	}
+	return _u
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (_u *UserTokenUpdate) ClearCreatedBy() *UserTokenUpdate {
+	_u.mutation.ClearCreatedBy()
+	return _u
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (_u *UserTokenUpdate) SetUpdatedBy(v uuid.UUID) *UserTokenUpdate {
+	_u.mutation.SetUpdatedBy(v)
+	return _u
+}
+
+// SetNillableUpdatedBy sets the "updated_by" field if the given value is not nil.
+func (_u *UserTokenUpdate) SetNillableUpdatedBy(v *uuid.UUID) *UserTokenUpdate {
+	if v != nil {
+		_u.SetUpdatedBy(*v)
+	}
+	return _u
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (_u *UserTokenUpdate) ClearUpdatedBy() *UserTokenUpdate {
+	_u.mutation.ClearUpdatedBy()
+	return _u
+}
+
 // SetUserID sets the "user_id" field.
 func (_u *UserTokenUpdate) SetUserID(v uuid.UUID) *UserTokenUpdate {
 	_u.mutation.SetUserID(v)
@@ -150,7 +190,9 @@ func (_u *UserTokenUpdate) ClearUser() *UserTokenUpdate {
 
 // Save executes the query and returns the number of nodes affected by the update operation.
 func (_u *UserTokenUpdate) Save(ctx context.Context) (int, error) {
-	_u.defaults()
+	if err := _u.defaults(); err != nil {
+		return 0, err
+	}
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -177,11 +219,15 @@ func (_u *UserTokenUpdate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_u *UserTokenUpdate) defaults() {
+func (_u *UserTokenUpdate) defaults() error {
 	if _, ok := _u.mutation.UpdatedAt(); !ok {
+		if usertoken.UpdateDefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized usertoken.UpdateDefaultUpdatedAt (forgotten import ent/runtime?)")
+		}
 		v := usertoken.UpdateDefaultUpdatedAt()
 		_u.mutation.SetUpdatedAt(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -221,6 +267,18 @@ func (_u *UserTokenUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(usertoken.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.CreatedBy(); ok {
+		_spec.SetField(usertoken.FieldCreatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.CreatedByCleared() {
+		_spec.ClearField(usertoken.FieldCreatedBy, field.TypeUUID)
+	}
+	if value, ok := _u.mutation.UpdatedBy(); ok {
+		_spec.SetField(usertoken.FieldUpdatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.UpdatedByCleared() {
+		_spec.ClearField(usertoken.FieldUpdatedBy, field.TypeUUID)
 	}
 	if value, ok := _u.mutation.Name(); ok {
 		_spec.SetField(usertoken.FieldName, field.TypeString, value)
@@ -295,6 +353,46 @@ type UserTokenUpdateOne struct {
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *UserTokenUpdateOne) SetUpdatedAt(v time.Time) *UserTokenUpdateOne {
 	_u.mutation.SetUpdatedAt(v)
+	return _u
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (_u *UserTokenUpdateOne) SetCreatedBy(v uuid.UUID) *UserTokenUpdateOne {
+	_u.mutation.SetCreatedBy(v)
+	return _u
+}
+
+// SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
+func (_u *UserTokenUpdateOne) SetNillableCreatedBy(v *uuid.UUID) *UserTokenUpdateOne {
+	if v != nil {
+		_u.SetCreatedBy(*v)
+	}
+	return _u
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (_u *UserTokenUpdateOne) ClearCreatedBy() *UserTokenUpdateOne {
+	_u.mutation.ClearCreatedBy()
+	return _u
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (_u *UserTokenUpdateOne) SetUpdatedBy(v uuid.UUID) *UserTokenUpdateOne {
+	_u.mutation.SetUpdatedBy(v)
+	return _u
+}
+
+// SetNillableUpdatedBy sets the "updated_by" field if the given value is not nil.
+func (_u *UserTokenUpdateOne) SetNillableUpdatedBy(v *uuid.UUID) *UserTokenUpdateOne {
+	if v != nil {
+		_u.SetUpdatedBy(*v)
+	}
+	return _u
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (_u *UserTokenUpdateOne) ClearUpdatedBy() *UserTokenUpdateOne {
+	_u.mutation.ClearUpdatedBy()
 	return _u
 }
 
@@ -425,7 +523,9 @@ func (_u *UserTokenUpdateOne) Select(field string, fields ...string) *UserTokenU
 
 // Save executes the query and returns the updated UserToken entity.
 func (_u *UserTokenUpdateOne) Save(ctx context.Context) (*UserToken, error) {
-	_u.defaults()
+	if err := _u.defaults(); err != nil {
+		return nil, err
+	}
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -452,11 +552,15 @@ func (_u *UserTokenUpdateOne) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_u *UserTokenUpdateOne) defaults() {
+func (_u *UserTokenUpdateOne) defaults() error {
 	if _, ok := _u.mutation.UpdatedAt(); !ok {
+		if usertoken.UpdateDefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized usertoken.UpdateDefaultUpdatedAt (forgotten import ent/runtime?)")
+		}
 		v := usertoken.UpdateDefaultUpdatedAt()
 		_u.mutation.SetUpdatedAt(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -513,6 +617,18 @@ func (_u *UserTokenUpdateOne) sqlSave(ctx context.Context) (_node *UserToken, er
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(usertoken.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.CreatedBy(); ok {
+		_spec.SetField(usertoken.FieldCreatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.CreatedByCleared() {
+		_spec.ClearField(usertoken.FieldCreatedBy, field.TypeUUID)
+	}
+	if value, ok := _u.mutation.UpdatedBy(); ok {
+		_spec.SetField(usertoken.FieldUpdatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.UpdatedByCleared() {
+		_spec.ClearField(usertoken.FieldUpdatedBy, field.TypeUUID)
 	}
 	if value, ok := _u.mutation.Name(); ok {
 		_spec.SetField(usertoken.FieldName, field.TypeString, value)

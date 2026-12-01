@@ -51,6 +51,34 @@ func (_c *KeluargaCreate) SetNillableUpdatedAt(v *time.Time) *KeluargaCreate {
 	return _c
 }
 
+// SetCreatedBy sets the "created_by" field.
+func (_c *KeluargaCreate) SetCreatedBy(v uuid.UUID) *KeluargaCreate {
+	_c.mutation.SetCreatedBy(v)
+	return _c
+}
+
+// SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
+func (_c *KeluargaCreate) SetNillableCreatedBy(v *uuid.UUID) *KeluargaCreate {
+	if v != nil {
+		_c.SetCreatedBy(*v)
+	}
+	return _c
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (_c *KeluargaCreate) SetUpdatedBy(v uuid.UUID) *KeluargaCreate {
+	_c.mutation.SetUpdatedBy(v)
+	return _c
+}
+
+// SetNillableUpdatedBy sets the "updated_by" field if the given value is not nil.
+func (_c *KeluargaCreate) SetNillableUpdatedBy(v *uuid.UUID) *KeluargaCreate {
+	if v != nil {
+		_c.SetUpdatedBy(*v)
+	}
+	return _c
+}
+
 // SetDeletedAt sets the "deleted_at" field.
 func (_c *KeluargaCreate) SetDeletedAt(v time.Time) *KeluargaCreate {
 	_c.mutation.SetDeletedAt(v)
@@ -316,7 +344,9 @@ func (_c *KeluargaCreate) Mutation() *KeluargaMutation {
 
 // Save creates the Keluarga in the database.
 func (_c *KeluargaCreate) Save(ctx context.Context) (*Keluarga, error) {
-	_c.defaults()
+	if err := _c.defaults(); err != nil {
+		return nil, err
+	}
 	return withHooks(ctx, _c.sqlSave, _c.mutation, _c.hooks)
 }
 
@@ -343,12 +373,18 @@ func (_c *KeluargaCreate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_c *KeluargaCreate) defaults() {
+func (_c *KeluargaCreate) defaults() error {
 	if _, ok := _c.mutation.CreatedAt(); !ok {
+		if keluarga.DefaultCreatedAt == nil {
+			return fmt.Errorf("ent: uninitialized keluarga.DefaultCreatedAt (forgotten import ent/runtime?)")
+		}
 		v := keluarga.DefaultCreatedAt()
 		_c.mutation.SetCreatedAt(v)
 	}
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
+		if keluarga.DefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized keluarga.DefaultUpdatedAt (forgotten import ent/runtime?)")
+		}
 		v := keluarga.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
 	}
@@ -357,9 +393,13 @@ func (_c *KeluargaCreate) defaults() {
 		_c.mutation.SetAktif(v)
 	}
 	if _, ok := _c.mutation.ID(); !ok {
+		if keluarga.DefaultID == nil {
+			return fmt.Errorf("ent: uninitialized keluarga.DefaultID (forgotten import ent/runtime?)")
+		}
 		v := keluarga.DefaultID()
 		_c.mutation.SetID(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -434,6 +474,14 @@ func (_c *KeluargaCreate) createSpec() (*Keluarga, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.UpdatedAt(); ok {
 		_spec.SetField(keluarga.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
+	}
+	if value, ok := _c.mutation.CreatedBy(); ok {
+		_spec.SetField(keluarga.FieldCreatedBy, field.TypeUUID, value)
+		_node.CreatedBy = &value
+	}
+	if value, ok := _c.mutation.UpdatedBy(); ok {
+		_spec.SetField(keluarga.FieldUpdatedBy, field.TypeUUID, value)
+		_node.UpdatedBy = &value
 	}
 	if value, ok := _c.mutation.DeletedAt(); ok {
 		_spec.SetField(keluarga.FieldDeletedAt, field.TypeTime, value)

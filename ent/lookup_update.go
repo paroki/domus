@@ -36,6 +36,46 @@ func (_u *LookupUpdate) SetUpdatedAt(v time.Time) *LookupUpdate {
 	return _u
 }
 
+// SetCreatedBy sets the "created_by" field.
+func (_u *LookupUpdate) SetCreatedBy(v uuid.UUID) *LookupUpdate {
+	_u.mutation.SetCreatedBy(v)
+	return _u
+}
+
+// SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
+func (_u *LookupUpdate) SetNillableCreatedBy(v *uuid.UUID) *LookupUpdate {
+	if v != nil {
+		_u.SetCreatedBy(*v)
+	}
+	return _u
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (_u *LookupUpdate) ClearCreatedBy() *LookupUpdate {
+	_u.mutation.ClearCreatedBy()
+	return _u
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (_u *LookupUpdate) SetUpdatedBy(v uuid.UUID) *LookupUpdate {
+	_u.mutation.SetUpdatedBy(v)
+	return _u
+}
+
+// SetNillableUpdatedBy sets the "updated_by" field if the given value is not nil.
+func (_u *LookupUpdate) SetNillableUpdatedBy(v *uuid.UUID) *LookupUpdate {
+	if v != nil {
+		_u.SetUpdatedBy(*v)
+	}
+	return _u
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (_u *LookupUpdate) ClearUpdatedBy() *LookupUpdate {
+	_u.mutation.ClearUpdatedBy()
+	return _u
+}
+
 // SetDeletedAt sets the "deleted_at" field.
 func (_u *LookupUpdate) SetDeletedAt(v time.Time) *LookupUpdate {
 	_u.mutation.SetDeletedAt(v)
@@ -171,7 +211,9 @@ func (_u *LookupUpdate) ClearParoki() *LookupUpdate {
 
 // Save executes the query and returns the number of nodes affected by the update operation.
 func (_u *LookupUpdate) Save(ctx context.Context) (int, error) {
-	_u.defaults()
+	if err := _u.defaults(); err != nil {
+		return 0, err
+	}
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -198,11 +240,15 @@ func (_u *LookupUpdate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_u *LookupUpdate) defaults() {
+func (_u *LookupUpdate) defaults() error {
 	if _, ok := _u.mutation.UpdatedAt(); !ok {
+		if lookup.UpdateDefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized lookup.UpdateDefaultUpdatedAt (forgotten import ent/runtime?)")
+		}
 		v := lookup.UpdateDefaultUpdatedAt()
 		_u.mutation.SetUpdatedAt(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -239,6 +285,18 @@ func (_u *LookupUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(lookup.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.CreatedBy(); ok {
+		_spec.SetField(lookup.FieldCreatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.CreatedByCleared() {
+		_spec.ClearField(lookup.FieldCreatedBy, field.TypeUUID)
+	}
+	if value, ok := _u.mutation.UpdatedBy(); ok {
+		_spec.SetField(lookup.FieldUpdatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.UpdatedByCleared() {
+		_spec.ClearField(lookup.FieldUpdatedBy, field.TypeUUID)
 	}
 	if value, ok := _u.mutation.DeletedAt(); ok {
 		_spec.SetField(lookup.FieldDeletedAt, field.TypeTime, value)
@@ -316,6 +374,46 @@ type LookupUpdateOne struct {
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *LookupUpdateOne) SetUpdatedAt(v time.Time) *LookupUpdateOne {
 	_u.mutation.SetUpdatedAt(v)
+	return _u
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (_u *LookupUpdateOne) SetCreatedBy(v uuid.UUID) *LookupUpdateOne {
+	_u.mutation.SetCreatedBy(v)
+	return _u
+}
+
+// SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
+func (_u *LookupUpdateOne) SetNillableCreatedBy(v *uuid.UUID) *LookupUpdateOne {
+	if v != nil {
+		_u.SetCreatedBy(*v)
+	}
+	return _u
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (_u *LookupUpdateOne) ClearCreatedBy() *LookupUpdateOne {
+	_u.mutation.ClearCreatedBy()
+	return _u
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (_u *LookupUpdateOne) SetUpdatedBy(v uuid.UUID) *LookupUpdateOne {
+	_u.mutation.SetUpdatedBy(v)
+	return _u
+}
+
+// SetNillableUpdatedBy sets the "updated_by" field if the given value is not nil.
+func (_u *LookupUpdateOne) SetNillableUpdatedBy(v *uuid.UUID) *LookupUpdateOne {
+	if v != nil {
+		_u.SetUpdatedBy(*v)
+	}
+	return _u
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (_u *LookupUpdateOne) ClearUpdatedBy() *LookupUpdateOne {
+	_u.mutation.ClearUpdatedBy()
 	return _u
 }
 
@@ -467,7 +565,9 @@ func (_u *LookupUpdateOne) Select(field string, fields ...string) *LookupUpdateO
 
 // Save executes the query and returns the updated Lookup entity.
 func (_u *LookupUpdateOne) Save(ctx context.Context) (*Lookup, error) {
-	_u.defaults()
+	if err := _u.defaults(); err != nil {
+		return nil, err
+	}
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -494,11 +594,15 @@ func (_u *LookupUpdateOne) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_u *LookupUpdateOne) defaults() {
+func (_u *LookupUpdateOne) defaults() error {
 	if _, ok := _u.mutation.UpdatedAt(); !ok {
+		if lookup.UpdateDefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized lookup.UpdateDefaultUpdatedAt (forgotten import ent/runtime?)")
+		}
 		v := lookup.UpdateDefaultUpdatedAt()
 		_u.mutation.SetUpdatedAt(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -552,6 +656,18 @@ func (_u *LookupUpdateOne) sqlSave(ctx context.Context) (_node *Lookup, err erro
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(lookup.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.CreatedBy(); ok {
+		_spec.SetField(lookup.FieldCreatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.CreatedByCleared() {
+		_spec.ClearField(lookup.FieldCreatedBy, field.TypeUUID)
+	}
+	if value, ok := _u.mutation.UpdatedBy(); ok {
+		_spec.SetField(lookup.FieldUpdatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.UpdatedByCleared() {
+		_spec.ClearField(lookup.FieldUpdatedBy, field.TypeUUID)
 	}
 	if value, ok := _u.mutation.DeletedAt(); ok {
 		_spec.SetField(lookup.FieldDeletedAt, field.TypeTime, value)

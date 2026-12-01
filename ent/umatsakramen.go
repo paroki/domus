@@ -23,6 +23,10 @@ type UmatSakramen struct {
 	CreatedAt time.Time `json:"created_at,omitempty"`
 	// UpdatedAt holds the value of the "updated_at" field.
 	UpdatedAt time.Time `json:"updated_at,omitempty"`
+	// CreatedBy holds the value of the "created_by" field.
+	CreatedBy *uuid.UUID `json:"created_by,omitempty"`
+	// UpdatedBy holds the value of the "updated_by" field.
+	UpdatedBy *uuid.UUID `json:"updated_by,omitempty"`
 	// ParokiID holds the value of the "paroki_id" field.
 	ParokiID uuid.UUID `json:"paroki_id,omitempty"`
 	// UmatID holds the value of the "umat_id" field.
@@ -76,7 +80,7 @@ func (*UmatSakramen) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case umatsakramen.FieldKeuskupanID, umatsakramen.FieldParokiSakramenID:
+		case umatsakramen.FieldCreatedBy, umatsakramen.FieldUpdatedBy, umatsakramen.FieldKeuskupanID, umatsakramen.FieldParokiSakramenID:
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
 		case umatsakramen.FieldJenis, umatsakramen.FieldTanggal, umatsakramen.FieldKeuskupanNama, umatsakramen.FieldParokiNama, umatsakramen.FieldBuku, umatsakramen.FieldNomor, umatsakramen.FieldCatatan:
 			values[i] = new(sql.NullString)
@@ -116,6 +120,20 @@ func (_m *UmatSakramen) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field updated_at", values[i])
 			} else if value.Valid {
 				_m.UpdatedAt = value.Time
+			}
+		case umatsakramen.FieldCreatedBy:
+			if value, ok := values[i].(*sql.NullScanner); !ok {
+				return fmt.Errorf("unexpected type %T for field created_by", values[i])
+			} else if value.Valid {
+				_m.CreatedBy = new(uuid.UUID)
+				*_m.CreatedBy = *value.S.(*uuid.UUID)
+			}
+		case umatsakramen.FieldUpdatedBy:
+			if value, ok := values[i].(*sql.NullScanner); !ok {
+				return fmt.Errorf("unexpected type %T for field updated_by", values[i])
+			} else if value.Valid {
+				_m.UpdatedBy = new(uuid.UUID)
+				*_m.UpdatedBy = *value.S.(*uuid.UUID)
 			}
 		case umatsakramen.FieldParokiID:
 			if value, ok := values[i].(*uuid.UUID); !ok {
@@ -237,6 +255,16 @@ func (_m *UmatSakramen) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("updated_at=")
 	builder.WriteString(_m.UpdatedAt.Format(time.ANSIC))
+	builder.WriteString(", ")
+	if v := _m.CreatedBy; v != nil {
+		builder.WriteString("created_by=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.UpdatedBy; v != nil {
+		builder.WriteString("updated_by=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
 	builder.WriteString(", ")
 	builder.WriteString("paroki_id=")
 	builder.WriteString(fmt.Sprintf("%v", _m.ParokiID))

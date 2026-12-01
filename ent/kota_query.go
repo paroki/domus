@@ -14,6 +14,7 @@ import (
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
 	"github.com/paroki/domus/ent/kecamatan"
+	"github.com/paroki/domus/ent/keuskupan"
 	"github.com/paroki/domus/ent/kota"
 	"github.com/paroki/domus/ent/paroki"
 	"github.com/paroki/domus/ent/predicate"
@@ -27,6 +28,7 @@ type KotaQuery struct {
 	inters        []Interceptor
 	predicates    []predicate.Kota
 	withKecamatan *KecamatanQuery
+	withKeuskupan *KeuskupanQuery
 	withParoki    *ParokiQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
@@ -79,6 +81,28 @@ func (_q *KotaQuery) QueryKecamatan() *KecamatanQuery {
 			sqlgraph.From(kota.Table, kota.FieldID, selector),
 			sqlgraph.To(kecamatan.Table, kecamatan.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, false, kota.KecamatanTable, kota.KecamatanColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryKeuskupan chains the current query on the "keuskupan" edge.
+func (_q *KotaQuery) QueryKeuskupan() *KeuskupanQuery {
+	query := (&KeuskupanClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(kota.Table, kota.FieldID, selector),
+			sqlgraph.To(keuskupan.Table, keuskupan.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, kota.KeuskupanTable, kota.KeuskupanColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -301,6 +325,7 @@ func (_q *KotaQuery) Clone() *KotaQuery {
 		inters:        append([]Interceptor{}, _q.inters...),
 		predicates:    append([]predicate.Kota{}, _q.predicates...),
 		withKecamatan: _q.withKecamatan.Clone(),
+		withKeuskupan: _q.withKeuskupan.Clone(),
 		withParoki:    _q.withParoki.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
@@ -316,6 +341,17 @@ func (_q *KotaQuery) WithKecamatan(opts ...func(*KecamatanQuery)) *KotaQuery {
 		opt(query)
 	}
 	_q.withKecamatan = query
+	return _q
+}
+
+// WithKeuskupan tells the query-builder to eager-load the nodes that are connected to
+// the "keuskupan" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *KotaQuery) WithKeuskupan(opts ...func(*KeuskupanQuery)) *KotaQuery {
+	query := (&KeuskupanClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withKeuskupan = query
 	return _q
 }
 
@@ -408,8 +444,9 @@ func (_q *KotaQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Kota, e
 	var (
 		nodes       = []*Kota{}
 		_spec       = _q.querySpec()
-		loadedTypes = [2]bool{
+		loadedTypes = [3]bool{
 			_q.withKecamatan != nil,
+			_q.withKeuskupan != nil,
 			_q.withParoki != nil,
 		}
 	)
@@ -435,6 +472,13 @@ func (_q *KotaQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Kota, e
 		if err := _q.loadKecamatan(ctx, query, nodes,
 			func(n *Kota) { n.Edges.Kecamatan = []*Kecamatan{} },
 			func(n *Kota, e *Kecamatan) { n.Edges.Kecamatan = append(n.Edges.Kecamatan, e) }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withKeuskupan; query != nil {
+		if err := _q.loadKeuskupan(ctx, query, nodes,
+			func(n *Kota) { n.Edges.Keuskupan = []*Keuskupan{} },
+			func(n *Kota, e *Keuskupan) { n.Edges.Keuskupan = append(n.Edges.Keuskupan, e) }); err != nil {
 			return nil, err
 		}
 	}
@@ -473,6 +517,39 @@ func (_q *KotaQuery) loadKecamatan(ctx context.Context, query *KecamatanQuery, n
 		node, ok := nodeids[fk]
 		if !ok {
 			return fmt.Errorf(`unexpected referenced foreign-key "kota_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *KotaQuery) loadKeuskupan(ctx context.Context, query *KeuskupanQuery, nodes []*Kota, init func(*Kota), assign func(*Kota, *Keuskupan)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[uuid.UUID]*Kota)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(keuskupan.FieldKotaID)
+	}
+	query.Where(predicate.Keuskupan(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(kota.KeuskupanColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.KotaID
+		if fk == nil {
+			return fmt.Errorf(`foreign-key "kota_id" is nil for node %v`, n.ID)
+		}
+		node, ok := nodeids[*fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "kota_id" returned %v for node %v`, *fk, n.ID)
 		}
 		assign(node, n)
 	}

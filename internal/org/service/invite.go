@@ -407,6 +407,10 @@ func generateInviteCode() (string, error) {
 }
 
 func toOrgInviteResponse(inv *ent.OrgInvite) domain.OrgInviteResponse {
+	var createdBy uuid.UUID
+	if inv.CreatedBy != nil {
+		createdBy = *inv.CreatedBy
+	}
 	return domain.OrgInviteResponse{
 		ID:        inv.ID,
 		ParokiID:  inv.ParokiID,
@@ -417,7 +421,7 @@ func toOrgInviteResponse(inv *ent.OrgInvite) domain.OrgInviteResponse {
 		UsedCount: inv.UsedCount,
 		ExpiresAt: inv.ExpiresAt,
 		RevokedAt: inv.RevokedAt,
-		CreatedBy: inv.CreatedBy,
+		CreatedBy: createdBy,
 		CreatedAt: inv.CreatedAt,
 		UpdatedAt: inv.UpdatedAt,
 	}

@@ -6,7 +6,6 @@ import (
 	"entgo.io/ent/schema"
 	"entgo.io/ent/schema/field"
 	"entgo.io/ent/schema/index"
-	"github.com/google/uuid"
 )
 
 // CantusMediaItem stores a single media attachment in cantus.media JSONB.
@@ -34,7 +33,7 @@ func (Cantus) Annotations() []schema.Annotation {
 func (Cantus) Mixin() []ent.Mixin {
 	return []ent.Mixin{
 		IDMixin{},
-		TimeMixin{},
+		AuditMixin{},
 		SoftDeleteMixin{},
 	}
 }
@@ -55,7 +54,6 @@ func (Cantus) Fields() []ent.Field {
 		field.JSON("media", []CantusMediaItem{}).Optional(),
 		field.JSON("meta", map[string]any{}).Optional(),
 		field.Bool("active").Default(true),
-		field.UUID("created_by", uuid.UUID{}).Optional().Nillable(),
 	}
 }
 

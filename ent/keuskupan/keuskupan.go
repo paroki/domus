@@ -5,6 +5,7 @@ package keuskupan
 import (
 	"time"
 
+	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"github.com/google/uuid"
@@ -19,6 +20,10 @@ const (
 	FieldCreatedAt = "created_at"
 	// FieldUpdatedAt holds the string denoting the updated_at field in the database.
 	FieldUpdatedAt = "updated_at"
+	// FieldCreatedBy holds the string denoting the created_by field in the database.
+	FieldCreatedBy = "created_by"
+	// FieldUpdatedBy holds the string denoting the updated_by field in the database.
+	FieldUpdatedBy = "updated_by"
 	// FieldDeletedAt holds the string denoting the deleted_at field in the database.
 	FieldDeletedAt = "deleted_at"
 	// FieldKode holds the string denoting the kode field in the database.
@@ -29,18 +34,36 @@ const (
 	FieldUskup = "uskup"
 	// FieldAlamat holds the string denoting the alamat field in the database.
 	FieldAlamat = "alamat"
+	// FieldKotaID holds the string denoting the kota_id field in the database.
+	FieldKotaID = "kota_id"
+	// FieldKecamatanID holds the string denoting the kecamatan_id field in the database.
+	FieldKecamatanID = "kecamatan_id"
+	// FieldKelurahanID holds the string denoting the kelurahan_id field in the database.
+	FieldKelurahanID = "kelurahan_id"
 	// FieldTelepon holds the string denoting the telepon field in the database.
 	FieldTelepon = "telepon"
+	// FieldFax holds the string denoting the fax field in the database.
+	FieldFax = "fax"
 	// FieldEmail holds the string denoting the email field in the database.
 	FieldEmail = "email"
 	// FieldWebsite holds the string denoting the website field in the database.
 	FieldWebsite = "website"
+	// FieldLatitude holds the string denoting the latitude field in the database.
+	FieldLatitude = "latitude"
+	// FieldLongitude holds the string denoting the longitude field in the database.
+	FieldLongitude = "longitude"
 	// FieldActive holds the string denoting the active field in the database.
 	FieldActive = "active"
 	// EdgeParoki holds the string denoting the paroki edge name in mutations.
 	EdgeParoki = "paroki"
 	// EdgeKevikepan holds the string denoting the kevikepan edge name in mutations.
 	EdgeKevikepan = "kevikepan"
+	// EdgeKota holds the string denoting the kota edge name in mutations.
+	EdgeKota = "kota"
+	// EdgeKecamatan holds the string denoting the kecamatan edge name in mutations.
+	EdgeKecamatan = "kecamatan"
+	// EdgeKelurahan holds the string denoting the kelurahan edge name in mutations.
+	EdgeKelurahan = "kelurahan"
 	// Table holds the table name of the keuskupan in the database.
 	Table = "keuskupan"
 	// ParokiTable is the table that holds the paroki relation/edge.
@@ -57,6 +80,27 @@ const (
 	KevikepanInverseTable = "kevikepan"
 	// KevikepanColumn is the table column denoting the kevikepan relation/edge.
 	KevikepanColumn = "keuskupan_id"
+	// KotaTable is the table that holds the kota relation/edge.
+	KotaTable = "keuskupan"
+	// KotaInverseTable is the table name for the Kota entity.
+	// It exists in this package in order to avoid circular dependency with the "kota" package.
+	KotaInverseTable = "kota"
+	// KotaColumn is the table column denoting the kota relation/edge.
+	KotaColumn = "kota_id"
+	// KecamatanTable is the table that holds the kecamatan relation/edge.
+	KecamatanTable = "keuskupan"
+	// KecamatanInverseTable is the table name for the Kecamatan entity.
+	// It exists in this package in order to avoid circular dependency with the "kecamatan" package.
+	KecamatanInverseTable = "kecamatan"
+	// KecamatanColumn is the table column denoting the kecamatan relation/edge.
+	KecamatanColumn = "kecamatan_id"
+	// KelurahanTable is the table that holds the kelurahan relation/edge.
+	KelurahanTable = "keuskupan"
+	// KelurahanInverseTable is the table name for the Kelurahan entity.
+	// It exists in this package in order to avoid circular dependency with the "kelurahan" package.
+	KelurahanInverseTable = "kelurahan"
+	// KelurahanColumn is the table column denoting the kelurahan relation/edge.
+	KelurahanColumn = "kelurahan_id"
 )
 
 // Columns holds all SQL columns for keuskupan fields.
@@ -64,14 +108,22 @@ var Columns = []string{
 	FieldID,
 	FieldCreatedAt,
 	FieldUpdatedAt,
+	FieldCreatedBy,
+	FieldUpdatedBy,
 	FieldDeletedAt,
 	FieldKode,
 	FieldNama,
 	FieldUskup,
 	FieldAlamat,
+	FieldKotaID,
+	FieldKecamatanID,
+	FieldKelurahanID,
 	FieldTelepon,
+	FieldFax,
 	FieldEmail,
 	FieldWebsite,
+	FieldLatitude,
+	FieldLongitude,
 	FieldActive,
 }
 
@@ -85,7 +137,13 @@ func ValidColumn(column string) bool {
 	return false
 }
 
+// Note that the variables below are initialized by the runtime
+// package on the initialization of the application. Therefore,
+// it should be imported in the main as follows:
+//
+//	import _ "github.com/paroki/domus/ent/runtime"
 var (
+	Hooks [1]ent.Hook
 	// DefaultCreatedAt holds the default value on creation for the "created_at" field.
 	DefaultCreatedAt func() time.Time
 	// DefaultUpdatedAt holds the default value on creation for the "updated_at" field.
@@ -120,6 +178,16 @@ func ByUpdatedAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldUpdatedAt, opts...).ToFunc()
 }
 
+// ByCreatedBy orders the results by the created_by field.
+func ByCreatedBy(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldCreatedBy, opts...).ToFunc()
+}
+
+// ByUpdatedBy orders the results by the updated_by field.
+func ByUpdatedBy(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldUpdatedBy, opts...).ToFunc()
+}
+
 // ByDeletedAt orders the results by the deleted_at field.
 func ByDeletedAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldDeletedAt, opts...).ToFunc()
@@ -145,9 +213,29 @@ func ByAlamat(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldAlamat, opts...).ToFunc()
 }
 
+// ByKotaID orders the results by the kota_id field.
+func ByKotaID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldKotaID, opts...).ToFunc()
+}
+
+// ByKecamatanID orders the results by the kecamatan_id field.
+func ByKecamatanID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldKecamatanID, opts...).ToFunc()
+}
+
+// ByKelurahanID orders the results by the kelurahan_id field.
+func ByKelurahanID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldKelurahanID, opts...).ToFunc()
+}
+
 // ByTelepon orders the results by the telepon field.
 func ByTelepon(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldTelepon, opts...).ToFunc()
+}
+
+// ByFax orders the results by the fax field.
+func ByFax(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldFax, opts...).ToFunc()
 }
 
 // ByEmail orders the results by the email field.
@@ -158,6 +246,16 @@ func ByEmail(opts ...sql.OrderTermOption) OrderOption {
 // ByWebsite orders the results by the website field.
 func ByWebsite(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldWebsite, opts...).ToFunc()
+}
+
+// ByLatitude orders the results by the latitude field.
+func ByLatitude(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldLatitude, opts...).ToFunc()
+}
+
+// ByLongitude orders the results by the longitude field.
+func ByLongitude(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldLongitude, opts...).ToFunc()
 }
 
 // ByActive orders the results by the active field.
@@ -192,6 +290,27 @@ func ByKevikepan(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 		sqlgraph.OrderByNeighborTerms(s, newKevikepanStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
+
+// ByKotaField orders the results by kota field.
+func ByKotaField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newKotaStep(), sql.OrderByField(field, opts...))
+	}
+}
+
+// ByKecamatanField orders the results by kecamatan field.
+func ByKecamatanField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newKecamatanStep(), sql.OrderByField(field, opts...))
+	}
+}
+
+// ByKelurahanField orders the results by kelurahan field.
+func ByKelurahanField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newKelurahanStep(), sql.OrderByField(field, opts...))
+	}
+}
 func newParokiStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
@@ -204,5 +323,26 @@ func newKevikepanStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(KevikepanInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.O2M, false, KevikepanTable, KevikepanColumn),
+	)
+}
+func newKotaStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(KotaInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, true, KotaTable, KotaColumn),
+	)
+}
+func newKecamatanStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(KecamatanInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, true, KecamatanTable, KecamatanColumn),
+	)
+}
+func newKelurahanStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(KelurahanInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, true, KelurahanTable, KelurahanColumn),
 	)
 }

@@ -37,6 +37,46 @@ func (_u *OrgJabatanUpdate) SetUpdatedAt(v time.Time) *OrgJabatanUpdate {
 	return _u
 }
 
+// SetCreatedBy sets the "created_by" field.
+func (_u *OrgJabatanUpdate) SetCreatedBy(v uuid.UUID) *OrgJabatanUpdate {
+	_u.mutation.SetCreatedBy(v)
+	return _u
+}
+
+// SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
+func (_u *OrgJabatanUpdate) SetNillableCreatedBy(v *uuid.UUID) *OrgJabatanUpdate {
+	if v != nil {
+		_u.SetCreatedBy(*v)
+	}
+	return _u
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (_u *OrgJabatanUpdate) ClearCreatedBy() *OrgJabatanUpdate {
+	_u.mutation.ClearCreatedBy()
+	return _u
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (_u *OrgJabatanUpdate) SetUpdatedBy(v uuid.UUID) *OrgJabatanUpdate {
+	_u.mutation.SetUpdatedBy(v)
+	return _u
+}
+
+// SetNillableUpdatedBy sets the "updated_by" field if the given value is not nil.
+func (_u *OrgJabatanUpdate) SetNillableUpdatedBy(v *uuid.UUID) *OrgJabatanUpdate {
+	if v != nil {
+		_u.SetUpdatedBy(*v)
+	}
+	return _u
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (_u *OrgJabatanUpdate) ClearUpdatedBy() *OrgJabatanUpdate {
+	_u.mutation.ClearUpdatedBy()
+	return _u
+}
+
 // SetDeletedAt sets the "deleted_at" field.
 func (_u *OrgJabatanUpdate) SetDeletedAt(v time.Time) *OrgJabatanUpdate {
 	_u.mutation.SetDeletedAt(v)
@@ -350,7 +390,9 @@ func (_u *OrgJabatanUpdate) RemoveChildren(v ...*OrgJabatan) *OrgJabatanUpdate {
 
 // Save executes the query and returns the number of nodes affected by the update operation.
 func (_u *OrgJabatanUpdate) Save(ctx context.Context) (int, error) {
-	_u.defaults()
+	if err := _u.defaults(); err != nil {
+		return 0, err
+	}
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -377,11 +419,15 @@ func (_u *OrgJabatanUpdate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_u *OrgJabatanUpdate) defaults() {
+func (_u *OrgJabatanUpdate) defaults() error {
 	if _, ok := _u.mutation.UpdatedAt(); !ok {
+		if orgjabatan.UpdateDefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized orgjabatan.UpdateDefaultUpdatedAt (forgotten import ent/runtime?)")
+		}
 		v := orgjabatan.UpdateDefaultUpdatedAt()
 		_u.mutation.SetUpdatedAt(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -414,6 +460,18 @@ func (_u *OrgJabatanUpdate) sqlSave(ctx context.Context) (_node int, err error) 
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(orgjabatan.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.CreatedBy(); ok {
+		_spec.SetField(orgjabatan.FieldCreatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.CreatedByCleared() {
+		_spec.ClearField(orgjabatan.FieldCreatedBy, field.TypeUUID)
+	}
+	if value, ok := _u.mutation.UpdatedBy(); ok {
+		_spec.SetField(orgjabatan.FieldUpdatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.UpdatedByCleared() {
+		_spec.ClearField(orgjabatan.FieldUpdatedBy, field.TypeUUID)
 	}
 	if value, ok := _u.mutation.DeletedAt(); ok {
 		_spec.SetField(orgjabatan.FieldDeletedAt, field.TypeTime, value)
@@ -621,6 +679,46 @@ type OrgJabatanUpdateOne struct {
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *OrgJabatanUpdateOne) SetUpdatedAt(v time.Time) *OrgJabatanUpdateOne {
 	_u.mutation.SetUpdatedAt(v)
+	return _u
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (_u *OrgJabatanUpdateOne) SetCreatedBy(v uuid.UUID) *OrgJabatanUpdateOne {
+	_u.mutation.SetCreatedBy(v)
+	return _u
+}
+
+// SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
+func (_u *OrgJabatanUpdateOne) SetNillableCreatedBy(v *uuid.UUID) *OrgJabatanUpdateOne {
+	if v != nil {
+		_u.SetCreatedBy(*v)
+	}
+	return _u
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (_u *OrgJabatanUpdateOne) ClearCreatedBy() *OrgJabatanUpdateOne {
+	_u.mutation.ClearCreatedBy()
+	return _u
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (_u *OrgJabatanUpdateOne) SetUpdatedBy(v uuid.UUID) *OrgJabatanUpdateOne {
+	_u.mutation.SetUpdatedBy(v)
+	return _u
+}
+
+// SetNillableUpdatedBy sets the "updated_by" field if the given value is not nil.
+func (_u *OrgJabatanUpdateOne) SetNillableUpdatedBy(v *uuid.UUID) *OrgJabatanUpdateOne {
+	if v != nil {
+		_u.SetUpdatedBy(*v)
+	}
+	return _u
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (_u *OrgJabatanUpdateOne) ClearUpdatedBy() *OrgJabatanUpdateOne {
+	_u.mutation.ClearUpdatedBy()
 	return _u
 }
 
@@ -950,7 +1048,9 @@ func (_u *OrgJabatanUpdateOne) Select(field string, fields ...string) *OrgJabata
 
 // Save executes the query and returns the updated OrgJabatan entity.
 func (_u *OrgJabatanUpdateOne) Save(ctx context.Context) (*OrgJabatan, error) {
-	_u.defaults()
+	if err := _u.defaults(); err != nil {
+		return nil, err
+	}
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -977,11 +1077,15 @@ func (_u *OrgJabatanUpdateOne) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_u *OrgJabatanUpdateOne) defaults() {
+func (_u *OrgJabatanUpdateOne) defaults() error {
 	if _, ok := _u.mutation.UpdatedAt(); !ok {
+		if orgjabatan.UpdateDefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized orgjabatan.UpdateDefaultUpdatedAt (forgotten import ent/runtime?)")
+		}
 		v := orgjabatan.UpdateDefaultUpdatedAt()
 		_u.mutation.SetUpdatedAt(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -1031,6 +1135,18 @@ func (_u *OrgJabatanUpdateOne) sqlSave(ctx context.Context) (_node *OrgJabatan, 
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(orgjabatan.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.CreatedBy(); ok {
+		_spec.SetField(orgjabatan.FieldCreatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.CreatedByCleared() {
+		_spec.ClearField(orgjabatan.FieldCreatedBy, field.TypeUUID)
+	}
+	if value, ok := _u.mutation.UpdatedBy(); ok {
+		_spec.SetField(orgjabatan.FieldUpdatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.UpdatedByCleared() {
+		_spec.ClearField(orgjabatan.FieldUpdatedBy, field.TypeUUID)
 	}
 	if value, ok := _u.mutation.DeletedAt(); ok {
 		_spec.SetField(orgjabatan.FieldDeletedAt, field.TypeTime, value)

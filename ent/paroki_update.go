@@ -41,6 +41,46 @@ func (_u *ParokiUpdate) SetUpdatedAt(v time.Time) *ParokiUpdate {
 	return _u
 }
 
+// SetCreatedBy sets the "created_by" field.
+func (_u *ParokiUpdate) SetCreatedBy(v uuid.UUID) *ParokiUpdate {
+	_u.mutation.SetCreatedBy(v)
+	return _u
+}
+
+// SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
+func (_u *ParokiUpdate) SetNillableCreatedBy(v *uuid.UUID) *ParokiUpdate {
+	if v != nil {
+		_u.SetCreatedBy(*v)
+	}
+	return _u
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (_u *ParokiUpdate) ClearCreatedBy() *ParokiUpdate {
+	_u.mutation.ClearCreatedBy()
+	return _u
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (_u *ParokiUpdate) SetUpdatedBy(v uuid.UUID) *ParokiUpdate {
+	_u.mutation.SetUpdatedBy(v)
+	return _u
+}
+
+// SetNillableUpdatedBy sets the "updated_by" field if the given value is not nil.
+func (_u *ParokiUpdate) SetNillableUpdatedBy(v *uuid.UUID) *ParokiUpdate {
+	if v != nil {
+		_u.SetUpdatedBy(*v)
+	}
+	return _u
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (_u *ParokiUpdate) ClearUpdatedBy() *ParokiUpdate {
+	_u.mutation.ClearUpdatedBy()
+	return _u
+}
+
 // SetDeletedAt sets the "deleted_at" field.
 func (_u *ParokiUpdate) SetDeletedAt(v time.Time) *ParokiUpdate {
 	_u.mutation.SetDeletedAt(v)
@@ -596,7 +636,9 @@ func (_u *ParokiUpdate) RemoveLookups(v ...*Lookup) *ParokiUpdate {
 
 // Save executes the query and returns the number of nodes affected by the update operation.
 func (_u *ParokiUpdate) Save(ctx context.Context) (int, error) {
-	_u.defaults()
+	if err := _u.defaults(); err != nil {
+		return 0, err
+	}
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -623,11 +665,15 @@ func (_u *ParokiUpdate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_u *ParokiUpdate) defaults() {
+func (_u *ParokiUpdate) defaults() error {
 	if _, ok := _u.mutation.UpdatedAt(); !ok {
+		if paroki.UpdateDefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized paroki.UpdateDefaultUpdatedAt (forgotten import ent/runtime?)")
+		}
 		v := paroki.UpdateDefaultUpdatedAt()
 		_u.mutation.SetUpdatedAt(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -662,6 +708,18 @@ func (_u *ParokiUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(paroki.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.CreatedBy(); ok {
+		_spec.SetField(paroki.FieldCreatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.CreatedByCleared() {
+		_spec.ClearField(paroki.FieldCreatedBy, field.TypeUUID)
+	}
+	if value, ok := _u.mutation.UpdatedBy(); ok {
+		_spec.SetField(paroki.FieldUpdatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.UpdatedByCleared() {
+		_spec.ClearField(paroki.FieldUpdatedBy, field.TypeUUID)
 	}
 	if value, ok := _u.mutation.DeletedAt(); ok {
 		_spec.SetField(paroki.FieldDeletedAt, field.TypeTime, value)
@@ -1037,6 +1095,46 @@ type ParokiUpdateOne struct {
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *ParokiUpdateOne) SetUpdatedAt(v time.Time) *ParokiUpdateOne {
 	_u.mutation.SetUpdatedAt(v)
+	return _u
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (_u *ParokiUpdateOne) SetCreatedBy(v uuid.UUID) *ParokiUpdateOne {
+	_u.mutation.SetCreatedBy(v)
+	return _u
+}
+
+// SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
+func (_u *ParokiUpdateOne) SetNillableCreatedBy(v *uuid.UUID) *ParokiUpdateOne {
+	if v != nil {
+		_u.SetCreatedBy(*v)
+	}
+	return _u
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (_u *ParokiUpdateOne) ClearCreatedBy() *ParokiUpdateOne {
+	_u.mutation.ClearCreatedBy()
+	return _u
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (_u *ParokiUpdateOne) SetUpdatedBy(v uuid.UUID) *ParokiUpdateOne {
+	_u.mutation.SetUpdatedBy(v)
+	return _u
+}
+
+// SetNillableUpdatedBy sets the "updated_by" field if the given value is not nil.
+func (_u *ParokiUpdateOne) SetNillableUpdatedBy(v *uuid.UUID) *ParokiUpdateOne {
+	if v != nil {
+		_u.SetUpdatedBy(*v)
+	}
+	return _u
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (_u *ParokiUpdateOne) ClearUpdatedBy() *ParokiUpdateOne {
+	_u.mutation.ClearUpdatedBy()
 	return _u
 }
 
@@ -1608,7 +1706,9 @@ func (_u *ParokiUpdateOne) Select(field string, fields ...string) *ParokiUpdateO
 
 // Save executes the query and returns the updated Paroki entity.
 func (_u *ParokiUpdateOne) Save(ctx context.Context) (*Paroki, error) {
-	_u.defaults()
+	if err := _u.defaults(); err != nil {
+		return nil, err
+	}
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -1635,11 +1735,15 @@ func (_u *ParokiUpdateOne) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_u *ParokiUpdateOne) defaults() {
+func (_u *ParokiUpdateOne) defaults() error {
 	if _, ok := _u.mutation.UpdatedAt(); !ok {
+		if paroki.UpdateDefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized paroki.UpdateDefaultUpdatedAt (forgotten import ent/runtime?)")
+		}
 		v := paroki.UpdateDefaultUpdatedAt()
 		_u.mutation.SetUpdatedAt(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -1691,6 +1795,18 @@ func (_u *ParokiUpdateOne) sqlSave(ctx context.Context) (_node *Paroki, err erro
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(paroki.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.CreatedBy(); ok {
+		_spec.SetField(paroki.FieldCreatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.CreatedByCleared() {
+		_spec.ClearField(paroki.FieldCreatedBy, field.TypeUUID)
+	}
+	if value, ok := _u.mutation.UpdatedBy(); ok {
+		_spec.SetField(paroki.FieldUpdatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.UpdatedByCleared() {
+		_spec.ClearField(paroki.FieldUpdatedBy, field.TypeUUID)
 	}
 	if value, ok := _u.mutation.DeletedAt(); ok {
 		_spec.SetField(paroki.FieldDeletedAt, field.TypeTime, value)

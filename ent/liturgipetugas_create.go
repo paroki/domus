@@ -49,6 +49,34 @@ func (_c *LiturgiPetugasCreate) SetNillableUpdatedAt(v *time.Time) *LiturgiPetug
 	return _c
 }
 
+// SetCreatedBy sets the "created_by" field.
+func (_c *LiturgiPetugasCreate) SetCreatedBy(v uuid.UUID) *LiturgiPetugasCreate {
+	_c.mutation.SetCreatedBy(v)
+	return _c
+}
+
+// SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
+func (_c *LiturgiPetugasCreate) SetNillableCreatedBy(v *uuid.UUID) *LiturgiPetugasCreate {
+	if v != nil {
+		_c.SetCreatedBy(*v)
+	}
+	return _c
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (_c *LiturgiPetugasCreate) SetUpdatedBy(v uuid.UUID) *LiturgiPetugasCreate {
+	_c.mutation.SetUpdatedBy(v)
+	return _c
+}
+
+// SetNillableUpdatedBy sets the "updated_by" field if the given value is not nil.
+func (_c *LiturgiPetugasCreate) SetNillableUpdatedBy(v *uuid.UUID) *LiturgiPetugasCreate {
+	if v != nil {
+		_c.SetUpdatedBy(*v)
+	}
+	return _c
+}
+
 // SetParokiID sets the "paroki_id" field.
 func (_c *LiturgiPetugasCreate) SetParokiID(v uuid.UUID) *LiturgiPetugasCreate {
 	_c.mutation.SetParokiID(v)
@@ -248,7 +276,9 @@ func (_c *LiturgiPetugasCreate) Mutation() *LiturgiPetugasMutation {
 
 // Save creates the LiturgiPetugas in the database.
 func (_c *LiturgiPetugasCreate) Save(ctx context.Context) (*LiturgiPetugas, error) {
-	_c.defaults()
+	if err := _c.defaults(); err != nil {
+		return nil, err
+	}
 	return withHooks(ctx, _c.sqlSave, _c.mutation, _c.hooks)
 }
 
@@ -275,12 +305,18 @@ func (_c *LiturgiPetugasCreate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_c *LiturgiPetugasCreate) defaults() {
+func (_c *LiturgiPetugasCreate) defaults() error {
 	if _, ok := _c.mutation.CreatedAt(); !ok {
+		if liturgipetugas.DefaultCreatedAt == nil {
+			return fmt.Errorf("ent: uninitialized liturgipetugas.DefaultCreatedAt (forgotten import ent/runtime?)")
+		}
 		v := liturgipetugas.DefaultCreatedAt()
 		_c.mutation.SetCreatedAt(v)
 	}
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
+		if liturgipetugas.DefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized liturgipetugas.DefaultUpdatedAt (forgotten import ent/runtime?)")
+		}
 		v := liturgipetugas.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
 	}
@@ -293,9 +329,13 @@ func (_c *LiturgiPetugasCreate) defaults() {
 		_c.mutation.SetStatus(v)
 	}
 	if _, ok := _c.mutation.ID(); !ok {
+		if liturgipetugas.DefaultID == nil {
+			return fmt.Errorf("ent: uninitialized liturgipetugas.DefaultID (forgotten import ent/runtime?)")
+		}
 		v := liturgipetugas.DefaultID()
 		_c.mutation.SetID(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -381,6 +421,14 @@ func (_c *LiturgiPetugasCreate) createSpec() (*LiturgiPetugas, *sqlgraph.CreateS
 	if value, ok := _c.mutation.UpdatedAt(); ok {
 		_spec.SetField(liturgipetugas.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
+	}
+	if value, ok := _c.mutation.CreatedBy(); ok {
+		_spec.SetField(liturgipetugas.FieldCreatedBy, field.TypeUUID, value)
+		_node.CreatedBy = &value
+	}
+	if value, ok := _c.mutation.UpdatedBy(); ok {
+		_spec.SetField(liturgipetugas.FieldUpdatedBy, field.TypeUUID, value)
+		_node.UpdatedBy = &value
 	}
 	if value, ok := _c.mutation.ParokiID(); ok {
 		_spec.SetField(liturgipetugas.FieldParokiID, field.TypeUUID, value)

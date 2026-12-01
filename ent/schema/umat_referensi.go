@@ -25,7 +25,7 @@ func (UmatReferensi) Annotations() []schema.Annotation {
 func (UmatReferensi) Mixin() []ent.Mixin {
 	return []ent.Mixin{
 		IDMixin{},
-		TimeMixin{},
+		AuditMixin{},
 		SoftDeleteMixin{},
 	}
 }

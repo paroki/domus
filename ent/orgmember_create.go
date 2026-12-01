@@ -50,6 +50,34 @@ func (_c *OrgMemberCreate) SetNillableUpdatedAt(v *time.Time) *OrgMemberCreate {
 	return _c
 }
 
+// SetCreatedBy sets the "created_by" field.
+func (_c *OrgMemberCreate) SetCreatedBy(v uuid.UUID) *OrgMemberCreate {
+	_c.mutation.SetCreatedBy(v)
+	return _c
+}
+
+// SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
+func (_c *OrgMemberCreate) SetNillableCreatedBy(v *uuid.UUID) *OrgMemberCreate {
+	if v != nil {
+		_c.SetCreatedBy(*v)
+	}
+	return _c
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (_c *OrgMemberCreate) SetUpdatedBy(v uuid.UUID) *OrgMemberCreate {
+	_c.mutation.SetUpdatedBy(v)
+	return _c
+}
+
+// SetNillableUpdatedBy sets the "updated_by" field if the given value is not nil.
+func (_c *OrgMemberCreate) SetNillableUpdatedBy(v *uuid.UUID) *OrgMemberCreate {
+	if v != nil {
+		_c.SetUpdatedBy(*v)
+	}
+	return _c
+}
+
 // SetParokiID sets the "paroki_id" field.
 func (_c *OrgMemberCreate) SetParokiID(v uuid.UUID) *OrgMemberCreate {
 	_c.mutation.SetParokiID(v)
@@ -128,7 +156,9 @@ func (_c *OrgMemberCreate) Mutation() *OrgMemberMutation {
 
 // Save creates the OrgMember in the database.
 func (_c *OrgMemberCreate) Save(ctx context.Context) (*OrgMember, error) {
-	_c.defaults()
+	if err := _c.defaults(); err != nil {
+		return nil, err
+	}
 	return withHooks(ctx, _c.sqlSave, _c.mutation, _c.hooks)
 }
 
@@ -155,12 +185,18 @@ func (_c *OrgMemberCreate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_c *OrgMemberCreate) defaults() {
+func (_c *OrgMemberCreate) defaults() error {
 	if _, ok := _c.mutation.CreatedAt(); !ok {
+		if orgmember.DefaultCreatedAt == nil {
+			return fmt.Errorf("ent: uninitialized orgmember.DefaultCreatedAt (forgotten import ent/runtime?)")
+		}
 		v := orgmember.DefaultCreatedAt()
 		_c.mutation.SetCreatedAt(v)
 	}
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
+		if orgmember.DefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized orgmember.DefaultUpdatedAt (forgotten import ent/runtime?)")
+		}
 		v := orgmember.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
 	}
@@ -173,9 +209,13 @@ func (_c *OrgMemberCreate) defaults() {
 		_c.mutation.SetStatus(v)
 	}
 	if _, ok := _c.mutation.ID(); !ok {
+		if orgmember.DefaultID == nil {
+			return fmt.Errorf("ent: uninitialized orgmember.DefaultID (forgotten import ent/runtime?)")
+		}
 		v := orgmember.DefaultID()
 		_c.mutation.SetID(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -256,6 +296,14 @@ func (_c *OrgMemberCreate) createSpec() (*OrgMember, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.UpdatedAt(); ok {
 		_spec.SetField(orgmember.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
+	}
+	if value, ok := _c.mutation.CreatedBy(); ok {
+		_spec.SetField(orgmember.FieldCreatedBy, field.TypeUUID, value)
+		_node.CreatedBy = &value
+	}
+	if value, ok := _c.mutation.UpdatedBy(); ok {
+		_spec.SetField(orgmember.FieldUpdatedBy, field.TypeUUID, value)
+		_node.UpdatedBy = &value
 	}
 	if value, ok := _c.mutation.ParokiID(); ok {
 		_spec.SetField(orgmember.FieldParokiID, field.TypeUUID, value)

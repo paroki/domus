@@ -50,6 +50,34 @@ func (_c *CantusCreate) SetNillableUpdatedAt(v *time.Time) *CantusCreate {
 	return _c
 }
 
+// SetCreatedBy sets the "created_by" field.
+func (_c *CantusCreate) SetCreatedBy(v uuid.UUID) *CantusCreate {
+	_c.mutation.SetCreatedBy(v)
+	return _c
+}
+
+// SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
+func (_c *CantusCreate) SetNillableCreatedBy(v *uuid.UUID) *CantusCreate {
+	if v != nil {
+		_c.SetCreatedBy(*v)
+	}
+	return _c
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (_c *CantusCreate) SetUpdatedBy(v uuid.UUID) *CantusCreate {
+	_c.mutation.SetUpdatedBy(v)
+	return _c
+}
+
+// SetNillableUpdatedBy sets the "updated_by" field if the given value is not nil.
+func (_c *CantusCreate) SetNillableUpdatedBy(v *uuid.UUID) *CantusCreate {
+	if v != nil {
+		_c.SetUpdatedBy(*v)
+	}
+	return _c
+}
+
 // SetDeletedAt sets the "deleted_at" field.
 func (_c *CantusCreate) SetDeletedAt(v time.Time) *CantusCreate {
 	_c.mutation.SetDeletedAt(v)
@@ -190,20 +218,6 @@ func (_c *CantusCreate) SetNillableActive(v *bool) *CantusCreate {
 	return _c
 }
 
-// SetCreatedBy sets the "created_by" field.
-func (_c *CantusCreate) SetCreatedBy(v uuid.UUID) *CantusCreate {
-	_c.mutation.SetCreatedBy(v)
-	return _c
-}
-
-// SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
-func (_c *CantusCreate) SetNillableCreatedBy(v *uuid.UUID) *CantusCreate {
-	if v != nil {
-		_c.SetCreatedBy(*v)
-	}
-	return _c
-}
-
 // SetID sets the "id" field.
 func (_c *CantusCreate) SetID(v uuid.UUID) *CantusCreate {
 	_c.mutation.SetID(v)
@@ -225,7 +239,9 @@ func (_c *CantusCreate) Mutation() *CantusMutation {
 
 // Save creates the Cantus in the database.
 func (_c *CantusCreate) Save(ctx context.Context) (*Cantus, error) {
-	_c.defaults()
+	if err := _c.defaults(); err != nil {
+		return nil, err
+	}
 	return withHooks(ctx, _c.sqlSave, _c.mutation, _c.hooks)
 }
 
@@ -252,12 +268,18 @@ func (_c *CantusCreate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_c *CantusCreate) defaults() {
+func (_c *CantusCreate) defaults() error {
 	if _, ok := _c.mutation.CreatedAt(); !ok {
+		if cantus.DefaultCreatedAt == nil {
+			return fmt.Errorf("ent: uninitialized cantus.DefaultCreatedAt (forgotten import ent/runtime?)")
+		}
 		v := cantus.DefaultCreatedAt()
 		_c.mutation.SetCreatedAt(v)
 	}
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
+		if cantus.DefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized cantus.DefaultUpdatedAt (forgotten import ent/runtime?)")
+		}
 		v := cantus.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
 	}
@@ -270,9 +292,13 @@ func (_c *CantusCreate) defaults() {
 		_c.mutation.SetActive(v)
 	}
 	if _, ok := _c.mutation.ID(); !ok {
+		if cantus.DefaultID == nil {
+			return fmt.Errorf("ent: uninitialized cantus.DefaultID (forgotten import ent/runtime?)")
+		}
 		v := cantus.DefaultID()
 		_c.mutation.SetID(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -356,6 +382,14 @@ func (_c *CantusCreate) createSpec() (*Cantus, *sqlgraph.CreateSpec) {
 		_spec.SetField(cantus.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
 	}
+	if value, ok := _c.mutation.CreatedBy(); ok {
+		_spec.SetField(cantus.FieldCreatedBy, field.TypeUUID, value)
+		_node.CreatedBy = &value
+	}
+	if value, ok := _c.mutation.UpdatedBy(); ok {
+		_spec.SetField(cantus.FieldUpdatedBy, field.TypeUUID, value)
+		_node.UpdatedBy = &value
+	}
 	if value, ok := _c.mutation.DeletedAt(); ok {
 		_spec.SetField(cantus.FieldDeletedAt, field.TypeTime, value)
 		_node.DeletedAt = &value
@@ -411,10 +445,6 @@ func (_c *CantusCreate) createSpec() (*Cantus, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.Active(); ok {
 		_spec.SetField(cantus.FieldActive, field.TypeBool, value)
 		_node.Active = value
-	}
-	if value, ok := _c.mutation.CreatedBy(); ok {
-		_spec.SetField(cantus.FieldCreatedBy, field.TypeUUID, value)
-		_node.CreatedBy = &value
 	}
 	return _node, _spec
 }

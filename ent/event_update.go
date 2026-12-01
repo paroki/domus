@@ -36,6 +36,46 @@ func (_u *EventUpdate) SetUpdatedAt(v time.Time) *EventUpdate {
 	return _u
 }
 
+// SetCreatedBy sets the "created_by" field.
+func (_u *EventUpdate) SetCreatedBy(v uuid.UUID) *EventUpdate {
+	_u.mutation.SetCreatedBy(v)
+	return _u
+}
+
+// SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
+func (_u *EventUpdate) SetNillableCreatedBy(v *uuid.UUID) *EventUpdate {
+	if v != nil {
+		_u.SetCreatedBy(*v)
+	}
+	return _u
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (_u *EventUpdate) ClearCreatedBy() *EventUpdate {
+	_u.mutation.ClearCreatedBy()
+	return _u
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (_u *EventUpdate) SetUpdatedBy(v uuid.UUID) *EventUpdate {
+	_u.mutation.SetUpdatedBy(v)
+	return _u
+}
+
+// SetNillableUpdatedBy sets the "updated_by" field if the given value is not nil.
+func (_u *EventUpdate) SetNillableUpdatedBy(v *uuid.UUID) *EventUpdate {
+	if v != nil {
+		_u.SetUpdatedBy(*v)
+	}
+	return _u
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (_u *EventUpdate) ClearUpdatedBy() *EventUpdate {
+	_u.mutation.ClearUpdatedBy()
+	return _u
+}
+
 // SetDeletedAt sets the "deleted_at" field.
 func (_u *EventUpdate) SetDeletedAt(v time.Time) *EventUpdate {
 	_u.mutation.SetDeletedAt(v)
@@ -87,20 +127,6 @@ func (_u *EventUpdate) SetNillableOrgID(v *uuid.UUID) *EventUpdate {
 // ClearOrgID clears the value of the "org_id" field.
 func (_u *EventUpdate) ClearOrgID() *EventUpdate {
 	_u.mutation.ClearOrgID()
-	return _u
-}
-
-// SetCreatedBy sets the "created_by" field.
-func (_u *EventUpdate) SetCreatedBy(v uuid.UUID) *EventUpdate {
-	_u.mutation.SetCreatedBy(v)
-	return _u
-}
-
-// SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
-func (_u *EventUpdate) SetNillableCreatedBy(v *uuid.UUID) *EventUpdate {
-	if v != nil {
-		_u.SetCreatedBy(*v)
-	}
 	return _u
 }
 
@@ -311,7 +337,9 @@ func (_u *EventUpdate) RemoveRsvps(v ...*EventRSVP) *EventUpdate {
 
 // Save executes the query and returns the number of nodes affected by the update operation.
 func (_u *EventUpdate) Save(ctx context.Context) (int, error) {
-	_u.defaults()
+	if err := _u.defaults(); err != nil {
+		return 0, err
+	}
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -338,11 +366,15 @@ func (_u *EventUpdate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_u *EventUpdate) defaults() {
+func (_u *EventUpdate) defaults() error {
 	if _, ok := _u.mutation.UpdatedAt(); !ok {
+		if event.UpdateDefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized event.UpdateDefaultUpdatedAt (forgotten import ent/runtime?)")
+		}
 		v := event.UpdateDefaultUpdatedAt()
 		_u.mutation.SetUpdatedAt(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -380,6 +412,18 @@ func (_u *EventUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(event.FieldUpdatedAt, field.TypeTime, value)
 	}
+	if value, ok := _u.mutation.CreatedBy(); ok {
+		_spec.SetField(event.FieldCreatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.CreatedByCleared() {
+		_spec.ClearField(event.FieldCreatedBy, field.TypeUUID)
+	}
+	if value, ok := _u.mutation.UpdatedBy(); ok {
+		_spec.SetField(event.FieldUpdatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.UpdatedByCleared() {
+		_spec.ClearField(event.FieldUpdatedBy, field.TypeUUID)
+	}
 	if value, ok := _u.mutation.DeletedAt(); ok {
 		_spec.SetField(event.FieldDeletedAt, field.TypeTime, value)
 	}
@@ -394,9 +438,6 @@ func (_u *EventUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if _u.mutation.OrgIDCleared() {
 		_spec.ClearField(event.FieldOrgID, field.TypeUUID)
-	}
-	if value, ok := _u.mutation.CreatedBy(); ok {
-		_spec.SetField(event.FieldCreatedBy, field.TypeUUID, value)
 	}
 	if value, ok := _u.mutation.Title(); ok {
 		_spec.SetField(event.FieldTitle, field.TypeString, value)
@@ -511,6 +552,46 @@ func (_u *EventUpdateOne) SetUpdatedAt(v time.Time) *EventUpdateOne {
 	return _u
 }
 
+// SetCreatedBy sets the "created_by" field.
+func (_u *EventUpdateOne) SetCreatedBy(v uuid.UUID) *EventUpdateOne {
+	_u.mutation.SetCreatedBy(v)
+	return _u
+}
+
+// SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
+func (_u *EventUpdateOne) SetNillableCreatedBy(v *uuid.UUID) *EventUpdateOne {
+	if v != nil {
+		_u.SetCreatedBy(*v)
+	}
+	return _u
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (_u *EventUpdateOne) ClearCreatedBy() *EventUpdateOne {
+	_u.mutation.ClearCreatedBy()
+	return _u
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (_u *EventUpdateOne) SetUpdatedBy(v uuid.UUID) *EventUpdateOne {
+	_u.mutation.SetUpdatedBy(v)
+	return _u
+}
+
+// SetNillableUpdatedBy sets the "updated_by" field if the given value is not nil.
+func (_u *EventUpdateOne) SetNillableUpdatedBy(v *uuid.UUID) *EventUpdateOne {
+	if v != nil {
+		_u.SetUpdatedBy(*v)
+	}
+	return _u
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (_u *EventUpdateOne) ClearUpdatedBy() *EventUpdateOne {
+	_u.mutation.ClearUpdatedBy()
+	return _u
+}
+
 // SetDeletedAt sets the "deleted_at" field.
 func (_u *EventUpdateOne) SetDeletedAt(v time.Time) *EventUpdateOne {
 	_u.mutation.SetDeletedAt(v)
@@ -562,20 +643,6 @@ func (_u *EventUpdateOne) SetNillableOrgID(v *uuid.UUID) *EventUpdateOne {
 // ClearOrgID clears the value of the "org_id" field.
 func (_u *EventUpdateOne) ClearOrgID() *EventUpdateOne {
 	_u.mutation.ClearOrgID()
-	return _u
-}
-
-// SetCreatedBy sets the "created_by" field.
-func (_u *EventUpdateOne) SetCreatedBy(v uuid.UUID) *EventUpdateOne {
-	_u.mutation.SetCreatedBy(v)
-	return _u
-}
-
-// SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
-func (_u *EventUpdateOne) SetNillableCreatedBy(v *uuid.UUID) *EventUpdateOne {
-	if v != nil {
-		_u.SetCreatedBy(*v)
-	}
 	return _u
 }
 
@@ -799,7 +866,9 @@ func (_u *EventUpdateOne) Select(field string, fields ...string) *EventUpdateOne
 
 // Save executes the query and returns the updated Event entity.
 func (_u *EventUpdateOne) Save(ctx context.Context) (*Event, error) {
-	_u.defaults()
+	if err := _u.defaults(); err != nil {
+		return nil, err
+	}
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -826,11 +895,15 @@ func (_u *EventUpdateOne) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_u *EventUpdateOne) defaults() {
+func (_u *EventUpdateOne) defaults() error {
 	if _, ok := _u.mutation.UpdatedAt(); !ok {
+		if event.UpdateDefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized event.UpdateDefaultUpdatedAt (forgotten import ent/runtime?)")
+		}
 		v := event.UpdateDefaultUpdatedAt()
 		_u.mutation.SetUpdatedAt(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -885,6 +958,18 @@ func (_u *EventUpdateOne) sqlSave(ctx context.Context) (_node *Event, err error)
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(event.FieldUpdatedAt, field.TypeTime, value)
 	}
+	if value, ok := _u.mutation.CreatedBy(); ok {
+		_spec.SetField(event.FieldCreatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.CreatedByCleared() {
+		_spec.ClearField(event.FieldCreatedBy, field.TypeUUID)
+	}
+	if value, ok := _u.mutation.UpdatedBy(); ok {
+		_spec.SetField(event.FieldUpdatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.UpdatedByCleared() {
+		_spec.ClearField(event.FieldUpdatedBy, field.TypeUUID)
+	}
 	if value, ok := _u.mutation.DeletedAt(); ok {
 		_spec.SetField(event.FieldDeletedAt, field.TypeTime, value)
 	}
@@ -899,9 +984,6 @@ func (_u *EventUpdateOne) sqlSave(ctx context.Context) (_node *Event, err error)
 	}
 	if _u.mutation.OrgIDCleared() {
 		_spec.ClearField(event.FieldOrgID, field.TypeUUID)
-	}
-	if value, ok := _u.mutation.CreatedBy(); ok {
-		_spec.SetField(event.FieldCreatedBy, field.TypeUUID, value)
 	}
 	if value, ok := _u.mutation.Title(); ok {
 		_spec.SetField(event.FieldTitle, field.TypeString, value)

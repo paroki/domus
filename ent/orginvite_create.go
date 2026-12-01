@@ -50,6 +50,34 @@ func (_c *OrgInviteCreate) SetNillableUpdatedAt(v *time.Time) *OrgInviteCreate {
 	return _c
 }
 
+// SetCreatedBy sets the "created_by" field.
+func (_c *OrgInviteCreate) SetCreatedBy(v uuid.UUID) *OrgInviteCreate {
+	_c.mutation.SetCreatedBy(v)
+	return _c
+}
+
+// SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
+func (_c *OrgInviteCreate) SetNillableCreatedBy(v *uuid.UUID) *OrgInviteCreate {
+	if v != nil {
+		_c.SetCreatedBy(*v)
+	}
+	return _c
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (_c *OrgInviteCreate) SetUpdatedBy(v uuid.UUID) *OrgInviteCreate {
+	_c.mutation.SetUpdatedBy(v)
+	return _c
+}
+
+// SetNillableUpdatedBy sets the "updated_by" field if the given value is not nil.
+func (_c *OrgInviteCreate) SetNillableUpdatedBy(v *uuid.UUID) *OrgInviteCreate {
+	if v != nil {
+		_c.SetUpdatedBy(*v)
+	}
+	return _c
+}
+
 // SetParokiID sets the "paroki_id" field.
 func (_c *OrgInviteCreate) SetParokiID(v uuid.UUID) *OrgInviteCreate {
 	_c.mutation.SetParokiID(v)
@@ -130,12 +158,6 @@ func (_c *OrgInviteCreate) SetNillableRevokedAt(v *time.Time) *OrgInviteCreate {
 	return _c
 }
 
-// SetCreatedBy sets the "created_by" field.
-func (_c *OrgInviteCreate) SetCreatedBy(v uuid.UUID) *OrgInviteCreate {
-	_c.mutation.SetCreatedBy(v)
-	return _c
-}
-
 // SetID sets the "id" field.
 func (_c *OrgInviteCreate) SetID(v uuid.UUID) *OrgInviteCreate {
 	_c.mutation.SetID(v)
@@ -168,7 +190,9 @@ func (_c *OrgInviteCreate) Mutation() *OrgInviteMutation {
 
 // Save creates the OrgInvite in the database.
 func (_c *OrgInviteCreate) Save(ctx context.Context) (*OrgInvite, error) {
-	_c.defaults()
+	if err := _c.defaults(); err != nil {
+		return nil, err
+	}
 	return withHooks(ctx, _c.sqlSave, _c.mutation, _c.hooks)
 }
 
@@ -195,12 +219,18 @@ func (_c *OrgInviteCreate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_c *OrgInviteCreate) defaults() {
+func (_c *OrgInviteCreate) defaults() error {
 	if _, ok := _c.mutation.CreatedAt(); !ok {
+		if orginvite.DefaultCreatedAt == nil {
+			return fmt.Errorf("ent: uninitialized orginvite.DefaultCreatedAt (forgotten import ent/runtime?)")
+		}
 		v := orginvite.DefaultCreatedAt()
 		_c.mutation.SetCreatedAt(v)
 	}
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
+		if orginvite.DefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized orginvite.DefaultUpdatedAt (forgotten import ent/runtime?)")
+		}
 		v := orginvite.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
 	}
@@ -213,9 +243,13 @@ func (_c *OrgInviteCreate) defaults() {
 		_c.mutation.SetUsedCount(v)
 	}
 	if _, ok := _c.mutation.ID(); !ok {
+		if orginvite.DefaultID == nil {
+			return fmt.Errorf("ent: uninitialized orginvite.DefaultID (forgotten import ent/runtime?)")
+		}
 		v := orginvite.DefaultID()
 		_c.mutation.SetID(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -253,9 +287,6 @@ func (_c *OrgInviteCreate) check() error {
 	}
 	if _, ok := _c.mutation.ExpiresAt(); !ok {
 		return &ValidationError{Name: "expires_at", err: errors.New(`ent: missing required field "OrgInvite.expires_at"`)}
-	}
-	if _, ok := _c.mutation.CreatedBy(); !ok {
-		return &ValidationError{Name: "created_by", err: errors.New(`ent: missing required field "OrgInvite.created_by"`)}
 	}
 	if len(_c.mutation.OrganizationIDs()) == 0 {
 		return &ValidationError{Name: "organization", err: errors.New(`ent: missing required edge "OrgInvite.organization"`)}
@@ -303,6 +334,14 @@ func (_c *OrgInviteCreate) createSpec() (*OrgInvite, *sqlgraph.CreateSpec) {
 		_spec.SetField(orginvite.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
 	}
+	if value, ok := _c.mutation.CreatedBy(); ok {
+		_spec.SetField(orginvite.FieldCreatedBy, field.TypeUUID, value)
+		_node.CreatedBy = &value
+	}
+	if value, ok := _c.mutation.UpdatedBy(); ok {
+		_spec.SetField(orginvite.FieldUpdatedBy, field.TypeUUID, value)
+		_node.UpdatedBy = &value
+	}
 	if value, ok := _c.mutation.ParokiID(); ok {
 		_spec.SetField(orginvite.FieldParokiID, field.TypeUUID, value)
 		_node.ParokiID = value
@@ -330,10 +369,6 @@ func (_c *OrgInviteCreate) createSpec() (*OrgInvite, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.RevokedAt(); ok {
 		_spec.SetField(orginvite.FieldRevokedAt, field.TypeTime, value)
 		_node.RevokedAt = &value
-	}
-	if value, ok := _c.mutation.CreatedBy(); ok {
-		_spec.SetField(orginvite.FieldCreatedBy, field.TypeUUID, value)
-		_node.CreatedBy = value
 	}
 	if nodes := _c.mutation.OrganizationIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{

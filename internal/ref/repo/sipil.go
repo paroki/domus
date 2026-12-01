@@ -9,6 +9,7 @@ import (
 	"github.com/paroki/domus/ent/kecamatan"
 	"github.com/paroki/domus/ent/keluarga"
 	"github.com/paroki/domus/ent/kelurahan"
+	"github.com/paroki/domus/ent/keuskupan"
 	"github.com/paroki/domus/ent/kota"
 	"github.com/paroki/domus/ent/paroki"
 	"github.com/paroki/domus/ent/umat"
@@ -42,12 +43,16 @@ type KelurahanInput struct {
 func (r *Repository) SearchKota(
 	ctx context.Context,
 	q string,
+	kode string,
 	active *bool,
 	cursorCreatedAt *time.Time,
 	cursorID *uuid.UUID,
 	limit int,
 ) ([]*ent.Kota, error) {
 	query := r.client.Kota.Query().Where(kota.DeletedAtIsNil())
+	if kode != "" {
+		query = query.Where(kota.KodeEqualFold(kode))
+	}
 	if active != nil {
 		query = query.Where(kota.ActiveEQ(*active))
 	}
@@ -144,6 +149,7 @@ func (r *Repository) HasKecamatanByKota(ctx context.Context, kotaID uuid.UUID) (
 func (r *Repository) SearchKecamatan(
 	ctx context.Context,
 	q string,
+	kode string,
 	kotaID *uuid.UUID,
 	active *bool,
 	cursorCreatedAt *time.Time,
@@ -151,6 +157,9 @@ func (r *Repository) SearchKecamatan(
 	limit int,
 ) ([]*ent.Kecamatan, error) {
 	query := r.client.Kecamatan.Query().Where(kecamatan.DeletedAtIsNil())
+	if kode != "" {
+		query = query.Where(kecamatan.KodeEqualFold(kode))
+	}
 	if kotaID != nil {
 		query = query.Where(kecamatan.KotaIDEQ(*kotaID))
 	}
@@ -263,6 +272,7 @@ func (r *Repository) HasKelurahanByKecamatan(ctx context.Context, kecamatanID uu
 func (r *Repository) SearchKelurahan(
 	ctx context.Context,
 	q string,
+	kode string,
 	kecamatanID *uuid.UUID,
 	active *bool,
 	cursorCreatedAt *time.Time,
@@ -270,6 +280,9 @@ func (r *Repository) SearchKelurahan(
 	limit int,
 ) ([]*ent.Kelurahan, error) {
 	query := r.client.Kelurahan.Query().Where(kelurahan.DeletedAtIsNil())
+	if kode != "" {
+		query = query.Where(kelurahan.KodeEqualFold(kode))
+	}
 	if kecamatanID != nil {
 		query = query.Where(kelurahan.KecamatanIDEQ(*kecamatanID))
 	}
@@ -382,6 +395,27 @@ func (r *Repository) SoftDeleteKelurahan(ctx context.Context, id uuid.UUID, at t
 		SetDeletedAt(at).
 		SetActive(false).
 		Exec(ctx)
+}
+
+// HasKeuskupanByKota reports whether any non-deleted Keuskupan references kotaID.
+func (r *Repository) HasKeuskupanByKota(ctx context.Context, kotaID uuid.UUID) (bool, error) {
+	return r.client.Keuskupan.Query().
+		Where(keuskupan.KotaIDEQ(kotaID), keuskupan.DeletedAtIsNil()).
+		Exist(ctx)
+}
+
+// HasKeuskupanByKecamatan reports whether any non-deleted Keuskupan references kecamatanID.
+func (r *Repository) HasKeuskupanByKecamatan(ctx context.Context, kecamatanID uuid.UUID) (bool, error) {
+	return r.client.Keuskupan.Query().
+		Where(keuskupan.KecamatanIDEQ(kecamatanID), keuskupan.DeletedAtIsNil()).
+		Exist(ctx)
+}
+
+// HasKeuskupanByKelurahan reports whether any non-deleted Keuskupan references kelurahanID.
+func (r *Repository) HasKeuskupanByKelurahan(ctx context.Context, kelurahanID uuid.UUID) (bool, error) {
+	return r.client.Keuskupan.Query().
+		Where(keuskupan.KelurahanIDEQ(kelurahanID), keuskupan.DeletedAtIsNil()).
+		Exist(ctx)
 }
 
 // HasParokiByKota reports whether any non-deleted Paroki references kotaID.

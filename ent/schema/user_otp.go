@@ -24,7 +24,7 @@ func (UserOTP) Annotations() []schema.Annotation {
 func (UserOTP) Mixin() []ent.Mixin {
 	return []ent.Mixin{
 		IDMixin{},
-		TimeMixin{},
+		AuditMixin{},
 	}
 }
 

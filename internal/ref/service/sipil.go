@@ -60,11 +60,13 @@ func (s *Service) SearchKota(
 	cursorID *uuid.UUID,
 	limit int,
 ) ([]domain.KotaResponse, bool, error) {
+	var kode string
 	var active *bool
 	if req.Filter != nil {
+		kode = strings.TrimSpace(req.Filter.Kode)
 		active = req.Filter.Active
 	}
-	rows, err := s.repo.SearchKota(ctx, strings.TrimSpace(req.Q), active, cursorCreatedAt, cursorID, limit+1)
+	rows, err := s.repo.SearchKota(ctx, strings.TrimSpace(req.Q), kode, active, cursorCreatedAt, cursorID, limit+1)
 	if err != nil {
 		return nil, false, err
 	}
@@ -201,6 +203,12 @@ func (s *Service) DeleteKota(ctx context.Context, id uuid.UUID) error {
 		return err
 	}
 	if !inUse {
+		inUse, err = s.repo.HasKeuskupanByKota(ctx, id)
+		if err != nil {
+			return err
+		}
+	}
+	if !inUse {
 		inUse, err = s.repo.HasKeluargaByKota(ctx, id)
 		if err != nil {
 			return err
@@ -227,12 +235,14 @@ func (s *Service) SearchKecamatan(
 	limit int,
 ) ([]domain.KecamatanResponse, bool, error) {
 	var kotaID *uuid.UUID
+	var kode string
 	var active *bool
 	if req.Filter != nil {
 		kotaID = req.Filter.KotaID
+		kode = strings.TrimSpace(req.Filter.Kode)
 		active = req.Filter.Active
 	}
-	rows, err := s.repo.SearchKecamatan(ctx, strings.TrimSpace(req.Q), kotaID, active, cursorCreatedAt, cursorID, limit+1)
+	rows, err := s.repo.SearchKecamatan(ctx, strings.TrimSpace(req.Q), kode, kotaID, active, cursorCreatedAt, cursorID, limit+1)
 	if err != nil {
 		return nil, false, err
 	}
@@ -389,6 +399,12 @@ func (s *Service) DeleteKecamatan(ctx context.Context, id uuid.UUID) error {
 		return err
 	}
 	if !inUse {
+		inUse, err = s.repo.HasKeuskupanByKecamatan(ctx, id)
+		if err != nil {
+			return err
+		}
+	}
+	if !inUse {
 		inUse, err = s.repo.HasKeluargaByKecamatan(ctx, id)
 		if err != nil {
 			return err
@@ -415,12 +431,14 @@ func (s *Service) SearchKelurahan(
 	limit int,
 ) ([]domain.KelurahanResponse, bool, error) {
 	var kecamatanID *uuid.UUID
+	var kode string
 	var active *bool
 	if req.Filter != nil {
 		kecamatanID = req.Filter.KecamatanID
+		kode = strings.TrimSpace(req.Filter.Kode)
 		active = req.Filter.Active
 	}
-	rows, err := s.repo.SearchKelurahan(ctx, strings.TrimSpace(req.Q), kecamatanID, active, cursorCreatedAt, cursorID, limit+1)
+	rows, err := s.repo.SearchKelurahan(ctx, strings.TrimSpace(req.Q), kode, kecamatanID, active, cursorCreatedAt, cursorID, limit+1)
 	if err != nil {
 		return nil, false, err
 	}
@@ -585,6 +603,12 @@ func (s *Service) DeleteKelurahan(ctx context.Context, id uuid.UUID) error {
 	inUse, err := s.repo.HasParokiByKelurahan(ctx, id)
 	if err != nil {
 		return err
+	}
+	if !inUse {
+		inUse, err = s.repo.HasKeuskupanByKelurahan(ctx, id)
+		if err != nil {
+			return err
+		}
 	}
 	if !inUse {
 		inUse, err = s.repo.HasKeluargaByKelurahan(ctx, id)

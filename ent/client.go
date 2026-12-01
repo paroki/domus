@@ -642,7 +642,8 @@ func (c *AgentMemoryClient) GetX(ctx context.Context, id uuid.UUID) *AgentMemory
 
 // Hooks returns the client hooks.
 func (c *AgentMemoryClient) Hooks() []Hook {
-	return c.hooks.AgentMemory
+	hooks := c.hooks.AgentMemory
+	return append(hooks[:len(hooks):len(hooks)], agentmemory.Hooks[:]...)
 }
 
 // Interceptors returns the client interceptors.
@@ -791,7 +792,8 @@ func (c *AgentMessageClient) QuerySession(_m *AgentMessage) *AgentSessionQuery {
 
 // Hooks returns the client hooks.
 func (c *AgentMessageClient) Hooks() []Hook {
-	return c.hooks.AgentMessage
+	hooks := c.hooks.AgentMessage
+	return append(hooks[:len(hooks):len(hooks)], agentmessage.Hooks[:]...)
 }
 
 // Interceptors returns the client interceptors.
@@ -924,7 +926,8 @@ func (c *AgentProviderClient) GetX(ctx context.Context, id uuid.UUID) *AgentProv
 
 // Hooks returns the client hooks.
 func (c *AgentProviderClient) Hooks() []Hook {
-	return c.hooks.AgentProvider
+	hooks := c.hooks.AgentProvider
+	return append(hooks[:len(hooks):len(hooks)], agentprovider.Hooks[:]...)
 }
 
 // Interceptors returns the client interceptors.
@@ -1073,7 +1076,8 @@ func (c *AgentSessionClient) QueryMessages(_m *AgentSession) *AgentMessageQuery 
 
 // Hooks returns the client hooks.
 func (c *AgentSessionClient) Hooks() []Hook {
-	return c.hooks.AgentSession
+	hooks := c.hooks.AgentSession
+	return append(hooks[:len(hooks):len(hooks)], agentsession.Hooks[:]...)
 }
 
 // Interceptors returns the client interceptors.
@@ -1206,7 +1210,8 @@ func (c *CantusClient) GetX(ctx context.Context, id uuid.UUID) *Cantus {
 
 // Hooks returns the client hooks.
 func (c *CantusClient) Hooks() []Hook {
-	return c.hooks.Cantus
+	hooks := c.hooks.Cantus
+	return append(hooks[:len(hooks):len(hooks)], cantus.Hooks[:]...)
 }
 
 // Interceptors returns the client interceptors.
@@ -1488,7 +1493,8 @@ func (c *EventClient) QueryRsvps(_m *Event) *EventRSVPQuery {
 
 // Hooks returns the client hooks.
 func (c *EventClient) Hooks() []Hook {
-	return c.hooks.Event
+	hooks := c.hooks.Event
+	return append(hooks[:len(hooks):len(hooks)], event.Hooks[:]...)
 }
 
 // Interceptors returns the client interceptors.
@@ -1637,7 +1643,8 @@ func (c *EventRSVPClient) QueryEvent(_m *EventRSVP) *EventQuery {
 
 // Hooks returns the client hooks.
 func (c *EventRSVPClient) Hooks() []Hook {
-	return c.hooks.EventRSVP
+	hooks := c.hooks.EventRSVP
+	return append(hooks[:len(hooks):len(hooks)], eventrsvp.Hooks[:]...)
 }
 
 // Interceptors returns the client interceptors.
@@ -1800,6 +1807,22 @@ func (c *KecamatanClient) QueryKelurahan(_m *Kecamatan) *KelurahanQuery {
 	return query
 }
 
+// QueryKeuskupan queries the keuskupan edge of a Kecamatan.
+func (c *KecamatanClient) QueryKeuskupan(_m *Kecamatan) *KeuskupanQuery {
+	query := (&KeuskupanClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(kecamatan.Table, kecamatan.FieldID, id),
+			sqlgraph.To(keuskupan.Table, keuskupan.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, kecamatan.KeuskupanTable, kecamatan.KeuskupanColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // QueryParoki queries the paroki edge of a Kecamatan.
 func (c *KecamatanClient) QueryParoki(_m *Kecamatan) *ParokiQuery {
 	query := (&ParokiClient{config: c.config}).Query()
@@ -1818,7 +1841,8 @@ func (c *KecamatanClient) QueryParoki(_m *Kecamatan) *ParokiQuery {
 
 // Hooks returns the client hooks.
 func (c *KecamatanClient) Hooks() []Hook {
-	return c.hooks.Kecamatan
+	hooks := c.hooks.Kecamatan
+	return append(hooks[:len(hooks):len(hooks)], kecamatan.Hooks[:]...)
 }
 
 // Interceptors returns the client interceptors.
@@ -1983,7 +2007,8 @@ func (c *KeluargaClient) QueryDokumen(_m *Keluarga) *UmatDokumenQuery {
 
 // Hooks returns the client hooks.
 func (c *KeluargaClient) Hooks() []Hook {
-	return c.hooks.Keluarga
+	hooks := c.hooks.Keluarga
+	return append(hooks[:len(hooks):len(hooks)], keluarga.Hooks[:]...)
 }
 
 // Interceptors returns the client interceptors.
@@ -2130,6 +2155,22 @@ func (c *KelurahanClient) QueryKecamatan(_m *Kelurahan) *KecamatanQuery {
 	return query
 }
 
+// QueryKeuskupan queries the keuskupan edge of a Kelurahan.
+func (c *KelurahanClient) QueryKeuskupan(_m *Kelurahan) *KeuskupanQuery {
+	query := (&KeuskupanClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(kelurahan.Table, kelurahan.FieldID, id),
+			sqlgraph.To(keuskupan.Table, keuskupan.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, kelurahan.KeuskupanTable, kelurahan.KeuskupanColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // QueryParoki queries the paroki edge of a Kelurahan.
 func (c *KelurahanClient) QueryParoki(_m *Kelurahan) *ParokiQuery {
 	query := (&ParokiClient{config: c.config}).Query()
@@ -2148,7 +2189,8 @@ func (c *KelurahanClient) QueryParoki(_m *Kelurahan) *ParokiQuery {
 
 // Hooks returns the client hooks.
 func (c *KelurahanClient) Hooks() []Hook {
-	return c.hooks.Kelurahan
+	hooks := c.hooks.Kelurahan
+	return append(hooks[:len(hooks):len(hooks)], kelurahan.Hooks[:]...)
 }
 
 // Interceptors returns the client interceptors.
@@ -2311,9 +2353,58 @@ func (c *KeuskupanClient) QueryKevikepan(_m *Keuskupan) *KevikepanQuery {
 	return query
 }
 
+// QueryKota queries the kota edge of a Keuskupan.
+func (c *KeuskupanClient) QueryKota(_m *Keuskupan) *KotaQuery {
+	query := (&KotaClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(keuskupan.Table, keuskupan.FieldID, id),
+			sqlgraph.To(kota.Table, kota.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, keuskupan.KotaTable, keuskupan.KotaColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryKecamatan queries the kecamatan edge of a Keuskupan.
+func (c *KeuskupanClient) QueryKecamatan(_m *Keuskupan) *KecamatanQuery {
+	query := (&KecamatanClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(keuskupan.Table, keuskupan.FieldID, id),
+			sqlgraph.To(kecamatan.Table, kecamatan.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, keuskupan.KecamatanTable, keuskupan.KecamatanColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryKelurahan queries the kelurahan edge of a Keuskupan.
+func (c *KeuskupanClient) QueryKelurahan(_m *Keuskupan) *KelurahanQuery {
+	query := (&KelurahanClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(keuskupan.Table, keuskupan.FieldID, id),
+			sqlgraph.To(kelurahan.Table, kelurahan.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, keuskupan.KelurahanTable, keuskupan.KelurahanColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // Hooks returns the client hooks.
 func (c *KeuskupanClient) Hooks() []Hook {
-	return c.hooks.Keuskupan
+	hooks := c.hooks.Keuskupan
+	return append(hooks[:len(hooks):len(hooks)], keuskupan.Hooks[:]...)
 }
 
 // Interceptors returns the client interceptors.
@@ -2478,7 +2569,8 @@ func (c *KevikepanClient) QueryParoki(_m *Kevikepan) *ParokiQuery {
 
 // Hooks returns the client hooks.
 func (c *KevikepanClient) Hooks() []Hook {
-	return c.hooks.Kevikepan
+	hooks := c.hooks.Kevikepan
+	return append(hooks[:len(hooks):len(hooks)], kevikepan.Hooks[:]...)
 }
 
 // Interceptors returns the client interceptors.
@@ -2625,6 +2717,22 @@ func (c *KotaClient) QueryKecamatan(_m *Kota) *KecamatanQuery {
 	return query
 }
 
+// QueryKeuskupan queries the keuskupan edge of a Kota.
+func (c *KotaClient) QueryKeuskupan(_m *Kota) *KeuskupanQuery {
+	query := (&KeuskupanClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(kota.Table, kota.FieldID, id),
+			sqlgraph.To(keuskupan.Table, keuskupan.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, kota.KeuskupanTable, kota.KeuskupanColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // QueryParoki queries the paroki edge of a Kota.
 func (c *KotaClient) QueryParoki(_m *Kota) *ParokiQuery {
 	query := (&ParokiClient{config: c.config}).Query()
@@ -2643,7 +2751,8 @@ func (c *KotaClient) QueryParoki(_m *Kota) *ParokiQuery {
 
 // Hooks returns the client hooks.
 func (c *KotaClient) Hooks() []Hook {
-	return c.hooks.Kota
+	hooks := c.hooks.Kota
+	return append(hooks[:len(hooks):len(hooks)], kota.Hooks[:]...)
 }
 
 // Interceptors returns the client interceptors.
@@ -2792,7 +2901,8 @@ func (c *LingkunganClient) QueryWilayah(_m *Lingkungan) *WilayahQuery {
 
 // Hooks returns the client hooks.
 func (c *LingkunganClient) Hooks() []Hook {
-	return c.hooks.Lingkungan
+	hooks := c.hooks.Lingkungan
+	return append(hooks[:len(hooks):len(hooks)], lingkungan.Hooks[:]...)
 }
 
 // Interceptors returns the client interceptors.
@@ -2925,7 +3035,8 @@ func (c *LiturgiLaguClient) GetX(ctx context.Context, id uuid.UUID) *LiturgiLagu
 
 // Hooks returns the client hooks.
 func (c *LiturgiLaguClient) Hooks() []Hook {
-	return c.hooks.LiturgiLagu
+	hooks := c.hooks.LiturgiLagu
+	return append(hooks[:len(hooks):len(hooks)], liturgilagu.Hooks[:]...)
 }
 
 // Interceptors returns the client interceptors.
@@ -3058,7 +3169,8 @@ func (c *LiturgiMinistryClient) GetX(ctx context.Context, id uuid.UUID) *Liturgi
 
 // Hooks returns the client hooks.
 func (c *LiturgiMinistryClient) Hooks() []Hook {
-	return c.hooks.LiturgiMinistry
+	hooks := c.hooks.LiturgiMinistry
+	return append(hooks[:len(hooks):len(hooks)], liturgiministry.Hooks[:]...)
 }
 
 // Interceptors returns the client interceptors.
@@ -3191,7 +3303,8 @@ func (c *LiturgiPetugasClient) GetX(ctx context.Context, id uuid.UUID) *LiturgiP
 
 // Hooks returns the client hooks.
 func (c *LiturgiPetugasClient) Hooks() []Hook {
-	return c.hooks.LiturgiPetugas
+	hooks := c.hooks.LiturgiPetugas
+	return append(hooks[:len(hooks):len(hooks)], liturgipetugas.Hooks[:]...)
 }
 
 // Interceptors returns the client interceptors.
@@ -3340,7 +3453,8 @@ func (c *LookupClient) QueryParoki(_m *Lookup) *ParokiQuery {
 
 // Hooks returns the client hooks.
 func (c *LookupClient) Hooks() []Hook {
-	return c.hooks.Lookup
+	hooks := c.hooks.Lookup
+	return append(hooks[:len(hooks):len(hooks)], lookup.Hooks[:]...)
 }
 
 // Interceptors returns the client interceptors.
@@ -3489,7 +3603,8 @@ func (c *OrgInviteClient) QueryOrganization(_m *OrgInvite) *OrganizationQuery {
 
 // Hooks returns the client hooks.
 func (c *OrgInviteClient) Hooks() []Hook {
-	return c.hooks.OrgInvite
+	hooks := c.hooks.OrgInvite
+	return append(hooks[:len(hooks):len(hooks)], orginvite.Hooks[:]...)
 }
 
 // Interceptors returns the client interceptors.
@@ -3686,7 +3801,8 @@ func (c *OrgJabatanClient) QueryChildren(_m *OrgJabatan) *OrgJabatanQuery {
 
 // Hooks returns the client hooks.
 func (c *OrgJabatanClient) Hooks() []Hook {
-	return c.hooks.OrgJabatan
+	hooks := c.hooks.OrgJabatan
+	return append(hooks[:len(hooks):len(hooks)], orgjabatan.Hooks[:]...)
 }
 
 // Interceptors returns the client interceptors.
@@ -3835,7 +3951,8 @@ func (c *OrgMemberClient) QueryOrganization(_m *OrgMember) *OrganizationQuery {
 
 // Hooks returns the client hooks.
 func (c *OrgMemberClient) Hooks() []Hook {
-	return c.hooks.OrgMember
+	hooks := c.hooks.OrgMember
+	return append(hooks[:len(hooks):len(hooks)], orgmember.Hooks[:]...)
 }
 
 // Interceptors returns the client interceptors.
@@ -4000,7 +4117,8 @@ func (c *OrgPeriodeClient) QueryJabatan(_m *OrgPeriode) *OrgJabatanQuery {
 
 // Hooks returns the client hooks.
 func (c *OrgPeriodeClient) Hooks() []Hook {
-	return c.hooks.OrgPeriode
+	hooks := c.hooks.OrgPeriode
+	return append(hooks[:len(hooks):len(hooks)], orgperiode.Hooks[:]...)
 }
 
 // Interceptors returns the client interceptors.
@@ -4229,7 +4347,8 @@ func (c *OrganizationClient) QueryJabatan(_m *Organization) *OrgJabatanQuery {
 
 // Hooks returns the client hooks.
 func (c *OrganizationClient) Hooks() []Hook {
-	return c.hooks.Organization
+	hooks := c.hooks.Organization
+	return append(hooks[:len(hooks):len(hooks)], organization.Hooks[:]...)
 }
 
 // Interceptors returns the client interceptors.
@@ -4490,7 +4609,8 @@ func (c *ParokiClient) QueryLookups(_m *Paroki) *LookupQuery {
 
 // Hooks returns the client hooks.
 func (c *ParokiClient) Hooks() []Hook {
-	return c.hooks.Paroki
+	hooks := c.hooks.Paroki
+	return append(hooks[:len(hooks):len(hooks)], paroki.Hooks[:]...)
 }
 
 // Interceptors returns the client interceptors.
@@ -4623,7 +4743,8 @@ func (c *SettingClient) GetX(ctx context.Context, id uuid.UUID) *Setting {
 
 // Hooks returns the client hooks.
 func (c *SettingClient) Hooks() []Hook {
-	return c.hooks.Setting
+	hooks := c.hooks.Setting
+	return append(hooks[:len(hooks):len(hooks)], setting.Hooks[:]...)
 }
 
 // Interceptors returns the client interceptors.
@@ -4772,7 +4893,8 @@ func (c *TenantClient) QueryMembers(_m *Tenant) *TenantMemberQuery {
 
 // Hooks returns the client hooks.
 func (c *TenantClient) Hooks() []Hook {
-	return c.hooks.Tenant
+	hooks := c.hooks.Tenant
+	return append(hooks[:len(hooks):len(hooks)], tenant.Hooks[:]...)
 }
 
 // Interceptors returns the client interceptors.
@@ -4921,7 +5043,8 @@ func (c *TenantMemberClient) QueryTenant(_m *TenantMember) *TenantQuery {
 
 // Hooks returns the client hooks.
 func (c *TenantMemberClient) Hooks() []Hook {
-	return c.hooks.TenantMember
+	hooks := c.hooks.TenantMember
+	return append(hooks[:len(hooks):len(hooks)], tenantmember.Hooks[:]...)
 }
 
 // Interceptors returns the client interceptors.
@@ -5102,7 +5225,8 @@ func (c *UmatClient) QueryDokumen(_m *Umat) *UmatDokumenQuery {
 
 // Hooks returns the client hooks.
 func (c *UmatClient) Hooks() []Hook {
-	return c.hooks.Umat
+	hooks := c.hooks.Umat
+	return append(hooks[:len(hooks):len(hooks)], umat.Hooks[:]...)
 }
 
 // Interceptors returns the client interceptors.
@@ -5267,7 +5391,8 @@ func (c *UmatDokumenClient) QueryKeluarga(_m *UmatDokumen) *KeluargaQuery {
 
 // Hooks returns the client hooks.
 func (c *UmatDokumenClient) Hooks() []Hook {
-	return c.hooks.UmatDokumen
+	hooks := c.hooks.UmatDokumen
+	return append(hooks[:len(hooks):len(hooks)], umatdokumen.Hooks[:]...)
 }
 
 // Interceptors returns the client interceptors.
@@ -5400,7 +5525,8 @@ func (c *UmatReferensiClient) GetX(ctx context.Context, id uuid.UUID) *UmatRefer
 
 // Hooks returns the client hooks.
 func (c *UmatReferensiClient) Hooks() []Hook {
-	return c.hooks.UmatReferensi
+	hooks := c.hooks.UmatReferensi
+	return append(hooks[:len(hooks):len(hooks)], umatreferensi.Hooks[:]...)
 }
 
 // Interceptors returns the client interceptors.
@@ -5549,7 +5675,8 @@ func (c *UmatSakramenClient) QueryUmat(_m *UmatSakramen) *UmatQuery {
 
 // Hooks returns the client hooks.
 func (c *UmatSakramenClient) Hooks() []Hook {
-	return c.hooks.UmatSakramen
+	hooks := c.hooks.UmatSakramen
+	return append(hooks[:len(hooks):len(hooks)], umatsakramen.Hooks[:]...)
 }
 
 // Interceptors returns the client interceptors.
@@ -5746,7 +5873,8 @@ func (c *UserClient) QueryPushSubscriptions(_m *User) *UserPushSubscriptionQuery
 
 // Hooks returns the client hooks.
 func (c *UserClient) Hooks() []Hook {
-	return c.hooks.User
+	hooks := c.hooks.User
+	return append(hooks[:len(hooks):len(hooks)], user.Hooks[:]...)
 }
 
 // Interceptors returns the client interceptors.
@@ -5895,7 +6023,8 @@ func (c *UserAccountClient) QueryUser(_m *UserAccount) *UserQuery {
 
 // Hooks returns the client hooks.
 func (c *UserAccountClient) Hooks() []Hook {
-	return c.hooks.UserAccount
+	hooks := c.hooks.UserAccount
+	return append(hooks[:len(hooks):len(hooks)], useraccount.Hooks[:]...)
 }
 
 // Interceptors returns the client interceptors.
@@ -6028,7 +6157,8 @@ func (c *UserNotificationLogClient) GetX(ctx context.Context, id uuid.UUID) *Use
 
 // Hooks returns the client hooks.
 func (c *UserNotificationLogClient) Hooks() []Hook {
-	return c.hooks.UserNotificationLog
+	hooks := c.hooks.UserNotificationLog
+	return append(hooks[:len(hooks):len(hooks)], usernotificationlog.Hooks[:]...)
 }
 
 // Interceptors returns the client interceptors.
@@ -6161,7 +6291,8 @@ func (c *UserOTPClient) GetX(ctx context.Context, id uuid.UUID) *UserOTP {
 
 // Hooks returns the client hooks.
 func (c *UserOTPClient) Hooks() []Hook {
-	return c.hooks.UserOTP
+	hooks := c.hooks.UserOTP
+	return append(hooks[:len(hooks):len(hooks)], userotp.Hooks[:]...)
 }
 
 // Interceptors returns the client interceptors.
@@ -6310,7 +6441,8 @@ func (c *UserPushSubscriptionClient) QueryUser(_m *UserPushSubscription) *UserQu
 
 // Hooks returns the client hooks.
 func (c *UserPushSubscriptionClient) Hooks() []Hook {
-	return c.hooks.UserPushSubscription
+	hooks := c.hooks.UserPushSubscription
+	return append(hooks[:len(hooks):len(hooks)], userpushsubscription.Hooks[:]...)
 }
 
 // Interceptors returns the client interceptors.
@@ -6459,7 +6591,8 @@ func (c *UserSessionClient) QueryUser(_m *UserSession) *UserQuery {
 
 // Hooks returns the client hooks.
 func (c *UserSessionClient) Hooks() []Hook {
-	return c.hooks.UserSession
+	hooks := c.hooks.UserSession
+	return append(hooks[:len(hooks):len(hooks)], usersession.Hooks[:]...)
 }
 
 // Interceptors returns the client interceptors.
@@ -6608,7 +6741,8 @@ func (c *UserTokenClient) QueryUser(_m *UserToken) *UserQuery {
 
 // Hooks returns the client hooks.
 func (c *UserTokenClient) Hooks() []Hook {
-	return c.hooks.UserToken
+	hooks := c.hooks.UserToken
+	return append(hooks[:len(hooks):len(hooks)], usertoken.Hooks[:]...)
 }
 
 // Interceptors returns the client interceptors.
@@ -6757,7 +6891,8 @@ func (c *WilayahClient) QueryLingkungan(_m *Wilayah) *LingkunganQuery {
 
 // Hooks returns the client hooks.
 func (c *WilayahClient) Hooks() []Hook {
-	return c.hooks.Wilayah
+	hooks := c.hooks.Wilayah
+	return append(hooks[:len(hooks):len(hooks)], wilayah.Hooks[:]...)
 }
 
 // Interceptors returns the client interceptors.

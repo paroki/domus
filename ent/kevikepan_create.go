@@ -51,6 +51,34 @@ func (_c *KevikepanCreate) SetNillableUpdatedAt(v *time.Time) *KevikepanCreate {
 	return _c
 }
 
+// SetCreatedBy sets the "created_by" field.
+func (_c *KevikepanCreate) SetCreatedBy(v uuid.UUID) *KevikepanCreate {
+	_c.mutation.SetCreatedBy(v)
+	return _c
+}
+
+// SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
+func (_c *KevikepanCreate) SetNillableCreatedBy(v *uuid.UUID) *KevikepanCreate {
+	if v != nil {
+		_c.SetCreatedBy(*v)
+	}
+	return _c
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (_c *KevikepanCreate) SetUpdatedBy(v uuid.UUID) *KevikepanCreate {
+	_c.mutation.SetUpdatedBy(v)
+	return _c
+}
+
+// SetNillableUpdatedBy sets the "updated_by" field if the given value is not nil.
+func (_c *KevikepanCreate) SetNillableUpdatedBy(v *uuid.UUID) *KevikepanCreate {
+	if v != nil {
+		_c.SetUpdatedBy(*v)
+	}
+	return _c
+}
+
 // SetDeletedAt sets the "deleted_at" field.
 func (_c *KevikepanCreate) SetDeletedAt(v time.Time) *KevikepanCreate {
 	_c.mutation.SetDeletedAt(v)
@@ -93,6 +121,48 @@ func (_c *KevikepanCreate) SetVikep(v string) *KevikepanCreate {
 func (_c *KevikepanCreate) SetNillableVikep(v *string) *KevikepanCreate {
 	if v != nil {
 		_c.SetVikep(*v)
+	}
+	return _c
+}
+
+// SetAlamat sets the "alamat" field.
+func (_c *KevikepanCreate) SetAlamat(v string) *KevikepanCreate {
+	_c.mutation.SetAlamat(v)
+	return _c
+}
+
+// SetNillableAlamat sets the "alamat" field if the given value is not nil.
+func (_c *KevikepanCreate) SetNillableAlamat(v *string) *KevikepanCreate {
+	if v != nil {
+		_c.SetAlamat(*v)
+	}
+	return _c
+}
+
+// SetTelepon sets the "telepon" field.
+func (_c *KevikepanCreate) SetTelepon(v string) *KevikepanCreate {
+	_c.mutation.SetTelepon(v)
+	return _c
+}
+
+// SetNillableTelepon sets the "telepon" field if the given value is not nil.
+func (_c *KevikepanCreate) SetNillableTelepon(v *string) *KevikepanCreate {
+	if v != nil {
+		_c.SetTelepon(*v)
+	}
+	return _c
+}
+
+// SetEmail sets the "email" field.
+func (_c *KevikepanCreate) SetEmail(v string) *KevikepanCreate {
+	_c.mutation.SetEmail(v)
+	return _c
+}
+
+// SetNillableEmail sets the "email" field if the given value is not nil.
+func (_c *KevikepanCreate) SetNillableEmail(v *string) *KevikepanCreate {
+	if v != nil {
+		_c.SetEmail(*v)
 	}
 	return _c
 }
@@ -152,7 +222,9 @@ func (_c *KevikepanCreate) Mutation() *KevikepanMutation {
 
 // Save creates the Kevikepan in the database.
 func (_c *KevikepanCreate) Save(ctx context.Context) (*Kevikepan, error) {
-	_c.defaults()
+	if err := _c.defaults(); err != nil {
+		return nil, err
+	}
 	return withHooks(ctx, _c.sqlSave, _c.mutation, _c.hooks)
 }
 
@@ -179,12 +251,18 @@ func (_c *KevikepanCreate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_c *KevikepanCreate) defaults() {
+func (_c *KevikepanCreate) defaults() error {
 	if _, ok := _c.mutation.CreatedAt(); !ok {
+		if kevikepan.DefaultCreatedAt == nil {
+			return fmt.Errorf("ent: uninitialized kevikepan.DefaultCreatedAt (forgotten import ent/runtime?)")
+		}
 		v := kevikepan.DefaultCreatedAt()
 		_c.mutation.SetCreatedAt(v)
 	}
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
+		if kevikepan.DefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized kevikepan.DefaultUpdatedAt (forgotten import ent/runtime?)")
+		}
 		v := kevikepan.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
 	}
@@ -193,9 +271,13 @@ func (_c *KevikepanCreate) defaults() {
 		_c.mutation.SetActive(v)
 	}
 	if _, ok := _c.mutation.ID(); !ok {
+		if kevikepan.DefaultID == nil {
+			return fmt.Errorf("ent: uninitialized kevikepan.DefaultID (forgotten import ent/runtime?)")
+		}
 		v := kevikepan.DefaultID()
 		_c.mutation.SetID(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -274,6 +356,14 @@ func (_c *KevikepanCreate) createSpec() (*Kevikepan, *sqlgraph.CreateSpec) {
 		_spec.SetField(kevikepan.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
 	}
+	if value, ok := _c.mutation.CreatedBy(); ok {
+		_spec.SetField(kevikepan.FieldCreatedBy, field.TypeUUID, value)
+		_node.CreatedBy = &value
+	}
+	if value, ok := _c.mutation.UpdatedBy(); ok {
+		_spec.SetField(kevikepan.FieldUpdatedBy, field.TypeUUID, value)
+		_node.UpdatedBy = &value
+	}
 	if value, ok := _c.mutation.DeletedAt(); ok {
 		_spec.SetField(kevikepan.FieldDeletedAt, field.TypeTime, value)
 		_node.DeletedAt = &value
@@ -289,6 +379,18 @@ func (_c *KevikepanCreate) createSpec() (*Kevikepan, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.Vikep(); ok {
 		_spec.SetField(kevikepan.FieldVikep, field.TypeString, value)
 		_node.Vikep = &value
+	}
+	if value, ok := _c.mutation.Alamat(); ok {
+		_spec.SetField(kevikepan.FieldAlamat, field.TypeString, value)
+		_node.Alamat = &value
+	}
+	if value, ok := _c.mutation.Telepon(); ok {
+		_spec.SetField(kevikepan.FieldTelepon, field.TypeString, value)
+		_node.Telepon = &value
+	}
+	if value, ok := _c.mutation.Email(); ok {
+		_spec.SetField(kevikepan.FieldEmail, field.TypeString, value)
+		_node.Email = &value
 	}
 	if value, ok := _c.mutation.Active(); ok {
 		_spec.SetField(kevikepan.FieldActive, field.TypeBool, value)

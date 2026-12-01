@@ -19,7 +19,7 @@ type UserSession struct {
 func (UserSession) Mixin() []ent.Mixin {
 	return []ent.Mixin{
 		IDMixin{},
-		TimeMixin{},
+		AuditMixin{},
 	}
 }
 

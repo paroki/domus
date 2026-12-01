@@ -42,7 +42,7 @@ func (h *Handler) Register(
 	keuskupan.Post("/search", requireKeuskupanRead, h.SearchKeuskupan)
 	keuskupan.Get("/:id", requireKeuskupanRead, h.GetKeuskupan)
 	keuskupan.Post("", requireKeuskupanWrite, h.CreateKeuskupan)
-	keuskupan.Patch("/:id", requireKeuskupanWrite, h.UpdateKeuskupan)
+	keuskupan.Patch("/:id", h.UpdateKeuskupan)
 	keuskupan.Delete("/:id", requireKeuskupanWrite, h.DeleteKeuskupan)
 
 	kevikepan := api.Group("/ref/kevikepan", authMW, requireAuth)

@@ -26,7 +26,7 @@ func (Lingkungan) Annotations() []schema.Annotation {
 func (Lingkungan) Mixin() []ent.Mixin {
 	return []ent.Mixin{
 		IDMixin{},
-		TimeMixin{},
+		AuditMixin{},
 		SoftDeleteMixin{},
 	}
 }

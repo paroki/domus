@@ -16,6 +16,9 @@ type KevikepanInput struct {
 	Kode        string
 	Nama        string
 	Vikep       *string
+	Alamat      *string
+	Telepon     *string
+	Email       *string
 	Active      bool
 }
 
@@ -23,6 +26,7 @@ type KevikepanInput struct {
 func (r *Repository) SearchKevikepan(
 	ctx context.Context,
 	q string,
+	kode string,
 	keuskupanID *uuid.UUID,
 	active *bool,
 	cursorCreatedAt *time.Time,
@@ -32,6 +36,9 @@ func (r *Repository) SearchKevikepan(
 	query := r.client.Kevikepan.Query().Where(kevikepan.DeletedAtIsNil())
 	if keuskupanID != nil {
 		query = query.Where(kevikepan.KeuskupanIDEQ(*keuskupanID))
+	}
+	if kode != "" {
+		query = query.Where(kevikepan.KodeEqualFold(kode))
 	}
 	if active != nil {
 		query = query.Where(kevikepan.ActiveEQ(*active))
@@ -78,6 +85,9 @@ func (r *Repository) CreateKevikepan(ctx context.Context, in KevikepanInput) (*e
 		SetKode(in.Kode).
 		SetNama(in.Nama).
 		SetNillableVikep(in.Vikep).
+		SetNillableAlamat(in.Alamat).
+		SetNillableTelepon(in.Telepon).
+		SetNillableEmail(in.Email).
 		SetActive(in.Active).
 		Save(ctx)
 }
@@ -90,11 +100,10 @@ func (r *Repository) ReactivateKevikepan(ctx context.Context, id uuid.UUID, in K
 		SetKode(in.Kode).
 		SetNama(in.Nama).
 		SetActive(in.Active)
-	if in.Vikep == nil || *in.Vikep == "" {
-		upd.ClearVikep()
-	} else {
-		upd.SetVikep(*in.Vikep)
-	}
+	setOrClearKevikepanString(in.Vikep, upd.SetVikep, upd.ClearVikep)
+	setOrClearKevikepanString(in.Alamat, upd.SetAlamat, upd.ClearAlamat)
+	setOrClearKevikepanString(in.Telepon, upd.SetTelepon, upd.ClearTelepon)
+	setOrClearKevikepanString(in.Email, upd.SetEmail, upd.ClearEmail)
 	return upd.Save(ctx)
 }
 
@@ -103,7 +112,7 @@ func (r *Repository) UpdateKevikepan(
 	ctx context.Context,
 	id uuid.UUID,
 	keuskupanID *uuid.UUID,
-	kode, nama, vikep *string,
+	kode, nama, vikep, alamat, telepon, email *string,
 	active *bool,
 ) (*ent.Kevikepan, error) {
 	upd := r.client.Kevikepan.UpdateOneID(id)
@@ -117,16 +126,29 @@ func (r *Repository) UpdateKevikepan(
 		upd.SetNama(*nama)
 	}
 	if vikep != nil {
-		if *vikep == "" {
-			upd.ClearVikep()
-		} else {
-			upd.SetVikep(*vikep)
-		}
+		setOrClearKevikepanString(vikep, upd.SetVikep, upd.ClearVikep)
+	}
+	if alamat != nil {
+		setOrClearKevikepanString(alamat, upd.SetAlamat, upd.ClearAlamat)
+	}
+	if telepon != nil {
+		setOrClearKevikepanString(telepon, upd.SetTelepon, upd.ClearTelepon)
+	}
+	if email != nil {
+		setOrClearKevikepanString(email, upd.SetEmail, upd.ClearEmail)
 	}
 	if active != nil {
 		upd.SetActive(*active)
 	}
 	return upd.Save(ctx)
+}
+
+func setOrClearKevikepanString(val *string, setFn func(string) *ent.KevikepanUpdateOne, clearFn func() *ent.KevikepanUpdateOne) {
+	if val == nil || *val == "" {
+		clearFn()
+		return
+	}
+	setFn(*val)
 }
 
 // SoftDeleteKevikepan sets deleted_at and marks the Kevikepan inactive.

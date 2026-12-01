@@ -14,7 +14,7 @@ type Setting struct {
 func (Setting) Mixin() []ent.Mixin {
 	return []ent.Mixin{
 		IDMixin{},
-		TimeMixin{},
+		AuditMixin{},
 	}
 }
 

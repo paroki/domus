@@ -35,6 +35,46 @@ func (_u *AgentMemoryUpdate) SetUpdatedAt(v time.Time) *AgentMemoryUpdate {
 	return _u
 }
 
+// SetCreatedBy sets the "created_by" field.
+func (_u *AgentMemoryUpdate) SetCreatedBy(v uuid.UUID) *AgentMemoryUpdate {
+	_u.mutation.SetCreatedBy(v)
+	return _u
+}
+
+// SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
+func (_u *AgentMemoryUpdate) SetNillableCreatedBy(v *uuid.UUID) *AgentMemoryUpdate {
+	if v != nil {
+		_u.SetCreatedBy(*v)
+	}
+	return _u
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (_u *AgentMemoryUpdate) ClearCreatedBy() *AgentMemoryUpdate {
+	_u.mutation.ClearCreatedBy()
+	return _u
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (_u *AgentMemoryUpdate) SetUpdatedBy(v uuid.UUID) *AgentMemoryUpdate {
+	_u.mutation.SetUpdatedBy(v)
+	return _u
+}
+
+// SetNillableUpdatedBy sets the "updated_by" field if the given value is not nil.
+func (_u *AgentMemoryUpdate) SetNillableUpdatedBy(v *uuid.UUID) *AgentMemoryUpdate {
+	if v != nil {
+		_u.SetUpdatedBy(*v)
+	}
+	return _u
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (_u *AgentMemoryUpdate) ClearUpdatedBy() *AgentMemoryUpdate {
+	_u.mutation.ClearUpdatedBy()
+	return _u
+}
+
 // SetParokiID sets the "paroki_id" field.
 func (_u *AgentMemoryUpdate) SetParokiID(v uuid.UUID) *AgentMemoryUpdate {
 	_u.mutation.SetParokiID(v)
@@ -118,7 +158,9 @@ func (_u *AgentMemoryUpdate) Mutation() *AgentMemoryMutation {
 
 // Save executes the query and returns the number of nodes affected by the update operation.
 func (_u *AgentMemoryUpdate) Save(ctx context.Context) (int, error) {
-	_u.defaults()
+	if err := _u.defaults(); err != nil {
+		return 0, err
+	}
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -145,11 +187,15 @@ func (_u *AgentMemoryUpdate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_u *AgentMemoryUpdate) defaults() {
+func (_u *AgentMemoryUpdate) defaults() error {
 	if _, ok := _u.mutation.UpdatedAt(); !ok {
+		if agentmemory.UpdateDefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized agentmemory.UpdateDefaultUpdatedAt (forgotten import ent/runtime?)")
+		}
 		v := agentmemory.UpdateDefaultUpdatedAt()
 		_u.mutation.SetUpdatedAt(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -181,6 +227,18 @@ func (_u *AgentMemoryUpdate) sqlSave(ctx context.Context) (_node int, err error)
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(agentmemory.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.CreatedBy(); ok {
+		_spec.SetField(agentmemory.FieldCreatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.CreatedByCleared() {
+		_spec.ClearField(agentmemory.FieldCreatedBy, field.TypeUUID)
+	}
+	if value, ok := _u.mutation.UpdatedBy(); ok {
+		_spec.SetField(agentmemory.FieldUpdatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.UpdatedByCleared() {
+		_spec.ClearField(agentmemory.FieldUpdatedBy, field.TypeUUID)
 	}
 	if value, ok := _u.mutation.ParokiID(); ok {
 		_spec.SetField(agentmemory.FieldParokiID, field.TypeUUID, value)
@@ -223,6 +281,46 @@ type AgentMemoryUpdateOne struct {
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *AgentMemoryUpdateOne) SetUpdatedAt(v time.Time) *AgentMemoryUpdateOne {
 	_u.mutation.SetUpdatedAt(v)
+	return _u
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (_u *AgentMemoryUpdateOne) SetCreatedBy(v uuid.UUID) *AgentMemoryUpdateOne {
+	_u.mutation.SetCreatedBy(v)
+	return _u
+}
+
+// SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
+func (_u *AgentMemoryUpdateOne) SetNillableCreatedBy(v *uuid.UUID) *AgentMemoryUpdateOne {
+	if v != nil {
+		_u.SetCreatedBy(*v)
+	}
+	return _u
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (_u *AgentMemoryUpdateOne) ClearCreatedBy() *AgentMemoryUpdateOne {
+	_u.mutation.ClearCreatedBy()
+	return _u
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (_u *AgentMemoryUpdateOne) SetUpdatedBy(v uuid.UUID) *AgentMemoryUpdateOne {
+	_u.mutation.SetUpdatedBy(v)
+	return _u
+}
+
+// SetNillableUpdatedBy sets the "updated_by" field if the given value is not nil.
+func (_u *AgentMemoryUpdateOne) SetNillableUpdatedBy(v *uuid.UUID) *AgentMemoryUpdateOne {
+	if v != nil {
+		_u.SetUpdatedBy(*v)
+	}
+	return _u
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (_u *AgentMemoryUpdateOne) ClearUpdatedBy() *AgentMemoryUpdateOne {
+	_u.mutation.ClearUpdatedBy()
 	return _u
 }
 
@@ -322,7 +420,9 @@ func (_u *AgentMemoryUpdateOne) Select(field string, fields ...string) *AgentMem
 
 // Save executes the query and returns the updated AgentMemory entity.
 func (_u *AgentMemoryUpdateOne) Save(ctx context.Context) (*AgentMemory, error) {
-	_u.defaults()
+	if err := _u.defaults(); err != nil {
+		return nil, err
+	}
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -349,11 +449,15 @@ func (_u *AgentMemoryUpdateOne) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_u *AgentMemoryUpdateOne) defaults() {
+func (_u *AgentMemoryUpdateOne) defaults() error {
 	if _, ok := _u.mutation.UpdatedAt(); !ok {
+		if agentmemory.UpdateDefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized agentmemory.UpdateDefaultUpdatedAt (forgotten import ent/runtime?)")
+		}
 		v := agentmemory.UpdateDefaultUpdatedAt()
 		_u.mutation.SetUpdatedAt(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -402,6 +506,18 @@ func (_u *AgentMemoryUpdateOne) sqlSave(ctx context.Context) (_node *AgentMemory
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(agentmemory.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.CreatedBy(); ok {
+		_spec.SetField(agentmemory.FieldCreatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.CreatedByCleared() {
+		_spec.ClearField(agentmemory.FieldCreatedBy, field.TypeUUID)
+	}
+	if value, ok := _u.mutation.UpdatedBy(); ok {
+		_spec.SetField(agentmemory.FieldUpdatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.UpdatedByCleared() {
+		_spec.ClearField(agentmemory.FieldUpdatedBy, field.TypeUUID)
 	}
 	if value, ok := _u.mutation.ParokiID(); ok {
 		_spec.SetField(agentmemory.FieldParokiID, field.TypeUUID, value)

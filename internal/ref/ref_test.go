@@ -711,6 +711,15 @@ func (s *RefFeatureSuite) TestParokiEnrichment_HierarchyClearingAndDeleteGuards(
 	})
 	s.UnprocessableEntity()
 
+	// Seed status_paroki lookup "paroki".
+	s.Request("/api/ref/lookups", http.MethodPost, domain.CreateLookupRequest{
+		Category: "status_paroki",
+		Code:     "paroki",
+		Label:    "Paroki",
+		Global:   true,
+	})
+	s.Created()
+
 	// Create parent Paroki with default timezone ("Asia/Makassar").
 	lat := -6.1695
 	lng := 106.8331
@@ -1002,9 +1011,194 @@ func (s *RefFeatureSuite) TestKeuskupanAdmin_DirectoryAuthorityAndTenantDeleteGu
 	})
 	s.OK()
 
+	// keuskupan-admin can update their own keuskupan k1, but NOT k2, and CANNOT create/delete keuskupan
+	s.Request("/api/ref/keuskupan/"+k1.ID.String(), http.MethodPatch, domain.UpdateKeuskupanRequest{
+		Nama: new("Keuskupan K1 Updated"),
+	})
+	s.OK()
+	s.Equal("Keuskupan K1 Updated", testutil.DecodeAs[domain.KeuskupanResponse](s).Data.Nama)
+
+	s.Request("/api/ref/keuskupan/"+k2.ID.String(), http.MethodPatch, domain.UpdateKeuskupanRequest{
+		Nama: new("Keuskupan K2 Hacked"),
+	})
+	s.Forbidden()
+
+	s.Request("/api/ref/keuskupan", http.MethodPost, domain.CreateKeuskupanRequest{
+		Kode: "k3",
+		Nama: "Keuskupan K3",
+	})
+	s.Forbidden()
+
+	s.Request("/api/ref/keuskupan/"+k1.ID.String(), http.MethodDelete, nil)
+	s.Forbidden()
+
 	// keuskupan-admin can delete paroki and kevikepan in k1
 	s.Request("/api/ref/paroki/"+par.ID.String(), http.MethodDelete, nil)
 	s.NoContent()
 	s.Request("/api/ref/kevikepan/"+kev.ID.String(), http.MethodDelete, nil)
 	s.NoContent()
+}
+
+func (s *RefFeatureSuite) TestIssue328_AuditMixin_Enrichment_LookupValidation_And_ExactKodeSearch() {
+	// Anonymous/system create leaves created_by/updated_by NULL.
+	anonKev, err := s.client.Keuskupan.Create().SetKode("anon-k").SetNama("Anon Keuskupan").Save(s.T().Context())
+	s.Require().NoError(err)
+	s.Nil(anonKev.CreatedBy)
+	s.Nil(anonKev.UpdatedBy)
+
+	s.loginViaOTP("admin@paroki.org")
+	s.Request("/api/me", http.MethodGet, nil)
+	s.OK()
+	admin := testutil.DecodeAs[userdomain.UserResponse](s).Data
+
+	// Seed civil hierarchy.
+	s.Request("/api/ref/kota", http.MethodPost, domain.CreateKotaRequest{Kode: "3273", Nama: "Bandung"})
+	s.Created()
+	kota := testutil.DecodeAs[domain.KotaResponse](s).Data
+
+	s.Request("/api/ref/kecamatan", http.MethodPost, domain.CreateKecamatanRequest{KotaID: kota.ID, Kode: "327301", Nama: "Coblong"})
+	s.Created()
+	kec := testutil.DecodeAs[domain.KecamatanResponse](s).Data
+
+	s.Request("/api/ref/kelurahan", http.MethodPost, domain.CreateKelurahanRequest{KecamatanID: kec.ID, Kode: "32730101", Nama: "Dago"})
+	s.Created()
+	kel := testutil.DecodeAs[domain.KelurahanResponse](s).Data
+
+	// Create Keuskupan with enriched fields.
+	lat, lng := -6.9175, 107.6191
+	s.Request("/api/ref/keuskupan", http.MethodPost, domain.CreateKeuskupanRequest{
+		Kode:        "k-bdg",
+		Nama:        "Keuskupan Bandung",
+		KotaID:      &kota.ID,
+		KecamatanID: &kec.ID,
+		KelurahanID: &kel.ID,
+		Fax:         new("022-4201234"),
+		Latitude:    &lat,
+		Longitude:   &lng,
+	})
+	s.Created()
+	k := testutil.DecodeAs[domain.KeuskupanResponse](s).Data
+	s.Require().NotNil(k.KotaID)
+	s.Equal(kota.ID, *k.KotaID)
+	s.Require().NotNil(k.Fax)
+	s.Equal("022-4201234", *k.Fax)
+
+	// Verify AuditMixin populated created_by and updated_by on create.
+	kRow, err := s.client.Keuskupan.Get(s.T().Context(), k.ID)
+	s.Require().NoError(err)
+	s.Require().NotNil(kRow.CreatedBy)
+	s.Require().NotNil(kRow.UpdatedBy)
+	s.Equal(admin.ID, *kRow.CreatedBy)
+	s.Equal(admin.ID, *kRow.UpdatedBy)
+
+	// Civil delete guard: kelurahan referenced by Keuskupan -> 409 REF_IN_USE.
+	s.Request("/api/ref/kelurahan/"+kel.ID.String(), http.MethodDelete, nil)
+	s.Conflict()
+	s.Equal("REF_IN_USE", s.GetErrorResponse().Error.Code)
+
+	// Update Keuskupan: clearCoordinates + cascadeCivilClear.
+	s.Request("/api/ref/keuskupan/"+k.ID.String(), http.MethodPatch, domain.UpdateKeuskupanRequest{
+		KotaID:           &uuid.Nil,
+		ClearCoordinates: new(true),
+	})
+	s.OK()
+	kUpd := testutil.DecodeAs[domain.KeuskupanResponse](s).Data
+	s.Nil(kUpd.KotaID)
+	s.Nil(kUpd.KecamatanID)
+	s.Nil(kUpd.KelurahanID)
+	s.Nil(kUpd.Latitude)
+	s.Nil(kUpd.Longitude)
+
+	// Kevikepan enrichment: alamat, telepon, email.
+	s.Request("/api/ref/kevikepan", http.MethodPost, domain.CreateKevikepanRequest{
+		KeuskupanID: k.ID,
+		Kode:        "kev-bdg",
+		Nama:        "Kevikepan Bandung",
+		Alamat:      new("Jl. Jawa No. 6"),
+		Telepon:     new("0224201111"),
+		Email:       new("KEV@BDG.OR.ID"),
+	})
+	s.Created()
+	kev := testutil.DecodeAs[domain.KevikepanResponse](s).Data
+	s.Require().NotNil(kev.Alamat)
+	s.Equal("Jl. Jawa No. 6", *kev.Alamat)
+	s.Require().NotNil(kev.Telepon)
+	s.Equal("+62224201111", *kev.Telepon)
+	s.Require().NotNil(kev.Email)
+	s.Equal("kev@bdg.or.id", *kev.Email)
+
+	// status_paroki lookup validation -> 422 when invalid.
+	s.Request("/api/ref/paroki", http.MethodPost, domain.CreateParokiRequest{
+		KeuskupanID:  k.ID,
+		Kode:         "p-invalid-status",
+		Nama:         "Paroki Invalid Status",
+		StatusParoki: new("nonexistent-status"),
+	})
+	s.UnprocessableEntity()
+
+	// Seed valid status_paroki lookup and create paroki.
+	s.Request("/api/ref/lookups", http.MethodPost, domain.CreateLookupRequest{
+		Category: "status_paroki",
+		Code:     "paroki",
+		Label:    "Paroki",
+		Global:   true,
+	})
+	s.Created()
+	s.Request("/api/ref/paroki", http.MethodPost, domain.CreateParokiRequest{
+		KeuskupanID:  k.ID,
+		KevikepanID:  &kev.ID,
+		Kode:         "p-bdg",
+		Nama:         "Paroki Katedral Bandung",
+		StatusParoki: new("paroki"),
+	})
+	s.Created()
+
+	// Exact-match filter.kode / filter.code searches.
+	s.Request("/api/ref/keuskupan/search", http.MethodPost, domain.SearchKeuskupanRequest{
+		Filter: &domain.KeuskupanSearchFilter{Kode: "K-BDG"},
+	})
+	s.OK()
+	s.Len(testutil.DecodeAs[[]domain.KeuskupanResponse](s).Data, 1)
+
+	s.Request("/api/ref/keuskupan/search", http.MethodPost, domain.SearchKeuskupanRequest{
+		Filter: &domain.KeuskupanSearchFilter{Kode: "k-bd"},
+	})
+	s.OK()
+	s.Empty(testutil.DecodeAs[[]domain.KeuskupanResponse](s).Data)
+
+	s.Request("/api/ref/kevikepan/search", http.MethodPost, domain.SearchKevikepanRequest{
+		Filter: &domain.KevikepanSearchFilter{Kode: "KEV-BDG"},
+	})
+	s.OK()
+	s.Len(testutil.DecodeAs[[]domain.KevikepanResponse](s).Data, 1)
+
+	s.Request("/api/ref/paroki/search", http.MethodPost, domain.SearchParokiRequest{
+		Filter: &domain.ParokiSearchFilter{Kode: "P-BDG"},
+	})
+	s.OK()
+	s.Len(testutil.DecodeAs[[]domain.ParokiResponse](s).Data, 1)
+
+	s.Request("/api/ref/kota/search", http.MethodPost, domain.SearchKotaRequest{
+		Filter: &domain.KotaSearchFilter{Kode: "3273"},
+	})
+	s.OK()
+	s.Len(testutil.DecodeAs[[]domain.KotaResponse](s).Data, 1)
+
+	s.Request("/api/ref/kecamatan/search", http.MethodPost, domain.SearchKecamatanRequest{
+		Filter: &domain.KecamatanSearchFilter{Kode: "327301"},
+	})
+	s.OK()
+	s.Len(testutil.DecodeAs[[]domain.KecamatanResponse](s).Data, 1)
+
+	s.Request("/api/ref/kelurahan/search", http.MethodPost, domain.SearchKelurahanRequest{
+		Filter: &domain.KelurahanSearchFilter{Kode: "32730101"},
+	})
+	s.OK()
+	s.Len(testutil.DecodeAs[[]domain.KelurahanResponse](s).Data, 1)
+
+	s.Request("/api/ref/lookups/search", http.MethodPost, domain.SearchLookupsRequest{
+		Filter: &domain.LookupSearchFilter{Category: "status_paroki", Code: "PAROKI"},
+	})
+	s.OK()
+	s.Len(testutil.DecodeAs[[]domain.LookupResponse](s).Data, 1)
 }

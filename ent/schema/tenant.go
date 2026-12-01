@@ -26,7 +26,7 @@ func (Tenant) Annotations() []schema.Annotation {
 func (Tenant) Mixin() []ent.Mixin {
 	return []ent.Mixin{
 		IDMixin{},
-		TimeMixin{},
+		AuditMixin{},
 		SoftDeleteMixin{},
 	}
 }

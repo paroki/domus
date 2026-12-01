@@ -17,7 +17,7 @@ type UserPushSubscription struct {
 func (UserPushSubscription) Mixin() []ent.Mixin {
 	return []ent.Mixin{
 		IDMixin{},
-		TimeMixin{},
+		AuditMixin{},
 	}
 }
 

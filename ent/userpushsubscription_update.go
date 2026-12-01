@@ -36,6 +36,46 @@ func (_u *UserPushSubscriptionUpdate) SetUpdatedAt(v time.Time) *UserPushSubscri
 	return _u
 }
 
+// SetCreatedBy sets the "created_by" field.
+func (_u *UserPushSubscriptionUpdate) SetCreatedBy(v uuid.UUID) *UserPushSubscriptionUpdate {
+	_u.mutation.SetCreatedBy(v)
+	return _u
+}
+
+// SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
+func (_u *UserPushSubscriptionUpdate) SetNillableCreatedBy(v *uuid.UUID) *UserPushSubscriptionUpdate {
+	if v != nil {
+		_u.SetCreatedBy(*v)
+	}
+	return _u
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (_u *UserPushSubscriptionUpdate) ClearCreatedBy() *UserPushSubscriptionUpdate {
+	_u.mutation.ClearCreatedBy()
+	return _u
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (_u *UserPushSubscriptionUpdate) SetUpdatedBy(v uuid.UUID) *UserPushSubscriptionUpdate {
+	_u.mutation.SetUpdatedBy(v)
+	return _u
+}
+
+// SetNillableUpdatedBy sets the "updated_by" field if the given value is not nil.
+func (_u *UserPushSubscriptionUpdate) SetNillableUpdatedBy(v *uuid.UUID) *UserPushSubscriptionUpdate {
+	if v != nil {
+		_u.SetUpdatedBy(*v)
+	}
+	return _u
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (_u *UserPushSubscriptionUpdate) ClearUpdatedBy() *UserPushSubscriptionUpdate {
+	_u.mutation.ClearUpdatedBy()
+	return _u
+}
+
 // SetUserID sets the "user_id" field.
 func (_u *UserPushSubscriptionUpdate) SetUserID(v uuid.UUID) *UserPushSubscriptionUpdate {
 	_u.mutation.SetUserID(v)
@@ -164,7 +204,9 @@ func (_u *UserPushSubscriptionUpdate) ClearUser() *UserPushSubscriptionUpdate {
 
 // Save executes the query and returns the number of nodes affected by the update operation.
 func (_u *UserPushSubscriptionUpdate) Save(ctx context.Context) (int, error) {
-	_u.defaults()
+	if err := _u.defaults(); err != nil {
+		return 0, err
+	}
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -191,11 +233,15 @@ func (_u *UserPushSubscriptionUpdate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_u *UserPushSubscriptionUpdate) defaults() {
+func (_u *UserPushSubscriptionUpdate) defaults() error {
 	if _, ok := _u.mutation.UpdatedAt(); !ok {
+		if userpushsubscription.UpdateDefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized userpushsubscription.UpdateDefaultUpdatedAt (forgotten import ent/runtime?)")
+		}
 		v := userpushsubscription.UpdateDefaultUpdatedAt()
 		_u.mutation.SetUpdatedAt(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -235,6 +281,18 @@ func (_u *UserPushSubscriptionUpdate) sqlSave(ctx context.Context) (_node int, e
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(userpushsubscription.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.CreatedBy(); ok {
+		_spec.SetField(userpushsubscription.FieldCreatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.CreatedByCleared() {
+		_spec.ClearField(userpushsubscription.FieldCreatedBy, field.TypeUUID)
+	}
+	if value, ok := _u.mutation.UpdatedBy(); ok {
+		_spec.SetField(userpushsubscription.FieldUpdatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.UpdatedByCleared() {
+		_spec.ClearField(userpushsubscription.FieldUpdatedBy, field.TypeUUID)
 	}
 	if value, ok := _u.mutation.SessionID(); ok {
 		_spec.SetField(userpushsubscription.FieldSessionID, field.TypeUUID, value)
@@ -312,6 +370,46 @@ type UserPushSubscriptionUpdateOne struct {
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *UserPushSubscriptionUpdateOne) SetUpdatedAt(v time.Time) *UserPushSubscriptionUpdateOne {
 	_u.mutation.SetUpdatedAt(v)
+	return _u
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (_u *UserPushSubscriptionUpdateOne) SetCreatedBy(v uuid.UUID) *UserPushSubscriptionUpdateOne {
+	_u.mutation.SetCreatedBy(v)
+	return _u
+}
+
+// SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
+func (_u *UserPushSubscriptionUpdateOne) SetNillableCreatedBy(v *uuid.UUID) *UserPushSubscriptionUpdateOne {
+	if v != nil {
+		_u.SetCreatedBy(*v)
+	}
+	return _u
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (_u *UserPushSubscriptionUpdateOne) ClearCreatedBy() *UserPushSubscriptionUpdateOne {
+	_u.mutation.ClearCreatedBy()
+	return _u
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (_u *UserPushSubscriptionUpdateOne) SetUpdatedBy(v uuid.UUID) *UserPushSubscriptionUpdateOne {
+	_u.mutation.SetUpdatedBy(v)
+	return _u
+}
+
+// SetNillableUpdatedBy sets the "updated_by" field if the given value is not nil.
+func (_u *UserPushSubscriptionUpdateOne) SetNillableUpdatedBy(v *uuid.UUID) *UserPushSubscriptionUpdateOne {
+	if v != nil {
+		_u.SetUpdatedBy(*v)
+	}
+	return _u
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (_u *UserPushSubscriptionUpdateOne) ClearUpdatedBy() *UserPushSubscriptionUpdateOne {
+	_u.mutation.ClearUpdatedBy()
 	return _u
 }
 
@@ -456,7 +554,9 @@ func (_u *UserPushSubscriptionUpdateOne) Select(field string, fields ...string) 
 
 // Save executes the query and returns the updated UserPushSubscription entity.
 func (_u *UserPushSubscriptionUpdateOne) Save(ctx context.Context) (*UserPushSubscription, error) {
-	_u.defaults()
+	if err := _u.defaults(); err != nil {
+		return nil, err
+	}
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -483,11 +583,15 @@ func (_u *UserPushSubscriptionUpdateOne) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_u *UserPushSubscriptionUpdateOne) defaults() {
+func (_u *UserPushSubscriptionUpdateOne) defaults() error {
 	if _, ok := _u.mutation.UpdatedAt(); !ok {
+		if userpushsubscription.UpdateDefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized userpushsubscription.UpdateDefaultUpdatedAt (forgotten import ent/runtime?)")
+		}
 		v := userpushsubscription.UpdateDefaultUpdatedAt()
 		_u.mutation.SetUpdatedAt(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -544,6 +648,18 @@ func (_u *UserPushSubscriptionUpdateOne) sqlSave(ctx context.Context) (_node *Us
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(userpushsubscription.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.CreatedBy(); ok {
+		_spec.SetField(userpushsubscription.FieldCreatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.CreatedByCleared() {
+		_spec.ClearField(userpushsubscription.FieldCreatedBy, field.TypeUUID)
+	}
+	if value, ok := _u.mutation.UpdatedBy(); ok {
+		_spec.SetField(userpushsubscription.FieldUpdatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.UpdatedByCleared() {
+		_spec.ClearField(userpushsubscription.FieldUpdatedBy, field.TypeUUID)
 	}
 	if value, ok := _u.mutation.SessionID(); ok {
 		_spec.SetField(userpushsubscription.FieldSessionID, field.TypeUUID, value)

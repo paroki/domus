@@ -49,6 +49,34 @@ func (_c *UmatReferensiCreate) SetNillableUpdatedAt(v *time.Time) *UmatReferensi
 	return _c
 }
 
+// SetCreatedBy sets the "created_by" field.
+func (_c *UmatReferensiCreate) SetCreatedBy(v uuid.UUID) *UmatReferensiCreate {
+	_c.mutation.SetCreatedBy(v)
+	return _c
+}
+
+// SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
+func (_c *UmatReferensiCreate) SetNillableCreatedBy(v *uuid.UUID) *UmatReferensiCreate {
+	if v != nil {
+		_c.SetCreatedBy(*v)
+	}
+	return _c
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (_c *UmatReferensiCreate) SetUpdatedBy(v uuid.UUID) *UmatReferensiCreate {
+	_c.mutation.SetUpdatedBy(v)
+	return _c
+}
+
+// SetNillableUpdatedBy sets the "updated_by" field if the given value is not nil.
+func (_c *UmatReferensiCreate) SetNillableUpdatedBy(v *uuid.UUID) *UmatReferensiCreate {
+	if v != nil {
+		_c.SetUpdatedBy(*v)
+	}
+	return _c
+}
+
 // SetDeletedAt sets the "deleted_at" field.
 func (_c *UmatReferensiCreate) SetDeletedAt(v time.Time) *UmatReferensiCreate {
 	_c.mutation.SetDeletedAt(v)
@@ -144,7 +172,9 @@ func (_c *UmatReferensiCreate) Mutation() *UmatReferensiMutation {
 
 // Save creates the UmatReferensi in the database.
 func (_c *UmatReferensiCreate) Save(ctx context.Context) (*UmatReferensi, error) {
-	_c.defaults()
+	if err := _c.defaults(); err != nil {
+		return nil, err
+	}
 	return withHooks(ctx, _c.sqlSave, _c.mutation, _c.hooks)
 }
 
@@ -171,12 +201,18 @@ func (_c *UmatReferensiCreate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_c *UmatReferensiCreate) defaults() {
+func (_c *UmatReferensiCreate) defaults() error {
 	if _, ok := _c.mutation.CreatedAt(); !ok {
+		if umatreferensi.DefaultCreatedAt == nil {
+			return fmt.Errorf("ent: uninitialized umatreferensi.DefaultCreatedAt (forgotten import ent/runtime?)")
+		}
 		v := umatreferensi.DefaultCreatedAt()
 		_c.mutation.SetCreatedAt(v)
 	}
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
+		if umatreferensi.DefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized umatreferensi.DefaultUpdatedAt (forgotten import ent/runtime?)")
+		}
 		v := umatreferensi.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
 	}
@@ -189,9 +225,13 @@ func (_c *UmatReferensiCreate) defaults() {
 		_c.mutation.SetActive(v)
 	}
 	if _, ok := _c.mutation.ID(); !ok {
+		if umatreferensi.DefaultID == nil {
+			return fmt.Errorf("ent: uninitialized umatreferensi.DefaultID (forgotten import ent/runtime?)")
+		}
 		v := umatreferensi.DefaultID()
 		_c.mutation.SetID(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -274,6 +314,14 @@ func (_c *UmatReferensiCreate) createSpec() (*UmatReferensi, *sqlgraph.CreateSpe
 	if value, ok := _c.mutation.UpdatedAt(); ok {
 		_spec.SetField(umatreferensi.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
+	}
+	if value, ok := _c.mutation.CreatedBy(); ok {
+		_spec.SetField(umatreferensi.FieldCreatedBy, field.TypeUUID, value)
+		_node.CreatedBy = &value
+	}
+	if value, ok := _c.mutation.UpdatedBy(); ok {
+		_spec.SetField(umatreferensi.FieldUpdatedBy, field.TypeUUID, value)
+		_node.UpdatedBy = &value
 	}
 	if value, ok := _c.mutation.DeletedAt(); ok {
 		_spec.SetField(umatreferensi.FieldDeletedAt, field.TypeTime, value)

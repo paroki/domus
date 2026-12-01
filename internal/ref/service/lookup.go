@@ -22,10 +22,11 @@ func (s *Service) SearchLookups(
 	cursorID *uuid.UUID,
 	limit int,
 ) ([]domain.LookupResponse, bool, error) {
-	var category, scope string
+	var category, code, scope string
 	var active *bool
 	if req.Filter != nil {
 		category = strings.ToLower(strings.TrimSpace(req.Filter.Category))
+		code = strings.ToLower(strings.TrimSpace(req.Filter.Code))
 		active = req.Filter.Active
 		scope = req.Filter.Scope
 	}
@@ -38,13 +39,13 @@ func (s *Service) SearchLookups(
 	var globalRows, parokiRows []*ent.Lookup
 	var err error
 	if scope != "paroki" {
-		globalRows, err = s.repo.ListGlobalLookups(ctx, q, category, active)
+		globalRows, err = s.repo.ListGlobalLookups(ctx, q, category, code, active)
 		if err != nil {
 			return nil, false, err
 		}
 	}
 	if scope != "global" && p.ParokiID != uuid.Nil {
-		parokiRows, err = s.repo.ListParokiLookups(ctx, p.ParokiID, q, category, active)
+		parokiRows, err = s.repo.ListParokiLookups(ctx, p.ParokiID, q, category, code, active)
 		if err != nil {
 			return nil, false, err
 		}
@@ -102,7 +103,7 @@ func (s *Service) HasActiveLookup(ctx context.Context, parokiID uuid.UUID, categ
 	if cat == "" || c == "" {
 		return false, nil
 	}
-	globalRows, err := s.repo.ListGlobalLookups(ctx, "", cat, nil)
+	globalRows, err := s.repo.ListGlobalLookups(ctx, "", cat, c, nil)
 	if err != nil {
 		return false, err
 	}
@@ -111,7 +112,7 @@ func (s *Service) HasActiveLookup(ctx context.Context, parokiID uuid.UUID, categ
 		merged[row.Code] = row
 	}
 	if parokiID != uuid.Nil {
-		parokiRows, err := s.repo.ListParokiLookups(ctx, parokiID, "", cat, nil)
+		parokiRows, err := s.repo.ListParokiLookups(ctx, parokiID, "", cat, c, nil)
 		if err != nil {
 			return false, err
 		}

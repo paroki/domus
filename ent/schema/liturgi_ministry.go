@@ -25,7 +25,7 @@ func (LiturgiMinistry) Annotations() []schema.Annotation {
 func (LiturgiMinistry) Mixin() []ent.Mixin {
 	return []ent.Mixin{
 		IDMixin{},
-		TimeMixin{},
+		AuditMixin{},
 	}
 }
 

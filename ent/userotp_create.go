@@ -49,6 +49,34 @@ func (_c *UserOTPCreate) SetNillableUpdatedAt(v *time.Time) *UserOTPCreate {
 	return _c
 }
 
+// SetCreatedBy sets the "created_by" field.
+func (_c *UserOTPCreate) SetCreatedBy(v uuid.UUID) *UserOTPCreate {
+	_c.mutation.SetCreatedBy(v)
+	return _c
+}
+
+// SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
+func (_c *UserOTPCreate) SetNillableCreatedBy(v *uuid.UUID) *UserOTPCreate {
+	if v != nil {
+		_c.SetCreatedBy(*v)
+	}
+	return _c
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (_c *UserOTPCreate) SetUpdatedBy(v uuid.UUID) *UserOTPCreate {
+	_c.mutation.SetUpdatedBy(v)
+	return _c
+}
+
+// SetNillableUpdatedBy sets the "updated_by" field if the given value is not nil.
+func (_c *UserOTPCreate) SetNillableUpdatedBy(v *uuid.UUID) *UserOTPCreate {
+	if v != nil {
+		_c.SetUpdatedBy(*v)
+	}
+	return _c
+}
+
 // SetChannel sets the "channel" field.
 func (_c *UserOTPCreate) SetChannel(v string) *UserOTPCreate {
 	_c.mutation.SetChannel(v)
@@ -116,7 +144,9 @@ func (_c *UserOTPCreate) Mutation() *UserOTPMutation {
 
 // Save creates the UserOTP in the database.
 func (_c *UserOTPCreate) Save(ctx context.Context) (*UserOTP, error) {
-	_c.defaults()
+	if err := _c.defaults(); err != nil {
+		return nil, err
+	}
 	return withHooks(ctx, _c.sqlSave, _c.mutation, _c.hooks)
 }
 
@@ -143,12 +173,18 @@ func (_c *UserOTPCreate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_c *UserOTPCreate) defaults() {
+func (_c *UserOTPCreate) defaults() error {
 	if _, ok := _c.mutation.CreatedAt(); !ok {
+		if userotp.DefaultCreatedAt == nil {
+			return fmt.Errorf("ent: uninitialized userotp.DefaultCreatedAt (forgotten import ent/runtime?)")
+		}
 		v := userotp.DefaultCreatedAt()
 		_c.mutation.SetCreatedAt(v)
 	}
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
+		if userotp.DefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized userotp.DefaultUpdatedAt (forgotten import ent/runtime?)")
+		}
 		v := userotp.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
 	}
@@ -161,9 +197,13 @@ func (_c *UserOTPCreate) defaults() {
 		_c.mutation.SetAttempts(v)
 	}
 	if _, ok := _c.mutation.ID(); !ok {
+		if userotp.DefaultID == nil {
+			return fmt.Errorf("ent: uninitialized userotp.DefaultID (forgotten import ent/runtime?)")
+		}
 		v := userotp.DefaultID()
 		_c.mutation.SetID(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -246,6 +286,14 @@ func (_c *UserOTPCreate) createSpec() (*UserOTP, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.UpdatedAt(); ok {
 		_spec.SetField(userotp.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
+	}
+	if value, ok := _c.mutation.CreatedBy(); ok {
+		_spec.SetField(userotp.FieldCreatedBy, field.TypeUUID, value)
+		_node.CreatedBy = &value
+	}
+	if value, ok := _c.mutation.UpdatedBy(); ok {
+		_spec.SetField(userotp.FieldUpdatedBy, field.TypeUUID, value)
+		_node.UpdatedBy = &value
 	}
 	if value, ok := _c.mutation.Channel(); ok {
 		_spec.SetField(userotp.FieldChannel, field.TypeString, value)

@@ -50,6 +50,34 @@ func (_c *AgentSessionCreate) SetNillableUpdatedAt(v *time.Time) *AgentSessionCr
 	return _c
 }
 
+// SetCreatedBy sets the "created_by" field.
+func (_c *AgentSessionCreate) SetCreatedBy(v uuid.UUID) *AgentSessionCreate {
+	_c.mutation.SetCreatedBy(v)
+	return _c
+}
+
+// SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
+func (_c *AgentSessionCreate) SetNillableCreatedBy(v *uuid.UUID) *AgentSessionCreate {
+	if v != nil {
+		_c.SetCreatedBy(*v)
+	}
+	return _c
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (_c *AgentSessionCreate) SetUpdatedBy(v uuid.UUID) *AgentSessionCreate {
+	_c.mutation.SetUpdatedBy(v)
+	return _c
+}
+
+// SetNillableUpdatedBy sets the "updated_by" field if the given value is not nil.
+func (_c *AgentSessionCreate) SetNillableUpdatedBy(v *uuid.UUID) *AgentSessionCreate {
+	if v != nil {
+		_c.SetUpdatedBy(*v)
+	}
+	return _c
+}
+
 // SetDeletedAt sets the "deleted_at" field.
 func (_c *AgentSessionCreate) SetDeletedAt(v time.Time) *AgentSessionCreate {
 	_c.mutation.SetDeletedAt(v)
@@ -168,7 +196,9 @@ func (_c *AgentSessionCreate) Mutation() *AgentSessionMutation {
 
 // Save creates the AgentSession in the database.
 func (_c *AgentSessionCreate) Save(ctx context.Context) (*AgentSession, error) {
-	_c.defaults()
+	if err := _c.defaults(); err != nil {
+		return nil, err
+	}
 	return withHooks(ctx, _c.sqlSave, _c.mutation, _c.hooks)
 }
 
@@ -195,12 +225,18 @@ func (_c *AgentSessionCreate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_c *AgentSessionCreate) defaults() {
+func (_c *AgentSessionCreate) defaults() error {
 	if _, ok := _c.mutation.CreatedAt(); !ok {
+		if agentsession.DefaultCreatedAt == nil {
+			return fmt.Errorf("ent: uninitialized agentsession.DefaultCreatedAt (forgotten import ent/runtime?)")
+		}
 		v := agentsession.DefaultCreatedAt()
 		_c.mutation.SetCreatedAt(v)
 	}
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
+		if agentsession.DefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized agentsession.DefaultUpdatedAt (forgotten import ent/runtime?)")
+		}
 		v := agentsession.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
 	}
@@ -209,13 +245,20 @@ func (_c *AgentSessionCreate) defaults() {
 		_c.mutation.SetTitle(v)
 	}
 	if _, ok := _c.mutation.LastMessageAt(); !ok {
+		if agentsession.DefaultLastMessageAt == nil {
+			return fmt.Errorf("ent: uninitialized agentsession.DefaultLastMessageAt (forgotten import ent/runtime?)")
+		}
 		v := agentsession.DefaultLastMessageAt()
 		_c.mutation.SetLastMessageAt(v)
 	}
 	if _, ok := _c.mutation.ID(); !ok {
+		if agentsession.DefaultID == nil {
+			return fmt.Errorf("ent: uninitialized agentsession.DefaultID (forgotten import ent/runtime?)")
+		}
 		v := agentsession.DefaultID()
 		_c.mutation.SetID(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -280,6 +323,14 @@ func (_c *AgentSessionCreate) createSpec() (*AgentSession, *sqlgraph.CreateSpec)
 	if value, ok := _c.mutation.UpdatedAt(); ok {
 		_spec.SetField(agentsession.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
+	}
+	if value, ok := _c.mutation.CreatedBy(); ok {
+		_spec.SetField(agentsession.FieldCreatedBy, field.TypeUUID, value)
+		_node.CreatedBy = &value
+	}
+	if value, ok := _c.mutation.UpdatedBy(); ok {
+		_spec.SetField(agentsession.FieldUpdatedBy, field.TypeUUID, value)
+		_node.UpdatedBy = &value
 	}
 	if value, ok := _c.mutation.DeletedAt(); ok {
 		_spec.SetField(agentsession.FieldDeletedAt, field.TypeTime, value)

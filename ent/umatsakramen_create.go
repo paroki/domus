@@ -50,6 +50,34 @@ func (_c *UmatSakramenCreate) SetNillableUpdatedAt(v *time.Time) *UmatSakramenCr
 	return _c
 }
 
+// SetCreatedBy sets the "created_by" field.
+func (_c *UmatSakramenCreate) SetCreatedBy(v uuid.UUID) *UmatSakramenCreate {
+	_c.mutation.SetCreatedBy(v)
+	return _c
+}
+
+// SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
+func (_c *UmatSakramenCreate) SetNillableCreatedBy(v *uuid.UUID) *UmatSakramenCreate {
+	if v != nil {
+		_c.SetCreatedBy(*v)
+	}
+	return _c
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (_c *UmatSakramenCreate) SetUpdatedBy(v uuid.UUID) *UmatSakramenCreate {
+	_c.mutation.SetUpdatedBy(v)
+	return _c
+}
+
+// SetNillableUpdatedBy sets the "updated_by" field if the given value is not nil.
+func (_c *UmatSakramenCreate) SetNillableUpdatedBy(v *uuid.UUID) *UmatSakramenCreate {
+	if v != nil {
+		_c.SetUpdatedBy(*v)
+	}
+	return _c
+}
+
 // SetParokiID sets the "paroki_id" field.
 func (_c *UmatSakramenCreate) SetParokiID(v uuid.UUID) *UmatSakramenCreate {
 	_c.mutation.SetParokiID(v)
@@ -206,7 +234,9 @@ func (_c *UmatSakramenCreate) Mutation() *UmatSakramenMutation {
 
 // Save creates the UmatSakramen in the database.
 func (_c *UmatSakramenCreate) Save(ctx context.Context) (*UmatSakramen, error) {
-	_c.defaults()
+	if err := _c.defaults(); err != nil {
+		return nil, err
+	}
 	return withHooks(ctx, _c.sqlSave, _c.mutation, _c.hooks)
 }
 
@@ -233,19 +263,29 @@ func (_c *UmatSakramenCreate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_c *UmatSakramenCreate) defaults() {
+func (_c *UmatSakramenCreate) defaults() error {
 	if _, ok := _c.mutation.CreatedAt(); !ok {
+		if umatsakramen.DefaultCreatedAt == nil {
+			return fmt.Errorf("ent: uninitialized umatsakramen.DefaultCreatedAt (forgotten import ent/runtime?)")
+		}
 		v := umatsakramen.DefaultCreatedAt()
 		_c.mutation.SetCreatedAt(v)
 	}
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
+		if umatsakramen.DefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized umatsakramen.DefaultUpdatedAt (forgotten import ent/runtime?)")
+		}
 		v := umatsakramen.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
 	}
 	if _, ok := _c.mutation.ID(); !ok {
+		if umatsakramen.DefaultID == nil {
+			return fmt.Errorf("ent: uninitialized umatsakramen.DefaultID (forgotten import ent/runtime?)")
+		}
 		v := umatsakramen.DefaultID()
 		_c.mutation.SetID(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -315,6 +355,14 @@ func (_c *UmatSakramenCreate) createSpec() (*UmatSakramen, *sqlgraph.CreateSpec)
 	if value, ok := _c.mutation.UpdatedAt(); ok {
 		_spec.SetField(umatsakramen.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
+	}
+	if value, ok := _c.mutation.CreatedBy(); ok {
+		_spec.SetField(umatsakramen.FieldCreatedBy, field.TypeUUID, value)
+		_node.CreatedBy = &value
+	}
+	if value, ok := _c.mutation.UpdatedBy(); ok {
+		_spec.SetField(umatsakramen.FieldUpdatedBy, field.TypeUUID, value)
+		_node.UpdatedBy = &value
 	}
 	if value, ok := _c.mutation.ParokiID(); ok {
 		_spec.SetField(umatsakramen.FieldParokiID, field.TypeUUID, value)

@@ -13,6 +13,7 @@ import (
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
 	"github.com/paroki/domus/ent/kecamatan"
+	"github.com/paroki/domus/ent/keuskupan"
 	"github.com/paroki/domus/ent/kota"
 	"github.com/paroki/domus/ent/paroki"
 	"github.com/paroki/domus/ent/predicate"
@@ -34,6 +35,46 @@ func (_u *KotaUpdate) Where(ps ...predicate.Kota) *KotaUpdate {
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *KotaUpdate) SetUpdatedAt(v time.Time) *KotaUpdate {
 	_u.mutation.SetUpdatedAt(v)
+	return _u
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (_u *KotaUpdate) SetCreatedBy(v uuid.UUID) *KotaUpdate {
+	_u.mutation.SetCreatedBy(v)
+	return _u
+}
+
+// SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
+func (_u *KotaUpdate) SetNillableCreatedBy(v *uuid.UUID) *KotaUpdate {
+	if v != nil {
+		_u.SetCreatedBy(*v)
+	}
+	return _u
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (_u *KotaUpdate) ClearCreatedBy() *KotaUpdate {
+	_u.mutation.ClearCreatedBy()
+	return _u
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (_u *KotaUpdate) SetUpdatedBy(v uuid.UUID) *KotaUpdate {
+	_u.mutation.SetUpdatedBy(v)
+	return _u
+}
+
+// SetNillableUpdatedBy sets the "updated_by" field if the given value is not nil.
+func (_u *KotaUpdate) SetNillableUpdatedBy(v *uuid.UUID) *KotaUpdate {
+	if v != nil {
+		_u.SetUpdatedBy(*v)
+	}
+	return _u
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (_u *KotaUpdate) ClearUpdatedBy() *KotaUpdate {
+	_u.mutation.ClearUpdatedBy()
 	return _u
 }
 
@@ -114,6 +155,21 @@ func (_u *KotaUpdate) AddKecamatan(v ...*Kecamatan) *KotaUpdate {
 	return _u.AddKecamatanIDs(ids...)
 }
 
+// AddKeuskupanIDs adds the "keuskupan" edge to the Keuskupan entity by IDs.
+func (_u *KotaUpdate) AddKeuskupanIDs(ids ...uuid.UUID) *KotaUpdate {
+	_u.mutation.AddKeuskupanIDs(ids...)
+	return _u
+}
+
+// AddKeuskupan adds the "keuskupan" edges to the Keuskupan entity.
+func (_u *KotaUpdate) AddKeuskupan(v ...*Keuskupan) *KotaUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddKeuskupanIDs(ids...)
+}
+
 // AddParokiIDs adds the "paroki" edge to the Paroki entity by IDs.
 func (_u *KotaUpdate) AddParokiIDs(ids ...uuid.UUID) *KotaUpdate {
 	_u.mutation.AddParokiIDs(ids...)
@@ -155,6 +211,27 @@ func (_u *KotaUpdate) RemoveKecamatan(v ...*Kecamatan) *KotaUpdate {
 	return _u.RemoveKecamatanIDs(ids...)
 }
 
+// ClearKeuskupan clears all "keuskupan" edges to the Keuskupan entity.
+func (_u *KotaUpdate) ClearKeuskupan() *KotaUpdate {
+	_u.mutation.ClearKeuskupan()
+	return _u
+}
+
+// RemoveKeuskupanIDs removes the "keuskupan" edge to Keuskupan entities by IDs.
+func (_u *KotaUpdate) RemoveKeuskupanIDs(ids ...uuid.UUID) *KotaUpdate {
+	_u.mutation.RemoveKeuskupanIDs(ids...)
+	return _u
+}
+
+// RemoveKeuskupan removes "keuskupan" edges to Keuskupan entities.
+func (_u *KotaUpdate) RemoveKeuskupan(v ...*Keuskupan) *KotaUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveKeuskupanIDs(ids...)
+}
+
 // ClearParoki clears all "paroki" edges to the Paroki entity.
 func (_u *KotaUpdate) ClearParoki() *KotaUpdate {
 	_u.mutation.ClearParoki()
@@ -178,7 +255,9 @@ func (_u *KotaUpdate) RemoveParoki(v ...*Paroki) *KotaUpdate {
 
 // Save executes the query and returns the number of nodes affected by the update operation.
 func (_u *KotaUpdate) Save(ctx context.Context) (int, error) {
-	_u.defaults()
+	if err := _u.defaults(); err != nil {
+		return 0, err
+	}
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -205,11 +284,15 @@ func (_u *KotaUpdate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_u *KotaUpdate) defaults() {
+func (_u *KotaUpdate) defaults() error {
 	if _, ok := _u.mutation.UpdatedAt(); !ok {
+		if kota.UpdateDefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized kota.UpdateDefaultUpdatedAt (forgotten import ent/runtime?)")
+		}
 		v := kota.UpdateDefaultUpdatedAt()
 		_u.mutation.SetUpdatedAt(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -241,6 +324,18 @@ func (_u *KotaUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(kota.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.CreatedBy(); ok {
+		_spec.SetField(kota.FieldCreatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.CreatedByCleared() {
+		_spec.ClearField(kota.FieldCreatedBy, field.TypeUUID)
+	}
+	if value, ok := _u.mutation.UpdatedBy(); ok {
+		_spec.SetField(kota.FieldUpdatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.UpdatedByCleared() {
+		_spec.ClearField(kota.FieldUpdatedBy, field.TypeUUID)
 	}
 	if value, ok := _u.mutation.DeletedAt(); ok {
 		_spec.SetField(kota.FieldDeletedAt, field.TypeTime, value)
@@ -295,6 +390,51 @@ func (_u *KotaUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(kecamatan.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.KeuskupanCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   kota.KeuskupanTable,
+			Columns: []string{kota.KeuskupanColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(keuskupan.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedKeuskupanIDs(); len(nodes) > 0 && !_u.mutation.KeuskupanCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   kota.KeuskupanTable,
+			Columns: []string{kota.KeuskupanColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(keuskupan.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.KeuskupanIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   kota.KeuskupanTable,
+			Columns: []string{kota.KeuskupanColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(keuskupan.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -370,6 +510,46 @@ type KotaUpdateOne struct {
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *KotaUpdateOne) SetUpdatedAt(v time.Time) *KotaUpdateOne {
 	_u.mutation.SetUpdatedAt(v)
+	return _u
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (_u *KotaUpdateOne) SetCreatedBy(v uuid.UUID) *KotaUpdateOne {
+	_u.mutation.SetCreatedBy(v)
+	return _u
+}
+
+// SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
+func (_u *KotaUpdateOne) SetNillableCreatedBy(v *uuid.UUID) *KotaUpdateOne {
+	if v != nil {
+		_u.SetCreatedBy(*v)
+	}
+	return _u
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (_u *KotaUpdateOne) ClearCreatedBy() *KotaUpdateOne {
+	_u.mutation.ClearCreatedBy()
+	return _u
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (_u *KotaUpdateOne) SetUpdatedBy(v uuid.UUID) *KotaUpdateOne {
+	_u.mutation.SetUpdatedBy(v)
+	return _u
+}
+
+// SetNillableUpdatedBy sets the "updated_by" field if the given value is not nil.
+func (_u *KotaUpdateOne) SetNillableUpdatedBy(v *uuid.UUID) *KotaUpdateOne {
+	if v != nil {
+		_u.SetUpdatedBy(*v)
+	}
+	return _u
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (_u *KotaUpdateOne) ClearUpdatedBy() *KotaUpdateOne {
+	_u.mutation.ClearUpdatedBy()
 	return _u
 }
 
@@ -450,6 +630,21 @@ func (_u *KotaUpdateOne) AddKecamatan(v ...*Kecamatan) *KotaUpdateOne {
 	return _u.AddKecamatanIDs(ids...)
 }
 
+// AddKeuskupanIDs adds the "keuskupan" edge to the Keuskupan entity by IDs.
+func (_u *KotaUpdateOne) AddKeuskupanIDs(ids ...uuid.UUID) *KotaUpdateOne {
+	_u.mutation.AddKeuskupanIDs(ids...)
+	return _u
+}
+
+// AddKeuskupan adds the "keuskupan" edges to the Keuskupan entity.
+func (_u *KotaUpdateOne) AddKeuskupan(v ...*Keuskupan) *KotaUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddKeuskupanIDs(ids...)
+}
+
 // AddParokiIDs adds the "paroki" edge to the Paroki entity by IDs.
 func (_u *KotaUpdateOne) AddParokiIDs(ids ...uuid.UUID) *KotaUpdateOne {
 	_u.mutation.AddParokiIDs(ids...)
@@ -491,6 +686,27 @@ func (_u *KotaUpdateOne) RemoveKecamatan(v ...*Kecamatan) *KotaUpdateOne {
 	return _u.RemoveKecamatanIDs(ids...)
 }
 
+// ClearKeuskupan clears all "keuskupan" edges to the Keuskupan entity.
+func (_u *KotaUpdateOne) ClearKeuskupan() *KotaUpdateOne {
+	_u.mutation.ClearKeuskupan()
+	return _u
+}
+
+// RemoveKeuskupanIDs removes the "keuskupan" edge to Keuskupan entities by IDs.
+func (_u *KotaUpdateOne) RemoveKeuskupanIDs(ids ...uuid.UUID) *KotaUpdateOne {
+	_u.mutation.RemoveKeuskupanIDs(ids...)
+	return _u
+}
+
+// RemoveKeuskupan removes "keuskupan" edges to Keuskupan entities.
+func (_u *KotaUpdateOne) RemoveKeuskupan(v ...*Keuskupan) *KotaUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveKeuskupanIDs(ids...)
+}
+
 // ClearParoki clears all "paroki" edges to the Paroki entity.
 func (_u *KotaUpdateOne) ClearParoki() *KotaUpdateOne {
 	_u.mutation.ClearParoki()
@@ -527,7 +743,9 @@ func (_u *KotaUpdateOne) Select(field string, fields ...string) *KotaUpdateOne {
 
 // Save executes the query and returns the updated Kota entity.
 func (_u *KotaUpdateOne) Save(ctx context.Context) (*Kota, error) {
-	_u.defaults()
+	if err := _u.defaults(); err != nil {
+		return nil, err
+	}
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -554,11 +772,15 @@ func (_u *KotaUpdateOne) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_u *KotaUpdateOne) defaults() {
+func (_u *KotaUpdateOne) defaults() error {
 	if _, ok := _u.mutation.UpdatedAt(); !ok {
+		if kota.UpdateDefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized kota.UpdateDefaultUpdatedAt (forgotten import ent/runtime?)")
+		}
 		v := kota.UpdateDefaultUpdatedAt()
 		_u.mutation.SetUpdatedAt(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -607,6 +829,18 @@ func (_u *KotaUpdateOne) sqlSave(ctx context.Context) (_node *Kota, err error) {
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(kota.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.CreatedBy(); ok {
+		_spec.SetField(kota.FieldCreatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.CreatedByCleared() {
+		_spec.ClearField(kota.FieldCreatedBy, field.TypeUUID)
+	}
+	if value, ok := _u.mutation.UpdatedBy(); ok {
+		_spec.SetField(kota.FieldUpdatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.UpdatedByCleared() {
+		_spec.ClearField(kota.FieldUpdatedBy, field.TypeUUID)
 	}
 	if value, ok := _u.mutation.DeletedAt(); ok {
 		_spec.SetField(kota.FieldDeletedAt, field.TypeTime, value)
@@ -661,6 +895,51 @@ func (_u *KotaUpdateOne) sqlSave(ctx context.Context) (_node *Kota, err error) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(kecamatan.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.KeuskupanCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   kota.KeuskupanTable,
+			Columns: []string{kota.KeuskupanColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(keuskupan.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedKeuskupanIDs(); len(nodes) > 0 && !_u.mutation.KeuskupanCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   kota.KeuskupanTable,
+			Columns: []string{kota.KeuskupanColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(keuskupan.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.KeuskupanIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   kota.KeuskupanTable,
+			Columns: []string{kota.KeuskupanColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(keuskupan.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {

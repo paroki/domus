@@ -37,6 +37,46 @@ func (_u *KevikepanUpdate) SetUpdatedAt(v time.Time) *KevikepanUpdate {
 	return _u
 }
 
+// SetCreatedBy sets the "created_by" field.
+func (_u *KevikepanUpdate) SetCreatedBy(v uuid.UUID) *KevikepanUpdate {
+	_u.mutation.SetCreatedBy(v)
+	return _u
+}
+
+// SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
+func (_u *KevikepanUpdate) SetNillableCreatedBy(v *uuid.UUID) *KevikepanUpdate {
+	if v != nil {
+		_u.SetCreatedBy(*v)
+	}
+	return _u
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (_u *KevikepanUpdate) ClearCreatedBy() *KevikepanUpdate {
+	_u.mutation.ClearCreatedBy()
+	return _u
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (_u *KevikepanUpdate) SetUpdatedBy(v uuid.UUID) *KevikepanUpdate {
+	_u.mutation.SetUpdatedBy(v)
+	return _u
+}
+
+// SetNillableUpdatedBy sets the "updated_by" field if the given value is not nil.
+func (_u *KevikepanUpdate) SetNillableUpdatedBy(v *uuid.UUID) *KevikepanUpdate {
+	if v != nil {
+		_u.SetUpdatedBy(*v)
+	}
+	return _u
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (_u *KevikepanUpdate) ClearUpdatedBy() *KevikepanUpdate {
+	_u.mutation.ClearUpdatedBy()
+	return _u
+}
+
 // SetDeletedAt sets the "deleted_at" field.
 func (_u *KevikepanUpdate) SetDeletedAt(v time.Time) *KevikepanUpdate {
 	_u.mutation.SetDeletedAt(v)
@@ -119,6 +159,66 @@ func (_u *KevikepanUpdate) ClearVikep() *KevikepanUpdate {
 	return _u
 }
 
+// SetAlamat sets the "alamat" field.
+func (_u *KevikepanUpdate) SetAlamat(v string) *KevikepanUpdate {
+	_u.mutation.SetAlamat(v)
+	return _u
+}
+
+// SetNillableAlamat sets the "alamat" field if the given value is not nil.
+func (_u *KevikepanUpdate) SetNillableAlamat(v *string) *KevikepanUpdate {
+	if v != nil {
+		_u.SetAlamat(*v)
+	}
+	return _u
+}
+
+// ClearAlamat clears the value of the "alamat" field.
+func (_u *KevikepanUpdate) ClearAlamat() *KevikepanUpdate {
+	_u.mutation.ClearAlamat()
+	return _u
+}
+
+// SetTelepon sets the "telepon" field.
+func (_u *KevikepanUpdate) SetTelepon(v string) *KevikepanUpdate {
+	_u.mutation.SetTelepon(v)
+	return _u
+}
+
+// SetNillableTelepon sets the "telepon" field if the given value is not nil.
+func (_u *KevikepanUpdate) SetNillableTelepon(v *string) *KevikepanUpdate {
+	if v != nil {
+		_u.SetTelepon(*v)
+	}
+	return _u
+}
+
+// ClearTelepon clears the value of the "telepon" field.
+func (_u *KevikepanUpdate) ClearTelepon() *KevikepanUpdate {
+	_u.mutation.ClearTelepon()
+	return _u
+}
+
+// SetEmail sets the "email" field.
+func (_u *KevikepanUpdate) SetEmail(v string) *KevikepanUpdate {
+	_u.mutation.SetEmail(v)
+	return _u
+}
+
+// SetNillableEmail sets the "email" field if the given value is not nil.
+func (_u *KevikepanUpdate) SetNillableEmail(v *string) *KevikepanUpdate {
+	if v != nil {
+		_u.SetEmail(*v)
+	}
+	return _u
+}
+
+// ClearEmail clears the value of the "email" field.
+func (_u *KevikepanUpdate) ClearEmail() *KevikepanUpdate {
+	_u.mutation.ClearEmail()
+	return _u
+}
+
 // SetActive sets the "active" field.
 func (_u *KevikepanUpdate) SetActive(v bool) *KevikepanUpdate {
 	_u.mutation.SetActive(v)
@@ -187,7 +287,9 @@ func (_u *KevikepanUpdate) RemoveParoki(v ...*Paroki) *KevikepanUpdate {
 
 // Save executes the query and returns the number of nodes affected by the update operation.
 func (_u *KevikepanUpdate) Save(ctx context.Context) (int, error) {
-	_u.defaults()
+	if err := _u.defaults(); err != nil {
+		return 0, err
+	}
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -214,11 +316,15 @@ func (_u *KevikepanUpdate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_u *KevikepanUpdate) defaults() {
+func (_u *KevikepanUpdate) defaults() error {
 	if _, ok := _u.mutation.UpdatedAt(); !ok {
+		if kevikepan.UpdateDefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized kevikepan.UpdateDefaultUpdatedAt (forgotten import ent/runtime?)")
+		}
 		v := kevikepan.UpdateDefaultUpdatedAt()
 		_u.mutation.SetUpdatedAt(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -254,6 +360,18 @@ func (_u *KevikepanUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(kevikepan.FieldUpdatedAt, field.TypeTime, value)
 	}
+	if value, ok := _u.mutation.CreatedBy(); ok {
+		_spec.SetField(kevikepan.FieldCreatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.CreatedByCleared() {
+		_spec.ClearField(kevikepan.FieldCreatedBy, field.TypeUUID)
+	}
+	if value, ok := _u.mutation.UpdatedBy(); ok {
+		_spec.SetField(kevikepan.FieldUpdatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.UpdatedByCleared() {
+		_spec.ClearField(kevikepan.FieldUpdatedBy, field.TypeUUID)
+	}
 	if value, ok := _u.mutation.DeletedAt(); ok {
 		_spec.SetField(kevikepan.FieldDeletedAt, field.TypeTime, value)
 	}
@@ -271,6 +389,24 @@ func (_u *KevikepanUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if _u.mutation.VikepCleared() {
 		_spec.ClearField(kevikepan.FieldVikep, field.TypeString)
+	}
+	if value, ok := _u.mutation.Alamat(); ok {
+		_spec.SetField(kevikepan.FieldAlamat, field.TypeString, value)
+	}
+	if _u.mutation.AlamatCleared() {
+		_spec.ClearField(kevikepan.FieldAlamat, field.TypeString)
+	}
+	if value, ok := _u.mutation.Telepon(); ok {
+		_spec.SetField(kevikepan.FieldTelepon, field.TypeString, value)
+	}
+	if _u.mutation.TeleponCleared() {
+		_spec.ClearField(kevikepan.FieldTelepon, field.TypeString)
+	}
+	if value, ok := _u.mutation.Email(); ok {
+		_spec.SetField(kevikepan.FieldEmail, field.TypeString, value)
+	}
+	if _u.mutation.EmailCleared() {
+		_spec.ClearField(kevikepan.FieldEmail, field.TypeString)
 	}
 	if value, ok := _u.mutation.Active(); ok {
 		_spec.SetField(kevikepan.FieldActive, field.TypeBool, value)
@@ -375,6 +511,46 @@ func (_u *KevikepanUpdateOne) SetUpdatedAt(v time.Time) *KevikepanUpdateOne {
 	return _u
 }
 
+// SetCreatedBy sets the "created_by" field.
+func (_u *KevikepanUpdateOne) SetCreatedBy(v uuid.UUID) *KevikepanUpdateOne {
+	_u.mutation.SetCreatedBy(v)
+	return _u
+}
+
+// SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
+func (_u *KevikepanUpdateOne) SetNillableCreatedBy(v *uuid.UUID) *KevikepanUpdateOne {
+	if v != nil {
+		_u.SetCreatedBy(*v)
+	}
+	return _u
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (_u *KevikepanUpdateOne) ClearCreatedBy() *KevikepanUpdateOne {
+	_u.mutation.ClearCreatedBy()
+	return _u
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (_u *KevikepanUpdateOne) SetUpdatedBy(v uuid.UUID) *KevikepanUpdateOne {
+	_u.mutation.SetUpdatedBy(v)
+	return _u
+}
+
+// SetNillableUpdatedBy sets the "updated_by" field if the given value is not nil.
+func (_u *KevikepanUpdateOne) SetNillableUpdatedBy(v *uuid.UUID) *KevikepanUpdateOne {
+	if v != nil {
+		_u.SetUpdatedBy(*v)
+	}
+	return _u
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (_u *KevikepanUpdateOne) ClearUpdatedBy() *KevikepanUpdateOne {
+	_u.mutation.ClearUpdatedBy()
+	return _u
+}
+
 // SetDeletedAt sets the "deleted_at" field.
 func (_u *KevikepanUpdateOne) SetDeletedAt(v time.Time) *KevikepanUpdateOne {
 	_u.mutation.SetDeletedAt(v)
@@ -454,6 +630,66 @@ func (_u *KevikepanUpdateOne) SetNillableVikep(v *string) *KevikepanUpdateOne {
 // ClearVikep clears the value of the "vikep" field.
 func (_u *KevikepanUpdateOne) ClearVikep() *KevikepanUpdateOne {
 	_u.mutation.ClearVikep()
+	return _u
+}
+
+// SetAlamat sets the "alamat" field.
+func (_u *KevikepanUpdateOne) SetAlamat(v string) *KevikepanUpdateOne {
+	_u.mutation.SetAlamat(v)
+	return _u
+}
+
+// SetNillableAlamat sets the "alamat" field if the given value is not nil.
+func (_u *KevikepanUpdateOne) SetNillableAlamat(v *string) *KevikepanUpdateOne {
+	if v != nil {
+		_u.SetAlamat(*v)
+	}
+	return _u
+}
+
+// ClearAlamat clears the value of the "alamat" field.
+func (_u *KevikepanUpdateOne) ClearAlamat() *KevikepanUpdateOne {
+	_u.mutation.ClearAlamat()
+	return _u
+}
+
+// SetTelepon sets the "telepon" field.
+func (_u *KevikepanUpdateOne) SetTelepon(v string) *KevikepanUpdateOne {
+	_u.mutation.SetTelepon(v)
+	return _u
+}
+
+// SetNillableTelepon sets the "telepon" field if the given value is not nil.
+func (_u *KevikepanUpdateOne) SetNillableTelepon(v *string) *KevikepanUpdateOne {
+	if v != nil {
+		_u.SetTelepon(*v)
+	}
+	return _u
+}
+
+// ClearTelepon clears the value of the "telepon" field.
+func (_u *KevikepanUpdateOne) ClearTelepon() *KevikepanUpdateOne {
+	_u.mutation.ClearTelepon()
+	return _u
+}
+
+// SetEmail sets the "email" field.
+func (_u *KevikepanUpdateOne) SetEmail(v string) *KevikepanUpdateOne {
+	_u.mutation.SetEmail(v)
+	return _u
+}
+
+// SetNillableEmail sets the "email" field if the given value is not nil.
+func (_u *KevikepanUpdateOne) SetNillableEmail(v *string) *KevikepanUpdateOne {
+	if v != nil {
+		_u.SetEmail(*v)
+	}
+	return _u
+}
+
+// ClearEmail clears the value of the "email" field.
+func (_u *KevikepanUpdateOne) ClearEmail() *KevikepanUpdateOne {
+	_u.mutation.ClearEmail()
 	return _u
 }
 
@@ -538,7 +774,9 @@ func (_u *KevikepanUpdateOne) Select(field string, fields ...string) *KevikepanU
 
 // Save executes the query and returns the updated Kevikepan entity.
 func (_u *KevikepanUpdateOne) Save(ctx context.Context) (*Kevikepan, error) {
-	_u.defaults()
+	if err := _u.defaults(); err != nil {
+		return nil, err
+	}
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -565,11 +803,15 @@ func (_u *KevikepanUpdateOne) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_u *KevikepanUpdateOne) defaults() {
+func (_u *KevikepanUpdateOne) defaults() error {
 	if _, ok := _u.mutation.UpdatedAt(); !ok {
+		if kevikepan.UpdateDefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized kevikepan.UpdateDefaultUpdatedAt (forgotten import ent/runtime?)")
+		}
 		v := kevikepan.UpdateDefaultUpdatedAt()
 		_u.mutation.SetUpdatedAt(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -622,6 +864,18 @@ func (_u *KevikepanUpdateOne) sqlSave(ctx context.Context) (_node *Kevikepan, er
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(kevikepan.FieldUpdatedAt, field.TypeTime, value)
 	}
+	if value, ok := _u.mutation.CreatedBy(); ok {
+		_spec.SetField(kevikepan.FieldCreatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.CreatedByCleared() {
+		_spec.ClearField(kevikepan.FieldCreatedBy, field.TypeUUID)
+	}
+	if value, ok := _u.mutation.UpdatedBy(); ok {
+		_spec.SetField(kevikepan.FieldUpdatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.UpdatedByCleared() {
+		_spec.ClearField(kevikepan.FieldUpdatedBy, field.TypeUUID)
+	}
 	if value, ok := _u.mutation.DeletedAt(); ok {
 		_spec.SetField(kevikepan.FieldDeletedAt, field.TypeTime, value)
 	}
@@ -639,6 +893,24 @@ func (_u *KevikepanUpdateOne) sqlSave(ctx context.Context) (_node *Kevikepan, er
 	}
 	if _u.mutation.VikepCleared() {
 		_spec.ClearField(kevikepan.FieldVikep, field.TypeString)
+	}
+	if value, ok := _u.mutation.Alamat(); ok {
+		_spec.SetField(kevikepan.FieldAlamat, field.TypeString, value)
+	}
+	if _u.mutation.AlamatCleared() {
+		_spec.ClearField(kevikepan.FieldAlamat, field.TypeString)
+	}
+	if value, ok := _u.mutation.Telepon(); ok {
+		_spec.SetField(kevikepan.FieldTelepon, field.TypeString, value)
+	}
+	if _u.mutation.TeleponCleared() {
+		_spec.ClearField(kevikepan.FieldTelepon, field.TypeString)
+	}
+	if value, ok := _u.mutation.Email(); ok {
+		_spec.SetField(kevikepan.FieldEmail, field.TypeString, value)
+	}
+	if _u.mutation.EmailCleared() {
+		_spec.ClearField(kevikepan.FieldEmail, field.TypeString)
 	}
 	if value, ok := _u.mutation.Active(); ok {
 		_spec.SetField(kevikepan.FieldActive, field.TypeBool, value)

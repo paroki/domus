@@ -8,22 +8,29 @@ import (
 
 // KeuskupanResponse is the public API representation of a Keuskupan.
 type KeuskupanResponse struct {
-	ID        uuid.UUID `json:"id"`
-	Kode      string    `json:"kode"`
-	Nama      string    `json:"nama"`
-	Uskup     *string   `json:"uskup,omitempty"`
-	Alamat    *string   `json:"alamat,omitempty"`
-	Telepon   *string   `json:"telepon,omitempty"`
-	Email     *string   `json:"email,omitempty"`
-	Website   *string   `json:"website,omitempty"`
-	Active    bool      `json:"active"`
-	CreatedAt time.Time `json:"createdAt"`
-	UpdatedAt time.Time `json:"updatedAt"`
+	ID          uuid.UUID  `json:"id"`
+	Kode        string     `json:"kode"`
+	Nama        string     `json:"nama"`
+	Uskup       *string    `json:"uskup,omitempty"`
+	Alamat      *string    `json:"alamat,omitempty"`
+	KotaID      *uuid.UUID `json:"kotaId,omitempty"`
+	KecamatanID *uuid.UUID `json:"kecamatanId,omitempty"`
+	KelurahanID *uuid.UUID `json:"kelurahanId,omitempty"`
+	Telepon     *string    `json:"telepon,omitempty"`
+	Fax         *string    `json:"fax,omitempty"`
+	Email       *string    `json:"email,omitempty"`
+	Website     *string    `json:"website,omitempty"`
+	Latitude    *float64   `json:"latitude,omitempty"`
+	Longitude   *float64   `json:"longitude,omitempty"`
+	Active      bool       `json:"active"`
+	CreatedAt   time.Time  `json:"createdAt"`
+	UpdatedAt   time.Time  `json:"updatedAt"`
 }
 
 // KeuskupanSearchFilter filters keuskupan search results.
 type KeuskupanSearchFilter struct {
-	Active *bool `json:"active,omitempty"`
+	Kode   string `json:"kode,omitempty"`
+	Active *bool  `json:"active,omitempty"`
 }
 
 // SearchKeuskupanRequest searches keuskupan with optional query, filter, and cursor pagination.
@@ -36,26 +43,39 @@ type SearchKeuskupanRequest struct {
 
 // CreateKeuskupanRequest creates a new Keuskupan.
 type CreateKeuskupanRequest struct {
-	Kode    string  `json:"kode" validate:"required"`
-	Nama    string  `json:"nama" validate:"required,min=1"`
-	Uskup   *string `json:"uskup,omitempty"`
-	Alamat  *string `json:"alamat,omitempty"`
-	Telepon *string `json:"telepon,omitempty"`
-	Email   *string `json:"email,omitempty" validate:"omitempty,email"`
-	Website *string `json:"website,omitempty"`
-	Active  *bool   `json:"active,omitempty"`
+	Kode        string     `json:"kode" validate:"required"`
+	Nama        string     `json:"nama" validate:"required,min=1"`
+	Uskup       *string    `json:"uskup,omitempty"`
+	Alamat      *string    `json:"alamat,omitempty"`
+	KotaID      *uuid.UUID `json:"kotaId,omitempty"`
+	KecamatanID *uuid.UUID `json:"kecamatanId,omitempty"`
+	KelurahanID *uuid.UUID `json:"kelurahanId,omitempty"`
+	Telepon     *string    `json:"telepon,omitempty"`
+	Fax         *string    `json:"fax,omitempty"`
+	Email       *string    `json:"email,omitempty" validate:"omitempty,email"`
+	Website     *string    `json:"website,omitempty"`
+	Latitude    *float64   `json:"latitude,omitempty"`
+	Longitude   *float64   `json:"longitude,omitempty"`
+	Active      *bool      `json:"active,omitempty"`
 }
 
 // UpdateKeuskupanRequest updates an existing Keuskupan.
 type UpdateKeuskupanRequest struct {
-	Kode    *string `json:"kode,omitempty"`
-	Nama    *string `json:"nama,omitempty" validate:"omitempty,min=1"`
-	Uskup   *string `json:"uskup,omitempty"`
-	Alamat  *string `json:"alamat,omitempty"`
-	Telepon *string `json:"telepon,omitempty"`
-	Email   *string `json:"email,omitempty" validate:"omitempty,email"`
-	Website *string `json:"website,omitempty"`
-	Active  *bool   `json:"active,omitempty"`
+	Kode             *string    `json:"kode,omitempty"`
+	Nama             *string    `json:"nama,omitempty" validate:"omitempty,min=1"`
+	Uskup            *string    `json:"uskup,omitempty"`
+	Alamat           *string    `json:"alamat,omitempty"`
+	KotaID           *uuid.UUID `json:"kotaId,omitempty"`
+	KecamatanID      *uuid.UUID `json:"kecamatanId,omitempty"`
+	KelurahanID      *uuid.UUID `json:"kelurahanId,omitempty"`
+	Telepon          *string    `json:"telepon,omitempty"`
+	Fax              *string    `json:"fax,omitempty"`
+	Email            *string    `json:"email,omitempty" validate:"omitempty,email"`
+	Website          *string    `json:"website,omitempty"`
+	Latitude         *float64   `json:"latitude,omitempty"`
+	Longitude        *float64   `json:"longitude,omitempty"`
+	ClearCoordinates *bool      `json:"clearCoordinates,omitempty"`
+	Active           *bool      `json:"active,omitempty"`
 }
 
 // ParokiResponse is the public API representation of a Paroki.
@@ -89,6 +109,7 @@ type ParokiResponse struct {
 type ParokiSearchFilter struct {
 	KeuskupanID *uuid.UUID `json:"keuskupanId,omitempty"`
 	KevikepanID *uuid.UUID `json:"kevikepanId,omitempty"`
+	Kode        string     `json:"kode,omitempty"`
 	Active      *bool      `json:"active,omitempty"`
 	MemberOnly  *bool      `json:"memberOnly,omitempty"`
 }
@@ -166,6 +187,7 @@ type LookupResponse struct {
 // LookupSearchFilter filters lookup search results.
 type LookupSearchFilter struct {
 	Category string `json:"category,omitempty"`
+	Code     string `json:"code,omitempty"`
 	Active   *bool  `json:"active,omitempty"`
 	Scope    string `json:"scope,omitempty" validate:"omitempty,oneof=all global paroki"`
 }
@@ -203,6 +225,9 @@ type KevikepanResponse struct {
 	Kode        string    `json:"kode"`
 	Nama        string    `json:"nama"`
 	Vikep       *string   `json:"vikep,omitempty"`
+	Alamat      *string   `json:"alamat,omitempty"`
+	Telepon     *string   `json:"telepon,omitempty"`
+	Email       *string   `json:"email,omitempty"`
 	Active      bool      `json:"active"`
 	CreatedAt   time.Time `json:"createdAt"`
 	UpdatedAt   time.Time `json:"updatedAt"`
@@ -211,6 +236,7 @@ type KevikepanResponse struct {
 // KevikepanSearchFilter filters kevikepan search results.
 type KevikepanSearchFilter struct {
 	KeuskupanID *uuid.UUID `json:"keuskupanId,omitempty"`
+	Kode        string     `json:"kode,omitempty"`
 	Active      *bool      `json:"active,omitempty"`
 }
 
@@ -228,6 +254,9 @@ type CreateKevikepanRequest struct {
 	Kode        string    `json:"kode" validate:"required"`
 	Nama        string    `json:"nama" validate:"required,min=1"`
 	Vikep       *string   `json:"vikep,omitempty"`
+	Alamat      *string   `json:"alamat,omitempty"`
+	Telepon     *string   `json:"telepon,omitempty"`
+	Email       *string   `json:"email,omitempty" validate:"omitempty,email"`
 	Active      *bool     `json:"active,omitempty"`
 }
 
@@ -237,6 +266,9 @@ type UpdateKevikepanRequest struct {
 	Kode        *string    `json:"kode,omitempty"`
 	Nama        *string    `json:"nama,omitempty" validate:"omitempty,min=1"`
 	Vikep       *string    `json:"vikep,omitempty"`
+	Alamat      *string    `json:"alamat,omitempty"`
+	Telepon     *string    `json:"telepon,omitempty"`
+	Email       *string    `json:"email,omitempty" validate:"omitempty,email"`
 	Active      *bool      `json:"active,omitempty"`
 }
 
@@ -252,7 +284,8 @@ type KotaResponse struct {
 
 // KotaSearchFilter filters kota search results.
 type KotaSearchFilter struct {
-	Active *bool `json:"active,omitempty"`
+	Kode   string `json:"kode,omitempty"`
+	Active *bool  `json:"active,omitempty"`
 }
 
 // SearchKotaRequest searches kota with optional query, filter, and cursor pagination.
@@ -291,6 +324,7 @@ type KecamatanResponse struct {
 // KecamatanSearchFilter filters kecamatan search results.
 type KecamatanSearchFilter struct {
 	KotaID *uuid.UUID `json:"kotaId,omitempty"`
+	Kode   string     `json:"kode,omitempty"`
 	Active *bool      `json:"active,omitempty"`
 }
 
@@ -333,6 +367,7 @@ type KelurahanResponse struct {
 // KelurahanSearchFilter filters kelurahan search results.
 type KelurahanSearchFilter struct {
 	KecamatanID *uuid.UUID `json:"kecamatanId,omitempty"`
+	Kode        string     `json:"kode,omitempty"`
 	Active      *bool      `json:"active,omitempty"`
 }
 

@@ -5,6 +5,7 @@ package kecamatan
 import (
 	"time"
 
+	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"github.com/google/uuid"
@@ -19,6 +20,10 @@ const (
 	FieldCreatedAt = "created_at"
 	// FieldUpdatedAt holds the string denoting the updated_at field in the database.
 	FieldUpdatedAt = "updated_at"
+	// FieldCreatedBy holds the string denoting the created_by field in the database.
+	FieldCreatedBy = "created_by"
+	// FieldUpdatedBy holds the string denoting the updated_by field in the database.
+	FieldUpdatedBy = "updated_by"
 	// FieldDeletedAt holds the string denoting the deleted_at field in the database.
 	FieldDeletedAt = "deleted_at"
 	// FieldKotaID holds the string denoting the kota_id field in the database.
@@ -33,6 +38,8 @@ const (
 	EdgeKota = "kota"
 	// EdgeKelurahan holds the string denoting the kelurahan edge name in mutations.
 	EdgeKelurahan = "kelurahan"
+	// EdgeKeuskupan holds the string denoting the keuskupan edge name in mutations.
+	EdgeKeuskupan = "keuskupan"
 	// EdgeParoki holds the string denoting the paroki edge name in mutations.
 	EdgeParoki = "paroki"
 	// Table holds the table name of the kecamatan in the database.
@@ -51,6 +58,13 @@ const (
 	KelurahanInverseTable = "kelurahan"
 	// KelurahanColumn is the table column denoting the kelurahan relation/edge.
 	KelurahanColumn = "kecamatan_id"
+	// KeuskupanTable is the table that holds the keuskupan relation/edge.
+	KeuskupanTable = "keuskupan"
+	// KeuskupanInverseTable is the table name for the Keuskupan entity.
+	// It exists in this package in order to avoid circular dependency with the "keuskupan" package.
+	KeuskupanInverseTable = "keuskupan"
+	// KeuskupanColumn is the table column denoting the keuskupan relation/edge.
+	KeuskupanColumn = "kecamatan_id"
 	// ParokiTable is the table that holds the paroki relation/edge.
 	ParokiTable = "paroki"
 	// ParokiInverseTable is the table name for the Paroki entity.
@@ -65,6 +79,8 @@ var Columns = []string{
 	FieldID,
 	FieldCreatedAt,
 	FieldUpdatedAt,
+	FieldCreatedBy,
+	FieldUpdatedBy,
 	FieldDeletedAt,
 	FieldKotaID,
 	FieldKode,
@@ -82,7 +98,13 @@ func ValidColumn(column string) bool {
 	return false
 }
 
+// Note that the variables below are initialized by the runtime
+// package on the initialization of the application. Therefore,
+// it should be imported in the main as follows:
+//
+//	import _ "github.com/paroki/domus/ent/runtime"
 var (
+	Hooks [1]ent.Hook
 	// DefaultCreatedAt holds the default value on creation for the "created_at" field.
 	DefaultCreatedAt func() time.Time
 	// DefaultUpdatedAt holds the default value on creation for the "updated_at" field.
@@ -115,6 +137,16 @@ func ByCreatedAt(opts ...sql.OrderTermOption) OrderOption {
 // ByUpdatedAt orders the results by the updated_at field.
 func ByUpdatedAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldUpdatedAt, opts...).ToFunc()
+}
+
+// ByCreatedBy orders the results by the created_by field.
+func ByCreatedBy(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldCreatedBy, opts...).ToFunc()
+}
+
+// ByUpdatedBy orders the results by the updated_by field.
+func ByUpdatedBy(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldUpdatedBy, opts...).ToFunc()
 }
 
 // ByDeletedAt orders the results by the deleted_at field.
@@ -163,6 +195,20 @@ func ByKelurahan(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 	}
 }
 
+// ByKeuskupanCount orders the results by keuskupan count.
+func ByKeuskupanCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newKeuskupanStep(), opts...)
+	}
+}
+
+// ByKeuskupan orders the results by keuskupan terms.
+func ByKeuskupan(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newKeuskupanStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
+
 // ByParokiCount orders the results by paroki count.
 func ByParokiCount(opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
@@ -188,6 +234,13 @@ func newKelurahanStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(KelurahanInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.O2M, false, KelurahanTable, KelurahanColumn),
+	)
+}
+func newKeuskupanStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(KeuskupanInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, KeuskupanTable, KeuskupanColumn),
 	)
 }
 func newParokiStep() *sqlgraph.Step {

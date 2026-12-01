@@ -14,6 +14,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/paroki/domus/ent/kecamatan"
 	"github.com/paroki/domus/ent/kelurahan"
+	"github.com/paroki/domus/ent/keuskupan"
 	"github.com/paroki/domus/ent/kota"
 	"github.com/paroki/domus/ent/paroki"
 	"github.com/paroki/domus/ent/predicate"
@@ -35,6 +36,46 @@ func (_u *KecamatanUpdate) Where(ps ...predicate.Kecamatan) *KecamatanUpdate {
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *KecamatanUpdate) SetUpdatedAt(v time.Time) *KecamatanUpdate {
 	_u.mutation.SetUpdatedAt(v)
+	return _u
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (_u *KecamatanUpdate) SetCreatedBy(v uuid.UUID) *KecamatanUpdate {
+	_u.mutation.SetCreatedBy(v)
+	return _u
+}
+
+// SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
+func (_u *KecamatanUpdate) SetNillableCreatedBy(v *uuid.UUID) *KecamatanUpdate {
+	if v != nil {
+		_u.SetCreatedBy(*v)
+	}
+	return _u
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (_u *KecamatanUpdate) ClearCreatedBy() *KecamatanUpdate {
+	_u.mutation.ClearCreatedBy()
+	return _u
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (_u *KecamatanUpdate) SetUpdatedBy(v uuid.UUID) *KecamatanUpdate {
+	_u.mutation.SetUpdatedBy(v)
+	return _u
+}
+
+// SetNillableUpdatedBy sets the "updated_by" field if the given value is not nil.
+func (_u *KecamatanUpdate) SetNillableUpdatedBy(v *uuid.UUID) *KecamatanUpdate {
+	if v != nil {
+		_u.SetUpdatedBy(*v)
+	}
+	return _u
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (_u *KecamatanUpdate) ClearUpdatedBy() *KecamatanUpdate {
+	_u.mutation.ClearUpdatedBy()
 	return _u
 }
 
@@ -134,6 +175,21 @@ func (_u *KecamatanUpdate) AddKelurahan(v ...*Kelurahan) *KecamatanUpdate {
 	return _u.AddKelurahanIDs(ids...)
 }
 
+// AddKeuskupanIDs adds the "keuskupan" edge to the Keuskupan entity by IDs.
+func (_u *KecamatanUpdate) AddKeuskupanIDs(ids ...uuid.UUID) *KecamatanUpdate {
+	_u.mutation.AddKeuskupanIDs(ids...)
+	return _u
+}
+
+// AddKeuskupan adds the "keuskupan" edges to the Keuskupan entity.
+func (_u *KecamatanUpdate) AddKeuskupan(v ...*Keuskupan) *KecamatanUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddKeuskupanIDs(ids...)
+}
+
 // AddParokiIDs adds the "paroki" edge to the Paroki entity by IDs.
 func (_u *KecamatanUpdate) AddParokiIDs(ids ...uuid.UUID) *KecamatanUpdate {
 	_u.mutation.AddParokiIDs(ids...)
@@ -181,6 +237,27 @@ func (_u *KecamatanUpdate) RemoveKelurahan(v ...*Kelurahan) *KecamatanUpdate {
 	return _u.RemoveKelurahanIDs(ids...)
 }
 
+// ClearKeuskupan clears all "keuskupan" edges to the Keuskupan entity.
+func (_u *KecamatanUpdate) ClearKeuskupan() *KecamatanUpdate {
+	_u.mutation.ClearKeuskupan()
+	return _u
+}
+
+// RemoveKeuskupanIDs removes the "keuskupan" edge to Keuskupan entities by IDs.
+func (_u *KecamatanUpdate) RemoveKeuskupanIDs(ids ...uuid.UUID) *KecamatanUpdate {
+	_u.mutation.RemoveKeuskupanIDs(ids...)
+	return _u
+}
+
+// RemoveKeuskupan removes "keuskupan" edges to Keuskupan entities.
+func (_u *KecamatanUpdate) RemoveKeuskupan(v ...*Keuskupan) *KecamatanUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveKeuskupanIDs(ids...)
+}
+
 // ClearParoki clears all "paroki" edges to the Paroki entity.
 func (_u *KecamatanUpdate) ClearParoki() *KecamatanUpdate {
 	_u.mutation.ClearParoki()
@@ -204,7 +281,9 @@ func (_u *KecamatanUpdate) RemoveParoki(v ...*Paroki) *KecamatanUpdate {
 
 // Save executes the query and returns the number of nodes affected by the update operation.
 func (_u *KecamatanUpdate) Save(ctx context.Context) (int, error) {
-	_u.defaults()
+	if err := _u.defaults(); err != nil {
+		return 0, err
+	}
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -231,11 +310,15 @@ func (_u *KecamatanUpdate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_u *KecamatanUpdate) defaults() {
+func (_u *KecamatanUpdate) defaults() error {
 	if _, ok := _u.mutation.UpdatedAt(); !ok {
+		if kecamatan.UpdateDefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized kecamatan.UpdateDefaultUpdatedAt (forgotten import ent/runtime?)")
+		}
 		v := kecamatan.UpdateDefaultUpdatedAt()
 		_u.mutation.SetUpdatedAt(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -270,6 +353,18 @@ func (_u *KecamatanUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(kecamatan.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.CreatedBy(); ok {
+		_spec.SetField(kecamatan.FieldCreatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.CreatedByCleared() {
+		_spec.ClearField(kecamatan.FieldCreatedBy, field.TypeUUID)
+	}
+	if value, ok := _u.mutation.UpdatedBy(); ok {
+		_spec.SetField(kecamatan.FieldUpdatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.UpdatedByCleared() {
+		_spec.ClearField(kecamatan.FieldUpdatedBy, field.TypeUUID)
 	}
 	if value, ok := _u.mutation.DeletedAt(); ok {
 		_spec.SetField(kecamatan.FieldDeletedAt, field.TypeTime, value)
@@ -360,6 +455,51 @@ func (_u *KecamatanUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
+	if _u.mutation.KeuskupanCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   kecamatan.KeuskupanTable,
+			Columns: []string{kecamatan.KeuskupanColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(keuskupan.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedKeuskupanIDs(); len(nodes) > 0 && !_u.mutation.KeuskupanCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   kecamatan.KeuskupanTable,
+			Columns: []string{kecamatan.KeuskupanColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(keuskupan.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.KeuskupanIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   kecamatan.KeuskupanTable,
+			Columns: []string{kecamatan.KeuskupanColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(keuskupan.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
 	if _u.mutation.ParokiCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
@@ -428,6 +568,46 @@ type KecamatanUpdateOne struct {
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *KecamatanUpdateOne) SetUpdatedAt(v time.Time) *KecamatanUpdateOne {
 	_u.mutation.SetUpdatedAt(v)
+	return _u
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (_u *KecamatanUpdateOne) SetCreatedBy(v uuid.UUID) *KecamatanUpdateOne {
+	_u.mutation.SetCreatedBy(v)
+	return _u
+}
+
+// SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
+func (_u *KecamatanUpdateOne) SetNillableCreatedBy(v *uuid.UUID) *KecamatanUpdateOne {
+	if v != nil {
+		_u.SetCreatedBy(*v)
+	}
+	return _u
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (_u *KecamatanUpdateOne) ClearCreatedBy() *KecamatanUpdateOne {
+	_u.mutation.ClearCreatedBy()
+	return _u
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (_u *KecamatanUpdateOne) SetUpdatedBy(v uuid.UUID) *KecamatanUpdateOne {
+	_u.mutation.SetUpdatedBy(v)
+	return _u
+}
+
+// SetNillableUpdatedBy sets the "updated_by" field if the given value is not nil.
+func (_u *KecamatanUpdateOne) SetNillableUpdatedBy(v *uuid.UUID) *KecamatanUpdateOne {
+	if v != nil {
+		_u.SetUpdatedBy(*v)
+	}
+	return _u
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (_u *KecamatanUpdateOne) ClearUpdatedBy() *KecamatanUpdateOne {
+	_u.mutation.ClearUpdatedBy()
 	return _u
 }
 
@@ -527,6 +707,21 @@ func (_u *KecamatanUpdateOne) AddKelurahan(v ...*Kelurahan) *KecamatanUpdateOne 
 	return _u.AddKelurahanIDs(ids...)
 }
 
+// AddKeuskupanIDs adds the "keuskupan" edge to the Keuskupan entity by IDs.
+func (_u *KecamatanUpdateOne) AddKeuskupanIDs(ids ...uuid.UUID) *KecamatanUpdateOne {
+	_u.mutation.AddKeuskupanIDs(ids...)
+	return _u
+}
+
+// AddKeuskupan adds the "keuskupan" edges to the Keuskupan entity.
+func (_u *KecamatanUpdateOne) AddKeuskupan(v ...*Keuskupan) *KecamatanUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddKeuskupanIDs(ids...)
+}
+
 // AddParokiIDs adds the "paroki" edge to the Paroki entity by IDs.
 func (_u *KecamatanUpdateOne) AddParokiIDs(ids ...uuid.UUID) *KecamatanUpdateOne {
 	_u.mutation.AddParokiIDs(ids...)
@@ -574,6 +769,27 @@ func (_u *KecamatanUpdateOne) RemoveKelurahan(v ...*Kelurahan) *KecamatanUpdateO
 	return _u.RemoveKelurahanIDs(ids...)
 }
 
+// ClearKeuskupan clears all "keuskupan" edges to the Keuskupan entity.
+func (_u *KecamatanUpdateOne) ClearKeuskupan() *KecamatanUpdateOne {
+	_u.mutation.ClearKeuskupan()
+	return _u
+}
+
+// RemoveKeuskupanIDs removes the "keuskupan" edge to Keuskupan entities by IDs.
+func (_u *KecamatanUpdateOne) RemoveKeuskupanIDs(ids ...uuid.UUID) *KecamatanUpdateOne {
+	_u.mutation.RemoveKeuskupanIDs(ids...)
+	return _u
+}
+
+// RemoveKeuskupan removes "keuskupan" edges to Keuskupan entities.
+func (_u *KecamatanUpdateOne) RemoveKeuskupan(v ...*Keuskupan) *KecamatanUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveKeuskupanIDs(ids...)
+}
+
 // ClearParoki clears all "paroki" edges to the Paroki entity.
 func (_u *KecamatanUpdateOne) ClearParoki() *KecamatanUpdateOne {
 	_u.mutation.ClearParoki()
@@ -610,7 +826,9 @@ func (_u *KecamatanUpdateOne) Select(field string, fields ...string) *KecamatanU
 
 // Save executes the query and returns the updated Kecamatan entity.
 func (_u *KecamatanUpdateOne) Save(ctx context.Context) (*Kecamatan, error) {
-	_u.defaults()
+	if err := _u.defaults(); err != nil {
+		return nil, err
+	}
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -637,11 +855,15 @@ func (_u *KecamatanUpdateOne) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_u *KecamatanUpdateOne) defaults() {
+func (_u *KecamatanUpdateOne) defaults() error {
 	if _, ok := _u.mutation.UpdatedAt(); !ok {
+		if kecamatan.UpdateDefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized kecamatan.UpdateDefaultUpdatedAt (forgotten import ent/runtime?)")
+		}
 		v := kecamatan.UpdateDefaultUpdatedAt()
 		_u.mutation.SetUpdatedAt(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -693,6 +915,18 @@ func (_u *KecamatanUpdateOne) sqlSave(ctx context.Context) (_node *Kecamatan, er
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(kecamatan.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.CreatedBy(); ok {
+		_spec.SetField(kecamatan.FieldCreatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.CreatedByCleared() {
+		_spec.ClearField(kecamatan.FieldCreatedBy, field.TypeUUID)
+	}
+	if value, ok := _u.mutation.UpdatedBy(); ok {
+		_spec.SetField(kecamatan.FieldUpdatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.UpdatedByCleared() {
+		_spec.ClearField(kecamatan.FieldUpdatedBy, field.TypeUUID)
 	}
 	if value, ok := _u.mutation.DeletedAt(); ok {
 		_spec.SetField(kecamatan.FieldDeletedAt, field.TypeTime, value)
@@ -776,6 +1010,51 @@ func (_u *KecamatanUpdateOne) sqlSave(ctx context.Context) (_node *Kecamatan, er
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(kelurahan.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.KeuskupanCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   kecamatan.KeuskupanTable,
+			Columns: []string{kecamatan.KeuskupanColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(keuskupan.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedKeuskupanIDs(); len(nodes) > 0 && !_u.mutation.KeuskupanCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   kecamatan.KeuskupanTable,
+			Columns: []string{kecamatan.KeuskupanColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(keuskupan.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.KeuskupanIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   kecamatan.KeuskupanTable,
+			Columns: []string{kecamatan.KeuskupanColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(keuskupan.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {

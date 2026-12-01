@@ -26,7 +26,7 @@ func (Kelurahan) Annotations() []schema.Annotation {
 func (Kelurahan) Mixin() []ent.Mixin {
 	return []ent.Mixin{
 		IDMixin{},
-		TimeMixin{},
+		AuditMixin{},
 		SoftDeleteMixin{},
 	}
 }
@@ -50,6 +50,7 @@ func (Kelurahan) Edges() []ent.Edge {
 			Field("kecamatan_id").
 			Unique().
 			Required(),
+		edge.To("keuskupan", Keuskupan.Type),
 		edge.To("paroki", Paroki.Type),
 	}
 }

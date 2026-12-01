@@ -115,6 +115,8 @@ type AgentMemoryMutation struct {
 	id                *uuid.UUID
 	created_at        *time.Time
 	updated_at        *time.Time
+	created_by        *uuid.UUID
+	updated_by        *uuid.UUID
 	paroki_id         *uuid.UUID
 	user_id           *uuid.UUID
 	category          *agentmemory.Category
@@ -300,6 +302,104 @@ func (m *AgentMemoryMutation) OldUpdatedAt(ctx context.Context) (v time.Time, er
 // ResetUpdatedAt resets all changes to the "updated_at" field.
 func (m *AgentMemoryMutation) ResetUpdatedAt() {
 	m.updated_at = nil
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (m *AgentMemoryMutation) SetCreatedBy(u uuid.UUID) {
+	m.created_by = &u
+}
+
+// CreatedBy returns the value of the "created_by" field in the mutation.
+func (m *AgentMemoryMutation) CreatedBy() (r uuid.UUID, exists bool) {
+	v := m.created_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedBy returns the old "created_by" field's value of the AgentMemory entity.
+// If the AgentMemory object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AgentMemoryMutation) OldCreatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedBy: %w", err)
+	}
+	return oldValue.CreatedBy, nil
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (m *AgentMemoryMutation) ClearCreatedBy() {
+	m.created_by = nil
+	m.clearedFields[agentmemory.FieldCreatedBy] = struct{}{}
+}
+
+// CreatedByCleared returns if the "created_by" field was cleared in this mutation.
+func (m *AgentMemoryMutation) CreatedByCleared() bool {
+	_, ok := m.clearedFields[agentmemory.FieldCreatedBy]
+	return ok
+}
+
+// ResetCreatedBy resets all changes to the "created_by" field.
+func (m *AgentMemoryMutation) ResetCreatedBy() {
+	m.created_by = nil
+	delete(m.clearedFields, agentmemory.FieldCreatedBy)
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (m *AgentMemoryMutation) SetUpdatedBy(u uuid.UUID) {
+	m.updated_by = &u
+}
+
+// UpdatedBy returns the value of the "updated_by" field in the mutation.
+func (m *AgentMemoryMutation) UpdatedBy() (r uuid.UUID, exists bool) {
+	v := m.updated_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedBy returns the old "updated_by" field's value of the AgentMemory entity.
+// If the AgentMemory object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AgentMemoryMutation) OldUpdatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedBy: %w", err)
+	}
+	return oldValue.UpdatedBy, nil
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (m *AgentMemoryMutation) ClearUpdatedBy() {
+	m.updated_by = nil
+	m.clearedFields[agentmemory.FieldUpdatedBy] = struct{}{}
+}
+
+// UpdatedByCleared returns if the "updated_by" field was cleared in this mutation.
+func (m *AgentMemoryMutation) UpdatedByCleared() bool {
+	_, ok := m.clearedFields[agentmemory.FieldUpdatedBy]
+	return ok
+}
+
+// ResetUpdatedBy resets all changes to the "updated_by" field.
+func (m *AgentMemoryMutation) ResetUpdatedBy() {
+	m.updated_by = nil
+	delete(m.clearedFields, agentmemory.FieldUpdatedBy)
 }
 
 // SetParokiID sets the "paroki_id" field.
@@ -529,12 +629,18 @@ func (m *AgentMemoryMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *AgentMemoryMutation) Fields() []string {
-	fields := make([]string, 0, 7)
+	fields := make([]string, 0, 9)
 	if m.created_at != nil {
 		fields = append(fields, agentmemory.FieldCreatedAt)
 	}
 	if m.updated_at != nil {
 		fields = append(fields, agentmemory.FieldUpdatedAt)
+	}
+	if m.created_by != nil {
+		fields = append(fields, agentmemory.FieldCreatedBy)
+	}
+	if m.updated_by != nil {
+		fields = append(fields, agentmemory.FieldUpdatedBy)
 	}
 	if m.paroki_id != nil {
 		fields = append(fields, agentmemory.FieldParokiID)
@@ -563,6 +669,10 @@ func (m *AgentMemoryMutation) Field(name string) (ent.Value, bool) {
 		return m.CreatedAt()
 	case agentmemory.FieldUpdatedAt:
 		return m.UpdatedAt()
+	case agentmemory.FieldCreatedBy:
+		return m.CreatedBy()
+	case agentmemory.FieldUpdatedBy:
+		return m.UpdatedBy()
 	case agentmemory.FieldParokiID:
 		return m.ParokiID()
 	case agentmemory.FieldUserID:
@@ -586,6 +696,10 @@ func (m *AgentMemoryMutation) OldField(ctx context.Context, name string) (ent.Va
 		return m.OldCreatedAt(ctx)
 	case agentmemory.FieldUpdatedAt:
 		return m.OldUpdatedAt(ctx)
+	case agentmemory.FieldCreatedBy:
+		return m.OldCreatedBy(ctx)
+	case agentmemory.FieldUpdatedBy:
+		return m.OldUpdatedBy(ctx)
 	case agentmemory.FieldParokiID:
 		return m.OldParokiID(ctx)
 	case agentmemory.FieldUserID:
@@ -618,6 +732,20 @@ func (m *AgentMemoryMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetUpdatedAt(v)
+		return nil
+	case agentmemory.FieldCreatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedBy(v)
+		return nil
+	case agentmemory.FieldUpdatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedBy(v)
 		return nil
 	case agentmemory.FieldParokiID:
 		v, ok := value.(uuid.UUID)
@@ -684,6 +812,12 @@ func (m *AgentMemoryMutation) AddField(name string, value ent.Value) error {
 // mutation.
 func (m *AgentMemoryMutation) ClearedFields() []string {
 	var fields []string
+	if m.FieldCleared(agentmemory.FieldCreatedBy) {
+		fields = append(fields, agentmemory.FieldCreatedBy)
+	}
+	if m.FieldCleared(agentmemory.FieldUpdatedBy) {
+		fields = append(fields, agentmemory.FieldUpdatedBy)
+	}
 	if m.FieldCleared(agentmemory.FieldSourceSessionID) {
 		fields = append(fields, agentmemory.FieldSourceSessionID)
 	}
@@ -701,6 +835,12 @@ func (m *AgentMemoryMutation) FieldCleared(name string) bool {
 // error if the field is not defined in the schema.
 func (m *AgentMemoryMutation) ClearField(name string) error {
 	switch name {
+	case agentmemory.FieldCreatedBy:
+		m.ClearCreatedBy()
+		return nil
+	case agentmemory.FieldUpdatedBy:
+		m.ClearUpdatedBy()
+		return nil
 	case agentmemory.FieldSourceSessionID:
 		m.ClearSourceSessionID()
 		return nil
@@ -717,6 +857,12 @@ func (m *AgentMemoryMutation) ResetField(name string) error {
 		return nil
 	case agentmemory.FieldUpdatedAt:
 		m.ResetUpdatedAt()
+		return nil
+	case agentmemory.FieldCreatedBy:
+		m.ResetCreatedBy()
+		return nil
+	case agentmemory.FieldUpdatedBy:
+		m.ResetUpdatedBy()
 		return nil
 	case agentmemory.FieldParokiID:
 		m.ResetParokiID()
@@ -793,6 +939,8 @@ type AgentMessageMutation struct {
 	id               *uuid.UUID
 	created_at       *time.Time
 	updated_at       *time.Time
+	created_by       *uuid.UUID
+	updated_by       *uuid.UUID
 	paroki_id        *uuid.UUID
 	user_id          *uuid.UUID
 	agent_name       *string
@@ -985,6 +1133,104 @@ func (m *AgentMessageMutation) OldUpdatedAt(ctx context.Context) (v time.Time, e
 // ResetUpdatedAt resets all changes to the "updated_at" field.
 func (m *AgentMessageMutation) ResetUpdatedAt() {
 	m.updated_at = nil
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (m *AgentMessageMutation) SetCreatedBy(u uuid.UUID) {
+	m.created_by = &u
+}
+
+// CreatedBy returns the value of the "created_by" field in the mutation.
+func (m *AgentMessageMutation) CreatedBy() (r uuid.UUID, exists bool) {
+	v := m.created_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedBy returns the old "created_by" field's value of the AgentMessage entity.
+// If the AgentMessage object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AgentMessageMutation) OldCreatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedBy: %w", err)
+	}
+	return oldValue.CreatedBy, nil
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (m *AgentMessageMutation) ClearCreatedBy() {
+	m.created_by = nil
+	m.clearedFields[agentmessage.FieldCreatedBy] = struct{}{}
+}
+
+// CreatedByCleared returns if the "created_by" field was cleared in this mutation.
+func (m *AgentMessageMutation) CreatedByCleared() bool {
+	_, ok := m.clearedFields[agentmessage.FieldCreatedBy]
+	return ok
+}
+
+// ResetCreatedBy resets all changes to the "created_by" field.
+func (m *AgentMessageMutation) ResetCreatedBy() {
+	m.created_by = nil
+	delete(m.clearedFields, agentmessage.FieldCreatedBy)
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (m *AgentMessageMutation) SetUpdatedBy(u uuid.UUID) {
+	m.updated_by = &u
+}
+
+// UpdatedBy returns the value of the "updated_by" field in the mutation.
+func (m *AgentMessageMutation) UpdatedBy() (r uuid.UUID, exists bool) {
+	v := m.updated_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedBy returns the old "updated_by" field's value of the AgentMessage entity.
+// If the AgentMessage object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AgentMessageMutation) OldUpdatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedBy: %w", err)
+	}
+	return oldValue.UpdatedBy, nil
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (m *AgentMessageMutation) ClearUpdatedBy() {
+	m.updated_by = nil
+	m.clearedFields[agentmessage.FieldUpdatedBy] = struct{}{}
+}
+
+// UpdatedByCleared returns if the "updated_by" field was cleared in this mutation.
+func (m *AgentMessageMutation) UpdatedByCleared() bool {
+	_, ok := m.clearedFields[agentmessage.FieldUpdatedBy]
+	return ok
+}
+
+// ResetUpdatedBy resets all changes to the "updated_by" field.
+func (m *AgentMessageMutation) ResetUpdatedBy() {
+	m.updated_by = nil
+	delete(m.clearedFields, agentmessage.FieldUpdatedBy)
 }
 
 // SetSessionID sets the "session_id" field.
@@ -1476,12 +1722,18 @@ func (m *AgentMessageMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *AgentMessageMutation) Fields() []string {
-	fields := make([]string, 0, 12)
+	fields := make([]string, 0, 14)
 	if m.created_at != nil {
 		fields = append(fields, agentmessage.FieldCreatedAt)
 	}
 	if m.updated_at != nil {
 		fields = append(fields, agentmessage.FieldUpdatedAt)
+	}
+	if m.created_by != nil {
+		fields = append(fields, agentmessage.FieldCreatedBy)
+	}
+	if m.updated_by != nil {
+		fields = append(fields, agentmessage.FieldUpdatedBy)
 	}
 	if m.session != nil {
 		fields = append(fields, agentmessage.FieldSessionID)
@@ -1525,6 +1777,10 @@ func (m *AgentMessageMutation) Field(name string) (ent.Value, bool) {
 		return m.CreatedAt()
 	case agentmessage.FieldUpdatedAt:
 		return m.UpdatedAt()
+	case agentmessage.FieldCreatedBy:
+		return m.CreatedBy()
+	case agentmessage.FieldUpdatedBy:
+		return m.UpdatedBy()
 	case agentmessage.FieldSessionID:
 		return m.SessionID()
 	case agentmessage.FieldParokiID:
@@ -1558,6 +1814,10 @@ func (m *AgentMessageMutation) OldField(ctx context.Context, name string) (ent.V
 		return m.OldCreatedAt(ctx)
 	case agentmessage.FieldUpdatedAt:
 		return m.OldUpdatedAt(ctx)
+	case agentmessage.FieldCreatedBy:
+		return m.OldCreatedBy(ctx)
+	case agentmessage.FieldUpdatedBy:
+		return m.OldUpdatedBy(ctx)
 	case agentmessage.FieldSessionID:
 		return m.OldSessionID(ctx)
 	case agentmessage.FieldParokiID:
@@ -1600,6 +1860,20 @@ func (m *AgentMessageMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetUpdatedAt(v)
+		return nil
+	case agentmessage.FieldCreatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedBy(v)
+		return nil
+	case agentmessage.FieldUpdatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedBy(v)
 		return nil
 	case agentmessage.FieldSessionID:
 		v, ok := value.(uuid.UUID)
@@ -1701,6 +1975,12 @@ func (m *AgentMessageMutation) AddField(name string, value ent.Value) error {
 // mutation.
 func (m *AgentMessageMutation) ClearedFields() []string {
 	var fields []string
+	if m.FieldCleared(agentmessage.FieldCreatedBy) {
+		fields = append(fields, agentmessage.FieldCreatedBy)
+	}
+	if m.FieldCleared(agentmessage.FieldUpdatedBy) {
+		fields = append(fields, agentmessage.FieldUpdatedBy)
+	}
 	if m.FieldCleared(agentmessage.FieldToolCalls) {
 		fields = append(fields, agentmessage.FieldToolCalls)
 	}
@@ -1727,6 +2007,12 @@ func (m *AgentMessageMutation) FieldCleared(name string) bool {
 // error if the field is not defined in the schema.
 func (m *AgentMessageMutation) ClearField(name string) error {
 	switch name {
+	case agentmessage.FieldCreatedBy:
+		m.ClearCreatedBy()
+		return nil
+	case agentmessage.FieldUpdatedBy:
+		m.ClearUpdatedBy()
+		return nil
 	case agentmessage.FieldToolCalls:
 		m.ClearToolCalls()
 		return nil
@@ -1752,6 +2038,12 @@ func (m *AgentMessageMutation) ResetField(name string) error {
 		return nil
 	case agentmessage.FieldUpdatedAt:
 		m.ResetUpdatedAt()
+		return nil
+	case agentmessage.FieldCreatedBy:
+		m.ResetCreatedBy()
+		return nil
+	case agentmessage.FieldUpdatedBy:
+		m.ResetUpdatedBy()
 		return nil
 	case agentmessage.FieldSessionID:
 		m.ResetSessionID()
@@ -1869,6 +2161,8 @@ type AgentProviderMutation struct {
 	id            *uuid.UUID
 	created_at    *time.Time
 	updated_at    *time.Time
+	created_by    *uuid.UUID
+	updated_by    *uuid.UUID
 	name          *string
 	description   *string
 	provider      *agentprovider.Provider
@@ -2056,6 +2350,104 @@ func (m *AgentProviderMutation) OldUpdatedAt(ctx context.Context) (v time.Time, 
 // ResetUpdatedAt resets all changes to the "updated_at" field.
 func (m *AgentProviderMutation) ResetUpdatedAt() {
 	m.updated_at = nil
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (m *AgentProviderMutation) SetCreatedBy(u uuid.UUID) {
+	m.created_by = &u
+}
+
+// CreatedBy returns the value of the "created_by" field in the mutation.
+func (m *AgentProviderMutation) CreatedBy() (r uuid.UUID, exists bool) {
+	v := m.created_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedBy returns the old "created_by" field's value of the AgentProvider entity.
+// If the AgentProvider object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AgentProviderMutation) OldCreatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedBy: %w", err)
+	}
+	return oldValue.CreatedBy, nil
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (m *AgentProviderMutation) ClearCreatedBy() {
+	m.created_by = nil
+	m.clearedFields[agentprovider.FieldCreatedBy] = struct{}{}
+}
+
+// CreatedByCleared returns if the "created_by" field was cleared in this mutation.
+func (m *AgentProviderMutation) CreatedByCleared() bool {
+	_, ok := m.clearedFields[agentprovider.FieldCreatedBy]
+	return ok
+}
+
+// ResetCreatedBy resets all changes to the "created_by" field.
+func (m *AgentProviderMutation) ResetCreatedBy() {
+	m.created_by = nil
+	delete(m.clearedFields, agentprovider.FieldCreatedBy)
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (m *AgentProviderMutation) SetUpdatedBy(u uuid.UUID) {
+	m.updated_by = &u
+}
+
+// UpdatedBy returns the value of the "updated_by" field in the mutation.
+func (m *AgentProviderMutation) UpdatedBy() (r uuid.UUID, exists bool) {
+	v := m.updated_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedBy returns the old "updated_by" field's value of the AgentProvider entity.
+// If the AgentProvider object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AgentProviderMutation) OldUpdatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedBy: %w", err)
+	}
+	return oldValue.UpdatedBy, nil
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (m *AgentProviderMutation) ClearUpdatedBy() {
+	m.updated_by = nil
+	m.clearedFields[agentprovider.FieldUpdatedBy] = struct{}{}
+}
+
+// UpdatedByCleared returns if the "updated_by" field was cleared in this mutation.
+func (m *AgentProviderMutation) UpdatedByCleared() bool {
+	_, ok := m.clearedFields[agentprovider.FieldUpdatedBy]
+	return ok
+}
+
+// ResetUpdatedBy resets all changes to the "updated_by" field.
+func (m *AgentProviderMutation) ResetUpdatedBy() {
+	m.updated_by = nil
+	delete(m.clearedFields, agentprovider.FieldUpdatedBy)
 }
 
 // SetName sets the "name" field.
@@ -2323,12 +2715,18 @@ func (m *AgentProviderMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *AgentProviderMutation) Fields() []string {
-	fields := make([]string, 0, 8)
+	fields := make([]string, 0, 10)
 	if m.created_at != nil {
 		fields = append(fields, agentprovider.FieldCreatedAt)
 	}
 	if m.updated_at != nil {
 		fields = append(fields, agentprovider.FieldUpdatedAt)
+	}
+	if m.created_by != nil {
+		fields = append(fields, agentprovider.FieldCreatedBy)
+	}
+	if m.updated_by != nil {
+		fields = append(fields, agentprovider.FieldUpdatedBy)
 	}
 	if m.name != nil {
 		fields = append(fields, agentprovider.FieldName)
@@ -2360,6 +2758,10 @@ func (m *AgentProviderMutation) Field(name string) (ent.Value, bool) {
 		return m.CreatedAt()
 	case agentprovider.FieldUpdatedAt:
 		return m.UpdatedAt()
+	case agentprovider.FieldCreatedBy:
+		return m.CreatedBy()
+	case agentprovider.FieldUpdatedBy:
+		return m.UpdatedBy()
 	case agentprovider.FieldName:
 		return m.Name()
 	case agentprovider.FieldDescription:
@@ -2385,6 +2787,10 @@ func (m *AgentProviderMutation) OldField(ctx context.Context, name string) (ent.
 		return m.OldCreatedAt(ctx)
 	case agentprovider.FieldUpdatedAt:
 		return m.OldUpdatedAt(ctx)
+	case agentprovider.FieldCreatedBy:
+		return m.OldCreatedBy(ctx)
+	case agentprovider.FieldUpdatedBy:
+		return m.OldUpdatedBy(ctx)
 	case agentprovider.FieldName:
 		return m.OldName(ctx)
 	case agentprovider.FieldDescription:
@@ -2419,6 +2825,20 @@ func (m *AgentProviderMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetUpdatedAt(v)
+		return nil
+	case agentprovider.FieldCreatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedBy(v)
+		return nil
+	case agentprovider.FieldUpdatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedBy(v)
 		return nil
 	case agentprovider.FieldName:
 		v, ok := value.(string)
@@ -2491,7 +2911,14 @@ func (m *AgentProviderMutation) AddField(name string, value ent.Value) error {
 // ClearedFields returns all nullable fields that were cleared during this
 // mutation.
 func (m *AgentProviderMutation) ClearedFields() []string {
-	return nil
+	var fields []string
+	if m.FieldCleared(agentprovider.FieldCreatedBy) {
+		fields = append(fields, agentprovider.FieldCreatedBy)
+	}
+	if m.FieldCleared(agentprovider.FieldUpdatedBy) {
+		fields = append(fields, agentprovider.FieldUpdatedBy)
+	}
+	return fields
 }
 
 // FieldCleared returns a boolean indicating if a field with the given name was
@@ -2504,6 +2931,14 @@ func (m *AgentProviderMutation) FieldCleared(name string) bool {
 // ClearField clears the value of the field with the given name. It returns an
 // error if the field is not defined in the schema.
 func (m *AgentProviderMutation) ClearField(name string) error {
+	switch name {
+	case agentprovider.FieldCreatedBy:
+		m.ClearCreatedBy()
+		return nil
+	case agentprovider.FieldUpdatedBy:
+		m.ClearUpdatedBy()
+		return nil
+	}
 	return fmt.Errorf("unknown AgentProvider nullable field %s", name)
 }
 
@@ -2516,6 +2951,12 @@ func (m *AgentProviderMutation) ResetField(name string) error {
 		return nil
 	case agentprovider.FieldUpdatedAt:
 		m.ResetUpdatedAt()
+		return nil
+	case agentprovider.FieldCreatedBy:
+		m.ResetCreatedBy()
+		return nil
+	case agentprovider.FieldUpdatedBy:
+		m.ResetUpdatedBy()
 		return nil
 	case agentprovider.FieldName:
 		m.ResetName()
@@ -2595,6 +3036,8 @@ type AgentSessionMutation struct {
 	id              *uuid.UUID
 	created_at      *time.Time
 	updated_at      *time.Time
+	created_by      *uuid.UUID
+	updated_by      *uuid.UUID
 	deleted_at      *time.Time
 	paroki_id       *uuid.UUID
 	user_id         *uuid.UUID
@@ -2785,6 +3228,104 @@ func (m *AgentSessionMutation) OldUpdatedAt(ctx context.Context) (v time.Time, e
 // ResetUpdatedAt resets all changes to the "updated_at" field.
 func (m *AgentSessionMutation) ResetUpdatedAt() {
 	m.updated_at = nil
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (m *AgentSessionMutation) SetCreatedBy(u uuid.UUID) {
+	m.created_by = &u
+}
+
+// CreatedBy returns the value of the "created_by" field in the mutation.
+func (m *AgentSessionMutation) CreatedBy() (r uuid.UUID, exists bool) {
+	v := m.created_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedBy returns the old "created_by" field's value of the AgentSession entity.
+// If the AgentSession object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AgentSessionMutation) OldCreatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedBy: %w", err)
+	}
+	return oldValue.CreatedBy, nil
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (m *AgentSessionMutation) ClearCreatedBy() {
+	m.created_by = nil
+	m.clearedFields[agentsession.FieldCreatedBy] = struct{}{}
+}
+
+// CreatedByCleared returns if the "created_by" field was cleared in this mutation.
+func (m *AgentSessionMutation) CreatedByCleared() bool {
+	_, ok := m.clearedFields[agentsession.FieldCreatedBy]
+	return ok
+}
+
+// ResetCreatedBy resets all changes to the "created_by" field.
+func (m *AgentSessionMutation) ResetCreatedBy() {
+	m.created_by = nil
+	delete(m.clearedFields, agentsession.FieldCreatedBy)
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (m *AgentSessionMutation) SetUpdatedBy(u uuid.UUID) {
+	m.updated_by = &u
+}
+
+// UpdatedBy returns the value of the "updated_by" field in the mutation.
+func (m *AgentSessionMutation) UpdatedBy() (r uuid.UUID, exists bool) {
+	v := m.updated_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedBy returns the old "updated_by" field's value of the AgentSession entity.
+// If the AgentSession object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AgentSessionMutation) OldUpdatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedBy: %w", err)
+	}
+	return oldValue.UpdatedBy, nil
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (m *AgentSessionMutation) ClearUpdatedBy() {
+	m.updated_by = nil
+	m.clearedFields[agentsession.FieldUpdatedBy] = struct{}{}
+}
+
+// UpdatedByCleared returns if the "updated_by" field was cleared in this mutation.
+func (m *AgentSessionMutation) UpdatedByCleared() bool {
+	_, ok := m.clearedFields[agentsession.FieldUpdatedBy]
+	return ok
+}
+
+// ResetUpdatedBy resets all changes to the "updated_by" field.
+func (m *AgentSessionMutation) ResetUpdatedBy() {
+	m.updated_by = nil
+	delete(m.clearedFields, agentsession.FieldUpdatedBy)
 }
 
 // SetDeletedAt sets the "deleted_at" field.
@@ -3166,12 +3707,18 @@ func (m *AgentSessionMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *AgentSessionMutation) Fields() []string {
-	fields := make([]string, 0, 9)
+	fields := make([]string, 0, 11)
 	if m.created_at != nil {
 		fields = append(fields, agentsession.FieldCreatedAt)
 	}
 	if m.updated_at != nil {
 		fields = append(fields, agentsession.FieldUpdatedAt)
+	}
+	if m.created_by != nil {
+		fields = append(fields, agentsession.FieldCreatedBy)
+	}
+	if m.updated_by != nil {
+		fields = append(fields, agentsession.FieldUpdatedBy)
 	}
 	if m.deleted_at != nil {
 		fields = append(fields, agentsession.FieldDeletedAt)
@@ -3206,6 +3753,10 @@ func (m *AgentSessionMutation) Field(name string) (ent.Value, bool) {
 		return m.CreatedAt()
 	case agentsession.FieldUpdatedAt:
 		return m.UpdatedAt()
+	case agentsession.FieldCreatedBy:
+		return m.CreatedBy()
+	case agentsession.FieldUpdatedBy:
+		return m.UpdatedBy()
 	case agentsession.FieldDeletedAt:
 		return m.DeletedAt()
 	case agentsession.FieldParokiID:
@@ -3233,6 +3784,10 @@ func (m *AgentSessionMutation) OldField(ctx context.Context, name string) (ent.V
 		return m.OldCreatedAt(ctx)
 	case agentsession.FieldUpdatedAt:
 		return m.OldUpdatedAt(ctx)
+	case agentsession.FieldCreatedBy:
+		return m.OldCreatedBy(ctx)
+	case agentsession.FieldUpdatedBy:
+		return m.OldUpdatedBy(ctx)
 	case agentsession.FieldDeletedAt:
 		return m.OldDeletedAt(ctx)
 	case agentsession.FieldParokiID:
@@ -3269,6 +3824,20 @@ func (m *AgentSessionMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetUpdatedAt(v)
+		return nil
+	case agentsession.FieldCreatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedBy(v)
+		return nil
+	case agentsession.FieldUpdatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedBy(v)
 		return nil
 	case agentsession.FieldDeletedAt:
 		v, ok := value.(time.Time)
@@ -3349,6 +3918,12 @@ func (m *AgentSessionMutation) AddField(name string, value ent.Value) error {
 // mutation.
 func (m *AgentSessionMutation) ClearedFields() []string {
 	var fields []string
+	if m.FieldCleared(agentsession.FieldCreatedBy) {
+		fields = append(fields, agentsession.FieldCreatedBy)
+	}
+	if m.FieldCleared(agentsession.FieldUpdatedBy) {
+		fields = append(fields, agentsession.FieldUpdatedBy)
+	}
 	if m.FieldCleared(agentsession.FieldDeletedAt) {
 		fields = append(fields, agentsession.FieldDeletedAt)
 	}
@@ -3372,6 +3947,12 @@ func (m *AgentSessionMutation) FieldCleared(name string) bool {
 // error if the field is not defined in the schema.
 func (m *AgentSessionMutation) ClearField(name string) error {
 	switch name {
+	case agentsession.FieldCreatedBy:
+		m.ClearCreatedBy()
+		return nil
+	case agentsession.FieldUpdatedBy:
+		m.ClearUpdatedBy()
+		return nil
 	case agentsession.FieldDeletedAt:
 		m.ClearDeletedAt()
 		return nil
@@ -3394,6 +3975,12 @@ func (m *AgentSessionMutation) ResetField(name string) error {
 		return nil
 	case agentsession.FieldUpdatedAt:
 		m.ResetUpdatedAt()
+		return nil
+	case agentsession.FieldCreatedBy:
+		m.ResetCreatedBy()
+		return nil
+	case agentsession.FieldUpdatedBy:
+		m.ResetUpdatedBy()
 		return nil
 	case agentsession.FieldDeletedAt:
 		m.ResetDeletedAt()
@@ -3512,6 +4099,8 @@ type CantusMutation struct {
 	id            *uuid.UUID
 	created_at    *time.Time
 	updated_at    *time.Time
+	created_by    *uuid.UUID
+	updated_by    *uuid.UUID
 	deleted_at    *time.Time
 	slug          *string
 	jenis         *cantus.Jenis
@@ -3528,7 +4117,6 @@ type CantusMutation struct {
 	appendmedia   []schema.CantusMediaItem
 	meta          *map[string]interface{}
 	active        *bool
-	created_by    *uuid.UUID
 	clearedFields map[string]struct{}
 	done          bool
 	oldValue      func(context.Context) (*Cantus, error)
@@ -3709,6 +4297,104 @@ func (m *CantusMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err err
 // ResetUpdatedAt resets all changes to the "updated_at" field.
 func (m *CantusMutation) ResetUpdatedAt() {
 	m.updated_at = nil
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (m *CantusMutation) SetCreatedBy(u uuid.UUID) {
+	m.created_by = &u
+}
+
+// CreatedBy returns the value of the "created_by" field in the mutation.
+func (m *CantusMutation) CreatedBy() (r uuid.UUID, exists bool) {
+	v := m.created_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedBy returns the old "created_by" field's value of the Cantus entity.
+// If the Cantus object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CantusMutation) OldCreatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedBy: %w", err)
+	}
+	return oldValue.CreatedBy, nil
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (m *CantusMutation) ClearCreatedBy() {
+	m.created_by = nil
+	m.clearedFields[cantus.FieldCreatedBy] = struct{}{}
+}
+
+// CreatedByCleared returns if the "created_by" field was cleared in this mutation.
+func (m *CantusMutation) CreatedByCleared() bool {
+	_, ok := m.clearedFields[cantus.FieldCreatedBy]
+	return ok
+}
+
+// ResetCreatedBy resets all changes to the "created_by" field.
+func (m *CantusMutation) ResetCreatedBy() {
+	m.created_by = nil
+	delete(m.clearedFields, cantus.FieldCreatedBy)
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (m *CantusMutation) SetUpdatedBy(u uuid.UUID) {
+	m.updated_by = &u
+}
+
+// UpdatedBy returns the value of the "updated_by" field in the mutation.
+func (m *CantusMutation) UpdatedBy() (r uuid.UUID, exists bool) {
+	v := m.updated_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedBy returns the old "updated_by" field's value of the Cantus entity.
+// If the Cantus object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CantusMutation) OldUpdatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedBy: %w", err)
+	}
+	return oldValue.UpdatedBy, nil
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (m *CantusMutation) ClearUpdatedBy() {
+	m.updated_by = nil
+	m.clearedFields[cantus.FieldUpdatedBy] = struct{}{}
+}
+
+// UpdatedByCleared returns if the "updated_by" field was cleared in this mutation.
+func (m *CantusMutation) UpdatedByCleared() bool {
+	_, ok := m.clearedFields[cantus.FieldUpdatedBy]
+	return ok
+}
+
+// ResetUpdatedBy resets all changes to the "updated_by" field.
+func (m *CantusMutation) ResetUpdatedBy() {
+	m.updated_by = nil
+	delete(m.clearedFields, cantus.FieldUpdatedBy)
 }
 
 // SetDeletedAt sets the "deleted_at" field.
@@ -4363,55 +5049,6 @@ func (m *CantusMutation) ResetActive() {
 	m.active = nil
 }
 
-// SetCreatedBy sets the "created_by" field.
-func (m *CantusMutation) SetCreatedBy(u uuid.UUID) {
-	m.created_by = &u
-}
-
-// CreatedBy returns the value of the "created_by" field in the mutation.
-func (m *CantusMutation) CreatedBy() (r uuid.UUID, exists bool) {
-	v := m.created_by
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldCreatedBy returns the old "created_by" field's value of the Cantus entity.
-// If the Cantus object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *CantusMutation) OldCreatedBy(ctx context.Context) (v *uuid.UUID, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldCreatedBy is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldCreatedBy requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldCreatedBy: %w", err)
-	}
-	return oldValue.CreatedBy, nil
-}
-
-// ClearCreatedBy clears the value of the "created_by" field.
-func (m *CantusMutation) ClearCreatedBy() {
-	m.created_by = nil
-	m.clearedFields[cantus.FieldCreatedBy] = struct{}{}
-}
-
-// CreatedByCleared returns if the "created_by" field was cleared in this mutation.
-func (m *CantusMutation) CreatedByCleared() bool {
-	_, ok := m.clearedFields[cantus.FieldCreatedBy]
-	return ok
-}
-
-// ResetCreatedBy resets all changes to the "created_by" field.
-func (m *CantusMutation) ResetCreatedBy() {
-	m.created_by = nil
-	delete(m.clearedFields, cantus.FieldCreatedBy)
-}
-
 // Where appends a list predicates to the CantusMutation builder.
 func (m *CantusMutation) Where(ps ...predicate.Cantus) {
 	m.predicates = append(m.predicates, ps...)
@@ -4446,12 +5083,18 @@ func (m *CantusMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *CantusMutation) Fields() []string {
-	fields := make([]string, 0, 17)
+	fields := make([]string, 0, 18)
 	if m.created_at != nil {
 		fields = append(fields, cantus.FieldCreatedAt)
 	}
 	if m.updated_at != nil {
 		fields = append(fields, cantus.FieldUpdatedAt)
+	}
+	if m.created_by != nil {
+		fields = append(fields, cantus.FieldCreatedBy)
+	}
+	if m.updated_by != nil {
+		fields = append(fields, cantus.FieldUpdatedBy)
 	}
 	if m.deleted_at != nil {
 		fields = append(fields, cantus.FieldDeletedAt)
@@ -4495,9 +5138,6 @@ func (m *CantusMutation) Fields() []string {
 	if m.active != nil {
 		fields = append(fields, cantus.FieldActive)
 	}
-	if m.created_by != nil {
-		fields = append(fields, cantus.FieldCreatedBy)
-	}
 	return fields
 }
 
@@ -4510,6 +5150,10 @@ func (m *CantusMutation) Field(name string) (ent.Value, bool) {
 		return m.CreatedAt()
 	case cantus.FieldUpdatedAt:
 		return m.UpdatedAt()
+	case cantus.FieldCreatedBy:
+		return m.CreatedBy()
+	case cantus.FieldUpdatedBy:
+		return m.UpdatedBy()
 	case cantus.FieldDeletedAt:
 		return m.DeletedAt()
 	case cantus.FieldSlug:
@@ -4538,8 +5182,6 @@ func (m *CantusMutation) Field(name string) (ent.Value, bool) {
 		return m.Meta()
 	case cantus.FieldActive:
 		return m.Active()
-	case cantus.FieldCreatedBy:
-		return m.CreatedBy()
 	}
 	return nil, false
 }
@@ -4553,6 +5195,10 @@ func (m *CantusMutation) OldField(ctx context.Context, name string) (ent.Value, 
 		return m.OldCreatedAt(ctx)
 	case cantus.FieldUpdatedAt:
 		return m.OldUpdatedAt(ctx)
+	case cantus.FieldCreatedBy:
+		return m.OldCreatedBy(ctx)
+	case cantus.FieldUpdatedBy:
+		return m.OldUpdatedBy(ctx)
 	case cantus.FieldDeletedAt:
 		return m.OldDeletedAt(ctx)
 	case cantus.FieldSlug:
@@ -4581,8 +5227,6 @@ func (m *CantusMutation) OldField(ctx context.Context, name string) (ent.Value, 
 		return m.OldMeta(ctx)
 	case cantus.FieldActive:
 		return m.OldActive(ctx)
-	case cantus.FieldCreatedBy:
-		return m.OldCreatedBy(ctx)
 	}
 	return nil, fmt.Errorf("unknown Cantus field %s", name)
 }
@@ -4605,6 +5249,20 @@ func (m *CantusMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetUpdatedAt(v)
+		return nil
+	case cantus.FieldCreatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedBy(v)
+		return nil
+	case cantus.FieldUpdatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedBy(v)
 		return nil
 	case cantus.FieldDeletedAt:
 		v, ok := value.(time.Time)
@@ -4704,13 +5362,6 @@ func (m *CantusMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetActive(v)
 		return nil
-	case cantus.FieldCreatedBy:
-		v, ok := value.(uuid.UUID)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetCreatedBy(v)
-		return nil
 	}
 	return fmt.Errorf("unknown Cantus field %s", name)
 }
@@ -4741,6 +5392,12 @@ func (m *CantusMutation) AddField(name string, value ent.Value) error {
 // mutation.
 func (m *CantusMutation) ClearedFields() []string {
 	var fields []string
+	if m.FieldCleared(cantus.FieldCreatedBy) {
+		fields = append(fields, cantus.FieldCreatedBy)
+	}
+	if m.FieldCleared(cantus.FieldUpdatedBy) {
+		fields = append(fields, cantus.FieldUpdatedBy)
+	}
 	if m.FieldCleared(cantus.FieldDeletedAt) {
 		fields = append(fields, cantus.FieldDeletedAt)
 	}
@@ -4768,9 +5425,6 @@ func (m *CantusMutation) ClearedFields() []string {
 	if m.FieldCleared(cantus.FieldMeta) {
 		fields = append(fields, cantus.FieldMeta)
 	}
-	if m.FieldCleared(cantus.FieldCreatedBy) {
-		fields = append(fields, cantus.FieldCreatedBy)
-	}
 	return fields
 }
 
@@ -4785,6 +5439,12 @@ func (m *CantusMutation) FieldCleared(name string) bool {
 // error if the field is not defined in the schema.
 func (m *CantusMutation) ClearField(name string) error {
 	switch name {
+	case cantus.FieldCreatedBy:
+		m.ClearCreatedBy()
+		return nil
+	case cantus.FieldUpdatedBy:
+		m.ClearUpdatedBy()
+		return nil
 	case cantus.FieldDeletedAt:
 		m.ClearDeletedAt()
 		return nil
@@ -4812,9 +5472,6 @@ func (m *CantusMutation) ClearField(name string) error {
 	case cantus.FieldMeta:
 		m.ClearMeta()
 		return nil
-	case cantus.FieldCreatedBy:
-		m.ClearCreatedBy()
-		return nil
 	}
 	return fmt.Errorf("unknown Cantus nullable field %s", name)
 }
@@ -4828,6 +5485,12 @@ func (m *CantusMutation) ResetField(name string) error {
 		return nil
 	case cantus.FieldUpdatedAt:
 		m.ResetUpdatedAt()
+		return nil
+	case cantus.FieldCreatedBy:
+		m.ResetCreatedBy()
+		return nil
+	case cantus.FieldUpdatedBy:
+		m.ResetUpdatedBy()
 		return nil
 	case cantus.FieldDeletedAt:
 		m.ResetDeletedAt()
@@ -4870,9 +5533,6 @@ func (m *CantusMutation) ResetField(name string) error {
 		return nil
 	case cantus.FieldActive:
 		m.ResetActive()
-		return nil
-	case cantus.FieldCreatedBy:
-		m.ResetCreatedBy()
 		return nil
 	}
 	return fmt.Errorf("unknown Cantus field %s", name)
@@ -5590,10 +6250,11 @@ type EventMutation struct {
 	id            *uuid.UUID
 	created_at    *time.Time
 	updated_at    *time.Time
+	created_by    *uuid.UUID
+	updated_by    *uuid.UUID
 	deleted_at    *time.Time
 	paroki_id     *uuid.UUID
 	org_id        *uuid.UUID
-	created_by    *uuid.UUID
 	title         *string
 	jenis         *string
 	description   *string
@@ -5789,6 +6450,104 @@ func (m *EventMutation) ResetUpdatedAt() {
 	m.updated_at = nil
 }
 
+// SetCreatedBy sets the "created_by" field.
+func (m *EventMutation) SetCreatedBy(u uuid.UUID) {
+	m.created_by = &u
+}
+
+// CreatedBy returns the value of the "created_by" field in the mutation.
+func (m *EventMutation) CreatedBy() (r uuid.UUID, exists bool) {
+	v := m.created_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedBy returns the old "created_by" field's value of the Event entity.
+// If the Event object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EventMutation) OldCreatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedBy: %w", err)
+	}
+	return oldValue.CreatedBy, nil
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (m *EventMutation) ClearCreatedBy() {
+	m.created_by = nil
+	m.clearedFields[event.FieldCreatedBy] = struct{}{}
+}
+
+// CreatedByCleared returns if the "created_by" field was cleared in this mutation.
+func (m *EventMutation) CreatedByCleared() bool {
+	_, ok := m.clearedFields[event.FieldCreatedBy]
+	return ok
+}
+
+// ResetCreatedBy resets all changes to the "created_by" field.
+func (m *EventMutation) ResetCreatedBy() {
+	m.created_by = nil
+	delete(m.clearedFields, event.FieldCreatedBy)
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (m *EventMutation) SetUpdatedBy(u uuid.UUID) {
+	m.updated_by = &u
+}
+
+// UpdatedBy returns the value of the "updated_by" field in the mutation.
+func (m *EventMutation) UpdatedBy() (r uuid.UUID, exists bool) {
+	v := m.updated_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedBy returns the old "updated_by" field's value of the Event entity.
+// If the Event object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EventMutation) OldUpdatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedBy: %w", err)
+	}
+	return oldValue.UpdatedBy, nil
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (m *EventMutation) ClearUpdatedBy() {
+	m.updated_by = nil
+	m.clearedFields[event.FieldUpdatedBy] = struct{}{}
+}
+
+// UpdatedByCleared returns if the "updated_by" field was cleared in this mutation.
+func (m *EventMutation) UpdatedByCleared() bool {
+	_, ok := m.clearedFields[event.FieldUpdatedBy]
+	return ok
+}
+
+// ResetUpdatedBy resets all changes to the "updated_by" field.
+func (m *EventMutation) ResetUpdatedBy() {
+	m.updated_by = nil
+	delete(m.clearedFields, event.FieldUpdatedBy)
+}
+
 // SetDeletedAt sets the "deleted_at" field.
 func (m *EventMutation) SetDeletedAt(t time.Time) {
 	m.deleted_at = &t
@@ -5921,42 +6680,6 @@ func (m *EventMutation) OrgIDCleared() bool {
 func (m *EventMutation) ResetOrgID() {
 	m.org_id = nil
 	delete(m.clearedFields, event.FieldOrgID)
-}
-
-// SetCreatedBy sets the "created_by" field.
-func (m *EventMutation) SetCreatedBy(u uuid.UUID) {
-	m.created_by = &u
-}
-
-// CreatedBy returns the value of the "created_by" field in the mutation.
-func (m *EventMutation) CreatedBy() (r uuid.UUID, exists bool) {
-	v := m.created_by
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldCreatedBy returns the old "created_by" field's value of the Event entity.
-// If the Event object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *EventMutation) OldCreatedBy(ctx context.Context) (v uuid.UUID, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldCreatedBy is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldCreatedBy requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldCreatedBy: %w", err)
-	}
-	return oldValue.CreatedBy, nil
-}
-
-// ResetCreatedBy resets all changes to the "created_by" field.
-func (m *EventMutation) ResetCreatedBy() {
-	m.created_by = nil
 }
 
 // SetTitle sets the "title" field.
@@ -6459,12 +7182,18 @@ func (m *EventMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *EventMutation) Fields() []string {
-	fields := make([]string, 0, 16)
+	fields := make([]string, 0, 17)
 	if m.created_at != nil {
 		fields = append(fields, event.FieldCreatedAt)
 	}
 	if m.updated_at != nil {
 		fields = append(fields, event.FieldUpdatedAt)
+	}
+	if m.created_by != nil {
+		fields = append(fields, event.FieldCreatedBy)
+	}
+	if m.updated_by != nil {
+		fields = append(fields, event.FieldUpdatedBy)
 	}
 	if m.deleted_at != nil {
 		fields = append(fields, event.FieldDeletedAt)
@@ -6474,9 +7203,6 @@ func (m *EventMutation) Fields() []string {
 	}
 	if m.org_id != nil {
 		fields = append(fields, event.FieldOrgID)
-	}
-	if m.created_by != nil {
-		fields = append(fields, event.FieldCreatedBy)
 	}
 	if m.title != nil {
 		fields = append(fields, event.FieldTitle)
@@ -6520,14 +7246,16 @@ func (m *EventMutation) Field(name string) (ent.Value, bool) {
 		return m.CreatedAt()
 	case event.FieldUpdatedAt:
 		return m.UpdatedAt()
+	case event.FieldCreatedBy:
+		return m.CreatedBy()
+	case event.FieldUpdatedBy:
+		return m.UpdatedBy()
 	case event.FieldDeletedAt:
 		return m.DeletedAt()
 	case event.FieldParokiID:
 		return m.ParokiID()
 	case event.FieldOrgID:
 		return m.OrgID()
-	case event.FieldCreatedBy:
-		return m.CreatedBy()
 	case event.FieldTitle:
 		return m.Title()
 	case event.FieldJenis:
@@ -6561,14 +7289,16 @@ func (m *EventMutation) OldField(ctx context.Context, name string) (ent.Value, e
 		return m.OldCreatedAt(ctx)
 	case event.FieldUpdatedAt:
 		return m.OldUpdatedAt(ctx)
+	case event.FieldCreatedBy:
+		return m.OldCreatedBy(ctx)
+	case event.FieldUpdatedBy:
+		return m.OldUpdatedBy(ctx)
 	case event.FieldDeletedAt:
 		return m.OldDeletedAt(ctx)
 	case event.FieldParokiID:
 		return m.OldParokiID(ctx)
 	case event.FieldOrgID:
 		return m.OldOrgID(ctx)
-	case event.FieldCreatedBy:
-		return m.OldCreatedBy(ctx)
 	case event.FieldTitle:
 		return m.OldTitle(ctx)
 	case event.FieldJenis:
@@ -6612,6 +7342,20 @@ func (m *EventMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetUpdatedAt(v)
 		return nil
+	case event.FieldCreatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedBy(v)
+		return nil
+	case event.FieldUpdatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedBy(v)
+		return nil
 	case event.FieldDeletedAt:
 		v, ok := value.(time.Time)
 		if !ok {
@@ -6632,13 +7376,6 @@ func (m *EventMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetOrgID(v)
-		return nil
-	case event.FieldCreatedBy:
-		v, ok := value.(uuid.UUID)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetCreatedBy(v)
 		return nil
 	case event.FieldTitle:
 		v, ok := value.(string)
@@ -6740,6 +7477,12 @@ func (m *EventMutation) AddField(name string, value ent.Value) error {
 // mutation.
 func (m *EventMutation) ClearedFields() []string {
 	var fields []string
+	if m.FieldCleared(event.FieldCreatedBy) {
+		fields = append(fields, event.FieldCreatedBy)
+	}
+	if m.FieldCleared(event.FieldUpdatedBy) {
+		fields = append(fields, event.FieldUpdatedBy)
+	}
 	if m.FieldCleared(event.FieldDeletedAt) {
 		fields = append(fields, event.FieldDeletedAt)
 	}
@@ -6772,6 +7515,12 @@ func (m *EventMutation) FieldCleared(name string) bool {
 // error if the field is not defined in the schema.
 func (m *EventMutation) ClearField(name string) error {
 	switch name {
+	case event.FieldCreatedBy:
+		m.ClearCreatedBy()
+		return nil
+	case event.FieldUpdatedBy:
+		m.ClearUpdatedBy()
+		return nil
 	case event.FieldDeletedAt:
 		m.ClearDeletedAt()
 		return nil
@@ -6804,6 +7553,12 @@ func (m *EventMutation) ResetField(name string) error {
 	case event.FieldUpdatedAt:
 		m.ResetUpdatedAt()
 		return nil
+	case event.FieldCreatedBy:
+		m.ResetCreatedBy()
+		return nil
+	case event.FieldUpdatedBy:
+		m.ResetUpdatedBy()
+		return nil
 	case event.FieldDeletedAt:
 		m.ResetDeletedAt()
 		return nil
@@ -6812,9 +7567,6 @@ func (m *EventMutation) ResetField(name string) error {
 		return nil
 	case event.FieldOrgID:
 		m.ResetOrgID()
-		return nil
-	case event.FieldCreatedBy:
-		m.ResetCreatedBy()
 		return nil
 	case event.FieldTitle:
 		m.ResetTitle()
@@ -6942,6 +7694,8 @@ type EventRSVPMutation struct {
 	id            *uuid.UUID
 	created_at    *time.Time
 	updated_at    *time.Time
+	created_by    *uuid.UUID
+	updated_by    *uuid.UUID
 	paroki_id     *uuid.UUID
 	user_id       *uuid.UUID
 	status        *eventrsvp.Status
@@ -7128,6 +7882,104 @@ func (m *EventRSVPMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err 
 // ResetUpdatedAt resets all changes to the "updated_at" field.
 func (m *EventRSVPMutation) ResetUpdatedAt() {
 	m.updated_at = nil
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (m *EventRSVPMutation) SetCreatedBy(u uuid.UUID) {
+	m.created_by = &u
+}
+
+// CreatedBy returns the value of the "created_by" field in the mutation.
+func (m *EventRSVPMutation) CreatedBy() (r uuid.UUID, exists bool) {
+	v := m.created_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedBy returns the old "created_by" field's value of the EventRSVP entity.
+// If the EventRSVP object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EventRSVPMutation) OldCreatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedBy: %w", err)
+	}
+	return oldValue.CreatedBy, nil
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (m *EventRSVPMutation) ClearCreatedBy() {
+	m.created_by = nil
+	m.clearedFields[eventrsvp.FieldCreatedBy] = struct{}{}
+}
+
+// CreatedByCleared returns if the "created_by" field was cleared in this mutation.
+func (m *EventRSVPMutation) CreatedByCleared() bool {
+	_, ok := m.clearedFields[eventrsvp.FieldCreatedBy]
+	return ok
+}
+
+// ResetCreatedBy resets all changes to the "created_by" field.
+func (m *EventRSVPMutation) ResetCreatedBy() {
+	m.created_by = nil
+	delete(m.clearedFields, eventrsvp.FieldCreatedBy)
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (m *EventRSVPMutation) SetUpdatedBy(u uuid.UUID) {
+	m.updated_by = &u
+}
+
+// UpdatedBy returns the value of the "updated_by" field in the mutation.
+func (m *EventRSVPMutation) UpdatedBy() (r uuid.UUID, exists bool) {
+	v := m.updated_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedBy returns the old "updated_by" field's value of the EventRSVP entity.
+// If the EventRSVP object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EventRSVPMutation) OldUpdatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedBy: %w", err)
+	}
+	return oldValue.UpdatedBy, nil
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (m *EventRSVPMutation) ClearUpdatedBy() {
+	m.updated_by = nil
+	m.clearedFields[eventrsvp.FieldUpdatedBy] = struct{}{}
+}
+
+// UpdatedByCleared returns if the "updated_by" field was cleared in this mutation.
+func (m *EventRSVPMutation) UpdatedByCleared() bool {
+	_, ok := m.clearedFields[eventrsvp.FieldUpdatedBy]
+	return ok
+}
+
+// ResetUpdatedBy resets all changes to the "updated_by" field.
+func (m *EventRSVPMutation) ResetUpdatedBy() {
+	m.updated_by = nil
+	delete(m.clearedFields, eventrsvp.FieldUpdatedBy)
 }
 
 // SetParokiID sets the "paroki_id" field.
@@ -7384,12 +8236,18 @@ func (m *EventRSVPMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *EventRSVPMutation) Fields() []string {
-	fields := make([]string, 0, 7)
+	fields := make([]string, 0, 9)
 	if m.created_at != nil {
 		fields = append(fields, eventrsvp.FieldCreatedAt)
 	}
 	if m.updated_at != nil {
 		fields = append(fields, eventrsvp.FieldUpdatedAt)
+	}
+	if m.created_by != nil {
+		fields = append(fields, eventrsvp.FieldCreatedBy)
+	}
+	if m.updated_by != nil {
+		fields = append(fields, eventrsvp.FieldUpdatedBy)
 	}
 	if m.paroki_id != nil {
 		fields = append(fields, eventrsvp.FieldParokiID)
@@ -7418,6 +8276,10 @@ func (m *EventRSVPMutation) Field(name string) (ent.Value, bool) {
 		return m.CreatedAt()
 	case eventrsvp.FieldUpdatedAt:
 		return m.UpdatedAt()
+	case eventrsvp.FieldCreatedBy:
+		return m.CreatedBy()
+	case eventrsvp.FieldUpdatedBy:
+		return m.UpdatedBy()
 	case eventrsvp.FieldParokiID:
 		return m.ParokiID()
 	case eventrsvp.FieldEventID:
@@ -7441,6 +8303,10 @@ func (m *EventRSVPMutation) OldField(ctx context.Context, name string) (ent.Valu
 		return m.OldCreatedAt(ctx)
 	case eventrsvp.FieldUpdatedAt:
 		return m.OldUpdatedAt(ctx)
+	case eventrsvp.FieldCreatedBy:
+		return m.OldCreatedBy(ctx)
+	case eventrsvp.FieldUpdatedBy:
+		return m.OldUpdatedBy(ctx)
 	case eventrsvp.FieldParokiID:
 		return m.OldParokiID(ctx)
 	case eventrsvp.FieldEventID:
@@ -7473,6 +8339,20 @@ func (m *EventRSVPMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetUpdatedAt(v)
+		return nil
+	case eventrsvp.FieldCreatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedBy(v)
+		return nil
+	case eventrsvp.FieldUpdatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedBy(v)
 		return nil
 	case eventrsvp.FieldParokiID:
 		v, ok := value.(uuid.UUID)
@@ -7539,6 +8419,12 @@ func (m *EventRSVPMutation) AddField(name string, value ent.Value) error {
 // mutation.
 func (m *EventRSVPMutation) ClearedFields() []string {
 	var fields []string
+	if m.FieldCleared(eventrsvp.FieldCreatedBy) {
+		fields = append(fields, eventrsvp.FieldCreatedBy)
+	}
+	if m.FieldCleared(eventrsvp.FieldUpdatedBy) {
+		fields = append(fields, eventrsvp.FieldUpdatedBy)
+	}
 	if m.FieldCleared(eventrsvp.FieldNote) {
 		fields = append(fields, eventrsvp.FieldNote)
 	}
@@ -7556,6 +8442,12 @@ func (m *EventRSVPMutation) FieldCleared(name string) bool {
 // error if the field is not defined in the schema.
 func (m *EventRSVPMutation) ClearField(name string) error {
 	switch name {
+	case eventrsvp.FieldCreatedBy:
+		m.ClearCreatedBy()
+		return nil
+	case eventrsvp.FieldUpdatedBy:
+		m.ClearUpdatedBy()
+		return nil
 	case eventrsvp.FieldNote:
 		m.ClearNote()
 		return nil
@@ -7572,6 +8464,12 @@ func (m *EventRSVPMutation) ResetField(name string) error {
 		return nil
 	case eventrsvp.FieldUpdatedAt:
 		m.ResetUpdatedAt()
+		return nil
+	case eventrsvp.FieldCreatedBy:
+		m.ResetCreatedBy()
+		return nil
+	case eventrsvp.FieldUpdatedBy:
+		m.ResetUpdatedBy()
 		return nil
 	case eventrsvp.FieldParokiID:
 		m.ResetParokiID()
@@ -7674,6 +8572,8 @@ type KecamatanMutation struct {
 	id               *uuid.UUID
 	created_at       *time.Time
 	updated_at       *time.Time
+	created_by       *uuid.UUID
+	updated_by       *uuid.UUID
 	deleted_at       *time.Time
 	kode             *string
 	nama             *string
@@ -7684,6 +8584,9 @@ type KecamatanMutation struct {
 	kelurahan        map[uuid.UUID]struct{}
 	removedkelurahan map[uuid.UUID]struct{}
 	clearedkelurahan bool
+	keuskupan        map[uuid.UUID]struct{}
+	removedkeuskupan map[uuid.UUID]struct{}
+	clearedkeuskupan bool
 	paroki           map[uuid.UUID]struct{}
 	removedparoki    map[uuid.UUID]struct{}
 	clearedparoki    bool
@@ -7866,6 +8769,104 @@ func (m *KecamatanMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err 
 // ResetUpdatedAt resets all changes to the "updated_at" field.
 func (m *KecamatanMutation) ResetUpdatedAt() {
 	m.updated_at = nil
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (m *KecamatanMutation) SetCreatedBy(u uuid.UUID) {
+	m.created_by = &u
+}
+
+// CreatedBy returns the value of the "created_by" field in the mutation.
+func (m *KecamatanMutation) CreatedBy() (r uuid.UUID, exists bool) {
+	v := m.created_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedBy returns the old "created_by" field's value of the Kecamatan entity.
+// If the Kecamatan object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KecamatanMutation) OldCreatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedBy: %w", err)
+	}
+	return oldValue.CreatedBy, nil
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (m *KecamatanMutation) ClearCreatedBy() {
+	m.created_by = nil
+	m.clearedFields[kecamatan.FieldCreatedBy] = struct{}{}
+}
+
+// CreatedByCleared returns if the "created_by" field was cleared in this mutation.
+func (m *KecamatanMutation) CreatedByCleared() bool {
+	_, ok := m.clearedFields[kecamatan.FieldCreatedBy]
+	return ok
+}
+
+// ResetCreatedBy resets all changes to the "created_by" field.
+func (m *KecamatanMutation) ResetCreatedBy() {
+	m.created_by = nil
+	delete(m.clearedFields, kecamatan.FieldCreatedBy)
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (m *KecamatanMutation) SetUpdatedBy(u uuid.UUID) {
+	m.updated_by = &u
+}
+
+// UpdatedBy returns the value of the "updated_by" field in the mutation.
+func (m *KecamatanMutation) UpdatedBy() (r uuid.UUID, exists bool) {
+	v := m.updated_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedBy returns the old "updated_by" field's value of the Kecamatan entity.
+// If the Kecamatan object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KecamatanMutation) OldUpdatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedBy: %w", err)
+	}
+	return oldValue.UpdatedBy, nil
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (m *KecamatanMutation) ClearUpdatedBy() {
+	m.updated_by = nil
+	m.clearedFields[kecamatan.FieldUpdatedBy] = struct{}{}
+}
+
+// UpdatedByCleared returns if the "updated_by" field was cleared in this mutation.
+func (m *KecamatanMutation) UpdatedByCleared() bool {
+	_, ok := m.clearedFields[kecamatan.FieldUpdatedBy]
+	return ok
+}
+
+// ResetUpdatedBy resets all changes to the "updated_by" field.
+func (m *KecamatanMutation) ResetUpdatedBy() {
+	m.updated_by = nil
+	delete(m.clearedFields, kecamatan.FieldUpdatedBy)
 }
 
 // SetDeletedAt sets the "deleted_at" field.
@@ -8142,6 +9143,60 @@ func (m *KecamatanMutation) ResetKelurahan() {
 	m.removedkelurahan = nil
 }
 
+// AddKeuskupanIDs adds the "keuskupan" edge to the Keuskupan entity by ids.
+func (m *KecamatanMutation) AddKeuskupanIDs(ids ...uuid.UUID) {
+	if m.keuskupan == nil {
+		m.keuskupan = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		m.keuskupan[ids[i]] = struct{}{}
+	}
+}
+
+// ClearKeuskupan clears the "keuskupan" edge to the Keuskupan entity.
+func (m *KecamatanMutation) ClearKeuskupan() {
+	m.clearedkeuskupan = true
+}
+
+// KeuskupanCleared reports if the "keuskupan" edge to the Keuskupan entity was cleared.
+func (m *KecamatanMutation) KeuskupanCleared() bool {
+	return m.clearedkeuskupan
+}
+
+// RemoveKeuskupanIDs removes the "keuskupan" edge to the Keuskupan entity by IDs.
+func (m *KecamatanMutation) RemoveKeuskupanIDs(ids ...uuid.UUID) {
+	if m.removedkeuskupan == nil {
+		m.removedkeuskupan = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		delete(m.keuskupan, ids[i])
+		m.removedkeuskupan[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedKeuskupan returns the removed IDs of the "keuskupan" edge to the Keuskupan entity.
+func (m *KecamatanMutation) RemovedKeuskupanIDs() (ids []uuid.UUID) {
+	for id := range m.removedkeuskupan {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// KeuskupanIDs returns the "keuskupan" edge IDs in the mutation.
+func (m *KecamatanMutation) KeuskupanIDs() (ids []uuid.UUID) {
+	for id := range m.keuskupan {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetKeuskupan resets all changes to the "keuskupan" edge.
+func (m *KecamatanMutation) ResetKeuskupan() {
+	m.keuskupan = nil
+	m.clearedkeuskupan = false
+	m.removedkeuskupan = nil
+}
+
 // AddParokiIDs adds the "paroki" edge to the Paroki entity by ids.
 func (m *KecamatanMutation) AddParokiIDs(ids ...uuid.UUID) {
 	if m.paroki == nil {
@@ -8230,12 +9285,18 @@ func (m *KecamatanMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *KecamatanMutation) Fields() []string {
-	fields := make([]string, 0, 7)
+	fields := make([]string, 0, 9)
 	if m.created_at != nil {
 		fields = append(fields, kecamatan.FieldCreatedAt)
 	}
 	if m.updated_at != nil {
 		fields = append(fields, kecamatan.FieldUpdatedAt)
+	}
+	if m.created_by != nil {
+		fields = append(fields, kecamatan.FieldCreatedBy)
+	}
+	if m.updated_by != nil {
+		fields = append(fields, kecamatan.FieldUpdatedBy)
 	}
 	if m.deleted_at != nil {
 		fields = append(fields, kecamatan.FieldDeletedAt)
@@ -8264,6 +9325,10 @@ func (m *KecamatanMutation) Field(name string) (ent.Value, bool) {
 		return m.CreatedAt()
 	case kecamatan.FieldUpdatedAt:
 		return m.UpdatedAt()
+	case kecamatan.FieldCreatedBy:
+		return m.CreatedBy()
+	case kecamatan.FieldUpdatedBy:
+		return m.UpdatedBy()
 	case kecamatan.FieldDeletedAt:
 		return m.DeletedAt()
 	case kecamatan.FieldKotaID:
@@ -8287,6 +9352,10 @@ func (m *KecamatanMutation) OldField(ctx context.Context, name string) (ent.Valu
 		return m.OldCreatedAt(ctx)
 	case kecamatan.FieldUpdatedAt:
 		return m.OldUpdatedAt(ctx)
+	case kecamatan.FieldCreatedBy:
+		return m.OldCreatedBy(ctx)
+	case kecamatan.FieldUpdatedBy:
+		return m.OldUpdatedBy(ctx)
 	case kecamatan.FieldDeletedAt:
 		return m.OldDeletedAt(ctx)
 	case kecamatan.FieldKotaID:
@@ -8319,6 +9388,20 @@ func (m *KecamatanMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetUpdatedAt(v)
+		return nil
+	case kecamatan.FieldCreatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedBy(v)
+		return nil
+	case kecamatan.FieldUpdatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedBy(v)
 		return nil
 	case kecamatan.FieldDeletedAt:
 		v, ok := value.(time.Time)
@@ -8385,6 +9468,12 @@ func (m *KecamatanMutation) AddField(name string, value ent.Value) error {
 // mutation.
 func (m *KecamatanMutation) ClearedFields() []string {
 	var fields []string
+	if m.FieldCleared(kecamatan.FieldCreatedBy) {
+		fields = append(fields, kecamatan.FieldCreatedBy)
+	}
+	if m.FieldCleared(kecamatan.FieldUpdatedBy) {
+		fields = append(fields, kecamatan.FieldUpdatedBy)
+	}
 	if m.FieldCleared(kecamatan.FieldDeletedAt) {
 		fields = append(fields, kecamatan.FieldDeletedAt)
 	}
@@ -8402,6 +9491,12 @@ func (m *KecamatanMutation) FieldCleared(name string) bool {
 // error if the field is not defined in the schema.
 func (m *KecamatanMutation) ClearField(name string) error {
 	switch name {
+	case kecamatan.FieldCreatedBy:
+		m.ClearCreatedBy()
+		return nil
+	case kecamatan.FieldUpdatedBy:
+		m.ClearUpdatedBy()
+		return nil
 	case kecamatan.FieldDeletedAt:
 		m.ClearDeletedAt()
 		return nil
@@ -8418,6 +9513,12 @@ func (m *KecamatanMutation) ResetField(name string) error {
 		return nil
 	case kecamatan.FieldUpdatedAt:
 		m.ResetUpdatedAt()
+		return nil
+	case kecamatan.FieldCreatedBy:
+		m.ResetCreatedBy()
+		return nil
+	case kecamatan.FieldUpdatedBy:
+		m.ResetUpdatedBy()
 		return nil
 	case kecamatan.FieldDeletedAt:
 		m.ResetDeletedAt()
@@ -8440,12 +9541,15 @@ func (m *KecamatanMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *KecamatanMutation) AddedEdges() []string {
-	edges := make([]string, 0, 3)
+	edges := make([]string, 0, 4)
 	if m.kota != nil {
 		edges = append(edges, kecamatan.EdgeKota)
 	}
 	if m.kelurahan != nil {
 		edges = append(edges, kecamatan.EdgeKelurahan)
+	}
+	if m.keuskupan != nil {
+		edges = append(edges, kecamatan.EdgeKeuskupan)
 	}
 	if m.paroki != nil {
 		edges = append(edges, kecamatan.EdgeParoki)
@@ -8467,6 +9571,12 @@ func (m *KecamatanMutation) AddedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case kecamatan.EdgeKeuskupan:
+		ids := make([]ent.Value, 0, len(m.keuskupan))
+		for id := range m.keuskupan {
+			ids = append(ids, id)
+		}
+		return ids
 	case kecamatan.EdgeParoki:
 		ids := make([]ent.Value, 0, len(m.paroki))
 		for id := range m.paroki {
@@ -8479,9 +9589,12 @@ func (m *KecamatanMutation) AddedIDs(name string) []ent.Value {
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *KecamatanMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 3)
+	edges := make([]string, 0, 4)
 	if m.removedkelurahan != nil {
 		edges = append(edges, kecamatan.EdgeKelurahan)
+	}
+	if m.removedkeuskupan != nil {
+		edges = append(edges, kecamatan.EdgeKeuskupan)
 	}
 	if m.removedparoki != nil {
 		edges = append(edges, kecamatan.EdgeParoki)
@@ -8499,6 +9612,12 @@ func (m *KecamatanMutation) RemovedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case kecamatan.EdgeKeuskupan:
+		ids := make([]ent.Value, 0, len(m.removedkeuskupan))
+		for id := range m.removedkeuskupan {
+			ids = append(ids, id)
+		}
+		return ids
 	case kecamatan.EdgeParoki:
 		ids := make([]ent.Value, 0, len(m.removedparoki))
 		for id := range m.removedparoki {
@@ -8511,12 +9630,15 @@ func (m *KecamatanMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *KecamatanMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 3)
+	edges := make([]string, 0, 4)
 	if m.clearedkota {
 		edges = append(edges, kecamatan.EdgeKota)
 	}
 	if m.clearedkelurahan {
 		edges = append(edges, kecamatan.EdgeKelurahan)
+	}
+	if m.clearedkeuskupan {
+		edges = append(edges, kecamatan.EdgeKeuskupan)
 	}
 	if m.clearedparoki {
 		edges = append(edges, kecamatan.EdgeParoki)
@@ -8532,6 +9654,8 @@ func (m *KecamatanMutation) EdgeCleared(name string) bool {
 		return m.clearedkota
 	case kecamatan.EdgeKelurahan:
 		return m.clearedkelurahan
+	case kecamatan.EdgeKeuskupan:
+		return m.clearedkeuskupan
 	case kecamatan.EdgeParoki:
 		return m.clearedparoki
 	}
@@ -8559,6 +9683,9 @@ func (m *KecamatanMutation) ResetEdge(name string) error {
 	case kecamatan.EdgeKelurahan:
 		m.ResetKelurahan()
 		return nil
+	case kecamatan.EdgeKeuskupan:
+		m.ResetKeuskupan()
+		return nil
 	case kecamatan.EdgeParoki:
 		m.ResetParoki()
 		return nil
@@ -8574,6 +9701,8 @@ type KeluargaMutation struct {
 	id               *uuid.UUID
 	created_at       *time.Time
 	updated_at       *time.Time
+	created_by       *uuid.UUID
+	updated_by       *uuid.UUID
 	deleted_at       *time.Time
 	paroki_id        *uuid.UUID
 	wilayah_id       *uuid.UUID
@@ -8777,6 +9906,104 @@ func (m *KeluargaMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err e
 // ResetUpdatedAt resets all changes to the "updated_at" field.
 func (m *KeluargaMutation) ResetUpdatedAt() {
 	m.updated_at = nil
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (m *KeluargaMutation) SetCreatedBy(u uuid.UUID) {
+	m.created_by = &u
+}
+
+// CreatedBy returns the value of the "created_by" field in the mutation.
+func (m *KeluargaMutation) CreatedBy() (r uuid.UUID, exists bool) {
+	v := m.created_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedBy returns the old "created_by" field's value of the Keluarga entity.
+// If the Keluarga object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KeluargaMutation) OldCreatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedBy: %w", err)
+	}
+	return oldValue.CreatedBy, nil
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (m *KeluargaMutation) ClearCreatedBy() {
+	m.created_by = nil
+	m.clearedFields[keluarga.FieldCreatedBy] = struct{}{}
+}
+
+// CreatedByCleared returns if the "created_by" field was cleared in this mutation.
+func (m *KeluargaMutation) CreatedByCleared() bool {
+	_, ok := m.clearedFields[keluarga.FieldCreatedBy]
+	return ok
+}
+
+// ResetCreatedBy resets all changes to the "created_by" field.
+func (m *KeluargaMutation) ResetCreatedBy() {
+	m.created_by = nil
+	delete(m.clearedFields, keluarga.FieldCreatedBy)
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (m *KeluargaMutation) SetUpdatedBy(u uuid.UUID) {
+	m.updated_by = &u
+}
+
+// UpdatedBy returns the value of the "updated_by" field in the mutation.
+func (m *KeluargaMutation) UpdatedBy() (r uuid.UUID, exists bool) {
+	v := m.updated_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedBy returns the old "updated_by" field's value of the Keluarga entity.
+// If the Keluarga object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KeluargaMutation) OldUpdatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedBy: %w", err)
+	}
+	return oldValue.UpdatedBy, nil
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (m *KeluargaMutation) ClearUpdatedBy() {
+	m.updated_by = nil
+	m.clearedFields[keluarga.FieldUpdatedBy] = struct{}{}
+}
+
+// UpdatedByCleared returns if the "updated_by" field was cleared in this mutation.
+func (m *KeluargaMutation) UpdatedByCleared() bool {
+	_, ok := m.clearedFields[keluarga.FieldUpdatedBy]
+	return ok
+}
+
+// ResetUpdatedBy resets all changes to the "updated_by" field.
+func (m *KeluargaMutation) ResetUpdatedBy() {
+	m.updated_by = nil
+	delete(m.clearedFields, keluarga.FieldUpdatedBy)
 }
 
 // SetDeletedAt sets the "deleted_at" field.
@@ -9702,12 +10929,18 @@ func (m *KeluargaMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *KeluargaMutation) Fields() []string {
-	fields := make([]string, 0, 19)
+	fields := make([]string, 0, 21)
 	if m.created_at != nil {
 		fields = append(fields, keluarga.FieldCreatedAt)
 	}
 	if m.updated_at != nil {
 		fields = append(fields, keluarga.FieldUpdatedAt)
+	}
+	if m.created_by != nil {
+		fields = append(fields, keluarga.FieldCreatedBy)
+	}
+	if m.updated_by != nil {
+		fields = append(fields, keluarga.FieldUpdatedBy)
 	}
 	if m.deleted_at != nil {
 		fields = append(fields, keluarga.FieldDeletedAt)
@@ -9772,6 +11005,10 @@ func (m *KeluargaMutation) Field(name string) (ent.Value, bool) {
 		return m.CreatedAt()
 	case keluarga.FieldUpdatedAt:
 		return m.UpdatedAt()
+	case keluarga.FieldCreatedBy:
+		return m.CreatedBy()
+	case keluarga.FieldUpdatedBy:
+		return m.UpdatedBy()
 	case keluarga.FieldDeletedAt:
 		return m.DeletedAt()
 	case keluarga.FieldParokiID:
@@ -9819,6 +11056,10 @@ func (m *KeluargaMutation) OldField(ctx context.Context, name string) (ent.Value
 		return m.OldCreatedAt(ctx)
 	case keluarga.FieldUpdatedAt:
 		return m.OldUpdatedAt(ctx)
+	case keluarga.FieldCreatedBy:
+		return m.OldCreatedBy(ctx)
+	case keluarga.FieldUpdatedBy:
+		return m.OldUpdatedBy(ctx)
 	case keluarga.FieldDeletedAt:
 		return m.OldDeletedAt(ctx)
 	case keluarga.FieldParokiID:
@@ -9875,6 +11116,20 @@ func (m *KeluargaMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetUpdatedAt(v)
+		return nil
+	case keluarga.FieldCreatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedBy(v)
+		return nil
+	case keluarga.FieldUpdatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedBy(v)
 		return nil
 	case keluarga.FieldDeletedAt:
 		v, ok := value.(time.Time)
@@ -10025,6 +11280,12 @@ func (m *KeluargaMutation) AddField(name string, value ent.Value) error {
 // mutation.
 func (m *KeluargaMutation) ClearedFields() []string {
 	var fields []string
+	if m.FieldCleared(keluarga.FieldCreatedBy) {
+		fields = append(fields, keluarga.FieldCreatedBy)
+	}
+	if m.FieldCleared(keluarga.FieldUpdatedBy) {
+		fields = append(fields, keluarga.FieldUpdatedBy)
+	}
 	if m.FieldCleared(keluarga.FieldDeletedAt) {
 		fields = append(fields, keluarga.FieldDeletedAt)
 	}
@@ -10078,6 +11339,12 @@ func (m *KeluargaMutation) FieldCleared(name string) bool {
 // error if the field is not defined in the schema.
 func (m *KeluargaMutation) ClearField(name string) error {
 	switch name {
+	case keluarga.FieldCreatedBy:
+		m.ClearCreatedBy()
+		return nil
+	case keluarga.FieldUpdatedBy:
+		m.ClearUpdatedBy()
+		return nil
 	case keluarga.FieldDeletedAt:
 		m.ClearDeletedAt()
 		return nil
@@ -10130,6 +11397,12 @@ func (m *KeluargaMutation) ResetField(name string) error {
 		return nil
 	case keluarga.FieldUpdatedAt:
 		m.ResetUpdatedAt()
+		return nil
+	case keluarga.FieldCreatedBy:
+		m.ResetCreatedBy()
+		return nil
+	case keluarga.FieldUpdatedBy:
+		m.ResetUpdatedBy()
 		return nil
 	case keluarga.FieldDeletedAt:
 		m.ResetDeletedAt()
@@ -10304,6 +11577,8 @@ type KelurahanMutation struct {
 	id               *uuid.UUID
 	created_at       *time.Time
 	updated_at       *time.Time
+	created_by       *uuid.UUID
+	updated_by       *uuid.UUID
 	deleted_at       *time.Time
 	kode             *string
 	nama             *string
@@ -10312,6 +11587,9 @@ type KelurahanMutation struct {
 	clearedFields    map[string]struct{}
 	kecamatan        *uuid.UUID
 	clearedkecamatan bool
+	keuskupan        map[uuid.UUID]struct{}
+	removedkeuskupan map[uuid.UUID]struct{}
+	clearedkeuskupan bool
 	paroki           map[uuid.UUID]struct{}
 	removedparoki    map[uuid.UUID]struct{}
 	clearedparoki    bool
@@ -10494,6 +11772,104 @@ func (m *KelurahanMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err 
 // ResetUpdatedAt resets all changes to the "updated_at" field.
 func (m *KelurahanMutation) ResetUpdatedAt() {
 	m.updated_at = nil
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (m *KelurahanMutation) SetCreatedBy(u uuid.UUID) {
+	m.created_by = &u
+}
+
+// CreatedBy returns the value of the "created_by" field in the mutation.
+func (m *KelurahanMutation) CreatedBy() (r uuid.UUID, exists bool) {
+	v := m.created_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedBy returns the old "created_by" field's value of the Kelurahan entity.
+// If the Kelurahan object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KelurahanMutation) OldCreatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedBy: %w", err)
+	}
+	return oldValue.CreatedBy, nil
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (m *KelurahanMutation) ClearCreatedBy() {
+	m.created_by = nil
+	m.clearedFields[kelurahan.FieldCreatedBy] = struct{}{}
+}
+
+// CreatedByCleared returns if the "created_by" field was cleared in this mutation.
+func (m *KelurahanMutation) CreatedByCleared() bool {
+	_, ok := m.clearedFields[kelurahan.FieldCreatedBy]
+	return ok
+}
+
+// ResetCreatedBy resets all changes to the "created_by" field.
+func (m *KelurahanMutation) ResetCreatedBy() {
+	m.created_by = nil
+	delete(m.clearedFields, kelurahan.FieldCreatedBy)
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (m *KelurahanMutation) SetUpdatedBy(u uuid.UUID) {
+	m.updated_by = &u
+}
+
+// UpdatedBy returns the value of the "updated_by" field in the mutation.
+func (m *KelurahanMutation) UpdatedBy() (r uuid.UUID, exists bool) {
+	v := m.updated_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedBy returns the old "updated_by" field's value of the Kelurahan entity.
+// If the Kelurahan object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KelurahanMutation) OldUpdatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedBy: %w", err)
+	}
+	return oldValue.UpdatedBy, nil
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (m *KelurahanMutation) ClearUpdatedBy() {
+	m.updated_by = nil
+	m.clearedFields[kelurahan.FieldUpdatedBy] = struct{}{}
+}
+
+// UpdatedByCleared returns if the "updated_by" field was cleared in this mutation.
+func (m *KelurahanMutation) UpdatedByCleared() bool {
+	_, ok := m.clearedFields[kelurahan.FieldUpdatedBy]
+	return ok
+}
+
+// ResetUpdatedBy resets all changes to the "updated_by" field.
+func (m *KelurahanMutation) ResetUpdatedBy() {
+	m.updated_by = nil
+	delete(m.clearedFields, kelurahan.FieldUpdatedBy)
 }
 
 // SetDeletedAt sets the "deleted_at" field.
@@ -10765,6 +12141,60 @@ func (m *KelurahanMutation) ResetKecamatan() {
 	m.clearedkecamatan = false
 }
 
+// AddKeuskupanIDs adds the "keuskupan" edge to the Keuskupan entity by ids.
+func (m *KelurahanMutation) AddKeuskupanIDs(ids ...uuid.UUID) {
+	if m.keuskupan == nil {
+		m.keuskupan = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		m.keuskupan[ids[i]] = struct{}{}
+	}
+}
+
+// ClearKeuskupan clears the "keuskupan" edge to the Keuskupan entity.
+func (m *KelurahanMutation) ClearKeuskupan() {
+	m.clearedkeuskupan = true
+}
+
+// KeuskupanCleared reports if the "keuskupan" edge to the Keuskupan entity was cleared.
+func (m *KelurahanMutation) KeuskupanCleared() bool {
+	return m.clearedkeuskupan
+}
+
+// RemoveKeuskupanIDs removes the "keuskupan" edge to the Keuskupan entity by IDs.
+func (m *KelurahanMutation) RemoveKeuskupanIDs(ids ...uuid.UUID) {
+	if m.removedkeuskupan == nil {
+		m.removedkeuskupan = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		delete(m.keuskupan, ids[i])
+		m.removedkeuskupan[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedKeuskupan returns the removed IDs of the "keuskupan" edge to the Keuskupan entity.
+func (m *KelurahanMutation) RemovedKeuskupanIDs() (ids []uuid.UUID) {
+	for id := range m.removedkeuskupan {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// KeuskupanIDs returns the "keuskupan" edge IDs in the mutation.
+func (m *KelurahanMutation) KeuskupanIDs() (ids []uuid.UUID) {
+	for id := range m.keuskupan {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetKeuskupan resets all changes to the "keuskupan" edge.
+func (m *KelurahanMutation) ResetKeuskupan() {
+	m.keuskupan = nil
+	m.clearedkeuskupan = false
+	m.removedkeuskupan = nil
+}
+
 // AddParokiIDs adds the "paroki" edge to the Paroki entity by ids.
 func (m *KelurahanMutation) AddParokiIDs(ids ...uuid.UUID) {
 	if m.paroki == nil {
@@ -10853,12 +12283,18 @@ func (m *KelurahanMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *KelurahanMutation) Fields() []string {
-	fields := make([]string, 0, 8)
+	fields := make([]string, 0, 10)
 	if m.created_at != nil {
 		fields = append(fields, kelurahan.FieldCreatedAt)
 	}
 	if m.updated_at != nil {
 		fields = append(fields, kelurahan.FieldUpdatedAt)
+	}
+	if m.created_by != nil {
+		fields = append(fields, kelurahan.FieldCreatedBy)
+	}
+	if m.updated_by != nil {
+		fields = append(fields, kelurahan.FieldUpdatedBy)
 	}
 	if m.deleted_at != nil {
 		fields = append(fields, kelurahan.FieldDeletedAt)
@@ -10890,6 +12326,10 @@ func (m *KelurahanMutation) Field(name string) (ent.Value, bool) {
 		return m.CreatedAt()
 	case kelurahan.FieldUpdatedAt:
 		return m.UpdatedAt()
+	case kelurahan.FieldCreatedBy:
+		return m.CreatedBy()
+	case kelurahan.FieldUpdatedBy:
+		return m.UpdatedBy()
 	case kelurahan.FieldDeletedAt:
 		return m.DeletedAt()
 	case kelurahan.FieldKecamatanID:
@@ -10915,6 +12355,10 @@ func (m *KelurahanMutation) OldField(ctx context.Context, name string) (ent.Valu
 		return m.OldCreatedAt(ctx)
 	case kelurahan.FieldUpdatedAt:
 		return m.OldUpdatedAt(ctx)
+	case kelurahan.FieldCreatedBy:
+		return m.OldCreatedBy(ctx)
+	case kelurahan.FieldUpdatedBy:
+		return m.OldUpdatedBy(ctx)
 	case kelurahan.FieldDeletedAt:
 		return m.OldDeletedAt(ctx)
 	case kelurahan.FieldKecamatanID:
@@ -10949,6 +12393,20 @@ func (m *KelurahanMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetUpdatedAt(v)
+		return nil
+	case kelurahan.FieldCreatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedBy(v)
+		return nil
+	case kelurahan.FieldUpdatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedBy(v)
 		return nil
 	case kelurahan.FieldDeletedAt:
 		v, ok := value.(time.Time)
@@ -11022,6 +12480,12 @@ func (m *KelurahanMutation) AddField(name string, value ent.Value) error {
 // mutation.
 func (m *KelurahanMutation) ClearedFields() []string {
 	var fields []string
+	if m.FieldCleared(kelurahan.FieldCreatedBy) {
+		fields = append(fields, kelurahan.FieldCreatedBy)
+	}
+	if m.FieldCleared(kelurahan.FieldUpdatedBy) {
+		fields = append(fields, kelurahan.FieldUpdatedBy)
+	}
 	if m.FieldCleared(kelurahan.FieldDeletedAt) {
 		fields = append(fields, kelurahan.FieldDeletedAt)
 	}
@@ -11042,6 +12506,12 @@ func (m *KelurahanMutation) FieldCleared(name string) bool {
 // error if the field is not defined in the schema.
 func (m *KelurahanMutation) ClearField(name string) error {
 	switch name {
+	case kelurahan.FieldCreatedBy:
+		m.ClearCreatedBy()
+		return nil
+	case kelurahan.FieldUpdatedBy:
+		m.ClearUpdatedBy()
+		return nil
 	case kelurahan.FieldDeletedAt:
 		m.ClearDeletedAt()
 		return nil
@@ -11061,6 +12531,12 @@ func (m *KelurahanMutation) ResetField(name string) error {
 		return nil
 	case kelurahan.FieldUpdatedAt:
 		m.ResetUpdatedAt()
+		return nil
+	case kelurahan.FieldCreatedBy:
+		m.ResetCreatedBy()
+		return nil
+	case kelurahan.FieldUpdatedBy:
+		m.ResetUpdatedBy()
 		return nil
 	case kelurahan.FieldDeletedAt:
 		m.ResetDeletedAt()
@@ -11086,9 +12562,12 @@ func (m *KelurahanMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *KelurahanMutation) AddedEdges() []string {
-	edges := make([]string, 0, 2)
+	edges := make([]string, 0, 3)
 	if m.kecamatan != nil {
 		edges = append(edges, kelurahan.EdgeKecamatan)
+	}
+	if m.keuskupan != nil {
+		edges = append(edges, kelurahan.EdgeKeuskupan)
 	}
 	if m.paroki != nil {
 		edges = append(edges, kelurahan.EdgeParoki)
@@ -11104,6 +12583,12 @@ func (m *KelurahanMutation) AddedIDs(name string) []ent.Value {
 		if id := m.kecamatan; id != nil {
 			return []ent.Value{*id}
 		}
+	case kelurahan.EdgeKeuskupan:
+		ids := make([]ent.Value, 0, len(m.keuskupan))
+		for id := range m.keuskupan {
+			ids = append(ids, id)
+		}
+		return ids
 	case kelurahan.EdgeParoki:
 		ids := make([]ent.Value, 0, len(m.paroki))
 		for id := range m.paroki {
@@ -11116,7 +12601,10 @@ func (m *KelurahanMutation) AddedIDs(name string) []ent.Value {
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *KelurahanMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 2)
+	edges := make([]string, 0, 3)
+	if m.removedkeuskupan != nil {
+		edges = append(edges, kelurahan.EdgeKeuskupan)
+	}
 	if m.removedparoki != nil {
 		edges = append(edges, kelurahan.EdgeParoki)
 	}
@@ -11127,6 +12615,12 @@ func (m *KelurahanMutation) RemovedEdges() []string {
 // the given name in this mutation.
 func (m *KelurahanMutation) RemovedIDs(name string) []ent.Value {
 	switch name {
+	case kelurahan.EdgeKeuskupan:
+		ids := make([]ent.Value, 0, len(m.removedkeuskupan))
+		for id := range m.removedkeuskupan {
+			ids = append(ids, id)
+		}
+		return ids
 	case kelurahan.EdgeParoki:
 		ids := make([]ent.Value, 0, len(m.removedparoki))
 		for id := range m.removedparoki {
@@ -11139,9 +12633,12 @@ func (m *KelurahanMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *KelurahanMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 2)
+	edges := make([]string, 0, 3)
 	if m.clearedkecamatan {
 		edges = append(edges, kelurahan.EdgeKecamatan)
+	}
+	if m.clearedkeuskupan {
+		edges = append(edges, kelurahan.EdgeKeuskupan)
 	}
 	if m.clearedparoki {
 		edges = append(edges, kelurahan.EdgeParoki)
@@ -11155,6 +12652,8 @@ func (m *KelurahanMutation) EdgeCleared(name string) bool {
 	switch name {
 	case kelurahan.EdgeKecamatan:
 		return m.clearedkecamatan
+	case kelurahan.EdgeKeuskupan:
+		return m.clearedkeuskupan
 	case kelurahan.EdgeParoki:
 		return m.clearedparoki
 	}
@@ -11179,6 +12678,9 @@ func (m *KelurahanMutation) ResetEdge(name string) error {
 	case kelurahan.EdgeKecamatan:
 		m.ResetKecamatan()
 		return nil
+	case kelurahan.EdgeKeuskupan:
+		m.ResetKeuskupan()
+		return nil
 	case kelurahan.EdgeParoki:
 		m.ResetParoki()
 		return nil
@@ -11194,14 +12696,21 @@ type KeuskupanMutation struct {
 	id               *uuid.UUID
 	created_at       *time.Time
 	updated_at       *time.Time
+	created_by       *uuid.UUID
+	updated_by       *uuid.UUID
 	deleted_at       *time.Time
 	kode             *string
 	nama             *string
 	uskup            *string
 	alamat           *string
 	telepon          *string
+	fax              *string
 	email            *string
 	website          *string
+	latitude         *float64
+	addlatitude      *float64
+	longitude        *float64
+	addlongitude     *float64
 	active           *bool
 	clearedFields    map[string]struct{}
 	paroki           map[uuid.UUID]struct{}
@@ -11210,6 +12719,12 @@ type KeuskupanMutation struct {
 	kevikepan        map[uuid.UUID]struct{}
 	removedkevikepan map[uuid.UUID]struct{}
 	clearedkevikepan bool
+	kota             *uuid.UUID
+	clearedkota      bool
+	kecamatan        *uuid.UUID
+	clearedkecamatan bool
+	kelurahan        *uuid.UUID
+	clearedkelurahan bool
 	done             bool
 	oldValue         func(context.Context) (*Keuskupan, error)
 	predicates       []predicate.Keuskupan
@@ -11389,6 +12904,104 @@ func (m *KeuskupanMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err 
 // ResetUpdatedAt resets all changes to the "updated_at" field.
 func (m *KeuskupanMutation) ResetUpdatedAt() {
 	m.updated_at = nil
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (m *KeuskupanMutation) SetCreatedBy(u uuid.UUID) {
+	m.created_by = &u
+}
+
+// CreatedBy returns the value of the "created_by" field in the mutation.
+func (m *KeuskupanMutation) CreatedBy() (r uuid.UUID, exists bool) {
+	v := m.created_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedBy returns the old "created_by" field's value of the Keuskupan entity.
+// If the Keuskupan object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KeuskupanMutation) OldCreatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedBy: %w", err)
+	}
+	return oldValue.CreatedBy, nil
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (m *KeuskupanMutation) ClearCreatedBy() {
+	m.created_by = nil
+	m.clearedFields[keuskupan.FieldCreatedBy] = struct{}{}
+}
+
+// CreatedByCleared returns if the "created_by" field was cleared in this mutation.
+func (m *KeuskupanMutation) CreatedByCleared() bool {
+	_, ok := m.clearedFields[keuskupan.FieldCreatedBy]
+	return ok
+}
+
+// ResetCreatedBy resets all changes to the "created_by" field.
+func (m *KeuskupanMutation) ResetCreatedBy() {
+	m.created_by = nil
+	delete(m.clearedFields, keuskupan.FieldCreatedBy)
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (m *KeuskupanMutation) SetUpdatedBy(u uuid.UUID) {
+	m.updated_by = &u
+}
+
+// UpdatedBy returns the value of the "updated_by" field in the mutation.
+func (m *KeuskupanMutation) UpdatedBy() (r uuid.UUID, exists bool) {
+	v := m.updated_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedBy returns the old "updated_by" field's value of the Keuskupan entity.
+// If the Keuskupan object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KeuskupanMutation) OldUpdatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedBy: %w", err)
+	}
+	return oldValue.UpdatedBy, nil
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (m *KeuskupanMutation) ClearUpdatedBy() {
+	m.updated_by = nil
+	m.clearedFields[keuskupan.FieldUpdatedBy] = struct{}{}
+}
+
+// UpdatedByCleared returns if the "updated_by" field was cleared in this mutation.
+func (m *KeuskupanMutation) UpdatedByCleared() bool {
+	_, ok := m.clearedFields[keuskupan.FieldUpdatedBy]
+	return ok
+}
+
+// ResetUpdatedBy resets all changes to the "updated_by" field.
+func (m *KeuskupanMutation) ResetUpdatedBy() {
+	m.updated_by = nil
+	delete(m.clearedFields, keuskupan.FieldUpdatedBy)
 }
 
 // SetDeletedAt sets the "deleted_at" field.
@@ -11610,6 +13223,153 @@ func (m *KeuskupanMutation) ResetAlamat() {
 	delete(m.clearedFields, keuskupan.FieldAlamat)
 }
 
+// SetKotaID sets the "kota_id" field.
+func (m *KeuskupanMutation) SetKotaID(u uuid.UUID) {
+	m.kota = &u
+}
+
+// KotaID returns the value of the "kota_id" field in the mutation.
+func (m *KeuskupanMutation) KotaID() (r uuid.UUID, exists bool) {
+	v := m.kota
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldKotaID returns the old "kota_id" field's value of the Keuskupan entity.
+// If the Keuskupan object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KeuskupanMutation) OldKotaID(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldKotaID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldKotaID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldKotaID: %w", err)
+	}
+	return oldValue.KotaID, nil
+}
+
+// ClearKotaID clears the value of the "kota_id" field.
+func (m *KeuskupanMutation) ClearKotaID() {
+	m.kota = nil
+	m.clearedFields[keuskupan.FieldKotaID] = struct{}{}
+}
+
+// KotaIDCleared returns if the "kota_id" field was cleared in this mutation.
+func (m *KeuskupanMutation) KotaIDCleared() bool {
+	_, ok := m.clearedFields[keuskupan.FieldKotaID]
+	return ok
+}
+
+// ResetKotaID resets all changes to the "kota_id" field.
+func (m *KeuskupanMutation) ResetKotaID() {
+	m.kota = nil
+	delete(m.clearedFields, keuskupan.FieldKotaID)
+}
+
+// SetKecamatanID sets the "kecamatan_id" field.
+func (m *KeuskupanMutation) SetKecamatanID(u uuid.UUID) {
+	m.kecamatan = &u
+}
+
+// KecamatanID returns the value of the "kecamatan_id" field in the mutation.
+func (m *KeuskupanMutation) KecamatanID() (r uuid.UUID, exists bool) {
+	v := m.kecamatan
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldKecamatanID returns the old "kecamatan_id" field's value of the Keuskupan entity.
+// If the Keuskupan object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KeuskupanMutation) OldKecamatanID(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldKecamatanID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldKecamatanID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldKecamatanID: %w", err)
+	}
+	return oldValue.KecamatanID, nil
+}
+
+// ClearKecamatanID clears the value of the "kecamatan_id" field.
+func (m *KeuskupanMutation) ClearKecamatanID() {
+	m.kecamatan = nil
+	m.clearedFields[keuskupan.FieldKecamatanID] = struct{}{}
+}
+
+// KecamatanIDCleared returns if the "kecamatan_id" field was cleared in this mutation.
+func (m *KeuskupanMutation) KecamatanIDCleared() bool {
+	_, ok := m.clearedFields[keuskupan.FieldKecamatanID]
+	return ok
+}
+
+// ResetKecamatanID resets all changes to the "kecamatan_id" field.
+func (m *KeuskupanMutation) ResetKecamatanID() {
+	m.kecamatan = nil
+	delete(m.clearedFields, keuskupan.FieldKecamatanID)
+}
+
+// SetKelurahanID sets the "kelurahan_id" field.
+func (m *KeuskupanMutation) SetKelurahanID(u uuid.UUID) {
+	m.kelurahan = &u
+}
+
+// KelurahanID returns the value of the "kelurahan_id" field in the mutation.
+func (m *KeuskupanMutation) KelurahanID() (r uuid.UUID, exists bool) {
+	v := m.kelurahan
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldKelurahanID returns the old "kelurahan_id" field's value of the Keuskupan entity.
+// If the Keuskupan object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KeuskupanMutation) OldKelurahanID(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldKelurahanID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldKelurahanID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldKelurahanID: %w", err)
+	}
+	return oldValue.KelurahanID, nil
+}
+
+// ClearKelurahanID clears the value of the "kelurahan_id" field.
+func (m *KeuskupanMutation) ClearKelurahanID() {
+	m.kelurahan = nil
+	m.clearedFields[keuskupan.FieldKelurahanID] = struct{}{}
+}
+
+// KelurahanIDCleared returns if the "kelurahan_id" field was cleared in this mutation.
+func (m *KeuskupanMutation) KelurahanIDCleared() bool {
+	_, ok := m.clearedFields[keuskupan.FieldKelurahanID]
+	return ok
+}
+
+// ResetKelurahanID resets all changes to the "kelurahan_id" field.
+func (m *KeuskupanMutation) ResetKelurahanID() {
+	m.kelurahan = nil
+	delete(m.clearedFields, keuskupan.FieldKelurahanID)
+}
+
 // SetTelepon sets the "telepon" field.
 func (m *KeuskupanMutation) SetTelepon(s string) {
 	m.telepon = &s
@@ -11657,6 +13417,55 @@ func (m *KeuskupanMutation) TeleponCleared() bool {
 func (m *KeuskupanMutation) ResetTelepon() {
 	m.telepon = nil
 	delete(m.clearedFields, keuskupan.FieldTelepon)
+}
+
+// SetFax sets the "fax" field.
+func (m *KeuskupanMutation) SetFax(s string) {
+	m.fax = &s
+}
+
+// Fax returns the value of the "fax" field in the mutation.
+func (m *KeuskupanMutation) Fax() (r string, exists bool) {
+	v := m.fax
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFax returns the old "fax" field's value of the Keuskupan entity.
+// If the Keuskupan object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KeuskupanMutation) OldFax(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFax is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFax requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFax: %w", err)
+	}
+	return oldValue.Fax, nil
+}
+
+// ClearFax clears the value of the "fax" field.
+func (m *KeuskupanMutation) ClearFax() {
+	m.fax = nil
+	m.clearedFields[keuskupan.FieldFax] = struct{}{}
+}
+
+// FaxCleared returns if the "fax" field was cleared in this mutation.
+func (m *KeuskupanMutation) FaxCleared() bool {
+	_, ok := m.clearedFields[keuskupan.FieldFax]
+	return ok
+}
+
+// ResetFax resets all changes to the "fax" field.
+func (m *KeuskupanMutation) ResetFax() {
+	m.fax = nil
+	delete(m.clearedFields, keuskupan.FieldFax)
 }
 
 // SetEmail sets the "email" field.
@@ -11755,6 +13564,146 @@ func (m *KeuskupanMutation) WebsiteCleared() bool {
 func (m *KeuskupanMutation) ResetWebsite() {
 	m.website = nil
 	delete(m.clearedFields, keuskupan.FieldWebsite)
+}
+
+// SetLatitude sets the "latitude" field.
+func (m *KeuskupanMutation) SetLatitude(f float64) {
+	m.latitude = &f
+	m.addlatitude = nil
+}
+
+// Latitude returns the value of the "latitude" field in the mutation.
+func (m *KeuskupanMutation) Latitude() (r float64, exists bool) {
+	v := m.latitude
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLatitude returns the old "latitude" field's value of the Keuskupan entity.
+// If the Keuskupan object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KeuskupanMutation) OldLatitude(ctx context.Context) (v *float64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLatitude is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLatitude requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLatitude: %w", err)
+	}
+	return oldValue.Latitude, nil
+}
+
+// AddLatitude adds f to the "latitude" field.
+func (m *KeuskupanMutation) AddLatitude(f float64) {
+	if m.addlatitude != nil {
+		*m.addlatitude += f
+	} else {
+		m.addlatitude = &f
+	}
+}
+
+// AddedLatitude returns the value that was added to the "latitude" field in this mutation.
+func (m *KeuskupanMutation) AddedLatitude() (r float64, exists bool) {
+	v := m.addlatitude
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearLatitude clears the value of the "latitude" field.
+func (m *KeuskupanMutation) ClearLatitude() {
+	m.latitude = nil
+	m.addlatitude = nil
+	m.clearedFields[keuskupan.FieldLatitude] = struct{}{}
+}
+
+// LatitudeCleared returns if the "latitude" field was cleared in this mutation.
+func (m *KeuskupanMutation) LatitudeCleared() bool {
+	_, ok := m.clearedFields[keuskupan.FieldLatitude]
+	return ok
+}
+
+// ResetLatitude resets all changes to the "latitude" field.
+func (m *KeuskupanMutation) ResetLatitude() {
+	m.latitude = nil
+	m.addlatitude = nil
+	delete(m.clearedFields, keuskupan.FieldLatitude)
+}
+
+// SetLongitude sets the "longitude" field.
+func (m *KeuskupanMutation) SetLongitude(f float64) {
+	m.longitude = &f
+	m.addlongitude = nil
+}
+
+// Longitude returns the value of the "longitude" field in the mutation.
+func (m *KeuskupanMutation) Longitude() (r float64, exists bool) {
+	v := m.longitude
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLongitude returns the old "longitude" field's value of the Keuskupan entity.
+// If the Keuskupan object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KeuskupanMutation) OldLongitude(ctx context.Context) (v *float64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLongitude is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLongitude requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLongitude: %w", err)
+	}
+	return oldValue.Longitude, nil
+}
+
+// AddLongitude adds f to the "longitude" field.
+func (m *KeuskupanMutation) AddLongitude(f float64) {
+	if m.addlongitude != nil {
+		*m.addlongitude += f
+	} else {
+		m.addlongitude = &f
+	}
+}
+
+// AddedLongitude returns the value that was added to the "longitude" field in this mutation.
+func (m *KeuskupanMutation) AddedLongitude() (r float64, exists bool) {
+	v := m.addlongitude
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearLongitude clears the value of the "longitude" field.
+func (m *KeuskupanMutation) ClearLongitude() {
+	m.longitude = nil
+	m.addlongitude = nil
+	m.clearedFields[keuskupan.FieldLongitude] = struct{}{}
+}
+
+// LongitudeCleared returns if the "longitude" field was cleared in this mutation.
+func (m *KeuskupanMutation) LongitudeCleared() bool {
+	_, ok := m.clearedFields[keuskupan.FieldLongitude]
+	return ok
+}
+
+// ResetLongitude resets all changes to the "longitude" field.
+func (m *KeuskupanMutation) ResetLongitude() {
+	m.longitude = nil
+	m.addlongitude = nil
+	delete(m.clearedFields, keuskupan.FieldLongitude)
 }
 
 // SetActive sets the "active" field.
@@ -11901,6 +13850,87 @@ func (m *KeuskupanMutation) ResetKevikepan() {
 	m.removedkevikepan = nil
 }
 
+// ClearKota clears the "kota" edge to the Kota entity.
+func (m *KeuskupanMutation) ClearKota() {
+	m.clearedkota = true
+	m.clearedFields[keuskupan.FieldKotaID] = struct{}{}
+}
+
+// KotaCleared reports if the "kota" edge to the Kota entity was cleared.
+func (m *KeuskupanMutation) KotaCleared() bool {
+	return m.KotaIDCleared() || m.clearedkota
+}
+
+// KotaIDs returns the "kota" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// KotaID instead. It exists only for internal usage by the builders.
+func (m *KeuskupanMutation) KotaIDs() (ids []uuid.UUID) {
+	if id := m.kota; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetKota resets all changes to the "kota" edge.
+func (m *KeuskupanMutation) ResetKota() {
+	m.kota = nil
+	m.clearedkota = false
+}
+
+// ClearKecamatan clears the "kecamatan" edge to the Kecamatan entity.
+func (m *KeuskupanMutation) ClearKecamatan() {
+	m.clearedkecamatan = true
+	m.clearedFields[keuskupan.FieldKecamatanID] = struct{}{}
+}
+
+// KecamatanCleared reports if the "kecamatan" edge to the Kecamatan entity was cleared.
+func (m *KeuskupanMutation) KecamatanCleared() bool {
+	return m.KecamatanIDCleared() || m.clearedkecamatan
+}
+
+// KecamatanIDs returns the "kecamatan" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// KecamatanID instead. It exists only for internal usage by the builders.
+func (m *KeuskupanMutation) KecamatanIDs() (ids []uuid.UUID) {
+	if id := m.kecamatan; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetKecamatan resets all changes to the "kecamatan" edge.
+func (m *KeuskupanMutation) ResetKecamatan() {
+	m.kecamatan = nil
+	m.clearedkecamatan = false
+}
+
+// ClearKelurahan clears the "kelurahan" edge to the Kelurahan entity.
+func (m *KeuskupanMutation) ClearKelurahan() {
+	m.clearedkelurahan = true
+	m.clearedFields[keuskupan.FieldKelurahanID] = struct{}{}
+}
+
+// KelurahanCleared reports if the "kelurahan" edge to the Kelurahan entity was cleared.
+func (m *KeuskupanMutation) KelurahanCleared() bool {
+	return m.KelurahanIDCleared() || m.clearedkelurahan
+}
+
+// KelurahanIDs returns the "kelurahan" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// KelurahanID instead. It exists only for internal usage by the builders.
+func (m *KeuskupanMutation) KelurahanIDs() (ids []uuid.UUID) {
+	if id := m.kelurahan; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetKelurahan resets all changes to the "kelurahan" edge.
+func (m *KeuskupanMutation) ResetKelurahan() {
+	m.kelurahan = nil
+	m.clearedkelurahan = false
+}
+
 // Where appends a list predicates to the KeuskupanMutation builder.
 func (m *KeuskupanMutation) Where(ps ...predicate.Keuskupan) {
 	m.predicates = append(m.predicates, ps...)
@@ -11935,12 +13965,18 @@ func (m *KeuskupanMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *KeuskupanMutation) Fields() []string {
-	fields := make([]string, 0, 11)
+	fields := make([]string, 0, 19)
 	if m.created_at != nil {
 		fields = append(fields, keuskupan.FieldCreatedAt)
 	}
 	if m.updated_at != nil {
 		fields = append(fields, keuskupan.FieldUpdatedAt)
+	}
+	if m.created_by != nil {
+		fields = append(fields, keuskupan.FieldCreatedBy)
+	}
+	if m.updated_by != nil {
+		fields = append(fields, keuskupan.FieldUpdatedBy)
 	}
 	if m.deleted_at != nil {
 		fields = append(fields, keuskupan.FieldDeletedAt)
@@ -11957,14 +13993,32 @@ func (m *KeuskupanMutation) Fields() []string {
 	if m.alamat != nil {
 		fields = append(fields, keuskupan.FieldAlamat)
 	}
+	if m.kota != nil {
+		fields = append(fields, keuskupan.FieldKotaID)
+	}
+	if m.kecamatan != nil {
+		fields = append(fields, keuskupan.FieldKecamatanID)
+	}
+	if m.kelurahan != nil {
+		fields = append(fields, keuskupan.FieldKelurahanID)
+	}
 	if m.telepon != nil {
 		fields = append(fields, keuskupan.FieldTelepon)
+	}
+	if m.fax != nil {
+		fields = append(fields, keuskupan.FieldFax)
 	}
 	if m.email != nil {
 		fields = append(fields, keuskupan.FieldEmail)
 	}
 	if m.website != nil {
 		fields = append(fields, keuskupan.FieldWebsite)
+	}
+	if m.latitude != nil {
+		fields = append(fields, keuskupan.FieldLatitude)
+	}
+	if m.longitude != nil {
+		fields = append(fields, keuskupan.FieldLongitude)
 	}
 	if m.active != nil {
 		fields = append(fields, keuskupan.FieldActive)
@@ -11981,6 +14035,10 @@ func (m *KeuskupanMutation) Field(name string) (ent.Value, bool) {
 		return m.CreatedAt()
 	case keuskupan.FieldUpdatedAt:
 		return m.UpdatedAt()
+	case keuskupan.FieldCreatedBy:
+		return m.CreatedBy()
+	case keuskupan.FieldUpdatedBy:
+		return m.UpdatedBy()
 	case keuskupan.FieldDeletedAt:
 		return m.DeletedAt()
 	case keuskupan.FieldKode:
@@ -11991,12 +14049,24 @@ func (m *KeuskupanMutation) Field(name string) (ent.Value, bool) {
 		return m.Uskup()
 	case keuskupan.FieldAlamat:
 		return m.Alamat()
+	case keuskupan.FieldKotaID:
+		return m.KotaID()
+	case keuskupan.FieldKecamatanID:
+		return m.KecamatanID()
+	case keuskupan.FieldKelurahanID:
+		return m.KelurahanID()
 	case keuskupan.FieldTelepon:
 		return m.Telepon()
+	case keuskupan.FieldFax:
+		return m.Fax()
 	case keuskupan.FieldEmail:
 		return m.Email()
 	case keuskupan.FieldWebsite:
 		return m.Website()
+	case keuskupan.FieldLatitude:
+		return m.Latitude()
+	case keuskupan.FieldLongitude:
+		return m.Longitude()
 	case keuskupan.FieldActive:
 		return m.Active()
 	}
@@ -12012,6 +14082,10 @@ func (m *KeuskupanMutation) OldField(ctx context.Context, name string) (ent.Valu
 		return m.OldCreatedAt(ctx)
 	case keuskupan.FieldUpdatedAt:
 		return m.OldUpdatedAt(ctx)
+	case keuskupan.FieldCreatedBy:
+		return m.OldCreatedBy(ctx)
+	case keuskupan.FieldUpdatedBy:
+		return m.OldUpdatedBy(ctx)
 	case keuskupan.FieldDeletedAt:
 		return m.OldDeletedAt(ctx)
 	case keuskupan.FieldKode:
@@ -12022,12 +14096,24 @@ func (m *KeuskupanMutation) OldField(ctx context.Context, name string) (ent.Valu
 		return m.OldUskup(ctx)
 	case keuskupan.FieldAlamat:
 		return m.OldAlamat(ctx)
+	case keuskupan.FieldKotaID:
+		return m.OldKotaID(ctx)
+	case keuskupan.FieldKecamatanID:
+		return m.OldKecamatanID(ctx)
+	case keuskupan.FieldKelurahanID:
+		return m.OldKelurahanID(ctx)
 	case keuskupan.FieldTelepon:
 		return m.OldTelepon(ctx)
+	case keuskupan.FieldFax:
+		return m.OldFax(ctx)
 	case keuskupan.FieldEmail:
 		return m.OldEmail(ctx)
 	case keuskupan.FieldWebsite:
 		return m.OldWebsite(ctx)
+	case keuskupan.FieldLatitude:
+		return m.OldLatitude(ctx)
+	case keuskupan.FieldLongitude:
+		return m.OldLongitude(ctx)
 	case keuskupan.FieldActive:
 		return m.OldActive(ctx)
 	}
@@ -12052,6 +14138,20 @@ func (m *KeuskupanMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetUpdatedAt(v)
+		return nil
+	case keuskupan.FieldCreatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedBy(v)
+		return nil
+	case keuskupan.FieldUpdatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedBy(v)
 		return nil
 	case keuskupan.FieldDeletedAt:
 		v, ok := value.(time.Time)
@@ -12088,12 +14188,40 @@ func (m *KeuskupanMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetAlamat(v)
 		return nil
+	case keuskupan.FieldKotaID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetKotaID(v)
+		return nil
+	case keuskupan.FieldKecamatanID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetKecamatanID(v)
+		return nil
+	case keuskupan.FieldKelurahanID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetKelurahanID(v)
+		return nil
 	case keuskupan.FieldTelepon:
 		v, ok := value.(string)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetTelepon(v)
+		return nil
+	case keuskupan.FieldFax:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFax(v)
 		return nil
 	case keuskupan.FieldEmail:
 		v, ok := value.(string)
@@ -12109,6 +14237,20 @@ func (m *KeuskupanMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetWebsite(v)
 		return nil
+	case keuskupan.FieldLatitude:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLatitude(v)
+		return nil
+	case keuskupan.FieldLongitude:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLongitude(v)
+		return nil
 	case keuskupan.FieldActive:
 		v, ok := value.(bool)
 		if !ok {
@@ -12123,13 +14265,26 @@ func (m *KeuskupanMutation) SetField(name string, value ent.Value) error {
 // AddedFields returns all numeric fields that were incremented/decremented during
 // this mutation.
 func (m *KeuskupanMutation) AddedFields() []string {
-	return nil
+	var fields []string
+	if m.addlatitude != nil {
+		fields = append(fields, keuskupan.FieldLatitude)
+	}
+	if m.addlongitude != nil {
+		fields = append(fields, keuskupan.FieldLongitude)
+	}
+	return fields
 }
 
 // AddedField returns the numeric value that was incremented/decremented on a field
 // with the given name. The second boolean return value indicates that this field
 // was not set, or was not defined in the schema.
 func (m *KeuskupanMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case keuskupan.FieldLatitude:
+		return m.AddedLatitude()
+	case keuskupan.FieldLongitude:
+		return m.AddedLongitude()
+	}
 	return nil, false
 }
 
@@ -12138,6 +14293,20 @@ func (m *KeuskupanMutation) AddedField(name string) (ent.Value, bool) {
 // type.
 func (m *KeuskupanMutation) AddField(name string, value ent.Value) error {
 	switch name {
+	case keuskupan.FieldLatitude:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddLatitude(v)
+		return nil
+	case keuskupan.FieldLongitude:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddLongitude(v)
+		return nil
 	}
 	return fmt.Errorf("unknown Keuskupan numeric field %s", name)
 }
@@ -12146,6 +14315,12 @@ func (m *KeuskupanMutation) AddField(name string, value ent.Value) error {
 // mutation.
 func (m *KeuskupanMutation) ClearedFields() []string {
 	var fields []string
+	if m.FieldCleared(keuskupan.FieldCreatedBy) {
+		fields = append(fields, keuskupan.FieldCreatedBy)
+	}
+	if m.FieldCleared(keuskupan.FieldUpdatedBy) {
+		fields = append(fields, keuskupan.FieldUpdatedBy)
+	}
 	if m.FieldCleared(keuskupan.FieldDeletedAt) {
 		fields = append(fields, keuskupan.FieldDeletedAt)
 	}
@@ -12155,14 +14330,32 @@ func (m *KeuskupanMutation) ClearedFields() []string {
 	if m.FieldCleared(keuskupan.FieldAlamat) {
 		fields = append(fields, keuskupan.FieldAlamat)
 	}
+	if m.FieldCleared(keuskupan.FieldKotaID) {
+		fields = append(fields, keuskupan.FieldKotaID)
+	}
+	if m.FieldCleared(keuskupan.FieldKecamatanID) {
+		fields = append(fields, keuskupan.FieldKecamatanID)
+	}
+	if m.FieldCleared(keuskupan.FieldKelurahanID) {
+		fields = append(fields, keuskupan.FieldKelurahanID)
+	}
 	if m.FieldCleared(keuskupan.FieldTelepon) {
 		fields = append(fields, keuskupan.FieldTelepon)
+	}
+	if m.FieldCleared(keuskupan.FieldFax) {
+		fields = append(fields, keuskupan.FieldFax)
 	}
 	if m.FieldCleared(keuskupan.FieldEmail) {
 		fields = append(fields, keuskupan.FieldEmail)
 	}
 	if m.FieldCleared(keuskupan.FieldWebsite) {
 		fields = append(fields, keuskupan.FieldWebsite)
+	}
+	if m.FieldCleared(keuskupan.FieldLatitude) {
+		fields = append(fields, keuskupan.FieldLatitude)
+	}
+	if m.FieldCleared(keuskupan.FieldLongitude) {
+		fields = append(fields, keuskupan.FieldLongitude)
 	}
 	return fields
 }
@@ -12178,6 +14371,12 @@ func (m *KeuskupanMutation) FieldCleared(name string) bool {
 // error if the field is not defined in the schema.
 func (m *KeuskupanMutation) ClearField(name string) error {
 	switch name {
+	case keuskupan.FieldCreatedBy:
+		m.ClearCreatedBy()
+		return nil
+	case keuskupan.FieldUpdatedBy:
+		m.ClearUpdatedBy()
+		return nil
 	case keuskupan.FieldDeletedAt:
 		m.ClearDeletedAt()
 		return nil
@@ -12187,14 +14386,32 @@ func (m *KeuskupanMutation) ClearField(name string) error {
 	case keuskupan.FieldAlamat:
 		m.ClearAlamat()
 		return nil
+	case keuskupan.FieldKotaID:
+		m.ClearKotaID()
+		return nil
+	case keuskupan.FieldKecamatanID:
+		m.ClearKecamatanID()
+		return nil
+	case keuskupan.FieldKelurahanID:
+		m.ClearKelurahanID()
+		return nil
 	case keuskupan.FieldTelepon:
 		m.ClearTelepon()
+		return nil
+	case keuskupan.FieldFax:
+		m.ClearFax()
 		return nil
 	case keuskupan.FieldEmail:
 		m.ClearEmail()
 		return nil
 	case keuskupan.FieldWebsite:
 		m.ClearWebsite()
+		return nil
+	case keuskupan.FieldLatitude:
+		m.ClearLatitude()
+		return nil
+	case keuskupan.FieldLongitude:
+		m.ClearLongitude()
 		return nil
 	}
 	return fmt.Errorf("unknown Keuskupan nullable field %s", name)
@@ -12209,6 +14426,12 @@ func (m *KeuskupanMutation) ResetField(name string) error {
 		return nil
 	case keuskupan.FieldUpdatedAt:
 		m.ResetUpdatedAt()
+		return nil
+	case keuskupan.FieldCreatedBy:
+		m.ResetCreatedBy()
+		return nil
+	case keuskupan.FieldUpdatedBy:
+		m.ResetUpdatedBy()
 		return nil
 	case keuskupan.FieldDeletedAt:
 		m.ResetDeletedAt()
@@ -12225,14 +14448,32 @@ func (m *KeuskupanMutation) ResetField(name string) error {
 	case keuskupan.FieldAlamat:
 		m.ResetAlamat()
 		return nil
+	case keuskupan.FieldKotaID:
+		m.ResetKotaID()
+		return nil
+	case keuskupan.FieldKecamatanID:
+		m.ResetKecamatanID()
+		return nil
+	case keuskupan.FieldKelurahanID:
+		m.ResetKelurahanID()
+		return nil
 	case keuskupan.FieldTelepon:
 		m.ResetTelepon()
+		return nil
+	case keuskupan.FieldFax:
+		m.ResetFax()
 		return nil
 	case keuskupan.FieldEmail:
 		m.ResetEmail()
 		return nil
 	case keuskupan.FieldWebsite:
 		m.ResetWebsite()
+		return nil
+	case keuskupan.FieldLatitude:
+		m.ResetLatitude()
+		return nil
+	case keuskupan.FieldLongitude:
+		m.ResetLongitude()
 		return nil
 	case keuskupan.FieldActive:
 		m.ResetActive()
@@ -12243,12 +14484,21 @@ func (m *KeuskupanMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *KeuskupanMutation) AddedEdges() []string {
-	edges := make([]string, 0, 2)
+	edges := make([]string, 0, 5)
 	if m.paroki != nil {
 		edges = append(edges, keuskupan.EdgeParoki)
 	}
 	if m.kevikepan != nil {
 		edges = append(edges, keuskupan.EdgeKevikepan)
+	}
+	if m.kota != nil {
+		edges = append(edges, keuskupan.EdgeKota)
+	}
+	if m.kecamatan != nil {
+		edges = append(edges, keuskupan.EdgeKecamatan)
+	}
+	if m.kelurahan != nil {
+		edges = append(edges, keuskupan.EdgeKelurahan)
 	}
 	return edges
 }
@@ -12269,13 +14519,25 @@ func (m *KeuskupanMutation) AddedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case keuskupan.EdgeKota:
+		if id := m.kota; id != nil {
+			return []ent.Value{*id}
+		}
+	case keuskupan.EdgeKecamatan:
+		if id := m.kecamatan; id != nil {
+			return []ent.Value{*id}
+		}
+	case keuskupan.EdgeKelurahan:
+		if id := m.kelurahan; id != nil {
+			return []ent.Value{*id}
+		}
 	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *KeuskupanMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 2)
+	edges := make([]string, 0, 5)
 	if m.removedparoki != nil {
 		edges = append(edges, keuskupan.EdgeParoki)
 	}
@@ -12307,12 +14569,21 @@ func (m *KeuskupanMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *KeuskupanMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 2)
+	edges := make([]string, 0, 5)
 	if m.clearedparoki {
 		edges = append(edges, keuskupan.EdgeParoki)
 	}
 	if m.clearedkevikepan {
 		edges = append(edges, keuskupan.EdgeKevikepan)
+	}
+	if m.clearedkota {
+		edges = append(edges, keuskupan.EdgeKota)
+	}
+	if m.clearedkecamatan {
+		edges = append(edges, keuskupan.EdgeKecamatan)
+	}
+	if m.clearedkelurahan {
+		edges = append(edges, keuskupan.EdgeKelurahan)
 	}
 	return edges
 }
@@ -12325,6 +14596,12 @@ func (m *KeuskupanMutation) EdgeCleared(name string) bool {
 		return m.clearedparoki
 	case keuskupan.EdgeKevikepan:
 		return m.clearedkevikepan
+	case keuskupan.EdgeKota:
+		return m.clearedkota
+	case keuskupan.EdgeKecamatan:
+		return m.clearedkecamatan
+	case keuskupan.EdgeKelurahan:
+		return m.clearedkelurahan
 	}
 	return false
 }
@@ -12333,6 +14610,15 @@ func (m *KeuskupanMutation) EdgeCleared(name string) bool {
 // if that edge is not defined in the schema.
 func (m *KeuskupanMutation) ClearEdge(name string) error {
 	switch name {
+	case keuskupan.EdgeKota:
+		m.ClearKota()
+		return nil
+	case keuskupan.EdgeKecamatan:
+		m.ClearKecamatan()
+		return nil
+	case keuskupan.EdgeKelurahan:
+		m.ClearKelurahan()
+		return nil
 	}
 	return fmt.Errorf("unknown Keuskupan unique edge %s", name)
 }
@@ -12347,6 +14633,15 @@ func (m *KeuskupanMutation) ResetEdge(name string) error {
 	case keuskupan.EdgeKevikepan:
 		m.ResetKevikepan()
 		return nil
+	case keuskupan.EdgeKota:
+		m.ResetKota()
+		return nil
+	case keuskupan.EdgeKecamatan:
+		m.ResetKecamatan()
+		return nil
+	case keuskupan.EdgeKelurahan:
+		m.ResetKelurahan()
+		return nil
 	}
 	return fmt.Errorf("unknown Keuskupan edge %s", name)
 }
@@ -12359,10 +14654,15 @@ type KevikepanMutation struct {
 	id               *uuid.UUID
 	created_at       *time.Time
 	updated_at       *time.Time
+	created_by       *uuid.UUID
+	updated_by       *uuid.UUID
 	deleted_at       *time.Time
 	kode             *string
 	nama             *string
 	vikep            *string
+	alamat           *string
+	telepon          *string
+	email            *string
 	active           *bool
 	clearedFields    map[string]struct{}
 	keuskupan        *uuid.UUID
@@ -12549,6 +14849,104 @@ func (m *KevikepanMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err 
 // ResetUpdatedAt resets all changes to the "updated_at" field.
 func (m *KevikepanMutation) ResetUpdatedAt() {
 	m.updated_at = nil
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (m *KevikepanMutation) SetCreatedBy(u uuid.UUID) {
+	m.created_by = &u
+}
+
+// CreatedBy returns the value of the "created_by" field in the mutation.
+func (m *KevikepanMutation) CreatedBy() (r uuid.UUID, exists bool) {
+	v := m.created_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedBy returns the old "created_by" field's value of the Kevikepan entity.
+// If the Kevikepan object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KevikepanMutation) OldCreatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedBy: %w", err)
+	}
+	return oldValue.CreatedBy, nil
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (m *KevikepanMutation) ClearCreatedBy() {
+	m.created_by = nil
+	m.clearedFields[kevikepan.FieldCreatedBy] = struct{}{}
+}
+
+// CreatedByCleared returns if the "created_by" field was cleared in this mutation.
+func (m *KevikepanMutation) CreatedByCleared() bool {
+	_, ok := m.clearedFields[kevikepan.FieldCreatedBy]
+	return ok
+}
+
+// ResetCreatedBy resets all changes to the "created_by" field.
+func (m *KevikepanMutation) ResetCreatedBy() {
+	m.created_by = nil
+	delete(m.clearedFields, kevikepan.FieldCreatedBy)
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (m *KevikepanMutation) SetUpdatedBy(u uuid.UUID) {
+	m.updated_by = &u
+}
+
+// UpdatedBy returns the value of the "updated_by" field in the mutation.
+func (m *KevikepanMutation) UpdatedBy() (r uuid.UUID, exists bool) {
+	v := m.updated_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedBy returns the old "updated_by" field's value of the Kevikepan entity.
+// If the Kevikepan object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KevikepanMutation) OldUpdatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedBy: %w", err)
+	}
+	return oldValue.UpdatedBy, nil
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (m *KevikepanMutation) ClearUpdatedBy() {
+	m.updated_by = nil
+	m.clearedFields[kevikepan.FieldUpdatedBy] = struct{}{}
+}
+
+// UpdatedByCleared returns if the "updated_by" field was cleared in this mutation.
+func (m *KevikepanMutation) UpdatedByCleared() bool {
+	_, ok := m.clearedFields[kevikepan.FieldUpdatedBy]
+	return ok
+}
+
+// ResetUpdatedBy resets all changes to the "updated_by" field.
+func (m *KevikepanMutation) ResetUpdatedBy() {
+	m.updated_by = nil
+	delete(m.clearedFields, kevikepan.FieldUpdatedBy)
 }
 
 // SetDeletedAt sets the "deleted_at" field.
@@ -12757,6 +15155,153 @@ func (m *KevikepanMutation) ResetVikep() {
 	delete(m.clearedFields, kevikepan.FieldVikep)
 }
 
+// SetAlamat sets the "alamat" field.
+func (m *KevikepanMutation) SetAlamat(s string) {
+	m.alamat = &s
+}
+
+// Alamat returns the value of the "alamat" field in the mutation.
+func (m *KevikepanMutation) Alamat() (r string, exists bool) {
+	v := m.alamat
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAlamat returns the old "alamat" field's value of the Kevikepan entity.
+// If the Kevikepan object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KevikepanMutation) OldAlamat(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAlamat is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAlamat requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAlamat: %w", err)
+	}
+	return oldValue.Alamat, nil
+}
+
+// ClearAlamat clears the value of the "alamat" field.
+func (m *KevikepanMutation) ClearAlamat() {
+	m.alamat = nil
+	m.clearedFields[kevikepan.FieldAlamat] = struct{}{}
+}
+
+// AlamatCleared returns if the "alamat" field was cleared in this mutation.
+func (m *KevikepanMutation) AlamatCleared() bool {
+	_, ok := m.clearedFields[kevikepan.FieldAlamat]
+	return ok
+}
+
+// ResetAlamat resets all changes to the "alamat" field.
+func (m *KevikepanMutation) ResetAlamat() {
+	m.alamat = nil
+	delete(m.clearedFields, kevikepan.FieldAlamat)
+}
+
+// SetTelepon sets the "telepon" field.
+func (m *KevikepanMutation) SetTelepon(s string) {
+	m.telepon = &s
+}
+
+// Telepon returns the value of the "telepon" field in the mutation.
+func (m *KevikepanMutation) Telepon() (r string, exists bool) {
+	v := m.telepon
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTelepon returns the old "telepon" field's value of the Kevikepan entity.
+// If the Kevikepan object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KevikepanMutation) OldTelepon(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTelepon is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTelepon requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTelepon: %w", err)
+	}
+	return oldValue.Telepon, nil
+}
+
+// ClearTelepon clears the value of the "telepon" field.
+func (m *KevikepanMutation) ClearTelepon() {
+	m.telepon = nil
+	m.clearedFields[kevikepan.FieldTelepon] = struct{}{}
+}
+
+// TeleponCleared returns if the "telepon" field was cleared in this mutation.
+func (m *KevikepanMutation) TeleponCleared() bool {
+	_, ok := m.clearedFields[kevikepan.FieldTelepon]
+	return ok
+}
+
+// ResetTelepon resets all changes to the "telepon" field.
+func (m *KevikepanMutation) ResetTelepon() {
+	m.telepon = nil
+	delete(m.clearedFields, kevikepan.FieldTelepon)
+}
+
+// SetEmail sets the "email" field.
+func (m *KevikepanMutation) SetEmail(s string) {
+	m.email = &s
+}
+
+// Email returns the value of the "email" field in the mutation.
+func (m *KevikepanMutation) Email() (r string, exists bool) {
+	v := m.email
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEmail returns the old "email" field's value of the Kevikepan entity.
+// If the Kevikepan object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KevikepanMutation) OldEmail(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEmail is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEmail requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEmail: %w", err)
+	}
+	return oldValue.Email, nil
+}
+
+// ClearEmail clears the value of the "email" field.
+func (m *KevikepanMutation) ClearEmail() {
+	m.email = nil
+	m.clearedFields[kevikepan.FieldEmail] = struct{}{}
+}
+
+// EmailCleared returns if the "email" field was cleared in this mutation.
+func (m *KevikepanMutation) EmailCleared() bool {
+	_, ok := m.clearedFields[kevikepan.FieldEmail]
+	return ok
+}
+
+// ResetEmail resets all changes to the "email" field.
+func (m *KevikepanMutation) ResetEmail() {
+	m.email = nil
+	delete(m.clearedFields, kevikepan.FieldEmail)
+}
+
 // SetActive sets the "active" field.
 func (m *KevikepanMutation) SetActive(b bool) {
 	m.active = &b
@@ -12908,12 +15453,18 @@ func (m *KevikepanMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *KevikepanMutation) Fields() []string {
-	fields := make([]string, 0, 8)
+	fields := make([]string, 0, 13)
 	if m.created_at != nil {
 		fields = append(fields, kevikepan.FieldCreatedAt)
 	}
 	if m.updated_at != nil {
 		fields = append(fields, kevikepan.FieldUpdatedAt)
+	}
+	if m.created_by != nil {
+		fields = append(fields, kevikepan.FieldCreatedBy)
+	}
+	if m.updated_by != nil {
+		fields = append(fields, kevikepan.FieldUpdatedBy)
 	}
 	if m.deleted_at != nil {
 		fields = append(fields, kevikepan.FieldDeletedAt)
@@ -12930,6 +15481,15 @@ func (m *KevikepanMutation) Fields() []string {
 	if m.vikep != nil {
 		fields = append(fields, kevikepan.FieldVikep)
 	}
+	if m.alamat != nil {
+		fields = append(fields, kevikepan.FieldAlamat)
+	}
+	if m.telepon != nil {
+		fields = append(fields, kevikepan.FieldTelepon)
+	}
+	if m.email != nil {
+		fields = append(fields, kevikepan.FieldEmail)
+	}
 	if m.active != nil {
 		fields = append(fields, kevikepan.FieldActive)
 	}
@@ -12945,6 +15505,10 @@ func (m *KevikepanMutation) Field(name string) (ent.Value, bool) {
 		return m.CreatedAt()
 	case kevikepan.FieldUpdatedAt:
 		return m.UpdatedAt()
+	case kevikepan.FieldCreatedBy:
+		return m.CreatedBy()
+	case kevikepan.FieldUpdatedBy:
+		return m.UpdatedBy()
 	case kevikepan.FieldDeletedAt:
 		return m.DeletedAt()
 	case kevikepan.FieldKeuskupanID:
@@ -12955,6 +15519,12 @@ func (m *KevikepanMutation) Field(name string) (ent.Value, bool) {
 		return m.Nama()
 	case kevikepan.FieldVikep:
 		return m.Vikep()
+	case kevikepan.FieldAlamat:
+		return m.Alamat()
+	case kevikepan.FieldTelepon:
+		return m.Telepon()
+	case kevikepan.FieldEmail:
+		return m.Email()
 	case kevikepan.FieldActive:
 		return m.Active()
 	}
@@ -12970,6 +15540,10 @@ func (m *KevikepanMutation) OldField(ctx context.Context, name string) (ent.Valu
 		return m.OldCreatedAt(ctx)
 	case kevikepan.FieldUpdatedAt:
 		return m.OldUpdatedAt(ctx)
+	case kevikepan.FieldCreatedBy:
+		return m.OldCreatedBy(ctx)
+	case kevikepan.FieldUpdatedBy:
+		return m.OldUpdatedBy(ctx)
 	case kevikepan.FieldDeletedAt:
 		return m.OldDeletedAt(ctx)
 	case kevikepan.FieldKeuskupanID:
@@ -12980,6 +15554,12 @@ func (m *KevikepanMutation) OldField(ctx context.Context, name string) (ent.Valu
 		return m.OldNama(ctx)
 	case kevikepan.FieldVikep:
 		return m.OldVikep(ctx)
+	case kevikepan.FieldAlamat:
+		return m.OldAlamat(ctx)
+	case kevikepan.FieldTelepon:
+		return m.OldTelepon(ctx)
+	case kevikepan.FieldEmail:
+		return m.OldEmail(ctx)
 	case kevikepan.FieldActive:
 		return m.OldActive(ctx)
 	}
@@ -13004,6 +15584,20 @@ func (m *KevikepanMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetUpdatedAt(v)
+		return nil
+	case kevikepan.FieldCreatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedBy(v)
+		return nil
+	case kevikepan.FieldUpdatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedBy(v)
 		return nil
 	case kevikepan.FieldDeletedAt:
 		v, ok := value.(time.Time)
@@ -13039,6 +15633,27 @@ func (m *KevikepanMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetVikep(v)
+		return nil
+	case kevikepan.FieldAlamat:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAlamat(v)
+		return nil
+	case kevikepan.FieldTelepon:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTelepon(v)
+		return nil
+	case kevikepan.FieldEmail:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEmail(v)
 		return nil
 	case kevikepan.FieldActive:
 		v, ok := value.(bool)
@@ -13077,11 +15692,26 @@ func (m *KevikepanMutation) AddField(name string, value ent.Value) error {
 // mutation.
 func (m *KevikepanMutation) ClearedFields() []string {
 	var fields []string
+	if m.FieldCleared(kevikepan.FieldCreatedBy) {
+		fields = append(fields, kevikepan.FieldCreatedBy)
+	}
+	if m.FieldCleared(kevikepan.FieldUpdatedBy) {
+		fields = append(fields, kevikepan.FieldUpdatedBy)
+	}
 	if m.FieldCleared(kevikepan.FieldDeletedAt) {
 		fields = append(fields, kevikepan.FieldDeletedAt)
 	}
 	if m.FieldCleared(kevikepan.FieldVikep) {
 		fields = append(fields, kevikepan.FieldVikep)
+	}
+	if m.FieldCleared(kevikepan.FieldAlamat) {
+		fields = append(fields, kevikepan.FieldAlamat)
+	}
+	if m.FieldCleared(kevikepan.FieldTelepon) {
+		fields = append(fields, kevikepan.FieldTelepon)
+	}
+	if m.FieldCleared(kevikepan.FieldEmail) {
+		fields = append(fields, kevikepan.FieldEmail)
 	}
 	return fields
 }
@@ -13097,11 +15727,26 @@ func (m *KevikepanMutation) FieldCleared(name string) bool {
 // error if the field is not defined in the schema.
 func (m *KevikepanMutation) ClearField(name string) error {
 	switch name {
+	case kevikepan.FieldCreatedBy:
+		m.ClearCreatedBy()
+		return nil
+	case kevikepan.FieldUpdatedBy:
+		m.ClearUpdatedBy()
+		return nil
 	case kevikepan.FieldDeletedAt:
 		m.ClearDeletedAt()
 		return nil
 	case kevikepan.FieldVikep:
 		m.ClearVikep()
+		return nil
+	case kevikepan.FieldAlamat:
+		m.ClearAlamat()
+		return nil
+	case kevikepan.FieldTelepon:
+		m.ClearTelepon()
+		return nil
+	case kevikepan.FieldEmail:
+		m.ClearEmail()
 		return nil
 	}
 	return fmt.Errorf("unknown Kevikepan nullable field %s", name)
@@ -13117,6 +15762,12 @@ func (m *KevikepanMutation) ResetField(name string) error {
 	case kevikepan.FieldUpdatedAt:
 		m.ResetUpdatedAt()
 		return nil
+	case kevikepan.FieldCreatedBy:
+		m.ResetCreatedBy()
+		return nil
+	case kevikepan.FieldUpdatedBy:
+		m.ResetUpdatedBy()
+		return nil
 	case kevikepan.FieldDeletedAt:
 		m.ResetDeletedAt()
 		return nil
@@ -13131,6 +15782,15 @@ func (m *KevikepanMutation) ResetField(name string) error {
 		return nil
 	case kevikepan.FieldVikep:
 		m.ResetVikep()
+		return nil
+	case kevikepan.FieldAlamat:
+		m.ResetAlamat()
+		return nil
+	case kevikepan.FieldTelepon:
+		m.ResetTelepon()
+		return nil
+	case kevikepan.FieldEmail:
+		m.ResetEmail()
 		return nil
 	case kevikepan.FieldActive:
 		m.ResetActive()
@@ -13249,6 +15909,8 @@ type KotaMutation struct {
 	id               *uuid.UUID
 	created_at       *time.Time
 	updated_at       *time.Time
+	created_by       *uuid.UUID
+	updated_by       *uuid.UUID
 	deleted_at       *time.Time
 	kode             *string
 	nama             *string
@@ -13257,6 +15919,9 @@ type KotaMutation struct {
 	kecamatan        map[uuid.UUID]struct{}
 	removedkecamatan map[uuid.UUID]struct{}
 	clearedkecamatan bool
+	keuskupan        map[uuid.UUID]struct{}
+	removedkeuskupan map[uuid.UUID]struct{}
+	clearedkeuskupan bool
 	paroki           map[uuid.UUID]struct{}
 	removedparoki    map[uuid.UUID]struct{}
 	clearedparoki    bool
@@ -13439,6 +16104,104 @@ func (m *KotaMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error
 // ResetUpdatedAt resets all changes to the "updated_at" field.
 func (m *KotaMutation) ResetUpdatedAt() {
 	m.updated_at = nil
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (m *KotaMutation) SetCreatedBy(u uuid.UUID) {
+	m.created_by = &u
+}
+
+// CreatedBy returns the value of the "created_by" field in the mutation.
+func (m *KotaMutation) CreatedBy() (r uuid.UUID, exists bool) {
+	v := m.created_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedBy returns the old "created_by" field's value of the Kota entity.
+// If the Kota object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KotaMutation) OldCreatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedBy: %w", err)
+	}
+	return oldValue.CreatedBy, nil
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (m *KotaMutation) ClearCreatedBy() {
+	m.created_by = nil
+	m.clearedFields[kota.FieldCreatedBy] = struct{}{}
+}
+
+// CreatedByCleared returns if the "created_by" field was cleared in this mutation.
+func (m *KotaMutation) CreatedByCleared() bool {
+	_, ok := m.clearedFields[kota.FieldCreatedBy]
+	return ok
+}
+
+// ResetCreatedBy resets all changes to the "created_by" field.
+func (m *KotaMutation) ResetCreatedBy() {
+	m.created_by = nil
+	delete(m.clearedFields, kota.FieldCreatedBy)
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (m *KotaMutation) SetUpdatedBy(u uuid.UUID) {
+	m.updated_by = &u
+}
+
+// UpdatedBy returns the value of the "updated_by" field in the mutation.
+func (m *KotaMutation) UpdatedBy() (r uuid.UUID, exists bool) {
+	v := m.updated_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedBy returns the old "updated_by" field's value of the Kota entity.
+// If the Kota object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KotaMutation) OldUpdatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedBy: %w", err)
+	}
+	return oldValue.UpdatedBy, nil
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (m *KotaMutation) ClearUpdatedBy() {
+	m.updated_by = nil
+	m.clearedFields[kota.FieldUpdatedBy] = struct{}{}
+}
+
+// UpdatedByCleared returns if the "updated_by" field was cleared in this mutation.
+func (m *KotaMutation) UpdatedByCleared() bool {
+	_, ok := m.clearedFields[kota.FieldUpdatedBy]
+	return ok
+}
+
+// ResetUpdatedBy resets all changes to the "updated_by" field.
+func (m *KotaMutation) ResetUpdatedBy() {
+	m.updated_by = nil
+	delete(m.clearedFields, kota.FieldUpdatedBy)
 }
 
 // SetDeletedAt sets the "deleted_at" field.
@@ -13652,6 +16415,60 @@ func (m *KotaMutation) ResetKecamatan() {
 	m.removedkecamatan = nil
 }
 
+// AddKeuskupanIDs adds the "keuskupan" edge to the Keuskupan entity by ids.
+func (m *KotaMutation) AddKeuskupanIDs(ids ...uuid.UUID) {
+	if m.keuskupan == nil {
+		m.keuskupan = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		m.keuskupan[ids[i]] = struct{}{}
+	}
+}
+
+// ClearKeuskupan clears the "keuskupan" edge to the Keuskupan entity.
+func (m *KotaMutation) ClearKeuskupan() {
+	m.clearedkeuskupan = true
+}
+
+// KeuskupanCleared reports if the "keuskupan" edge to the Keuskupan entity was cleared.
+func (m *KotaMutation) KeuskupanCleared() bool {
+	return m.clearedkeuskupan
+}
+
+// RemoveKeuskupanIDs removes the "keuskupan" edge to the Keuskupan entity by IDs.
+func (m *KotaMutation) RemoveKeuskupanIDs(ids ...uuid.UUID) {
+	if m.removedkeuskupan == nil {
+		m.removedkeuskupan = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		delete(m.keuskupan, ids[i])
+		m.removedkeuskupan[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedKeuskupan returns the removed IDs of the "keuskupan" edge to the Keuskupan entity.
+func (m *KotaMutation) RemovedKeuskupanIDs() (ids []uuid.UUID) {
+	for id := range m.removedkeuskupan {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// KeuskupanIDs returns the "keuskupan" edge IDs in the mutation.
+func (m *KotaMutation) KeuskupanIDs() (ids []uuid.UUID) {
+	for id := range m.keuskupan {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetKeuskupan resets all changes to the "keuskupan" edge.
+func (m *KotaMutation) ResetKeuskupan() {
+	m.keuskupan = nil
+	m.clearedkeuskupan = false
+	m.removedkeuskupan = nil
+}
+
 // AddParokiIDs adds the "paroki" edge to the Paroki entity by ids.
 func (m *KotaMutation) AddParokiIDs(ids ...uuid.UUID) {
 	if m.paroki == nil {
@@ -13740,12 +16557,18 @@ func (m *KotaMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *KotaMutation) Fields() []string {
-	fields := make([]string, 0, 6)
+	fields := make([]string, 0, 8)
 	if m.created_at != nil {
 		fields = append(fields, kota.FieldCreatedAt)
 	}
 	if m.updated_at != nil {
 		fields = append(fields, kota.FieldUpdatedAt)
+	}
+	if m.created_by != nil {
+		fields = append(fields, kota.FieldCreatedBy)
+	}
+	if m.updated_by != nil {
+		fields = append(fields, kota.FieldUpdatedBy)
 	}
 	if m.deleted_at != nil {
 		fields = append(fields, kota.FieldDeletedAt)
@@ -13771,6 +16594,10 @@ func (m *KotaMutation) Field(name string) (ent.Value, bool) {
 		return m.CreatedAt()
 	case kota.FieldUpdatedAt:
 		return m.UpdatedAt()
+	case kota.FieldCreatedBy:
+		return m.CreatedBy()
+	case kota.FieldUpdatedBy:
+		return m.UpdatedBy()
 	case kota.FieldDeletedAt:
 		return m.DeletedAt()
 	case kota.FieldKode:
@@ -13792,6 +16619,10 @@ func (m *KotaMutation) OldField(ctx context.Context, name string) (ent.Value, er
 		return m.OldCreatedAt(ctx)
 	case kota.FieldUpdatedAt:
 		return m.OldUpdatedAt(ctx)
+	case kota.FieldCreatedBy:
+		return m.OldCreatedBy(ctx)
+	case kota.FieldUpdatedBy:
+		return m.OldUpdatedBy(ctx)
 	case kota.FieldDeletedAt:
 		return m.OldDeletedAt(ctx)
 	case kota.FieldKode:
@@ -13822,6 +16653,20 @@ func (m *KotaMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetUpdatedAt(v)
+		return nil
+	case kota.FieldCreatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedBy(v)
+		return nil
+	case kota.FieldUpdatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedBy(v)
 		return nil
 	case kota.FieldDeletedAt:
 		v, ok := value.(time.Time)
@@ -13881,6 +16726,12 @@ func (m *KotaMutation) AddField(name string, value ent.Value) error {
 // mutation.
 func (m *KotaMutation) ClearedFields() []string {
 	var fields []string
+	if m.FieldCleared(kota.FieldCreatedBy) {
+		fields = append(fields, kota.FieldCreatedBy)
+	}
+	if m.FieldCleared(kota.FieldUpdatedBy) {
+		fields = append(fields, kota.FieldUpdatedBy)
+	}
 	if m.FieldCleared(kota.FieldDeletedAt) {
 		fields = append(fields, kota.FieldDeletedAt)
 	}
@@ -13898,6 +16749,12 @@ func (m *KotaMutation) FieldCleared(name string) bool {
 // error if the field is not defined in the schema.
 func (m *KotaMutation) ClearField(name string) error {
 	switch name {
+	case kota.FieldCreatedBy:
+		m.ClearCreatedBy()
+		return nil
+	case kota.FieldUpdatedBy:
+		m.ClearUpdatedBy()
+		return nil
 	case kota.FieldDeletedAt:
 		m.ClearDeletedAt()
 		return nil
@@ -13914,6 +16771,12 @@ func (m *KotaMutation) ResetField(name string) error {
 		return nil
 	case kota.FieldUpdatedAt:
 		m.ResetUpdatedAt()
+		return nil
+	case kota.FieldCreatedBy:
+		m.ResetCreatedBy()
+		return nil
+	case kota.FieldUpdatedBy:
+		m.ResetUpdatedBy()
 		return nil
 	case kota.FieldDeletedAt:
 		m.ResetDeletedAt()
@@ -13933,9 +16796,12 @@ func (m *KotaMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *KotaMutation) AddedEdges() []string {
-	edges := make([]string, 0, 2)
+	edges := make([]string, 0, 3)
 	if m.kecamatan != nil {
 		edges = append(edges, kota.EdgeKecamatan)
+	}
+	if m.keuskupan != nil {
+		edges = append(edges, kota.EdgeKeuskupan)
 	}
 	if m.paroki != nil {
 		edges = append(edges, kota.EdgeParoki)
@@ -13953,6 +16819,12 @@ func (m *KotaMutation) AddedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case kota.EdgeKeuskupan:
+		ids := make([]ent.Value, 0, len(m.keuskupan))
+		for id := range m.keuskupan {
+			ids = append(ids, id)
+		}
+		return ids
 	case kota.EdgeParoki:
 		ids := make([]ent.Value, 0, len(m.paroki))
 		for id := range m.paroki {
@@ -13965,9 +16837,12 @@ func (m *KotaMutation) AddedIDs(name string) []ent.Value {
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *KotaMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 2)
+	edges := make([]string, 0, 3)
 	if m.removedkecamatan != nil {
 		edges = append(edges, kota.EdgeKecamatan)
+	}
+	if m.removedkeuskupan != nil {
+		edges = append(edges, kota.EdgeKeuskupan)
 	}
 	if m.removedparoki != nil {
 		edges = append(edges, kota.EdgeParoki)
@@ -13985,6 +16860,12 @@ func (m *KotaMutation) RemovedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case kota.EdgeKeuskupan:
+		ids := make([]ent.Value, 0, len(m.removedkeuskupan))
+		for id := range m.removedkeuskupan {
+			ids = append(ids, id)
+		}
+		return ids
 	case kota.EdgeParoki:
 		ids := make([]ent.Value, 0, len(m.removedparoki))
 		for id := range m.removedparoki {
@@ -13997,9 +16878,12 @@ func (m *KotaMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *KotaMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 2)
+	edges := make([]string, 0, 3)
 	if m.clearedkecamatan {
 		edges = append(edges, kota.EdgeKecamatan)
+	}
+	if m.clearedkeuskupan {
+		edges = append(edges, kota.EdgeKeuskupan)
 	}
 	if m.clearedparoki {
 		edges = append(edges, kota.EdgeParoki)
@@ -14013,6 +16897,8 @@ func (m *KotaMutation) EdgeCleared(name string) bool {
 	switch name {
 	case kota.EdgeKecamatan:
 		return m.clearedkecamatan
+	case kota.EdgeKeuskupan:
+		return m.clearedkeuskupan
 	case kota.EdgeParoki:
 		return m.clearedparoki
 	}
@@ -14034,6 +16920,9 @@ func (m *KotaMutation) ResetEdge(name string) error {
 	case kota.EdgeKecamatan:
 		m.ResetKecamatan()
 		return nil
+	case kota.EdgeKeuskupan:
+		m.ResetKeuskupan()
+		return nil
 	case kota.EdgeParoki:
 		m.ResetParoki()
 		return nil
@@ -14049,6 +16938,8 @@ type LingkunganMutation struct {
 	id             *uuid.UUID
 	created_at     *time.Time
 	updated_at     *time.Time
+	created_by     *uuid.UUID
+	updated_by     *uuid.UUID
 	deleted_at     *time.Time
 	paroki_id      *uuid.UUID
 	kode           *string
@@ -14239,6 +17130,104 @@ func (m *LingkunganMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err
 // ResetUpdatedAt resets all changes to the "updated_at" field.
 func (m *LingkunganMutation) ResetUpdatedAt() {
 	m.updated_at = nil
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (m *LingkunganMutation) SetCreatedBy(u uuid.UUID) {
+	m.created_by = &u
+}
+
+// CreatedBy returns the value of the "created_by" field in the mutation.
+func (m *LingkunganMutation) CreatedBy() (r uuid.UUID, exists bool) {
+	v := m.created_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedBy returns the old "created_by" field's value of the Lingkungan entity.
+// If the Lingkungan object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *LingkunganMutation) OldCreatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedBy: %w", err)
+	}
+	return oldValue.CreatedBy, nil
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (m *LingkunganMutation) ClearCreatedBy() {
+	m.created_by = nil
+	m.clearedFields[lingkungan.FieldCreatedBy] = struct{}{}
+}
+
+// CreatedByCleared returns if the "created_by" field was cleared in this mutation.
+func (m *LingkunganMutation) CreatedByCleared() bool {
+	_, ok := m.clearedFields[lingkungan.FieldCreatedBy]
+	return ok
+}
+
+// ResetCreatedBy resets all changes to the "created_by" field.
+func (m *LingkunganMutation) ResetCreatedBy() {
+	m.created_by = nil
+	delete(m.clearedFields, lingkungan.FieldCreatedBy)
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (m *LingkunganMutation) SetUpdatedBy(u uuid.UUID) {
+	m.updated_by = &u
+}
+
+// UpdatedBy returns the value of the "updated_by" field in the mutation.
+func (m *LingkunganMutation) UpdatedBy() (r uuid.UUID, exists bool) {
+	v := m.updated_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedBy returns the old "updated_by" field's value of the Lingkungan entity.
+// If the Lingkungan object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *LingkunganMutation) OldUpdatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedBy: %w", err)
+	}
+	return oldValue.UpdatedBy, nil
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (m *LingkunganMutation) ClearUpdatedBy() {
+	m.updated_by = nil
+	m.clearedFields[lingkungan.FieldUpdatedBy] = struct{}{}
+}
+
+// UpdatedByCleared returns if the "updated_by" field was cleared in this mutation.
+func (m *LingkunganMutation) UpdatedByCleared() bool {
+	_, ok := m.clearedFields[lingkungan.FieldUpdatedBy]
+	return ok
+}
+
+// ResetUpdatedBy resets all changes to the "updated_by" field.
+func (m *LingkunganMutation) ResetUpdatedBy() {
+	m.updated_by = nil
+	delete(m.clearedFields, lingkungan.FieldUpdatedBy)
 }
 
 // SetDeletedAt sets the "deleted_at" field.
@@ -14678,12 +17667,18 @@ func (m *LingkunganMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *LingkunganMutation) Fields() []string {
-	fields := make([]string, 0, 11)
+	fields := make([]string, 0, 13)
 	if m.created_at != nil {
 		fields = append(fields, lingkungan.FieldCreatedAt)
 	}
 	if m.updated_at != nil {
 		fields = append(fields, lingkungan.FieldUpdatedAt)
+	}
+	if m.created_by != nil {
+		fields = append(fields, lingkungan.FieldCreatedBy)
+	}
+	if m.updated_by != nil {
+		fields = append(fields, lingkungan.FieldUpdatedBy)
 	}
 	if m.deleted_at != nil {
 		fields = append(fields, lingkungan.FieldDeletedAt)
@@ -14724,6 +17719,10 @@ func (m *LingkunganMutation) Field(name string) (ent.Value, bool) {
 		return m.CreatedAt()
 	case lingkungan.FieldUpdatedAt:
 		return m.UpdatedAt()
+	case lingkungan.FieldCreatedBy:
+		return m.CreatedBy()
+	case lingkungan.FieldUpdatedBy:
+		return m.UpdatedBy()
 	case lingkungan.FieldDeletedAt:
 		return m.DeletedAt()
 	case lingkungan.FieldParokiID:
@@ -14755,6 +17754,10 @@ func (m *LingkunganMutation) OldField(ctx context.Context, name string) (ent.Val
 		return m.OldCreatedAt(ctx)
 	case lingkungan.FieldUpdatedAt:
 		return m.OldUpdatedAt(ctx)
+	case lingkungan.FieldCreatedBy:
+		return m.OldCreatedBy(ctx)
+	case lingkungan.FieldUpdatedBy:
+		return m.OldUpdatedBy(ctx)
 	case lingkungan.FieldDeletedAt:
 		return m.OldDeletedAt(ctx)
 	case lingkungan.FieldParokiID:
@@ -14795,6 +17798,20 @@ func (m *LingkunganMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetUpdatedAt(v)
+		return nil
+	case lingkungan.FieldCreatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedBy(v)
+		return nil
+	case lingkungan.FieldUpdatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedBy(v)
 		return nil
 	case lingkungan.FieldDeletedAt:
 		v, ok := value.(time.Time)
@@ -14889,6 +17906,12 @@ func (m *LingkunganMutation) AddField(name string, value ent.Value) error {
 // mutation.
 func (m *LingkunganMutation) ClearedFields() []string {
 	var fields []string
+	if m.FieldCleared(lingkungan.FieldCreatedBy) {
+		fields = append(fields, lingkungan.FieldCreatedBy)
+	}
+	if m.FieldCleared(lingkungan.FieldUpdatedBy) {
+		fields = append(fields, lingkungan.FieldUpdatedBy)
+	}
 	if m.FieldCleared(lingkungan.FieldDeletedAt) {
 		fields = append(fields, lingkungan.FieldDeletedAt)
 	}
@@ -14915,6 +17938,12 @@ func (m *LingkunganMutation) FieldCleared(name string) bool {
 // error if the field is not defined in the schema.
 func (m *LingkunganMutation) ClearField(name string) error {
 	switch name {
+	case lingkungan.FieldCreatedBy:
+		m.ClearCreatedBy()
+		return nil
+	case lingkungan.FieldUpdatedBy:
+		m.ClearUpdatedBy()
+		return nil
 	case lingkungan.FieldDeletedAt:
 		m.ClearDeletedAt()
 		return nil
@@ -14940,6 +17969,12 @@ func (m *LingkunganMutation) ResetField(name string) error {
 		return nil
 	case lingkungan.FieldUpdatedAt:
 		m.ResetUpdatedAt()
+		return nil
+	case lingkungan.FieldCreatedBy:
+		m.ResetCreatedBy()
+		return nil
+	case lingkungan.FieldUpdatedBy:
+		m.ResetUpdatedBy()
 		return nil
 	case lingkungan.FieldDeletedAt:
 		m.ResetDeletedAt()
@@ -15054,6 +18089,8 @@ type LiturgiLaguMutation struct {
 	id            *uuid.UUID
 	created_at    *time.Time
 	updated_at    *time.Time
+	created_by    *uuid.UUID
+	updated_by    *uuid.UUID
 	paroki_id     *uuid.UUID
 	event_id      *uuid.UUID
 	urutan        *int
@@ -15245,6 +18282,104 @@ func (m *LiturgiLaguMutation) OldUpdatedAt(ctx context.Context) (v time.Time, er
 // ResetUpdatedAt resets all changes to the "updated_at" field.
 func (m *LiturgiLaguMutation) ResetUpdatedAt() {
 	m.updated_at = nil
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (m *LiturgiLaguMutation) SetCreatedBy(u uuid.UUID) {
+	m.created_by = &u
+}
+
+// CreatedBy returns the value of the "created_by" field in the mutation.
+func (m *LiturgiLaguMutation) CreatedBy() (r uuid.UUID, exists bool) {
+	v := m.created_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedBy returns the old "created_by" field's value of the LiturgiLagu entity.
+// If the LiturgiLagu object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *LiturgiLaguMutation) OldCreatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedBy: %w", err)
+	}
+	return oldValue.CreatedBy, nil
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (m *LiturgiLaguMutation) ClearCreatedBy() {
+	m.created_by = nil
+	m.clearedFields[liturgilagu.FieldCreatedBy] = struct{}{}
+}
+
+// CreatedByCleared returns if the "created_by" field was cleared in this mutation.
+func (m *LiturgiLaguMutation) CreatedByCleared() bool {
+	_, ok := m.clearedFields[liturgilagu.FieldCreatedBy]
+	return ok
+}
+
+// ResetCreatedBy resets all changes to the "created_by" field.
+func (m *LiturgiLaguMutation) ResetCreatedBy() {
+	m.created_by = nil
+	delete(m.clearedFields, liturgilagu.FieldCreatedBy)
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (m *LiturgiLaguMutation) SetUpdatedBy(u uuid.UUID) {
+	m.updated_by = &u
+}
+
+// UpdatedBy returns the value of the "updated_by" field in the mutation.
+func (m *LiturgiLaguMutation) UpdatedBy() (r uuid.UUID, exists bool) {
+	v := m.updated_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedBy returns the old "updated_by" field's value of the LiturgiLagu entity.
+// If the LiturgiLagu object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *LiturgiLaguMutation) OldUpdatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedBy: %w", err)
+	}
+	return oldValue.UpdatedBy, nil
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (m *LiturgiLaguMutation) ClearUpdatedBy() {
+	m.updated_by = nil
+	m.clearedFields[liturgilagu.FieldUpdatedBy] = struct{}{}
+}
+
+// UpdatedByCleared returns if the "updated_by" field was cleared in this mutation.
+func (m *LiturgiLaguMutation) UpdatedByCleared() bool {
+	_, ok := m.clearedFields[liturgilagu.FieldUpdatedBy]
+	return ok
+}
+
+// ResetUpdatedBy resets all changes to the "updated_by" field.
+func (m *LiturgiLaguMutation) ResetUpdatedBy() {
+	m.updated_by = nil
+	delete(m.clearedFields, liturgilagu.FieldUpdatedBy)
 }
 
 // SetParokiID sets the "paroki_id" field.
@@ -15726,12 +18861,18 @@ func (m *LiturgiLaguMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *LiturgiLaguMutation) Fields() []string {
-	fields := make([]string, 0, 12)
+	fields := make([]string, 0, 14)
 	if m.created_at != nil {
 		fields = append(fields, liturgilagu.FieldCreatedAt)
 	}
 	if m.updated_at != nil {
 		fields = append(fields, liturgilagu.FieldUpdatedAt)
+	}
+	if m.created_by != nil {
+		fields = append(fields, liturgilagu.FieldCreatedBy)
+	}
+	if m.updated_by != nil {
+		fields = append(fields, liturgilagu.FieldUpdatedBy)
 	}
 	if m.paroki_id != nil {
 		fields = append(fields, liturgilagu.FieldParokiID)
@@ -15775,6 +18916,10 @@ func (m *LiturgiLaguMutation) Field(name string) (ent.Value, bool) {
 		return m.CreatedAt()
 	case liturgilagu.FieldUpdatedAt:
 		return m.UpdatedAt()
+	case liturgilagu.FieldCreatedBy:
+		return m.CreatedBy()
+	case liturgilagu.FieldUpdatedBy:
+		return m.UpdatedBy()
 	case liturgilagu.FieldParokiID:
 		return m.ParokiID()
 	case liturgilagu.FieldEventID:
@@ -15808,6 +18953,10 @@ func (m *LiturgiLaguMutation) OldField(ctx context.Context, name string) (ent.Va
 		return m.OldCreatedAt(ctx)
 	case liturgilagu.FieldUpdatedAt:
 		return m.OldUpdatedAt(ctx)
+	case liturgilagu.FieldCreatedBy:
+		return m.OldCreatedBy(ctx)
+	case liturgilagu.FieldUpdatedBy:
+		return m.OldUpdatedBy(ctx)
 	case liturgilagu.FieldParokiID:
 		return m.OldParokiID(ctx)
 	case liturgilagu.FieldEventID:
@@ -15850,6 +18999,20 @@ func (m *LiturgiLaguMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetUpdatedAt(v)
+		return nil
+	case liturgilagu.FieldCreatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedBy(v)
+		return nil
+	case liturgilagu.FieldUpdatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedBy(v)
 		return nil
 	case liturgilagu.FieldParokiID:
 		v, ok := value.(uuid.UUID)
@@ -15966,6 +19129,12 @@ func (m *LiturgiLaguMutation) AddField(name string, value ent.Value) error {
 // mutation.
 func (m *LiturgiLaguMutation) ClearedFields() []string {
 	var fields []string
+	if m.FieldCleared(liturgilagu.FieldCreatedBy) {
+		fields = append(fields, liturgilagu.FieldCreatedBy)
+	}
+	if m.FieldCleared(liturgilagu.FieldUpdatedBy) {
+		fields = append(fields, liturgilagu.FieldUpdatedBy)
+	}
 	if m.FieldCleared(liturgilagu.FieldCantusID) {
 		fields = append(fields, liturgilagu.FieldCantusID)
 	}
@@ -15995,6 +19164,12 @@ func (m *LiturgiLaguMutation) FieldCleared(name string) bool {
 // error if the field is not defined in the schema.
 func (m *LiturgiLaguMutation) ClearField(name string) error {
 	switch name {
+	case liturgilagu.FieldCreatedBy:
+		m.ClearCreatedBy()
+		return nil
+	case liturgilagu.FieldUpdatedBy:
+		m.ClearUpdatedBy()
+		return nil
 	case liturgilagu.FieldCantusID:
 		m.ClearCantusID()
 		return nil
@@ -16023,6 +19198,12 @@ func (m *LiturgiLaguMutation) ResetField(name string) error {
 		return nil
 	case liturgilagu.FieldUpdatedAt:
 		m.ResetUpdatedAt()
+		return nil
+	case liturgilagu.FieldCreatedBy:
+		m.ResetCreatedBy()
+		return nil
+	case liturgilagu.FieldUpdatedBy:
+		m.ResetUpdatedBy()
 		return nil
 	case liturgilagu.FieldParokiID:
 		m.ResetParokiID()
@@ -16114,6 +19295,8 @@ type LiturgiMinistryMutation struct {
 	id             *uuid.UUID
 	created_at     *time.Time
 	updated_at     *time.Time
+	created_by     *uuid.UUID
+	updated_by     *uuid.UUID
 	paroki_id      *uuid.UUID
 	role_slug      *liturgiministry.RoleSlug
 	org_id         *uuid.UUID
@@ -16298,6 +19481,104 @@ func (m *LiturgiMinistryMutation) OldUpdatedAt(ctx context.Context) (v time.Time
 // ResetUpdatedAt resets all changes to the "updated_at" field.
 func (m *LiturgiMinistryMutation) ResetUpdatedAt() {
 	m.updated_at = nil
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (m *LiturgiMinistryMutation) SetCreatedBy(u uuid.UUID) {
+	m.created_by = &u
+}
+
+// CreatedBy returns the value of the "created_by" field in the mutation.
+func (m *LiturgiMinistryMutation) CreatedBy() (r uuid.UUID, exists bool) {
+	v := m.created_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedBy returns the old "created_by" field's value of the LiturgiMinistry entity.
+// If the LiturgiMinistry object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *LiturgiMinistryMutation) OldCreatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedBy: %w", err)
+	}
+	return oldValue.CreatedBy, nil
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (m *LiturgiMinistryMutation) ClearCreatedBy() {
+	m.created_by = nil
+	m.clearedFields[liturgiministry.FieldCreatedBy] = struct{}{}
+}
+
+// CreatedByCleared returns if the "created_by" field was cleared in this mutation.
+func (m *LiturgiMinistryMutation) CreatedByCleared() bool {
+	_, ok := m.clearedFields[liturgiministry.FieldCreatedBy]
+	return ok
+}
+
+// ResetCreatedBy resets all changes to the "created_by" field.
+func (m *LiturgiMinistryMutation) ResetCreatedBy() {
+	m.created_by = nil
+	delete(m.clearedFields, liturgiministry.FieldCreatedBy)
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (m *LiturgiMinistryMutation) SetUpdatedBy(u uuid.UUID) {
+	m.updated_by = &u
+}
+
+// UpdatedBy returns the value of the "updated_by" field in the mutation.
+func (m *LiturgiMinistryMutation) UpdatedBy() (r uuid.UUID, exists bool) {
+	v := m.updated_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedBy returns the old "updated_by" field's value of the LiturgiMinistry entity.
+// If the LiturgiMinistry object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *LiturgiMinistryMutation) OldUpdatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedBy: %w", err)
+	}
+	return oldValue.UpdatedBy, nil
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (m *LiturgiMinistryMutation) ClearUpdatedBy() {
+	m.updated_by = nil
+	m.clearedFields[liturgiministry.FieldUpdatedBy] = struct{}{}
+}
+
+// UpdatedByCleared returns if the "updated_by" field was cleared in this mutation.
+func (m *LiturgiMinistryMutation) UpdatedByCleared() bool {
+	_, ok := m.clearedFields[liturgiministry.FieldUpdatedBy]
+	return ok
+}
+
+// ResetUpdatedBy resets all changes to the "updated_by" field.
+func (m *LiturgiMinistryMutation) ResetUpdatedBy() {
+	m.updated_by = nil
+	delete(m.clearedFields, liturgiministry.FieldUpdatedBy)
 }
 
 // SetParokiID sets the "paroki_id" field.
@@ -16504,12 +19785,18 @@ func (m *LiturgiMinistryMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *LiturgiMinistryMutation) Fields() []string {
-	fields := make([]string, 0, 6)
+	fields := make([]string, 0, 8)
 	if m.created_at != nil {
 		fields = append(fields, liturgiministry.FieldCreatedAt)
 	}
 	if m.updated_at != nil {
 		fields = append(fields, liturgiministry.FieldUpdatedAt)
+	}
+	if m.created_by != nil {
+		fields = append(fields, liturgiministry.FieldCreatedBy)
+	}
+	if m.updated_by != nil {
+		fields = append(fields, liturgiministry.FieldUpdatedBy)
 	}
 	if m.paroki_id != nil {
 		fields = append(fields, liturgiministry.FieldParokiID)
@@ -16535,6 +19822,10 @@ func (m *LiturgiMinistryMutation) Field(name string) (ent.Value, bool) {
 		return m.CreatedAt()
 	case liturgiministry.FieldUpdatedAt:
 		return m.UpdatedAt()
+	case liturgiministry.FieldCreatedBy:
+		return m.CreatedBy()
+	case liturgiministry.FieldUpdatedBy:
+		return m.UpdatedBy()
 	case liturgiministry.FieldParokiID:
 		return m.ParokiID()
 	case liturgiministry.FieldRoleSlug:
@@ -16556,6 +19847,10 @@ func (m *LiturgiMinistryMutation) OldField(ctx context.Context, name string) (en
 		return m.OldCreatedAt(ctx)
 	case liturgiministry.FieldUpdatedAt:
 		return m.OldUpdatedAt(ctx)
+	case liturgiministry.FieldCreatedBy:
+		return m.OldCreatedBy(ctx)
+	case liturgiministry.FieldUpdatedBy:
+		return m.OldUpdatedBy(ctx)
 	case liturgiministry.FieldParokiID:
 		return m.OldParokiID(ctx)
 	case liturgiministry.FieldRoleSlug:
@@ -16586,6 +19881,20 @@ func (m *LiturgiMinistryMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetUpdatedAt(v)
+		return nil
+	case liturgiministry.FieldCreatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedBy(v)
+		return nil
+	case liturgiministry.FieldUpdatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedBy(v)
 		return nil
 	case liturgiministry.FieldParokiID:
 		v, ok := value.(uuid.UUID)
@@ -16645,6 +19954,12 @@ func (m *LiturgiMinistryMutation) AddField(name string, value ent.Value) error {
 // mutation.
 func (m *LiturgiMinistryMutation) ClearedFields() []string {
 	var fields []string
+	if m.FieldCleared(liturgiministry.FieldCreatedBy) {
+		fields = append(fields, liturgiministry.FieldCreatedBy)
+	}
+	if m.FieldCleared(liturgiministry.FieldUpdatedBy) {
+		fields = append(fields, liturgiministry.FieldUpdatedBy)
+	}
 	if m.FieldCleared(liturgiministry.FieldOrgID) {
 		fields = append(fields, liturgiministry.FieldOrgID)
 	}
@@ -16665,6 +19980,12 @@ func (m *LiturgiMinistryMutation) FieldCleared(name string) bool {
 // error if the field is not defined in the schema.
 func (m *LiturgiMinistryMutation) ClearField(name string) error {
 	switch name {
+	case liturgiministry.FieldCreatedBy:
+		m.ClearCreatedBy()
+		return nil
+	case liturgiministry.FieldUpdatedBy:
+		m.ClearUpdatedBy()
+		return nil
 	case liturgiministry.FieldOrgID:
 		m.ClearOrgID()
 		return nil
@@ -16684,6 +20005,12 @@ func (m *LiturgiMinistryMutation) ResetField(name string) error {
 		return nil
 	case liturgiministry.FieldUpdatedAt:
 		m.ResetUpdatedAt()
+		return nil
+	case liturgiministry.FieldCreatedBy:
+		m.ResetCreatedBy()
+		return nil
+	case liturgiministry.FieldUpdatedBy:
+		m.ResetUpdatedBy()
 		return nil
 	case liturgiministry.FieldParokiID:
 		m.ResetParokiID()
@@ -16757,6 +20084,8 @@ type LiturgiPetugasMutation struct {
 	id                 *uuid.UUID
 	created_at         *time.Time
 	updated_at         *time.Time
+	created_by         *uuid.UUID
+	updated_by         *uuid.UUID
 	paroki_id          *uuid.UUID
 	event_id           *uuid.UUID
 	role               *liturgipetugas.Role
@@ -16953,6 +20282,104 @@ func (m *LiturgiPetugasMutation) OldUpdatedAt(ctx context.Context) (v time.Time,
 // ResetUpdatedAt resets all changes to the "updated_at" field.
 func (m *LiturgiPetugasMutation) ResetUpdatedAt() {
 	m.updated_at = nil
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (m *LiturgiPetugasMutation) SetCreatedBy(u uuid.UUID) {
+	m.created_by = &u
+}
+
+// CreatedBy returns the value of the "created_by" field in the mutation.
+func (m *LiturgiPetugasMutation) CreatedBy() (r uuid.UUID, exists bool) {
+	v := m.created_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedBy returns the old "created_by" field's value of the LiturgiPetugas entity.
+// If the LiturgiPetugas object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *LiturgiPetugasMutation) OldCreatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedBy: %w", err)
+	}
+	return oldValue.CreatedBy, nil
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (m *LiturgiPetugasMutation) ClearCreatedBy() {
+	m.created_by = nil
+	m.clearedFields[liturgipetugas.FieldCreatedBy] = struct{}{}
+}
+
+// CreatedByCleared returns if the "created_by" field was cleared in this mutation.
+func (m *LiturgiPetugasMutation) CreatedByCleared() bool {
+	_, ok := m.clearedFields[liturgipetugas.FieldCreatedBy]
+	return ok
+}
+
+// ResetCreatedBy resets all changes to the "created_by" field.
+func (m *LiturgiPetugasMutation) ResetCreatedBy() {
+	m.created_by = nil
+	delete(m.clearedFields, liturgipetugas.FieldCreatedBy)
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (m *LiturgiPetugasMutation) SetUpdatedBy(u uuid.UUID) {
+	m.updated_by = &u
+}
+
+// UpdatedBy returns the value of the "updated_by" field in the mutation.
+func (m *LiturgiPetugasMutation) UpdatedBy() (r uuid.UUID, exists bool) {
+	v := m.updated_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedBy returns the old "updated_by" field's value of the LiturgiPetugas entity.
+// If the LiturgiPetugas object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *LiturgiPetugasMutation) OldUpdatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedBy: %w", err)
+	}
+	return oldValue.UpdatedBy, nil
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (m *LiturgiPetugasMutation) ClearUpdatedBy() {
+	m.updated_by = nil
+	m.clearedFields[liturgipetugas.FieldUpdatedBy] = struct{}{}
+}
+
+// UpdatedByCleared returns if the "updated_by" field was cleared in this mutation.
+func (m *LiturgiPetugasMutation) UpdatedByCleared() bool {
+	_, ok := m.clearedFields[liturgipetugas.FieldUpdatedBy]
+	return ok
+}
+
+// ResetUpdatedBy resets all changes to the "updated_by" field.
+func (m *LiturgiPetugasMutation) ResetUpdatedBy() {
+	m.updated_by = nil
+	delete(m.clearedFields, liturgipetugas.FieldUpdatedBy)
 }
 
 // SetParokiID sets the "paroki_id" field.
@@ -17666,12 +21093,18 @@ func (m *LiturgiPetugasMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *LiturgiPetugasMutation) Fields() []string {
-	fields := make([]string, 0, 17)
+	fields := make([]string, 0, 19)
 	if m.created_at != nil {
 		fields = append(fields, liturgipetugas.FieldCreatedAt)
 	}
 	if m.updated_at != nil {
 		fields = append(fields, liturgipetugas.FieldUpdatedAt)
+	}
+	if m.created_by != nil {
+		fields = append(fields, liturgipetugas.FieldCreatedBy)
+	}
+	if m.updated_by != nil {
+		fields = append(fields, liturgipetugas.FieldUpdatedBy)
 	}
 	if m.paroki_id != nil {
 		fields = append(fields, liturgipetugas.FieldParokiID)
@@ -17730,6 +21163,10 @@ func (m *LiturgiPetugasMutation) Field(name string) (ent.Value, bool) {
 		return m.CreatedAt()
 	case liturgipetugas.FieldUpdatedAt:
 		return m.UpdatedAt()
+	case liturgipetugas.FieldCreatedBy:
+		return m.CreatedBy()
+	case liturgipetugas.FieldUpdatedBy:
+		return m.UpdatedBy()
 	case liturgipetugas.FieldParokiID:
 		return m.ParokiID()
 	case liturgipetugas.FieldEventID:
@@ -17773,6 +21210,10 @@ func (m *LiturgiPetugasMutation) OldField(ctx context.Context, name string) (ent
 		return m.OldCreatedAt(ctx)
 	case liturgipetugas.FieldUpdatedAt:
 		return m.OldUpdatedAt(ctx)
+	case liturgipetugas.FieldCreatedBy:
+		return m.OldCreatedBy(ctx)
+	case liturgipetugas.FieldUpdatedBy:
+		return m.OldUpdatedBy(ctx)
 	case liturgipetugas.FieldParokiID:
 		return m.OldParokiID(ctx)
 	case liturgipetugas.FieldEventID:
@@ -17825,6 +21266,20 @@ func (m *LiturgiPetugasMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetUpdatedAt(v)
+		return nil
+	case liturgipetugas.FieldCreatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedBy(v)
+		return nil
+	case liturgipetugas.FieldUpdatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedBy(v)
 		return nil
 	case liturgipetugas.FieldParokiID:
 		v, ok := value.(uuid.UUID)
@@ -17976,6 +21431,12 @@ func (m *LiturgiPetugasMutation) AddField(name string, value ent.Value) error {
 // mutation.
 func (m *LiturgiPetugasMutation) ClearedFields() []string {
 	var fields []string
+	if m.FieldCleared(liturgipetugas.FieldCreatedBy) {
+		fields = append(fields, liturgipetugas.FieldCreatedBy)
+	}
+	if m.FieldCleared(liturgipetugas.FieldUpdatedBy) {
+		fields = append(fields, liturgipetugas.FieldUpdatedBy)
+	}
 	if m.FieldCleared(liturgipetugas.FieldSlotLabel) {
 		fields = append(fields, liturgipetugas.FieldSlotLabel)
 	}
@@ -18017,6 +21478,12 @@ func (m *LiturgiPetugasMutation) FieldCleared(name string) bool {
 // error if the field is not defined in the schema.
 func (m *LiturgiPetugasMutation) ClearField(name string) error {
 	switch name {
+	case liturgipetugas.FieldCreatedBy:
+		m.ClearCreatedBy()
+		return nil
+	case liturgipetugas.FieldUpdatedBy:
+		m.ClearUpdatedBy()
+		return nil
 	case liturgipetugas.FieldSlotLabel:
 		m.ClearSlotLabel()
 		return nil
@@ -18057,6 +21524,12 @@ func (m *LiturgiPetugasMutation) ResetField(name string) error {
 		return nil
 	case liturgipetugas.FieldUpdatedAt:
 		m.ResetUpdatedAt()
+		return nil
+	case liturgipetugas.FieldCreatedBy:
+		m.ResetCreatedBy()
+		return nil
+	case liturgipetugas.FieldUpdatedBy:
+		m.ResetUpdatedBy()
 		return nil
 	case liturgipetugas.FieldParokiID:
 		m.ResetParokiID()
@@ -18163,6 +21636,8 @@ type LookupMutation struct {
 	id            *uuid.UUID
 	created_at    *time.Time
 	updated_at    *time.Time
+	created_by    *uuid.UUID
+	updated_by    *uuid.UUID
 	deleted_at    *time.Time
 	category      *string
 	code          *string
@@ -18352,6 +21827,104 @@ func (m *LookupMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err err
 // ResetUpdatedAt resets all changes to the "updated_at" field.
 func (m *LookupMutation) ResetUpdatedAt() {
 	m.updated_at = nil
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (m *LookupMutation) SetCreatedBy(u uuid.UUID) {
+	m.created_by = &u
+}
+
+// CreatedBy returns the value of the "created_by" field in the mutation.
+func (m *LookupMutation) CreatedBy() (r uuid.UUID, exists bool) {
+	v := m.created_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedBy returns the old "created_by" field's value of the Lookup entity.
+// If the Lookup object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *LookupMutation) OldCreatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedBy: %w", err)
+	}
+	return oldValue.CreatedBy, nil
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (m *LookupMutation) ClearCreatedBy() {
+	m.created_by = nil
+	m.clearedFields[lookup.FieldCreatedBy] = struct{}{}
+}
+
+// CreatedByCleared returns if the "created_by" field was cleared in this mutation.
+func (m *LookupMutation) CreatedByCleared() bool {
+	_, ok := m.clearedFields[lookup.FieldCreatedBy]
+	return ok
+}
+
+// ResetCreatedBy resets all changes to the "created_by" field.
+func (m *LookupMutation) ResetCreatedBy() {
+	m.created_by = nil
+	delete(m.clearedFields, lookup.FieldCreatedBy)
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (m *LookupMutation) SetUpdatedBy(u uuid.UUID) {
+	m.updated_by = &u
+}
+
+// UpdatedBy returns the value of the "updated_by" field in the mutation.
+func (m *LookupMutation) UpdatedBy() (r uuid.UUID, exists bool) {
+	v := m.updated_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedBy returns the old "updated_by" field's value of the Lookup entity.
+// If the Lookup object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *LookupMutation) OldUpdatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedBy: %w", err)
+	}
+	return oldValue.UpdatedBy, nil
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (m *LookupMutation) ClearUpdatedBy() {
+	m.updated_by = nil
+	m.clearedFields[lookup.FieldUpdatedBy] = struct{}{}
+}
+
+// UpdatedByCleared returns if the "updated_by" field was cleared in this mutation.
+func (m *LookupMutation) UpdatedByCleared() bool {
+	_, ok := m.clearedFields[lookup.FieldUpdatedBy]
+	return ok
+}
+
+// ResetUpdatedBy resets all changes to the "updated_by" field.
+func (m *LookupMutation) ResetUpdatedBy() {
+	m.updated_by = nil
+	delete(m.clearedFields, lookup.FieldUpdatedBy)
 }
 
 // SetDeletedAt sets the "deleted_at" field.
@@ -18713,12 +22286,18 @@ func (m *LookupMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *LookupMutation) Fields() []string {
-	fields := make([]string, 0, 9)
+	fields := make([]string, 0, 11)
 	if m.created_at != nil {
 		fields = append(fields, lookup.FieldCreatedAt)
 	}
 	if m.updated_at != nil {
 		fields = append(fields, lookup.FieldUpdatedAt)
+	}
+	if m.created_by != nil {
+		fields = append(fields, lookup.FieldCreatedBy)
+	}
+	if m.updated_by != nil {
+		fields = append(fields, lookup.FieldUpdatedBy)
 	}
 	if m.deleted_at != nil {
 		fields = append(fields, lookup.FieldDeletedAt)
@@ -18753,6 +22332,10 @@ func (m *LookupMutation) Field(name string) (ent.Value, bool) {
 		return m.CreatedAt()
 	case lookup.FieldUpdatedAt:
 		return m.UpdatedAt()
+	case lookup.FieldCreatedBy:
+		return m.CreatedBy()
+	case lookup.FieldUpdatedBy:
+		return m.UpdatedBy()
 	case lookup.FieldDeletedAt:
 		return m.DeletedAt()
 	case lookup.FieldParokiID:
@@ -18780,6 +22363,10 @@ func (m *LookupMutation) OldField(ctx context.Context, name string) (ent.Value, 
 		return m.OldCreatedAt(ctx)
 	case lookup.FieldUpdatedAt:
 		return m.OldUpdatedAt(ctx)
+	case lookup.FieldCreatedBy:
+		return m.OldCreatedBy(ctx)
+	case lookup.FieldUpdatedBy:
+		return m.OldUpdatedBy(ctx)
 	case lookup.FieldDeletedAt:
 		return m.OldDeletedAt(ctx)
 	case lookup.FieldParokiID:
@@ -18816,6 +22403,20 @@ func (m *LookupMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetUpdatedAt(v)
+		return nil
+	case lookup.FieldCreatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedBy(v)
+		return nil
+	case lookup.FieldUpdatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedBy(v)
 		return nil
 	case lookup.FieldDeletedAt:
 		v, ok := value.(time.Time)
@@ -18911,6 +22512,12 @@ func (m *LookupMutation) AddField(name string, value ent.Value) error {
 // mutation.
 func (m *LookupMutation) ClearedFields() []string {
 	var fields []string
+	if m.FieldCleared(lookup.FieldCreatedBy) {
+		fields = append(fields, lookup.FieldCreatedBy)
+	}
+	if m.FieldCleared(lookup.FieldUpdatedBy) {
+		fields = append(fields, lookup.FieldUpdatedBy)
+	}
 	if m.FieldCleared(lookup.FieldDeletedAt) {
 		fields = append(fields, lookup.FieldDeletedAt)
 	}
@@ -18931,6 +22538,12 @@ func (m *LookupMutation) FieldCleared(name string) bool {
 // error if the field is not defined in the schema.
 func (m *LookupMutation) ClearField(name string) error {
 	switch name {
+	case lookup.FieldCreatedBy:
+		m.ClearCreatedBy()
+		return nil
+	case lookup.FieldUpdatedBy:
+		m.ClearUpdatedBy()
+		return nil
 	case lookup.FieldDeletedAt:
 		m.ClearDeletedAt()
 		return nil
@@ -18950,6 +22563,12 @@ func (m *LookupMutation) ResetField(name string) error {
 		return nil
 	case lookup.FieldUpdatedAt:
 		m.ResetUpdatedAt()
+		return nil
+	case lookup.FieldCreatedBy:
+		m.ResetCreatedBy()
+		return nil
+	case lookup.FieldUpdatedBy:
+		m.ResetUpdatedBy()
 		return nil
 	case lookup.FieldDeletedAt:
 		m.ResetDeletedAt()
@@ -19058,6 +22677,8 @@ type OrgInviteMutation struct {
 	id                  *uuid.UUID
 	created_at          *time.Time
 	updated_at          *time.Time
+	created_by          *uuid.UUID
+	updated_by          *uuid.UUID
 	paroki_id           *uuid.UUID
 	code                *string
 	role                *orginvite.Role
@@ -19067,7 +22688,6 @@ type OrgInviteMutation struct {
 	addused_count       *int
 	expires_at          *time.Time
 	revoked_at          *time.Time
-	created_by          *uuid.UUID
 	clearedFields       map[string]struct{}
 	organization        *uuid.UUID
 	clearedorganization bool
@@ -19250,6 +22870,104 @@ func (m *OrgInviteMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err 
 // ResetUpdatedAt resets all changes to the "updated_at" field.
 func (m *OrgInviteMutation) ResetUpdatedAt() {
 	m.updated_at = nil
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (m *OrgInviteMutation) SetCreatedBy(u uuid.UUID) {
+	m.created_by = &u
+}
+
+// CreatedBy returns the value of the "created_by" field in the mutation.
+func (m *OrgInviteMutation) CreatedBy() (r uuid.UUID, exists bool) {
+	v := m.created_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedBy returns the old "created_by" field's value of the OrgInvite entity.
+// If the OrgInvite object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *OrgInviteMutation) OldCreatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedBy: %w", err)
+	}
+	return oldValue.CreatedBy, nil
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (m *OrgInviteMutation) ClearCreatedBy() {
+	m.created_by = nil
+	m.clearedFields[orginvite.FieldCreatedBy] = struct{}{}
+}
+
+// CreatedByCleared returns if the "created_by" field was cleared in this mutation.
+func (m *OrgInviteMutation) CreatedByCleared() bool {
+	_, ok := m.clearedFields[orginvite.FieldCreatedBy]
+	return ok
+}
+
+// ResetCreatedBy resets all changes to the "created_by" field.
+func (m *OrgInviteMutation) ResetCreatedBy() {
+	m.created_by = nil
+	delete(m.clearedFields, orginvite.FieldCreatedBy)
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (m *OrgInviteMutation) SetUpdatedBy(u uuid.UUID) {
+	m.updated_by = &u
+}
+
+// UpdatedBy returns the value of the "updated_by" field in the mutation.
+func (m *OrgInviteMutation) UpdatedBy() (r uuid.UUID, exists bool) {
+	v := m.updated_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedBy returns the old "updated_by" field's value of the OrgInvite entity.
+// If the OrgInvite object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *OrgInviteMutation) OldUpdatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedBy: %w", err)
+	}
+	return oldValue.UpdatedBy, nil
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (m *OrgInviteMutation) ClearUpdatedBy() {
+	m.updated_by = nil
+	m.clearedFields[orginvite.FieldUpdatedBy] = struct{}{}
+}
+
+// UpdatedByCleared returns if the "updated_by" field was cleared in this mutation.
+func (m *OrgInviteMutation) UpdatedByCleared() bool {
+	_, ok := m.clearedFields[orginvite.FieldUpdatedBy]
+	return ok
+}
+
+// ResetUpdatedBy resets all changes to the "updated_by" field.
+func (m *OrgInviteMutation) ResetUpdatedBy() {
+	m.updated_by = nil
+	delete(m.clearedFields, orginvite.FieldUpdatedBy)
 }
 
 // SetParokiID sets the "paroki_id" field.
@@ -19607,42 +23325,6 @@ func (m *OrgInviteMutation) ResetRevokedAt() {
 	delete(m.clearedFields, orginvite.FieldRevokedAt)
 }
 
-// SetCreatedBy sets the "created_by" field.
-func (m *OrgInviteMutation) SetCreatedBy(u uuid.UUID) {
-	m.created_by = &u
-}
-
-// CreatedBy returns the value of the "created_by" field in the mutation.
-func (m *OrgInviteMutation) CreatedBy() (r uuid.UUID, exists bool) {
-	v := m.created_by
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldCreatedBy returns the old "created_by" field's value of the OrgInvite entity.
-// If the OrgInvite object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *OrgInviteMutation) OldCreatedBy(ctx context.Context) (v uuid.UUID, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldCreatedBy is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldCreatedBy requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldCreatedBy: %w", err)
-	}
-	return oldValue.CreatedBy, nil
-}
-
-// ResetCreatedBy resets all changes to the "created_by" field.
-func (m *OrgInviteMutation) ResetCreatedBy() {
-	m.created_by = nil
-}
-
 // SetOrganizationID sets the "organization" edge to the Organization entity by id.
 func (m *OrgInviteMutation) SetOrganizationID(id uuid.UUID) {
 	m.organization = &id
@@ -19717,12 +23399,18 @@ func (m *OrgInviteMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *OrgInviteMutation) Fields() []string {
-	fields := make([]string, 0, 11)
+	fields := make([]string, 0, 12)
 	if m.created_at != nil {
 		fields = append(fields, orginvite.FieldCreatedAt)
 	}
 	if m.updated_at != nil {
 		fields = append(fields, orginvite.FieldUpdatedAt)
+	}
+	if m.created_by != nil {
+		fields = append(fields, orginvite.FieldCreatedBy)
+	}
+	if m.updated_by != nil {
+		fields = append(fields, orginvite.FieldUpdatedBy)
 	}
 	if m.paroki_id != nil {
 		fields = append(fields, orginvite.FieldParokiID)
@@ -19748,9 +23436,6 @@ func (m *OrgInviteMutation) Fields() []string {
 	if m.revoked_at != nil {
 		fields = append(fields, orginvite.FieldRevokedAt)
 	}
-	if m.created_by != nil {
-		fields = append(fields, orginvite.FieldCreatedBy)
-	}
 	return fields
 }
 
@@ -19763,6 +23448,10 @@ func (m *OrgInviteMutation) Field(name string) (ent.Value, bool) {
 		return m.CreatedAt()
 	case orginvite.FieldUpdatedAt:
 		return m.UpdatedAt()
+	case orginvite.FieldCreatedBy:
+		return m.CreatedBy()
+	case orginvite.FieldUpdatedBy:
+		return m.UpdatedBy()
 	case orginvite.FieldParokiID:
 		return m.ParokiID()
 	case orginvite.FieldOrgID:
@@ -19779,8 +23468,6 @@ func (m *OrgInviteMutation) Field(name string) (ent.Value, bool) {
 		return m.ExpiresAt()
 	case orginvite.FieldRevokedAt:
 		return m.RevokedAt()
-	case orginvite.FieldCreatedBy:
-		return m.CreatedBy()
 	}
 	return nil, false
 }
@@ -19794,6 +23481,10 @@ func (m *OrgInviteMutation) OldField(ctx context.Context, name string) (ent.Valu
 		return m.OldCreatedAt(ctx)
 	case orginvite.FieldUpdatedAt:
 		return m.OldUpdatedAt(ctx)
+	case orginvite.FieldCreatedBy:
+		return m.OldCreatedBy(ctx)
+	case orginvite.FieldUpdatedBy:
+		return m.OldUpdatedBy(ctx)
 	case orginvite.FieldParokiID:
 		return m.OldParokiID(ctx)
 	case orginvite.FieldOrgID:
@@ -19810,8 +23501,6 @@ func (m *OrgInviteMutation) OldField(ctx context.Context, name string) (ent.Valu
 		return m.OldExpiresAt(ctx)
 	case orginvite.FieldRevokedAt:
 		return m.OldRevokedAt(ctx)
-	case orginvite.FieldCreatedBy:
-		return m.OldCreatedBy(ctx)
 	}
 	return nil, fmt.Errorf("unknown OrgInvite field %s", name)
 }
@@ -19834,6 +23523,20 @@ func (m *OrgInviteMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetUpdatedAt(v)
+		return nil
+	case orginvite.FieldCreatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedBy(v)
+		return nil
+	case orginvite.FieldUpdatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedBy(v)
 		return nil
 	case orginvite.FieldParokiID:
 		v, ok := value.(uuid.UUID)
@@ -19890,13 +23593,6 @@ func (m *OrgInviteMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetRevokedAt(v)
-		return nil
-	case orginvite.FieldCreatedBy:
-		v, ok := value.(uuid.UUID)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetCreatedBy(v)
 		return nil
 	}
 	return fmt.Errorf("unknown OrgInvite field %s", name)
@@ -19955,6 +23651,12 @@ func (m *OrgInviteMutation) AddField(name string, value ent.Value) error {
 // mutation.
 func (m *OrgInviteMutation) ClearedFields() []string {
 	var fields []string
+	if m.FieldCleared(orginvite.FieldCreatedBy) {
+		fields = append(fields, orginvite.FieldCreatedBy)
+	}
+	if m.FieldCleared(orginvite.FieldUpdatedBy) {
+		fields = append(fields, orginvite.FieldUpdatedBy)
+	}
 	if m.FieldCleared(orginvite.FieldMaxUses) {
 		fields = append(fields, orginvite.FieldMaxUses)
 	}
@@ -19975,6 +23677,12 @@ func (m *OrgInviteMutation) FieldCleared(name string) bool {
 // error if the field is not defined in the schema.
 func (m *OrgInviteMutation) ClearField(name string) error {
 	switch name {
+	case orginvite.FieldCreatedBy:
+		m.ClearCreatedBy()
+		return nil
+	case orginvite.FieldUpdatedBy:
+		m.ClearUpdatedBy()
+		return nil
 	case orginvite.FieldMaxUses:
 		m.ClearMaxUses()
 		return nil
@@ -19994,6 +23702,12 @@ func (m *OrgInviteMutation) ResetField(name string) error {
 		return nil
 	case orginvite.FieldUpdatedAt:
 		m.ResetUpdatedAt()
+		return nil
+	case orginvite.FieldCreatedBy:
+		m.ResetCreatedBy()
+		return nil
+	case orginvite.FieldUpdatedBy:
+		m.ResetUpdatedBy()
 		return nil
 	case orginvite.FieldParokiID:
 		m.ResetParokiID()
@@ -20018,9 +23732,6 @@ func (m *OrgInviteMutation) ResetField(name string) error {
 		return nil
 	case orginvite.FieldRevokedAt:
 		m.ResetRevokedAt()
-		return nil
-	case orginvite.FieldCreatedBy:
-		m.ResetCreatedBy()
 		return nil
 	}
 	return fmt.Errorf("unknown OrgInvite field %s", name)
@@ -20108,6 +23819,8 @@ type OrgJabatanMutation struct {
 	id                  *uuid.UUID
 	created_at          *time.Time
 	updated_at          *time.Time
+	created_by          *uuid.UUID
+	updated_by          *uuid.UUID
 	deleted_at          *time.Time
 	paroki_id           *uuid.UUID
 	jabatan             *string
@@ -20308,6 +24021,104 @@ func (m *OrgJabatanMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err
 // ResetUpdatedAt resets all changes to the "updated_at" field.
 func (m *OrgJabatanMutation) ResetUpdatedAt() {
 	m.updated_at = nil
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (m *OrgJabatanMutation) SetCreatedBy(u uuid.UUID) {
+	m.created_by = &u
+}
+
+// CreatedBy returns the value of the "created_by" field in the mutation.
+func (m *OrgJabatanMutation) CreatedBy() (r uuid.UUID, exists bool) {
+	v := m.created_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedBy returns the old "created_by" field's value of the OrgJabatan entity.
+// If the OrgJabatan object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *OrgJabatanMutation) OldCreatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedBy: %w", err)
+	}
+	return oldValue.CreatedBy, nil
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (m *OrgJabatanMutation) ClearCreatedBy() {
+	m.created_by = nil
+	m.clearedFields[orgjabatan.FieldCreatedBy] = struct{}{}
+}
+
+// CreatedByCleared returns if the "created_by" field was cleared in this mutation.
+func (m *OrgJabatanMutation) CreatedByCleared() bool {
+	_, ok := m.clearedFields[orgjabatan.FieldCreatedBy]
+	return ok
+}
+
+// ResetCreatedBy resets all changes to the "created_by" field.
+func (m *OrgJabatanMutation) ResetCreatedBy() {
+	m.created_by = nil
+	delete(m.clearedFields, orgjabatan.FieldCreatedBy)
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (m *OrgJabatanMutation) SetUpdatedBy(u uuid.UUID) {
+	m.updated_by = &u
+}
+
+// UpdatedBy returns the value of the "updated_by" field in the mutation.
+func (m *OrgJabatanMutation) UpdatedBy() (r uuid.UUID, exists bool) {
+	v := m.updated_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedBy returns the old "updated_by" field's value of the OrgJabatan entity.
+// If the OrgJabatan object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *OrgJabatanMutation) OldUpdatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedBy: %w", err)
+	}
+	return oldValue.UpdatedBy, nil
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (m *OrgJabatanMutation) ClearUpdatedBy() {
+	m.updated_by = nil
+	m.clearedFields[orgjabatan.FieldUpdatedBy] = struct{}{}
+}
+
+// UpdatedByCleared returns if the "updated_by" field was cleared in this mutation.
+func (m *OrgJabatanMutation) UpdatedByCleared() bool {
+	_, ok := m.clearedFields[orgjabatan.FieldUpdatedBy]
+	return ok
+}
+
+// ResetUpdatedBy resets all changes to the "updated_by" field.
+func (m *OrgJabatanMutation) ResetUpdatedBy() {
+	m.updated_by = nil
+	delete(m.clearedFields, orgjabatan.FieldUpdatedBy)
 }
 
 // SetDeletedAt sets the "deleted_at" field.
@@ -21071,12 +24882,18 @@ func (m *OrgJabatanMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *OrgJabatanMutation) Fields() []string {
-	fields := make([]string, 0, 15)
+	fields := make([]string, 0, 17)
 	if m.created_at != nil {
 		fields = append(fields, orgjabatan.FieldCreatedAt)
 	}
 	if m.updated_at != nil {
 		fields = append(fields, orgjabatan.FieldUpdatedAt)
+	}
+	if m.created_by != nil {
+		fields = append(fields, orgjabatan.FieldCreatedBy)
+	}
+	if m.updated_by != nil {
+		fields = append(fields, orgjabatan.FieldUpdatedBy)
 	}
 	if m.deleted_at != nil {
 		fields = append(fields, orgjabatan.FieldDeletedAt)
@@ -21129,6 +24946,10 @@ func (m *OrgJabatanMutation) Field(name string) (ent.Value, bool) {
 		return m.CreatedAt()
 	case orgjabatan.FieldUpdatedAt:
 		return m.UpdatedAt()
+	case orgjabatan.FieldCreatedBy:
+		return m.CreatedBy()
+	case orgjabatan.FieldUpdatedBy:
+		return m.UpdatedBy()
 	case orgjabatan.FieldDeletedAt:
 		return m.DeletedAt()
 	case orgjabatan.FieldParokiID:
@@ -21168,6 +24989,10 @@ func (m *OrgJabatanMutation) OldField(ctx context.Context, name string) (ent.Val
 		return m.OldCreatedAt(ctx)
 	case orgjabatan.FieldUpdatedAt:
 		return m.OldUpdatedAt(ctx)
+	case orgjabatan.FieldCreatedBy:
+		return m.OldCreatedBy(ctx)
+	case orgjabatan.FieldUpdatedBy:
+		return m.OldUpdatedBy(ctx)
 	case orgjabatan.FieldDeletedAt:
 		return m.OldDeletedAt(ctx)
 	case orgjabatan.FieldParokiID:
@@ -21216,6 +25041,20 @@ func (m *OrgJabatanMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetUpdatedAt(v)
+		return nil
+	case orgjabatan.FieldCreatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedBy(v)
+		return nil
+	case orgjabatan.FieldUpdatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedBy(v)
 		return nil
 	case orgjabatan.FieldDeletedAt:
 		v, ok := value.(time.Time)
@@ -21353,6 +25192,12 @@ func (m *OrgJabatanMutation) AddField(name string, value ent.Value) error {
 // mutation.
 func (m *OrgJabatanMutation) ClearedFields() []string {
 	var fields []string
+	if m.FieldCleared(orgjabatan.FieldCreatedBy) {
+		fields = append(fields, orgjabatan.FieldCreatedBy)
+	}
+	if m.FieldCleared(orgjabatan.FieldUpdatedBy) {
+		fields = append(fields, orgjabatan.FieldUpdatedBy)
+	}
 	if m.FieldCleared(orgjabatan.FieldDeletedAt) {
 		fields = append(fields, orgjabatan.FieldDeletedAt)
 	}
@@ -21388,6 +25233,12 @@ func (m *OrgJabatanMutation) FieldCleared(name string) bool {
 // error if the field is not defined in the schema.
 func (m *OrgJabatanMutation) ClearField(name string) error {
 	switch name {
+	case orgjabatan.FieldCreatedBy:
+		m.ClearCreatedBy()
+		return nil
+	case orgjabatan.FieldUpdatedBy:
+		m.ClearUpdatedBy()
+		return nil
 	case orgjabatan.FieldDeletedAt:
 		m.ClearDeletedAt()
 		return nil
@@ -21422,6 +25273,12 @@ func (m *OrgJabatanMutation) ResetField(name string) error {
 		return nil
 	case orgjabatan.FieldUpdatedAt:
 		m.ResetUpdatedAt()
+		return nil
+	case orgjabatan.FieldCreatedBy:
+		m.ResetCreatedBy()
+		return nil
+	case orgjabatan.FieldUpdatedBy:
+		m.ResetUpdatedBy()
 		return nil
 	case orgjabatan.FieldDeletedAt:
 		m.ResetDeletedAt()
@@ -21612,6 +25469,8 @@ type OrgMemberMutation struct {
 	id                  *uuid.UUID
 	created_at          *time.Time
 	updated_at          *time.Time
+	created_by          *uuid.UUID
+	updated_by          *uuid.UUID
 	paroki_id           *uuid.UUID
 	user_id             *uuid.UUID
 	role                *orgmember.Role
@@ -21798,6 +25657,104 @@ func (m *OrgMemberMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err 
 // ResetUpdatedAt resets all changes to the "updated_at" field.
 func (m *OrgMemberMutation) ResetUpdatedAt() {
 	m.updated_at = nil
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (m *OrgMemberMutation) SetCreatedBy(u uuid.UUID) {
+	m.created_by = &u
+}
+
+// CreatedBy returns the value of the "created_by" field in the mutation.
+func (m *OrgMemberMutation) CreatedBy() (r uuid.UUID, exists bool) {
+	v := m.created_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedBy returns the old "created_by" field's value of the OrgMember entity.
+// If the OrgMember object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *OrgMemberMutation) OldCreatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedBy: %w", err)
+	}
+	return oldValue.CreatedBy, nil
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (m *OrgMemberMutation) ClearCreatedBy() {
+	m.created_by = nil
+	m.clearedFields[orgmember.FieldCreatedBy] = struct{}{}
+}
+
+// CreatedByCleared returns if the "created_by" field was cleared in this mutation.
+func (m *OrgMemberMutation) CreatedByCleared() bool {
+	_, ok := m.clearedFields[orgmember.FieldCreatedBy]
+	return ok
+}
+
+// ResetCreatedBy resets all changes to the "created_by" field.
+func (m *OrgMemberMutation) ResetCreatedBy() {
+	m.created_by = nil
+	delete(m.clearedFields, orgmember.FieldCreatedBy)
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (m *OrgMemberMutation) SetUpdatedBy(u uuid.UUID) {
+	m.updated_by = &u
+}
+
+// UpdatedBy returns the value of the "updated_by" field in the mutation.
+func (m *OrgMemberMutation) UpdatedBy() (r uuid.UUID, exists bool) {
+	v := m.updated_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedBy returns the old "updated_by" field's value of the OrgMember entity.
+// If the OrgMember object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *OrgMemberMutation) OldUpdatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedBy: %w", err)
+	}
+	return oldValue.UpdatedBy, nil
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (m *OrgMemberMutation) ClearUpdatedBy() {
+	m.updated_by = nil
+	m.clearedFields[orgmember.FieldUpdatedBy] = struct{}{}
+}
+
+// UpdatedByCleared returns if the "updated_by" field was cleared in this mutation.
+func (m *OrgMemberMutation) UpdatedByCleared() bool {
+	_, ok := m.clearedFields[orgmember.FieldUpdatedBy]
+	return ok
+}
+
+// ResetUpdatedBy resets all changes to the "updated_by" field.
+func (m *OrgMemberMutation) ResetUpdatedBy() {
+	m.updated_by = nil
+	delete(m.clearedFields, orgmember.FieldUpdatedBy)
 }
 
 // SetParokiID sets the "paroki_id" field.
@@ -22054,12 +26011,18 @@ func (m *OrgMemberMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *OrgMemberMutation) Fields() []string {
-	fields := make([]string, 0, 7)
+	fields := make([]string, 0, 9)
 	if m.created_at != nil {
 		fields = append(fields, orgmember.FieldCreatedAt)
 	}
 	if m.updated_at != nil {
 		fields = append(fields, orgmember.FieldUpdatedAt)
+	}
+	if m.created_by != nil {
+		fields = append(fields, orgmember.FieldCreatedBy)
+	}
+	if m.updated_by != nil {
+		fields = append(fields, orgmember.FieldUpdatedBy)
 	}
 	if m.paroki_id != nil {
 		fields = append(fields, orgmember.FieldParokiID)
@@ -22088,6 +26051,10 @@ func (m *OrgMemberMutation) Field(name string) (ent.Value, bool) {
 		return m.CreatedAt()
 	case orgmember.FieldUpdatedAt:
 		return m.UpdatedAt()
+	case orgmember.FieldCreatedBy:
+		return m.CreatedBy()
+	case orgmember.FieldUpdatedBy:
+		return m.UpdatedBy()
 	case orgmember.FieldParokiID:
 		return m.ParokiID()
 	case orgmember.FieldOrgID:
@@ -22111,6 +26078,10 @@ func (m *OrgMemberMutation) OldField(ctx context.Context, name string) (ent.Valu
 		return m.OldCreatedAt(ctx)
 	case orgmember.FieldUpdatedAt:
 		return m.OldUpdatedAt(ctx)
+	case orgmember.FieldCreatedBy:
+		return m.OldCreatedBy(ctx)
+	case orgmember.FieldUpdatedBy:
+		return m.OldUpdatedBy(ctx)
 	case orgmember.FieldParokiID:
 		return m.OldParokiID(ctx)
 	case orgmember.FieldOrgID:
@@ -22143,6 +26114,20 @@ func (m *OrgMemberMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetUpdatedAt(v)
+		return nil
+	case orgmember.FieldCreatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedBy(v)
+		return nil
+	case orgmember.FieldUpdatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedBy(v)
 		return nil
 	case orgmember.FieldParokiID:
 		v, ok := value.(uuid.UUID)
@@ -22208,7 +26193,14 @@ func (m *OrgMemberMutation) AddField(name string, value ent.Value) error {
 // ClearedFields returns all nullable fields that were cleared during this
 // mutation.
 func (m *OrgMemberMutation) ClearedFields() []string {
-	return nil
+	var fields []string
+	if m.FieldCleared(orgmember.FieldCreatedBy) {
+		fields = append(fields, orgmember.FieldCreatedBy)
+	}
+	if m.FieldCleared(orgmember.FieldUpdatedBy) {
+		fields = append(fields, orgmember.FieldUpdatedBy)
+	}
+	return fields
 }
 
 // FieldCleared returns a boolean indicating if a field with the given name was
@@ -22221,6 +26213,14 @@ func (m *OrgMemberMutation) FieldCleared(name string) bool {
 // ClearField clears the value of the field with the given name. It returns an
 // error if the field is not defined in the schema.
 func (m *OrgMemberMutation) ClearField(name string) error {
+	switch name {
+	case orgmember.FieldCreatedBy:
+		m.ClearCreatedBy()
+		return nil
+	case orgmember.FieldUpdatedBy:
+		m.ClearUpdatedBy()
+		return nil
+	}
 	return fmt.Errorf("unknown OrgMember nullable field %s", name)
 }
 
@@ -22233,6 +26233,12 @@ func (m *OrgMemberMutation) ResetField(name string) error {
 		return nil
 	case orgmember.FieldUpdatedAt:
 		m.ResetUpdatedAt()
+		return nil
+	case orgmember.FieldCreatedBy:
+		m.ResetCreatedBy()
+		return nil
+	case orgmember.FieldUpdatedBy:
+		m.ResetUpdatedBy()
 		return nil
 	case orgmember.FieldParokiID:
 		m.ResetParokiID()
@@ -22335,6 +26341,8 @@ type OrgPeriodeMutation struct {
 	id                  *uuid.UUID
 	created_at          *time.Time
 	updated_at          *time.Time
+	created_by          *uuid.UUID
+	updated_by          *uuid.UUID
 	deleted_at          *time.Time
 	paroki_id           *uuid.UUID
 	kode                *string
@@ -22528,6 +26536,104 @@ func (m *OrgPeriodeMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err
 // ResetUpdatedAt resets all changes to the "updated_at" field.
 func (m *OrgPeriodeMutation) ResetUpdatedAt() {
 	m.updated_at = nil
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (m *OrgPeriodeMutation) SetCreatedBy(u uuid.UUID) {
+	m.created_by = &u
+}
+
+// CreatedBy returns the value of the "created_by" field in the mutation.
+func (m *OrgPeriodeMutation) CreatedBy() (r uuid.UUID, exists bool) {
+	v := m.created_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedBy returns the old "created_by" field's value of the OrgPeriode entity.
+// If the OrgPeriode object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *OrgPeriodeMutation) OldCreatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedBy: %w", err)
+	}
+	return oldValue.CreatedBy, nil
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (m *OrgPeriodeMutation) ClearCreatedBy() {
+	m.created_by = nil
+	m.clearedFields[orgperiode.FieldCreatedBy] = struct{}{}
+}
+
+// CreatedByCleared returns if the "created_by" field was cleared in this mutation.
+func (m *OrgPeriodeMutation) CreatedByCleared() bool {
+	_, ok := m.clearedFields[orgperiode.FieldCreatedBy]
+	return ok
+}
+
+// ResetCreatedBy resets all changes to the "created_by" field.
+func (m *OrgPeriodeMutation) ResetCreatedBy() {
+	m.created_by = nil
+	delete(m.clearedFields, orgperiode.FieldCreatedBy)
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (m *OrgPeriodeMutation) SetUpdatedBy(u uuid.UUID) {
+	m.updated_by = &u
+}
+
+// UpdatedBy returns the value of the "updated_by" field in the mutation.
+func (m *OrgPeriodeMutation) UpdatedBy() (r uuid.UUID, exists bool) {
+	v := m.updated_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedBy returns the old "updated_by" field's value of the OrgPeriode entity.
+// If the OrgPeriode object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *OrgPeriodeMutation) OldUpdatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedBy: %w", err)
+	}
+	return oldValue.UpdatedBy, nil
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (m *OrgPeriodeMutation) ClearUpdatedBy() {
+	m.updated_by = nil
+	m.clearedFields[orgperiode.FieldUpdatedBy] = struct{}{}
+}
+
+// UpdatedByCleared returns if the "updated_by" field was cleared in this mutation.
+func (m *OrgPeriodeMutation) UpdatedByCleared() bool {
+	_, ok := m.clearedFields[orgperiode.FieldUpdatedBy]
+	return ok
+}
+
+// ResetUpdatedBy resets all changes to the "updated_by" field.
+func (m *OrgPeriodeMutation) ResetUpdatedBy() {
+	m.updated_by = nil
+	delete(m.clearedFields, orgperiode.FieldUpdatedBy)
 }
 
 // SetDeletedAt sets the "deleted_at" field.
@@ -22995,12 +27101,18 @@ func (m *OrgPeriodeMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *OrgPeriodeMutation) Fields() []string {
-	fields := make([]string, 0, 11)
+	fields := make([]string, 0, 13)
 	if m.created_at != nil {
 		fields = append(fields, orgperiode.FieldCreatedAt)
 	}
 	if m.updated_at != nil {
 		fields = append(fields, orgperiode.FieldUpdatedAt)
+	}
+	if m.created_by != nil {
+		fields = append(fields, orgperiode.FieldCreatedBy)
+	}
+	if m.updated_by != nil {
+		fields = append(fields, orgperiode.FieldUpdatedBy)
 	}
 	if m.deleted_at != nil {
 		fields = append(fields, orgperiode.FieldDeletedAt)
@@ -23041,6 +27153,10 @@ func (m *OrgPeriodeMutation) Field(name string) (ent.Value, bool) {
 		return m.CreatedAt()
 	case orgperiode.FieldUpdatedAt:
 		return m.UpdatedAt()
+	case orgperiode.FieldCreatedBy:
+		return m.CreatedBy()
+	case orgperiode.FieldUpdatedBy:
+		return m.UpdatedBy()
 	case orgperiode.FieldDeletedAt:
 		return m.DeletedAt()
 	case orgperiode.FieldParokiID:
@@ -23072,6 +27188,10 @@ func (m *OrgPeriodeMutation) OldField(ctx context.Context, name string) (ent.Val
 		return m.OldCreatedAt(ctx)
 	case orgperiode.FieldUpdatedAt:
 		return m.OldUpdatedAt(ctx)
+	case orgperiode.FieldCreatedBy:
+		return m.OldCreatedBy(ctx)
+	case orgperiode.FieldUpdatedBy:
+		return m.OldUpdatedBy(ctx)
 	case orgperiode.FieldDeletedAt:
 		return m.OldDeletedAt(ctx)
 	case orgperiode.FieldParokiID:
@@ -23112,6 +27232,20 @@ func (m *OrgPeriodeMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetUpdatedAt(v)
+		return nil
+	case orgperiode.FieldCreatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedBy(v)
+		return nil
+	case orgperiode.FieldUpdatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedBy(v)
 		return nil
 	case orgperiode.FieldDeletedAt:
 		v, ok := value.(time.Time)
@@ -23206,6 +27340,12 @@ func (m *OrgPeriodeMutation) AddField(name string, value ent.Value) error {
 // mutation.
 func (m *OrgPeriodeMutation) ClearedFields() []string {
 	var fields []string
+	if m.FieldCleared(orgperiode.FieldCreatedBy) {
+		fields = append(fields, orgperiode.FieldCreatedBy)
+	}
+	if m.FieldCleared(orgperiode.FieldUpdatedBy) {
+		fields = append(fields, orgperiode.FieldUpdatedBy)
+	}
 	if m.FieldCleared(orgperiode.FieldDeletedAt) {
 		fields = append(fields, orgperiode.FieldDeletedAt)
 	}
@@ -23223,6 +27363,12 @@ func (m *OrgPeriodeMutation) FieldCleared(name string) bool {
 // error if the field is not defined in the schema.
 func (m *OrgPeriodeMutation) ClearField(name string) error {
 	switch name {
+	case orgperiode.FieldCreatedBy:
+		m.ClearCreatedBy()
+		return nil
+	case orgperiode.FieldUpdatedBy:
+		m.ClearUpdatedBy()
+		return nil
 	case orgperiode.FieldDeletedAt:
 		m.ClearDeletedAt()
 		return nil
@@ -23239,6 +27385,12 @@ func (m *OrgPeriodeMutation) ResetField(name string) error {
 		return nil
 	case orgperiode.FieldUpdatedAt:
 		m.ResetUpdatedAt()
+		return nil
+	case orgperiode.FieldCreatedBy:
+		m.ResetCreatedBy()
+		return nil
+	case orgperiode.FieldUpdatedBy:
+		m.ResetUpdatedBy()
 		return nil
 	case orgperiode.FieldDeletedAt:
 		m.ResetDeletedAt()
@@ -23381,6 +27533,8 @@ type OrganizationMutation struct {
 	id              *uuid.UUID
 	created_at      *time.Time
 	updated_at      *time.Time
+	created_by      *uuid.UUID
+	updated_by      *uuid.UUID
 	deleted_at      *time.Time
 	paroki_id       *uuid.UUID
 	wilayah_id      *uuid.UUID
@@ -23587,6 +27741,104 @@ func (m *OrganizationMutation) OldUpdatedAt(ctx context.Context) (v time.Time, e
 // ResetUpdatedAt resets all changes to the "updated_at" field.
 func (m *OrganizationMutation) ResetUpdatedAt() {
 	m.updated_at = nil
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (m *OrganizationMutation) SetCreatedBy(u uuid.UUID) {
+	m.created_by = &u
+}
+
+// CreatedBy returns the value of the "created_by" field in the mutation.
+func (m *OrganizationMutation) CreatedBy() (r uuid.UUID, exists bool) {
+	v := m.created_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedBy returns the old "created_by" field's value of the Organization entity.
+// If the Organization object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *OrganizationMutation) OldCreatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedBy: %w", err)
+	}
+	return oldValue.CreatedBy, nil
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (m *OrganizationMutation) ClearCreatedBy() {
+	m.created_by = nil
+	m.clearedFields[organization.FieldCreatedBy] = struct{}{}
+}
+
+// CreatedByCleared returns if the "created_by" field was cleared in this mutation.
+func (m *OrganizationMutation) CreatedByCleared() bool {
+	_, ok := m.clearedFields[organization.FieldCreatedBy]
+	return ok
+}
+
+// ResetCreatedBy resets all changes to the "created_by" field.
+func (m *OrganizationMutation) ResetCreatedBy() {
+	m.created_by = nil
+	delete(m.clearedFields, organization.FieldCreatedBy)
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (m *OrganizationMutation) SetUpdatedBy(u uuid.UUID) {
+	m.updated_by = &u
+}
+
+// UpdatedBy returns the value of the "updated_by" field in the mutation.
+func (m *OrganizationMutation) UpdatedBy() (r uuid.UUID, exists bool) {
+	v := m.updated_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedBy returns the old "updated_by" field's value of the Organization entity.
+// If the Organization object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *OrganizationMutation) OldUpdatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedBy: %w", err)
+	}
+	return oldValue.UpdatedBy, nil
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (m *OrganizationMutation) ClearUpdatedBy() {
+	m.updated_by = nil
+	m.clearedFields[organization.FieldUpdatedBy] = struct{}{}
+}
+
+// UpdatedByCleared returns if the "updated_by" field was cleared in this mutation.
+func (m *OrganizationMutation) UpdatedByCleared() bool {
+	_, ok := m.clearedFields[organization.FieldUpdatedBy]
+	return ok
+}
+
+// ResetUpdatedBy resets all changes to the "updated_by" field.
+func (m *OrganizationMutation) ResetUpdatedBy() {
+	m.updated_by = nil
+	delete(m.clearedFields, organization.FieldUpdatedBy)
 }
 
 // SetDeletedAt sets the "deleted_at" field.
@@ -24345,12 +28597,18 @@ func (m *OrganizationMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *OrganizationMutation) Fields() []string {
-	fields := make([]string, 0, 12)
+	fields := make([]string, 0, 14)
 	if m.created_at != nil {
 		fields = append(fields, organization.FieldCreatedAt)
 	}
 	if m.updated_at != nil {
 		fields = append(fields, organization.FieldUpdatedAt)
+	}
+	if m.created_by != nil {
+		fields = append(fields, organization.FieldCreatedBy)
+	}
+	if m.updated_by != nil {
+		fields = append(fields, organization.FieldUpdatedBy)
 	}
 	if m.deleted_at != nil {
 		fields = append(fields, organization.FieldDeletedAt)
@@ -24394,6 +28652,10 @@ func (m *OrganizationMutation) Field(name string) (ent.Value, bool) {
 		return m.CreatedAt()
 	case organization.FieldUpdatedAt:
 		return m.UpdatedAt()
+	case organization.FieldCreatedBy:
+		return m.CreatedBy()
+	case organization.FieldUpdatedBy:
+		return m.UpdatedBy()
 	case organization.FieldDeletedAt:
 		return m.DeletedAt()
 	case organization.FieldParokiID:
@@ -24427,6 +28689,10 @@ func (m *OrganizationMutation) OldField(ctx context.Context, name string) (ent.V
 		return m.OldCreatedAt(ctx)
 	case organization.FieldUpdatedAt:
 		return m.OldUpdatedAt(ctx)
+	case organization.FieldCreatedBy:
+		return m.OldCreatedBy(ctx)
+	case organization.FieldUpdatedBy:
+		return m.OldUpdatedBy(ctx)
 	case organization.FieldDeletedAt:
 		return m.OldDeletedAt(ctx)
 	case organization.FieldParokiID:
@@ -24469,6 +28735,20 @@ func (m *OrganizationMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetUpdatedAt(v)
+		return nil
+	case organization.FieldCreatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedBy(v)
+		return nil
+	case organization.FieldUpdatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedBy(v)
 		return nil
 	case organization.FieldDeletedAt:
 		v, ok := value.(time.Time)
@@ -24570,6 +28850,12 @@ func (m *OrganizationMutation) AddField(name string, value ent.Value) error {
 // mutation.
 func (m *OrganizationMutation) ClearedFields() []string {
 	var fields []string
+	if m.FieldCleared(organization.FieldCreatedBy) {
+		fields = append(fields, organization.FieldCreatedBy)
+	}
+	if m.FieldCleared(organization.FieldUpdatedBy) {
+		fields = append(fields, organization.FieldUpdatedBy)
+	}
 	if m.FieldCleared(organization.FieldDeletedAt) {
 		fields = append(fields, organization.FieldDeletedAt)
 	}
@@ -24599,6 +28885,12 @@ func (m *OrganizationMutation) FieldCleared(name string) bool {
 // error if the field is not defined in the schema.
 func (m *OrganizationMutation) ClearField(name string) error {
 	switch name {
+	case organization.FieldCreatedBy:
+		m.ClearCreatedBy()
+		return nil
+	case organization.FieldUpdatedBy:
+		m.ClearUpdatedBy()
+		return nil
 	case organization.FieldDeletedAt:
 		m.ClearDeletedAt()
 		return nil
@@ -24627,6 +28919,12 @@ func (m *OrganizationMutation) ResetField(name string) error {
 		return nil
 	case organization.FieldUpdatedAt:
 		m.ResetUpdatedAt()
+		return nil
+	case organization.FieldCreatedBy:
+		m.ResetCreatedBy()
+		return nil
+	case organization.FieldUpdatedBy:
+		m.ResetUpdatedBy()
 		return nil
 	case organization.FieldDeletedAt:
 		m.ResetDeletedAt()
@@ -24876,6 +29174,8 @@ type ParokiMutation struct {
 	id               *uuid.UUID
 	created_at       *time.Time
 	updated_at       *time.Time
+	created_by       *uuid.UUID
+	updated_by       *uuid.UUID
 	deleted_at       *time.Time
 	kode             *string
 	kode_resmi       *string
@@ -25091,6 +29391,104 @@ func (m *ParokiMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err err
 // ResetUpdatedAt resets all changes to the "updated_at" field.
 func (m *ParokiMutation) ResetUpdatedAt() {
 	m.updated_at = nil
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (m *ParokiMutation) SetCreatedBy(u uuid.UUID) {
+	m.created_by = &u
+}
+
+// CreatedBy returns the value of the "created_by" field in the mutation.
+func (m *ParokiMutation) CreatedBy() (r uuid.UUID, exists bool) {
+	v := m.created_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedBy returns the old "created_by" field's value of the Paroki entity.
+// If the Paroki object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ParokiMutation) OldCreatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedBy: %w", err)
+	}
+	return oldValue.CreatedBy, nil
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (m *ParokiMutation) ClearCreatedBy() {
+	m.created_by = nil
+	m.clearedFields[paroki.FieldCreatedBy] = struct{}{}
+}
+
+// CreatedByCleared returns if the "created_by" field was cleared in this mutation.
+func (m *ParokiMutation) CreatedByCleared() bool {
+	_, ok := m.clearedFields[paroki.FieldCreatedBy]
+	return ok
+}
+
+// ResetCreatedBy resets all changes to the "created_by" field.
+func (m *ParokiMutation) ResetCreatedBy() {
+	m.created_by = nil
+	delete(m.clearedFields, paroki.FieldCreatedBy)
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (m *ParokiMutation) SetUpdatedBy(u uuid.UUID) {
+	m.updated_by = &u
+}
+
+// UpdatedBy returns the value of the "updated_by" field in the mutation.
+func (m *ParokiMutation) UpdatedBy() (r uuid.UUID, exists bool) {
+	v := m.updated_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedBy returns the old "updated_by" field's value of the Paroki entity.
+// If the Paroki object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ParokiMutation) OldUpdatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedBy: %w", err)
+	}
+	return oldValue.UpdatedBy, nil
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (m *ParokiMutation) ClearUpdatedBy() {
+	m.updated_by = nil
+	m.clearedFields[paroki.FieldUpdatedBy] = struct{}{}
+}
+
+// UpdatedByCleared returns if the "updated_by" field was cleared in this mutation.
+func (m *ParokiMutation) UpdatedByCleared() bool {
+	_, ok := m.clearedFields[paroki.FieldUpdatedBy]
+	return ok
+}
+
+// ResetUpdatedBy resets all changes to the "updated_by" field.
+func (m *ParokiMutation) ResetUpdatedBy() {
+	m.updated_by = nil
+	delete(m.clearedFields, paroki.FieldUpdatedBy)
 }
 
 // SetDeletedAt sets the "deleted_at" field.
@@ -26416,12 +30814,18 @@ func (m *ParokiMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ParokiMutation) Fields() []string {
-	fields := make([]string, 0, 23)
+	fields := make([]string, 0, 25)
 	if m.created_at != nil {
 		fields = append(fields, paroki.FieldCreatedAt)
 	}
 	if m.updated_at != nil {
 		fields = append(fields, paroki.FieldUpdatedAt)
+	}
+	if m.created_by != nil {
+		fields = append(fields, paroki.FieldCreatedBy)
+	}
+	if m.updated_by != nil {
+		fields = append(fields, paroki.FieldUpdatedBy)
 	}
 	if m.deleted_at != nil {
 		fields = append(fields, paroki.FieldDeletedAt)
@@ -26498,6 +30902,10 @@ func (m *ParokiMutation) Field(name string) (ent.Value, bool) {
 		return m.CreatedAt()
 	case paroki.FieldUpdatedAt:
 		return m.UpdatedAt()
+	case paroki.FieldCreatedBy:
+		return m.CreatedBy()
+	case paroki.FieldUpdatedBy:
+		return m.UpdatedBy()
 	case paroki.FieldDeletedAt:
 		return m.DeletedAt()
 	case paroki.FieldKeuskupanID:
@@ -26553,6 +30961,10 @@ func (m *ParokiMutation) OldField(ctx context.Context, name string) (ent.Value, 
 		return m.OldCreatedAt(ctx)
 	case paroki.FieldUpdatedAt:
 		return m.OldUpdatedAt(ctx)
+	case paroki.FieldCreatedBy:
+		return m.OldCreatedBy(ctx)
+	case paroki.FieldUpdatedBy:
+		return m.OldUpdatedBy(ctx)
 	case paroki.FieldDeletedAt:
 		return m.OldDeletedAt(ctx)
 	case paroki.FieldKeuskupanID:
@@ -26617,6 +31029,20 @@ func (m *ParokiMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetUpdatedAt(v)
+		return nil
+	case paroki.FieldCreatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedBy(v)
+		return nil
+	case paroki.FieldUpdatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedBy(v)
 		return nil
 	case paroki.FieldDeletedAt:
 		v, ok := value.(time.Time)
@@ -26822,6 +31248,12 @@ func (m *ParokiMutation) AddField(name string, value ent.Value) error {
 // mutation.
 func (m *ParokiMutation) ClearedFields() []string {
 	var fields []string
+	if m.FieldCleared(paroki.FieldCreatedBy) {
+		fields = append(fields, paroki.FieldCreatedBy)
+	}
+	if m.FieldCleared(paroki.FieldUpdatedBy) {
+		fields = append(fields, paroki.FieldUpdatedBy)
+	}
 	if m.FieldCleared(paroki.FieldDeletedAt) {
 		fields = append(fields, paroki.FieldDeletedAt)
 	}
@@ -26887,6 +31319,12 @@ func (m *ParokiMutation) FieldCleared(name string) bool {
 // error if the field is not defined in the schema.
 func (m *ParokiMutation) ClearField(name string) error {
 	switch name {
+	case paroki.FieldCreatedBy:
+		m.ClearCreatedBy()
+		return nil
+	case paroki.FieldUpdatedBy:
+		m.ClearUpdatedBy()
+		return nil
 	case paroki.FieldDeletedAt:
 		m.ClearDeletedAt()
 		return nil
@@ -26951,6 +31389,12 @@ func (m *ParokiMutation) ResetField(name string) error {
 		return nil
 	case paroki.FieldUpdatedAt:
 		m.ResetUpdatedAt()
+		return nil
+	case paroki.FieldCreatedBy:
+		m.ResetCreatedBy()
+		return nil
+	case paroki.FieldUpdatedBy:
+		m.ResetUpdatedBy()
 		return nil
 	case paroki.FieldDeletedAt:
 		m.ResetDeletedAt()
@@ -27245,6 +31689,8 @@ type SettingMutation struct {
 	id            *uuid.UUID
 	created_at    *time.Time
 	updated_at    *time.Time
+	created_by    *uuid.UUID
+	updated_by    *uuid.UUID
 	key           *string
 	value         *string
 	clearedFields map[string]struct{}
@@ -27429,6 +31875,104 @@ func (m *SettingMutation) ResetUpdatedAt() {
 	m.updated_at = nil
 }
 
+// SetCreatedBy sets the "created_by" field.
+func (m *SettingMutation) SetCreatedBy(u uuid.UUID) {
+	m.created_by = &u
+}
+
+// CreatedBy returns the value of the "created_by" field in the mutation.
+func (m *SettingMutation) CreatedBy() (r uuid.UUID, exists bool) {
+	v := m.created_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedBy returns the old "created_by" field's value of the Setting entity.
+// If the Setting object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SettingMutation) OldCreatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedBy: %w", err)
+	}
+	return oldValue.CreatedBy, nil
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (m *SettingMutation) ClearCreatedBy() {
+	m.created_by = nil
+	m.clearedFields[setting.FieldCreatedBy] = struct{}{}
+}
+
+// CreatedByCleared returns if the "created_by" field was cleared in this mutation.
+func (m *SettingMutation) CreatedByCleared() bool {
+	_, ok := m.clearedFields[setting.FieldCreatedBy]
+	return ok
+}
+
+// ResetCreatedBy resets all changes to the "created_by" field.
+func (m *SettingMutation) ResetCreatedBy() {
+	m.created_by = nil
+	delete(m.clearedFields, setting.FieldCreatedBy)
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (m *SettingMutation) SetUpdatedBy(u uuid.UUID) {
+	m.updated_by = &u
+}
+
+// UpdatedBy returns the value of the "updated_by" field in the mutation.
+func (m *SettingMutation) UpdatedBy() (r uuid.UUID, exists bool) {
+	v := m.updated_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedBy returns the old "updated_by" field's value of the Setting entity.
+// If the Setting object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SettingMutation) OldUpdatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedBy: %w", err)
+	}
+	return oldValue.UpdatedBy, nil
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (m *SettingMutation) ClearUpdatedBy() {
+	m.updated_by = nil
+	m.clearedFields[setting.FieldUpdatedBy] = struct{}{}
+}
+
+// UpdatedByCleared returns if the "updated_by" field was cleared in this mutation.
+func (m *SettingMutation) UpdatedByCleared() bool {
+	_, ok := m.clearedFields[setting.FieldUpdatedBy]
+	return ok
+}
+
+// ResetUpdatedBy resets all changes to the "updated_by" field.
+func (m *SettingMutation) ResetUpdatedBy() {
+	m.updated_by = nil
+	delete(m.clearedFields, setting.FieldUpdatedBy)
+}
+
 // SetKey sets the "key" field.
 func (m *SettingMutation) SetKey(s string) {
 	m.key = &s
@@ -27535,12 +32079,18 @@ func (m *SettingMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *SettingMutation) Fields() []string {
-	fields := make([]string, 0, 4)
+	fields := make([]string, 0, 6)
 	if m.created_at != nil {
 		fields = append(fields, setting.FieldCreatedAt)
 	}
 	if m.updated_at != nil {
 		fields = append(fields, setting.FieldUpdatedAt)
+	}
+	if m.created_by != nil {
+		fields = append(fields, setting.FieldCreatedBy)
+	}
+	if m.updated_by != nil {
+		fields = append(fields, setting.FieldUpdatedBy)
 	}
 	if m.key != nil {
 		fields = append(fields, setting.FieldKey)
@@ -27560,6 +32110,10 @@ func (m *SettingMutation) Field(name string) (ent.Value, bool) {
 		return m.CreatedAt()
 	case setting.FieldUpdatedAt:
 		return m.UpdatedAt()
+	case setting.FieldCreatedBy:
+		return m.CreatedBy()
+	case setting.FieldUpdatedBy:
+		return m.UpdatedBy()
 	case setting.FieldKey:
 		return m.Key()
 	case setting.FieldValue:
@@ -27577,6 +32131,10 @@ func (m *SettingMutation) OldField(ctx context.Context, name string) (ent.Value,
 		return m.OldCreatedAt(ctx)
 	case setting.FieldUpdatedAt:
 		return m.OldUpdatedAt(ctx)
+	case setting.FieldCreatedBy:
+		return m.OldCreatedBy(ctx)
+	case setting.FieldUpdatedBy:
+		return m.OldUpdatedBy(ctx)
 	case setting.FieldKey:
 		return m.OldKey(ctx)
 	case setting.FieldValue:
@@ -27603,6 +32161,20 @@ func (m *SettingMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetUpdatedAt(v)
+		return nil
+	case setting.FieldCreatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedBy(v)
+		return nil
+	case setting.FieldUpdatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedBy(v)
 		return nil
 	case setting.FieldKey:
 		v, ok := value.(string)
@@ -27647,7 +32219,14 @@ func (m *SettingMutation) AddField(name string, value ent.Value) error {
 // ClearedFields returns all nullable fields that were cleared during this
 // mutation.
 func (m *SettingMutation) ClearedFields() []string {
-	return nil
+	var fields []string
+	if m.FieldCleared(setting.FieldCreatedBy) {
+		fields = append(fields, setting.FieldCreatedBy)
+	}
+	if m.FieldCleared(setting.FieldUpdatedBy) {
+		fields = append(fields, setting.FieldUpdatedBy)
+	}
+	return fields
 }
 
 // FieldCleared returns a boolean indicating if a field with the given name was
@@ -27660,6 +32239,14 @@ func (m *SettingMutation) FieldCleared(name string) bool {
 // ClearField clears the value of the field with the given name. It returns an
 // error if the field is not defined in the schema.
 func (m *SettingMutation) ClearField(name string) error {
+	switch name {
+	case setting.FieldCreatedBy:
+		m.ClearCreatedBy()
+		return nil
+	case setting.FieldUpdatedBy:
+		m.ClearUpdatedBy()
+		return nil
+	}
 	return fmt.Errorf("unknown Setting nullable field %s", name)
 }
 
@@ -27672,6 +32259,12 @@ func (m *SettingMutation) ResetField(name string) error {
 		return nil
 	case setting.FieldUpdatedAt:
 		m.ResetUpdatedAt()
+		return nil
+	case setting.FieldCreatedBy:
+		m.ResetCreatedBy()
+		return nil
+	case setting.FieldUpdatedBy:
+		m.ResetUpdatedBy()
 		return nil
 	case setting.FieldKey:
 		m.ResetKey()
@@ -27739,6 +32332,8 @@ type TenantMutation struct {
 	id             *uuid.UUID
 	created_at     *time.Time
 	updated_at     *time.Time
+	created_by     *uuid.UUID
+	updated_by     *uuid.UUID
 	deleted_at     *time.Time
 	scope_type     *tenant.ScopeType
 	keuskupan_id   *uuid.UUID
@@ -27931,6 +32526,104 @@ func (m *TenantMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err err
 // ResetUpdatedAt resets all changes to the "updated_at" field.
 func (m *TenantMutation) ResetUpdatedAt() {
 	m.updated_at = nil
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (m *TenantMutation) SetCreatedBy(u uuid.UUID) {
+	m.created_by = &u
+}
+
+// CreatedBy returns the value of the "created_by" field in the mutation.
+func (m *TenantMutation) CreatedBy() (r uuid.UUID, exists bool) {
+	v := m.created_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedBy returns the old "created_by" field's value of the Tenant entity.
+// If the Tenant object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TenantMutation) OldCreatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedBy: %w", err)
+	}
+	return oldValue.CreatedBy, nil
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (m *TenantMutation) ClearCreatedBy() {
+	m.created_by = nil
+	m.clearedFields[tenant.FieldCreatedBy] = struct{}{}
+}
+
+// CreatedByCleared returns if the "created_by" field was cleared in this mutation.
+func (m *TenantMutation) CreatedByCleared() bool {
+	_, ok := m.clearedFields[tenant.FieldCreatedBy]
+	return ok
+}
+
+// ResetCreatedBy resets all changes to the "created_by" field.
+func (m *TenantMutation) ResetCreatedBy() {
+	m.created_by = nil
+	delete(m.clearedFields, tenant.FieldCreatedBy)
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (m *TenantMutation) SetUpdatedBy(u uuid.UUID) {
+	m.updated_by = &u
+}
+
+// UpdatedBy returns the value of the "updated_by" field in the mutation.
+func (m *TenantMutation) UpdatedBy() (r uuid.UUID, exists bool) {
+	v := m.updated_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedBy returns the old "updated_by" field's value of the Tenant entity.
+// If the Tenant object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TenantMutation) OldUpdatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedBy: %w", err)
+	}
+	return oldValue.UpdatedBy, nil
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (m *TenantMutation) ClearUpdatedBy() {
+	m.updated_by = nil
+	m.clearedFields[tenant.FieldUpdatedBy] = struct{}{}
+}
+
+// UpdatedByCleared returns if the "updated_by" field was cleared in this mutation.
+func (m *TenantMutation) UpdatedByCleared() bool {
+	_, ok := m.clearedFields[tenant.FieldUpdatedBy]
+	return ok
+}
+
+// ResetUpdatedBy resets all changes to the "updated_by" field.
+func (m *TenantMutation) ResetUpdatedBy() {
+	m.updated_by = nil
+	delete(m.clearedFields, tenant.FieldUpdatedBy)
 }
 
 // SetDeletedAt sets the "deleted_at" field.
@@ -28410,12 +33103,18 @@ func (m *TenantMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *TenantMutation) Fields() []string {
-	fields := make([]string, 0, 11)
+	fields := make([]string, 0, 13)
 	if m.created_at != nil {
 		fields = append(fields, tenant.FieldCreatedAt)
 	}
 	if m.updated_at != nil {
 		fields = append(fields, tenant.FieldUpdatedAt)
+	}
+	if m.created_by != nil {
+		fields = append(fields, tenant.FieldCreatedBy)
+	}
+	if m.updated_by != nil {
+		fields = append(fields, tenant.FieldUpdatedBy)
 	}
 	if m.deleted_at != nil {
 		fields = append(fields, tenant.FieldDeletedAt)
@@ -28456,6 +33155,10 @@ func (m *TenantMutation) Field(name string) (ent.Value, bool) {
 		return m.CreatedAt()
 	case tenant.FieldUpdatedAt:
 		return m.UpdatedAt()
+	case tenant.FieldCreatedBy:
+		return m.CreatedBy()
+	case tenant.FieldUpdatedBy:
+		return m.UpdatedBy()
 	case tenant.FieldDeletedAt:
 		return m.DeletedAt()
 	case tenant.FieldScopeType:
@@ -28487,6 +33190,10 @@ func (m *TenantMutation) OldField(ctx context.Context, name string) (ent.Value, 
 		return m.OldCreatedAt(ctx)
 	case tenant.FieldUpdatedAt:
 		return m.OldUpdatedAt(ctx)
+	case tenant.FieldCreatedBy:
+		return m.OldCreatedBy(ctx)
+	case tenant.FieldUpdatedBy:
+		return m.OldUpdatedBy(ctx)
 	case tenant.FieldDeletedAt:
 		return m.OldDeletedAt(ctx)
 	case tenant.FieldScopeType:
@@ -28527,6 +33234,20 @@ func (m *TenantMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetUpdatedAt(v)
+		return nil
+	case tenant.FieldCreatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedBy(v)
+		return nil
+	case tenant.FieldUpdatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedBy(v)
 		return nil
 	case tenant.FieldDeletedAt:
 		v, ok := value.(time.Time)
@@ -28621,6 +33342,12 @@ func (m *TenantMutation) AddField(name string, value ent.Value) error {
 // mutation.
 func (m *TenantMutation) ClearedFields() []string {
 	var fields []string
+	if m.FieldCleared(tenant.FieldCreatedBy) {
+		fields = append(fields, tenant.FieldCreatedBy)
+	}
+	if m.FieldCleared(tenant.FieldUpdatedBy) {
+		fields = append(fields, tenant.FieldUpdatedBy)
+	}
 	if m.FieldCleared(tenant.FieldDeletedAt) {
 		fields = append(fields, tenant.FieldDeletedAt)
 	}
@@ -28650,6 +33377,12 @@ func (m *TenantMutation) FieldCleared(name string) bool {
 // error if the field is not defined in the schema.
 func (m *TenantMutation) ClearField(name string) error {
 	switch name {
+	case tenant.FieldCreatedBy:
+		m.ClearCreatedBy()
+		return nil
+	case tenant.FieldUpdatedBy:
+		m.ClearUpdatedBy()
+		return nil
 	case tenant.FieldDeletedAt:
 		m.ClearDeletedAt()
 		return nil
@@ -28678,6 +33411,12 @@ func (m *TenantMutation) ResetField(name string) error {
 		return nil
 	case tenant.FieldUpdatedAt:
 		m.ResetUpdatedAt()
+		return nil
+	case tenant.FieldCreatedBy:
+		m.ResetCreatedBy()
+		return nil
+	case tenant.FieldUpdatedBy:
+		m.ResetUpdatedBy()
 		return nil
 	case tenant.FieldDeletedAt:
 		m.ResetDeletedAt()
@@ -28802,6 +33541,8 @@ type TenantMemberMutation struct {
 	id            *uuid.UUID
 	created_at    *time.Time
 	updated_at    *time.Time
+	created_by    *uuid.UUID
+	updated_by    *uuid.UUID
 	user_id       *uuid.UUID
 	role          *tenantmember.Role
 	umat_admin    *bool
@@ -28988,6 +33729,104 @@ func (m *TenantMemberMutation) OldUpdatedAt(ctx context.Context) (v time.Time, e
 // ResetUpdatedAt resets all changes to the "updated_at" field.
 func (m *TenantMemberMutation) ResetUpdatedAt() {
 	m.updated_at = nil
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (m *TenantMemberMutation) SetCreatedBy(u uuid.UUID) {
+	m.created_by = &u
+}
+
+// CreatedBy returns the value of the "created_by" field in the mutation.
+func (m *TenantMemberMutation) CreatedBy() (r uuid.UUID, exists bool) {
+	v := m.created_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedBy returns the old "created_by" field's value of the TenantMember entity.
+// If the TenantMember object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TenantMemberMutation) OldCreatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedBy: %w", err)
+	}
+	return oldValue.CreatedBy, nil
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (m *TenantMemberMutation) ClearCreatedBy() {
+	m.created_by = nil
+	m.clearedFields[tenantmember.FieldCreatedBy] = struct{}{}
+}
+
+// CreatedByCleared returns if the "created_by" field was cleared in this mutation.
+func (m *TenantMemberMutation) CreatedByCleared() bool {
+	_, ok := m.clearedFields[tenantmember.FieldCreatedBy]
+	return ok
+}
+
+// ResetCreatedBy resets all changes to the "created_by" field.
+func (m *TenantMemberMutation) ResetCreatedBy() {
+	m.created_by = nil
+	delete(m.clearedFields, tenantmember.FieldCreatedBy)
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (m *TenantMemberMutation) SetUpdatedBy(u uuid.UUID) {
+	m.updated_by = &u
+}
+
+// UpdatedBy returns the value of the "updated_by" field in the mutation.
+func (m *TenantMemberMutation) UpdatedBy() (r uuid.UUID, exists bool) {
+	v := m.updated_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedBy returns the old "updated_by" field's value of the TenantMember entity.
+// If the TenantMember object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TenantMemberMutation) OldUpdatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedBy: %w", err)
+	}
+	return oldValue.UpdatedBy, nil
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (m *TenantMemberMutation) ClearUpdatedBy() {
+	m.updated_by = nil
+	m.clearedFields[tenantmember.FieldUpdatedBy] = struct{}{}
+}
+
+// UpdatedByCleared returns if the "updated_by" field was cleared in this mutation.
+func (m *TenantMemberMutation) UpdatedByCleared() bool {
+	_, ok := m.clearedFields[tenantmember.FieldUpdatedBy]
+	return ok
+}
+
+// ResetUpdatedBy resets all changes to the "updated_by" field.
+func (m *TenantMemberMutation) ResetUpdatedBy() {
+	m.updated_by = nil
+	delete(m.clearedFields, tenantmember.FieldUpdatedBy)
 }
 
 // SetTenantID sets the "tenant_id" field.
@@ -29231,12 +34070,18 @@ func (m *TenantMemberMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *TenantMemberMutation) Fields() []string {
-	fields := make([]string, 0, 7)
+	fields := make([]string, 0, 9)
 	if m.created_at != nil {
 		fields = append(fields, tenantmember.FieldCreatedAt)
 	}
 	if m.updated_at != nil {
 		fields = append(fields, tenantmember.FieldUpdatedAt)
+	}
+	if m.created_by != nil {
+		fields = append(fields, tenantmember.FieldCreatedBy)
+	}
+	if m.updated_by != nil {
+		fields = append(fields, tenantmember.FieldUpdatedBy)
 	}
 	if m.tenant != nil {
 		fields = append(fields, tenantmember.FieldTenantID)
@@ -29265,6 +34110,10 @@ func (m *TenantMemberMutation) Field(name string) (ent.Value, bool) {
 		return m.CreatedAt()
 	case tenantmember.FieldUpdatedAt:
 		return m.UpdatedAt()
+	case tenantmember.FieldCreatedBy:
+		return m.CreatedBy()
+	case tenantmember.FieldUpdatedBy:
+		return m.UpdatedBy()
 	case tenantmember.FieldTenantID:
 		return m.TenantID()
 	case tenantmember.FieldUserID:
@@ -29288,6 +34137,10 @@ func (m *TenantMemberMutation) OldField(ctx context.Context, name string) (ent.V
 		return m.OldCreatedAt(ctx)
 	case tenantmember.FieldUpdatedAt:
 		return m.OldUpdatedAt(ctx)
+	case tenantmember.FieldCreatedBy:
+		return m.OldCreatedBy(ctx)
+	case tenantmember.FieldUpdatedBy:
+		return m.OldUpdatedBy(ctx)
 	case tenantmember.FieldTenantID:
 		return m.OldTenantID(ctx)
 	case tenantmember.FieldUserID:
@@ -29320,6 +34173,20 @@ func (m *TenantMemberMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetUpdatedAt(v)
+		return nil
+	case tenantmember.FieldCreatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedBy(v)
+		return nil
+	case tenantmember.FieldUpdatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedBy(v)
 		return nil
 	case tenantmember.FieldTenantID:
 		v, ok := value.(uuid.UUID)
@@ -29385,7 +34252,14 @@ func (m *TenantMemberMutation) AddField(name string, value ent.Value) error {
 // ClearedFields returns all nullable fields that were cleared during this
 // mutation.
 func (m *TenantMemberMutation) ClearedFields() []string {
-	return nil
+	var fields []string
+	if m.FieldCleared(tenantmember.FieldCreatedBy) {
+		fields = append(fields, tenantmember.FieldCreatedBy)
+	}
+	if m.FieldCleared(tenantmember.FieldUpdatedBy) {
+		fields = append(fields, tenantmember.FieldUpdatedBy)
+	}
+	return fields
 }
 
 // FieldCleared returns a boolean indicating if a field with the given name was
@@ -29398,6 +34272,14 @@ func (m *TenantMemberMutation) FieldCleared(name string) bool {
 // ClearField clears the value of the field with the given name. It returns an
 // error if the field is not defined in the schema.
 func (m *TenantMemberMutation) ClearField(name string) error {
+	switch name {
+	case tenantmember.FieldCreatedBy:
+		m.ClearCreatedBy()
+		return nil
+	case tenantmember.FieldUpdatedBy:
+		m.ClearUpdatedBy()
+		return nil
+	}
 	return fmt.Errorf("unknown TenantMember nullable field %s", name)
 }
 
@@ -29410,6 +34292,12 @@ func (m *TenantMemberMutation) ResetField(name string) error {
 		return nil
 	case tenantmember.FieldUpdatedAt:
 		m.ResetUpdatedAt()
+		return nil
+	case tenantmember.FieldCreatedBy:
+		m.ResetCreatedBy()
+		return nil
+	case tenantmember.FieldUpdatedBy:
+		m.ResetUpdatedBy()
 		return nil
 	case tenantmember.FieldTenantID:
 		m.ResetTenantID()
@@ -29512,6 +34400,8 @@ type UmatMutation struct {
 	id                *uuid.UUID
 	created_at        *time.Time
 	updated_at        *time.Time
+	created_by        *uuid.UUID
+	updated_by        *uuid.UUID
 	deleted_at        *time.Time
 	paroki_id         *uuid.UUID
 	wilayah_id        *uuid.UUID
@@ -29736,6 +34626,104 @@ func (m *UmatMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error
 // ResetUpdatedAt resets all changes to the "updated_at" field.
 func (m *UmatMutation) ResetUpdatedAt() {
 	m.updated_at = nil
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (m *UmatMutation) SetCreatedBy(u uuid.UUID) {
+	m.created_by = &u
+}
+
+// CreatedBy returns the value of the "created_by" field in the mutation.
+func (m *UmatMutation) CreatedBy() (r uuid.UUID, exists bool) {
+	v := m.created_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedBy returns the old "created_by" field's value of the Umat entity.
+// If the Umat object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UmatMutation) OldCreatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedBy: %w", err)
+	}
+	return oldValue.CreatedBy, nil
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (m *UmatMutation) ClearCreatedBy() {
+	m.created_by = nil
+	m.clearedFields[umat.FieldCreatedBy] = struct{}{}
+}
+
+// CreatedByCleared returns if the "created_by" field was cleared in this mutation.
+func (m *UmatMutation) CreatedByCleared() bool {
+	_, ok := m.clearedFields[umat.FieldCreatedBy]
+	return ok
+}
+
+// ResetCreatedBy resets all changes to the "created_by" field.
+func (m *UmatMutation) ResetCreatedBy() {
+	m.created_by = nil
+	delete(m.clearedFields, umat.FieldCreatedBy)
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (m *UmatMutation) SetUpdatedBy(u uuid.UUID) {
+	m.updated_by = &u
+}
+
+// UpdatedBy returns the value of the "updated_by" field in the mutation.
+func (m *UmatMutation) UpdatedBy() (r uuid.UUID, exists bool) {
+	v := m.updated_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedBy returns the old "updated_by" field's value of the Umat entity.
+// If the Umat object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UmatMutation) OldUpdatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedBy: %w", err)
+	}
+	return oldValue.UpdatedBy, nil
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (m *UmatMutation) ClearUpdatedBy() {
+	m.updated_by = nil
+	m.clearedFields[umat.FieldUpdatedBy] = struct{}{}
+}
+
+// UpdatedByCleared returns if the "updated_by" field was cleared in this mutation.
+func (m *UmatMutation) UpdatedByCleared() bool {
+	_, ok := m.clearedFields[umat.FieldUpdatedBy]
+	return ok
+}
+
+// ResetUpdatedBy resets all changes to the "updated_by" field.
+func (m *UmatMutation) ResetUpdatedBy() {
+	m.updated_by = nil
+	delete(m.clearedFields, umat.FieldUpdatedBy)
 }
 
 // SetDeletedAt sets the "deleted_at" field.
@@ -31655,12 +36643,18 @@ func (m *UmatMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *UmatMutation) Fields() []string {
-	fields := make([]string, 0, 39)
+	fields := make([]string, 0, 41)
 	if m.created_at != nil {
 		fields = append(fields, umat.FieldCreatedAt)
 	}
 	if m.updated_at != nil {
 		fields = append(fields, umat.FieldUpdatedAt)
+	}
+	if m.created_by != nil {
+		fields = append(fields, umat.FieldCreatedBy)
+	}
+	if m.updated_by != nil {
+		fields = append(fields, umat.FieldUpdatedBy)
 	}
 	if m.deleted_at != nil {
 		fields = append(fields, umat.FieldDeletedAt)
@@ -31785,6 +36779,10 @@ func (m *UmatMutation) Field(name string) (ent.Value, bool) {
 		return m.CreatedAt()
 	case umat.FieldUpdatedAt:
 		return m.UpdatedAt()
+	case umat.FieldCreatedBy:
+		return m.CreatedBy()
+	case umat.FieldUpdatedBy:
+		return m.UpdatedBy()
 	case umat.FieldDeletedAt:
 		return m.DeletedAt()
 	case umat.FieldParokiID:
@@ -31872,6 +36870,10 @@ func (m *UmatMutation) OldField(ctx context.Context, name string) (ent.Value, er
 		return m.OldCreatedAt(ctx)
 	case umat.FieldUpdatedAt:
 		return m.OldUpdatedAt(ctx)
+	case umat.FieldCreatedBy:
+		return m.OldCreatedBy(ctx)
+	case umat.FieldUpdatedBy:
+		return m.OldUpdatedBy(ctx)
 	case umat.FieldDeletedAt:
 		return m.OldDeletedAt(ctx)
 	case umat.FieldParokiID:
@@ -31968,6 +36970,20 @@ func (m *UmatMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetUpdatedAt(v)
+		return nil
+	case umat.FieldCreatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedBy(v)
+		return nil
+	case umat.FieldUpdatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedBy(v)
 		return nil
 	case umat.FieldDeletedAt:
 		v, ok := value.(time.Time)
@@ -32258,6 +37274,12 @@ func (m *UmatMutation) AddField(name string, value ent.Value) error {
 // mutation.
 func (m *UmatMutation) ClearedFields() []string {
 	var fields []string
+	if m.FieldCleared(umat.FieldCreatedBy) {
+		fields = append(fields, umat.FieldCreatedBy)
+	}
+	if m.FieldCleared(umat.FieldUpdatedBy) {
+		fields = append(fields, umat.FieldUpdatedBy)
+	}
 	if m.FieldCleared(umat.FieldDeletedAt) {
 		fields = append(fields, umat.FieldDeletedAt)
 	}
@@ -32368,6 +37390,12 @@ func (m *UmatMutation) FieldCleared(name string) bool {
 // error if the field is not defined in the schema.
 func (m *UmatMutation) ClearField(name string) error {
 	switch name {
+	case umat.FieldCreatedBy:
+		m.ClearCreatedBy()
+		return nil
+	case umat.FieldUpdatedBy:
+		m.ClearUpdatedBy()
+		return nil
 	case umat.FieldDeletedAt:
 		m.ClearDeletedAt()
 		return nil
@@ -32477,6 +37505,12 @@ func (m *UmatMutation) ResetField(name string) error {
 		return nil
 	case umat.FieldUpdatedAt:
 		m.ResetUpdatedAt()
+		return nil
+	case umat.FieldCreatedBy:
+		m.ResetCreatedBy()
+		return nil
+	case umat.FieldUpdatedBy:
+		m.ResetUpdatedBy()
 		return nil
 	case umat.FieldDeletedAt:
 		m.ResetDeletedAt()
@@ -32729,6 +37763,8 @@ type UmatDokumenMutation struct {
 	id              *uuid.UUID
 	created_at      *time.Time
 	updated_at      *time.Time
+	created_by      *uuid.UUID
+	updated_by      *uuid.UUID
 	paroki_id       *uuid.UUID
 	jenis           *umatdokumen.Jenis
 	mime_type       *umatdokumen.MimeType
@@ -32920,6 +37956,104 @@ func (m *UmatDokumenMutation) OldUpdatedAt(ctx context.Context) (v time.Time, er
 // ResetUpdatedAt resets all changes to the "updated_at" field.
 func (m *UmatDokumenMutation) ResetUpdatedAt() {
 	m.updated_at = nil
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (m *UmatDokumenMutation) SetCreatedBy(u uuid.UUID) {
+	m.created_by = &u
+}
+
+// CreatedBy returns the value of the "created_by" field in the mutation.
+func (m *UmatDokumenMutation) CreatedBy() (r uuid.UUID, exists bool) {
+	v := m.created_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedBy returns the old "created_by" field's value of the UmatDokumen entity.
+// If the UmatDokumen object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UmatDokumenMutation) OldCreatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedBy: %w", err)
+	}
+	return oldValue.CreatedBy, nil
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (m *UmatDokumenMutation) ClearCreatedBy() {
+	m.created_by = nil
+	m.clearedFields[umatdokumen.FieldCreatedBy] = struct{}{}
+}
+
+// CreatedByCleared returns if the "created_by" field was cleared in this mutation.
+func (m *UmatDokumenMutation) CreatedByCleared() bool {
+	_, ok := m.clearedFields[umatdokumen.FieldCreatedBy]
+	return ok
+}
+
+// ResetCreatedBy resets all changes to the "created_by" field.
+func (m *UmatDokumenMutation) ResetCreatedBy() {
+	m.created_by = nil
+	delete(m.clearedFields, umatdokumen.FieldCreatedBy)
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (m *UmatDokumenMutation) SetUpdatedBy(u uuid.UUID) {
+	m.updated_by = &u
+}
+
+// UpdatedBy returns the value of the "updated_by" field in the mutation.
+func (m *UmatDokumenMutation) UpdatedBy() (r uuid.UUID, exists bool) {
+	v := m.updated_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedBy returns the old "updated_by" field's value of the UmatDokumen entity.
+// If the UmatDokumen object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UmatDokumenMutation) OldUpdatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedBy: %w", err)
+	}
+	return oldValue.UpdatedBy, nil
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (m *UmatDokumenMutation) ClearUpdatedBy() {
+	m.updated_by = nil
+	m.clearedFields[umatdokumen.FieldUpdatedBy] = struct{}{}
+}
+
+// UpdatedByCleared returns if the "updated_by" field was cleared in this mutation.
+func (m *UmatDokumenMutation) UpdatedByCleared() bool {
+	_, ok := m.clearedFields[umatdokumen.FieldUpdatedBy]
+	return ok
+}
+
+// ResetUpdatedBy resets all changes to the "updated_by" field.
+func (m *UmatDokumenMutation) ResetUpdatedBy() {
+	m.updated_by = nil
+	delete(m.clearedFields, umatdokumen.FieldUpdatedBy)
 }
 
 // SetParokiID sets the "paroki_id" field.
@@ -33344,12 +38478,18 @@ func (m *UmatDokumenMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *UmatDokumenMutation) Fields() []string {
-	fields := make([]string, 0, 10)
+	fields := make([]string, 0, 12)
 	if m.created_at != nil {
 		fields = append(fields, umatdokumen.FieldCreatedAt)
 	}
 	if m.updated_at != nil {
 		fields = append(fields, umatdokumen.FieldUpdatedAt)
+	}
+	if m.created_by != nil {
+		fields = append(fields, umatdokumen.FieldCreatedBy)
+	}
+	if m.updated_by != nil {
+		fields = append(fields, umatdokumen.FieldUpdatedBy)
 	}
 	if m.paroki_id != nil {
 		fields = append(fields, umatdokumen.FieldParokiID)
@@ -33387,6 +38527,10 @@ func (m *UmatDokumenMutation) Field(name string) (ent.Value, bool) {
 		return m.CreatedAt()
 	case umatdokumen.FieldUpdatedAt:
 		return m.UpdatedAt()
+	case umatdokumen.FieldCreatedBy:
+		return m.CreatedBy()
+	case umatdokumen.FieldUpdatedBy:
+		return m.UpdatedBy()
 	case umatdokumen.FieldParokiID:
 		return m.ParokiID()
 	case umatdokumen.FieldUmatID:
@@ -33416,6 +38560,10 @@ func (m *UmatDokumenMutation) OldField(ctx context.Context, name string) (ent.Va
 		return m.OldCreatedAt(ctx)
 	case umatdokumen.FieldUpdatedAt:
 		return m.OldUpdatedAt(ctx)
+	case umatdokumen.FieldCreatedBy:
+		return m.OldCreatedBy(ctx)
+	case umatdokumen.FieldUpdatedBy:
+		return m.OldUpdatedBy(ctx)
 	case umatdokumen.FieldParokiID:
 		return m.OldParokiID(ctx)
 	case umatdokumen.FieldUmatID:
@@ -33454,6 +38602,20 @@ func (m *UmatDokumenMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetUpdatedAt(v)
+		return nil
+	case umatdokumen.FieldCreatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedBy(v)
+		return nil
+	case umatdokumen.FieldUpdatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedBy(v)
 		return nil
 	case umatdokumen.FieldParokiID:
 		v, ok := value.(uuid.UUID)
@@ -33556,6 +38718,12 @@ func (m *UmatDokumenMutation) AddField(name string, value ent.Value) error {
 // mutation.
 func (m *UmatDokumenMutation) ClearedFields() []string {
 	var fields []string
+	if m.FieldCleared(umatdokumen.FieldCreatedBy) {
+		fields = append(fields, umatdokumen.FieldCreatedBy)
+	}
+	if m.FieldCleared(umatdokumen.FieldUpdatedBy) {
+		fields = append(fields, umatdokumen.FieldUpdatedBy)
+	}
 	if m.FieldCleared(umatdokumen.FieldUmatID) {
 		fields = append(fields, umatdokumen.FieldUmatID)
 	}
@@ -33576,6 +38744,12 @@ func (m *UmatDokumenMutation) FieldCleared(name string) bool {
 // error if the field is not defined in the schema.
 func (m *UmatDokumenMutation) ClearField(name string) error {
 	switch name {
+	case umatdokumen.FieldCreatedBy:
+		m.ClearCreatedBy()
+		return nil
+	case umatdokumen.FieldUpdatedBy:
+		m.ClearUpdatedBy()
+		return nil
 	case umatdokumen.FieldUmatID:
 		m.ClearUmatID()
 		return nil
@@ -33595,6 +38769,12 @@ func (m *UmatDokumenMutation) ResetField(name string) error {
 		return nil
 	case umatdokumen.FieldUpdatedAt:
 		m.ResetUpdatedAt()
+		return nil
+	case umatdokumen.FieldCreatedBy:
+		m.ResetCreatedBy()
+		return nil
+	case umatdokumen.FieldUpdatedBy:
+		m.ResetUpdatedBy()
 		return nil
 	case umatdokumen.FieldParokiID:
 		m.ResetParokiID()
@@ -33724,6 +38904,8 @@ type UmatReferensiMutation struct {
 	id            *uuid.UUID
 	created_at    *time.Time
 	updated_at    *time.Time
+	created_by    *uuid.UUID
+	updated_by    *uuid.UUID
 	deleted_at    *time.Time
 	paroki_id     *uuid.UUID
 	category      *string
@@ -33912,6 +39094,104 @@ func (m *UmatReferensiMutation) OldUpdatedAt(ctx context.Context) (v time.Time, 
 // ResetUpdatedAt resets all changes to the "updated_at" field.
 func (m *UmatReferensiMutation) ResetUpdatedAt() {
 	m.updated_at = nil
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (m *UmatReferensiMutation) SetCreatedBy(u uuid.UUID) {
+	m.created_by = &u
+}
+
+// CreatedBy returns the value of the "created_by" field in the mutation.
+func (m *UmatReferensiMutation) CreatedBy() (r uuid.UUID, exists bool) {
+	v := m.created_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedBy returns the old "created_by" field's value of the UmatReferensi entity.
+// If the UmatReferensi object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UmatReferensiMutation) OldCreatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedBy: %w", err)
+	}
+	return oldValue.CreatedBy, nil
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (m *UmatReferensiMutation) ClearCreatedBy() {
+	m.created_by = nil
+	m.clearedFields[umatreferensi.FieldCreatedBy] = struct{}{}
+}
+
+// CreatedByCleared returns if the "created_by" field was cleared in this mutation.
+func (m *UmatReferensiMutation) CreatedByCleared() bool {
+	_, ok := m.clearedFields[umatreferensi.FieldCreatedBy]
+	return ok
+}
+
+// ResetCreatedBy resets all changes to the "created_by" field.
+func (m *UmatReferensiMutation) ResetCreatedBy() {
+	m.created_by = nil
+	delete(m.clearedFields, umatreferensi.FieldCreatedBy)
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (m *UmatReferensiMutation) SetUpdatedBy(u uuid.UUID) {
+	m.updated_by = &u
+}
+
+// UpdatedBy returns the value of the "updated_by" field in the mutation.
+func (m *UmatReferensiMutation) UpdatedBy() (r uuid.UUID, exists bool) {
+	v := m.updated_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedBy returns the old "updated_by" field's value of the UmatReferensi entity.
+// If the UmatReferensi object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UmatReferensiMutation) OldUpdatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedBy: %w", err)
+	}
+	return oldValue.UpdatedBy, nil
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (m *UmatReferensiMutation) ClearUpdatedBy() {
+	m.updated_by = nil
+	m.clearedFields[umatreferensi.FieldUpdatedBy] = struct{}{}
+}
+
+// UpdatedByCleared returns if the "updated_by" field was cleared in this mutation.
+func (m *UmatReferensiMutation) UpdatedByCleared() bool {
+	_, ok := m.clearedFields[umatreferensi.FieldUpdatedBy]
+	return ok
+}
+
+// ResetUpdatedBy resets all changes to the "updated_by" field.
+func (m *UmatReferensiMutation) ResetUpdatedBy() {
+	m.updated_by = nil
+	delete(m.clearedFields, umatreferensi.FieldUpdatedBy)
 }
 
 // SetDeletedAt sets the "deleted_at" field.
@@ -34246,12 +39526,18 @@ func (m *UmatReferensiMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *UmatReferensiMutation) Fields() []string {
-	fields := make([]string, 0, 9)
+	fields := make([]string, 0, 11)
 	if m.created_at != nil {
 		fields = append(fields, umatreferensi.FieldCreatedAt)
 	}
 	if m.updated_at != nil {
 		fields = append(fields, umatreferensi.FieldUpdatedAt)
+	}
+	if m.created_by != nil {
+		fields = append(fields, umatreferensi.FieldCreatedBy)
+	}
+	if m.updated_by != nil {
+		fields = append(fields, umatreferensi.FieldUpdatedBy)
 	}
 	if m.deleted_at != nil {
 		fields = append(fields, umatreferensi.FieldDeletedAt)
@@ -34286,6 +39572,10 @@ func (m *UmatReferensiMutation) Field(name string) (ent.Value, bool) {
 		return m.CreatedAt()
 	case umatreferensi.FieldUpdatedAt:
 		return m.UpdatedAt()
+	case umatreferensi.FieldCreatedBy:
+		return m.CreatedBy()
+	case umatreferensi.FieldUpdatedBy:
+		return m.UpdatedBy()
 	case umatreferensi.FieldDeletedAt:
 		return m.DeletedAt()
 	case umatreferensi.FieldParokiID:
@@ -34313,6 +39603,10 @@ func (m *UmatReferensiMutation) OldField(ctx context.Context, name string) (ent.
 		return m.OldCreatedAt(ctx)
 	case umatreferensi.FieldUpdatedAt:
 		return m.OldUpdatedAt(ctx)
+	case umatreferensi.FieldCreatedBy:
+		return m.OldCreatedBy(ctx)
+	case umatreferensi.FieldUpdatedBy:
+		return m.OldUpdatedBy(ctx)
 	case umatreferensi.FieldDeletedAt:
 		return m.OldDeletedAt(ctx)
 	case umatreferensi.FieldParokiID:
@@ -34349,6 +39643,20 @@ func (m *UmatReferensiMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetUpdatedAt(v)
+		return nil
+	case umatreferensi.FieldCreatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedBy(v)
+		return nil
+	case umatreferensi.FieldUpdatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedBy(v)
 		return nil
 	case umatreferensi.FieldDeletedAt:
 		v, ok := value.(time.Time)
@@ -34444,6 +39752,12 @@ func (m *UmatReferensiMutation) AddField(name string, value ent.Value) error {
 // mutation.
 func (m *UmatReferensiMutation) ClearedFields() []string {
 	var fields []string
+	if m.FieldCleared(umatreferensi.FieldCreatedBy) {
+		fields = append(fields, umatreferensi.FieldCreatedBy)
+	}
+	if m.FieldCleared(umatreferensi.FieldUpdatedBy) {
+		fields = append(fields, umatreferensi.FieldUpdatedBy)
+	}
 	if m.FieldCleared(umatreferensi.FieldDeletedAt) {
 		fields = append(fields, umatreferensi.FieldDeletedAt)
 	}
@@ -34464,6 +39778,12 @@ func (m *UmatReferensiMutation) FieldCleared(name string) bool {
 // error if the field is not defined in the schema.
 func (m *UmatReferensiMutation) ClearField(name string) error {
 	switch name {
+	case umatreferensi.FieldCreatedBy:
+		m.ClearCreatedBy()
+		return nil
+	case umatreferensi.FieldUpdatedBy:
+		m.ClearUpdatedBy()
+		return nil
 	case umatreferensi.FieldDeletedAt:
 		m.ClearDeletedAt()
 		return nil
@@ -34483,6 +39803,12 @@ func (m *UmatReferensiMutation) ResetField(name string) error {
 		return nil
 	case umatreferensi.FieldUpdatedAt:
 		m.ResetUpdatedAt()
+		return nil
+	case umatreferensi.FieldCreatedBy:
+		m.ResetCreatedBy()
+		return nil
+	case umatreferensi.FieldUpdatedBy:
+		m.ResetUpdatedBy()
 		return nil
 	case umatreferensi.FieldDeletedAt:
 		m.ResetDeletedAt()
@@ -34565,6 +39891,8 @@ type UmatSakramenMutation struct {
 	id                 *uuid.UUID
 	created_at         *time.Time
 	updated_at         *time.Time
+	created_by         *uuid.UUID
+	updated_by         *uuid.UUID
 	paroki_id          *uuid.UUID
 	jenis              *umatsakramen.Jenis
 	tanggal            *string
@@ -34757,6 +40085,104 @@ func (m *UmatSakramenMutation) OldUpdatedAt(ctx context.Context) (v time.Time, e
 // ResetUpdatedAt resets all changes to the "updated_at" field.
 func (m *UmatSakramenMutation) ResetUpdatedAt() {
 	m.updated_at = nil
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (m *UmatSakramenMutation) SetCreatedBy(u uuid.UUID) {
+	m.created_by = &u
+}
+
+// CreatedBy returns the value of the "created_by" field in the mutation.
+func (m *UmatSakramenMutation) CreatedBy() (r uuid.UUID, exists bool) {
+	v := m.created_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedBy returns the old "created_by" field's value of the UmatSakramen entity.
+// If the UmatSakramen object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UmatSakramenMutation) OldCreatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedBy: %w", err)
+	}
+	return oldValue.CreatedBy, nil
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (m *UmatSakramenMutation) ClearCreatedBy() {
+	m.created_by = nil
+	m.clearedFields[umatsakramen.FieldCreatedBy] = struct{}{}
+}
+
+// CreatedByCleared returns if the "created_by" field was cleared in this mutation.
+func (m *UmatSakramenMutation) CreatedByCleared() bool {
+	_, ok := m.clearedFields[umatsakramen.FieldCreatedBy]
+	return ok
+}
+
+// ResetCreatedBy resets all changes to the "created_by" field.
+func (m *UmatSakramenMutation) ResetCreatedBy() {
+	m.created_by = nil
+	delete(m.clearedFields, umatsakramen.FieldCreatedBy)
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (m *UmatSakramenMutation) SetUpdatedBy(u uuid.UUID) {
+	m.updated_by = &u
+}
+
+// UpdatedBy returns the value of the "updated_by" field in the mutation.
+func (m *UmatSakramenMutation) UpdatedBy() (r uuid.UUID, exists bool) {
+	v := m.updated_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedBy returns the old "updated_by" field's value of the UmatSakramen entity.
+// If the UmatSakramen object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UmatSakramenMutation) OldUpdatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedBy: %w", err)
+	}
+	return oldValue.UpdatedBy, nil
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (m *UmatSakramenMutation) ClearUpdatedBy() {
+	m.updated_by = nil
+	m.clearedFields[umatsakramen.FieldUpdatedBy] = struct{}{}
+}
+
+// UpdatedByCleared returns if the "updated_by" field was cleared in this mutation.
+func (m *UmatSakramenMutation) UpdatedByCleared() bool {
+	_, ok := m.clearedFields[umatsakramen.FieldUpdatedBy]
+	return ok
+}
+
+// ResetUpdatedBy resets all changes to the "updated_by" field.
+func (m *UmatSakramenMutation) ResetUpdatedBy() {
+	m.updated_by = nil
+	delete(m.clearedFields, umatsakramen.FieldUpdatedBy)
 }
 
 // SetParokiID sets the "paroki_id" field.
@@ -35320,12 +40746,18 @@ func (m *UmatSakramenMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *UmatSakramenMutation) Fields() []string {
-	fields := make([]string, 0, 13)
+	fields := make([]string, 0, 15)
 	if m.created_at != nil {
 		fields = append(fields, umatsakramen.FieldCreatedAt)
 	}
 	if m.updated_at != nil {
 		fields = append(fields, umatsakramen.FieldUpdatedAt)
+	}
+	if m.created_by != nil {
+		fields = append(fields, umatsakramen.FieldCreatedBy)
+	}
+	if m.updated_by != nil {
+		fields = append(fields, umatsakramen.FieldUpdatedBy)
 	}
 	if m.paroki_id != nil {
 		fields = append(fields, umatsakramen.FieldParokiID)
@@ -35372,6 +40804,10 @@ func (m *UmatSakramenMutation) Field(name string) (ent.Value, bool) {
 		return m.CreatedAt()
 	case umatsakramen.FieldUpdatedAt:
 		return m.UpdatedAt()
+	case umatsakramen.FieldCreatedBy:
+		return m.CreatedBy()
+	case umatsakramen.FieldUpdatedBy:
+		return m.UpdatedBy()
 	case umatsakramen.FieldParokiID:
 		return m.ParokiID()
 	case umatsakramen.FieldUmatID:
@@ -35407,6 +40843,10 @@ func (m *UmatSakramenMutation) OldField(ctx context.Context, name string) (ent.V
 		return m.OldCreatedAt(ctx)
 	case umatsakramen.FieldUpdatedAt:
 		return m.OldUpdatedAt(ctx)
+	case umatsakramen.FieldCreatedBy:
+		return m.OldCreatedBy(ctx)
+	case umatsakramen.FieldUpdatedBy:
+		return m.OldUpdatedBy(ctx)
 	case umatsakramen.FieldParokiID:
 		return m.OldParokiID(ctx)
 	case umatsakramen.FieldUmatID:
@@ -35451,6 +40891,20 @@ func (m *UmatSakramenMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetUpdatedAt(v)
+		return nil
+	case umatsakramen.FieldCreatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedBy(v)
+		return nil
+	case umatsakramen.FieldUpdatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedBy(v)
 		return nil
 	case umatsakramen.FieldParokiID:
 		v, ok := value.(uuid.UUID)
@@ -35559,6 +41013,12 @@ func (m *UmatSakramenMutation) AddField(name string, value ent.Value) error {
 // mutation.
 func (m *UmatSakramenMutation) ClearedFields() []string {
 	var fields []string
+	if m.FieldCleared(umatsakramen.FieldCreatedBy) {
+		fields = append(fields, umatsakramen.FieldCreatedBy)
+	}
+	if m.FieldCleared(umatsakramen.FieldUpdatedBy) {
+		fields = append(fields, umatsakramen.FieldUpdatedBy)
+	}
 	if m.FieldCleared(umatsakramen.FieldTanggal) {
 		fields = append(fields, umatsakramen.FieldTanggal)
 	}
@@ -35597,6 +41057,12 @@ func (m *UmatSakramenMutation) FieldCleared(name string) bool {
 // error if the field is not defined in the schema.
 func (m *UmatSakramenMutation) ClearField(name string) error {
 	switch name {
+	case umatsakramen.FieldCreatedBy:
+		m.ClearCreatedBy()
+		return nil
+	case umatsakramen.FieldUpdatedBy:
+		m.ClearUpdatedBy()
+		return nil
 	case umatsakramen.FieldTanggal:
 		m.ClearTanggal()
 		return nil
@@ -35634,6 +41100,12 @@ func (m *UmatSakramenMutation) ResetField(name string) error {
 		return nil
 	case umatsakramen.FieldUpdatedAt:
 		m.ResetUpdatedAt()
+		return nil
+	case umatsakramen.FieldCreatedBy:
+		m.ResetCreatedBy()
+		return nil
+	case umatsakramen.FieldUpdatedBy:
+		m.ResetUpdatedBy()
 		return nil
 	case umatsakramen.FieldParokiID:
 		m.ResetParokiID()
@@ -35754,6 +41226,8 @@ type UserMutation struct {
 	id                        *uuid.UUID
 	created_at                *time.Time
 	updated_at                *time.Time
+	created_by                *uuid.UUID
+	updated_by                *uuid.UUID
 	deleted_at                *time.Time
 	email                     *string
 	name                      *string
@@ -35965,6 +41439,104 @@ func (m *UserMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error
 // ResetUpdatedAt resets all changes to the "updated_at" field.
 func (m *UserMutation) ResetUpdatedAt() {
 	m.updated_at = nil
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (m *UserMutation) SetCreatedBy(u uuid.UUID) {
+	m.created_by = &u
+}
+
+// CreatedBy returns the value of the "created_by" field in the mutation.
+func (m *UserMutation) CreatedBy() (r uuid.UUID, exists bool) {
+	v := m.created_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedBy returns the old "created_by" field's value of the User entity.
+// If the User object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserMutation) OldCreatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedBy: %w", err)
+	}
+	return oldValue.CreatedBy, nil
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (m *UserMutation) ClearCreatedBy() {
+	m.created_by = nil
+	m.clearedFields[user.FieldCreatedBy] = struct{}{}
+}
+
+// CreatedByCleared returns if the "created_by" field was cleared in this mutation.
+func (m *UserMutation) CreatedByCleared() bool {
+	_, ok := m.clearedFields[user.FieldCreatedBy]
+	return ok
+}
+
+// ResetCreatedBy resets all changes to the "created_by" field.
+func (m *UserMutation) ResetCreatedBy() {
+	m.created_by = nil
+	delete(m.clearedFields, user.FieldCreatedBy)
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (m *UserMutation) SetUpdatedBy(u uuid.UUID) {
+	m.updated_by = &u
+}
+
+// UpdatedBy returns the value of the "updated_by" field in the mutation.
+func (m *UserMutation) UpdatedBy() (r uuid.UUID, exists bool) {
+	v := m.updated_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedBy returns the old "updated_by" field's value of the User entity.
+// If the User object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserMutation) OldUpdatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedBy: %w", err)
+	}
+	return oldValue.UpdatedBy, nil
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (m *UserMutation) ClearUpdatedBy() {
+	m.updated_by = nil
+	m.clearedFields[user.FieldUpdatedBy] = struct{}{}
+}
+
+// UpdatedByCleared returns if the "updated_by" field was cleared in this mutation.
+func (m *UserMutation) UpdatedByCleared() bool {
+	_, ok := m.clearedFields[user.FieldUpdatedBy]
+	return ok
+}
+
+// ResetUpdatedBy resets all changes to the "updated_by" field.
+func (m *UserMutation) ResetUpdatedBy() {
+	m.updated_by = nil
+	delete(m.clearedFields, user.FieldUpdatedBy)
 }
 
 // SetDeletedAt sets the "deleted_at" field.
@@ -37018,12 +42590,18 @@ func (m *UserMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *UserMutation) Fields() []string {
-	fields := make([]string, 0, 21)
+	fields := make([]string, 0, 23)
 	if m.created_at != nil {
 		fields = append(fields, user.FieldCreatedAt)
 	}
 	if m.updated_at != nil {
 		fields = append(fields, user.FieldUpdatedAt)
+	}
+	if m.created_by != nil {
+		fields = append(fields, user.FieldCreatedBy)
+	}
+	if m.updated_by != nil {
+		fields = append(fields, user.FieldUpdatedBy)
 	}
 	if m.deleted_at != nil {
 		fields = append(fields, user.FieldDeletedAt)
@@ -37094,6 +42672,10 @@ func (m *UserMutation) Field(name string) (ent.Value, bool) {
 		return m.CreatedAt()
 	case user.FieldUpdatedAt:
 		return m.UpdatedAt()
+	case user.FieldCreatedBy:
+		return m.CreatedBy()
+	case user.FieldUpdatedBy:
+		return m.UpdatedBy()
 	case user.FieldDeletedAt:
 		return m.DeletedAt()
 	case user.FieldEmail:
@@ -37145,6 +42727,10 @@ func (m *UserMutation) OldField(ctx context.Context, name string) (ent.Value, er
 		return m.OldCreatedAt(ctx)
 	case user.FieldUpdatedAt:
 		return m.OldUpdatedAt(ctx)
+	case user.FieldCreatedBy:
+		return m.OldCreatedBy(ctx)
+	case user.FieldUpdatedBy:
+		return m.OldUpdatedBy(ctx)
 	case user.FieldDeletedAt:
 		return m.OldDeletedAt(ctx)
 	case user.FieldEmail:
@@ -37205,6 +42791,20 @@ func (m *UserMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetUpdatedAt(v)
+		return nil
+	case user.FieldCreatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedBy(v)
+		return nil
+	case user.FieldUpdatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedBy(v)
 		return nil
 	case user.FieldDeletedAt:
 		v, ok := value.(time.Time)
@@ -37369,6 +42969,12 @@ func (m *UserMutation) AddField(name string, value ent.Value) error {
 // mutation.
 func (m *UserMutation) ClearedFields() []string {
 	var fields []string
+	if m.FieldCleared(user.FieldCreatedBy) {
+		fields = append(fields, user.FieldCreatedBy)
+	}
+	if m.FieldCleared(user.FieldUpdatedBy) {
+		fields = append(fields, user.FieldUpdatedBy)
+	}
 	if m.FieldCleared(user.FieldDeletedAt) {
 		fields = append(fields, user.FieldDeletedAt)
 	}
@@ -37410,6 +43016,12 @@ func (m *UserMutation) FieldCleared(name string) bool {
 // error if the field is not defined in the schema.
 func (m *UserMutation) ClearField(name string) error {
 	switch name {
+	case user.FieldCreatedBy:
+		m.ClearCreatedBy()
+		return nil
+	case user.FieldUpdatedBy:
+		m.ClearUpdatedBy()
+		return nil
 	case user.FieldDeletedAt:
 		m.ClearDeletedAt()
 		return nil
@@ -37450,6 +43062,12 @@ func (m *UserMutation) ResetField(name string) error {
 		return nil
 	case user.FieldUpdatedAt:
 		m.ResetUpdatedAt()
+		return nil
+	case user.FieldCreatedBy:
+		m.ResetCreatedBy()
+		return nil
+	case user.FieldUpdatedBy:
+		m.ResetUpdatedBy()
 		return nil
 	case user.FieldDeletedAt:
 		m.ResetDeletedAt()
@@ -37682,6 +43300,8 @@ type UserAccountMutation struct {
 	id                  *uuid.UUID
 	created_at          *time.Time
 	updated_at          *time.Time
+	created_by          *uuid.UUID
+	updated_by          *uuid.UUID
 	provider            *string
 	subject             *string
 	email               *string
@@ -37872,6 +43492,104 @@ func (m *UserAccountMutation) OldUpdatedAt(ctx context.Context) (v time.Time, er
 // ResetUpdatedAt resets all changes to the "updated_at" field.
 func (m *UserAccountMutation) ResetUpdatedAt() {
 	m.updated_at = nil
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (m *UserAccountMutation) SetCreatedBy(u uuid.UUID) {
+	m.created_by = &u
+}
+
+// CreatedBy returns the value of the "created_by" field in the mutation.
+func (m *UserAccountMutation) CreatedBy() (r uuid.UUID, exists bool) {
+	v := m.created_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedBy returns the old "created_by" field's value of the UserAccount entity.
+// If the UserAccount object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserAccountMutation) OldCreatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedBy: %w", err)
+	}
+	return oldValue.CreatedBy, nil
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (m *UserAccountMutation) ClearCreatedBy() {
+	m.created_by = nil
+	m.clearedFields[useraccount.FieldCreatedBy] = struct{}{}
+}
+
+// CreatedByCleared returns if the "created_by" field was cleared in this mutation.
+func (m *UserAccountMutation) CreatedByCleared() bool {
+	_, ok := m.clearedFields[useraccount.FieldCreatedBy]
+	return ok
+}
+
+// ResetCreatedBy resets all changes to the "created_by" field.
+func (m *UserAccountMutation) ResetCreatedBy() {
+	m.created_by = nil
+	delete(m.clearedFields, useraccount.FieldCreatedBy)
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (m *UserAccountMutation) SetUpdatedBy(u uuid.UUID) {
+	m.updated_by = &u
+}
+
+// UpdatedBy returns the value of the "updated_by" field in the mutation.
+func (m *UserAccountMutation) UpdatedBy() (r uuid.UUID, exists bool) {
+	v := m.updated_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedBy returns the old "updated_by" field's value of the UserAccount entity.
+// If the UserAccount object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserAccountMutation) OldUpdatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedBy: %w", err)
+	}
+	return oldValue.UpdatedBy, nil
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (m *UserAccountMutation) ClearUpdatedBy() {
+	m.updated_by = nil
+	m.clearedFields[useraccount.FieldUpdatedBy] = struct{}{}
+}
+
+// UpdatedByCleared returns if the "updated_by" field was cleared in this mutation.
+func (m *UserAccountMutation) UpdatedByCleared() bool {
+	_, ok := m.clearedFields[useraccount.FieldUpdatedBy]
+	return ok
+}
+
+// ResetUpdatedBy resets all changes to the "updated_by" field.
+func (m *UserAccountMutation) ResetUpdatedBy() {
+	m.updated_by = nil
+	delete(m.clearedFields, useraccount.FieldUpdatedBy)
 }
 
 // SetUserID sets the "user_id" field.
@@ -38337,12 +44055,18 @@ func (m *UserAccountMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *UserAccountMutation) Fields() []string {
-	fields := make([]string, 0, 11)
+	fields := make([]string, 0, 13)
 	if m.created_at != nil {
 		fields = append(fields, useraccount.FieldCreatedAt)
 	}
 	if m.updated_at != nil {
 		fields = append(fields, useraccount.FieldUpdatedAt)
+	}
+	if m.created_by != nil {
+		fields = append(fields, useraccount.FieldCreatedBy)
+	}
+	if m.updated_by != nil {
+		fields = append(fields, useraccount.FieldUpdatedBy)
 	}
 	if m.user != nil {
 		fields = append(fields, useraccount.FieldUserID)
@@ -38383,6 +44107,10 @@ func (m *UserAccountMutation) Field(name string) (ent.Value, bool) {
 		return m.CreatedAt()
 	case useraccount.FieldUpdatedAt:
 		return m.UpdatedAt()
+	case useraccount.FieldCreatedBy:
+		return m.CreatedBy()
+	case useraccount.FieldUpdatedBy:
+		return m.UpdatedBy()
 	case useraccount.FieldUserID:
 		return m.UserID()
 	case useraccount.FieldProvider:
@@ -38414,6 +44142,10 @@ func (m *UserAccountMutation) OldField(ctx context.Context, name string) (ent.Va
 		return m.OldCreatedAt(ctx)
 	case useraccount.FieldUpdatedAt:
 		return m.OldUpdatedAt(ctx)
+	case useraccount.FieldCreatedBy:
+		return m.OldCreatedBy(ctx)
+	case useraccount.FieldUpdatedBy:
+		return m.OldUpdatedBy(ctx)
 	case useraccount.FieldUserID:
 		return m.OldUserID(ctx)
 	case useraccount.FieldProvider:
@@ -38454,6 +44186,20 @@ func (m *UserAccountMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetUpdatedAt(v)
+		return nil
+	case useraccount.FieldCreatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedBy(v)
+		return nil
+	case useraccount.FieldUpdatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedBy(v)
 		return nil
 	case useraccount.FieldUserID:
 		v, ok := value.(uuid.UUID)
@@ -38548,6 +44294,12 @@ func (m *UserAccountMutation) AddField(name string, value ent.Value) error {
 // mutation.
 func (m *UserAccountMutation) ClearedFields() []string {
 	var fields []string
+	if m.FieldCleared(useraccount.FieldCreatedBy) {
+		fields = append(fields, useraccount.FieldCreatedBy)
+	}
+	if m.FieldCleared(useraccount.FieldUpdatedBy) {
+		fields = append(fields, useraccount.FieldUpdatedBy)
+	}
 	if m.FieldCleared(useraccount.FieldEmail) {
 		fields = append(fields, useraccount.FieldEmail)
 	}
@@ -38580,6 +44332,12 @@ func (m *UserAccountMutation) FieldCleared(name string) bool {
 // error if the field is not defined in the schema.
 func (m *UserAccountMutation) ClearField(name string) error {
 	switch name {
+	case useraccount.FieldCreatedBy:
+		m.ClearCreatedBy()
+		return nil
+	case useraccount.FieldUpdatedBy:
+		m.ClearUpdatedBy()
+		return nil
 	case useraccount.FieldEmail:
 		m.ClearEmail()
 		return nil
@@ -38611,6 +44369,12 @@ func (m *UserAccountMutation) ResetField(name string) error {
 		return nil
 	case useraccount.FieldUpdatedAt:
 		m.ResetUpdatedAt()
+		return nil
+	case useraccount.FieldCreatedBy:
+		m.ResetCreatedBy()
+		return nil
+	case useraccount.FieldUpdatedBy:
+		m.ResetUpdatedBy()
 		return nil
 	case useraccount.FieldUserID:
 		m.ResetUserID()
@@ -38725,6 +44489,8 @@ type UserNotificationLogMutation struct {
 	id            *uuid.UUID
 	created_at    *time.Time
 	updated_at    *time.Time
+	created_by    *uuid.UUID
+	updated_by    *uuid.UUID
 	user_id       *uuid.UUID
 	paroki_id     *uuid.UUID
 	kind          *string
@@ -38911,6 +44677,104 @@ func (m *UserNotificationLogMutation) OldUpdatedAt(ctx context.Context) (v time.
 // ResetUpdatedAt resets all changes to the "updated_at" field.
 func (m *UserNotificationLogMutation) ResetUpdatedAt() {
 	m.updated_at = nil
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (m *UserNotificationLogMutation) SetCreatedBy(u uuid.UUID) {
+	m.created_by = &u
+}
+
+// CreatedBy returns the value of the "created_by" field in the mutation.
+func (m *UserNotificationLogMutation) CreatedBy() (r uuid.UUID, exists bool) {
+	v := m.created_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedBy returns the old "created_by" field's value of the UserNotificationLog entity.
+// If the UserNotificationLog object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserNotificationLogMutation) OldCreatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedBy: %w", err)
+	}
+	return oldValue.CreatedBy, nil
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (m *UserNotificationLogMutation) ClearCreatedBy() {
+	m.created_by = nil
+	m.clearedFields[usernotificationlog.FieldCreatedBy] = struct{}{}
+}
+
+// CreatedByCleared returns if the "created_by" field was cleared in this mutation.
+func (m *UserNotificationLogMutation) CreatedByCleared() bool {
+	_, ok := m.clearedFields[usernotificationlog.FieldCreatedBy]
+	return ok
+}
+
+// ResetCreatedBy resets all changes to the "created_by" field.
+func (m *UserNotificationLogMutation) ResetCreatedBy() {
+	m.created_by = nil
+	delete(m.clearedFields, usernotificationlog.FieldCreatedBy)
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (m *UserNotificationLogMutation) SetUpdatedBy(u uuid.UUID) {
+	m.updated_by = &u
+}
+
+// UpdatedBy returns the value of the "updated_by" field in the mutation.
+func (m *UserNotificationLogMutation) UpdatedBy() (r uuid.UUID, exists bool) {
+	v := m.updated_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedBy returns the old "updated_by" field's value of the UserNotificationLog entity.
+// If the UserNotificationLog object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserNotificationLogMutation) OldUpdatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedBy: %w", err)
+	}
+	return oldValue.UpdatedBy, nil
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (m *UserNotificationLogMutation) ClearUpdatedBy() {
+	m.updated_by = nil
+	m.clearedFields[usernotificationlog.FieldUpdatedBy] = struct{}{}
+}
+
+// UpdatedByCleared returns if the "updated_by" field was cleared in this mutation.
+func (m *UserNotificationLogMutation) UpdatedByCleared() bool {
+	_, ok := m.clearedFields[usernotificationlog.FieldUpdatedBy]
+	return ok
+}
+
+// ResetUpdatedBy resets all changes to the "updated_by" field.
+func (m *UserNotificationLogMutation) ResetUpdatedBy() {
+	m.updated_by = nil
+	delete(m.clearedFields, usernotificationlog.FieldUpdatedBy)
 }
 
 // SetUserID sets the "user_id" field.
@@ -39176,12 +45040,18 @@ func (m *UserNotificationLogMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *UserNotificationLogMutation) Fields() []string {
-	fields := make([]string, 0, 8)
+	fields := make([]string, 0, 10)
 	if m.created_at != nil {
 		fields = append(fields, usernotificationlog.FieldCreatedAt)
 	}
 	if m.updated_at != nil {
 		fields = append(fields, usernotificationlog.FieldUpdatedAt)
+	}
+	if m.created_by != nil {
+		fields = append(fields, usernotificationlog.FieldCreatedBy)
+	}
+	if m.updated_by != nil {
+		fields = append(fields, usernotificationlog.FieldUpdatedBy)
 	}
 	if m.user_id != nil {
 		fields = append(fields, usernotificationlog.FieldUserID)
@@ -39213,6 +45083,10 @@ func (m *UserNotificationLogMutation) Field(name string) (ent.Value, bool) {
 		return m.CreatedAt()
 	case usernotificationlog.FieldUpdatedAt:
 		return m.UpdatedAt()
+	case usernotificationlog.FieldCreatedBy:
+		return m.CreatedBy()
+	case usernotificationlog.FieldUpdatedBy:
+		return m.UpdatedBy()
 	case usernotificationlog.FieldUserID:
 		return m.UserID()
 	case usernotificationlog.FieldParokiID:
@@ -39238,6 +45112,10 @@ func (m *UserNotificationLogMutation) OldField(ctx context.Context, name string)
 		return m.OldCreatedAt(ctx)
 	case usernotificationlog.FieldUpdatedAt:
 		return m.OldUpdatedAt(ctx)
+	case usernotificationlog.FieldCreatedBy:
+		return m.OldCreatedBy(ctx)
+	case usernotificationlog.FieldUpdatedBy:
+		return m.OldUpdatedBy(ctx)
 	case usernotificationlog.FieldUserID:
 		return m.OldUserID(ctx)
 	case usernotificationlog.FieldParokiID:
@@ -39272,6 +45150,20 @@ func (m *UserNotificationLogMutation) SetField(name string, value ent.Value) err
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetUpdatedAt(v)
+		return nil
+	case usernotificationlog.FieldCreatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedBy(v)
+		return nil
+	case usernotificationlog.FieldUpdatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedBy(v)
 		return nil
 	case usernotificationlog.FieldUserID:
 		v, ok := value.(uuid.UUID)
@@ -39345,6 +45237,12 @@ func (m *UserNotificationLogMutation) AddField(name string, value ent.Value) err
 // mutation.
 func (m *UserNotificationLogMutation) ClearedFields() []string {
 	var fields []string
+	if m.FieldCleared(usernotificationlog.FieldCreatedBy) {
+		fields = append(fields, usernotificationlog.FieldCreatedBy)
+	}
+	if m.FieldCleared(usernotificationlog.FieldUpdatedBy) {
+		fields = append(fields, usernotificationlog.FieldUpdatedBy)
+	}
 	if m.FieldCleared(usernotificationlog.FieldParokiID) {
 		fields = append(fields, usernotificationlog.FieldParokiID)
 	}
@@ -39362,6 +45260,12 @@ func (m *UserNotificationLogMutation) FieldCleared(name string) bool {
 // error if the field is not defined in the schema.
 func (m *UserNotificationLogMutation) ClearField(name string) error {
 	switch name {
+	case usernotificationlog.FieldCreatedBy:
+		m.ClearCreatedBy()
+		return nil
+	case usernotificationlog.FieldUpdatedBy:
+		m.ClearUpdatedBy()
+		return nil
 	case usernotificationlog.FieldParokiID:
 		m.ClearParokiID()
 		return nil
@@ -39378,6 +45282,12 @@ func (m *UserNotificationLogMutation) ResetField(name string) error {
 		return nil
 	case usernotificationlog.FieldUpdatedAt:
 		m.ResetUpdatedAt()
+		return nil
+	case usernotificationlog.FieldCreatedBy:
+		m.ResetCreatedBy()
+		return nil
+	case usernotificationlog.FieldUpdatedBy:
+		m.ResetUpdatedBy()
 		return nil
 	case usernotificationlog.FieldUserID:
 		m.ResetUserID()
@@ -39457,6 +45367,8 @@ type UserOTPMutation struct {
 	id            *uuid.UUID
 	created_at    *time.Time
 	updated_at    *time.Time
+	created_by    *uuid.UUID
+	updated_by    *uuid.UUID
 	channel       *string
 	target        *string
 	code_hash     *string
@@ -39643,6 +45555,104 @@ func (m *UserOTPMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err er
 // ResetUpdatedAt resets all changes to the "updated_at" field.
 func (m *UserOTPMutation) ResetUpdatedAt() {
 	m.updated_at = nil
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (m *UserOTPMutation) SetCreatedBy(u uuid.UUID) {
+	m.created_by = &u
+}
+
+// CreatedBy returns the value of the "created_by" field in the mutation.
+func (m *UserOTPMutation) CreatedBy() (r uuid.UUID, exists bool) {
+	v := m.created_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedBy returns the old "created_by" field's value of the UserOTP entity.
+// If the UserOTP object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserOTPMutation) OldCreatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedBy: %w", err)
+	}
+	return oldValue.CreatedBy, nil
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (m *UserOTPMutation) ClearCreatedBy() {
+	m.created_by = nil
+	m.clearedFields[userotp.FieldCreatedBy] = struct{}{}
+}
+
+// CreatedByCleared returns if the "created_by" field was cleared in this mutation.
+func (m *UserOTPMutation) CreatedByCleared() bool {
+	_, ok := m.clearedFields[userotp.FieldCreatedBy]
+	return ok
+}
+
+// ResetCreatedBy resets all changes to the "created_by" field.
+func (m *UserOTPMutation) ResetCreatedBy() {
+	m.created_by = nil
+	delete(m.clearedFields, userotp.FieldCreatedBy)
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (m *UserOTPMutation) SetUpdatedBy(u uuid.UUID) {
+	m.updated_by = &u
+}
+
+// UpdatedBy returns the value of the "updated_by" field in the mutation.
+func (m *UserOTPMutation) UpdatedBy() (r uuid.UUID, exists bool) {
+	v := m.updated_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedBy returns the old "updated_by" field's value of the UserOTP entity.
+// If the UserOTP object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserOTPMutation) OldUpdatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedBy: %w", err)
+	}
+	return oldValue.UpdatedBy, nil
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (m *UserOTPMutation) ClearUpdatedBy() {
+	m.updated_by = nil
+	m.clearedFields[userotp.FieldUpdatedBy] = struct{}{}
+}
+
+// UpdatedByCleared returns if the "updated_by" field was cleared in this mutation.
+func (m *UserOTPMutation) UpdatedByCleared() bool {
+	_, ok := m.clearedFields[userotp.FieldUpdatedBy]
+	return ok
+}
+
+// ResetUpdatedBy resets all changes to the "updated_by" field.
+func (m *UserOTPMutation) ResetUpdatedBy() {
+	m.updated_by = nil
+	delete(m.clearedFields, userotp.FieldUpdatedBy)
 }
 
 // SetChannel sets the "channel" field.
@@ -39879,12 +45889,18 @@ func (m *UserOTPMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *UserOTPMutation) Fields() []string {
-	fields := make([]string, 0, 7)
+	fields := make([]string, 0, 9)
 	if m.created_at != nil {
 		fields = append(fields, userotp.FieldCreatedAt)
 	}
 	if m.updated_at != nil {
 		fields = append(fields, userotp.FieldUpdatedAt)
+	}
+	if m.created_by != nil {
+		fields = append(fields, userotp.FieldCreatedBy)
+	}
+	if m.updated_by != nil {
+		fields = append(fields, userotp.FieldUpdatedBy)
 	}
 	if m.channel != nil {
 		fields = append(fields, userotp.FieldChannel)
@@ -39913,6 +45929,10 @@ func (m *UserOTPMutation) Field(name string) (ent.Value, bool) {
 		return m.CreatedAt()
 	case userotp.FieldUpdatedAt:
 		return m.UpdatedAt()
+	case userotp.FieldCreatedBy:
+		return m.CreatedBy()
+	case userotp.FieldUpdatedBy:
+		return m.UpdatedBy()
 	case userotp.FieldChannel:
 		return m.Channel()
 	case userotp.FieldTarget:
@@ -39936,6 +45956,10 @@ func (m *UserOTPMutation) OldField(ctx context.Context, name string) (ent.Value,
 		return m.OldCreatedAt(ctx)
 	case userotp.FieldUpdatedAt:
 		return m.OldUpdatedAt(ctx)
+	case userotp.FieldCreatedBy:
+		return m.OldCreatedBy(ctx)
+	case userotp.FieldUpdatedBy:
+		return m.OldUpdatedBy(ctx)
 	case userotp.FieldChannel:
 		return m.OldChannel(ctx)
 	case userotp.FieldTarget:
@@ -39968,6 +45992,20 @@ func (m *UserOTPMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetUpdatedAt(v)
+		return nil
+	case userotp.FieldCreatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedBy(v)
+		return nil
+	case userotp.FieldUpdatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedBy(v)
 		return nil
 	case userotp.FieldChannel:
 		v, ok := value.(string)
@@ -40048,7 +46086,14 @@ func (m *UserOTPMutation) AddField(name string, value ent.Value) error {
 // ClearedFields returns all nullable fields that were cleared during this
 // mutation.
 func (m *UserOTPMutation) ClearedFields() []string {
-	return nil
+	var fields []string
+	if m.FieldCleared(userotp.FieldCreatedBy) {
+		fields = append(fields, userotp.FieldCreatedBy)
+	}
+	if m.FieldCleared(userotp.FieldUpdatedBy) {
+		fields = append(fields, userotp.FieldUpdatedBy)
+	}
+	return fields
 }
 
 // FieldCleared returns a boolean indicating if a field with the given name was
@@ -40061,6 +46106,14 @@ func (m *UserOTPMutation) FieldCleared(name string) bool {
 // ClearField clears the value of the field with the given name. It returns an
 // error if the field is not defined in the schema.
 func (m *UserOTPMutation) ClearField(name string) error {
+	switch name {
+	case userotp.FieldCreatedBy:
+		m.ClearCreatedBy()
+		return nil
+	case userotp.FieldUpdatedBy:
+		m.ClearUpdatedBy()
+		return nil
+	}
 	return fmt.Errorf("unknown UserOTP nullable field %s", name)
 }
 
@@ -40073,6 +46126,12 @@ func (m *UserOTPMutation) ResetField(name string) error {
 		return nil
 	case userotp.FieldUpdatedAt:
 		m.ResetUpdatedAt()
+		return nil
+	case userotp.FieldCreatedBy:
+		m.ResetCreatedBy()
+		return nil
+	case userotp.FieldUpdatedBy:
+		m.ResetUpdatedBy()
 		return nil
 	case userotp.FieldChannel:
 		m.ResetChannel()
@@ -40149,6 +46208,8 @@ type UserPushSubscriptionMutation struct {
 	id            *uuid.UUID
 	created_at    *time.Time
 	updated_at    *time.Time
+	created_by    *uuid.UUID
+	updated_by    *uuid.UUID
 	session_id    *uuid.UUID
 	endpoint      *string
 	p256dh        *string
@@ -40337,6 +46398,104 @@ func (m *UserPushSubscriptionMutation) OldUpdatedAt(ctx context.Context) (v time
 // ResetUpdatedAt resets all changes to the "updated_at" field.
 func (m *UserPushSubscriptionMutation) ResetUpdatedAt() {
 	m.updated_at = nil
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (m *UserPushSubscriptionMutation) SetCreatedBy(u uuid.UUID) {
+	m.created_by = &u
+}
+
+// CreatedBy returns the value of the "created_by" field in the mutation.
+func (m *UserPushSubscriptionMutation) CreatedBy() (r uuid.UUID, exists bool) {
+	v := m.created_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedBy returns the old "created_by" field's value of the UserPushSubscription entity.
+// If the UserPushSubscription object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserPushSubscriptionMutation) OldCreatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedBy: %w", err)
+	}
+	return oldValue.CreatedBy, nil
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (m *UserPushSubscriptionMutation) ClearCreatedBy() {
+	m.created_by = nil
+	m.clearedFields[userpushsubscription.FieldCreatedBy] = struct{}{}
+}
+
+// CreatedByCleared returns if the "created_by" field was cleared in this mutation.
+func (m *UserPushSubscriptionMutation) CreatedByCleared() bool {
+	_, ok := m.clearedFields[userpushsubscription.FieldCreatedBy]
+	return ok
+}
+
+// ResetCreatedBy resets all changes to the "created_by" field.
+func (m *UserPushSubscriptionMutation) ResetCreatedBy() {
+	m.created_by = nil
+	delete(m.clearedFields, userpushsubscription.FieldCreatedBy)
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (m *UserPushSubscriptionMutation) SetUpdatedBy(u uuid.UUID) {
+	m.updated_by = &u
+}
+
+// UpdatedBy returns the value of the "updated_by" field in the mutation.
+func (m *UserPushSubscriptionMutation) UpdatedBy() (r uuid.UUID, exists bool) {
+	v := m.updated_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedBy returns the old "updated_by" field's value of the UserPushSubscription entity.
+// If the UserPushSubscription object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserPushSubscriptionMutation) OldUpdatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedBy: %w", err)
+	}
+	return oldValue.UpdatedBy, nil
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (m *UserPushSubscriptionMutation) ClearUpdatedBy() {
+	m.updated_by = nil
+	m.clearedFields[userpushsubscription.FieldUpdatedBy] = struct{}{}
+}
+
+// UpdatedByCleared returns if the "updated_by" field was cleared in this mutation.
+func (m *UserPushSubscriptionMutation) UpdatedByCleared() bool {
+	_, ok := m.clearedFields[userpushsubscription.FieldUpdatedBy]
+	return ok
+}
+
+// ResetUpdatedBy resets all changes to the "updated_by" field.
+func (m *UserPushSubscriptionMutation) ResetUpdatedBy() {
+	m.updated_by = nil
+	delete(m.clearedFields, userpushsubscription.FieldUpdatedBy)
 }
 
 // SetUserID sets the "user_id" field.
@@ -40678,12 +46837,18 @@ func (m *UserPushSubscriptionMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *UserPushSubscriptionMutation) Fields() []string {
-	fields := make([]string, 0, 9)
+	fields := make([]string, 0, 11)
 	if m.created_at != nil {
 		fields = append(fields, userpushsubscription.FieldCreatedAt)
 	}
 	if m.updated_at != nil {
 		fields = append(fields, userpushsubscription.FieldUpdatedAt)
+	}
+	if m.created_by != nil {
+		fields = append(fields, userpushsubscription.FieldCreatedBy)
+	}
+	if m.updated_by != nil {
+		fields = append(fields, userpushsubscription.FieldUpdatedBy)
 	}
 	if m.user != nil {
 		fields = append(fields, userpushsubscription.FieldUserID)
@@ -40718,6 +46883,10 @@ func (m *UserPushSubscriptionMutation) Field(name string) (ent.Value, bool) {
 		return m.CreatedAt()
 	case userpushsubscription.FieldUpdatedAt:
 		return m.UpdatedAt()
+	case userpushsubscription.FieldCreatedBy:
+		return m.CreatedBy()
+	case userpushsubscription.FieldUpdatedBy:
+		return m.UpdatedBy()
 	case userpushsubscription.FieldUserID:
 		return m.UserID()
 	case userpushsubscription.FieldSessionID:
@@ -40745,6 +46914,10 @@ func (m *UserPushSubscriptionMutation) OldField(ctx context.Context, name string
 		return m.OldCreatedAt(ctx)
 	case userpushsubscription.FieldUpdatedAt:
 		return m.OldUpdatedAt(ctx)
+	case userpushsubscription.FieldCreatedBy:
+		return m.OldCreatedBy(ctx)
+	case userpushsubscription.FieldUpdatedBy:
+		return m.OldUpdatedBy(ctx)
 	case userpushsubscription.FieldUserID:
 		return m.OldUserID(ctx)
 	case userpushsubscription.FieldSessionID:
@@ -40781,6 +46954,20 @@ func (m *UserPushSubscriptionMutation) SetField(name string, value ent.Value) er
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetUpdatedAt(v)
+		return nil
+	case userpushsubscription.FieldCreatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedBy(v)
+		return nil
+	case userpushsubscription.FieldUpdatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedBy(v)
 		return nil
 	case userpushsubscription.FieldUserID:
 		v, ok := value.(uuid.UUID)
@@ -40861,6 +47048,12 @@ func (m *UserPushSubscriptionMutation) AddField(name string, value ent.Value) er
 // mutation.
 func (m *UserPushSubscriptionMutation) ClearedFields() []string {
 	var fields []string
+	if m.FieldCleared(userpushsubscription.FieldCreatedBy) {
+		fields = append(fields, userpushsubscription.FieldCreatedBy)
+	}
+	if m.FieldCleared(userpushsubscription.FieldUpdatedBy) {
+		fields = append(fields, userpushsubscription.FieldUpdatedBy)
+	}
 	if m.FieldCleared(userpushsubscription.FieldSessionID) {
 		fields = append(fields, userpushsubscription.FieldSessionID)
 	}
@@ -40881,6 +47074,12 @@ func (m *UserPushSubscriptionMutation) FieldCleared(name string) bool {
 // error if the field is not defined in the schema.
 func (m *UserPushSubscriptionMutation) ClearField(name string) error {
 	switch name {
+	case userpushsubscription.FieldCreatedBy:
+		m.ClearCreatedBy()
+		return nil
+	case userpushsubscription.FieldUpdatedBy:
+		m.ClearUpdatedBy()
+		return nil
 	case userpushsubscription.FieldSessionID:
 		m.ClearSessionID()
 		return nil
@@ -40900,6 +47099,12 @@ func (m *UserPushSubscriptionMutation) ResetField(name string) error {
 		return nil
 	case userpushsubscription.FieldUpdatedAt:
 		m.ResetUpdatedAt()
+		return nil
+	case userpushsubscription.FieldCreatedBy:
+		m.ResetCreatedBy()
+		return nil
+	case userpushsubscription.FieldUpdatedBy:
+		m.ResetUpdatedBy()
 		return nil
 	case userpushsubscription.FieldUserID:
 		m.ResetUserID()
@@ -41008,6 +47213,8 @@ type UserSessionMutation struct {
 	id                  *uuid.UUID
 	created_at          *time.Time
 	updated_at          *time.Time
+	created_by          *uuid.UUID
+	updated_by          *uuid.UUID
 	token_hash          *string
 	user_agent          *string
 	ip_address          *string
@@ -41197,6 +47404,104 @@ func (m *UserSessionMutation) OldUpdatedAt(ctx context.Context) (v time.Time, er
 // ResetUpdatedAt resets all changes to the "updated_at" field.
 func (m *UserSessionMutation) ResetUpdatedAt() {
 	m.updated_at = nil
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (m *UserSessionMutation) SetCreatedBy(u uuid.UUID) {
+	m.created_by = &u
+}
+
+// CreatedBy returns the value of the "created_by" field in the mutation.
+func (m *UserSessionMutation) CreatedBy() (r uuid.UUID, exists bool) {
+	v := m.created_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedBy returns the old "created_by" field's value of the UserSession entity.
+// If the UserSession object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserSessionMutation) OldCreatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedBy: %w", err)
+	}
+	return oldValue.CreatedBy, nil
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (m *UserSessionMutation) ClearCreatedBy() {
+	m.created_by = nil
+	m.clearedFields[usersession.FieldCreatedBy] = struct{}{}
+}
+
+// CreatedByCleared returns if the "created_by" field was cleared in this mutation.
+func (m *UserSessionMutation) CreatedByCleared() bool {
+	_, ok := m.clearedFields[usersession.FieldCreatedBy]
+	return ok
+}
+
+// ResetCreatedBy resets all changes to the "created_by" field.
+func (m *UserSessionMutation) ResetCreatedBy() {
+	m.created_by = nil
+	delete(m.clearedFields, usersession.FieldCreatedBy)
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (m *UserSessionMutation) SetUpdatedBy(u uuid.UUID) {
+	m.updated_by = &u
+}
+
+// UpdatedBy returns the value of the "updated_by" field in the mutation.
+func (m *UserSessionMutation) UpdatedBy() (r uuid.UUID, exists bool) {
+	v := m.updated_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedBy returns the old "updated_by" field's value of the UserSession entity.
+// If the UserSession object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserSessionMutation) OldUpdatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedBy: %w", err)
+	}
+	return oldValue.UpdatedBy, nil
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (m *UserSessionMutation) ClearUpdatedBy() {
+	m.updated_by = nil
+	m.clearedFields[usersession.FieldUpdatedBy] = struct{}{}
+}
+
+// UpdatedByCleared returns if the "updated_by" field was cleared in this mutation.
+func (m *UserSessionMutation) UpdatedByCleared() bool {
+	_, ok := m.clearedFields[usersession.FieldUpdatedBy]
+	return ok
+}
+
+// ResetUpdatedBy resets all changes to the "updated_by" field.
+func (m *UserSessionMutation) ResetUpdatedBy() {
+	m.updated_by = nil
+	delete(m.clearedFields, usersession.FieldUpdatedBy)
 }
 
 // SetUserID sets the "user_id" field.
@@ -41574,12 +47879,18 @@ func (m *UserSessionMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *UserSessionMutation) Fields() []string {
-	fields := make([]string, 0, 10)
+	fields := make([]string, 0, 12)
 	if m.created_at != nil {
 		fields = append(fields, usersession.FieldCreatedAt)
 	}
 	if m.updated_at != nil {
 		fields = append(fields, usersession.FieldUpdatedAt)
+	}
+	if m.created_by != nil {
+		fields = append(fields, usersession.FieldCreatedBy)
+	}
+	if m.updated_by != nil {
+		fields = append(fields, usersession.FieldUpdatedBy)
 	}
 	if m.user != nil {
 		fields = append(fields, usersession.FieldUserID)
@@ -41617,6 +47928,10 @@ func (m *UserSessionMutation) Field(name string) (ent.Value, bool) {
 		return m.CreatedAt()
 	case usersession.FieldUpdatedAt:
 		return m.UpdatedAt()
+	case usersession.FieldCreatedBy:
+		return m.CreatedBy()
+	case usersession.FieldUpdatedBy:
+		return m.UpdatedBy()
 	case usersession.FieldUserID:
 		return m.UserID()
 	case usersession.FieldTokenHash:
@@ -41646,6 +47961,10 @@ func (m *UserSessionMutation) OldField(ctx context.Context, name string) (ent.Va
 		return m.OldCreatedAt(ctx)
 	case usersession.FieldUpdatedAt:
 		return m.OldUpdatedAt(ctx)
+	case usersession.FieldCreatedBy:
+		return m.OldCreatedBy(ctx)
+	case usersession.FieldUpdatedBy:
+		return m.OldUpdatedBy(ctx)
 	case usersession.FieldUserID:
 		return m.OldUserID(ctx)
 	case usersession.FieldTokenHash:
@@ -41684,6 +48003,20 @@ func (m *UserSessionMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetUpdatedAt(v)
+		return nil
+	case usersession.FieldCreatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedBy(v)
+		return nil
+	case usersession.FieldUpdatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedBy(v)
 		return nil
 	case usersession.FieldUserID:
 		v, ok := value.(uuid.UUID)
@@ -41771,6 +48104,12 @@ func (m *UserSessionMutation) AddField(name string, value ent.Value) error {
 // mutation.
 func (m *UserSessionMutation) ClearedFields() []string {
 	var fields []string
+	if m.FieldCleared(usersession.FieldCreatedBy) {
+		fields = append(fields, usersession.FieldCreatedBy)
+	}
+	if m.FieldCleared(usersession.FieldUpdatedBy) {
+		fields = append(fields, usersession.FieldUpdatedBy)
+	}
 	if m.FieldCleared(usersession.FieldActiveKeuskupanID) {
 		fields = append(fields, usersession.FieldActiveKeuskupanID)
 	}
@@ -41791,6 +48130,12 @@ func (m *UserSessionMutation) FieldCleared(name string) bool {
 // error if the field is not defined in the schema.
 func (m *UserSessionMutation) ClearField(name string) error {
 	switch name {
+	case usersession.FieldCreatedBy:
+		m.ClearCreatedBy()
+		return nil
+	case usersession.FieldUpdatedBy:
+		m.ClearUpdatedBy()
+		return nil
 	case usersession.FieldActiveKeuskupanID:
 		m.ClearActiveKeuskupanID()
 		return nil
@@ -41810,6 +48155,12 @@ func (m *UserSessionMutation) ResetField(name string) error {
 		return nil
 	case usersession.FieldUpdatedAt:
 		m.ResetUpdatedAt()
+		return nil
+	case usersession.FieldCreatedBy:
+		m.ResetCreatedBy()
+		return nil
+	case usersession.FieldUpdatedBy:
+		m.ResetUpdatedBy()
 		return nil
 	case usersession.FieldUserID:
 		m.ResetUserID()
@@ -41921,6 +48272,8 @@ type UserTokenMutation struct {
 	id            *uuid.UUID
 	created_at    *time.Time
 	updated_at    *time.Time
+	created_by    *uuid.UUID
+	updated_by    *uuid.UUID
 	name          *string
 	token_prefix  *string
 	token_hash    *string
@@ -42108,6 +48461,104 @@ func (m *UserTokenMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err 
 // ResetUpdatedAt resets all changes to the "updated_at" field.
 func (m *UserTokenMutation) ResetUpdatedAt() {
 	m.updated_at = nil
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (m *UserTokenMutation) SetCreatedBy(u uuid.UUID) {
+	m.created_by = &u
+}
+
+// CreatedBy returns the value of the "created_by" field in the mutation.
+func (m *UserTokenMutation) CreatedBy() (r uuid.UUID, exists bool) {
+	v := m.created_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedBy returns the old "created_by" field's value of the UserToken entity.
+// If the UserToken object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserTokenMutation) OldCreatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedBy: %w", err)
+	}
+	return oldValue.CreatedBy, nil
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (m *UserTokenMutation) ClearCreatedBy() {
+	m.created_by = nil
+	m.clearedFields[usertoken.FieldCreatedBy] = struct{}{}
+}
+
+// CreatedByCleared returns if the "created_by" field was cleared in this mutation.
+func (m *UserTokenMutation) CreatedByCleared() bool {
+	_, ok := m.clearedFields[usertoken.FieldCreatedBy]
+	return ok
+}
+
+// ResetCreatedBy resets all changes to the "created_by" field.
+func (m *UserTokenMutation) ResetCreatedBy() {
+	m.created_by = nil
+	delete(m.clearedFields, usertoken.FieldCreatedBy)
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (m *UserTokenMutation) SetUpdatedBy(u uuid.UUID) {
+	m.updated_by = &u
+}
+
+// UpdatedBy returns the value of the "updated_by" field in the mutation.
+func (m *UserTokenMutation) UpdatedBy() (r uuid.UUID, exists bool) {
+	v := m.updated_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedBy returns the old "updated_by" field's value of the UserToken entity.
+// If the UserToken object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserTokenMutation) OldUpdatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedBy: %w", err)
+	}
+	return oldValue.UpdatedBy, nil
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (m *UserTokenMutation) ClearUpdatedBy() {
+	m.updated_by = nil
+	m.clearedFields[usertoken.FieldUpdatedBy] = struct{}{}
+}
+
+// UpdatedByCleared returns if the "updated_by" field was cleared in this mutation.
+func (m *UserTokenMutation) UpdatedByCleared() bool {
+	_, ok := m.clearedFields[usertoken.FieldUpdatedBy]
+	return ok
+}
+
+// ResetUpdatedBy resets all changes to the "updated_by" field.
+func (m *UserTokenMutation) ResetUpdatedBy() {
+	m.updated_by = nil
+	delete(m.clearedFields, usertoken.FieldUpdatedBy)
 }
 
 // SetUserID sets the "user_id" field.
@@ -42413,12 +48864,18 @@ func (m *UserTokenMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *UserTokenMutation) Fields() []string {
-	fields := make([]string, 0, 8)
+	fields := make([]string, 0, 10)
 	if m.created_at != nil {
 		fields = append(fields, usertoken.FieldCreatedAt)
 	}
 	if m.updated_at != nil {
 		fields = append(fields, usertoken.FieldUpdatedAt)
+	}
+	if m.created_by != nil {
+		fields = append(fields, usertoken.FieldCreatedBy)
+	}
+	if m.updated_by != nil {
+		fields = append(fields, usertoken.FieldUpdatedBy)
 	}
 	if m.user != nil {
 		fields = append(fields, usertoken.FieldUserID)
@@ -42450,6 +48907,10 @@ func (m *UserTokenMutation) Field(name string) (ent.Value, bool) {
 		return m.CreatedAt()
 	case usertoken.FieldUpdatedAt:
 		return m.UpdatedAt()
+	case usertoken.FieldCreatedBy:
+		return m.CreatedBy()
+	case usertoken.FieldUpdatedBy:
+		return m.UpdatedBy()
 	case usertoken.FieldUserID:
 		return m.UserID()
 	case usertoken.FieldName:
@@ -42475,6 +48936,10 @@ func (m *UserTokenMutation) OldField(ctx context.Context, name string) (ent.Valu
 		return m.OldCreatedAt(ctx)
 	case usertoken.FieldUpdatedAt:
 		return m.OldUpdatedAt(ctx)
+	case usertoken.FieldCreatedBy:
+		return m.OldCreatedBy(ctx)
+	case usertoken.FieldUpdatedBy:
+		return m.OldUpdatedBy(ctx)
 	case usertoken.FieldUserID:
 		return m.OldUserID(ctx)
 	case usertoken.FieldName:
@@ -42509,6 +48974,20 @@ func (m *UserTokenMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetUpdatedAt(v)
+		return nil
+	case usertoken.FieldCreatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedBy(v)
+		return nil
+	case usertoken.FieldUpdatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedBy(v)
 		return nil
 	case usertoken.FieldUserID:
 		v, ok := value.(uuid.UUID)
@@ -42582,6 +49061,12 @@ func (m *UserTokenMutation) AddField(name string, value ent.Value) error {
 // mutation.
 func (m *UserTokenMutation) ClearedFields() []string {
 	var fields []string
+	if m.FieldCleared(usertoken.FieldCreatedBy) {
+		fields = append(fields, usertoken.FieldCreatedBy)
+	}
+	if m.FieldCleared(usertoken.FieldUpdatedBy) {
+		fields = append(fields, usertoken.FieldUpdatedBy)
+	}
 	if m.FieldCleared(usertoken.FieldLastUsedAt) {
 		fields = append(fields, usertoken.FieldLastUsedAt)
 	}
@@ -42602,6 +49087,12 @@ func (m *UserTokenMutation) FieldCleared(name string) bool {
 // error if the field is not defined in the schema.
 func (m *UserTokenMutation) ClearField(name string) error {
 	switch name {
+	case usertoken.FieldCreatedBy:
+		m.ClearCreatedBy()
+		return nil
+	case usertoken.FieldUpdatedBy:
+		m.ClearUpdatedBy()
+		return nil
 	case usertoken.FieldLastUsedAt:
 		m.ClearLastUsedAt()
 		return nil
@@ -42621,6 +49112,12 @@ func (m *UserTokenMutation) ResetField(name string) error {
 		return nil
 	case usertoken.FieldUpdatedAt:
 		m.ResetUpdatedAt()
+		return nil
+	case usertoken.FieldCreatedBy:
+		m.ResetCreatedBy()
+		return nil
+	case usertoken.FieldUpdatedBy:
+		m.ResetUpdatedBy()
 		return nil
 	case usertoken.FieldUserID:
 		m.ResetUserID()
@@ -42726,6 +49223,8 @@ type WilayahMutation struct {
 	id                  *uuid.UUID
 	created_at          *time.Time
 	updated_at          *time.Time
+	created_by          *uuid.UUID
+	updated_by          *uuid.UUID
 	deleted_at          *time.Time
 	paroki_id           *uuid.UUID
 	jenis               *wilayah.Jenis
@@ -42917,6 +49416,104 @@ func (m *WilayahMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err er
 // ResetUpdatedAt resets all changes to the "updated_at" field.
 func (m *WilayahMutation) ResetUpdatedAt() {
 	m.updated_at = nil
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (m *WilayahMutation) SetCreatedBy(u uuid.UUID) {
+	m.created_by = &u
+}
+
+// CreatedBy returns the value of the "created_by" field in the mutation.
+func (m *WilayahMutation) CreatedBy() (r uuid.UUID, exists bool) {
+	v := m.created_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedBy returns the old "created_by" field's value of the Wilayah entity.
+// If the Wilayah object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *WilayahMutation) OldCreatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedBy: %w", err)
+	}
+	return oldValue.CreatedBy, nil
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (m *WilayahMutation) ClearCreatedBy() {
+	m.created_by = nil
+	m.clearedFields[wilayah.FieldCreatedBy] = struct{}{}
+}
+
+// CreatedByCleared returns if the "created_by" field was cleared in this mutation.
+func (m *WilayahMutation) CreatedByCleared() bool {
+	_, ok := m.clearedFields[wilayah.FieldCreatedBy]
+	return ok
+}
+
+// ResetCreatedBy resets all changes to the "created_by" field.
+func (m *WilayahMutation) ResetCreatedBy() {
+	m.created_by = nil
+	delete(m.clearedFields, wilayah.FieldCreatedBy)
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (m *WilayahMutation) SetUpdatedBy(u uuid.UUID) {
+	m.updated_by = &u
+}
+
+// UpdatedBy returns the value of the "updated_by" field in the mutation.
+func (m *WilayahMutation) UpdatedBy() (r uuid.UUID, exists bool) {
+	v := m.updated_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedBy returns the old "updated_by" field's value of the Wilayah entity.
+// If the Wilayah object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *WilayahMutation) OldUpdatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedBy: %w", err)
+	}
+	return oldValue.UpdatedBy, nil
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (m *WilayahMutation) ClearUpdatedBy() {
+	m.updated_by = nil
+	m.clearedFields[wilayah.FieldUpdatedBy] = struct{}{}
+}
+
+// UpdatedByCleared returns if the "updated_by" field was cleared in this mutation.
+func (m *WilayahMutation) UpdatedByCleared() bool {
+	_, ok := m.clearedFields[wilayah.FieldUpdatedBy]
+	return ok
+}
+
+// ResetUpdatedBy resets all changes to the "updated_by" field.
+func (m *WilayahMutation) ResetUpdatedBy() {
+	m.updated_by = nil
+	delete(m.clearedFields, wilayah.FieldUpdatedBy)
 }
 
 // SetDeletedAt sets the "deleted_at" field.
@@ -43334,12 +49931,18 @@ func (m *WilayahMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *WilayahMutation) Fields() []string {
-	fields := make([]string, 0, 10)
+	fields := make([]string, 0, 12)
 	if m.created_at != nil {
 		fields = append(fields, wilayah.FieldCreatedAt)
 	}
 	if m.updated_at != nil {
 		fields = append(fields, wilayah.FieldUpdatedAt)
+	}
+	if m.created_by != nil {
+		fields = append(fields, wilayah.FieldCreatedBy)
+	}
+	if m.updated_by != nil {
+		fields = append(fields, wilayah.FieldUpdatedBy)
 	}
 	if m.deleted_at != nil {
 		fields = append(fields, wilayah.FieldDeletedAt)
@@ -43377,6 +49980,10 @@ func (m *WilayahMutation) Field(name string) (ent.Value, bool) {
 		return m.CreatedAt()
 	case wilayah.FieldUpdatedAt:
 		return m.UpdatedAt()
+	case wilayah.FieldCreatedBy:
+		return m.CreatedBy()
+	case wilayah.FieldUpdatedBy:
+		return m.UpdatedBy()
 	case wilayah.FieldDeletedAt:
 		return m.DeletedAt()
 	case wilayah.FieldParokiID:
@@ -43406,6 +50013,10 @@ func (m *WilayahMutation) OldField(ctx context.Context, name string) (ent.Value,
 		return m.OldCreatedAt(ctx)
 	case wilayah.FieldUpdatedAt:
 		return m.OldUpdatedAt(ctx)
+	case wilayah.FieldCreatedBy:
+		return m.OldCreatedBy(ctx)
+	case wilayah.FieldUpdatedBy:
+		return m.OldUpdatedBy(ctx)
 	case wilayah.FieldDeletedAt:
 		return m.OldDeletedAt(ctx)
 	case wilayah.FieldParokiID:
@@ -43444,6 +50055,20 @@ func (m *WilayahMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetUpdatedAt(v)
+		return nil
+	case wilayah.FieldCreatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedBy(v)
+		return nil
+	case wilayah.FieldUpdatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedBy(v)
 		return nil
 	case wilayah.FieldDeletedAt:
 		v, ok := value.(time.Time)
@@ -43531,6 +50156,12 @@ func (m *WilayahMutation) AddField(name string, value ent.Value) error {
 // mutation.
 func (m *WilayahMutation) ClearedFields() []string {
 	var fields []string
+	if m.FieldCleared(wilayah.FieldCreatedBy) {
+		fields = append(fields, wilayah.FieldCreatedBy)
+	}
+	if m.FieldCleared(wilayah.FieldUpdatedBy) {
+		fields = append(fields, wilayah.FieldUpdatedBy)
+	}
 	if m.FieldCleared(wilayah.FieldDeletedAt) {
 		fields = append(fields, wilayah.FieldDeletedAt)
 	}
@@ -43554,6 +50185,12 @@ func (m *WilayahMutation) FieldCleared(name string) bool {
 // error if the field is not defined in the schema.
 func (m *WilayahMutation) ClearField(name string) error {
 	switch name {
+	case wilayah.FieldCreatedBy:
+		m.ClearCreatedBy()
+		return nil
+	case wilayah.FieldUpdatedBy:
+		m.ClearUpdatedBy()
+		return nil
 	case wilayah.FieldDeletedAt:
 		m.ClearDeletedAt()
 		return nil
@@ -43576,6 +50213,12 @@ func (m *WilayahMutation) ResetField(name string) error {
 		return nil
 	case wilayah.FieldUpdatedAt:
 		m.ResetUpdatedAt()
+		return nil
+	case wilayah.FieldCreatedBy:
+		m.ResetCreatedBy()
+		return nil
+	case wilayah.FieldUpdatedBy:
+		m.ResetUpdatedBy()
 		return nil
 	case wilayah.FieldDeletedAt:
 		m.ResetDeletedAt()

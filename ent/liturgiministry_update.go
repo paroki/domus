@@ -35,6 +35,46 @@ func (_u *LiturgiMinistryUpdate) SetUpdatedAt(v time.Time) *LiturgiMinistryUpdat
 	return _u
 }
 
+// SetCreatedBy sets the "created_by" field.
+func (_u *LiturgiMinistryUpdate) SetCreatedBy(v uuid.UUID) *LiturgiMinistryUpdate {
+	_u.mutation.SetCreatedBy(v)
+	return _u
+}
+
+// SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
+func (_u *LiturgiMinistryUpdate) SetNillableCreatedBy(v *uuid.UUID) *LiturgiMinistryUpdate {
+	if v != nil {
+		_u.SetCreatedBy(*v)
+	}
+	return _u
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (_u *LiturgiMinistryUpdate) ClearCreatedBy() *LiturgiMinistryUpdate {
+	_u.mutation.ClearCreatedBy()
+	return _u
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (_u *LiturgiMinistryUpdate) SetUpdatedBy(v uuid.UUID) *LiturgiMinistryUpdate {
+	_u.mutation.SetUpdatedBy(v)
+	return _u
+}
+
+// SetNillableUpdatedBy sets the "updated_by" field if the given value is not nil.
+func (_u *LiturgiMinistryUpdate) SetNillableUpdatedBy(v *uuid.UUID) *LiturgiMinistryUpdate {
+	if v != nil {
+		_u.SetUpdatedBy(*v)
+	}
+	return _u
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (_u *LiturgiMinistryUpdate) ClearUpdatedBy() *LiturgiMinistryUpdate {
+	_u.mutation.ClearUpdatedBy()
+	return _u
+}
+
 // SetParokiID sets the "paroki_id" field.
 func (_u *LiturgiMinistryUpdate) SetParokiID(v uuid.UUID) *LiturgiMinistryUpdate {
 	_u.mutation.SetParokiID(v)
@@ -110,7 +150,9 @@ func (_u *LiturgiMinistryUpdate) Mutation() *LiturgiMinistryMutation {
 
 // Save executes the query and returns the number of nodes affected by the update operation.
 func (_u *LiturgiMinistryUpdate) Save(ctx context.Context) (int, error) {
-	_u.defaults()
+	if err := _u.defaults(); err != nil {
+		return 0, err
+	}
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -137,11 +179,15 @@ func (_u *LiturgiMinistryUpdate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_u *LiturgiMinistryUpdate) defaults() {
+func (_u *LiturgiMinistryUpdate) defaults() error {
 	if _, ok := _u.mutation.UpdatedAt(); !ok {
+		if liturgiministry.UpdateDefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized liturgiministry.UpdateDefaultUpdatedAt (forgotten import ent/runtime?)")
+		}
 		v := liturgiministry.UpdateDefaultUpdatedAt()
 		_u.mutation.SetUpdatedAt(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -168,6 +214,18 @@ func (_u *LiturgiMinistryUpdate) sqlSave(ctx context.Context) (_node int, err er
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(liturgiministry.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.CreatedBy(); ok {
+		_spec.SetField(liturgiministry.FieldCreatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.CreatedByCleared() {
+		_spec.ClearField(liturgiministry.FieldCreatedBy, field.TypeUUID)
+	}
+	if value, ok := _u.mutation.UpdatedBy(); ok {
+		_spec.SetField(liturgiministry.FieldUpdatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.UpdatedByCleared() {
+		_spec.ClearField(liturgiministry.FieldUpdatedBy, field.TypeUUID)
 	}
 	if value, ok := _u.mutation.ParokiID(); ok {
 		_spec.SetField(liturgiministry.FieldParokiID, field.TypeUUID, value)
@@ -210,6 +268,46 @@ type LiturgiMinistryUpdateOne struct {
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *LiturgiMinistryUpdateOne) SetUpdatedAt(v time.Time) *LiturgiMinistryUpdateOne {
 	_u.mutation.SetUpdatedAt(v)
+	return _u
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (_u *LiturgiMinistryUpdateOne) SetCreatedBy(v uuid.UUID) *LiturgiMinistryUpdateOne {
+	_u.mutation.SetCreatedBy(v)
+	return _u
+}
+
+// SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
+func (_u *LiturgiMinistryUpdateOne) SetNillableCreatedBy(v *uuid.UUID) *LiturgiMinistryUpdateOne {
+	if v != nil {
+		_u.SetCreatedBy(*v)
+	}
+	return _u
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (_u *LiturgiMinistryUpdateOne) ClearCreatedBy() *LiturgiMinistryUpdateOne {
+	_u.mutation.ClearCreatedBy()
+	return _u
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (_u *LiturgiMinistryUpdateOne) SetUpdatedBy(v uuid.UUID) *LiturgiMinistryUpdateOne {
+	_u.mutation.SetUpdatedBy(v)
+	return _u
+}
+
+// SetNillableUpdatedBy sets the "updated_by" field if the given value is not nil.
+func (_u *LiturgiMinistryUpdateOne) SetNillableUpdatedBy(v *uuid.UUID) *LiturgiMinistryUpdateOne {
+	if v != nil {
+		_u.SetUpdatedBy(*v)
+	}
+	return _u
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (_u *LiturgiMinistryUpdateOne) ClearUpdatedBy() *LiturgiMinistryUpdateOne {
+	_u.mutation.ClearUpdatedBy()
 	return _u
 }
 
@@ -301,7 +399,9 @@ func (_u *LiturgiMinistryUpdateOne) Select(field string, fields ...string) *Litu
 
 // Save executes the query and returns the updated LiturgiMinistry entity.
 func (_u *LiturgiMinistryUpdateOne) Save(ctx context.Context) (*LiturgiMinistry, error) {
-	_u.defaults()
+	if err := _u.defaults(); err != nil {
+		return nil, err
+	}
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -328,11 +428,15 @@ func (_u *LiturgiMinistryUpdateOne) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_u *LiturgiMinistryUpdateOne) defaults() {
+func (_u *LiturgiMinistryUpdateOne) defaults() error {
 	if _, ok := _u.mutation.UpdatedAt(); !ok {
+		if liturgiministry.UpdateDefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized liturgiministry.UpdateDefaultUpdatedAt (forgotten import ent/runtime?)")
+		}
 		v := liturgiministry.UpdateDefaultUpdatedAt()
 		_u.mutation.SetUpdatedAt(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -376,6 +480,18 @@ func (_u *LiturgiMinistryUpdateOne) sqlSave(ctx context.Context) (_node *Liturgi
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(liturgiministry.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.CreatedBy(); ok {
+		_spec.SetField(liturgiministry.FieldCreatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.CreatedByCleared() {
+		_spec.ClearField(liturgiministry.FieldCreatedBy, field.TypeUUID)
+	}
+	if value, ok := _u.mutation.UpdatedBy(); ok {
+		_spec.SetField(liturgiministry.FieldUpdatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.UpdatedByCleared() {
+		_spec.ClearField(liturgiministry.FieldUpdatedBy, field.TypeUUID)
 	}
 	if value, ok := _u.mutation.ParokiID(); ok {
 		_spec.SetField(liturgiministry.FieldParokiID, field.TypeUUID, value)

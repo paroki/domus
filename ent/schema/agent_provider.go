@@ -30,7 +30,7 @@ func (AgentProvider) Annotations() []schema.Annotation {
 func (AgentProvider) Mixin() []ent.Mixin {
 	return []ent.Mixin{
 		IDMixin{},
-		TimeMixin{},
+		AuditMixin{},
 	}
 }
 

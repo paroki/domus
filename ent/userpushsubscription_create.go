@@ -50,6 +50,34 @@ func (_c *UserPushSubscriptionCreate) SetNillableUpdatedAt(v *time.Time) *UserPu
 	return _c
 }
 
+// SetCreatedBy sets the "created_by" field.
+func (_c *UserPushSubscriptionCreate) SetCreatedBy(v uuid.UUID) *UserPushSubscriptionCreate {
+	_c.mutation.SetCreatedBy(v)
+	return _c
+}
+
+// SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
+func (_c *UserPushSubscriptionCreate) SetNillableCreatedBy(v *uuid.UUID) *UserPushSubscriptionCreate {
+	if v != nil {
+		_c.SetCreatedBy(*v)
+	}
+	return _c
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (_c *UserPushSubscriptionCreate) SetUpdatedBy(v uuid.UUID) *UserPushSubscriptionCreate {
+	_c.mutation.SetUpdatedBy(v)
+	return _c
+}
+
+// SetNillableUpdatedBy sets the "updated_by" field if the given value is not nil.
+func (_c *UserPushSubscriptionCreate) SetNillableUpdatedBy(v *uuid.UUID) *UserPushSubscriptionCreate {
+	if v != nil {
+		_c.SetUpdatedBy(*v)
+	}
+	return _c
+}
+
 // SetUserID sets the "user_id" field.
 func (_c *UserPushSubscriptionCreate) SetUserID(v uuid.UUID) *UserPushSubscriptionCreate {
 	_c.mutation.SetUserID(v)
@@ -142,7 +170,9 @@ func (_c *UserPushSubscriptionCreate) Mutation() *UserPushSubscriptionMutation {
 
 // Save creates the UserPushSubscription in the database.
 func (_c *UserPushSubscriptionCreate) Save(ctx context.Context) (*UserPushSubscription, error) {
-	_c.defaults()
+	if err := _c.defaults(); err != nil {
+		return nil, err
+	}
 	return withHooks(ctx, _c.sqlSave, _c.mutation, _c.hooks)
 }
 
@@ -169,12 +199,18 @@ func (_c *UserPushSubscriptionCreate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_c *UserPushSubscriptionCreate) defaults() {
+func (_c *UserPushSubscriptionCreate) defaults() error {
 	if _, ok := _c.mutation.CreatedAt(); !ok {
+		if userpushsubscription.DefaultCreatedAt == nil {
+			return fmt.Errorf("ent: uninitialized userpushsubscription.DefaultCreatedAt (forgotten import ent/runtime?)")
+		}
 		v := userpushsubscription.DefaultCreatedAt()
 		_c.mutation.SetCreatedAt(v)
 	}
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
+		if userpushsubscription.DefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized userpushsubscription.DefaultUpdatedAt (forgotten import ent/runtime?)")
+		}
 		v := userpushsubscription.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
 	}
@@ -183,9 +219,13 @@ func (_c *UserPushSubscriptionCreate) defaults() {
 		_c.mutation.SetUserAgent(v)
 	}
 	if _, ok := _c.mutation.ID(); !ok {
+		if userpushsubscription.DefaultID == nil {
+			return fmt.Errorf("ent: uninitialized userpushsubscription.DefaultID (forgotten import ent/runtime?)")
+		}
 		v := userpushsubscription.DefaultID()
 		_c.mutation.SetID(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -271,6 +311,14 @@ func (_c *UserPushSubscriptionCreate) createSpec() (*UserPushSubscription, *sqlg
 	if value, ok := _c.mutation.UpdatedAt(); ok {
 		_spec.SetField(userpushsubscription.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
+	}
+	if value, ok := _c.mutation.CreatedBy(); ok {
+		_spec.SetField(userpushsubscription.FieldCreatedBy, field.TypeUUID, value)
+		_node.CreatedBy = &value
+	}
+	if value, ok := _c.mutation.UpdatedBy(); ok {
+		_spec.SetField(userpushsubscription.FieldUpdatedBy, field.TypeUUID, value)
+		_node.UpdatedBy = &value
 	}
 	if value, ok := _c.mutation.SessionID(); ok {
 		_spec.SetField(userpushsubscription.FieldSessionID, field.TypeUUID, value)

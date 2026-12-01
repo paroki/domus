@@ -50,6 +50,34 @@ func (_c *UserSessionCreate) SetNillableUpdatedAt(v *time.Time) *UserSessionCrea
 	return _c
 }
 
+// SetCreatedBy sets the "created_by" field.
+func (_c *UserSessionCreate) SetCreatedBy(v uuid.UUID) *UserSessionCreate {
+	_c.mutation.SetCreatedBy(v)
+	return _c
+}
+
+// SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
+func (_c *UserSessionCreate) SetNillableCreatedBy(v *uuid.UUID) *UserSessionCreate {
+	if v != nil {
+		_c.SetCreatedBy(*v)
+	}
+	return _c
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (_c *UserSessionCreate) SetUpdatedBy(v uuid.UUID) *UserSessionCreate {
+	_c.mutation.SetUpdatedBy(v)
+	return _c
+}
+
+// SetNillableUpdatedBy sets the "updated_by" field if the given value is not nil.
+func (_c *UserSessionCreate) SetNillableUpdatedBy(v *uuid.UUID) *UserSessionCreate {
+	if v != nil {
+		_c.SetUpdatedBy(*v)
+	}
+	return _c
+}
+
 // SetUserID sets the "user_id" field.
 func (_c *UserSessionCreate) SetUserID(v uuid.UUID) *UserSessionCreate {
 	_c.mutation.SetUserID(v)
@@ -164,7 +192,9 @@ func (_c *UserSessionCreate) Mutation() *UserSessionMutation {
 
 // Save creates the UserSession in the database.
 func (_c *UserSessionCreate) Save(ctx context.Context) (*UserSession, error) {
-	_c.defaults()
+	if err := _c.defaults(); err != nil {
+		return nil, err
+	}
 	return withHooks(ctx, _c.sqlSave, _c.mutation, _c.hooks)
 }
 
@@ -191,12 +221,18 @@ func (_c *UserSessionCreate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_c *UserSessionCreate) defaults() {
+func (_c *UserSessionCreate) defaults() error {
 	if _, ok := _c.mutation.CreatedAt(); !ok {
+		if usersession.DefaultCreatedAt == nil {
+			return fmt.Errorf("ent: uninitialized usersession.DefaultCreatedAt (forgotten import ent/runtime?)")
+		}
 		v := usersession.DefaultCreatedAt()
 		_c.mutation.SetCreatedAt(v)
 	}
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
+		if usersession.DefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized usersession.DefaultUpdatedAt (forgotten import ent/runtime?)")
+		}
 		v := usersession.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
 	}
@@ -209,13 +245,20 @@ func (_c *UserSessionCreate) defaults() {
 		_c.mutation.SetIPAddress(v)
 	}
 	if _, ok := _c.mutation.LastActiveAt(); !ok {
+		if usersession.DefaultLastActiveAt == nil {
+			return fmt.Errorf("ent: uninitialized usersession.DefaultLastActiveAt (forgotten import ent/runtime?)")
+		}
 		v := usersession.DefaultLastActiveAt()
 		_c.mutation.SetLastActiveAt(v)
 	}
 	if _, ok := _c.mutation.ID(); !ok {
+		if usersession.DefaultID == nil {
+			return fmt.Errorf("ent: uninitialized usersession.DefaultID (forgotten import ent/runtime?)")
+		}
 		v := usersession.DefaultID()
 		_c.mutation.SetID(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -294,6 +337,14 @@ func (_c *UserSessionCreate) createSpec() (*UserSession, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.UpdatedAt(); ok {
 		_spec.SetField(usersession.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
+	}
+	if value, ok := _c.mutation.CreatedBy(); ok {
+		_spec.SetField(usersession.FieldCreatedBy, field.TypeUUID, value)
+		_node.CreatedBy = &value
+	}
+	if value, ok := _c.mutation.UpdatedBy(); ok {
+		_spec.SetField(usersession.FieldUpdatedBy, field.TypeUUID, value)
+		_node.UpdatedBy = &value
 	}
 	if value, ok := _c.mutation.TokenHash(); ok {
 		_spec.SetField(usersession.FieldTokenHash, field.TypeString, value)

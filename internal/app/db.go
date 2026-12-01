@@ -10,6 +10,7 @@ import (
 	entsql "entgo.io/ent/dialect/sql"
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/paroki/domus/ent"
+	_ "github.com/paroki/domus/ent/runtime"
 )
 
 // OpenDB opens a database connection pool for PostgreSQL and returns an Ent client.

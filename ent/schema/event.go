@@ -17,7 +17,7 @@ type Event struct {
 func (Event) Mixin() []ent.Mixin {
 	return []ent.Mixin{
 		IDMixin{},
-		TimeMixin{},
+		AuditMixin{},
 		SoftDeleteMixin{},
 	}
 }
@@ -27,7 +27,6 @@ func (Event) Fields() []ent.Field {
 	return []ent.Field{
 		field.UUID("paroki_id", uuid.UUID{}),
 		field.UUID("org_id", uuid.UUID{}).Optional().Nillable(),
-		field.UUID("created_by", uuid.UUID{}),
 		field.String("title").NotEmpty(),
 		field.String("jenis").Optional().Nillable(),
 		field.String("description").Optional().Nillable(),

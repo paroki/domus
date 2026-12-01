@@ -131,6 +131,7 @@ type TenantWilayahResponse struct {
 // TenantWilayahSearchFilter filters wilayah search results.
 type TenantWilayahSearchFilter struct {
 	Jenis  string `json:"jenis,omitempty" validate:"omitempty,oneof=wilayah stasi"`
+	Kode   string `json:"kode,omitempty"`
 	Active *bool  `json:"active,omitempty"`
 }
 
@@ -179,6 +180,7 @@ type TenantLingkunganResponse struct {
 // TenantLingkunganSearchFilter filters lingkungan search results.
 type TenantLingkunganSearchFilter struct {
 	WilayahID *uuid.UUID `json:"wilayahId,omitempty"`
+	Kode      string     `json:"kode,omitempty"`
 	Active    *bool      `json:"active,omitempty"`
 }
 

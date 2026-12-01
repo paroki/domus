@@ -35,6 +35,46 @@ func (_u *UmatReferensiUpdate) SetUpdatedAt(v time.Time) *UmatReferensiUpdate {
 	return _u
 }
 
+// SetCreatedBy sets the "created_by" field.
+func (_u *UmatReferensiUpdate) SetCreatedBy(v uuid.UUID) *UmatReferensiUpdate {
+	_u.mutation.SetCreatedBy(v)
+	return _u
+}
+
+// SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
+func (_u *UmatReferensiUpdate) SetNillableCreatedBy(v *uuid.UUID) *UmatReferensiUpdate {
+	if v != nil {
+		_u.SetCreatedBy(*v)
+	}
+	return _u
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (_u *UmatReferensiUpdate) ClearCreatedBy() *UmatReferensiUpdate {
+	_u.mutation.ClearCreatedBy()
+	return _u
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (_u *UmatReferensiUpdate) SetUpdatedBy(v uuid.UUID) *UmatReferensiUpdate {
+	_u.mutation.SetUpdatedBy(v)
+	return _u
+}
+
+// SetNillableUpdatedBy sets the "updated_by" field if the given value is not nil.
+func (_u *UmatReferensiUpdate) SetNillableUpdatedBy(v *uuid.UUID) *UmatReferensiUpdate {
+	if v != nil {
+		_u.SetUpdatedBy(*v)
+	}
+	return _u
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (_u *UmatReferensiUpdate) ClearUpdatedBy() *UmatReferensiUpdate {
+	_u.mutation.ClearUpdatedBy()
+	return _u
+}
+
 // SetDeletedAt sets the "deleted_at" field.
 func (_u *UmatReferensiUpdate) SetDeletedAt(v time.Time) *UmatReferensiUpdate {
 	_u.mutation.SetDeletedAt(v)
@@ -159,7 +199,9 @@ func (_u *UmatReferensiUpdate) Mutation() *UmatReferensiMutation {
 
 // Save executes the query and returns the number of nodes affected by the update operation.
 func (_u *UmatReferensiUpdate) Save(ctx context.Context) (int, error) {
-	_u.defaults()
+	if err := _u.defaults(); err != nil {
+		return 0, err
+	}
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -186,11 +228,15 @@ func (_u *UmatReferensiUpdate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_u *UmatReferensiUpdate) defaults() {
+func (_u *UmatReferensiUpdate) defaults() error {
 	if _, ok := _u.mutation.UpdatedAt(); !ok {
+		if umatreferensi.UpdateDefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized umatreferensi.UpdateDefaultUpdatedAt (forgotten import ent/runtime?)")
+		}
 		v := umatreferensi.UpdateDefaultUpdatedAt()
 		_u.mutation.SetUpdatedAt(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -227,6 +273,18 @@ func (_u *UmatReferensiUpdate) sqlSave(ctx context.Context) (_node int, err erro
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(umatreferensi.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.CreatedBy(); ok {
+		_spec.SetField(umatreferensi.FieldCreatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.CreatedByCleared() {
+		_spec.ClearField(umatreferensi.FieldCreatedBy, field.TypeUUID)
+	}
+	if value, ok := _u.mutation.UpdatedBy(); ok {
+		_spec.SetField(umatreferensi.FieldUpdatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.UpdatedByCleared() {
+		_spec.ClearField(umatreferensi.FieldUpdatedBy, field.TypeUUID)
 	}
 	if value, ok := _u.mutation.DeletedAt(); ok {
 		_spec.SetField(umatreferensi.FieldDeletedAt, field.TypeTime, value)
@@ -281,6 +339,46 @@ type UmatReferensiUpdateOne struct {
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *UmatReferensiUpdateOne) SetUpdatedAt(v time.Time) *UmatReferensiUpdateOne {
 	_u.mutation.SetUpdatedAt(v)
+	return _u
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (_u *UmatReferensiUpdateOne) SetCreatedBy(v uuid.UUID) *UmatReferensiUpdateOne {
+	_u.mutation.SetCreatedBy(v)
+	return _u
+}
+
+// SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
+func (_u *UmatReferensiUpdateOne) SetNillableCreatedBy(v *uuid.UUID) *UmatReferensiUpdateOne {
+	if v != nil {
+		_u.SetCreatedBy(*v)
+	}
+	return _u
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (_u *UmatReferensiUpdateOne) ClearCreatedBy() *UmatReferensiUpdateOne {
+	_u.mutation.ClearCreatedBy()
+	return _u
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (_u *UmatReferensiUpdateOne) SetUpdatedBy(v uuid.UUID) *UmatReferensiUpdateOne {
+	_u.mutation.SetUpdatedBy(v)
+	return _u
+}
+
+// SetNillableUpdatedBy sets the "updated_by" field if the given value is not nil.
+func (_u *UmatReferensiUpdateOne) SetNillableUpdatedBy(v *uuid.UUID) *UmatReferensiUpdateOne {
+	if v != nil {
+		_u.SetUpdatedBy(*v)
+	}
+	return _u
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (_u *UmatReferensiUpdateOne) ClearUpdatedBy() *UmatReferensiUpdateOne {
+	_u.mutation.ClearUpdatedBy()
 	return _u
 }
 
@@ -421,7 +519,9 @@ func (_u *UmatReferensiUpdateOne) Select(field string, fields ...string) *UmatRe
 
 // Save executes the query and returns the updated UmatReferensi entity.
 func (_u *UmatReferensiUpdateOne) Save(ctx context.Context) (*UmatReferensi, error) {
-	_u.defaults()
+	if err := _u.defaults(); err != nil {
+		return nil, err
+	}
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -448,11 +548,15 @@ func (_u *UmatReferensiUpdateOne) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_u *UmatReferensiUpdateOne) defaults() {
+func (_u *UmatReferensiUpdateOne) defaults() error {
 	if _, ok := _u.mutation.UpdatedAt(); !ok {
+		if umatreferensi.UpdateDefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized umatreferensi.UpdateDefaultUpdatedAt (forgotten import ent/runtime?)")
+		}
 		v := umatreferensi.UpdateDefaultUpdatedAt()
 		_u.mutation.SetUpdatedAt(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -506,6 +610,18 @@ func (_u *UmatReferensiUpdateOne) sqlSave(ctx context.Context) (_node *UmatRefer
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(umatreferensi.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.CreatedBy(); ok {
+		_spec.SetField(umatreferensi.FieldCreatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.CreatedByCleared() {
+		_spec.ClearField(umatreferensi.FieldCreatedBy, field.TypeUUID)
+	}
+	if value, ok := _u.mutation.UpdatedBy(); ok {
+		_spec.SetField(umatreferensi.FieldUpdatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.UpdatedByCleared() {
+		_spec.ClearField(umatreferensi.FieldUpdatedBy, field.TypeUUID)
 	}
 	if value, ok := _u.mutation.DeletedAt(); ok {
 		_spec.SetField(umatreferensi.FieldDeletedAt, field.TypeTime, value)

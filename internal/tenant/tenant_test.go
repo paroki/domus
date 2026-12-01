@@ -535,6 +535,25 @@ func (s *TenantSuite) TestTerritory_WilayahAndLingkungan() {
 	s.Request("/api/tenant/lingkungan/"+l.ID.String(), http.MethodGet, nil)
 	s.OK()
 
+	// Exact-match filter.kode search on wilayah & lingkungan
+	s.Request("/api/tenant/wilayah/search", http.MethodPost, domain.TenantSearchWilayahRequest{
+		Filter: &domain.TenantWilayahSearchFilter{Kode: "WIL-UTARA"},
+	})
+	s.OK()
+	s.Len(s.PagedResponse().Data, 1)
+
+	s.Request("/api/tenant/wilayah/search", http.MethodPost, domain.TenantSearchWilayahRequest{
+		Filter: &domain.TenantWilayahSearchFilter{Kode: "wil-ut"},
+	})
+	s.OK()
+	s.Empty(s.PagedResponse().Data)
+
+	s.Request("/api/tenant/lingkungan/search", http.MethodPost, domain.TenantSearchLingkunganRequest{
+		Filter: &domain.TenantLingkunganSearchFilter{Kode: "LING-1"},
+	})
+	s.OK()
+	s.Len(s.PagedResponse().Data, 1)
+
 	// Paroki admin cannot delete wilayah while lingkungan exists -> 409 TENANT_IN_USE
 	s.loginViaOTP(pAdminUser.Email)
 	s.SetHeader("X-Paroki-Id", p.ID.String())

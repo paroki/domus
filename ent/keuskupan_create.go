@@ -11,8 +11,11 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
+	"github.com/paroki/domus/ent/kecamatan"
+	"github.com/paroki/domus/ent/kelurahan"
 	"github.com/paroki/domus/ent/keuskupan"
 	"github.com/paroki/domus/ent/kevikepan"
+	"github.com/paroki/domus/ent/kota"
 	"github.com/paroki/domus/ent/paroki"
 )
 
@@ -47,6 +50,34 @@ func (_c *KeuskupanCreate) SetUpdatedAt(v time.Time) *KeuskupanCreate {
 func (_c *KeuskupanCreate) SetNillableUpdatedAt(v *time.Time) *KeuskupanCreate {
 	if v != nil {
 		_c.SetUpdatedAt(*v)
+	}
+	return _c
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (_c *KeuskupanCreate) SetCreatedBy(v uuid.UUID) *KeuskupanCreate {
+	_c.mutation.SetCreatedBy(v)
+	return _c
+}
+
+// SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
+func (_c *KeuskupanCreate) SetNillableCreatedBy(v *uuid.UUID) *KeuskupanCreate {
+	if v != nil {
+		_c.SetCreatedBy(*v)
+	}
+	return _c
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (_c *KeuskupanCreate) SetUpdatedBy(v uuid.UUID) *KeuskupanCreate {
+	_c.mutation.SetUpdatedBy(v)
+	return _c
+}
+
+// SetNillableUpdatedBy sets the "updated_by" field if the given value is not nil.
+func (_c *KeuskupanCreate) SetNillableUpdatedBy(v *uuid.UUID) *KeuskupanCreate {
+	if v != nil {
+		_c.SetUpdatedBy(*v)
 	}
 	return _c
 }
@@ -105,6 +136,48 @@ func (_c *KeuskupanCreate) SetNillableAlamat(v *string) *KeuskupanCreate {
 	return _c
 }
 
+// SetKotaID sets the "kota_id" field.
+func (_c *KeuskupanCreate) SetKotaID(v uuid.UUID) *KeuskupanCreate {
+	_c.mutation.SetKotaID(v)
+	return _c
+}
+
+// SetNillableKotaID sets the "kota_id" field if the given value is not nil.
+func (_c *KeuskupanCreate) SetNillableKotaID(v *uuid.UUID) *KeuskupanCreate {
+	if v != nil {
+		_c.SetKotaID(*v)
+	}
+	return _c
+}
+
+// SetKecamatanID sets the "kecamatan_id" field.
+func (_c *KeuskupanCreate) SetKecamatanID(v uuid.UUID) *KeuskupanCreate {
+	_c.mutation.SetKecamatanID(v)
+	return _c
+}
+
+// SetNillableKecamatanID sets the "kecamatan_id" field if the given value is not nil.
+func (_c *KeuskupanCreate) SetNillableKecamatanID(v *uuid.UUID) *KeuskupanCreate {
+	if v != nil {
+		_c.SetKecamatanID(*v)
+	}
+	return _c
+}
+
+// SetKelurahanID sets the "kelurahan_id" field.
+func (_c *KeuskupanCreate) SetKelurahanID(v uuid.UUID) *KeuskupanCreate {
+	_c.mutation.SetKelurahanID(v)
+	return _c
+}
+
+// SetNillableKelurahanID sets the "kelurahan_id" field if the given value is not nil.
+func (_c *KeuskupanCreate) SetNillableKelurahanID(v *uuid.UUID) *KeuskupanCreate {
+	if v != nil {
+		_c.SetKelurahanID(*v)
+	}
+	return _c
+}
+
 // SetTelepon sets the "telepon" field.
 func (_c *KeuskupanCreate) SetTelepon(v string) *KeuskupanCreate {
 	_c.mutation.SetTelepon(v)
@@ -115,6 +188,20 @@ func (_c *KeuskupanCreate) SetTelepon(v string) *KeuskupanCreate {
 func (_c *KeuskupanCreate) SetNillableTelepon(v *string) *KeuskupanCreate {
 	if v != nil {
 		_c.SetTelepon(*v)
+	}
+	return _c
+}
+
+// SetFax sets the "fax" field.
+func (_c *KeuskupanCreate) SetFax(v string) *KeuskupanCreate {
+	_c.mutation.SetFax(v)
+	return _c
+}
+
+// SetNillableFax sets the "fax" field if the given value is not nil.
+func (_c *KeuskupanCreate) SetNillableFax(v *string) *KeuskupanCreate {
+	if v != nil {
+		_c.SetFax(*v)
 	}
 	return _c
 }
@@ -143,6 +230,34 @@ func (_c *KeuskupanCreate) SetWebsite(v string) *KeuskupanCreate {
 func (_c *KeuskupanCreate) SetNillableWebsite(v *string) *KeuskupanCreate {
 	if v != nil {
 		_c.SetWebsite(*v)
+	}
+	return _c
+}
+
+// SetLatitude sets the "latitude" field.
+func (_c *KeuskupanCreate) SetLatitude(v float64) *KeuskupanCreate {
+	_c.mutation.SetLatitude(v)
+	return _c
+}
+
+// SetNillableLatitude sets the "latitude" field if the given value is not nil.
+func (_c *KeuskupanCreate) SetNillableLatitude(v *float64) *KeuskupanCreate {
+	if v != nil {
+		_c.SetLatitude(*v)
+	}
+	return _c
+}
+
+// SetLongitude sets the "longitude" field.
+func (_c *KeuskupanCreate) SetLongitude(v float64) *KeuskupanCreate {
+	_c.mutation.SetLongitude(v)
+	return _c
+}
+
+// SetNillableLongitude sets the "longitude" field if the given value is not nil.
+func (_c *KeuskupanCreate) SetNillableLongitude(v *float64) *KeuskupanCreate {
+	if v != nil {
+		_c.SetLongitude(*v)
 	}
 	return _c
 }
@@ -205,6 +320,21 @@ func (_c *KeuskupanCreate) AddKevikepan(v ...*Kevikepan) *KeuskupanCreate {
 	return _c.AddKevikepanIDs(ids...)
 }
 
+// SetKota sets the "kota" edge to the Kota entity.
+func (_c *KeuskupanCreate) SetKota(v *Kota) *KeuskupanCreate {
+	return _c.SetKotaID(v.ID)
+}
+
+// SetKecamatan sets the "kecamatan" edge to the Kecamatan entity.
+func (_c *KeuskupanCreate) SetKecamatan(v *Kecamatan) *KeuskupanCreate {
+	return _c.SetKecamatanID(v.ID)
+}
+
+// SetKelurahan sets the "kelurahan" edge to the Kelurahan entity.
+func (_c *KeuskupanCreate) SetKelurahan(v *Kelurahan) *KeuskupanCreate {
+	return _c.SetKelurahanID(v.ID)
+}
+
 // Mutation returns the KeuskupanMutation object of the builder.
 func (_c *KeuskupanCreate) Mutation() *KeuskupanMutation {
 	return _c.mutation
@@ -212,7 +342,9 @@ func (_c *KeuskupanCreate) Mutation() *KeuskupanMutation {
 
 // Save creates the Keuskupan in the database.
 func (_c *KeuskupanCreate) Save(ctx context.Context) (*Keuskupan, error) {
-	_c.defaults()
+	if err := _c.defaults(); err != nil {
+		return nil, err
+	}
 	return withHooks(ctx, _c.sqlSave, _c.mutation, _c.hooks)
 }
 
@@ -239,12 +371,18 @@ func (_c *KeuskupanCreate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_c *KeuskupanCreate) defaults() {
+func (_c *KeuskupanCreate) defaults() error {
 	if _, ok := _c.mutation.CreatedAt(); !ok {
+		if keuskupan.DefaultCreatedAt == nil {
+			return fmt.Errorf("ent: uninitialized keuskupan.DefaultCreatedAt (forgotten import ent/runtime?)")
+		}
 		v := keuskupan.DefaultCreatedAt()
 		_c.mutation.SetCreatedAt(v)
 	}
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
+		if keuskupan.DefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized keuskupan.DefaultUpdatedAt (forgotten import ent/runtime?)")
+		}
 		v := keuskupan.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
 	}
@@ -253,9 +391,13 @@ func (_c *KeuskupanCreate) defaults() {
 		_c.mutation.SetActive(v)
 	}
 	if _, ok := _c.mutation.ID(); !ok {
+		if keuskupan.DefaultID == nil {
+			return fmt.Errorf("ent: uninitialized keuskupan.DefaultID (forgotten import ent/runtime?)")
+		}
 		v := keuskupan.DefaultID()
 		_c.mutation.SetID(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -328,6 +470,14 @@ func (_c *KeuskupanCreate) createSpec() (*Keuskupan, *sqlgraph.CreateSpec) {
 		_spec.SetField(keuskupan.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
 	}
+	if value, ok := _c.mutation.CreatedBy(); ok {
+		_spec.SetField(keuskupan.FieldCreatedBy, field.TypeUUID, value)
+		_node.CreatedBy = &value
+	}
+	if value, ok := _c.mutation.UpdatedBy(); ok {
+		_spec.SetField(keuskupan.FieldUpdatedBy, field.TypeUUID, value)
+		_node.UpdatedBy = &value
+	}
 	if value, ok := _c.mutation.DeletedAt(); ok {
 		_spec.SetField(keuskupan.FieldDeletedAt, field.TypeTime, value)
 		_node.DeletedAt = &value
@@ -352,6 +502,10 @@ func (_c *KeuskupanCreate) createSpec() (*Keuskupan, *sqlgraph.CreateSpec) {
 		_spec.SetField(keuskupan.FieldTelepon, field.TypeString, value)
 		_node.Telepon = &value
 	}
+	if value, ok := _c.mutation.Fax(); ok {
+		_spec.SetField(keuskupan.FieldFax, field.TypeString, value)
+		_node.Fax = &value
+	}
 	if value, ok := _c.mutation.Email(); ok {
 		_spec.SetField(keuskupan.FieldEmail, field.TypeString, value)
 		_node.Email = &value
@@ -359,6 +513,14 @@ func (_c *KeuskupanCreate) createSpec() (*Keuskupan, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.Website(); ok {
 		_spec.SetField(keuskupan.FieldWebsite, field.TypeString, value)
 		_node.Website = &value
+	}
+	if value, ok := _c.mutation.Latitude(); ok {
+		_spec.SetField(keuskupan.FieldLatitude, field.TypeFloat64, value)
+		_node.Latitude = &value
+	}
+	if value, ok := _c.mutation.Longitude(); ok {
+		_spec.SetField(keuskupan.FieldLongitude, field.TypeFloat64, value)
+		_node.Longitude = &value
 	}
 	if value, ok := _c.mutation.Active(); ok {
 		_spec.SetField(keuskupan.FieldActive, field.TypeBool, value)
@@ -394,6 +556,57 @@ func (_c *KeuskupanCreate) createSpec() (*Keuskupan, *sqlgraph.CreateSpec) {
 		for _, k := range nodes {
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.KotaIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   keuskupan.KotaTable,
+			Columns: []string{keuskupan.KotaColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(kota.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.KotaID = &nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.KecamatanIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   keuskupan.KecamatanTable,
+			Columns: []string{keuskupan.KecamatanColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(kecamatan.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.KecamatanID = &nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.KelurahanIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   keuskupan.KelurahanTable,
+			Columns: []string{keuskupan.KelurahanColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(kelurahan.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.KelurahanID = &nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec

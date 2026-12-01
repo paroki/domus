@@ -35,6 +35,46 @@ func (_u *UserNotificationLogUpdate) SetUpdatedAt(v time.Time) *UserNotification
 	return _u
 }
 
+// SetCreatedBy sets the "created_by" field.
+func (_u *UserNotificationLogUpdate) SetCreatedBy(v uuid.UUID) *UserNotificationLogUpdate {
+	_u.mutation.SetCreatedBy(v)
+	return _u
+}
+
+// SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
+func (_u *UserNotificationLogUpdate) SetNillableCreatedBy(v *uuid.UUID) *UserNotificationLogUpdate {
+	if v != nil {
+		_u.SetCreatedBy(*v)
+	}
+	return _u
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (_u *UserNotificationLogUpdate) ClearCreatedBy() *UserNotificationLogUpdate {
+	_u.mutation.ClearCreatedBy()
+	return _u
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (_u *UserNotificationLogUpdate) SetUpdatedBy(v uuid.UUID) *UserNotificationLogUpdate {
+	_u.mutation.SetUpdatedBy(v)
+	return _u
+}
+
+// SetNillableUpdatedBy sets the "updated_by" field if the given value is not nil.
+func (_u *UserNotificationLogUpdate) SetNillableUpdatedBy(v *uuid.UUID) *UserNotificationLogUpdate {
+	if v != nil {
+		_u.SetUpdatedBy(*v)
+	}
+	return _u
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (_u *UserNotificationLogUpdate) ClearUpdatedBy() *UserNotificationLogUpdate {
+	_u.mutation.ClearUpdatedBy()
+	return _u
+}
+
 // SetUserID sets the "user_id" field.
 func (_u *UserNotificationLogUpdate) SetUserID(v uuid.UUID) *UserNotificationLogUpdate {
 	_u.mutation.SetUserID(v)
@@ -132,7 +172,9 @@ func (_u *UserNotificationLogUpdate) Mutation() *UserNotificationLogMutation {
 
 // Save executes the query and returns the number of nodes affected by the update operation.
 func (_u *UserNotificationLogUpdate) Save(ctx context.Context) (int, error) {
-	_u.defaults()
+	if err := _u.defaults(); err != nil {
+		return 0, err
+	}
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -159,11 +201,15 @@ func (_u *UserNotificationLogUpdate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_u *UserNotificationLogUpdate) defaults() {
+func (_u *UserNotificationLogUpdate) defaults() error {
 	if _, ok := _u.mutation.UpdatedAt(); !ok {
+		if usernotificationlog.UpdateDefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized usernotificationlog.UpdateDefaultUpdatedAt (forgotten import ent/runtime?)")
+		}
 		v := usernotificationlog.UpdateDefaultUpdatedAt()
 		_u.mutation.SetUpdatedAt(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -195,6 +241,18 @@ func (_u *UserNotificationLogUpdate) sqlSave(ctx context.Context) (_node int, er
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(usernotificationlog.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.CreatedBy(); ok {
+		_spec.SetField(usernotificationlog.FieldCreatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.CreatedByCleared() {
+		_spec.ClearField(usernotificationlog.FieldCreatedBy, field.TypeUUID)
+	}
+	if value, ok := _u.mutation.UpdatedBy(); ok {
+		_spec.SetField(usernotificationlog.FieldUpdatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.UpdatedByCleared() {
+		_spec.ClearField(usernotificationlog.FieldUpdatedBy, field.TypeUUID)
 	}
 	if value, ok := _u.mutation.UserID(); ok {
 		_spec.SetField(usernotificationlog.FieldUserID, field.TypeUUID, value)
@@ -240,6 +298,46 @@ type UserNotificationLogUpdateOne struct {
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *UserNotificationLogUpdateOne) SetUpdatedAt(v time.Time) *UserNotificationLogUpdateOne {
 	_u.mutation.SetUpdatedAt(v)
+	return _u
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (_u *UserNotificationLogUpdateOne) SetCreatedBy(v uuid.UUID) *UserNotificationLogUpdateOne {
+	_u.mutation.SetCreatedBy(v)
+	return _u
+}
+
+// SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
+func (_u *UserNotificationLogUpdateOne) SetNillableCreatedBy(v *uuid.UUID) *UserNotificationLogUpdateOne {
+	if v != nil {
+		_u.SetCreatedBy(*v)
+	}
+	return _u
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (_u *UserNotificationLogUpdateOne) ClearCreatedBy() *UserNotificationLogUpdateOne {
+	_u.mutation.ClearCreatedBy()
+	return _u
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (_u *UserNotificationLogUpdateOne) SetUpdatedBy(v uuid.UUID) *UserNotificationLogUpdateOne {
+	_u.mutation.SetUpdatedBy(v)
+	return _u
+}
+
+// SetNillableUpdatedBy sets the "updated_by" field if the given value is not nil.
+func (_u *UserNotificationLogUpdateOne) SetNillableUpdatedBy(v *uuid.UUID) *UserNotificationLogUpdateOne {
+	if v != nil {
+		_u.SetUpdatedBy(*v)
+	}
+	return _u
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (_u *UserNotificationLogUpdateOne) ClearUpdatedBy() *UserNotificationLogUpdateOne {
+	_u.mutation.ClearUpdatedBy()
 	return _u
 }
 
@@ -353,7 +451,9 @@ func (_u *UserNotificationLogUpdateOne) Select(field string, fields ...string) *
 
 // Save executes the query and returns the updated UserNotificationLog entity.
 func (_u *UserNotificationLogUpdateOne) Save(ctx context.Context) (*UserNotificationLog, error) {
-	_u.defaults()
+	if err := _u.defaults(); err != nil {
+		return nil, err
+	}
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -380,11 +480,15 @@ func (_u *UserNotificationLogUpdateOne) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_u *UserNotificationLogUpdateOne) defaults() {
+func (_u *UserNotificationLogUpdateOne) defaults() error {
 	if _, ok := _u.mutation.UpdatedAt(); !ok {
+		if usernotificationlog.UpdateDefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized usernotificationlog.UpdateDefaultUpdatedAt (forgotten import ent/runtime?)")
+		}
 		v := usernotificationlog.UpdateDefaultUpdatedAt()
 		_u.mutation.SetUpdatedAt(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -433,6 +537,18 @@ func (_u *UserNotificationLogUpdateOne) sqlSave(ctx context.Context) (_node *Use
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(usernotificationlog.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.CreatedBy(); ok {
+		_spec.SetField(usernotificationlog.FieldCreatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.CreatedByCleared() {
+		_spec.ClearField(usernotificationlog.FieldCreatedBy, field.TypeUUID)
+	}
+	if value, ok := _u.mutation.UpdatedBy(); ok {
+		_spec.SetField(usernotificationlog.FieldUpdatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.UpdatedByCleared() {
+		_spec.ClearField(usernotificationlog.FieldUpdatedBy, field.TypeUUID)
 	}
 	if value, ok := _u.mutation.UserID(); ok {
 		_spec.SetField(usernotificationlog.FieldUserID, field.TypeUUID, value)

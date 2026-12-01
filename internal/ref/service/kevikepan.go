@@ -21,12 +21,14 @@ func (s *Service) SearchKevikepan(
 	limit int,
 ) ([]domain.KevikepanResponse, bool, error) {
 	var keuskupanID *uuid.UUID
+	var kode string
 	var active *bool
 	if req.Filter != nil {
 		keuskupanID = req.Filter.KeuskupanID
+		kode = strings.TrimSpace(req.Filter.Kode)
 		active = req.Filter.Active
 	}
-	rows, err := s.repo.SearchKevikepan(ctx, strings.TrimSpace(req.Q), keuskupanID, active, cursorCreatedAt, cursorID, limit+1)
+	rows, err := s.repo.SearchKevikepan(ctx, strings.TrimSpace(req.Q), kode, keuskupanID, active, cursorCreatedAt, cursorID, limit+1)
 	if err != nil {
 		return nil, false, err
 	}
@@ -72,6 +74,10 @@ func (s *Service) CreateKevikepan(ctx context.Context, p authx.Principal, req do
 	if nama == "" {
 		return domain.KevikepanResponse{}, domain.ValidationError("nama", "REQUIRED", "Nama cannot be empty.")
 	}
+	telepon, err := normalizeOptPhone(req.Telepon)
+	if err != nil {
+		return domain.KevikepanResponse{}, err
+	}
 	active := true
 	if req.Active != nil {
 		active = *req.Active
@@ -82,6 +88,9 @@ func (s *Service) CreateKevikepan(ctx context.Context, p authx.Principal, req do
 		Kode:        kode,
 		Nama:        nama,
 		Vikep:       vikep,
+		Alamat:      trimOptNonEmpty(req.Alamat),
+		Telepon:     telepon,
+		Email:       normalizeOptEmail(req.Email),
 		Active:      active,
 	}
 
@@ -164,6 +173,11 @@ func (s *Service) UpdateKevikepan(ctx context.Context, p authx.Principal, id uui
 		namaPtr = &trimmed
 	}
 
+	teleponPtr, err := normalizeOptPhone(req.Telepon)
+	if err != nil {
+		return domain.KevikepanResponse{}, err
+	}
+
 	updated, err := s.repo.UpdateKevikepan(
 		ctx,
 		id,
@@ -171,6 +185,9 @@ func (s *Service) UpdateKevikepan(ctx context.Context, p authx.Principal, id uui
 		kodePtr,
 		namaPtr,
 		trimOptString(req.Vikep),
+		trimOptString(req.Alamat),
+		teleponPtr,
+		normalizeOptEmail(req.Email),
 		req.Active,
 	)
 	if err != nil {
@@ -221,6 +238,9 @@ func toKevikepanResponse(k *ent.Kevikepan) domain.KevikepanResponse {
 		Kode:        k.Kode,
 		Nama:        k.Nama,
 		Vikep:       k.Vikep,
+		Alamat:      k.Alamat,
+		Telepon:     k.Telepon,
+		Email:       k.Email,
 		Active:      k.Active,
 		CreatedAt:   k.CreatedAt,
 		UpdatedAt:   k.UpdatedAt,

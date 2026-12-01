@@ -37,6 +37,46 @@ func (_u *CantusUpdate) SetUpdatedAt(v time.Time) *CantusUpdate {
 	return _u
 }
 
+// SetCreatedBy sets the "created_by" field.
+func (_u *CantusUpdate) SetCreatedBy(v uuid.UUID) *CantusUpdate {
+	_u.mutation.SetCreatedBy(v)
+	return _u
+}
+
+// SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
+func (_u *CantusUpdate) SetNillableCreatedBy(v *uuid.UUID) *CantusUpdate {
+	if v != nil {
+		_u.SetCreatedBy(*v)
+	}
+	return _u
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (_u *CantusUpdate) ClearCreatedBy() *CantusUpdate {
+	_u.mutation.ClearCreatedBy()
+	return _u
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (_u *CantusUpdate) SetUpdatedBy(v uuid.UUID) *CantusUpdate {
+	_u.mutation.SetUpdatedBy(v)
+	return _u
+}
+
+// SetNillableUpdatedBy sets the "updated_by" field if the given value is not nil.
+func (_u *CantusUpdate) SetNillableUpdatedBy(v *uuid.UUID) *CantusUpdate {
+	if v != nil {
+		_u.SetUpdatedBy(*v)
+	}
+	return _u
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (_u *CantusUpdate) ClearUpdatedBy() *CantusUpdate {
+	_u.mutation.ClearUpdatedBy()
+	return _u
+}
+
 // SetDeletedAt sets the "deleted_at" field.
 func (_u *CantusUpdate) SetDeletedAt(v time.Time) *CantusUpdate {
 	_u.mutation.SetDeletedAt(v)
@@ -267,26 +307,6 @@ func (_u *CantusUpdate) SetNillableActive(v *bool) *CantusUpdate {
 	return _u
 }
 
-// SetCreatedBy sets the "created_by" field.
-func (_u *CantusUpdate) SetCreatedBy(v uuid.UUID) *CantusUpdate {
-	_u.mutation.SetCreatedBy(v)
-	return _u
-}
-
-// SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
-func (_u *CantusUpdate) SetNillableCreatedBy(v *uuid.UUID) *CantusUpdate {
-	if v != nil {
-		_u.SetCreatedBy(*v)
-	}
-	return _u
-}
-
-// ClearCreatedBy clears the value of the "created_by" field.
-func (_u *CantusUpdate) ClearCreatedBy() *CantusUpdate {
-	_u.mutation.ClearCreatedBy()
-	return _u
-}
-
 // Mutation returns the CantusMutation object of the builder.
 func (_u *CantusUpdate) Mutation() *CantusMutation {
 	return _u.mutation
@@ -294,7 +314,9 @@ func (_u *CantusUpdate) Mutation() *CantusMutation {
 
 // Save executes the query and returns the number of nodes affected by the update operation.
 func (_u *CantusUpdate) Save(ctx context.Context) (int, error) {
-	_u.defaults()
+	if err := _u.defaults(); err != nil {
+		return 0, err
+	}
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -321,11 +343,15 @@ func (_u *CantusUpdate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_u *CantusUpdate) defaults() {
+func (_u *CantusUpdate) defaults() error {
 	if _, ok := _u.mutation.UpdatedAt(); !ok {
+		if cantus.UpdateDefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized cantus.UpdateDefaultUpdatedAt (forgotten import ent/runtime?)")
+		}
 		v := cantus.UpdateDefaultUpdatedAt()
 		_u.mutation.SetUpdatedAt(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -362,6 +388,18 @@ func (_u *CantusUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(cantus.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.CreatedBy(); ok {
+		_spec.SetField(cantus.FieldCreatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.CreatedByCleared() {
+		_spec.ClearField(cantus.FieldCreatedBy, field.TypeUUID)
+	}
+	if value, ok := _u.mutation.UpdatedBy(); ok {
+		_spec.SetField(cantus.FieldUpdatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.UpdatedByCleared() {
+		_spec.ClearField(cantus.FieldUpdatedBy, field.TypeUUID)
 	}
 	if value, ok := _u.mutation.DeletedAt(); ok {
 		_spec.SetField(cantus.FieldDeletedAt, field.TypeTime, value)
@@ -442,12 +480,6 @@ func (_u *CantusUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if value, ok := _u.mutation.Active(); ok {
 		_spec.SetField(cantus.FieldActive, field.TypeBool, value)
 	}
-	if value, ok := _u.mutation.CreatedBy(); ok {
-		_spec.SetField(cantus.FieldCreatedBy, field.TypeUUID, value)
-	}
-	if _u.mutation.CreatedByCleared() {
-		_spec.ClearField(cantus.FieldCreatedBy, field.TypeUUID)
-	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
 			err = &NotFoundError{cantus.Label}
@@ -471,6 +503,46 @@ type CantusUpdateOne struct {
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *CantusUpdateOne) SetUpdatedAt(v time.Time) *CantusUpdateOne {
 	_u.mutation.SetUpdatedAt(v)
+	return _u
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (_u *CantusUpdateOne) SetCreatedBy(v uuid.UUID) *CantusUpdateOne {
+	_u.mutation.SetCreatedBy(v)
+	return _u
+}
+
+// SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
+func (_u *CantusUpdateOne) SetNillableCreatedBy(v *uuid.UUID) *CantusUpdateOne {
+	if v != nil {
+		_u.SetCreatedBy(*v)
+	}
+	return _u
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (_u *CantusUpdateOne) ClearCreatedBy() *CantusUpdateOne {
+	_u.mutation.ClearCreatedBy()
+	return _u
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (_u *CantusUpdateOne) SetUpdatedBy(v uuid.UUID) *CantusUpdateOne {
+	_u.mutation.SetUpdatedBy(v)
+	return _u
+}
+
+// SetNillableUpdatedBy sets the "updated_by" field if the given value is not nil.
+func (_u *CantusUpdateOne) SetNillableUpdatedBy(v *uuid.UUID) *CantusUpdateOne {
+	if v != nil {
+		_u.SetUpdatedBy(*v)
+	}
+	return _u
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (_u *CantusUpdateOne) ClearUpdatedBy() *CantusUpdateOne {
+	_u.mutation.ClearUpdatedBy()
 	return _u
 }
 
@@ -704,26 +776,6 @@ func (_u *CantusUpdateOne) SetNillableActive(v *bool) *CantusUpdateOne {
 	return _u
 }
 
-// SetCreatedBy sets the "created_by" field.
-func (_u *CantusUpdateOne) SetCreatedBy(v uuid.UUID) *CantusUpdateOne {
-	_u.mutation.SetCreatedBy(v)
-	return _u
-}
-
-// SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
-func (_u *CantusUpdateOne) SetNillableCreatedBy(v *uuid.UUID) *CantusUpdateOne {
-	if v != nil {
-		_u.SetCreatedBy(*v)
-	}
-	return _u
-}
-
-// ClearCreatedBy clears the value of the "created_by" field.
-func (_u *CantusUpdateOne) ClearCreatedBy() *CantusUpdateOne {
-	_u.mutation.ClearCreatedBy()
-	return _u
-}
-
 // Mutation returns the CantusMutation object of the builder.
 func (_u *CantusUpdateOne) Mutation() *CantusMutation {
 	return _u.mutation
@@ -744,7 +796,9 @@ func (_u *CantusUpdateOne) Select(field string, fields ...string) *CantusUpdateO
 
 // Save executes the query and returns the updated Cantus entity.
 func (_u *CantusUpdateOne) Save(ctx context.Context) (*Cantus, error) {
-	_u.defaults()
+	if err := _u.defaults(); err != nil {
+		return nil, err
+	}
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -771,11 +825,15 @@ func (_u *CantusUpdateOne) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_u *CantusUpdateOne) defaults() {
+func (_u *CantusUpdateOne) defaults() error {
 	if _, ok := _u.mutation.UpdatedAt(); !ok {
+		if cantus.UpdateDefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized cantus.UpdateDefaultUpdatedAt (forgotten import ent/runtime?)")
+		}
 		v := cantus.UpdateDefaultUpdatedAt()
 		_u.mutation.SetUpdatedAt(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -829,6 +887,18 @@ func (_u *CantusUpdateOne) sqlSave(ctx context.Context) (_node *Cantus, err erro
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(cantus.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.CreatedBy(); ok {
+		_spec.SetField(cantus.FieldCreatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.CreatedByCleared() {
+		_spec.ClearField(cantus.FieldCreatedBy, field.TypeUUID)
+	}
+	if value, ok := _u.mutation.UpdatedBy(); ok {
+		_spec.SetField(cantus.FieldUpdatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.UpdatedByCleared() {
+		_spec.ClearField(cantus.FieldUpdatedBy, field.TypeUUID)
 	}
 	if value, ok := _u.mutation.DeletedAt(); ok {
 		_spec.SetField(cantus.FieldDeletedAt, field.TypeTime, value)
@@ -908,12 +978,6 @@ func (_u *CantusUpdateOne) sqlSave(ctx context.Context) (_node *Cantus, err erro
 	}
 	if value, ok := _u.mutation.Active(); ok {
 		_spec.SetField(cantus.FieldActive, field.TypeBool, value)
-	}
-	if value, ok := _u.mutation.CreatedBy(); ok {
-		_spec.SetField(cantus.FieldCreatedBy, field.TypeUUID, value)
-	}
-	if _u.mutation.CreatedByCleared() {
-		_spec.ClearField(cantus.FieldCreatedBy, field.TypeUUID)
 	}
 	_node = &Cantus{config: _u.config}
 	_spec.Assign = _node.assignValues

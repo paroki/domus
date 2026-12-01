@@ -23,6 +23,10 @@ type Kecamatan struct {
 	CreatedAt time.Time `json:"created_at,omitempty"`
 	// UpdatedAt holds the value of the "updated_at" field.
 	UpdatedAt time.Time `json:"updated_at,omitempty"`
+	// CreatedBy holds the value of the "created_by" field.
+	CreatedBy *uuid.UUID `json:"created_by,omitempty"`
+	// UpdatedBy holds the value of the "updated_by" field.
+	UpdatedBy *uuid.UUID `json:"updated_by,omitempty"`
 	// DeletedAt holds the value of the "deleted_at" field.
 	DeletedAt *time.Time `json:"deleted_at,omitempty"`
 	// KotaID holds the value of the "kota_id" field.
@@ -45,11 +49,13 @@ type KecamatanEdges struct {
 	Kota *Kota `json:"kota,omitempty"`
 	// Kelurahan holds the value of the kelurahan edge.
 	Kelurahan []*Kelurahan `json:"kelurahan,omitempty"`
+	// Keuskupan holds the value of the keuskupan edge.
+	Keuskupan []*Keuskupan `json:"keuskupan,omitempty"`
 	// Paroki holds the value of the paroki edge.
 	Paroki []*Paroki `json:"paroki,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [3]bool
+	loadedTypes [4]bool
 }
 
 // KotaOrErr returns the Kota value or an error if the edge
@@ -72,10 +78,19 @@ func (e KecamatanEdges) KelurahanOrErr() ([]*Kelurahan, error) {
 	return nil, &NotLoadedError{edge: "kelurahan"}
 }
 
+// KeuskupanOrErr returns the Keuskupan value or an error if the edge
+// was not loaded in eager-loading.
+func (e KecamatanEdges) KeuskupanOrErr() ([]*Keuskupan, error) {
+	if e.loadedTypes[2] {
+		return e.Keuskupan, nil
+	}
+	return nil, &NotLoadedError{edge: "keuskupan"}
+}
+
 // ParokiOrErr returns the Paroki value or an error if the edge
 // was not loaded in eager-loading.
 func (e KecamatanEdges) ParokiOrErr() ([]*Paroki, error) {
-	if e.loadedTypes[2] {
+	if e.loadedTypes[3] {
 		return e.Paroki, nil
 	}
 	return nil, &NotLoadedError{edge: "paroki"}
@@ -86,6 +101,8 @@ func (*Kecamatan) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
+		case kecamatan.FieldCreatedBy, kecamatan.FieldUpdatedBy:
+			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
 		case kecamatan.FieldActive:
 			values[i] = new(sql.NullBool)
 		case kecamatan.FieldKode, kecamatan.FieldNama:
@@ -126,6 +143,20 @@ func (_m *Kecamatan) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field updated_at", values[i])
 			} else if value.Valid {
 				_m.UpdatedAt = value.Time
+			}
+		case kecamatan.FieldCreatedBy:
+			if value, ok := values[i].(*sql.NullScanner); !ok {
+				return fmt.Errorf("unexpected type %T for field created_by", values[i])
+			} else if value.Valid {
+				_m.CreatedBy = new(uuid.UUID)
+				*_m.CreatedBy = *value.S.(*uuid.UUID)
+			}
+		case kecamatan.FieldUpdatedBy:
+			if value, ok := values[i].(*sql.NullScanner); !ok {
+				return fmt.Errorf("unexpected type %T for field updated_by", values[i])
+			} else if value.Valid {
+				_m.UpdatedBy = new(uuid.UUID)
+				*_m.UpdatedBy = *value.S.(*uuid.UUID)
 			}
 		case kecamatan.FieldDeletedAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
@@ -181,6 +212,11 @@ func (_m *Kecamatan) QueryKelurahan() *KelurahanQuery {
 	return NewKecamatanClient(_m.config).QueryKelurahan(_m)
 }
 
+// QueryKeuskupan queries the "keuskupan" edge of the Kecamatan entity.
+func (_m *Kecamatan) QueryKeuskupan() *KeuskupanQuery {
+	return NewKecamatanClient(_m.config).QueryKeuskupan(_m)
+}
+
 // QueryParoki queries the "paroki" edge of the Kecamatan entity.
 func (_m *Kecamatan) QueryParoki() *ParokiQuery {
 	return NewKecamatanClient(_m.config).QueryParoki(_m)
@@ -214,6 +250,16 @@ func (_m *Kecamatan) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("updated_at=")
 	builder.WriteString(_m.UpdatedAt.Format(time.ANSIC))
+	builder.WriteString(", ")
+	if v := _m.CreatedBy; v != nil {
+		builder.WriteString("created_by=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.UpdatedBy; v != nil {
+		builder.WriteString("updated_by=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
 	builder.WriteString(", ")
 	if v := _m.DeletedAt; v != nil {
 		builder.WriteString("deleted_at=")

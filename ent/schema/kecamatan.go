@@ -26,7 +26,7 @@ func (Kecamatan) Annotations() []schema.Annotation {
 func (Kecamatan) Mixin() []ent.Mixin {
 	return []ent.Mixin{
 		IDMixin{},
-		TimeMixin{},
+		AuditMixin{},
 		SoftDeleteMixin{},
 	}
 }
@@ -50,6 +50,7 @@ func (Kecamatan) Edges() []ent.Edge {
 			Unique().
 			Required(),
 		edge.To("kelurahan", Kelurahan.Type),
+		edge.To("keuskupan", Keuskupan.Type),
 		edge.To("paroki", Paroki.Type),
 	}
 }

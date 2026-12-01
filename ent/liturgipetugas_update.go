@@ -35,6 +35,46 @@ func (_u *LiturgiPetugasUpdate) SetUpdatedAt(v time.Time) *LiturgiPetugasUpdate 
 	return _u
 }
 
+// SetCreatedBy sets the "created_by" field.
+func (_u *LiturgiPetugasUpdate) SetCreatedBy(v uuid.UUID) *LiturgiPetugasUpdate {
+	_u.mutation.SetCreatedBy(v)
+	return _u
+}
+
+// SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
+func (_u *LiturgiPetugasUpdate) SetNillableCreatedBy(v *uuid.UUID) *LiturgiPetugasUpdate {
+	if v != nil {
+		_u.SetCreatedBy(*v)
+	}
+	return _u
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (_u *LiturgiPetugasUpdate) ClearCreatedBy() *LiturgiPetugasUpdate {
+	_u.mutation.ClearCreatedBy()
+	return _u
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (_u *LiturgiPetugasUpdate) SetUpdatedBy(v uuid.UUID) *LiturgiPetugasUpdate {
+	_u.mutation.SetUpdatedBy(v)
+	return _u
+}
+
+// SetNillableUpdatedBy sets the "updated_by" field if the given value is not nil.
+func (_u *LiturgiPetugasUpdate) SetNillableUpdatedBy(v *uuid.UUID) *LiturgiPetugasUpdate {
+	if v != nil {
+		_u.SetUpdatedBy(*v)
+	}
+	return _u
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (_u *LiturgiPetugasUpdate) ClearUpdatedBy() *LiturgiPetugasUpdate {
+	_u.mutation.ClearUpdatedBy()
+	return _u
+}
+
 // SetParokiID sets the "paroki_id" field.
 func (_u *LiturgiPetugasUpdate) SetParokiID(v uuid.UUID) *LiturgiPetugasUpdate {
 	_u.mutation.SetParokiID(v)
@@ -313,7 +353,9 @@ func (_u *LiturgiPetugasUpdate) Mutation() *LiturgiPetugasMutation {
 
 // Save executes the query and returns the number of nodes affected by the update operation.
 func (_u *LiturgiPetugasUpdate) Save(ctx context.Context) (int, error) {
-	_u.defaults()
+	if err := _u.defaults(); err != nil {
+		return 0, err
+	}
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -340,11 +382,15 @@ func (_u *LiturgiPetugasUpdate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_u *LiturgiPetugasUpdate) defaults() {
+func (_u *LiturgiPetugasUpdate) defaults() error {
 	if _, ok := _u.mutation.UpdatedAt(); !ok {
+		if liturgipetugas.UpdateDefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized liturgipetugas.UpdateDefaultUpdatedAt (forgotten import ent/runtime?)")
+		}
 		v := liturgipetugas.UpdateDefaultUpdatedAt()
 		_u.mutation.SetUpdatedAt(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -381,6 +427,18 @@ func (_u *LiturgiPetugasUpdate) sqlSave(ctx context.Context) (_node int, err err
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(liturgipetugas.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.CreatedBy(); ok {
+		_spec.SetField(liturgipetugas.FieldCreatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.CreatedByCleared() {
+		_spec.ClearField(liturgipetugas.FieldCreatedBy, field.TypeUUID)
+	}
+	if value, ok := _u.mutation.UpdatedBy(); ok {
+		_spec.SetField(liturgipetugas.FieldUpdatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.UpdatedByCleared() {
+		_spec.ClearField(liturgipetugas.FieldUpdatedBy, field.TypeUUID)
 	}
 	if value, ok := _u.mutation.ParokiID(); ok {
 		_spec.SetField(liturgipetugas.FieldParokiID, field.TypeUUID, value)
@@ -480,6 +538,46 @@ type LiturgiPetugasUpdateOne struct {
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *LiturgiPetugasUpdateOne) SetUpdatedAt(v time.Time) *LiturgiPetugasUpdateOne {
 	_u.mutation.SetUpdatedAt(v)
+	return _u
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (_u *LiturgiPetugasUpdateOne) SetCreatedBy(v uuid.UUID) *LiturgiPetugasUpdateOne {
+	_u.mutation.SetCreatedBy(v)
+	return _u
+}
+
+// SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
+func (_u *LiturgiPetugasUpdateOne) SetNillableCreatedBy(v *uuid.UUID) *LiturgiPetugasUpdateOne {
+	if v != nil {
+		_u.SetCreatedBy(*v)
+	}
+	return _u
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (_u *LiturgiPetugasUpdateOne) ClearCreatedBy() *LiturgiPetugasUpdateOne {
+	_u.mutation.ClearCreatedBy()
+	return _u
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (_u *LiturgiPetugasUpdateOne) SetUpdatedBy(v uuid.UUID) *LiturgiPetugasUpdateOne {
+	_u.mutation.SetUpdatedBy(v)
+	return _u
+}
+
+// SetNillableUpdatedBy sets the "updated_by" field if the given value is not nil.
+func (_u *LiturgiPetugasUpdateOne) SetNillableUpdatedBy(v *uuid.UUID) *LiturgiPetugasUpdateOne {
+	if v != nil {
+		_u.SetUpdatedBy(*v)
+	}
+	return _u
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (_u *LiturgiPetugasUpdateOne) ClearUpdatedBy() *LiturgiPetugasUpdateOne {
+	_u.mutation.ClearUpdatedBy()
 	return _u
 }
 
@@ -774,7 +872,9 @@ func (_u *LiturgiPetugasUpdateOne) Select(field string, fields ...string) *Litur
 
 // Save executes the query and returns the updated LiturgiPetugas entity.
 func (_u *LiturgiPetugasUpdateOne) Save(ctx context.Context) (*LiturgiPetugas, error) {
-	_u.defaults()
+	if err := _u.defaults(); err != nil {
+		return nil, err
+	}
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -801,11 +901,15 @@ func (_u *LiturgiPetugasUpdateOne) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_u *LiturgiPetugasUpdateOne) defaults() {
+func (_u *LiturgiPetugasUpdateOne) defaults() error {
 	if _, ok := _u.mutation.UpdatedAt(); !ok {
+		if liturgipetugas.UpdateDefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized liturgipetugas.UpdateDefaultUpdatedAt (forgotten import ent/runtime?)")
+		}
 		v := liturgipetugas.UpdateDefaultUpdatedAt()
 		_u.mutation.SetUpdatedAt(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -859,6 +963,18 @@ func (_u *LiturgiPetugasUpdateOne) sqlSave(ctx context.Context) (_node *LiturgiP
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(liturgipetugas.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.CreatedBy(); ok {
+		_spec.SetField(liturgipetugas.FieldCreatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.CreatedByCleared() {
+		_spec.ClearField(liturgipetugas.FieldCreatedBy, field.TypeUUID)
+	}
+	if value, ok := _u.mutation.UpdatedBy(); ok {
+		_spec.SetField(liturgipetugas.FieldUpdatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.UpdatedByCleared() {
+		_spec.ClearField(liturgipetugas.FieldUpdatedBy, field.TypeUUID)
 	}
 	if value, ok := _u.mutation.ParokiID(); ok {
 		_spec.SetField(liturgipetugas.FieldParokiID, field.TypeUUID, value)

@@ -25,7 +25,7 @@ func (Kota) Annotations() []schema.Annotation {
 func (Kota) Mixin() []ent.Mixin {
 	return []ent.Mixin{
 		IDMixin{},
-		TimeMixin{},
+		AuditMixin{},
 		SoftDeleteMixin{},
 	}
 }
@@ -43,6 +43,7 @@ func (Kota) Fields() []ent.Field {
 func (Kota) Edges() []ent.Edge {
 	return []ent.Edge{
 		edge.To("kecamatan", Kecamatan.Type),
+		edge.To("keuskupan", Keuskupan.Type),
 		edge.To("paroki", Paroki.Type),
 	}
 }

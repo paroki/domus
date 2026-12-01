@@ -16,7 +16,7 @@ type UserNotificationLog struct {
 func (UserNotificationLog) Mixin() []ent.Mixin {
 	return []ent.Mixin{
 		IDMixin{},
-		TimeMixin{},
+		AuditMixin{},
 	}
 }
 

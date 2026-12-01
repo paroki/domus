@@ -36,6 +36,46 @@ func (_u *EventRSVPUpdate) SetUpdatedAt(v time.Time) *EventRSVPUpdate {
 	return _u
 }
 
+// SetCreatedBy sets the "created_by" field.
+func (_u *EventRSVPUpdate) SetCreatedBy(v uuid.UUID) *EventRSVPUpdate {
+	_u.mutation.SetCreatedBy(v)
+	return _u
+}
+
+// SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
+func (_u *EventRSVPUpdate) SetNillableCreatedBy(v *uuid.UUID) *EventRSVPUpdate {
+	if v != nil {
+		_u.SetCreatedBy(*v)
+	}
+	return _u
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (_u *EventRSVPUpdate) ClearCreatedBy() *EventRSVPUpdate {
+	_u.mutation.ClearCreatedBy()
+	return _u
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (_u *EventRSVPUpdate) SetUpdatedBy(v uuid.UUID) *EventRSVPUpdate {
+	_u.mutation.SetUpdatedBy(v)
+	return _u
+}
+
+// SetNillableUpdatedBy sets the "updated_by" field if the given value is not nil.
+func (_u *EventRSVPUpdate) SetNillableUpdatedBy(v *uuid.UUID) *EventRSVPUpdate {
+	if v != nil {
+		_u.SetUpdatedBy(*v)
+	}
+	return _u
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (_u *EventRSVPUpdate) ClearUpdatedBy() *EventRSVPUpdate {
+	_u.mutation.ClearUpdatedBy()
+	return _u
+}
+
 // SetParokiID sets the "paroki_id" field.
 func (_u *EventRSVPUpdate) SetParokiID(v uuid.UUID) *EventRSVPUpdate {
 	_u.mutation.SetParokiID(v)
@@ -130,7 +170,9 @@ func (_u *EventRSVPUpdate) ClearEvent() *EventRSVPUpdate {
 
 // Save executes the query and returns the number of nodes affected by the update operation.
 func (_u *EventRSVPUpdate) Save(ctx context.Context) (int, error) {
-	_u.defaults()
+	if err := _u.defaults(); err != nil {
+		return 0, err
+	}
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -157,11 +199,15 @@ func (_u *EventRSVPUpdate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_u *EventRSVPUpdate) defaults() {
+func (_u *EventRSVPUpdate) defaults() error {
 	if _, ok := _u.mutation.UpdatedAt(); !ok {
+		if eventrsvp.UpdateDefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized eventrsvp.UpdateDefaultUpdatedAt (forgotten import ent/runtime?)")
+		}
 		v := eventrsvp.UpdateDefaultUpdatedAt()
 		_u.mutation.SetUpdatedAt(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -191,6 +237,18 @@ func (_u *EventRSVPUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(eventrsvp.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.CreatedBy(); ok {
+		_spec.SetField(eventrsvp.FieldCreatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.CreatedByCleared() {
+		_spec.ClearField(eventrsvp.FieldCreatedBy, field.TypeUUID)
+	}
+	if value, ok := _u.mutation.UpdatedBy(); ok {
+		_spec.SetField(eventrsvp.FieldUpdatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.UpdatedByCleared() {
+		_spec.ClearField(eventrsvp.FieldUpdatedBy, field.TypeUUID)
 	}
 	if value, ok := _u.mutation.ParokiID(); ok {
 		_spec.SetField(eventrsvp.FieldParokiID, field.TypeUUID, value)
@@ -259,6 +317,46 @@ type EventRSVPUpdateOne struct {
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *EventRSVPUpdateOne) SetUpdatedAt(v time.Time) *EventRSVPUpdateOne {
 	_u.mutation.SetUpdatedAt(v)
+	return _u
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (_u *EventRSVPUpdateOne) SetCreatedBy(v uuid.UUID) *EventRSVPUpdateOne {
+	_u.mutation.SetCreatedBy(v)
+	return _u
+}
+
+// SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
+func (_u *EventRSVPUpdateOne) SetNillableCreatedBy(v *uuid.UUID) *EventRSVPUpdateOne {
+	if v != nil {
+		_u.SetCreatedBy(*v)
+	}
+	return _u
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (_u *EventRSVPUpdateOne) ClearCreatedBy() *EventRSVPUpdateOne {
+	_u.mutation.ClearCreatedBy()
+	return _u
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (_u *EventRSVPUpdateOne) SetUpdatedBy(v uuid.UUID) *EventRSVPUpdateOne {
+	_u.mutation.SetUpdatedBy(v)
+	return _u
+}
+
+// SetNillableUpdatedBy sets the "updated_by" field if the given value is not nil.
+func (_u *EventRSVPUpdateOne) SetNillableUpdatedBy(v *uuid.UUID) *EventRSVPUpdateOne {
+	if v != nil {
+		_u.SetUpdatedBy(*v)
+	}
+	return _u
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (_u *EventRSVPUpdateOne) ClearUpdatedBy() *EventRSVPUpdateOne {
+	_u.mutation.ClearUpdatedBy()
 	return _u
 }
 
@@ -369,7 +467,9 @@ func (_u *EventRSVPUpdateOne) Select(field string, fields ...string) *EventRSVPU
 
 // Save executes the query and returns the updated EventRSVP entity.
 func (_u *EventRSVPUpdateOne) Save(ctx context.Context) (*EventRSVP, error) {
-	_u.defaults()
+	if err := _u.defaults(); err != nil {
+		return nil, err
+	}
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -396,11 +496,15 @@ func (_u *EventRSVPUpdateOne) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_u *EventRSVPUpdateOne) defaults() {
+func (_u *EventRSVPUpdateOne) defaults() error {
 	if _, ok := _u.mutation.UpdatedAt(); !ok {
+		if eventrsvp.UpdateDefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized eventrsvp.UpdateDefaultUpdatedAt (forgotten import ent/runtime?)")
+		}
 		v := eventrsvp.UpdateDefaultUpdatedAt()
 		_u.mutation.SetUpdatedAt(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -447,6 +551,18 @@ func (_u *EventRSVPUpdateOne) sqlSave(ctx context.Context) (_node *EventRSVP, er
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(eventrsvp.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.CreatedBy(); ok {
+		_spec.SetField(eventrsvp.FieldCreatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.CreatedByCleared() {
+		_spec.ClearField(eventrsvp.FieldCreatedBy, field.TypeUUID)
+	}
+	if value, ok := _u.mutation.UpdatedBy(); ok {
+		_spec.SetField(eventrsvp.FieldUpdatedBy, field.TypeUUID, value)
+	}
+	if _u.mutation.UpdatedByCleared() {
+		_spec.ClearField(eventrsvp.FieldUpdatedBy, field.TypeUUID)
 	}
 	if value, ok := _u.mutation.ParokiID(); ok {
 		_spec.SetField(eventrsvp.FieldParokiID, field.TypeUUID, value)

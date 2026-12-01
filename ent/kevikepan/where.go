@@ -66,6 +66,16 @@ func UpdatedAt(v time.Time) predicate.Kevikepan {
 	return predicate.Kevikepan(sql.FieldEQ(FieldUpdatedAt, v))
 }
 
+// CreatedBy applies equality check predicate on the "created_by" field. It's identical to CreatedByEQ.
+func CreatedBy(v uuid.UUID) predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldEQ(FieldCreatedBy, v))
+}
+
+// UpdatedBy applies equality check predicate on the "updated_by" field. It's identical to UpdatedByEQ.
+func UpdatedBy(v uuid.UUID) predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldEQ(FieldUpdatedBy, v))
+}
+
 // DeletedAt applies equality check predicate on the "deleted_at" field. It's identical to DeletedAtEQ.
 func DeletedAt(v time.Time) predicate.Kevikepan {
 	return predicate.Kevikepan(sql.FieldEQ(FieldDeletedAt, v))
@@ -89,6 +99,21 @@ func Nama(v string) predicate.Kevikepan {
 // Vikep applies equality check predicate on the "vikep" field. It's identical to VikepEQ.
 func Vikep(v string) predicate.Kevikepan {
 	return predicate.Kevikepan(sql.FieldEQ(FieldVikep, v))
+}
+
+// Alamat applies equality check predicate on the "alamat" field. It's identical to AlamatEQ.
+func Alamat(v string) predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldEQ(FieldAlamat, v))
+}
+
+// Telepon applies equality check predicate on the "telepon" field. It's identical to TeleponEQ.
+func Telepon(v string) predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldEQ(FieldTelepon, v))
+}
+
+// Email applies equality check predicate on the "email" field. It's identical to EmailEQ.
+func Email(v string) predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldEQ(FieldEmail, v))
 }
 
 // Active applies equality check predicate on the "active" field. It's identical to ActiveEQ.
@@ -174,6 +199,106 @@ func UpdatedAtLT(v time.Time) predicate.Kevikepan {
 // UpdatedAtLTE applies the LTE predicate on the "updated_at" field.
 func UpdatedAtLTE(v time.Time) predicate.Kevikepan {
 	return predicate.Kevikepan(sql.FieldLTE(FieldUpdatedAt, v))
+}
+
+// CreatedByEQ applies the EQ predicate on the "created_by" field.
+func CreatedByEQ(v uuid.UUID) predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldEQ(FieldCreatedBy, v))
+}
+
+// CreatedByNEQ applies the NEQ predicate on the "created_by" field.
+func CreatedByNEQ(v uuid.UUID) predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldNEQ(FieldCreatedBy, v))
+}
+
+// CreatedByIn applies the In predicate on the "created_by" field.
+func CreatedByIn(vs ...uuid.UUID) predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldIn(FieldCreatedBy, vs...))
+}
+
+// CreatedByNotIn applies the NotIn predicate on the "created_by" field.
+func CreatedByNotIn(vs ...uuid.UUID) predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldNotIn(FieldCreatedBy, vs...))
+}
+
+// CreatedByGT applies the GT predicate on the "created_by" field.
+func CreatedByGT(v uuid.UUID) predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldGT(FieldCreatedBy, v))
+}
+
+// CreatedByGTE applies the GTE predicate on the "created_by" field.
+func CreatedByGTE(v uuid.UUID) predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldGTE(FieldCreatedBy, v))
+}
+
+// CreatedByLT applies the LT predicate on the "created_by" field.
+func CreatedByLT(v uuid.UUID) predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldLT(FieldCreatedBy, v))
+}
+
+// CreatedByLTE applies the LTE predicate on the "created_by" field.
+func CreatedByLTE(v uuid.UUID) predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldLTE(FieldCreatedBy, v))
+}
+
+// CreatedByIsNil applies the IsNil predicate on the "created_by" field.
+func CreatedByIsNil() predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldIsNull(FieldCreatedBy))
+}
+
+// CreatedByNotNil applies the NotNil predicate on the "created_by" field.
+func CreatedByNotNil() predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldNotNull(FieldCreatedBy))
+}
+
+// UpdatedByEQ applies the EQ predicate on the "updated_by" field.
+func UpdatedByEQ(v uuid.UUID) predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldEQ(FieldUpdatedBy, v))
+}
+
+// UpdatedByNEQ applies the NEQ predicate on the "updated_by" field.
+func UpdatedByNEQ(v uuid.UUID) predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldNEQ(FieldUpdatedBy, v))
+}
+
+// UpdatedByIn applies the In predicate on the "updated_by" field.
+func UpdatedByIn(vs ...uuid.UUID) predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldIn(FieldUpdatedBy, vs...))
+}
+
+// UpdatedByNotIn applies the NotIn predicate on the "updated_by" field.
+func UpdatedByNotIn(vs ...uuid.UUID) predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldNotIn(FieldUpdatedBy, vs...))
+}
+
+// UpdatedByGT applies the GT predicate on the "updated_by" field.
+func UpdatedByGT(v uuid.UUID) predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldGT(FieldUpdatedBy, v))
+}
+
+// UpdatedByGTE applies the GTE predicate on the "updated_by" field.
+func UpdatedByGTE(v uuid.UUID) predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldGTE(FieldUpdatedBy, v))
+}
+
+// UpdatedByLT applies the LT predicate on the "updated_by" field.
+func UpdatedByLT(v uuid.UUID) predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldLT(FieldUpdatedBy, v))
+}
+
+// UpdatedByLTE applies the LTE predicate on the "updated_by" field.
+func UpdatedByLTE(v uuid.UUID) predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldLTE(FieldUpdatedBy, v))
+}
+
+// UpdatedByIsNil applies the IsNil predicate on the "updated_by" field.
+func UpdatedByIsNil() predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldIsNull(FieldUpdatedBy))
+}
+
+// UpdatedByNotNil applies the NotNil predicate on the "updated_by" field.
+func UpdatedByNotNil() predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldNotNull(FieldUpdatedBy))
 }
 
 // DeletedAtEQ applies the EQ predicate on the "deleted_at" field.
@@ -449,6 +574,231 @@ func VikepEqualFold(v string) predicate.Kevikepan {
 // VikepContainsFold applies the ContainsFold predicate on the "vikep" field.
 func VikepContainsFold(v string) predicate.Kevikepan {
 	return predicate.Kevikepan(sql.FieldContainsFold(FieldVikep, v))
+}
+
+// AlamatEQ applies the EQ predicate on the "alamat" field.
+func AlamatEQ(v string) predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldEQ(FieldAlamat, v))
+}
+
+// AlamatNEQ applies the NEQ predicate on the "alamat" field.
+func AlamatNEQ(v string) predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldNEQ(FieldAlamat, v))
+}
+
+// AlamatIn applies the In predicate on the "alamat" field.
+func AlamatIn(vs ...string) predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldIn(FieldAlamat, vs...))
+}
+
+// AlamatNotIn applies the NotIn predicate on the "alamat" field.
+func AlamatNotIn(vs ...string) predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldNotIn(FieldAlamat, vs...))
+}
+
+// AlamatGT applies the GT predicate on the "alamat" field.
+func AlamatGT(v string) predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldGT(FieldAlamat, v))
+}
+
+// AlamatGTE applies the GTE predicate on the "alamat" field.
+func AlamatGTE(v string) predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldGTE(FieldAlamat, v))
+}
+
+// AlamatLT applies the LT predicate on the "alamat" field.
+func AlamatLT(v string) predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldLT(FieldAlamat, v))
+}
+
+// AlamatLTE applies the LTE predicate on the "alamat" field.
+func AlamatLTE(v string) predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldLTE(FieldAlamat, v))
+}
+
+// AlamatContains applies the Contains predicate on the "alamat" field.
+func AlamatContains(v string) predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldContains(FieldAlamat, v))
+}
+
+// AlamatHasPrefix applies the HasPrefix predicate on the "alamat" field.
+func AlamatHasPrefix(v string) predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldHasPrefix(FieldAlamat, v))
+}
+
+// AlamatHasSuffix applies the HasSuffix predicate on the "alamat" field.
+func AlamatHasSuffix(v string) predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldHasSuffix(FieldAlamat, v))
+}
+
+// AlamatIsNil applies the IsNil predicate on the "alamat" field.
+func AlamatIsNil() predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldIsNull(FieldAlamat))
+}
+
+// AlamatNotNil applies the NotNil predicate on the "alamat" field.
+func AlamatNotNil() predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldNotNull(FieldAlamat))
+}
+
+// AlamatEqualFold applies the EqualFold predicate on the "alamat" field.
+func AlamatEqualFold(v string) predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldEqualFold(FieldAlamat, v))
+}
+
+// AlamatContainsFold applies the ContainsFold predicate on the "alamat" field.
+func AlamatContainsFold(v string) predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldContainsFold(FieldAlamat, v))
+}
+
+// TeleponEQ applies the EQ predicate on the "telepon" field.
+func TeleponEQ(v string) predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldEQ(FieldTelepon, v))
+}
+
+// TeleponNEQ applies the NEQ predicate on the "telepon" field.
+func TeleponNEQ(v string) predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldNEQ(FieldTelepon, v))
+}
+
+// TeleponIn applies the In predicate on the "telepon" field.
+func TeleponIn(vs ...string) predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldIn(FieldTelepon, vs...))
+}
+
+// TeleponNotIn applies the NotIn predicate on the "telepon" field.
+func TeleponNotIn(vs ...string) predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldNotIn(FieldTelepon, vs...))
+}
+
+// TeleponGT applies the GT predicate on the "telepon" field.
+func TeleponGT(v string) predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldGT(FieldTelepon, v))
+}
+
+// TeleponGTE applies the GTE predicate on the "telepon" field.
+func TeleponGTE(v string) predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldGTE(FieldTelepon, v))
+}
+
+// TeleponLT applies the LT predicate on the "telepon" field.
+func TeleponLT(v string) predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldLT(FieldTelepon, v))
+}
+
+// TeleponLTE applies the LTE predicate on the "telepon" field.
+func TeleponLTE(v string) predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldLTE(FieldTelepon, v))
+}
+
+// TeleponContains applies the Contains predicate on the "telepon" field.
+func TeleponContains(v string) predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldContains(FieldTelepon, v))
+}
+
+// TeleponHasPrefix applies the HasPrefix predicate on the "telepon" field.
+func TeleponHasPrefix(v string) predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldHasPrefix(FieldTelepon, v))
+}
+
+// TeleponHasSuffix applies the HasSuffix predicate on the "telepon" field.
+func TeleponHasSuffix(v string) predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldHasSuffix(FieldTelepon, v))
+}
+
+// TeleponIsNil applies the IsNil predicate on the "telepon" field.
+func TeleponIsNil() predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldIsNull(FieldTelepon))
+}
+
+// TeleponNotNil applies the NotNil predicate on the "telepon" field.
+func TeleponNotNil() predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldNotNull(FieldTelepon))
+}
+
+// TeleponEqualFold applies the EqualFold predicate on the "telepon" field.
+func TeleponEqualFold(v string) predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldEqualFold(FieldTelepon, v))
+}
+
+// TeleponContainsFold applies the ContainsFold predicate on the "telepon" field.
+func TeleponContainsFold(v string) predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldContainsFold(FieldTelepon, v))
+}
+
+// EmailEQ applies the EQ predicate on the "email" field.
+func EmailEQ(v string) predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldEQ(FieldEmail, v))
+}
+
+// EmailNEQ applies the NEQ predicate on the "email" field.
+func EmailNEQ(v string) predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldNEQ(FieldEmail, v))
+}
+
+// EmailIn applies the In predicate on the "email" field.
+func EmailIn(vs ...string) predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldIn(FieldEmail, vs...))
+}
+
+// EmailNotIn applies the NotIn predicate on the "email" field.
+func EmailNotIn(vs ...string) predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldNotIn(FieldEmail, vs...))
+}
+
+// EmailGT applies the GT predicate on the "email" field.
+func EmailGT(v string) predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldGT(FieldEmail, v))
+}
+
+// EmailGTE applies the GTE predicate on the "email" field.
+func EmailGTE(v string) predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldGTE(FieldEmail, v))
+}
+
+// EmailLT applies the LT predicate on the "email" field.
+func EmailLT(v string) predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldLT(FieldEmail, v))
+}
+
+// EmailLTE applies the LTE predicate on the "email" field.
+func EmailLTE(v string) predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldLTE(FieldEmail, v))
+}
+
+// EmailContains applies the Contains predicate on the "email" field.
+func EmailContains(v string) predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldContains(FieldEmail, v))
+}
+
+// EmailHasPrefix applies the HasPrefix predicate on the "email" field.
+func EmailHasPrefix(v string) predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldHasPrefix(FieldEmail, v))
+}
+
+// EmailHasSuffix applies the HasSuffix predicate on the "email" field.
+func EmailHasSuffix(v string) predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldHasSuffix(FieldEmail, v))
+}
+
+// EmailIsNil applies the IsNil predicate on the "email" field.
+func EmailIsNil() predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldIsNull(FieldEmail))
+}
+
+// EmailNotNil applies the NotNil predicate on the "email" field.
+func EmailNotNil() predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldNotNull(FieldEmail))
+}
+
+// EmailEqualFold applies the EqualFold predicate on the "email" field.
+func EmailEqualFold(v string) predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldEqualFold(FieldEmail, v))
+}
+
+// EmailContainsFold applies the ContainsFold predicate on the "email" field.
+func EmailContainsFold(v string) predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldContainsFold(FieldEmail, v))
 }
 
 // ActiveEQ applies the EQ predicate on the "active" field.

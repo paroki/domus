@@ -21,13 +21,14 @@ func (s *Service) SearchWilayah(
 	cursorID *uuid.UUID,
 	limit int,
 ) ([]domain.TenantWilayahResponse, bool, error) {
-	var jenis string
+	var jenis, kode string
 	var active *bool
 	if req.Filter != nil {
 		jenis = req.Filter.Jenis
+		kode = strings.TrimSpace(req.Filter.Kode)
 		active = req.Filter.Active
 	}
-	rows, err := s.repo.SearchWilayah(ctx, parokiID, strings.TrimSpace(req.Q), jenis, active, cursorCreatedAt, cursorID, limit+1)
+	rows, err := s.repo.SearchWilayah(ctx, parokiID, strings.TrimSpace(req.Q), jenis, kode, active, cursorCreatedAt, cursorID, limit+1)
 	if err != nil {
 		return nil, false, err
 	}
@@ -213,12 +214,14 @@ func (s *Service) SearchLingkungan(
 	limit int,
 ) ([]domain.TenantLingkunganResponse, bool, error) {
 	var wilayahID *uuid.UUID
+	var kode string
 	var active *bool
 	if req.Filter != nil {
 		wilayahID = req.Filter.WilayahID
+		kode = strings.TrimSpace(req.Filter.Kode)
 		active = req.Filter.Active
 	}
-	rows, err := s.repo.SearchLingkungan(ctx, parokiID, strings.TrimSpace(req.Q), wilayahID, active, cursorCreatedAt, cursorID, limit+1)
+	rows, err := s.repo.SearchLingkungan(ctx, parokiID, strings.TrimSpace(req.Q), kode, wilayahID, active, cursorCreatedAt, cursorID, limit+1)
 	if err != nil {
 		return nil, false, err
 	}

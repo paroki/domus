@@ -79,6 +79,7 @@ type ParokiUpdate struct {
 func (r *Repository) SearchParoki(
 	ctx context.Context,
 	q string,
+	kode string,
 	keuskupanID *uuid.UUID,
 	kevikepanID *uuid.UUID,
 	active *bool,
@@ -93,6 +94,9 @@ func (r *Repository) SearchParoki(
 			paroki.KodeContainsFold(q),
 			paroki.NamaContainsFold(q),
 		))
+	}
+	if kode != "" {
+		query = query.Where(paroki.KodeEqualFold(kode))
 	}
 	if keuskupanID != nil && *keuskupanID != uuid.Nil {
 		query = query.Where(paroki.KeuskupanIDEQ(*keuskupanID))

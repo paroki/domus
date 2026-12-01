@@ -5,6 +5,7 @@ package kevikepan
 import (
 	"time"
 
+	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"github.com/google/uuid"
@@ -19,6 +20,10 @@ const (
 	FieldCreatedAt = "created_at"
 	// FieldUpdatedAt holds the string denoting the updated_at field in the database.
 	FieldUpdatedAt = "updated_at"
+	// FieldCreatedBy holds the string denoting the created_by field in the database.
+	FieldCreatedBy = "created_by"
+	// FieldUpdatedBy holds the string denoting the updated_by field in the database.
+	FieldUpdatedBy = "updated_by"
 	// FieldDeletedAt holds the string denoting the deleted_at field in the database.
 	FieldDeletedAt = "deleted_at"
 	// FieldKeuskupanID holds the string denoting the keuskupan_id field in the database.
@@ -29,6 +34,12 @@ const (
 	FieldNama = "nama"
 	// FieldVikep holds the string denoting the vikep field in the database.
 	FieldVikep = "vikep"
+	// FieldAlamat holds the string denoting the alamat field in the database.
+	FieldAlamat = "alamat"
+	// FieldTelepon holds the string denoting the telepon field in the database.
+	FieldTelepon = "telepon"
+	// FieldEmail holds the string denoting the email field in the database.
+	FieldEmail = "email"
 	// FieldActive holds the string denoting the active field in the database.
 	FieldActive = "active"
 	// EdgeKeuskupan holds the string denoting the keuskupan edge name in mutations.
@@ -58,11 +69,16 @@ var Columns = []string{
 	FieldID,
 	FieldCreatedAt,
 	FieldUpdatedAt,
+	FieldCreatedBy,
+	FieldUpdatedBy,
 	FieldDeletedAt,
 	FieldKeuskupanID,
 	FieldKode,
 	FieldNama,
 	FieldVikep,
+	FieldAlamat,
+	FieldTelepon,
+	FieldEmail,
 	FieldActive,
 }
 
@@ -76,7 +92,13 @@ func ValidColumn(column string) bool {
 	return false
 }
 
+// Note that the variables below are initialized by the runtime
+// package on the initialization of the application. Therefore,
+// it should be imported in the main as follows:
+//
+//	import _ "github.com/paroki/domus/ent/runtime"
 var (
+	Hooks [1]ent.Hook
 	// DefaultCreatedAt holds the default value on creation for the "created_at" field.
 	DefaultCreatedAt func() time.Time
 	// DefaultUpdatedAt holds the default value on creation for the "updated_at" field.
@@ -111,6 +133,16 @@ func ByUpdatedAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldUpdatedAt, opts...).ToFunc()
 }
 
+// ByCreatedBy orders the results by the created_by field.
+func ByCreatedBy(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldCreatedBy, opts...).ToFunc()
+}
+
+// ByUpdatedBy orders the results by the updated_by field.
+func ByUpdatedBy(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldUpdatedBy, opts...).ToFunc()
+}
+
 // ByDeletedAt orders the results by the deleted_at field.
 func ByDeletedAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldDeletedAt, opts...).ToFunc()
@@ -134,6 +166,21 @@ func ByNama(opts ...sql.OrderTermOption) OrderOption {
 // ByVikep orders the results by the vikep field.
 func ByVikep(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldVikep, opts...).ToFunc()
+}
+
+// ByAlamat orders the results by the alamat field.
+func ByAlamat(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldAlamat, opts...).ToFunc()
+}
+
+// ByTelepon orders the results by the telepon field.
+func ByTelepon(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldTelepon, opts...).ToFunc()
+}
+
+// ByEmail orders the results by the email field.
+func ByEmail(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldEmail, opts...).ToFunc()
 }
 
 // ByActive orders the results by the active field.

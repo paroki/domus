@@ -596,6 +596,11 @@ func (s *Service) toEventResponse(row *ent.Event, info OrgInfo, myRole *string, 
 		deadline = &t
 	}
 
+	var createdBy uuid.UUID
+	if row.CreatedBy != nil {
+		createdBy = *row.CreatedBy
+	}
+
 	return domain.EventResponse{
 		ID:           row.ID,
 		ParokiID:     row.ParokiID,
@@ -603,7 +608,7 @@ func (s *Service) toEventResponse(row *ent.Event, info OrgInfo, myRole *string, 
 		OrgCode:      info.Code,
 		OrgName:      info.Name,
 		OrgKind:      info.Kind,
-		CreatedBy:    row.CreatedBy,
+		CreatedBy:    createdBy,
 		Title:        row.Title,
 		Jenis:        row.Jenis,
 		Description:  row.Description,
