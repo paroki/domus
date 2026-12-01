@@ -720,9 +720,11 @@ func (s *ChatSuite) TestChat_RuntimeContextAndPageContextResolution() {
 		}
 		_ = json.NewDecoder(r.Body).Decode(&body)
 		for _, m := range body.Messages {
-			if m.Role == "system" {
+			if m.Role == "system" && !strings.Contains(m.Content, "Domus Memory Extractor") {
 				capturedMu.Lock()
-				capturedSystem = m.Content
+				if capturedSystem == "" {
+					capturedSystem = m.Content
+				}
 				capturedMu.Unlock()
 			}
 		}
