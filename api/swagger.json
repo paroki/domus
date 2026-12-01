@@ -496,6 +496,9 @@
                     "orgId": {
                         "type": "string"
                     },
+                    "recurrence": {
+                        "$ref": "#/components/schemas/domain.EventRecurrenceInput"
+                    },
                     "rsvpDeadline": {
                         "type": "string"
                     },
@@ -1527,6 +1530,35 @@
                 },
                 "type": "object"
             },
+            "domain.EventRecurrenceInput": {
+                "properties": {
+                    "count": {
+                        "maximum": 52,
+                        "minimum": 2,
+                        "type": "integer"
+                    },
+                    "freq": {
+                        "enum": [
+                            "daily",
+                            "weekly",
+                            "monthly"
+                        ],
+                        "type": "string"
+                    },
+                    "interval": {
+                        "maximum": 12,
+                        "minimum": 1,
+                        "type": "integer"
+                    },
+                    "until": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "freq"
+                ],
+                "type": "object"
+            },
             "domain.EventResponse": {
                 "properties": {
                     "canManage": {
@@ -1577,6 +1609,15 @@
                     "parokiId": {
                         "type": "string"
                     },
+                    "recurrenceFreq": {
+                        "type": "string"
+                    },
+                    "recurrenceInterval": {
+                        "type": "integer"
+                    },
+                    "recurrenceUntil": {
+                        "type": "string"
+                    },
                     "rsvpDeadline": {
                         "type": "string"
                     },
@@ -1588,6 +1629,15 @@
                     },
                     "rsvpSummary": {
                         "$ref": "#/components/schemas/domain.EventRSVPSummaryResponse"
+                    },
+                    "seriesCount": {
+                        "type": "integer"
+                    },
+                    "seriesId": {
+                        "type": "string"
+                    },
+                    "seriesIndex": {
+                        "type": "integer"
                     },
                     "startAt": {
                         "type": "string"
@@ -1623,6 +1673,9 @@
                     },
                     "parokiWideOnly": {
                         "type": "boolean"
+                    },
+                    "seriesId": {
+                        "type": "string"
                     },
                     "status": {
                         "enum": [
@@ -5181,6 +5234,13 @@
                     },
                     "rsvpEnabled": {
                         "type": "boolean"
+                    },
+                    "scope": {
+                        "enum": [
+                            "single",
+                            "future"
+                        ],
+                        "type": "string"
                     },
                     "startAt": {
                         "type": "string"
@@ -10158,6 +10218,14 @@
                         "schema": {
                             "type": "string"
                         }
+                    },
+                    {
+                        "description": "Delete scope: single (default) or future",
+                        "in": "query",
+                        "name": "scope",
+                        "schema": {
+                            "type": "string"
+                        }
                     }
                 ],
                 "responses": {
@@ -10203,6 +10271,16 @@
                             }
                         },
                         "description": "Not Found"
+                    },
+                    "422": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Unprocessable Entity"
                     }
                 },
                 "summary": "Delete event",
@@ -10290,6 +10368,14 @@
                         "in": "path",
                         "name": "id",
                         "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Update scope: single (default) or future",
+                        "in": "query",
+                        "name": "scope",
                         "schema": {
                             "type": "string"
                         }

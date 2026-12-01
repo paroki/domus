@@ -551,4 +551,59 @@ func (s *EventMCPSuite) TestEventMCPTools_ParishEventAndTimezone() {
 		},
 	})
 	s.NotContains(clearJenisBody, `"jenis":"ibadat"`)
+
+	// MCP recurring event_create + event_list(seriesId) + event_update(scope=future).
+	day3 := baseDay.AddDate(0, 0, 10).Format("2006-01-02")
+	_, recCreateBody := s.mcpPost(padminSess, padminCookies, parokiID, map[string]any{
+		"jsonrpc": "2.0",
+		"id":      6,
+		"method":  "tools/call",
+		"params": map[string]any{
+			"name": "event_create",
+			"arguments": map[string]any{
+				"title":   "Misa Mingguan MCP",
+				"startAt": day3 + "T07:00:00",
+				"endAt":   day3 + "T08:30:00",
+				"recurrence": map[string]any{
+					"freq":     "weekly",
+					"interval": 1,
+					"count":    3,
+				},
+			},
+		},
+	})
+	s.Contains(recCreateBody, `"seriesCount":3`)
+
+	var recSearch struct{ Data []event.Event }
+	s.Equal(http.StatusOK, s.apiJSON(http.MethodPost, "/api/events/search", map[string]any{
+		"q": "Misa Mingguan MCP",
+	}, padminCookies, parokiID, &recSearch))
+	s.Require().Len(recSearch.Data, 3)
+	seriesID := recSearch.Data[0].SeriesID.String()
+
+	_, recListBody := s.mcpPost(padminSess, padminCookies, parokiID, map[string]any{
+		"jsonrpc": "2.0",
+		"id":      7,
+		"method":  "tools/call",
+		"params": map[string]any{
+			"name":      "event_list",
+			"arguments": map[string]any{"seriesId": seriesID},
+		},
+	})
+	s.Contains(recListBody, seriesID)
+
+	_, recUpdateBody := s.mcpPost(padminSess, padminCookies, parokiID, map[string]any{
+		"jsonrpc": "2.0",
+		"id":      8,
+		"method":  "tools/call",
+		"params": map[string]any{
+			"name": "event_update",
+			"arguments": map[string]any{
+				"eventId": recSearch.Data[1].ID.String(),
+				"title":   "Misa Mingguan MCP Sore",
+				"scope":   "future",
+			},
+		},
+	})
+	s.Contains(recUpdateBody, "Misa Mingguan MCP Sore")
 }

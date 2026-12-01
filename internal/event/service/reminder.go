@@ -40,9 +40,22 @@ func (s *Service) notifyEventCreated(ctx context.Context, creatorID uuid.UUID, c
 	if len(recipients) == 0 {
 		return
 	}
+	body := "Kegiatan organisasi baru telah dijadwalkan."
+	if created.SeriesCount != nil && *created.SeriesCount > 1 && created.RecurrenceFreq != nil {
+		freqLabel := string(*created.RecurrenceFreq)
+		switch *created.RecurrenceFreq {
+		case event.RecurrenceFreqDaily:
+			freqLabel = "Harian"
+		case event.RecurrenceFreqWeekly:
+			freqLabel = "Mingguan"
+		case event.RecurrenceFreqMonthly:
+			freqLabel = "Bulanan"
+		}
+		body = fmt.Sprintf("Kegiatan berulang (%s, %d kali) telah dijadwalkan.", freqLabel, *created.SeriesCount)
+	}
 	_, _ = s.notifier.NotifyUsers(ctx, recipients, &created.ParokiID, notifKindEventCreated, created.ID, "instant", NotificationPayload{
 		Title: created.Title,
-		Body:  "Kegiatan organisasi baru telah dijadwalkan.",
+		Body:  body,
 		Icon:  "/logo-192.png",
 		Badge: "/logo-192.png",
 		Tag:   "event-" + created.ID.String(),

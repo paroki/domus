@@ -52,6 +52,18 @@ type Event struct {
 	RsvpDeadline *time.Time `json:"rsvp_deadline,omitempty"`
 	// Status holds the value of the "status" field.
 	Status event.Status `json:"status,omitempty"`
+	// SeriesID holds the value of the "series_id" field.
+	SeriesID *uuid.UUID `json:"series_id,omitempty"`
+	// RecurrenceFreq holds the value of the "recurrence_freq" field.
+	RecurrenceFreq *event.RecurrenceFreq `json:"recurrence_freq,omitempty"`
+	// RecurrenceInterval holds the value of the "recurrence_interval" field.
+	RecurrenceInterval *int `json:"recurrence_interval,omitempty"`
+	// RecurrenceUntil holds the value of the "recurrence_until" field.
+	RecurrenceUntil *time.Time `json:"recurrence_until,omitempty"`
+	// SeriesIndex holds the value of the "series_index" field.
+	SeriesIndex *int `json:"series_index,omitempty"`
+	// SeriesCount holds the value of the "series_count" field.
+	SeriesCount *int `json:"series_count,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the EventQuery when eager-loading is set.
 	Edges        EventEdges `json:"edges"`
@@ -81,13 +93,15 @@ func (*Event) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case event.FieldCreatedBy, event.FieldUpdatedBy, event.FieldOrgID:
+		case event.FieldCreatedBy, event.FieldUpdatedBy, event.FieldOrgID, event.FieldSeriesID:
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
 		case event.FieldRsvpEnabled:
 			values[i] = new(sql.NullBool)
-		case event.FieldTitle, event.FieldJenis, event.FieldDescription, event.FieldLocation, event.FieldVisibility, event.FieldStatus:
+		case event.FieldRecurrenceInterval, event.FieldSeriesIndex, event.FieldSeriesCount:
+			values[i] = new(sql.NullInt64)
+		case event.FieldTitle, event.FieldJenis, event.FieldDescription, event.FieldLocation, event.FieldVisibility, event.FieldStatus, event.FieldRecurrenceFreq:
 			values[i] = new(sql.NullString)
-		case event.FieldCreatedAt, event.FieldUpdatedAt, event.FieldDeletedAt, event.FieldStartAt, event.FieldEndAt, event.FieldRsvpDeadline:
+		case event.FieldCreatedAt, event.FieldUpdatedAt, event.FieldDeletedAt, event.FieldStartAt, event.FieldEndAt, event.FieldRsvpDeadline, event.FieldRecurrenceUntil:
 			values[i] = new(sql.NullTime)
 		case event.FieldID, event.FieldParokiID:
 			values[i] = new(uuid.UUID)
@@ -222,6 +236,48 @@ func (_m *Event) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.Status = event.Status(value.String)
 			}
+		case event.FieldSeriesID:
+			if value, ok := values[i].(*sql.NullScanner); !ok {
+				return fmt.Errorf("unexpected type %T for field series_id", values[i])
+			} else if value.Valid {
+				_m.SeriesID = new(uuid.UUID)
+				*_m.SeriesID = *value.S.(*uuid.UUID)
+			}
+		case event.FieldRecurrenceFreq:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field recurrence_freq", values[i])
+			} else if value.Valid {
+				_m.RecurrenceFreq = new(event.RecurrenceFreq)
+				*_m.RecurrenceFreq = event.RecurrenceFreq(value.String)
+			}
+		case event.FieldRecurrenceInterval:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field recurrence_interval", values[i])
+			} else if value.Valid {
+				_m.RecurrenceInterval = new(int)
+				*_m.RecurrenceInterval = int(value.Int64)
+			}
+		case event.FieldRecurrenceUntil:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field recurrence_until", values[i])
+			} else if value.Valid {
+				_m.RecurrenceUntil = new(time.Time)
+				*_m.RecurrenceUntil = value.Time
+			}
+		case event.FieldSeriesIndex:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field series_index", values[i])
+			} else if value.Valid {
+				_m.SeriesIndex = new(int)
+				*_m.SeriesIndex = int(value.Int64)
+			}
+		case event.FieldSeriesCount:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field series_count", values[i])
+			} else if value.Valid {
+				_m.SeriesCount = new(int)
+				*_m.SeriesCount = int(value.Int64)
+			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
 		}
@@ -329,6 +385,36 @@ func (_m *Event) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("status=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Status))
+	builder.WriteString(", ")
+	if v := _m.SeriesID; v != nil {
+		builder.WriteString("series_id=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.RecurrenceFreq; v != nil {
+		builder.WriteString("recurrence_freq=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.RecurrenceInterval; v != nil {
+		builder.WriteString("recurrence_interval=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.RecurrenceUntil; v != nil {
+		builder.WriteString("recurrence_until=")
+		builder.WriteString(v.Format(time.ANSIC))
+	}
+	builder.WriteString(", ")
+	if v := _m.SeriesIndex; v != nil {
+		builder.WriteString("series_index=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.SeriesCount; v != nil {
+		builder.WriteString("series_count=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
 	builder.WriteByte(')')
 	return builder.String()
 }

@@ -15,18 +15,24 @@ import (
 
 // CreateEventInput holds fields for creating an Event.
 type CreateEventInput struct {
-	ParokiID     uuid.UUID
-	OrgID        *uuid.UUID
-	CreatedBy    uuid.UUID
-	Title        string
-	Jenis        *string
-	Description  *string
-	Location     *string
-	StartAt      time.Time
-	EndAt        time.Time
-	Visibility   event.Visibility
-	RsvpEnabled  bool
-	RsvpDeadline *time.Time
+	ParokiID           uuid.UUID
+	OrgID              *uuid.UUID
+	CreatedBy          uuid.UUID
+	Title              string
+	Jenis              *string
+	Description        *string
+	Location           *string
+	StartAt            time.Time
+	EndAt              time.Time
+	Visibility         event.Visibility
+	RsvpEnabled        bool
+	RsvpDeadline       *time.Time
+	SeriesID           *uuid.UUID
+	RecurrenceFreq     *event.RecurrenceFreq
+	RecurrenceInterval *int
+	RecurrenceUntil    *time.Time
+	SeriesIndex        *int
+	SeriesCount        *int
 }
 
 // SearchEventsInput holds query filters and pagination for SearchEvents.
@@ -41,6 +47,7 @@ type SearchEventsInput struct {
 	MyOrgsOnly     bool
 	From           *time.Time
 	To             *time.Time
+	SeriesID       *uuid.UUID
 	EventIDs       []uuid.UUID
 	Q              string
 	CursorAt       *time.Time
@@ -160,6 +167,9 @@ func (r *Repository) SearchEvents(ctx context.Context, in SearchEventsInput) ([]
 	if in.To != nil {
 		query = query.Where(event.StartAtLTE(in.To.UTC()))
 	}
+	if in.SeriesID != nil {
+		query = query.Where(event.SeriesIDEQ(*in.SeriesID))
+	}
 	if in.Q != "" {
 		query = query.Where(event.Or(
 			event.TitleContainsFold(in.Q),
@@ -190,8 +200,7 @@ func (r *Repository) FindEventInParoki(ctx context.Context, parokiID, eventID uu
 		Only(ctx)
 }
 
-// CreateEvent inserts a new Event row.
-func (r *Repository) CreateEvent(ctx context.Context, in CreateEventInput) (*ent.Event, error) {
+func (r *Repository) buildEventCreate(in CreateEventInput) *ent.EventCreate {
 	q := r.client.Event.Create().
 		SetParokiID(in.ParokiID).
 		SetCreatedBy(in.CreatedBy).
@@ -208,7 +217,6 @@ func (r *Repository) CreateEvent(ctx context.Context, in CreateEventInput) (*ent
 	if in.Jenis != nil && *in.Jenis != "" {
 		q.SetJenis(*in.Jenis)
 	}
-
 	if in.Description != nil && *in.Description != "" {
 		q.SetDescription(*in.Description)
 	}
@@ -218,7 +226,67 @@ func (r *Repository) CreateEvent(ctx context.Context, in CreateEventInput) (*ent
 	if in.RsvpDeadline != nil {
 		q.SetRsvpDeadline(in.RsvpDeadline.UTC())
 	}
-	return q.Save(ctx)
+	if in.SeriesID != nil {
+		q.SetSeriesID(*in.SeriesID)
+	}
+	if in.RecurrenceFreq != nil {
+		q.SetRecurrenceFreq(*in.RecurrenceFreq)
+	}
+	if in.RecurrenceInterval != nil {
+		q.SetRecurrenceInterval(*in.RecurrenceInterval)
+	}
+	if in.RecurrenceUntil != nil {
+		q.SetRecurrenceUntil(in.RecurrenceUntil.UTC())
+	}
+	if in.SeriesIndex != nil {
+		q.SetSeriesIndex(*in.SeriesIndex)
+	}
+	if in.SeriesCount != nil {
+		q.SetSeriesCount(*in.SeriesCount)
+	}
+	return q
+}
+
+// CreateEvent inserts a new Event row.
+func (r *Repository) CreateEvent(ctx context.Context, in CreateEventInput) (*ent.Event, error) {
+	return r.buildEventCreate(in).Save(ctx)
+}
+
+// CreateEventsBulk inserts multiple Event rows atomically inside a transaction.
+func (r *Repository) CreateEventsBulk(ctx context.Context, inputs []CreateEventInput) ([]*ent.Event, error) {
+	if len(inputs) == 0 {
+		return []*ent.Event{}, nil
+	}
+	var created []*ent.Event
+	err := r.WithTx(ctx, func(txRepo *Repository) error {
+		builders := make([]*ent.EventCreate, 0, len(inputs))
+		for _, in := range inputs {
+			builders = append(builders, txRepo.buildEventCreate(in))
+		}
+		rows, err := txRepo.client.Event.CreateBulk(builders...).Save(ctx)
+		if err != nil {
+			return err
+		}
+		created = rows
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return created, nil
+}
+
+// ListFutureSeriesEvents returns non-deleted events in a series at or after fromStartAt, ordered chronologically.
+func (r *Repository) ListFutureSeriesEvents(ctx context.Context, parokiID, seriesID uuid.UUID, fromStartAt time.Time) ([]*ent.Event, error) {
+	return r.client.Event.Query().
+		Where(
+			event.ParokiIDEQ(parokiID),
+			event.SeriesIDEQ(seriesID),
+			event.StartAtGTE(fromStartAt.UTC()),
+			event.DeletedAtIsNil(),
+		).
+		Order(event.ByStartAt(sql.OrderAsc()), event.ByID(sql.OrderAsc())).
+		All(ctx)
 }
 
 // UpdateEventInput holds optional fields for updating an Event.
@@ -290,4 +358,18 @@ func (r *Repository) SoftDeleteEvent(ctx context.Context, eventID uuid.UUID, at 
 	return r.client.Event.UpdateOneID(eventID).
 		SetDeletedAt(at.UTC()).
 		Exec(ctx)
+}
+
+// SoftDeleteFutureSeriesEvents soft-deletes all non-deleted events in a series at or after fromStartAt.
+func (r *Repository) SoftDeleteFutureSeriesEvents(ctx context.Context, parokiID, seriesID uuid.UUID, fromStartAt, at time.Time) error {
+	_, err := r.client.Event.Update().
+		Where(
+			event.ParokiIDEQ(parokiID),
+			event.SeriesIDEQ(seriesID),
+			event.StartAtGTE(fromStartAt.UTC()),
+			event.DeletedAtIsNil(),
+		).
+		SetDeletedAt(at.UTC()).
+		Save(ctx)
+	return err
 }

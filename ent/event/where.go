@@ -131,6 +131,31 @@ func RsvpDeadline(v time.Time) predicate.Event {
 	return predicate.Event(sql.FieldEQ(FieldRsvpDeadline, v))
 }
 
+// SeriesID applies equality check predicate on the "series_id" field. It's identical to SeriesIDEQ.
+func SeriesID(v uuid.UUID) predicate.Event {
+	return predicate.Event(sql.FieldEQ(FieldSeriesID, v))
+}
+
+// RecurrenceInterval applies equality check predicate on the "recurrence_interval" field. It's identical to RecurrenceIntervalEQ.
+func RecurrenceInterval(v int) predicate.Event {
+	return predicate.Event(sql.FieldEQ(FieldRecurrenceInterval, v))
+}
+
+// RecurrenceUntil applies equality check predicate on the "recurrence_until" field. It's identical to RecurrenceUntilEQ.
+func RecurrenceUntil(v time.Time) predicate.Event {
+	return predicate.Event(sql.FieldEQ(FieldRecurrenceUntil, v))
+}
+
+// SeriesIndex applies equality check predicate on the "series_index" field. It's identical to SeriesIndexEQ.
+func SeriesIndex(v int) predicate.Event {
+	return predicate.Event(sql.FieldEQ(FieldSeriesIndex, v))
+}
+
+// SeriesCount applies equality check predicate on the "series_count" field. It's identical to SeriesCountEQ.
+func SeriesCount(v int) predicate.Event {
+	return predicate.Event(sql.FieldEQ(FieldSeriesCount, v))
+}
+
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
 func CreatedAtEQ(v time.Time) predicate.Event {
 	return predicate.Event(sql.FieldEQ(FieldCreatedAt, v))
@@ -919,6 +944,286 @@ func StatusIn(vs ...Status) predicate.Event {
 // StatusNotIn applies the NotIn predicate on the "status" field.
 func StatusNotIn(vs ...Status) predicate.Event {
 	return predicate.Event(sql.FieldNotIn(FieldStatus, vs...))
+}
+
+// SeriesIDEQ applies the EQ predicate on the "series_id" field.
+func SeriesIDEQ(v uuid.UUID) predicate.Event {
+	return predicate.Event(sql.FieldEQ(FieldSeriesID, v))
+}
+
+// SeriesIDNEQ applies the NEQ predicate on the "series_id" field.
+func SeriesIDNEQ(v uuid.UUID) predicate.Event {
+	return predicate.Event(sql.FieldNEQ(FieldSeriesID, v))
+}
+
+// SeriesIDIn applies the In predicate on the "series_id" field.
+func SeriesIDIn(vs ...uuid.UUID) predicate.Event {
+	return predicate.Event(sql.FieldIn(FieldSeriesID, vs...))
+}
+
+// SeriesIDNotIn applies the NotIn predicate on the "series_id" field.
+func SeriesIDNotIn(vs ...uuid.UUID) predicate.Event {
+	return predicate.Event(sql.FieldNotIn(FieldSeriesID, vs...))
+}
+
+// SeriesIDGT applies the GT predicate on the "series_id" field.
+func SeriesIDGT(v uuid.UUID) predicate.Event {
+	return predicate.Event(sql.FieldGT(FieldSeriesID, v))
+}
+
+// SeriesIDGTE applies the GTE predicate on the "series_id" field.
+func SeriesIDGTE(v uuid.UUID) predicate.Event {
+	return predicate.Event(sql.FieldGTE(FieldSeriesID, v))
+}
+
+// SeriesIDLT applies the LT predicate on the "series_id" field.
+func SeriesIDLT(v uuid.UUID) predicate.Event {
+	return predicate.Event(sql.FieldLT(FieldSeriesID, v))
+}
+
+// SeriesIDLTE applies the LTE predicate on the "series_id" field.
+func SeriesIDLTE(v uuid.UUID) predicate.Event {
+	return predicate.Event(sql.FieldLTE(FieldSeriesID, v))
+}
+
+// SeriesIDIsNil applies the IsNil predicate on the "series_id" field.
+func SeriesIDIsNil() predicate.Event {
+	return predicate.Event(sql.FieldIsNull(FieldSeriesID))
+}
+
+// SeriesIDNotNil applies the NotNil predicate on the "series_id" field.
+func SeriesIDNotNil() predicate.Event {
+	return predicate.Event(sql.FieldNotNull(FieldSeriesID))
+}
+
+// RecurrenceFreqEQ applies the EQ predicate on the "recurrence_freq" field.
+func RecurrenceFreqEQ(v RecurrenceFreq) predicate.Event {
+	return predicate.Event(sql.FieldEQ(FieldRecurrenceFreq, v))
+}
+
+// RecurrenceFreqNEQ applies the NEQ predicate on the "recurrence_freq" field.
+func RecurrenceFreqNEQ(v RecurrenceFreq) predicate.Event {
+	return predicate.Event(sql.FieldNEQ(FieldRecurrenceFreq, v))
+}
+
+// RecurrenceFreqIn applies the In predicate on the "recurrence_freq" field.
+func RecurrenceFreqIn(vs ...RecurrenceFreq) predicate.Event {
+	return predicate.Event(sql.FieldIn(FieldRecurrenceFreq, vs...))
+}
+
+// RecurrenceFreqNotIn applies the NotIn predicate on the "recurrence_freq" field.
+func RecurrenceFreqNotIn(vs ...RecurrenceFreq) predicate.Event {
+	return predicate.Event(sql.FieldNotIn(FieldRecurrenceFreq, vs...))
+}
+
+// RecurrenceFreqIsNil applies the IsNil predicate on the "recurrence_freq" field.
+func RecurrenceFreqIsNil() predicate.Event {
+	return predicate.Event(sql.FieldIsNull(FieldRecurrenceFreq))
+}
+
+// RecurrenceFreqNotNil applies the NotNil predicate on the "recurrence_freq" field.
+func RecurrenceFreqNotNil() predicate.Event {
+	return predicate.Event(sql.FieldNotNull(FieldRecurrenceFreq))
+}
+
+// RecurrenceIntervalEQ applies the EQ predicate on the "recurrence_interval" field.
+func RecurrenceIntervalEQ(v int) predicate.Event {
+	return predicate.Event(sql.FieldEQ(FieldRecurrenceInterval, v))
+}
+
+// RecurrenceIntervalNEQ applies the NEQ predicate on the "recurrence_interval" field.
+func RecurrenceIntervalNEQ(v int) predicate.Event {
+	return predicate.Event(sql.FieldNEQ(FieldRecurrenceInterval, v))
+}
+
+// RecurrenceIntervalIn applies the In predicate on the "recurrence_interval" field.
+func RecurrenceIntervalIn(vs ...int) predicate.Event {
+	return predicate.Event(sql.FieldIn(FieldRecurrenceInterval, vs...))
+}
+
+// RecurrenceIntervalNotIn applies the NotIn predicate on the "recurrence_interval" field.
+func RecurrenceIntervalNotIn(vs ...int) predicate.Event {
+	return predicate.Event(sql.FieldNotIn(FieldRecurrenceInterval, vs...))
+}
+
+// RecurrenceIntervalGT applies the GT predicate on the "recurrence_interval" field.
+func RecurrenceIntervalGT(v int) predicate.Event {
+	return predicate.Event(sql.FieldGT(FieldRecurrenceInterval, v))
+}
+
+// RecurrenceIntervalGTE applies the GTE predicate on the "recurrence_interval" field.
+func RecurrenceIntervalGTE(v int) predicate.Event {
+	return predicate.Event(sql.FieldGTE(FieldRecurrenceInterval, v))
+}
+
+// RecurrenceIntervalLT applies the LT predicate on the "recurrence_interval" field.
+func RecurrenceIntervalLT(v int) predicate.Event {
+	return predicate.Event(sql.FieldLT(FieldRecurrenceInterval, v))
+}
+
+// RecurrenceIntervalLTE applies the LTE predicate on the "recurrence_interval" field.
+func RecurrenceIntervalLTE(v int) predicate.Event {
+	return predicate.Event(sql.FieldLTE(FieldRecurrenceInterval, v))
+}
+
+// RecurrenceIntervalIsNil applies the IsNil predicate on the "recurrence_interval" field.
+func RecurrenceIntervalIsNil() predicate.Event {
+	return predicate.Event(sql.FieldIsNull(FieldRecurrenceInterval))
+}
+
+// RecurrenceIntervalNotNil applies the NotNil predicate on the "recurrence_interval" field.
+func RecurrenceIntervalNotNil() predicate.Event {
+	return predicate.Event(sql.FieldNotNull(FieldRecurrenceInterval))
+}
+
+// RecurrenceUntilEQ applies the EQ predicate on the "recurrence_until" field.
+func RecurrenceUntilEQ(v time.Time) predicate.Event {
+	return predicate.Event(sql.FieldEQ(FieldRecurrenceUntil, v))
+}
+
+// RecurrenceUntilNEQ applies the NEQ predicate on the "recurrence_until" field.
+func RecurrenceUntilNEQ(v time.Time) predicate.Event {
+	return predicate.Event(sql.FieldNEQ(FieldRecurrenceUntil, v))
+}
+
+// RecurrenceUntilIn applies the In predicate on the "recurrence_until" field.
+func RecurrenceUntilIn(vs ...time.Time) predicate.Event {
+	return predicate.Event(sql.FieldIn(FieldRecurrenceUntil, vs...))
+}
+
+// RecurrenceUntilNotIn applies the NotIn predicate on the "recurrence_until" field.
+func RecurrenceUntilNotIn(vs ...time.Time) predicate.Event {
+	return predicate.Event(sql.FieldNotIn(FieldRecurrenceUntil, vs...))
+}
+
+// RecurrenceUntilGT applies the GT predicate on the "recurrence_until" field.
+func RecurrenceUntilGT(v time.Time) predicate.Event {
+	return predicate.Event(sql.FieldGT(FieldRecurrenceUntil, v))
+}
+
+// RecurrenceUntilGTE applies the GTE predicate on the "recurrence_until" field.
+func RecurrenceUntilGTE(v time.Time) predicate.Event {
+	return predicate.Event(sql.FieldGTE(FieldRecurrenceUntil, v))
+}
+
+// RecurrenceUntilLT applies the LT predicate on the "recurrence_until" field.
+func RecurrenceUntilLT(v time.Time) predicate.Event {
+	return predicate.Event(sql.FieldLT(FieldRecurrenceUntil, v))
+}
+
+// RecurrenceUntilLTE applies the LTE predicate on the "recurrence_until" field.
+func RecurrenceUntilLTE(v time.Time) predicate.Event {
+	return predicate.Event(sql.FieldLTE(FieldRecurrenceUntil, v))
+}
+
+// RecurrenceUntilIsNil applies the IsNil predicate on the "recurrence_until" field.
+func RecurrenceUntilIsNil() predicate.Event {
+	return predicate.Event(sql.FieldIsNull(FieldRecurrenceUntil))
+}
+
+// RecurrenceUntilNotNil applies the NotNil predicate on the "recurrence_until" field.
+func RecurrenceUntilNotNil() predicate.Event {
+	return predicate.Event(sql.FieldNotNull(FieldRecurrenceUntil))
+}
+
+// SeriesIndexEQ applies the EQ predicate on the "series_index" field.
+func SeriesIndexEQ(v int) predicate.Event {
+	return predicate.Event(sql.FieldEQ(FieldSeriesIndex, v))
+}
+
+// SeriesIndexNEQ applies the NEQ predicate on the "series_index" field.
+func SeriesIndexNEQ(v int) predicate.Event {
+	return predicate.Event(sql.FieldNEQ(FieldSeriesIndex, v))
+}
+
+// SeriesIndexIn applies the In predicate on the "series_index" field.
+func SeriesIndexIn(vs ...int) predicate.Event {
+	return predicate.Event(sql.FieldIn(FieldSeriesIndex, vs...))
+}
+
+// SeriesIndexNotIn applies the NotIn predicate on the "series_index" field.
+func SeriesIndexNotIn(vs ...int) predicate.Event {
+	return predicate.Event(sql.FieldNotIn(FieldSeriesIndex, vs...))
+}
+
+// SeriesIndexGT applies the GT predicate on the "series_index" field.
+func SeriesIndexGT(v int) predicate.Event {
+	return predicate.Event(sql.FieldGT(FieldSeriesIndex, v))
+}
+
+// SeriesIndexGTE applies the GTE predicate on the "series_index" field.
+func SeriesIndexGTE(v int) predicate.Event {
+	return predicate.Event(sql.FieldGTE(FieldSeriesIndex, v))
+}
+
+// SeriesIndexLT applies the LT predicate on the "series_index" field.
+func SeriesIndexLT(v int) predicate.Event {
+	return predicate.Event(sql.FieldLT(FieldSeriesIndex, v))
+}
+
+// SeriesIndexLTE applies the LTE predicate on the "series_index" field.
+func SeriesIndexLTE(v int) predicate.Event {
+	return predicate.Event(sql.FieldLTE(FieldSeriesIndex, v))
+}
+
+// SeriesIndexIsNil applies the IsNil predicate on the "series_index" field.
+func SeriesIndexIsNil() predicate.Event {
+	return predicate.Event(sql.FieldIsNull(FieldSeriesIndex))
+}
+
+// SeriesIndexNotNil applies the NotNil predicate on the "series_index" field.
+func SeriesIndexNotNil() predicate.Event {
+	return predicate.Event(sql.FieldNotNull(FieldSeriesIndex))
+}
+
+// SeriesCountEQ applies the EQ predicate on the "series_count" field.
+func SeriesCountEQ(v int) predicate.Event {
+	return predicate.Event(sql.FieldEQ(FieldSeriesCount, v))
+}
+
+// SeriesCountNEQ applies the NEQ predicate on the "series_count" field.
+func SeriesCountNEQ(v int) predicate.Event {
+	return predicate.Event(sql.FieldNEQ(FieldSeriesCount, v))
+}
+
+// SeriesCountIn applies the In predicate on the "series_count" field.
+func SeriesCountIn(vs ...int) predicate.Event {
+	return predicate.Event(sql.FieldIn(FieldSeriesCount, vs...))
+}
+
+// SeriesCountNotIn applies the NotIn predicate on the "series_count" field.
+func SeriesCountNotIn(vs ...int) predicate.Event {
+	return predicate.Event(sql.FieldNotIn(FieldSeriesCount, vs...))
+}
+
+// SeriesCountGT applies the GT predicate on the "series_count" field.
+func SeriesCountGT(v int) predicate.Event {
+	return predicate.Event(sql.FieldGT(FieldSeriesCount, v))
+}
+
+// SeriesCountGTE applies the GTE predicate on the "series_count" field.
+func SeriesCountGTE(v int) predicate.Event {
+	return predicate.Event(sql.FieldGTE(FieldSeriesCount, v))
+}
+
+// SeriesCountLT applies the LT predicate on the "series_count" field.
+func SeriesCountLT(v int) predicate.Event {
+	return predicate.Event(sql.FieldLT(FieldSeriesCount, v))
+}
+
+// SeriesCountLTE applies the LTE predicate on the "series_count" field.
+func SeriesCountLTE(v int) predicate.Event {
+	return predicate.Event(sql.FieldLTE(FieldSeriesCount, v))
+}
+
+// SeriesCountIsNil applies the IsNil predicate on the "series_count" field.
+func SeriesCountIsNil() predicate.Event {
+	return predicate.Event(sql.FieldIsNull(FieldSeriesCount))
+}
+
+// SeriesCountNotNil applies the NotNil predicate on the "series_count" field.
+func SeriesCountNotNil() predicate.Event {
+	return predicate.Event(sql.FieldNotNull(FieldSeriesCount))
 }
 
 // HasRsvps applies the HasEdge predicate on the "rsvps" edge.

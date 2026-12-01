@@ -916,3 +916,234 @@ func (s *EventFeatureSuite) TestSearchEventsSortedByStartAtAsc() {
 	s.Equal("Event Akhir", page2.Data[0].Title)
 	s.False(page2.Meta.HasMore)
 }
+
+func (s *EventFeatureSuite) TestRecurringEventsCreationAndValidation() {
+	ctx := context.Background()
+	parokiID, orgID := s.seedParokiAndOrg()
+	member, err := s.userFeature.EnsureUser(ctx, "orgmember-rec@paroki.org", "OMK Member", "", "email", "orgmember-rec@paroki.org")
+	s.Require().NoError(err)
+	_, err = s.client.User.UpdateOneID(member.ID).
+		SetPhone("+6281000000099").
+		SetTimezone("Asia/Makassar").
+		Save(ctx)
+	s.Require().NoError(err)
+	_, err = s.client.OrgMember.Create().
+		SetParokiID(parokiID).
+		SetOrgID(orgID).
+		SetUserID(member.ID).
+		SetRole("member").
+		SetStatus("active").
+		Save(ctx)
+	s.Require().NoError(err)
+
+	s.loginViaOTP("orgadmin@paroki.org")
+	s.SetHeader("X-Paroki-Id", parokiID.String())
+
+	loc, err := time.LoadLocation("Asia/Makassar")
+	s.Require().NoError(err)
+
+	// 1. Weekly series with count=4 and relative rsvpDeadline (-2h) emits only 1 creation notification.
+	s.waStub.calls = nil
+	start1 := time.Date(2030, 6, 1, 9, 0, 0, 0, loc)
+	end1 := time.Date(2030, 6, 1, 11, 0, 0, 0, loc)
+	deadline1 := start1.Add(-2 * time.Hour)
+	count4 := 4
+
+	s.Request("/api/events", http.MethodPost, domain.CreateEventRequest{
+		OrgID:        &orgID,
+		Title:        "Latihan Koor Mingguan",
+		StartAt:      start1,
+		EndAt:        end1,
+		Visibility:   "public",
+		RsvpDeadline: &deadline1,
+		Recurrence: &domain.EventRecurrenceInput{
+			Freq:     "weekly",
+			Interval: 1,
+			Count:    &count4,
+		},
+	})
+	s.Created()
+	first := testutil.DecodeAs[domain.EventResponse](s).Data
+	s.Require().NotNil(first.SeriesID)
+	s.Require().NotNil(first.SeriesIndex)
+	s.Require().NotNil(first.SeriesCount)
+	s.Equal(1, *first.SeriesIndex)
+	s.Equal(4, *first.SeriesCount)
+	s.Require().NotNil(first.RecurrenceFreq)
+	s.Equal("weekly", *first.RecurrenceFreq)
+	s.Require().NotNil(first.RecurrenceInterval)
+	s.Equal(1, *first.RecurrenceInterval)
+
+	// Only 1 notification for the entire series.
+	s.Len(s.waStub.calls, 1)
+	s.Contains(s.waStub.calls[0].payload.Body, "Kegiatan berulang")
+
+	// Search by seriesId returns all 4 occurrences in chronological order.
+	s.Request("/api/events/search", http.MethodPost, domain.SearchEventsRequest{
+		Filter: &domain.EventSearchFilter{SeriesID: first.SeriesID},
+		Limit:  10,
+	})
+	s.OK()
+	seriesRes := testutil.DecodeAs[[]domain.EventResponse](s)
+	s.Require().Len(seriesRes.Data, 4)
+	for i, occ := range seriesRes.Data {
+		s.Equal(i+1, *occ.SeriesIndex)
+		s.Equal(4, *occ.SeriesCount)
+		expectedStart := start1.AddDate(0, 0, i*7).UTC()
+		s.True(occ.StartAt.Equal(expectedStart), "occurrence %d start mismatch", i+1)
+		s.Require().NotNil(occ.RsvpDeadline)
+		s.True(occ.RsvpDeadline.Equal(expectedStart.Add(-2 * time.Hour)))
+	}
+
+	// 2. Monthly series with until spanning 3 occurrences.
+	startMonthly := time.Date(2030, 7, 15, 18, 0, 0, 0, loc)
+	untilMonthly := time.Date(2030, 9, 15, 18, 0, 0, 0, loc)
+	s.Request("/api/events", http.MethodPost, domain.CreateEventRequest{
+		OrgID:      &orgID,
+		Title:      "Rapat Bulanan",
+		StartAt:    startMonthly,
+		EndAt:      startMonthly.Add(90 * time.Minute),
+		Visibility: "public",
+		Recurrence: &domain.EventRecurrenceInput{
+			Freq:     "monthly",
+			Interval: 1,
+			Until:    &untilMonthly,
+		},
+	})
+	s.Created()
+	monthlyFirst := testutil.DecodeAs[domain.EventResponse](s).Data
+	s.Require().NotNil(monthlyFirst.SeriesID)
+	s.Equal(3, *monthlyFirst.SeriesCount)
+	s.Require().NotNil(monthlyFirst.RecurrenceUntil)
+
+	// 3. Validation errors (422) for invalid recurrence payloads.
+	count1 := 1
+	count53 := 53
+	untilTooMany := start1.AddDate(0, 0, 60)
+	invalidCases := []domain.EventRecurrenceInput{
+		{Freq: "yearly", Count: &count4},
+		{Freq: "weekly", Interval: 13, Count: &count4},
+		{Freq: "weekly", Count: &count1},
+		{Freq: "weekly", Count: &count53},
+		{Freq: "weekly"},
+		{Freq: "weekly", Count: &count4, Until: &untilMonthly},
+		{Freq: "daily", Interval: 1, Until: &untilTooMany},
+	}
+	for _, rec := range invalidCases {
+		rc := rec
+		s.Request("/api/events", http.MethodPost, domain.CreateEventRequest{
+			OrgID:      &orgID,
+			Title:      "Invalid Series",
+			StartAt:    start1,
+			EndAt:      end1,
+			Visibility: "public",
+			Recurrence: &rc,
+		})
+		s.UnprocessableEntity()
+	}
+}
+
+func (s *EventFeatureSuite) TestRecurringEventsScopeSingleAndFuture() {
+	parokiID, orgID := s.seedParokiAndOrg()
+	s.loginViaOTP("orgadmin@paroki.org")
+	s.SetHeader("X-Paroki-Id", parokiID.String())
+
+	loc, err := time.LoadLocation("Asia/Makassar")
+	s.Require().NoError(err)
+
+	start1 := time.Date(2030, 10, 1, 9, 0, 0, 0, loc)
+	end1 := time.Date(2030, 10, 1, 10, 0, 0, 0, loc)
+	count4 := 4
+
+	s.Request("/api/events", http.MethodPost, domain.CreateEventRequest{
+		OrgID:      &orgID,
+		Title:      "Doa Rosario",
+		StartAt:    start1,
+		EndAt:      end1,
+		Visibility: "public",
+		Recurrence: &domain.EventRecurrenceInput{
+			Freq:     "daily",
+			Interval: 1,
+			Count:    &count4,
+		},
+	})
+	s.Created()
+	first := testutil.DecodeAs[domain.EventResponse](s).Data
+
+	s.Request("/api/events/search", http.MethodPost, domain.SearchEventsRequest{
+		Filter: &domain.EventSearchFilter{SeriesID: first.SeriesID},
+		Limit:  10,
+	})
+	s.OK()
+	occ := testutil.DecodeAs[[]domain.EventResponse](s).Data
+	s.Require().Len(occ, 4)
+
+	// 1. Update #2 with scope=single: only #2 changes.
+	singleTitle := "Doa Rosario Khusus"
+	s.Request(fmt.Sprintf("/api/events/%s", occ[1].ID), http.MethodPatch, domain.UpdateEventRequest{
+		Title: &singleTitle,
+		Scope: "single",
+	})
+	s.OK()
+
+	s.Request("/api/events/search", http.MethodPost, domain.SearchEventsRequest{
+		Filter: &domain.EventSearchFilter{SeriesID: first.SeriesID},
+		Limit:  10,
+	})
+	s.OK()
+	afterSingle := testutil.DecodeAs[[]domain.EventResponse](s).Data
+	s.Equal("Doa Rosario", afterSingle[0].Title)
+	s.Equal("Doa Rosario Khusus", afterSingle[1].Title)
+	s.Equal("Doa Rosario", afterSingle[2].Title)
+
+	// 2. Update #2 with ?scope=future: shift time-of-day by +30m and duration to 90m; #1 unchanged, #2..#4 keep their own dates.
+	futureTitle := "Doa Rosario Sore"
+	shiftedStart2 := time.Date(2030, 10, 2, 9, 30, 0, 0, loc)
+	shiftedEnd2 := time.Date(2030, 10, 2, 11, 0, 0, 0, loc)
+	s.Request(fmt.Sprintf("/api/events/%s?scope=future", occ[1].ID), http.MethodPatch, domain.UpdateEventRequest{
+		Title:   &futureTitle,
+		StartAt: &shiftedStart2,
+		EndAt:   &shiftedEnd2,
+	})
+	s.OK()
+
+	s.Request("/api/events/search", http.MethodPost, domain.SearchEventsRequest{
+		Filter: &domain.EventSearchFilter{SeriesID: first.SeriesID},
+		Limit:  10,
+	})
+	s.OK()
+	afterFuture := testutil.DecodeAs[[]domain.EventResponse](s).Data
+	s.Require().Len(afterFuture, 4)
+	s.Equal("Doa Rosario", afterFuture[0].Title)
+	s.True(afterFuture[0].StartAt.Equal(start1.UTC()))
+	for i := 1; i < 4; i++ {
+		s.Equal("Doa Rosario Sore", afterFuture[i].Title)
+		expectedStart := time.Date(2030, 10, 1+i, 9, 30, 0, 0, loc).UTC()
+		expectedEnd := time.Date(2030, 10, 1+i, 11, 0, 0, 0, loc).UTC()
+		s.True(afterFuture[i].StartAt.Equal(expectedStart), "occ %d start mismatch", i+1)
+		s.True(afterFuture[i].EndAt.Equal(expectedEnd), "occ %d end mismatch", i+1)
+	}
+
+	// 3. Delete #4 with scope=single, then #2 with scope=future -> only #1 remains.
+	s.Request(fmt.Sprintf("/api/events/%s?scope=single", occ[3].ID), http.MethodDelete, nil)
+	s.NoContent()
+
+	s.Request("/api/events/search", http.MethodPost, domain.SearchEventsRequest{
+		Filter: &domain.EventSearchFilter{SeriesID: first.SeriesID},
+		Limit:  10,
+	})
+	s.OK()
+	s.Len(testutil.DecodeAs[[]domain.EventResponse](s).Data, 3)
+
+	s.Request(fmt.Sprintf("/api/events/%s?scope=future", occ[1].ID), http.MethodDelete, nil)
+	s.NoContent()
+
+	s.Request("/api/events/search", http.MethodPost, domain.SearchEventsRequest{
+		Filter: &domain.EventSearchFilter{SeriesID: first.SeriesID},
+		Limit:  10,
+	})
+	s.OK()
+	remaining := testutil.DecodeAs[[]domain.EventResponse](s).Data
+	s.Require().Len(remaining, 1)
+	s.Equal(occ[0].ID, remaining[0].ID)
+}

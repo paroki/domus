@@ -20,15 +20,19 @@ import (
 	"github.com/paroki/domus/internal/user"
 )
 
+// MaxRecurrenceOccurrences caps the maximum number of occurrences in a recurring event series.
+const MaxRecurrenceOccurrences = domain.MaxRecurrenceOccurrences
+
 // Re-export read-only DTO types and errors for downstream features.
 type (
-	Event               = domain.EventResponse
-	RSVP                = domain.EventRSVPResponse
-	RSVPSummary         = domain.EventRSVPSummaryResponse
-	SearchEventsRequest = domain.SearchEventsRequest
-	EventSearchFilter   = domain.EventSearchFilter
-	CreateEventRequest  = domain.CreateEventRequest
-	UpdateEventRequest  = domain.UpdateEventRequest
+	Event                = domain.EventResponse
+	RSVP                 = domain.EventRSVPResponse
+	RSVPSummary          = domain.EventRSVPSummaryResponse
+	SearchEventsRequest  = domain.SearchEventsRequest
+	EventSearchFilter    = domain.EventSearchFilter
+	EventRecurrenceInput = domain.EventRecurrenceInput
+	CreateEventRequest   = domain.CreateEventRequest
+	UpdateEventRequest   = domain.UpdateEventRequest
 )
 
 var (
@@ -253,9 +257,13 @@ func (f *Feature) UpdateEvent(ctx context.Context, p authx.Principal, eventID uu
 	return f.service.UpdateEvent(ctx, p, eventID, req)
 }
 
-// DeleteEvent soft-deletes an Event in the active paroki.
-func (f *Feature) DeleteEvent(ctx context.Context, p authx.Principal, eventID uuid.UUID) error {
-	return f.service.DeleteEvent(ctx, p, eventID)
+// DeleteEvent soft-deletes an Event (or future series occurrences when scope == "future") in the active paroki.
+func (f *Feature) DeleteEvent(ctx context.Context, p authx.Principal, eventID uuid.UUID, scope ...string) error {
+	sc := ""
+	if len(scope) > 0 {
+		sc = scope[0]
+	}
+	return f.service.DeleteEvent(ctx, p, eventID, sc)
 }
 
 // Register mounts /events routes under /api.

@@ -64,6 +64,7 @@ func (s *Service) SearchEvents(
 		in.Status = req.Filter.Status
 		in.From = req.Filter.From
 		in.To = req.Filter.To
+		in.SeriesID = req.Filter.SeriesID
 		in.EventIDs = req.Filter.EventIDs
 		if req.Filter.ParokiWideOnly != nil {
 			in.ParokiWideOnly = *req.Filter.ParokiWideOnly
@@ -368,7 +369,7 @@ func (s *Service) CreateEvent(ctx context.Context, p authx.Principal, req domain
 		return domain.EventResponse{}, err
 	}
 
-	created, err := s.repo.CreateEvent(ctx, repo.CreateEventInput{
+	baseInput := repo.CreateEventInput{
 		ParokiID:     p.ParokiID,
 		OrgID:        orgID,
 		CreatedBy:    p.UserID,
@@ -381,13 +382,29 @@ func (s *Service) CreateEvent(ctx context.Context, p authx.Principal, req domain
 		Visibility:   vis,
 		RsvpEnabled:  rsvpEnabled,
 		RsvpDeadline: rsvpDeadline,
-	})
+	}
+
+	if req.Recurrence == nil {
+		created, err := s.repo.CreateEvent(ctx, baseInput)
+		if err != nil {
+			return domain.EventResponse{}, err
+		}
+		s.notifyEventCreated(ctx, p.UserID, created)
+		return s.toEventResponse(created, info, myRole, true, canRsvp, time.Now().UTC()), nil
+	}
+
+	loc := s.ResolveParokiLocation(ctx, p.ParokiID)
+	inputs, err := expandRecurrenceInputs(baseInput, *req.Recurrence, loc)
 	if err != nil {
 		return domain.EventResponse{}, err
 	}
-	s.notifyEventCreated(ctx, p.UserID, created)
+	createdRows, err := s.repo.CreateEventsBulk(ctx, inputs)
+	if err != nil {
+		return domain.EventResponse{}, err
+	}
+	s.notifyEventCreated(ctx, p.UserID, createdRows[0])
 
-	return s.toEventResponse(created, info, myRole, true, canRsvp, time.Now().UTC()), nil
+	return s.toEventResponse(createdRows[0], info, myRole, true, canRsvp, time.Now().UTC()), nil
 }
 
 // UpdateEvent updates an existing Event in the active paroki.
@@ -485,9 +502,22 @@ func (s *Service) UpdateEvent(ctx context.Context, p authx.Principal, eventID uu
 		return domain.EventResponse{}, err
 	}
 
-	updated, err := s.repo.UpdateEvent(ctx, eventID, in)
+	scope, err := normalizeScope(req.Scope)
 	if err != nil {
 		return domain.EventResponse{}, err
+	}
+
+	var updated *ent.Event
+	if scope == "future" && existing.SeriesID != nil {
+		updated, err = s.updateFutureSeries(ctx, p.ParokiID, existing, req, in, effStart, effEnd, effDeadline)
+		if err != nil {
+			return domain.EventResponse{}, err
+		}
+	} else {
+		updated, err = s.repo.UpdateEvent(ctx, eventID, in)
+		if err != nil {
+			return domain.EventResponse{}, err
+		}
 	}
 	s.notifyEventCancelled(ctx, existing, updated)
 	s.notifyEventUpdated(ctx, existing, updated)
@@ -504,8 +534,12 @@ func (s *Service) UpdateEvent(ctx context.Context, p authx.Principal, eventID uu
 	return s.toEventResponse(updated, info, myRole, true, true, time.Now().UTC()), nil
 }
 
-// DeleteEvent soft-deletes an Event in the active paroki.
-func (s *Service) DeleteEvent(ctx context.Context, p authx.Principal, eventID uuid.UUID) error {
+// DeleteEvent soft-deletes an Event (or future series occurrences when scope == "future") in the active paroki.
+func (s *Service) DeleteEvent(ctx context.Context, p authx.Principal, eventID uuid.UUID, scope string) error {
+	normalizedScope, err := normalizeScope(scope)
+	if err != nil {
+		return err
+	}
 	existing, err := s.repo.FindEventInParoki(ctx, p.ParokiID, eventID)
 	if ent.IsNotFound(err) {
 		return domain.ErrEventNotFound
@@ -538,7 +572,11 @@ func (s *Service) DeleteEvent(ctx context.Context, p authx.Principal, eventID uu
 		}
 	}
 
-	return s.repo.SoftDeleteEvent(ctx, eventID, time.Now().UTC())
+	now := time.Now().UTC()
+	if normalizedScope == "future" && existing.SeriesID != nil {
+		return s.repo.SoftDeleteFutureSeriesEvents(ctx, p.ParokiID, *existing.SeriesID, existing.StartAt, now)
+	}
+	return s.repo.SoftDeleteEvent(ctx, eventID, now)
 }
 
 func (s *Service) resolveMyOrgRole(ctx context.Context, userID, orgID uuid.UUID, memberOrgIDs []uuid.UUID) (*string, error) {
@@ -601,30 +639,47 @@ func (s *Service) toEventResponse(row *ent.Event, info OrgInfo, myRole *string, 
 		createdBy = *row.CreatedBy
 	}
 
+	var recurrenceFreq *string
+	if row.RecurrenceFreq != nil {
+		v := string(*row.RecurrenceFreq)
+		recurrenceFreq = &v
+	}
+	var recurrenceUntil *time.Time
+	if row.RecurrenceUntil != nil {
+		t := row.RecurrenceUntil.UTC()
+		recurrenceUntil = &t
+	}
+
 	return domain.EventResponse{
-		ID:           row.ID,
-		ParokiID:     row.ParokiID,
-		OrgID:        row.OrgID,
-		OrgCode:      info.Code,
-		OrgName:      info.Name,
-		OrgKind:      info.Kind,
-		CreatedBy:    createdBy,
-		Title:        row.Title,
-		Jenis:        row.Jenis,
-		Description:  row.Description,
-		Location:     row.Location,
-		StartAt:      row.StartAt.UTC(),
-		EndAt:        row.EndAt.UTC(),
-		Visibility:   string(row.Visibility),
-		RsvpEnabled:  row.RsvpEnabled,
-		RsvpDeadline: deadline,
-		Status:       string(row.Status),
-		RsvpOpen:     rsvpOpen,
-		CanManage:    canManage,
-		CanRsvp:      canRsvp,
-		MyOrgRole:    myRole,
-		CreatedAt:    row.CreatedAt,
-		UpdatedAt:    row.UpdatedAt,
+		ID:                 row.ID,
+		ParokiID:           row.ParokiID,
+		OrgID:              row.OrgID,
+		OrgCode:            info.Code,
+		OrgName:            info.Name,
+		OrgKind:            info.Kind,
+		CreatedBy:          createdBy,
+		Title:              row.Title,
+		Jenis:              row.Jenis,
+		Description:        row.Description,
+		Location:           row.Location,
+		StartAt:            row.StartAt.UTC(),
+		EndAt:              row.EndAt.UTC(),
+		Visibility:         string(row.Visibility),
+		RsvpEnabled:        row.RsvpEnabled,
+		RsvpDeadline:       deadline,
+		Status:             string(row.Status),
+		SeriesID:           row.SeriesID,
+		RecurrenceFreq:     recurrenceFreq,
+		RecurrenceInterval: row.RecurrenceInterval,
+		RecurrenceUntil:    recurrenceUntil,
+		SeriesIndex:        row.SeriesIndex,
+		SeriesCount:        row.SeriesCount,
+		RsvpOpen:           rsvpOpen,
+		CanManage:          canManage,
+		CanRsvp:            canRsvp,
+		MyOrgRole:          myRole,
+		CreatedAt:          row.CreatedAt,
+		UpdatedAt:          row.UpdatedAt,
 	}
 }
 
@@ -674,4 +729,209 @@ func trimOptString(val *string) *string {
 
 func isMisaJenis(jenis *string) bool {
 	return jenis != nil && strings.EqualFold(strings.TrimSpace(*jenis), "misa")
+}
+
+func normalizeScope(raw string) (string, error) {
+	scope := strings.ToLower(strings.TrimSpace(raw))
+	if scope == "" {
+		return "single", nil
+	}
+	if scope != "single" && scope != "future" {
+		return "", domain.ValidationError("scope", "INVALID_SCOPE", "Scope must be 'single' or 'future'.")
+	}
+	return scope, nil
+}
+
+func expandRecurrenceInputs(base repo.CreateEventInput, rec domain.EventRecurrenceInput, loc *time.Location) ([]repo.CreateEventInput, error) {
+	freq := event.RecurrenceFreq(strings.ToLower(strings.TrimSpace(rec.Freq)))
+	switch freq {
+	case event.RecurrenceFreqDaily, event.RecurrenceFreqWeekly, event.RecurrenceFreqMonthly:
+	default:
+		return nil, domain.ValidationError("recurrence.freq", "INVALID_RECURRENCE_FREQ", "Recurrence frequency must be daily, weekly, or monthly.")
+	}
+
+	interval := rec.Interval
+	if interval == 0 {
+		interval = 1
+	}
+	if interval < 1 || interval > 12 {
+		return nil, domain.ValidationError("recurrence.interval", "INVALID_RECURRENCE_INTERVAL", "Recurrence interval must be between 1 and 12.")
+	}
+
+	if (rec.Count == nil && rec.Until == nil) || (rec.Count != nil && rec.Until != nil) {
+		return nil, domain.ValidationError("recurrence", "INVALID_RECURRENCE_END", "Specify either count or until for recurrence.")
+	}
+
+	if loc == nil {
+		loc = time.UTC
+	}
+	baseStartLocal := base.StartAt.In(loc)
+	duration := base.EndAt.Sub(base.StartAt)
+	var rsvpOffset *time.Duration
+	if base.RsvpDeadline != nil {
+		off := base.RsvpDeadline.Sub(base.StartAt)
+		rsvpOffset = &off
+	}
+
+	stepStart := func(idx int) time.Time {
+		switch freq {
+		case event.RecurrenceFreqDaily:
+			return baseStartLocal.AddDate(0, 0, idx*interval)
+		case event.RecurrenceFreqWeekly:
+			return baseStartLocal.AddDate(0, 0, idx*7*interval)
+		case event.RecurrenceFreqMonthly:
+			return baseStartLocal.AddDate(0, idx*interval, 0)
+		default:
+			return baseStartLocal
+		}
+	}
+
+	var starts []time.Time
+	var untilUTC *time.Time
+	if rec.Count != nil {
+		if *rec.Count < 2 || *rec.Count > domain.MaxRecurrenceOccurrences {
+			return nil, domain.ValidationError("recurrence.count", "INVALID_RECURRENCE_COUNT", "Recurrence count must be between 2 and 52.")
+		}
+		starts = make([]time.Time, 0, *rec.Count)
+		for i := 0; i < *rec.Count; i++ {
+			starts = append(starts, stepStart(i))
+		}
+	} else {
+		u := rec.Until.UTC()
+		untilUTC = &u
+		untilLocal := u.In(loc)
+		for i := 0; ; i++ {
+			occStart := stepStart(i)
+			if occStart.After(untilLocal) {
+				break
+			}
+			if len(starts) >= domain.MaxRecurrenceOccurrences {
+				return nil, domain.ValidationError("recurrence.until", "RECURRENCE_LIMIT_EXCEEDED", "Recurrence cannot exceed 52 occurrences.")
+			}
+			starts = append(starts, occStart)
+		}
+		if len(starts) < 2 {
+			return nil, domain.ValidationError("recurrence.until", "INVALID_RECURRENCE_RANGE", "Recurrence must produce at least 2 occurrences.")
+		}
+	}
+
+	seriesID := uuid.New()
+	total := len(starts)
+	inputs := make([]repo.CreateEventInput, 0, total)
+	for i, occStartLocal := range starts {
+		idx := i + 1
+		in := base
+		in.StartAt = occStartLocal.UTC()
+		in.EndAt = occStartLocal.Add(duration).UTC()
+		if rsvpOffset != nil {
+			d := occStartLocal.Add(*rsvpOffset).UTC()
+			in.RsvpDeadline = &d
+		}
+		in.SeriesID = &seriesID
+		in.RecurrenceFreq = &freq
+		in.RecurrenceInterval = &interval
+		in.RecurrenceUntil = untilUTC
+		in.SeriesIndex = &idx
+		in.SeriesCount = &total
+		inputs = append(inputs, in)
+	}
+	return inputs, nil
+}
+
+func (s *Service) updateFutureSeries(
+	ctx context.Context,
+	parokiID uuid.UUID,
+	existing *ent.Event,
+	req domain.UpdateEventRequest,
+	baseIn repo.UpdateEventInput,
+	effStart, effEnd time.Time,
+	effDeadline *time.Time,
+) (*ent.Event, error) {
+	futureRows, err := s.repo.ListFutureSeriesEvents(ctx, parokiID, *existing.SeriesID, existing.StartAt)
+	if err != nil {
+		return nil, err
+	}
+
+	loc := s.ResolveParokiLocation(ctx, parokiID)
+	timeChanged := req.StartAt != nil || req.EndAt != nil
+	oldStartLocal := existing.StartAt.In(loc)
+	newStartLocal := effStart.In(loc)
+	oldTOD := wallClockOffset(oldStartLocal)
+	newTOD := wallClockOffset(newStartLocal)
+	todDelta := newTOD - oldTOD
+	newDuration := effEnd.Sub(effStart)
+
+	var deadlineOffset *time.Duration
+	if req.RsvpDeadline != nil && (req.ClearRsvpDeadline == nil || !*req.ClearRsvpDeadline) {
+		off := effDeadline.Sub(effStart)
+		deadlineOffset = &off
+	}
+
+	var updatedTarget *ent.Event
+	err = s.repo.WithTx(ctx, func(txRepo *repo.Repository) error {
+		for _, row := range futureRows {
+			rowIn := baseIn
+			if timeChanged {
+				rowStartLocal := row.StartAt.In(loc)
+				rowTOD := wallClockOffset(rowStartLocal)
+				targetStartLocal := time.Date(rowStartLocal.Year(), rowStartLocal.Month(), rowStartLocal.Day(), 0, 0, 0, 0, loc).Add(rowTOD + todDelta)
+				rowStartUTC := targetStartLocal.UTC()
+				rowEndUTC := targetStartLocal.Add(newDuration).UTC()
+				rowIn.StartAt = &rowStartUTC
+				rowIn.EndAt = &rowEndUTC
+
+				if deadlineOffset != nil {
+					d := rowStartUTC.Add(*deadlineOffset)
+					rowIn.RsvpDeadline = &d
+				} else if req.StartAt != nil && row.RsvpDeadline != nil && !rowIn.ClearRsvpDeadline {
+					origOff := row.RsvpDeadline.Sub(row.StartAt)
+					d := rowStartUTC.Add(origOff)
+					rowIn.RsvpDeadline = &d
+				}
+			} else if deadlineOffset != nil {
+				d := row.StartAt.UTC().Add(*deadlineOffset)
+				rowIn.RsvpDeadline = &d
+			}
+
+			rowStartEff := row.StartAt.UTC()
+			if rowIn.StartAt != nil {
+				rowStartEff = *rowIn.StartAt
+			}
+			rowEndEff := row.EndAt.UTC()
+			if rowIn.EndAt != nil {
+				rowEndEff = *rowIn.EndAt
+			}
+			var rowDeadlineEff *time.Time
+			if !rowIn.ClearRsvpDeadline {
+				if rowIn.RsvpDeadline != nil {
+					rowDeadlineEff = rowIn.RsvpDeadline
+				} else {
+					rowDeadlineEff = row.RsvpDeadline
+				}
+			}
+			if err := validateTimeRange(rowStartEff, rowEndEff, rowDeadlineEff); err != nil {
+				return err
+			}
+
+			updated, err := txRepo.UpdateEvent(ctx, row.ID, rowIn)
+			if err != nil {
+				return err
+			}
+			if row.ID == existing.ID {
+				updatedTarget = updated
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return updatedTarget, nil
+}
+
+func wallClockOffset(t time.Time) time.Duration {
+	return time.Duration(t.Hour())*time.Hour +
+		time.Duration(t.Minute())*time.Minute +
+		time.Duration(t.Second())*time.Second +
+		time.Duration(t.Nanosecond())
 }

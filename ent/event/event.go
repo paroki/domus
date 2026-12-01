@@ -51,6 +51,18 @@ const (
 	FieldRsvpDeadline = "rsvp_deadline"
 	// FieldStatus holds the string denoting the status field in the database.
 	FieldStatus = "status"
+	// FieldSeriesID holds the string denoting the series_id field in the database.
+	FieldSeriesID = "series_id"
+	// FieldRecurrenceFreq holds the string denoting the recurrence_freq field in the database.
+	FieldRecurrenceFreq = "recurrence_freq"
+	// FieldRecurrenceInterval holds the string denoting the recurrence_interval field in the database.
+	FieldRecurrenceInterval = "recurrence_interval"
+	// FieldRecurrenceUntil holds the string denoting the recurrence_until field in the database.
+	FieldRecurrenceUntil = "recurrence_until"
+	// FieldSeriesIndex holds the string denoting the series_index field in the database.
+	FieldSeriesIndex = "series_index"
+	// FieldSeriesCount holds the string denoting the series_count field in the database.
+	FieldSeriesCount = "series_count"
 	// EdgeRsvps holds the string denoting the rsvps edge name in mutations.
 	EdgeRsvps = "rsvps"
 	// Table holds the table name of the event in the database.
@@ -84,6 +96,12 @@ var Columns = []string{
 	FieldRsvpEnabled,
 	FieldRsvpDeadline,
 	FieldStatus,
+	FieldSeriesID,
+	FieldRecurrenceFreq,
+	FieldRecurrenceInterval,
+	FieldRecurrenceUntil,
+	FieldSeriesIndex,
+	FieldSeriesCount,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -166,6 +184,30 @@ func StatusValidator(s Status) error {
 		return nil
 	default:
 		return fmt.Errorf("event: invalid enum value for status field: %q", s)
+	}
+}
+
+// RecurrenceFreq defines the type for the "recurrence_freq" enum field.
+type RecurrenceFreq string
+
+// RecurrenceFreq values.
+const (
+	RecurrenceFreqDaily   RecurrenceFreq = "daily"
+	RecurrenceFreqWeekly  RecurrenceFreq = "weekly"
+	RecurrenceFreqMonthly RecurrenceFreq = "monthly"
+)
+
+func (rf RecurrenceFreq) String() string {
+	return string(rf)
+}
+
+// RecurrenceFreqValidator is a validator for the "recurrence_freq" field enum values. It is called by the builders before save.
+func RecurrenceFreqValidator(rf RecurrenceFreq) error {
+	switch rf {
+	case RecurrenceFreqDaily, RecurrenceFreqWeekly, RecurrenceFreqMonthly:
+		return nil
+	default:
+		return fmt.Errorf("event: invalid enum value for recurrence_freq field: %q", rf)
 	}
 }
 
@@ -260,6 +302,36 @@ func ByRsvpDeadline(opts ...sql.OrderTermOption) OrderOption {
 // ByStatus orders the results by the status field.
 func ByStatus(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldStatus, opts...).ToFunc()
+}
+
+// BySeriesID orders the results by the series_id field.
+func BySeriesID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldSeriesID, opts...).ToFunc()
+}
+
+// ByRecurrenceFreq orders the results by the recurrence_freq field.
+func ByRecurrenceFreq(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldRecurrenceFreq, opts...).ToFunc()
+}
+
+// ByRecurrenceInterval orders the results by the recurrence_interval field.
+func ByRecurrenceInterval(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldRecurrenceInterval, opts...).ToFunc()
+}
+
+// ByRecurrenceUntil orders the results by the recurrence_until field.
+func ByRecurrenceUntil(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldRecurrenceUntil, opts...).ToFunc()
+}
+
+// BySeriesIndex orders the results by the series_index field.
+func BySeriesIndex(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldSeriesIndex, opts...).ToFunc()
+}
+
+// BySeriesCount orders the results by the series_count field.
+func BySeriesCount(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldSeriesCount, opts...).ToFunc()
 }
 
 // ByRsvpsCount orders the results by rsvps count.

@@ -228,6 +228,90 @@ func (_c *EventCreate) SetNillableStatus(v *event.Status) *EventCreate {
 	return _c
 }
 
+// SetSeriesID sets the "series_id" field.
+func (_c *EventCreate) SetSeriesID(v uuid.UUID) *EventCreate {
+	_c.mutation.SetSeriesID(v)
+	return _c
+}
+
+// SetNillableSeriesID sets the "series_id" field if the given value is not nil.
+func (_c *EventCreate) SetNillableSeriesID(v *uuid.UUID) *EventCreate {
+	if v != nil {
+		_c.SetSeriesID(*v)
+	}
+	return _c
+}
+
+// SetRecurrenceFreq sets the "recurrence_freq" field.
+func (_c *EventCreate) SetRecurrenceFreq(v event.RecurrenceFreq) *EventCreate {
+	_c.mutation.SetRecurrenceFreq(v)
+	return _c
+}
+
+// SetNillableRecurrenceFreq sets the "recurrence_freq" field if the given value is not nil.
+func (_c *EventCreate) SetNillableRecurrenceFreq(v *event.RecurrenceFreq) *EventCreate {
+	if v != nil {
+		_c.SetRecurrenceFreq(*v)
+	}
+	return _c
+}
+
+// SetRecurrenceInterval sets the "recurrence_interval" field.
+func (_c *EventCreate) SetRecurrenceInterval(v int) *EventCreate {
+	_c.mutation.SetRecurrenceInterval(v)
+	return _c
+}
+
+// SetNillableRecurrenceInterval sets the "recurrence_interval" field if the given value is not nil.
+func (_c *EventCreate) SetNillableRecurrenceInterval(v *int) *EventCreate {
+	if v != nil {
+		_c.SetRecurrenceInterval(*v)
+	}
+	return _c
+}
+
+// SetRecurrenceUntil sets the "recurrence_until" field.
+func (_c *EventCreate) SetRecurrenceUntil(v time.Time) *EventCreate {
+	_c.mutation.SetRecurrenceUntil(v)
+	return _c
+}
+
+// SetNillableRecurrenceUntil sets the "recurrence_until" field if the given value is not nil.
+func (_c *EventCreate) SetNillableRecurrenceUntil(v *time.Time) *EventCreate {
+	if v != nil {
+		_c.SetRecurrenceUntil(*v)
+	}
+	return _c
+}
+
+// SetSeriesIndex sets the "series_index" field.
+func (_c *EventCreate) SetSeriesIndex(v int) *EventCreate {
+	_c.mutation.SetSeriesIndex(v)
+	return _c
+}
+
+// SetNillableSeriesIndex sets the "series_index" field if the given value is not nil.
+func (_c *EventCreate) SetNillableSeriesIndex(v *int) *EventCreate {
+	if v != nil {
+		_c.SetSeriesIndex(*v)
+	}
+	return _c
+}
+
+// SetSeriesCount sets the "series_count" field.
+func (_c *EventCreate) SetSeriesCount(v int) *EventCreate {
+	_c.mutation.SetSeriesCount(v)
+	return _c
+}
+
+// SetNillableSeriesCount sets the "series_count" field if the given value is not nil.
+func (_c *EventCreate) SetNillableSeriesCount(v *int) *EventCreate {
+	if v != nil {
+		_c.SetSeriesCount(*v)
+	}
+	return _c
+}
+
 // SetID sets the "id" field.
 func (_c *EventCreate) SetID(v uuid.UUID) *EventCreate {
 	_c.mutation.SetID(v)
@@ -374,6 +458,11 @@ func (_c *EventCreate) check() error {
 			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "Event.status": %w`, err)}
 		}
 	}
+	if v, ok := _c.mutation.RecurrenceFreq(); ok {
+		if err := event.RecurrenceFreqValidator(v); err != nil {
+			return &ValidationError{Name: "recurrence_freq", err: fmt.Errorf(`ent: validator failed for field "Event.recurrence_freq": %w`, err)}
+		}
+	}
 	return nil
 }
 
@@ -476,6 +565,30 @@ func (_c *EventCreate) createSpec() (*Event, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.Status(); ok {
 		_spec.SetField(event.FieldStatus, field.TypeEnum, value)
 		_node.Status = value
+	}
+	if value, ok := _c.mutation.SeriesID(); ok {
+		_spec.SetField(event.FieldSeriesID, field.TypeUUID, value)
+		_node.SeriesID = &value
+	}
+	if value, ok := _c.mutation.RecurrenceFreq(); ok {
+		_spec.SetField(event.FieldRecurrenceFreq, field.TypeEnum, value)
+		_node.RecurrenceFreq = &value
+	}
+	if value, ok := _c.mutation.RecurrenceInterval(); ok {
+		_spec.SetField(event.FieldRecurrenceInterval, field.TypeInt, value)
+		_node.RecurrenceInterval = &value
+	}
+	if value, ok := _c.mutation.RecurrenceUntil(); ok {
+		_spec.SetField(event.FieldRecurrenceUntil, field.TypeTime, value)
+		_node.RecurrenceUntil = &value
+	}
+	if value, ok := _c.mutation.SeriesIndex(); ok {
+		_spec.SetField(event.FieldSeriesIndex, field.TypeInt, value)
+		_node.SeriesIndex = &value
+	}
+	if value, ok := _c.mutation.SeriesCount(); ok {
+		_spec.SetField(event.FieldSeriesCount, field.TypeInt, value)
+		_node.SeriesCount = &value
 	}
 	if nodes := _c.mutation.RsvpsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{

@@ -224,6 +224,12 @@ var (
 		{Name: "rsvp_enabled", Type: field.TypeBool, Default: true},
 		{Name: "rsvp_deadline", Type: field.TypeTime, Nullable: true},
 		{Name: "status", Type: field.TypeEnum, Enums: []string{"scheduled", "cancelled"}, Default: "scheduled"},
+		{Name: "series_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "recurrence_freq", Type: field.TypeEnum, Nullable: true, Enums: []string{"daily", "weekly", "monthly"}},
+		{Name: "recurrence_interval", Type: field.TypeInt, Nullable: true},
+		{Name: "recurrence_until", Type: field.TypeTime, Nullable: true},
+		{Name: "series_index", Type: field.TypeInt, Nullable: true},
+		{Name: "series_count", Type: field.TypeInt, Nullable: true},
 	}
 	// EventsTable holds the schema information for the "events" table.
 	EventsTable = &schema.Table{
@@ -250,6 +256,11 @@ var (
 				Name:    "event_paroki_id_visibility_status_start_at",
 				Unique:  false,
 				Columns: []*schema.Column{EventsColumns[6], EventsColumns[14], EventsColumns[17], EventsColumns[12]},
+			},
+			{
+				Name:    "event_paroki_id_series_id_start_at",
+				Unique:  false,
+				Columns: []*schema.Column{EventsColumns[6], EventsColumns[18], EventsColumns[12]},
 			},
 			{
 				Name:    "event_org_id",

@@ -6,33 +6,50 @@ import (
 	"github.com/google/uuid"
 )
 
+// MaxRecurrenceOccurrences caps the maximum number of occurrences in a recurring event series.
+const MaxRecurrenceOccurrences = 52
+
+// EventRecurrenceInput defines recurrence rules for creating a recurring event series.
+type EventRecurrenceInput struct {
+	Freq     string     `json:"freq" validate:"required,oneof=daily weekly monthly"`
+	Interval int        `json:"interval,omitempty" validate:"omitempty,min=1,max=12"`
+	Count    *int       `json:"count,omitempty" validate:"omitempty,min=2,max=52"`
+	Until    *time.Time `json:"until,omitempty"`
+}
+
 // EventResponse is the public API representation of an Event.
 type EventResponse struct {
-	ID           uuid.UUID                 `json:"id"`
-	ParokiID     uuid.UUID                 `json:"parokiId"`
-	OrgID        *uuid.UUID                `json:"orgId,omitempty"`
-	OrgCode      string                    `json:"orgCode,omitempty"`
-	OrgName      string                    `json:"orgName,omitempty"`
-	OrgKind      string                    `json:"orgKind,omitempty"`
-	CreatedBy    uuid.UUID                 `json:"createdBy"`
-	Title        string                    `json:"title"`
-	Jenis        *string                   `json:"jenis,omitempty"`
-	Description  *string                   `json:"description,omitempty"`
-	Location     *string                   `json:"location,omitempty"`
-	StartAt      time.Time                 `json:"startAt"`
-	EndAt        time.Time                 `json:"endAt"`
-	Visibility   string                    `json:"visibility"`
-	RsvpEnabled  bool                      `json:"rsvpEnabled"`
-	RsvpDeadline *time.Time                `json:"rsvpDeadline,omitempty"`
-	Status       string                    `json:"status"`
-	RsvpOpen     bool                      `json:"rsvpOpen"`
-	CanManage    bool                      `json:"canManage"`
-	CanRsvp      bool                      `json:"canRsvp"`
-	MyOrgRole    *string                   `json:"myOrgRole,omitempty"`
-	MyRsvp       *EventRSVPResponse        `json:"myRsvp,omitempty"`
-	RsvpSummary  *EventRSVPSummaryResponse `json:"rsvpSummary,omitempty"`
-	CreatedAt    time.Time                 `json:"createdAt"`
-	UpdatedAt    time.Time                 `json:"updatedAt"`
+	ID                 uuid.UUID                 `json:"id"`
+	ParokiID           uuid.UUID                 `json:"parokiId"`
+	OrgID              *uuid.UUID                `json:"orgId,omitempty"`
+	OrgCode            string                    `json:"orgCode,omitempty"`
+	OrgName            string                    `json:"orgName,omitempty"`
+	OrgKind            string                    `json:"orgKind,omitempty"`
+	CreatedBy          uuid.UUID                 `json:"createdBy"`
+	Title              string                    `json:"title"`
+	Jenis              *string                   `json:"jenis,omitempty"`
+	Description        *string                   `json:"description,omitempty"`
+	Location           *string                   `json:"location,omitempty"`
+	StartAt            time.Time                 `json:"startAt"`
+	EndAt              time.Time                 `json:"endAt"`
+	Visibility         string                    `json:"visibility"`
+	RsvpEnabled        bool                      `json:"rsvpEnabled"`
+	RsvpDeadline       *time.Time                `json:"rsvpDeadline,omitempty"`
+	Status             string                    `json:"status"`
+	SeriesID           *uuid.UUID                `json:"seriesId,omitempty"`
+	RecurrenceFreq     *string                   `json:"recurrenceFreq,omitempty"`
+	RecurrenceInterval *int                      `json:"recurrenceInterval,omitempty"`
+	RecurrenceUntil    *time.Time                `json:"recurrenceUntil,omitempty"`
+	SeriesIndex        *int                      `json:"seriesIndex,omitempty"`
+	SeriesCount        *int                      `json:"seriesCount,omitempty"`
+	RsvpOpen           bool                      `json:"rsvpOpen"`
+	CanManage          bool                      `json:"canManage"`
+	CanRsvp            bool                      `json:"canRsvp"`
+	MyOrgRole          *string                   `json:"myOrgRole,omitempty"`
+	MyRsvp             *EventRSVPResponse        `json:"myRsvp,omitempty"`
+	RsvpSummary        *EventRSVPSummaryResponse `json:"rsvpSummary,omitempty"`
+	CreatedAt          time.Time                 `json:"createdAt"`
+	UpdatedAt          time.Time                 `json:"updatedAt"`
 }
 
 // EventSearchFilter filters event search results.
@@ -45,6 +62,7 @@ type EventSearchFilter struct {
 	MyOrgsOnly     *bool       `json:"myOrgsOnly,omitempty"`
 	From           *time.Time  `json:"from,omitempty"`
 	To             *time.Time  `json:"to,omitempty"`
+	SeriesID       *uuid.UUID  `json:"seriesId,omitempty"`
 	EventIDs       []uuid.UUID `json:"-"`
 }
 
@@ -58,16 +76,17 @@ type SearchEventsRequest struct {
 
 // CreateEventRequest creates a new Event owned by an organization or the active paroki.
 type CreateEventRequest struct {
-	OrgID        *uuid.UUID `json:"orgId,omitempty"`
-	Title        string     `json:"title" validate:"required,min=1"`
-	Jenis        *string    `json:"jenis,omitempty"`
-	Description  *string    `json:"description,omitempty"`
-	Location     *string    `json:"location,omitempty"`
-	StartAt      time.Time  `json:"startAt" validate:"required"`
-	EndAt        time.Time  `json:"endAt" validate:"required"`
-	Visibility   string     `json:"visibility,omitempty" validate:"omitempty,oneof=public private"`
-	RsvpEnabled  *bool      `json:"rsvpEnabled,omitempty"`
-	RsvpDeadline *time.Time `json:"rsvpDeadline,omitempty"`
+	OrgID        *uuid.UUID            `json:"orgId,omitempty"`
+	Title        string                `json:"title" validate:"required,min=1"`
+	Jenis        *string               `json:"jenis,omitempty"`
+	Description  *string               `json:"description,omitempty"`
+	Location     *string               `json:"location,omitempty"`
+	StartAt      time.Time             `json:"startAt" validate:"required"`
+	EndAt        time.Time             `json:"endAt" validate:"required"`
+	Visibility   string                `json:"visibility,omitempty" validate:"omitempty,oneof=public private"`
+	RsvpEnabled  *bool                 `json:"rsvpEnabled,omitempty"`
+	RsvpDeadline *time.Time            `json:"rsvpDeadline,omitempty"`
+	Recurrence   *EventRecurrenceInput `json:"recurrence,omitempty"`
 }
 
 // UpdateEventRequest updates an existing Event.
@@ -83,6 +102,7 @@ type UpdateEventRequest struct {
 	RsvpDeadline      *time.Time `json:"rsvpDeadline,omitempty"`
 	ClearRsvpDeadline *bool      `json:"clearRsvpDeadline,omitempty"`
 	Status            *string    `json:"status,omitempty" validate:"omitempty,oneof=scheduled cancelled"`
+	Scope             string     `json:"scope,omitempty" validate:"omitempty,oneof=single future"`
 }
 
 // EventRSVPResponse is the public API representation of an EventRSVP.

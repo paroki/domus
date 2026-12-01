@@ -37,6 +37,12 @@ func (Event) Fields() []ent.Field {
 		field.Bool("rsvp_enabled").Default(true),
 		field.Time("rsvp_deadline").Optional().Nillable(),
 		field.Enum("status").Values("scheduled", "cancelled").Default("scheduled"),
+		field.UUID("series_id", uuid.UUID{}).Optional().Nillable(),
+		field.Enum("recurrence_freq").Values("daily", "weekly", "monthly").Optional().Nillable(),
+		field.Int("recurrence_interval").Optional().Nillable(),
+		field.Time("recurrence_until").Optional().Nillable(),
+		field.Int("series_index").Optional().Nillable(),
+		field.Int("series_count").Optional().Nillable(),
 	}
 }
 
@@ -54,6 +60,7 @@ func (Event) Indexes() []ent.Index {
 		index.Fields("paroki_id", "jenis", "start_at"),
 		index.Fields("paroki_id", "org_id", "start_at"),
 		index.Fields("paroki_id", "visibility", "status", "start_at"),
+		index.Fields("paroki_id", "series_id", "start_at"),
 		index.Fields("org_id"),
 	}
 }

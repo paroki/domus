@@ -294,6 +294,147 @@ func (_u *EventUpdate) SetNillableStatus(v *event.Status) *EventUpdate {
 	return _u
 }
 
+// SetSeriesID sets the "series_id" field.
+func (_u *EventUpdate) SetSeriesID(v uuid.UUID) *EventUpdate {
+	_u.mutation.SetSeriesID(v)
+	return _u
+}
+
+// SetNillableSeriesID sets the "series_id" field if the given value is not nil.
+func (_u *EventUpdate) SetNillableSeriesID(v *uuid.UUID) *EventUpdate {
+	if v != nil {
+		_u.SetSeriesID(*v)
+	}
+	return _u
+}
+
+// ClearSeriesID clears the value of the "series_id" field.
+func (_u *EventUpdate) ClearSeriesID() *EventUpdate {
+	_u.mutation.ClearSeriesID()
+	return _u
+}
+
+// SetRecurrenceFreq sets the "recurrence_freq" field.
+func (_u *EventUpdate) SetRecurrenceFreq(v event.RecurrenceFreq) *EventUpdate {
+	_u.mutation.SetRecurrenceFreq(v)
+	return _u
+}
+
+// SetNillableRecurrenceFreq sets the "recurrence_freq" field if the given value is not nil.
+func (_u *EventUpdate) SetNillableRecurrenceFreq(v *event.RecurrenceFreq) *EventUpdate {
+	if v != nil {
+		_u.SetRecurrenceFreq(*v)
+	}
+	return _u
+}
+
+// ClearRecurrenceFreq clears the value of the "recurrence_freq" field.
+func (_u *EventUpdate) ClearRecurrenceFreq() *EventUpdate {
+	_u.mutation.ClearRecurrenceFreq()
+	return _u
+}
+
+// SetRecurrenceInterval sets the "recurrence_interval" field.
+func (_u *EventUpdate) SetRecurrenceInterval(v int) *EventUpdate {
+	_u.mutation.ResetRecurrenceInterval()
+	_u.mutation.SetRecurrenceInterval(v)
+	return _u
+}
+
+// SetNillableRecurrenceInterval sets the "recurrence_interval" field if the given value is not nil.
+func (_u *EventUpdate) SetNillableRecurrenceInterval(v *int) *EventUpdate {
+	if v != nil {
+		_u.SetRecurrenceInterval(*v)
+	}
+	return _u
+}
+
+// AddRecurrenceInterval adds value to the "recurrence_interval" field.
+func (_u *EventUpdate) AddRecurrenceInterval(v int) *EventUpdate {
+	_u.mutation.AddRecurrenceInterval(v)
+	return _u
+}
+
+// ClearRecurrenceInterval clears the value of the "recurrence_interval" field.
+func (_u *EventUpdate) ClearRecurrenceInterval() *EventUpdate {
+	_u.mutation.ClearRecurrenceInterval()
+	return _u
+}
+
+// SetRecurrenceUntil sets the "recurrence_until" field.
+func (_u *EventUpdate) SetRecurrenceUntil(v time.Time) *EventUpdate {
+	_u.mutation.SetRecurrenceUntil(v)
+	return _u
+}
+
+// SetNillableRecurrenceUntil sets the "recurrence_until" field if the given value is not nil.
+func (_u *EventUpdate) SetNillableRecurrenceUntil(v *time.Time) *EventUpdate {
+	if v != nil {
+		_u.SetRecurrenceUntil(*v)
+	}
+	return _u
+}
+
+// ClearRecurrenceUntil clears the value of the "recurrence_until" field.
+func (_u *EventUpdate) ClearRecurrenceUntil() *EventUpdate {
+	_u.mutation.ClearRecurrenceUntil()
+	return _u
+}
+
+// SetSeriesIndex sets the "series_index" field.
+func (_u *EventUpdate) SetSeriesIndex(v int) *EventUpdate {
+	_u.mutation.ResetSeriesIndex()
+	_u.mutation.SetSeriesIndex(v)
+	return _u
+}
+
+// SetNillableSeriesIndex sets the "series_index" field if the given value is not nil.
+func (_u *EventUpdate) SetNillableSeriesIndex(v *int) *EventUpdate {
+	if v != nil {
+		_u.SetSeriesIndex(*v)
+	}
+	return _u
+}
+
+// AddSeriesIndex adds value to the "series_index" field.
+func (_u *EventUpdate) AddSeriesIndex(v int) *EventUpdate {
+	_u.mutation.AddSeriesIndex(v)
+	return _u
+}
+
+// ClearSeriesIndex clears the value of the "series_index" field.
+func (_u *EventUpdate) ClearSeriesIndex() *EventUpdate {
+	_u.mutation.ClearSeriesIndex()
+	return _u
+}
+
+// SetSeriesCount sets the "series_count" field.
+func (_u *EventUpdate) SetSeriesCount(v int) *EventUpdate {
+	_u.mutation.ResetSeriesCount()
+	_u.mutation.SetSeriesCount(v)
+	return _u
+}
+
+// SetNillableSeriesCount sets the "series_count" field if the given value is not nil.
+func (_u *EventUpdate) SetNillableSeriesCount(v *int) *EventUpdate {
+	if v != nil {
+		_u.SetSeriesCount(*v)
+	}
+	return _u
+}
+
+// AddSeriesCount adds value to the "series_count" field.
+func (_u *EventUpdate) AddSeriesCount(v int) *EventUpdate {
+	_u.mutation.AddSeriesCount(v)
+	return _u
+}
+
+// ClearSeriesCount clears the value of the "series_count" field.
+func (_u *EventUpdate) ClearSeriesCount() *EventUpdate {
+	_u.mutation.ClearSeriesCount()
+	return _u
+}
+
 // AddRsvpIDs adds the "rsvps" edge to the EventRSVP entity by IDs.
 func (_u *EventUpdate) AddRsvpIDs(ids ...uuid.UUID) *EventUpdate {
 	_u.mutation.AddRsvpIDs(ids...)
@@ -394,6 +535,11 @@ func (_u *EventUpdate) check() error {
 			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "Event.status": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.RecurrenceFreq(); ok {
+		if err := event.RecurrenceFreqValidator(v); err != nil {
+			return &ValidationError{Name: "recurrence_freq", err: fmt.Errorf(`ent: validator failed for field "Event.recurrence_freq": %w`, err)}
+		}
+	}
 	return nil
 }
 
@@ -480,6 +626,51 @@ func (_u *EventUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.Status(); ok {
 		_spec.SetField(event.FieldStatus, field.TypeEnum, value)
+	}
+	if value, ok := _u.mutation.SeriesID(); ok {
+		_spec.SetField(event.FieldSeriesID, field.TypeUUID, value)
+	}
+	if _u.mutation.SeriesIDCleared() {
+		_spec.ClearField(event.FieldSeriesID, field.TypeUUID)
+	}
+	if value, ok := _u.mutation.RecurrenceFreq(); ok {
+		_spec.SetField(event.FieldRecurrenceFreq, field.TypeEnum, value)
+	}
+	if _u.mutation.RecurrenceFreqCleared() {
+		_spec.ClearField(event.FieldRecurrenceFreq, field.TypeEnum)
+	}
+	if value, ok := _u.mutation.RecurrenceInterval(); ok {
+		_spec.SetField(event.FieldRecurrenceInterval, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedRecurrenceInterval(); ok {
+		_spec.AddField(event.FieldRecurrenceInterval, field.TypeInt, value)
+	}
+	if _u.mutation.RecurrenceIntervalCleared() {
+		_spec.ClearField(event.FieldRecurrenceInterval, field.TypeInt)
+	}
+	if value, ok := _u.mutation.RecurrenceUntil(); ok {
+		_spec.SetField(event.FieldRecurrenceUntil, field.TypeTime, value)
+	}
+	if _u.mutation.RecurrenceUntilCleared() {
+		_spec.ClearField(event.FieldRecurrenceUntil, field.TypeTime)
+	}
+	if value, ok := _u.mutation.SeriesIndex(); ok {
+		_spec.SetField(event.FieldSeriesIndex, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedSeriesIndex(); ok {
+		_spec.AddField(event.FieldSeriesIndex, field.TypeInt, value)
+	}
+	if _u.mutation.SeriesIndexCleared() {
+		_spec.ClearField(event.FieldSeriesIndex, field.TypeInt)
+	}
+	if value, ok := _u.mutation.SeriesCount(); ok {
+		_spec.SetField(event.FieldSeriesCount, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedSeriesCount(); ok {
+		_spec.AddField(event.FieldSeriesCount, field.TypeInt, value)
+	}
+	if _u.mutation.SeriesCountCleared() {
+		_spec.ClearField(event.FieldSeriesCount, field.TypeInt)
 	}
 	if _u.mutation.RsvpsCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -810,6 +1001,147 @@ func (_u *EventUpdateOne) SetNillableStatus(v *event.Status) *EventUpdateOne {
 	return _u
 }
 
+// SetSeriesID sets the "series_id" field.
+func (_u *EventUpdateOne) SetSeriesID(v uuid.UUID) *EventUpdateOne {
+	_u.mutation.SetSeriesID(v)
+	return _u
+}
+
+// SetNillableSeriesID sets the "series_id" field if the given value is not nil.
+func (_u *EventUpdateOne) SetNillableSeriesID(v *uuid.UUID) *EventUpdateOne {
+	if v != nil {
+		_u.SetSeriesID(*v)
+	}
+	return _u
+}
+
+// ClearSeriesID clears the value of the "series_id" field.
+func (_u *EventUpdateOne) ClearSeriesID() *EventUpdateOne {
+	_u.mutation.ClearSeriesID()
+	return _u
+}
+
+// SetRecurrenceFreq sets the "recurrence_freq" field.
+func (_u *EventUpdateOne) SetRecurrenceFreq(v event.RecurrenceFreq) *EventUpdateOne {
+	_u.mutation.SetRecurrenceFreq(v)
+	return _u
+}
+
+// SetNillableRecurrenceFreq sets the "recurrence_freq" field if the given value is not nil.
+func (_u *EventUpdateOne) SetNillableRecurrenceFreq(v *event.RecurrenceFreq) *EventUpdateOne {
+	if v != nil {
+		_u.SetRecurrenceFreq(*v)
+	}
+	return _u
+}
+
+// ClearRecurrenceFreq clears the value of the "recurrence_freq" field.
+func (_u *EventUpdateOne) ClearRecurrenceFreq() *EventUpdateOne {
+	_u.mutation.ClearRecurrenceFreq()
+	return _u
+}
+
+// SetRecurrenceInterval sets the "recurrence_interval" field.
+func (_u *EventUpdateOne) SetRecurrenceInterval(v int) *EventUpdateOne {
+	_u.mutation.ResetRecurrenceInterval()
+	_u.mutation.SetRecurrenceInterval(v)
+	return _u
+}
+
+// SetNillableRecurrenceInterval sets the "recurrence_interval" field if the given value is not nil.
+func (_u *EventUpdateOne) SetNillableRecurrenceInterval(v *int) *EventUpdateOne {
+	if v != nil {
+		_u.SetRecurrenceInterval(*v)
+	}
+	return _u
+}
+
+// AddRecurrenceInterval adds value to the "recurrence_interval" field.
+func (_u *EventUpdateOne) AddRecurrenceInterval(v int) *EventUpdateOne {
+	_u.mutation.AddRecurrenceInterval(v)
+	return _u
+}
+
+// ClearRecurrenceInterval clears the value of the "recurrence_interval" field.
+func (_u *EventUpdateOne) ClearRecurrenceInterval() *EventUpdateOne {
+	_u.mutation.ClearRecurrenceInterval()
+	return _u
+}
+
+// SetRecurrenceUntil sets the "recurrence_until" field.
+func (_u *EventUpdateOne) SetRecurrenceUntil(v time.Time) *EventUpdateOne {
+	_u.mutation.SetRecurrenceUntil(v)
+	return _u
+}
+
+// SetNillableRecurrenceUntil sets the "recurrence_until" field if the given value is not nil.
+func (_u *EventUpdateOne) SetNillableRecurrenceUntil(v *time.Time) *EventUpdateOne {
+	if v != nil {
+		_u.SetRecurrenceUntil(*v)
+	}
+	return _u
+}
+
+// ClearRecurrenceUntil clears the value of the "recurrence_until" field.
+func (_u *EventUpdateOne) ClearRecurrenceUntil() *EventUpdateOne {
+	_u.mutation.ClearRecurrenceUntil()
+	return _u
+}
+
+// SetSeriesIndex sets the "series_index" field.
+func (_u *EventUpdateOne) SetSeriesIndex(v int) *EventUpdateOne {
+	_u.mutation.ResetSeriesIndex()
+	_u.mutation.SetSeriesIndex(v)
+	return _u
+}
+
+// SetNillableSeriesIndex sets the "series_index" field if the given value is not nil.
+func (_u *EventUpdateOne) SetNillableSeriesIndex(v *int) *EventUpdateOne {
+	if v != nil {
+		_u.SetSeriesIndex(*v)
+	}
+	return _u
+}
+
+// AddSeriesIndex adds value to the "series_index" field.
+func (_u *EventUpdateOne) AddSeriesIndex(v int) *EventUpdateOne {
+	_u.mutation.AddSeriesIndex(v)
+	return _u
+}
+
+// ClearSeriesIndex clears the value of the "series_index" field.
+func (_u *EventUpdateOne) ClearSeriesIndex() *EventUpdateOne {
+	_u.mutation.ClearSeriesIndex()
+	return _u
+}
+
+// SetSeriesCount sets the "series_count" field.
+func (_u *EventUpdateOne) SetSeriesCount(v int) *EventUpdateOne {
+	_u.mutation.ResetSeriesCount()
+	_u.mutation.SetSeriesCount(v)
+	return _u
+}
+
+// SetNillableSeriesCount sets the "series_count" field if the given value is not nil.
+func (_u *EventUpdateOne) SetNillableSeriesCount(v *int) *EventUpdateOne {
+	if v != nil {
+		_u.SetSeriesCount(*v)
+	}
+	return _u
+}
+
+// AddSeriesCount adds value to the "series_count" field.
+func (_u *EventUpdateOne) AddSeriesCount(v int) *EventUpdateOne {
+	_u.mutation.AddSeriesCount(v)
+	return _u
+}
+
+// ClearSeriesCount clears the value of the "series_count" field.
+func (_u *EventUpdateOne) ClearSeriesCount() *EventUpdateOne {
+	_u.mutation.ClearSeriesCount()
+	return _u
+}
+
 // AddRsvpIDs adds the "rsvps" edge to the EventRSVP entity by IDs.
 func (_u *EventUpdateOne) AddRsvpIDs(ids ...uuid.UUID) *EventUpdateOne {
 	_u.mutation.AddRsvpIDs(ids...)
@@ -923,6 +1255,11 @@ func (_u *EventUpdateOne) check() error {
 			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "Event.status": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.RecurrenceFreq(); ok {
+		if err := event.RecurrenceFreqValidator(v); err != nil {
+			return &ValidationError{Name: "recurrence_freq", err: fmt.Errorf(`ent: validator failed for field "Event.recurrence_freq": %w`, err)}
+		}
+	}
 	return nil
 }
 
@@ -1026,6 +1363,51 @@ func (_u *EventUpdateOne) sqlSave(ctx context.Context) (_node *Event, err error)
 	}
 	if value, ok := _u.mutation.Status(); ok {
 		_spec.SetField(event.FieldStatus, field.TypeEnum, value)
+	}
+	if value, ok := _u.mutation.SeriesID(); ok {
+		_spec.SetField(event.FieldSeriesID, field.TypeUUID, value)
+	}
+	if _u.mutation.SeriesIDCleared() {
+		_spec.ClearField(event.FieldSeriesID, field.TypeUUID)
+	}
+	if value, ok := _u.mutation.RecurrenceFreq(); ok {
+		_spec.SetField(event.FieldRecurrenceFreq, field.TypeEnum, value)
+	}
+	if _u.mutation.RecurrenceFreqCleared() {
+		_spec.ClearField(event.FieldRecurrenceFreq, field.TypeEnum)
+	}
+	if value, ok := _u.mutation.RecurrenceInterval(); ok {
+		_spec.SetField(event.FieldRecurrenceInterval, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedRecurrenceInterval(); ok {
+		_spec.AddField(event.FieldRecurrenceInterval, field.TypeInt, value)
+	}
+	if _u.mutation.RecurrenceIntervalCleared() {
+		_spec.ClearField(event.FieldRecurrenceInterval, field.TypeInt)
+	}
+	if value, ok := _u.mutation.RecurrenceUntil(); ok {
+		_spec.SetField(event.FieldRecurrenceUntil, field.TypeTime, value)
+	}
+	if _u.mutation.RecurrenceUntilCleared() {
+		_spec.ClearField(event.FieldRecurrenceUntil, field.TypeTime)
+	}
+	if value, ok := _u.mutation.SeriesIndex(); ok {
+		_spec.SetField(event.FieldSeriesIndex, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedSeriesIndex(); ok {
+		_spec.AddField(event.FieldSeriesIndex, field.TypeInt, value)
+	}
+	if _u.mutation.SeriesIndexCleared() {
+		_spec.ClearField(event.FieldSeriesIndex, field.TypeInt)
+	}
+	if value, ok := _u.mutation.SeriesCount(); ok {
+		_spec.SetField(event.FieldSeriesCount, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedSeriesCount(); ok {
+		_spec.AddField(event.FieldSeriesCount, field.TypeInt, value)
+	}
+	if _u.mutation.SeriesCountCleared() {
+		_spec.ClearField(event.FieldSeriesCount, field.TypeInt)
 	}
 	if _u.mutation.RsvpsCleared() {
 		edge := &sqlgraph.EdgeSpec{

@@ -6249,33 +6249,42 @@ func (m *CasbinRuleMutation) ResetEdge(name string) error {
 // EventMutation represents an operation that mutates the Event nodes in the graph.
 type EventMutation struct {
 	config
-	op            Op
-	typ           string
-	id            *uuid.UUID
-	created_at    *time.Time
-	updated_at    *time.Time
-	created_by    *uuid.UUID
-	updated_by    *uuid.UUID
-	deleted_at    *time.Time
-	paroki_id     *uuid.UUID
-	org_id        *uuid.UUID
-	title         *string
-	jenis         *string
-	description   *string
-	location      *string
-	start_at      *time.Time
-	end_at        *time.Time
-	visibility    *event.Visibility
-	rsvp_enabled  *bool
-	rsvp_deadline *time.Time
-	status        *event.Status
-	clearedFields map[string]struct{}
-	rsvps         map[uuid.UUID]struct{}
-	removedrsvps  map[uuid.UUID]struct{}
-	clearedrsvps  bool
-	done          bool
-	oldValue      func(context.Context) (*Event, error)
-	predicates    []predicate.Event
+	op                     Op
+	typ                    string
+	id                     *uuid.UUID
+	created_at             *time.Time
+	updated_at             *time.Time
+	created_by             *uuid.UUID
+	updated_by             *uuid.UUID
+	deleted_at             *time.Time
+	paroki_id              *uuid.UUID
+	org_id                 *uuid.UUID
+	title                  *string
+	jenis                  *string
+	description            *string
+	location               *string
+	start_at               *time.Time
+	end_at                 *time.Time
+	visibility             *event.Visibility
+	rsvp_enabled           *bool
+	rsvp_deadline          *time.Time
+	status                 *event.Status
+	series_id              *uuid.UUID
+	recurrence_freq        *event.RecurrenceFreq
+	recurrence_interval    *int
+	addrecurrence_interval *int
+	recurrence_until       *time.Time
+	series_index           *int
+	addseries_index        *int
+	series_count           *int
+	addseries_count        *int
+	clearedFields          map[string]struct{}
+	rsvps                  map[uuid.UUID]struct{}
+	removedrsvps           map[uuid.UUID]struct{}
+	clearedrsvps           bool
+	done                   bool
+	oldValue               func(context.Context) (*Event, error)
+	predicates             []predicate.Event
 }
 
 var _ ent.Mutation = (*EventMutation)(nil)
@@ -7098,6 +7107,363 @@ func (m *EventMutation) ResetStatus() {
 	m.status = nil
 }
 
+// SetSeriesID sets the "series_id" field.
+func (m *EventMutation) SetSeriesID(u uuid.UUID) {
+	m.series_id = &u
+}
+
+// SeriesID returns the value of the "series_id" field in the mutation.
+func (m *EventMutation) SeriesID() (r uuid.UUID, exists bool) {
+	v := m.series_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSeriesID returns the old "series_id" field's value of the Event entity.
+// If the Event object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EventMutation) OldSeriesID(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSeriesID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSeriesID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSeriesID: %w", err)
+	}
+	return oldValue.SeriesID, nil
+}
+
+// ClearSeriesID clears the value of the "series_id" field.
+func (m *EventMutation) ClearSeriesID() {
+	m.series_id = nil
+	m.clearedFields[event.FieldSeriesID] = struct{}{}
+}
+
+// SeriesIDCleared returns if the "series_id" field was cleared in this mutation.
+func (m *EventMutation) SeriesIDCleared() bool {
+	_, ok := m.clearedFields[event.FieldSeriesID]
+	return ok
+}
+
+// ResetSeriesID resets all changes to the "series_id" field.
+func (m *EventMutation) ResetSeriesID() {
+	m.series_id = nil
+	delete(m.clearedFields, event.FieldSeriesID)
+}
+
+// SetRecurrenceFreq sets the "recurrence_freq" field.
+func (m *EventMutation) SetRecurrenceFreq(ef event.RecurrenceFreq) {
+	m.recurrence_freq = &ef
+}
+
+// RecurrenceFreq returns the value of the "recurrence_freq" field in the mutation.
+func (m *EventMutation) RecurrenceFreq() (r event.RecurrenceFreq, exists bool) {
+	v := m.recurrence_freq
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRecurrenceFreq returns the old "recurrence_freq" field's value of the Event entity.
+// If the Event object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EventMutation) OldRecurrenceFreq(ctx context.Context) (v *event.RecurrenceFreq, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRecurrenceFreq is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRecurrenceFreq requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRecurrenceFreq: %w", err)
+	}
+	return oldValue.RecurrenceFreq, nil
+}
+
+// ClearRecurrenceFreq clears the value of the "recurrence_freq" field.
+func (m *EventMutation) ClearRecurrenceFreq() {
+	m.recurrence_freq = nil
+	m.clearedFields[event.FieldRecurrenceFreq] = struct{}{}
+}
+
+// RecurrenceFreqCleared returns if the "recurrence_freq" field was cleared in this mutation.
+func (m *EventMutation) RecurrenceFreqCleared() bool {
+	_, ok := m.clearedFields[event.FieldRecurrenceFreq]
+	return ok
+}
+
+// ResetRecurrenceFreq resets all changes to the "recurrence_freq" field.
+func (m *EventMutation) ResetRecurrenceFreq() {
+	m.recurrence_freq = nil
+	delete(m.clearedFields, event.FieldRecurrenceFreq)
+}
+
+// SetRecurrenceInterval sets the "recurrence_interval" field.
+func (m *EventMutation) SetRecurrenceInterval(i int) {
+	m.recurrence_interval = &i
+	m.addrecurrence_interval = nil
+}
+
+// RecurrenceInterval returns the value of the "recurrence_interval" field in the mutation.
+func (m *EventMutation) RecurrenceInterval() (r int, exists bool) {
+	v := m.recurrence_interval
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRecurrenceInterval returns the old "recurrence_interval" field's value of the Event entity.
+// If the Event object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EventMutation) OldRecurrenceInterval(ctx context.Context) (v *int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRecurrenceInterval is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRecurrenceInterval requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRecurrenceInterval: %w", err)
+	}
+	return oldValue.RecurrenceInterval, nil
+}
+
+// AddRecurrenceInterval adds i to the "recurrence_interval" field.
+func (m *EventMutation) AddRecurrenceInterval(i int) {
+	if m.addrecurrence_interval != nil {
+		*m.addrecurrence_interval += i
+	} else {
+		m.addrecurrence_interval = &i
+	}
+}
+
+// AddedRecurrenceInterval returns the value that was added to the "recurrence_interval" field in this mutation.
+func (m *EventMutation) AddedRecurrenceInterval() (r int, exists bool) {
+	v := m.addrecurrence_interval
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearRecurrenceInterval clears the value of the "recurrence_interval" field.
+func (m *EventMutation) ClearRecurrenceInterval() {
+	m.recurrence_interval = nil
+	m.addrecurrence_interval = nil
+	m.clearedFields[event.FieldRecurrenceInterval] = struct{}{}
+}
+
+// RecurrenceIntervalCleared returns if the "recurrence_interval" field was cleared in this mutation.
+func (m *EventMutation) RecurrenceIntervalCleared() bool {
+	_, ok := m.clearedFields[event.FieldRecurrenceInterval]
+	return ok
+}
+
+// ResetRecurrenceInterval resets all changes to the "recurrence_interval" field.
+func (m *EventMutation) ResetRecurrenceInterval() {
+	m.recurrence_interval = nil
+	m.addrecurrence_interval = nil
+	delete(m.clearedFields, event.FieldRecurrenceInterval)
+}
+
+// SetRecurrenceUntil sets the "recurrence_until" field.
+func (m *EventMutation) SetRecurrenceUntil(t time.Time) {
+	m.recurrence_until = &t
+}
+
+// RecurrenceUntil returns the value of the "recurrence_until" field in the mutation.
+func (m *EventMutation) RecurrenceUntil() (r time.Time, exists bool) {
+	v := m.recurrence_until
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRecurrenceUntil returns the old "recurrence_until" field's value of the Event entity.
+// If the Event object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EventMutation) OldRecurrenceUntil(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRecurrenceUntil is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRecurrenceUntil requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRecurrenceUntil: %w", err)
+	}
+	return oldValue.RecurrenceUntil, nil
+}
+
+// ClearRecurrenceUntil clears the value of the "recurrence_until" field.
+func (m *EventMutation) ClearRecurrenceUntil() {
+	m.recurrence_until = nil
+	m.clearedFields[event.FieldRecurrenceUntil] = struct{}{}
+}
+
+// RecurrenceUntilCleared returns if the "recurrence_until" field was cleared in this mutation.
+func (m *EventMutation) RecurrenceUntilCleared() bool {
+	_, ok := m.clearedFields[event.FieldRecurrenceUntil]
+	return ok
+}
+
+// ResetRecurrenceUntil resets all changes to the "recurrence_until" field.
+func (m *EventMutation) ResetRecurrenceUntil() {
+	m.recurrence_until = nil
+	delete(m.clearedFields, event.FieldRecurrenceUntil)
+}
+
+// SetSeriesIndex sets the "series_index" field.
+func (m *EventMutation) SetSeriesIndex(i int) {
+	m.series_index = &i
+	m.addseries_index = nil
+}
+
+// SeriesIndex returns the value of the "series_index" field in the mutation.
+func (m *EventMutation) SeriesIndex() (r int, exists bool) {
+	v := m.series_index
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSeriesIndex returns the old "series_index" field's value of the Event entity.
+// If the Event object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EventMutation) OldSeriesIndex(ctx context.Context) (v *int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSeriesIndex is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSeriesIndex requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSeriesIndex: %w", err)
+	}
+	return oldValue.SeriesIndex, nil
+}
+
+// AddSeriesIndex adds i to the "series_index" field.
+func (m *EventMutation) AddSeriesIndex(i int) {
+	if m.addseries_index != nil {
+		*m.addseries_index += i
+	} else {
+		m.addseries_index = &i
+	}
+}
+
+// AddedSeriesIndex returns the value that was added to the "series_index" field in this mutation.
+func (m *EventMutation) AddedSeriesIndex() (r int, exists bool) {
+	v := m.addseries_index
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearSeriesIndex clears the value of the "series_index" field.
+func (m *EventMutation) ClearSeriesIndex() {
+	m.series_index = nil
+	m.addseries_index = nil
+	m.clearedFields[event.FieldSeriesIndex] = struct{}{}
+}
+
+// SeriesIndexCleared returns if the "series_index" field was cleared in this mutation.
+func (m *EventMutation) SeriesIndexCleared() bool {
+	_, ok := m.clearedFields[event.FieldSeriesIndex]
+	return ok
+}
+
+// ResetSeriesIndex resets all changes to the "series_index" field.
+func (m *EventMutation) ResetSeriesIndex() {
+	m.series_index = nil
+	m.addseries_index = nil
+	delete(m.clearedFields, event.FieldSeriesIndex)
+}
+
+// SetSeriesCount sets the "series_count" field.
+func (m *EventMutation) SetSeriesCount(i int) {
+	m.series_count = &i
+	m.addseries_count = nil
+}
+
+// SeriesCount returns the value of the "series_count" field in the mutation.
+func (m *EventMutation) SeriesCount() (r int, exists bool) {
+	v := m.series_count
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSeriesCount returns the old "series_count" field's value of the Event entity.
+// If the Event object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EventMutation) OldSeriesCount(ctx context.Context) (v *int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSeriesCount is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSeriesCount requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSeriesCount: %w", err)
+	}
+	return oldValue.SeriesCount, nil
+}
+
+// AddSeriesCount adds i to the "series_count" field.
+func (m *EventMutation) AddSeriesCount(i int) {
+	if m.addseries_count != nil {
+		*m.addseries_count += i
+	} else {
+		m.addseries_count = &i
+	}
+}
+
+// AddedSeriesCount returns the value that was added to the "series_count" field in this mutation.
+func (m *EventMutation) AddedSeriesCount() (r int, exists bool) {
+	v := m.addseries_count
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearSeriesCount clears the value of the "series_count" field.
+func (m *EventMutation) ClearSeriesCount() {
+	m.series_count = nil
+	m.addseries_count = nil
+	m.clearedFields[event.FieldSeriesCount] = struct{}{}
+}
+
+// SeriesCountCleared returns if the "series_count" field was cleared in this mutation.
+func (m *EventMutation) SeriesCountCleared() bool {
+	_, ok := m.clearedFields[event.FieldSeriesCount]
+	return ok
+}
+
+// ResetSeriesCount resets all changes to the "series_count" field.
+func (m *EventMutation) ResetSeriesCount() {
+	m.series_count = nil
+	m.addseries_count = nil
+	delete(m.clearedFields, event.FieldSeriesCount)
+}
+
 // AddRsvpIDs adds the "rsvps" edge to the EventRSVP entity by ids.
 func (m *EventMutation) AddRsvpIDs(ids ...uuid.UUID) {
 	if m.rsvps == nil {
@@ -7186,7 +7552,7 @@ func (m *EventMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *EventMutation) Fields() []string {
-	fields := make([]string, 0, 17)
+	fields := make([]string, 0, 23)
 	if m.created_at != nil {
 		fields = append(fields, event.FieldCreatedAt)
 	}
@@ -7238,6 +7604,24 @@ func (m *EventMutation) Fields() []string {
 	if m.status != nil {
 		fields = append(fields, event.FieldStatus)
 	}
+	if m.series_id != nil {
+		fields = append(fields, event.FieldSeriesID)
+	}
+	if m.recurrence_freq != nil {
+		fields = append(fields, event.FieldRecurrenceFreq)
+	}
+	if m.recurrence_interval != nil {
+		fields = append(fields, event.FieldRecurrenceInterval)
+	}
+	if m.recurrence_until != nil {
+		fields = append(fields, event.FieldRecurrenceUntil)
+	}
+	if m.series_index != nil {
+		fields = append(fields, event.FieldSeriesIndex)
+	}
+	if m.series_count != nil {
+		fields = append(fields, event.FieldSeriesCount)
+	}
 	return fields
 }
 
@@ -7280,6 +7664,18 @@ func (m *EventMutation) Field(name string) (ent.Value, bool) {
 		return m.RsvpDeadline()
 	case event.FieldStatus:
 		return m.Status()
+	case event.FieldSeriesID:
+		return m.SeriesID()
+	case event.FieldRecurrenceFreq:
+		return m.RecurrenceFreq()
+	case event.FieldRecurrenceInterval:
+		return m.RecurrenceInterval()
+	case event.FieldRecurrenceUntil:
+		return m.RecurrenceUntil()
+	case event.FieldSeriesIndex:
+		return m.SeriesIndex()
+	case event.FieldSeriesCount:
+		return m.SeriesCount()
 	}
 	return nil, false
 }
@@ -7323,6 +7719,18 @@ func (m *EventMutation) OldField(ctx context.Context, name string) (ent.Value, e
 		return m.OldRsvpDeadline(ctx)
 	case event.FieldStatus:
 		return m.OldStatus(ctx)
+	case event.FieldSeriesID:
+		return m.OldSeriesID(ctx)
+	case event.FieldRecurrenceFreq:
+		return m.OldRecurrenceFreq(ctx)
+	case event.FieldRecurrenceInterval:
+		return m.OldRecurrenceInterval(ctx)
+	case event.FieldRecurrenceUntil:
+		return m.OldRecurrenceUntil(ctx)
+	case event.FieldSeriesIndex:
+		return m.OldSeriesIndex(ctx)
+	case event.FieldSeriesCount:
+		return m.OldSeriesCount(ctx)
 	}
 	return nil, fmt.Errorf("unknown Event field %s", name)
 }
@@ -7451,6 +7859,48 @@ func (m *EventMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetStatus(v)
 		return nil
+	case event.FieldSeriesID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSeriesID(v)
+		return nil
+	case event.FieldRecurrenceFreq:
+		v, ok := value.(event.RecurrenceFreq)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRecurrenceFreq(v)
+		return nil
+	case event.FieldRecurrenceInterval:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRecurrenceInterval(v)
+		return nil
+	case event.FieldRecurrenceUntil:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRecurrenceUntil(v)
+		return nil
+	case event.FieldSeriesIndex:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSeriesIndex(v)
+		return nil
+	case event.FieldSeriesCount:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSeriesCount(v)
+		return nil
 	}
 	return fmt.Errorf("unknown Event field %s", name)
 }
@@ -7458,13 +7908,31 @@ func (m *EventMutation) SetField(name string, value ent.Value) error {
 // AddedFields returns all numeric fields that were incremented/decremented during
 // this mutation.
 func (m *EventMutation) AddedFields() []string {
-	return nil
+	var fields []string
+	if m.addrecurrence_interval != nil {
+		fields = append(fields, event.FieldRecurrenceInterval)
+	}
+	if m.addseries_index != nil {
+		fields = append(fields, event.FieldSeriesIndex)
+	}
+	if m.addseries_count != nil {
+		fields = append(fields, event.FieldSeriesCount)
+	}
+	return fields
 }
 
 // AddedField returns the numeric value that was incremented/decremented on a field
 // with the given name. The second boolean return value indicates that this field
 // was not set, or was not defined in the schema.
 func (m *EventMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case event.FieldRecurrenceInterval:
+		return m.AddedRecurrenceInterval()
+	case event.FieldSeriesIndex:
+		return m.AddedSeriesIndex()
+	case event.FieldSeriesCount:
+		return m.AddedSeriesCount()
+	}
 	return nil, false
 }
 
@@ -7473,6 +7941,27 @@ func (m *EventMutation) AddedField(name string) (ent.Value, bool) {
 // type.
 func (m *EventMutation) AddField(name string, value ent.Value) error {
 	switch name {
+	case event.FieldRecurrenceInterval:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddRecurrenceInterval(v)
+		return nil
+	case event.FieldSeriesIndex:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddSeriesIndex(v)
+		return nil
+	case event.FieldSeriesCount:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddSeriesCount(v)
+		return nil
 	}
 	return fmt.Errorf("unknown Event numeric field %s", name)
 }
@@ -7504,6 +7993,24 @@ func (m *EventMutation) ClearedFields() []string {
 	}
 	if m.FieldCleared(event.FieldRsvpDeadline) {
 		fields = append(fields, event.FieldRsvpDeadline)
+	}
+	if m.FieldCleared(event.FieldSeriesID) {
+		fields = append(fields, event.FieldSeriesID)
+	}
+	if m.FieldCleared(event.FieldRecurrenceFreq) {
+		fields = append(fields, event.FieldRecurrenceFreq)
+	}
+	if m.FieldCleared(event.FieldRecurrenceInterval) {
+		fields = append(fields, event.FieldRecurrenceInterval)
+	}
+	if m.FieldCleared(event.FieldRecurrenceUntil) {
+		fields = append(fields, event.FieldRecurrenceUntil)
+	}
+	if m.FieldCleared(event.FieldSeriesIndex) {
+		fields = append(fields, event.FieldSeriesIndex)
+	}
+	if m.FieldCleared(event.FieldSeriesCount) {
+		fields = append(fields, event.FieldSeriesCount)
 	}
 	return fields
 }
@@ -7542,6 +8049,24 @@ func (m *EventMutation) ClearField(name string) error {
 		return nil
 	case event.FieldRsvpDeadline:
 		m.ClearRsvpDeadline()
+		return nil
+	case event.FieldSeriesID:
+		m.ClearSeriesID()
+		return nil
+	case event.FieldRecurrenceFreq:
+		m.ClearRecurrenceFreq()
+		return nil
+	case event.FieldRecurrenceInterval:
+		m.ClearRecurrenceInterval()
+		return nil
+	case event.FieldRecurrenceUntil:
+		m.ClearRecurrenceUntil()
+		return nil
+	case event.FieldSeriesIndex:
+		m.ClearSeriesIndex()
+		return nil
+	case event.FieldSeriesCount:
+		m.ClearSeriesCount()
 		return nil
 	}
 	return fmt.Errorf("unknown Event nullable field %s", name)
@@ -7601,6 +8126,24 @@ func (m *EventMutation) ResetField(name string) error {
 		return nil
 	case event.FieldStatus:
 		m.ResetStatus()
+		return nil
+	case event.FieldSeriesID:
+		m.ResetSeriesID()
+		return nil
+	case event.FieldRecurrenceFreq:
+		m.ResetRecurrenceFreq()
+		return nil
+	case event.FieldRecurrenceInterval:
+		m.ResetRecurrenceInterval()
+		return nil
+	case event.FieldRecurrenceUntil:
+		m.ResetRecurrenceUntil()
+		return nil
+	case event.FieldSeriesIndex:
+		m.ResetSeriesIndex()
+		return nil
+	case event.FieldSeriesCount:
+		m.ResetSeriesCount()
 		return nil
 	}
 	return fmt.Errorf("unknown Event field %s", name)
