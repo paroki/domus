@@ -161,3 +161,14 @@ Run the narrowest verification covering your change before finishing:
 | UI tests                              | `bun test --cwd ui --pass-with-no-tests`                             |
 | Build embedded UI assets              | `mise run build:ui`                                                  |
 | Helm chart lint & render          | `helm lint charts --strict && helm template domus charts > /dev/null` |
+
+## 7. EGM Documentation Standard
+
+This repository uses the **Elephant-Goldfish Model (EGM)** documentation standard:
+
+- **Contract Filename (`target_filename`)**: Always use `EGM.md` (NOT `README.md`) when running `/egm:egm-bootstrap`. Root `EGM.md` holds the Repository Root Blueprint; every code directory holds its co-located `EGM.md` contract (`ent/` is excluded via `.egmignore`).
+- **Design Specifications**: Live flat in `docs/designs/<name>.md` (lowercase `snake_case`, following the EGM `design_doc.md` template) and are indexed in `docs/designs/SITEMAP.md`.
+- **Language Policy**:
+  - All EGM files (`EGM.md`, `docs/designs/*.md`, `docs/reports/*.md`) MUST be written in **English** (retain Indonesian domain/schema identifiers such as `keuskupan`, `paroki`, `wilayah`, `lingkungan`, `umat`, `klerus`, `liturgi_bidang`, `liturgi_jadwal`).
+  - Root `README.md` is strictly **human-facing in Bahasa Indonesia** — never overwrite or mix EGM machine contracts into root `README.md`.
+

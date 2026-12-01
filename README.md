@@ -4,26 +4,28 @@
 [![Build](https://img.shields.io/github/actions/workflow/status/paroki/domus/build.yml?branch=main&label=Build)](https://github.com/paroki/domus/actions/workflows/build.yml)
 [![Release](https://img.shields.io/github/v/release/paroki/domus)](https://github.com/paroki/domus/releases)
 
-**Parish Administration Digitalized.**
+**Administrasi Paroki dalam Satu Tempat.**
 
-Domus is a platform that helps parishes run their administration in one place: parishioner accounts, parish organizations, events and more. It is built for parish staff and volunteers, and aims to replace scattered spreadsheets and chat groups with a single, simple tool.
+Domus membantu paroki mengelola administrasi harian secara terpadu: data umat, klerus, organisasi, kegiatan, jadwal liturgi, hingga buku lagu. Dirancang untuk pengurus paroki dan relawan agar tidak lagi bergantung pada spreadsheet terpisah dan grup chat yang berserakan.
 
-## Features
+## Fitur Utama
 
-- **Accounts & Sign-in:** passwordless login via email, WhatsApp or Telegram one-time codes, or Google and GitHub. A guided onboarding links each person's WhatsApp and Telegram. Users can sign in from several devices.
-- **Parish & Diocese Data:** multiple parishes in one system, with territorial structure (zones and wards), shared lookup lists and calendar periods.
-- **Organizations:** parish councils, sections, categorical groups and wards/neighborhoods, with members, positions and time-limited invite links.
-- **Events & RSVP:** organizations publish events that are either open to the whole parish or private to their members, and members can RSVP.
-- **AI Assistant:** a chat assistant on the web, Telegram and WhatsApp that helps users with their parish data, within their own permissions.
+- **Akun & Masuk Tanpa Kata Sandi:** Masuk mudah lewat kode sekali pakai (OTP) melalui email, WhatsApp, atau Telegram, serta akun Google dan GitHub. Mendukung banyak perangkat dan notifikasi.
+- **Keuskupan & Paroki:** Kelola banyak paroki dalam satu sistem, lengkap dengan struktur teritorial (wilayah dan lingkungan) serta data referensi bersama.
+- **Data Umat & Klerus:** Buku Induk Data Umat per keluarga dan pencatatan data klerus beserta riwayat penugasan paroki.
+- **Organisasi Paroki:** Kelola Dewan Pastoral Paroki, seksi, kelompok kategorial, dan lingkungan—lengkap dengan periode kepengurusan, jabatan, anggota, dan tautan undangan.
+- **Kegiatan & Kehadiran (RSVP):** Publikasikan kegiatan terbuka untuk seluruh paroki atau khusus anggota organisasi, dengan jadwal berulang, konfirmasi kehadiran, dan pengingat otomatis.
+- **Liturgi & Buku Lagu:** Atur bidang pelayanan liturgi, penjadwalan petugas, serta pustaka lagu liturgi dan partitur.
+- **Asisten AI:** Asisten percakapan di web, Telegram, dan WhatsApp yang membantu mencari dan mengelola data paroki sesuai hak akses masing-masing pengguna.
 
-## Contributing & Security
+## Kontribusi & Keamanan
 
-Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). To report a vulnerability, see [SECURITY.md](SECURITY.md).
+Kontribusi sangat terbuka. Lihat [CONTRIBUTING.md](CONTRIBUTING.md) untuk panduan berkontribusi, dan [SECURITY.md](SECURITY.md) untuk melaporkan celah keamanan.
 
-## License
+## Lisensi
 
 [MIT](LICENSE)
 
 ---
 
-Made with ❤️ and ☕
+Dibuat dengan ❤️ dan ☕
