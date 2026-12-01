@@ -3,6 +3,8 @@ import test from "node:test";
 
 import type { LiturgiJadwal } from "~/features/liturgi/api/types";
 import {
+  buildUnifiedFeedItems,
+  deriveAutoRsvpStatus,
   groupEventsByHorizon,
   matchDutiesForFeed,
   partitionDutiesForFeed,
@@ -102,5 +104,59 @@ test("partitionDutiesForFeed splits pending and settled independently", () => {
   assert.deepEqual(
     result.settled.map((d) => d.petugas.id),
     ["p5", "p6"],
+  );
+});
+
+test("buildUnifiedFeedItems merges duties and events chronologically with duties first on ties", () => {
+  const duties = [
+    {
+      jadwal: { id: "d-late", startAt: "2026-12-02T10:00:00Z" },
+      petugas: { id: "p1", status: "assigned" },
+    },
+    {
+      jadwal: { id: "d-tie", startAt: "2026-12-01T10:00:00Z" },
+      petugas: { id: "p2", status: "assigned" },
+    },
+  ];
+  const events = [
+    { id: "e-tie", startAt: "2026-12-01T10:00:00Z" },
+    { id: "e-early", startAt: "2026-12-01T08:00:00Z" },
+  ];
+
+  const unified = buildUnifiedFeedItems(duties, events);
+
+  assert.deepEqual(
+    unified.map((item) =>
+      item.kind === "duty"
+        ? `duty:${item.duty.jadwal.id}`
+        : `event:${item.event.id}`,
+    ),
+    ["event:e-early", "duty:d-tie", "event:e-tie", "duty:d-late"],
+  );
+});
+
+test("deriveAutoRsvpStatus maps confirmed->going and declined->not_going when RSVP is open", () => {
+  assert.equal(
+    deriveAutoRsvpStatus({ rsvpEnabled: true, rsvpOpen: true }, "confirmed"),
+    "going",
+  );
+  assert.equal(
+    deriveAutoRsvpStatus({ rsvpEnabled: true, rsvpOpen: true }, "declined"),
+    "not_going",
+  );
+  assert.equal(
+    deriveAutoRsvpStatus(
+      { rsvpEnabled: true, rsvpOpen: true, myRsvp: { status: "going" } },
+      "confirmed",
+    ),
+    null,
+  );
+  assert.equal(
+    deriveAutoRsvpStatus({ rsvpEnabled: true, rsvpOpen: false }, "confirmed"),
+    null,
+  );
+  assert.equal(
+    deriveAutoRsvpStatus({ rsvpEnabled: false, rsvpOpen: true }, "declined"),
+    null,
   );
 });
