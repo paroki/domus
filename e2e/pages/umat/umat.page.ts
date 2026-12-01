@@ -356,17 +356,12 @@ export class UmatPage extends BasePage {
     });
   }
 
-  async expectReferensiVisible(
-    label: string,
-    scopeLabel: string,
-  ): Promise<void> {
+  async expectReferensiVisible(label: string): Promise<void> {
     const card = this.page
       .locator("div.rounded-xl")
       .filter({ has: this.page.getByText(label, { exact: true }) })
       .first();
     await card.waitFor({ state: "visible", timeout: 10_000 });
-    const scopeText = await card.getByText(scopeLabel, { exact: true }).count();
-    assert.ok(scopeText > 0, `Expected scope badge "${scopeLabel}"`);
   }
 
   async expectReferensiNotVisible(label: string): Promise<void> {

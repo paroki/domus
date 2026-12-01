@@ -273,7 +273,7 @@ When("I delete the umat", async function (this: DomusWorld) {
 // --- Kamus Referensi Umat ---
 
 When(
-  "I create a paroki umat referensi in category {string} with code {string} and label {string}",
+  "I create a global umat referensi in category {string} with code {string} and label {string}",
   async function (
     this: DomusWorld,
     category: string,
@@ -285,9 +285,9 @@ When(
 );
 
 Then(
-  "I see umat referensi {string} with scope {string}",
-  async function (this: DomusWorld, label: string, scopeLabel: string) {
-    await this.pages.umat.expectReferensiVisible(label, scopeLabel);
+  "I see umat referensi {string}",
+  async function (this: DomusWorld, label: string) {
+    await this.pages.umat.expectReferensiVisible(label);
   },
 );
 
