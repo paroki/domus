@@ -7,6 +7,7 @@ import {
   FileText,
   Pencil,
   Trash2,
+  X,
 } from "lucide-react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -23,6 +24,7 @@ import {
   InductivePageHeader,
   InductiveStepCard,
 } from "~/shared/ui/iui";
+import { MediaViewer } from "~/shared/ui/media-viewer/MediaViewer";
 import { useDeleteEvent, useUpdateEvent } from "../api/actions";
 import { resolveEventError } from "../api/errors";
 import { useActiveParoki, useEvent, useEventTypeLookups } from "../api/queries";
@@ -108,6 +110,9 @@ export default function EventDetailPage() {
   const [pendingDeleteNote, setPendingDeleteNote] = useState(false);
   const [pendingRemoveAttachmentIndex, setPendingRemoveAttachmentIndex] =
     useState<number | null>(null);
+  const [previewAttachmentIndex, setPreviewAttachmentIndex] = useState<
+    number | null
+  >(null);
   const [editScope, setEditScope] = useState<EventScope>("single");
   const [cancelScope, setCancelScope] = useState<EventScope>("single");
   const [deleteScope, setDeleteScope] = useState<EventScope>("single");
@@ -961,15 +966,27 @@ export default function EventDetailPage() {
                     </div>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <a
-                      href={att.viewUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={buttonClass("outline")}
-                    >
-                      <ExternalLink aria-hidden className="size-3.5" />
-                      {t("event.viewAttachmentAction")}
-                    </a>
+                    {(att.type === "pdf" || att.type === "image") &&
+                    att.viewUrl ? (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => setPreviewAttachmentIndex(idx)}
+                      >
+                        <FileText aria-hidden className="size-3.5" />
+                        {t("event.viewAttachmentAction")}
+                      </Button>
+                    ) : (
+                      <a
+                        href={att.viewUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={buttonClass("outline")}
+                      >
+                        <ExternalLink aria-hidden className="size-3.5" />
+                        {t("event.viewAttachmentAction")}
+                      </a>
+                    )}
                     <a
                       href={att.downloadUrl || att.viewUrl}
                       download={att.title}
@@ -1112,6 +1129,46 @@ export default function EventDetailPage() {
         onConfirm={confirmRemoveAttachment}
         onCancel={() => setPendingRemoveAttachmentIndex(null)}
       />
+
+      {previewAttachmentIndex !== null &&
+        ev.attachments?.[previewAttachmentIndex]?.viewUrl && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={
+              ev.attachments[previewAttachmentIndex]?.title ||
+              t("event.viewAttachmentAction")
+            }
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-2 sm:p-6"
+          >
+            <div className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-line bg-canvas shadow-xl">
+              <div className="flex items-center justify-between gap-2 border-b border-line bg-surface px-4 py-2.5">
+                <span className="truncate text-sm font-semibold text-fg">
+                  {ev.attachments[previewAttachmentIndex]?.title}
+                </span>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setPreviewAttachmentIndex(null)}
+                  aria-label={t("mediaViewer.exitFullscreen")}
+                >
+                  <X aria-hidden className="size-4" />
+                </Button>
+              </div>
+              <MediaViewer
+                src={ev.attachments[previewAttachmentIndex].viewUrl ?? ""}
+                downloadSrc={
+                  ev.attachments[previewAttachmentIndex].downloadUrl ||
+                  ev.attachments[previewAttachmentIndex].viewUrl
+                }
+                fileName={ev.attachments[previewAttachmentIndex].title}
+                mimeType={ev.attachments[previewAttachmentIndex].mimeType}
+                className="min-h-0 flex-1 rounded-none border-0"
+              />
+            </div>
+          </div>
+        )}
     </div>
   );
 }

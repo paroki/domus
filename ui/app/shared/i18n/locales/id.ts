@@ -1290,6 +1290,27 @@ const id = {
     errorUnreachable: "Server tidak dapat dijangkau. Periksa URL dan koneksi.",
     errorUnhealthy: "Server merespons status tidak sehat (HTTP {{status}}).",
   },
+  mediaViewer: {
+    loading: "Memuat dokumen…",
+    prevPage: "Halaman sebelumnya",
+    nextPage: "Halaman berikutnya",
+    pageIndicator: "{{current}} / {{total}}",
+    zoomOut: "Perkecil",
+    zoomIn: "Perbesar",
+    fitWidth: "Lebar",
+    fitPage: "Halaman",
+    fullscreen: "Layar penuh",
+    exitFullscreen: "Keluar layar penuh",
+    download: "Unduh",
+    retry: "Coba lagi",
+    imageAlt: "Pratinjau gambar",
+    pdfCanvasLabel: "Halaman PDF {{page}}",
+    errorLoad: "Gagal memuat dokumen. Periksa koneksi atau unduh file.",
+    errorPassword:
+      "Dokumen dilindungi kata sandi dan tidak dapat dibuka di sini.",
+    errorRender: "Gagal merender halaman dokumen.",
+    unsupportedType: "Format file ini belum mendukung pratinjau langsung.",
+  },
 } as const;
 
 export default id;

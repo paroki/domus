@@ -14,6 +14,7 @@ import { Button } from "~/shared/ui/Button";
 import { Card } from "~/shared/ui/Card";
 import { ConfirmDialog } from "~/shared/ui/ConfirmDialog";
 import { InductiveDangerZone } from "~/shared/ui/iui";
+import { MediaViewer } from "~/shared/ui/media-viewer/MediaViewer";
 import { useDeleteCantus, useUpdateCantus } from "../api/actions";
 import { resolveCantusErrorMessage } from "../api/errors";
 import type { Cantus, CantusMedia } from "../api/types";
@@ -992,33 +993,19 @@ export function CantusSectionCards({
           <div className="flex flex-col gap-4">
             {(cantus.media ?? []).map((m, idx) => {
               const src = m.viewUrl || m.downloadUrl;
-              if (m.type === "image" && src) {
+              if ((m.type === "image" || m.type === "pdf") && src) {
                 return (
-                  <div
+                  <MediaViewer
                     key={`media-view-${idx}`}
-                    className="flex flex-col gap-2 rounded-lg border border-line p-3"
-                  >
-                    <span className="text-sm font-semibold text-fg">
-                      {m.title || "Partitur Gambar"}
-                    </span>
-                    <img
-                      src={src}
-                      alt={m.title || cantus.judul || "Partitur"}
-                      loading="lazy"
-                      className="max-h-[32rem] w-full rounded-lg border border-line bg-canvas object-contain"
-                    />
-                    {m.downloadUrl && (
-                      <a
-                        href={m.downloadUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-lg border border-line px-4 text-sm font-semibold text-fg no-underline hover:bg-surface-2 sm:w-auto"
-                      >
-                        <ExternalLink aria-hidden className="size-4" />
-                        Unduh Partitur
-                      </a>
-                    )}
-                  </div>
+                    src={src}
+                    downloadSrc={m.downloadUrl}
+                    fileName={m.title}
+                    mimeType={m.type === "pdf" ? "application/pdf" : "image/*"}
+                    title={
+                      m.title ||
+                      (m.type === "pdf" ? "Partitur PDF" : "Partitur Gambar")
+                    }
+                  />
                 );
               }
               if (m.type === "audio" && src) {
