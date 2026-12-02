@@ -128,7 +128,7 @@ test("parseProviderModels and filterModelsByCapability handle valid and malforme
 test("SETTINGS_LAUNCHERS, indexSettingsByKey, and buildSettingsDraft work", () => {
   assert.deepEqual(
     SETTINGS_LAUNCHERS.map((item) => item.id),
-    ["telegram", "whatsapp", "aiProvider", "aiAgent", "s3"],
+    ["telegram", "whatsapp", "aiProvider", "aiAgent", "s3", "seed"],
   );
   const descriptions = SETTINGS_LAUNCHERS.map((item) => item.description);
   assert.ok(descriptions.every((d) => d.trim().length > 0));

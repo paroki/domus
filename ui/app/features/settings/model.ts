@@ -3,6 +3,7 @@ import {
   Bot,
   Building2,
   Cpu,
+  Database,
   HardDrive,
   type LucideIcon,
   MapPin,
@@ -78,7 +79,7 @@ export function getVisibleSettingsHubs(
 }
 
 export interface SettingsLauncherItem {
-  id: "telegram" | "whatsapp" | "aiProvider" | "aiAgent" | "s3";
+  id: "telegram" | "whatsapp" | "aiProvider" | "aiAgent" | "s3" | "seed";
   path: string;
   description: string;
   plate: 1 | 2 | 3 | 4 | 5 | 6;
@@ -121,6 +122,14 @@ export const SETTINGS_LAUNCHERS: SettingsLauncherItem[] = [
       "Konfigurasi penyimpanan objek S3 untuk unggahan media Cantus.",
     plate: 5,
     icon: HardDrive,
+  },
+  {
+    id: "seed",
+    path: "/settings/system/seed",
+    description:
+      "Impor data master struktur gerejawi, wilayah sipil, dan referensi umat.",
+    plate: 6,
+    icon: Database,
   },
 ];
 

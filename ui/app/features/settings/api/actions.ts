@@ -93,3 +93,26 @@ export function useSyncProviderModels() {
     },
   });
 }
+
+export function useRunSeed() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { file: File; update: boolean }) => {
+      const formData = new FormData();
+      formData.append("file", input.file);
+      formData.append("update", String(input.update));
+      return unwrap(
+        api.POST("/seed", {
+          body: formData as never,
+          bodySerializer: (b) => b as unknown as FormData,
+        }),
+        SETTING_ERRORS,
+      );
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({
+        queryKey: settingsKeys.seedStatus(),
+      });
+    },
+  });
+}

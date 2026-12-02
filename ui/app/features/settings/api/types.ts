@@ -19,3 +19,7 @@ export type CreateAgentProviderRequest =
   Schemas["domain.CreateAgentProviderRequest"];
 export type UpdateAgentProviderRequest =
   Schemas["domain.UpdateAgentProviderRequest"];
+export type SeedSnapshotCounts = Schemas["seed.SnapshotCounts"];
+export type SeedProgress = Schemas["seed.Progress"];
+export type SeedStatusResponse = Schemas["seed.StatusResponse"];
+export type SeedRunResponse = Schemas["seed.RunResponse"];

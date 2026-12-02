@@ -2257,6 +2257,30 @@ export interface paths {
     patch: operations["updateParoki"];
     trace?: never;
   };
+  "/seed": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get master data seed status
+     * @description Returns current live database row counts and active seed progress if a seed is running.
+     */
+    get: operations["getSeedStatus"];
+    put?: never;
+    /**
+     * Upload and run master data seed
+     * @description Accepts a multipart upload (.json.gz or .json) and seeds ecclesial, civil geography, parish territory, and umat reference data. Defaults to insert-only (ON CONFLICT DO NOTHING); set update=true to overwrite existing rows.
+     */
+    post: operations["runSeed"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/settings": {
     parameters: {
       query?: never;
@@ -5646,6 +5670,16 @@ export interface components {
       error?: components["schemas"]["httpx.ErrorPayload"];
       meta?: components["schemas"]["httpx.Meta"];
     };
+    "httpx.Envelope-seed_RunResponse": {
+      data?: components["schemas"]["seed.RunResponse"];
+      error?: components["schemas"]["httpx.ErrorPayload"];
+      meta?: components["schemas"]["httpx.Meta"];
+    };
+    "httpx.Envelope-seed_StatusResponse": {
+      data?: components["schemas"]["seed.StatusResponse"];
+      error?: components["schemas"]["httpx.ErrorPayload"];
+      meta?: components["schemas"]["httpx.Meta"];
+    };
     "httpx.ErrorPayload": {
       code?: string;
       details?: components["schemas"]["httpx.FieldError"][];
@@ -5662,6 +5696,38 @@ export interface components {
       limit?: number;
       nextCursor?: string;
       total?: number;
+    };
+    "seed.Progress": {
+      rows?: number;
+      step?: number;
+      table?: string;
+      total_steps?: number;
+    };
+    "seed.RunResponse": {
+      affected?: components["schemas"]["seed.SnapshotCounts"];
+      current?: components["schemas"]["seed.SnapshotCounts"];
+      duration_ms?: number;
+      snapshot?: components["schemas"]["seed.SnapshotCounts"];
+      update?: boolean;
+      version?: number;
+    };
+    "seed.SnapshotCounts": {
+      kecamatan?: number;
+      kelurahan?: number;
+      keuskupan?: number;
+      kevikepan?: number;
+      kota?: number;
+      lingkungan?: number;
+      lookups?: number;
+      paroki?: number;
+      total?: number;
+      umat_referensi?: number;
+      wilayah?: number;
+    };
+    "seed.StatusResponse": {
+      current?: components["schemas"]["seed.SnapshotCounts"];
+      progress?: components["schemas"]["seed.Progress"];
+      running?: boolean;
     };
     "setting.SettingResponse": {
       configured?: boolean;
@@ -14567,6 +14633,113 @@ export interface operations {
       };
       /** @description Unprocessable Entity */
       422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+    };
+  };
+  getSeedStatus: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-seed_StatusResponse"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+    };
+  };
+  runSeed: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Seed snapshot file (.json.gz or .json) */
+    requestBody?: {
+      content: {
+        "multipart/form-data": {
+          /**
+           * Format: binary
+           * @description Seed snapshot file (.json.gz or .json)
+           */
+          file: string;
+          /** @description Overwrite existing rows on conflict */
+          update?: boolean;
+        };
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-seed_RunResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Conflict */
+      409: {
         headers: {
           [name: string]: unknown;
         };

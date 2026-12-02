@@ -1061,6 +1061,7 @@ const id = {
       aiProvider: "AI Provider",
       aiAgent: "AI Agent",
       s3: "S3 Storage",
+      seed: "Seed Data Master",
     },
     channels: {
       telegramTitle: "Pengaturan Telegram",

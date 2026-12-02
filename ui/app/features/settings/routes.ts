@@ -30,4 +30,5 @@ export default [
     "./features/settings/pages/AIAgentPage.tsx",
   ),
   route("settings/system/s3", "./features/settings/pages/S3StoragePage.tsx"),
+  route("settings/system/seed", "./features/settings/pages/MasterSeedPage.tsx"),
 ] satisfies RouteConfig;

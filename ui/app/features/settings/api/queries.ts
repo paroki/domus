@@ -30,3 +30,19 @@ export function useAgentProviders(enabled = true) {
     enabled,
   });
 }
+
+export function seedStatusQueryOptions() {
+  return queryOptions({
+    queryKey: settingsKeys.seedStatus(),
+    queryFn: () => unwrap(api.GET("/seed"), SETTING_ERRORS),
+  });
+}
+
+export function useSeedStatus(enabled = true, polling = false) {
+  return useQuery({
+    ...seedStatusQueryOptions(),
+    enabled,
+    refetchInterval: (query) =>
+      polling || query.state.data?.running ? 250 : false,
+  });
+}
