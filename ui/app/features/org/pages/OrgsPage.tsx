@@ -13,7 +13,7 @@ import {
   InductivePageHeader,
 } from "~/shared/ui/iui";
 import { useOrgs } from "../api/queries";
-import { isParokiAdmin, kindLabel, ORG_KINDS, type OrgKind } from "../model";
+import { isParokiAdmin, jenisLabel, ORG_JENIS, type OrgJenis } from "../model";
 import type { Route } from "./+types/OrgsPage";
 
 export function meta({}: Route.MetaArgs) {
@@ -27,14 +27,14 @@ export default function OrgsPage() {
   const parokiAdmin = isParokiAdmin(me?.roles);
 
   const [myOrgsOnly, setMyOrgsOnly] = useState(false);
-  const [kindFilter, setKindFilter] = useState("");
+  const [jenisFilter, setJenisFilter] = useState("");
   const [q, setQ] = useState("");
 
   const orgsQuery = useOrgs(
     {
       q: q.trim() || undefined,
       filter: {
-        kind: (kindFilter as OrgKind) || undefined,
+        jenis: (jenisFilter as OrgJenis) || undefined,
         myOrgsOnly: myOrgsOnly || undefined,
       },
     },
@@ -104,14 +104,14 @@ export default function OrgsPage() {
         <div className="flex flex-1 flex-col gap-2 sm:flex-row sm:items-center sm:justify-end">
           <select
             aria-label={t("org.allKinds")}
-            value={kindFilter}
-            onChange={(e) => setKindFilter(e.target.value)}
+            value={jenisFilter}
+            onChange={(e) => setJenisFilter(e.target.value)}
             className="h-11 w-full rounded-lg border border-line bg-canvas px-3 text-sm text-fg sm:w-auto"
           >
             <option value="">{t("org.allKinds")}</option>
-            {ORG_KINDS.map((k) => (
-              <option key={k.value} value={k.value}>
-                {k.label}
+            {ORG_JENIS.map((j) => (
+              <option key={j.value} value={j.value}>
+                {j.label}
               </option>
             ))}
           </select>
@@ -171,7 +171,7 @@ export default function OrgsPage() {
                 <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
                   <span className="font-mono">#{org.code}</span>
                   <span className="font-mono">{org.slug}</span>
-                  <Badge tone="neutral">{kindLabel(org.kind ?? "")}</Badge>
+                  <Badge tone="neutral">{jenisLabel(org.jenis ?? "")}</Badge>
                   {org.myRole === "admin" && (
                     <Badge tone="warning">{t("org.orgAdminBadge")}</Badge>
                   )}

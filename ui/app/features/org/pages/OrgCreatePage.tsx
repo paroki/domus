@@ -13,7 +13,7 @@ import {
 import { useCreateOrg } from "../api/actions";
 import { resolveOrgError } from "../api/errors";
 import { useOrgLingkungan, useOrgs, useOrgWilayah } from "../api/queries";
-import { isParokiAdmin, ORG_KINDS, type OrgKind, slugifyCode } from "../model";
+import { isParokiAdmin, ORG_JENIS, type OrgJenis, slugifyCode } from "../model";
 import type { Route } from "./+types/OrgCreatePage";
 
 export function meta({}: Route.MetaArgs) {
@@ -27,7 +27,7 @@ export default function OrgCreatePage() {
   const hasParoki = Boolean(me?.activeParokiId);
   const parokiAdmin = isParokiAdmin(me?.roles);
 
-  const [kind, setKind] = useState<OrgKind>("section");
+  const [jenis, setJenis] = useState<OrgJenis>("komunitas");
   const [name, setName] = useState("");
   const [code, setCode] = useState("");
   const [slug, setSlug] = useState("");
@@ -43,12 +43,8 @@ export default function OrgCreatePage() {
   const [formError, setFormError] = useState<string | null>(null);
 
   const allOrgsForParent = useOrgs({ limit: 100 }, hasParoki && parokiAdmin);
-  const wilayahQuery = useOrgWilayah(
-    hasParoki && parokiAdmin && kind === "wilayah",
-  );
-  const lingkunganQuery = useOrgLingkungan(
-    hasParoki && parokiAdmin && kind === "lingkungan",
-  );
+  const wilayahQuery = useOrgWilayah(hasParoki && parokiAdmin);
+  const lingkunganQuery = useOrgLingkungan(hasParoki && parokiAdmin);
   const createOrg = useCreateOrg();
 
   const parentOptions =
@@ -77,15 +73,14 @@ export default function OrgCreatePage() {
 
     try {
       await createOrg.mutateAsync({
-        kind,
+        jenis,
         code: codeNum,
         slug: finalSlug,
         name: name.trim(),
         description: description.trim() || undefined,
         parentId: parentId || undefined,
-        wilayahId: kind === "wilayah" && wilayahId ? wilayahId : undefined,
-        lingkunganId:
-          kind === "lingkungan" && lingkunganId ? lingkunganId : undefined,
+        wilayahId: wilayahId || undefined,
+        lingkunganId: lingkunganId || undefined,
         initialAdminUserId: selfAssign && me?.id ? me.id : undefined,
         initialAdminEmail:
           !selfAssign && initialAdminEmail.trim()
@@ -151,13 +146,13 @@ export default function OrgCreatePage() {
               <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
                 Jenis Organisasi
                 <select
-                  value={kind}
-                  onChange={(e) => setKind(e.target.value as OrgKind)}
+                  value={jenis}
+                  onChange={(e) => setJenis(e.target.value as OrgJenis)}
                   className="h-11 rounded-lg border border-line bg-canvas px-3 text-sm text-fg"
                 >
-                  {ORG_KINDS.map((k) => (
-                    <option key={k.value} value={k.value}>
-                      {k.label}
+                  {ORG_JENIS.map((j) => (
+                    <option key={j.value} value={j.value}>
+                      {j.label}
                     </option>
                   ))}
                 </select>
@@ -219,41 +214,37 @@ export default function OrgCreatePage() {
                 </select>
               </label>
 
-              {kind === "wilayah" && (
-                <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-                  Wilayah / Stasi (opsional)
-                  <select
-                    value={wilayahId}
-                    onChange={(e) => setWilayahId(e.target.value)}
-                    className="h-11 rounded-lg border border-line bg-canvas px-3 text-sm text-fg"
-                  >
-                    <option value="">Pilih wilayah</option>
-                    {(wilayahQuery.data ?? []).map((z) => (
-                      <option key={z.id} value={z.id}>
-                        {z.nama} ({z.kode})
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )}
+              <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
+                Wilayah / Stasi (opsional)
+                <select
+                  value={wilayahId}
+                  onChange={(e) => setWilayahId(e.target.value)}
+                  className="h-11 rounded-lg border border-line bg-canvas px-3 text-sm text-fg"
+                >
+                  <option value="">Pilih wilayah</option>
+                  {(wilayahQuery.data ?? []).map((z) => (
+                    <option key={z.id} value={z.id}>
+                      {z.nama} ({z.kode})
+                    </option>
+                  ))}
+                </select>
+              </label>
 
-              {kind === "lingkungan" && (
-                <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-                  Lingkungan (opsional)
-                  <select
-                    value={lingkunganId}
-                    onChange={(e) => setLingkunganId(e.target.value)}
-                    className="h-11 rounded-lg border border-line bg-canvas px-3 text-sm text-fg"
-                  >
-                    <option value="">Pilih lingkungan</option>
-                    {(lingkunganQuery.data ?? []).map((w) => (
-                      <option key={w.id} value={w.id}>
-                        {w.nama} ({w.kode})
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )}
+              <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
+                Lingkungan (opsional)
+                <select
+                  value={lingkunganId}
+                  onChange={(e) => setLingkunganId(e.target.value)}
+                  className="h-11 rounded-lg border border-line bg-canvas px-3 text-sm text-fg"
+                >
+                  <option value="">Pilih lingkungan</option>
+                  {(lingkunganQuery.data ?? []).map((w) => (
+                    <option key={w.id} value={w.id}>
+                      {w.nama} ({w.kode})
+                    </option>
+                  ))}
+                </select>
+              </label>
 
               <label className="flex flex-col gap-1.5 text-sm font-medium text-fg sm:col-span-2">
                 Deskripsi (opsional)

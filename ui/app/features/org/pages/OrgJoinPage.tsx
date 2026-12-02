@@ -28,7 +28,7 @@ import {
 } from "../api/actions";
 import { resolveOrgError } from "../api/errors";
 import { useOrgAuthProviders, useOrgInvitePreview } from "../api/queries";
-import { inviteStatusMeta, kindLabel, providerLabel } from "../model";
+import { inviteStatusMeta, jenisLabel, providerLabel } from "../model";
 import type { Route } from "./+types/OrgJoinPage";
 
 export function meta({}: Route.MetaArgs) {
@@ -218,7 +218,7 @@ export default function OrgJoinPage() {
           <h1 className="text-xl font-bold text-fg">{preview.orgName}</h1>
           <p className="text-sm text-muted">{preview.parokiName}</p>
           <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
-            <Badge tone="neutral">{kindLabel(preview.orgKind ?? "")}</Badge>
+            <Badge tone="neutral">{jenisLabel(preview.orgJenis ?? "")}</Badge>
             <Badge tone={statusMeta.tone}>{statusMeta.label}</Badge>
             <Badge tone="neutral">
               {preview.role === "admin"

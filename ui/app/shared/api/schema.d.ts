@@ -3388,14 +3388,7 @@ export interface components {
       initialAdminName?: string;
       initialAdminUserId?: string;
       /** @enum {string} */
-      kind?:
-        | "dpp"
-        | "bgkp"
-        | "section"
-        | "categorical"
-        | "wilayah"
-        | "lingkungan"
-        | "community";
+      jenis?: "struktural" | "kategorial" | "komunitas" | "panitia";
       lingkunganId?: string;
       name: string;
       parentId?: string;
@@ -3565,7 +3558,7 @@ export interface components {
       note?: string;
       orgCode?: string;
       orgId?: string;
-      orgKind?: string;
+      orgJenis?: string;
       orgName?: string;
       parokiId?: string;
       recurrenceFreq?: string;
@@ -4047,7 +4040,7 @@ export interface components {
       expiresAt?: string;
       orgCode?: string;
       orgId?: string;
-      orgKind?: string;
+      orgJenis?: string;
       orgName?: string;
       parokiCode?: string;
       parokiId?: string;
@@ -4142,7 +4135,7 @@ export interface components {
       createdAt?: string;
       description?: string;
       id?: string;
-      kind?: string;
+      jenis?: string;
       lingkunganId?: string;
       myRole?: string;
       name?: string;
@@ -4156,14 +4149,7 @@ export interface components {
       active?: boolean;
       code?: number;
       /** @enum {string} */
-      kind?:
-        | "dpp"
-        | "bgkp"
-        | "section"
-        | "categorical"
-        | "wilayah"
-        | "lingkungan"
-        | "community";
+      jenis?: "struktural" | "kategorial" | "komunitas" | "panitia";
       myOrgsOnly?: boolean;
       parentId?: string;
       slug?: string;
@@ -5042,14 +5028,7 @@ export interface components {
       code?: number;
       description?: string;
       /** @enum {string} */
-      kind?:
-        | "dpp"
-        | "bgkp"
-        | "section"
-        | "categorical"
-        | "wilayah"
-        | "lingkungan"
-        | "community";
+      jenis?: "struktural" | "kategorial" | "komunitas" | "panitia";
       lingkunganId?: string;
       name?: string;
       parentId?: string;
