@@ -1,4 +1,4 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { useIsRestoring, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Navigate, Outlet, useLocation } from "react-router";
@@ -15,6 +15,7 @@ export default function RequireAuth() {
   const { t } = useTranslation();
   const location = useLocation();
   const qc = useQueryClient();
+  const isRestoring = useIsRestoring();
   const { data: me, isLoading, error } = useMe();
 
   useEffect(() => {
@@ -28,7 +29,7 @@ export default function RequireAuth() {
     }
   }, [me, error, qc]);
 
-  if (isLoading && !me) {
+  if ((isRestoring || isLoading) && !me) {
     return (
       <div
         role="status"
