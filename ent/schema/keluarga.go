@@ -38,7 +38,7 @@ func (Keluarga) Fields() []ent.Field {
 		field.UUID("wilayah_id", uuid.UUID{}).Optional().Nillable(),
 		field.UUID("lingkungan_id", uuid.UUID{}).Optional().Nillable(),
 		field.String("nomor_registrasi").NotEmpty(),
-		field.String("nomor_kk_enc").Optional().Nillable(),
+		field.String("nomor_kk_enc").Optional().Nillable().Sensitive(),
 		field.String("nomor_kk_hash").Optional().Nillable(),
 		field.String("nama_keluarga").NotEmpty(),
 		field.String("alamat").Optional().Nillable(),
@@ -73,6 +73,10 @@ func (Keluarga) Indexes() []ent.Index {
 			Annotations(entsql.IndexWhere("nomor_kk_hash IS NOT NULL AND deleted_at IS NULL")).
 			StorageKey("keluarga_paroki_nomor_kk_hash_active"),
 		index.Fields("paroki_id", "wilayah_id", "lingkungan_id", "aktif"),
+		index.Fields("paroki_id", "lingkungan_id"),
+		index.Fields("kota_id"),
+		index.Fields("kecamatan_id"),
+		index.Fields("kelurahan_id"),
 		index.Fields("paroki_id", "nama_keluarga"),
 		index.Fields("paroki_id", "created_at", "id"),
 	}

@@ -57,7 +57,6 @@ func (Tenant) Indexes() []ent.Index {
 	return []ent.Index{
 		index.Fields("keuskupan_id", "scope_type"),
 		index.Fields("paroki_id"),
-		index.Fields("status"),
 		index.Fields("keuskupan_id").
 			Unique().
 			StorageKey("idx_tenants_keuskupan_active_uniq").

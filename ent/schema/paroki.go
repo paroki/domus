@@ -93,9 +93,11 @@ func (Paroki) Edges() []ent.Edge {
 // Indexes returns the indexes for the Paroki entity.
 func (Paroki) Indexes() []ent.Index {
 	return []ent.Index{
-		index.Fields("kode").Unique(),
-		index.Fields("slug").Unique(),
 		index.Fields("keuskupan_id", "kevikepan_id", "active"),
+		index.Fields("kevikepan_id"),
 		index.Fields("induk_id"),
+		index.Fields("kota_id"),
+		index.Fields("kecamatan_id"),
+		index.Fields("kelurahan_id"),
 	}
 }

@@ -27,7 +27,7 @@ func (UserSession) Mixin() []ent.Mixin {
 func (UserSession) Fields() []ent.Field {
 	return []ent.Field{
 		field.UUID("user_id", uuid.UUID{}),
-		field.String("token_hash").NotEmpty().Unique(),
+		field.String("token_hash").NotEmpty().Unique().Sensitive(),
 		field.String("user_agent").Default(""),
 		field.String("ip_address").Default(""),
 		field.UUID("active_keuskupan_id", uuid.UUID{}).Optional().Nillable(),
@@ -52,7 +52,7 @@ func (UserSession) Edges() []ent.Edge {
 // Indexes returns the indexes for the UserSession entity.
 func (UserSession) Indexes() []ent.Index {
 	return []ent.Index{
-		index.Fields("token_hash").Unique(),
 		index.Fields("user_id", "expires_at"),
+		index.Fields("expires_at"),
 	}
 }

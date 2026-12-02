@@ -62,6 +62,9 @@ func (UmatSakramen) Edges() []ent.Edge {
 func (UmatSakramen) Indexes() []ent.Index {
 	return []ent.Index{
 		index.Fields("paroki_id", "umat_id", "jenis").Unique(),
+		index.Fields("umat_id", "tanggal"),
 		index.Fields("paroki_id", "jenis", "tanggal"),
+		index.Fields("keuskupan_id"),
+		index.Fields("paroki_sakramen_id"),
 	}
 }

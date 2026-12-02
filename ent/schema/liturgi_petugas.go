@@ -55,6 +55,7 @@ func (LiturgiPetugas) Indexes() []ent.Index {
 		index.Fields("event_id", "role"),
 		index.Fields("paroki_id", "event_id"),
 		index.Fields("paroki_id", "user_id"),
+		index.Fields("paroki_id", "substitute_user_id"),
 		index.Fields("paroki_id", "org_id"),
 		index.Fields("paroki_id", "substitute_org_id"),
 		index.Fields("paroki_id", "status"),

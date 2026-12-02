@@ -40,7 +40,7 @@ func (AgentProvider) Fields() []ent.Field {
 		field.String("name").NotEmpty(),
 		field.String("description").Default(""),
 		field.Enum("provider").Values("gemini", "anthropic", "openai", "openrouter"),
-		field.String("api_key").NotEmpty(),
+		field.String("api_key").NotEmpty().Sensitive(),
 		field.String("base_url").Default(""),
 		field.JSON("models", []AgentProviderModel{}).Default([]AgentProviderModel{}),
 	}

@@ -34,7 +34,7 @@ type UserToken struct {
 	// TokenPrefix holds the value of the "token_prefix" field.
 	TokenPrefix string `json:"token_prefix,omitempty"`
 	// TokenHash holds the value of the "token_hash" field.
-	TokenHash string `json:"token_hash,omitempty"`
+	TokenHash string `json:"-"`
 	// LastUsedAt holds the value of the "last_used_at" field.
 	LastUsedAt *time.Time `json:"last_used_at,omitempty"`
 	// ExpiresAt holds the value of the "expires_at" field.
@@ -229,8 +229,7 @@ func (_m *UserToken) String() string {
 	builder.WriteString("token_prefix=")
 	builder.WriteString(_m.TokenPrefix)
 	builder.WriteString(", ")
-	builder.WriteString("token_hash=")
-	builder.WriteString(_m.TokenHash)
+	builder.WriteString("token_hash=<sensitive>")
 	builder.WriteString(", ")
 	if v := _m.LastUsedAt; v != nil {
 		builder.WriteString("last_used_at=")

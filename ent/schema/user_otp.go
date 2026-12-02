@@ -33,7 +33,7 @@ func (UserOTP) Fields() []ent.Field {
 	return []ent.Field{
 		field.String("channel").Default("email").NotEmpty(),
 		field.String("target").NotEmpty(),
-		field.String("code_hash").NotEmpty(),
+		field.String("code_hash").NotEmpty().Sensitive(),
 		field.Int("attempts").Default(0),
 		field.Time("expires_at"),
 	}

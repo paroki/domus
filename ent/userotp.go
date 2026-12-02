@@ -31,7 +31,7 @@ type UserOTP struct {
 	// Target holds the value of the "target" field.
 	Target string `json:"target,omitempty"`
 	// CodeHash holds the value of the "code_hash" field.
-	CodeHash string `json:"code_hash,omitempty"`
+	CodeHash string `json:"-"`
 	// Attempts holds the value of the "attempts" field.
 	Attempts int `json:"attempts,omitempty"`
 	// ExpiresAt holds the value of the "expires_at" field.
@@ -189,8 +189,7 @@ func (_m *UserOTP) String() string {
 	builder.WriteString("target=")
 	builder.WriteString(_m.Target)
 	builder.WriteString(", ")
-	builder.WriteString("code_hash=")
-	builder.WriteString(_m.CodeHash)
+	builder.WriteString("code_hash=<sensitive>")
 	builder.WriteString(", ")
 	builder.WriteString("attempts=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Attempts))

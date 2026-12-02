@@ -74,9 +74,9 @@ func (KlerusPenugasan) Edges() []ent.Edge {
 func (KlerusPenugasan) Indexes() []ent.Index {
 	return []ent.Index{
 		index.Fields("klerus_id", "aktif"),
-		index.Fields("scope_type", "keuskupan_id", "aktif"),
-		index.Fields("scope_type", "kevikepan_id", "aktif"),
-		index.Fields("scope_type", "paroki_id", "aktif"),
+		index.Fields("keuskupan_id", "scope_type", "aktif"),
+		index.Fields("kevikepan_id", "scope_type", "aktif"),
+		index.Fields("paroki_id", "scope_type", "aktif"),
 		index.Fields("jabatan", "aktif"),
 	}
 }

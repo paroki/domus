@@ -46,7 +46,7 @@ type Umat struct {
 	// NamaBaptis holds the value of the "nama_baptis" field.
 	NamaBaptis *string `json:"nama_baptis,omitempty"`
 	// NikEnc holds the value of the "nik_enc" field.
-	NikEnc *string `json:"nik_enc,omitempty"`
+	NikEnc *string `json:"-"`
 	// NikHash holds the value of the "nik_hash" field.
 	NikHash *string `json:"nik_hash,omitempty"`
 	// JenisKelamin holds the value of the "jenis_kelamin" field.
@@ -571,10 +571,7 @@ func (_m *Umat) String() string {
 		builder.WriteString(*v)
 	}
 	builder.WriteString(", ")
-	if v := _m.NikEnc; v != nil {
-		builder.WriteString("nik_enc=")
-		builder.WriteString(*v)
-	}
+	builder.WriteString("nik_enc=<sensitive>")
 	builder.WriteString(", ")
 	if v := _m.NikHash; v != nil {
 		builder.WriteString("nik_hash=")

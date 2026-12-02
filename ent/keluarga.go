@@ -37,7 +37,7 @@ type Keluarga struct {
 	// NomorRegistrasi holds the value of the "nomor_registrasi" field.
 	NomorRegistrasi string `json:"nomor_registrasi,omitempty"`
 	// NomorKkEnc holds the value of the "nomor_kk_enc" field.
-	NomorKkEnc *string `json:"nomor_kk_enc,omitempty"`
+	NomorKkEnc *string `json:"-"`
 	// NomorKkHash holds the value of the "nomor_kk_hash" field.
 	NomorKkHash *string `json:"nomor_kk_hash,omitempty"`
 	// NamaKeluarga holds the value of the "nama_keluarga" field.
@@ -355,10 +355,7 @@ func (_m *Keluarga) String() string {
 	builder.WriteString("nomor_registrasi=")
 	builder.WriteString(_m.NomorRegistrasi)
 	builder.WriteString(", ")
-	if v := _m.NomorKkEnc; v != nil {
-		builder.WriteString("nomor_kk_enc=")
-		builder.WriteString(*v)
-	}
+	builder.WriteString("nomor_kk_enc=<sensitive>")
 	builder.WriteString(", ")
 	if v := _m.NomorKkHash; v != nil {
 		builder.WriteString("nomor_kk_hash=")

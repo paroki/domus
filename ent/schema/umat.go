@@ -42,7 +42,7 @@ func (Umat) Fields() []ent.Field {
 		field.String("nomor_induk").NotEmpty(),
 		field.String("nama").NotEmpty(),
 		field.String("nama_baptis").Optional().Nillable(),
-		field.String("nik_enc").Optional().Nillable(),
+		field.String("nik_enc").Optional().Nillable().Sensitive(),
 		field.String("nik_hash").Optional().Nillable(),
 		field.Enum("jenis_kelamin").Values("pria", "wanita"),
 		field.String("tempat_lahir").Optional().Nillable(),
@@ -101,7 +101,12 @@ func (Umat) Indexes() []ent.Index {
 			Annotations(entsql.IndexWhere("user_id IS NOT NULL AND deleted_at IS NULL")).
 			StorageKey("umat_paroki_user_id_active"),
 		index.Fields("paroki_id", "keluarga_id"),
+		index.Fields("keluarga_id", "nama"),
 		index.Fields("paroki_id", "wilayah_id", "lingkungan_id", "almarhum"),
+		index.Fields("paroki_id", "lingkungan_id"),
+		index.Fields("kota_id"),
+		index.Fields("kecamatan_id"),
+		index.Fields("kelurahan_id"),
 		index.Fields("paroki_id", "nama"),
 		index.Fields("paroki_id", "created_at", "id"),
 	}

@@ -51,7 +51,6 @@ func (UserDeviceToken) Edges() []ent.Edge {
 // Indexes returns the indexes for the UserDeviceToken entity.
 func (UserDeviceToken) Indexes() []ent.Index {
 	return []ent.Index{
-		index.Fields("token").Unique(),
 		index.Fields("user_id"),
 		index.Fields("session_id"),
 	}

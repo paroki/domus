@@ -27,7 +27,7 @@ func (UserToken) Fields() []ent.Field {
 		field.UUID("user_id", uuid.UUID{}),
 		field.String("name").NotEmpty().MaxLen(100),
 		field.String("token_prefix").NotEmpty(),
-		field.String("token_hash").NotEmpty().Unique(),
+		field.String("token_hash").NotEmpty().Unique().Sensitive(),
 		field.Time("last_used_at").Optional().Nillable(),
 		field.Time("expires_at").Optional().Nillable(),
 	}
@@ -47,7 +47,6 @@ func (UserToken) Edges() []ent.Edge {
 // Indexes returns the indexes for the UserToken entity.
 func (UserToken) Indexes() []ent.Index {
 	return []ent.Index{
-		index.Fields("token_hash").Unique(),
 		index.Fields("user_id", "created_at"),
 	}
 }

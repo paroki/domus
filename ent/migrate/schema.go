@@ -426,6 +426,26 @@ var (
 				Columns: []*schema.Column{KeluargaColumns[6], KeluargaColumns[7], KeluargaColumns[8], KeluargaColumns[20]},
 			},
 			{
+				Name:    "keluarga_paroki_id_lingkungan_id",
+				Unique:  false,
+				Columns: []*schema.Column{KeluargaColumns[6], KeluargaColumns[8]},
+			},
+			{
+				Name:    "keluarga_kota_id",
+				Unique:  false,
+				Columns: []*schema.Column{KeluargaColumns[14]},
+			},
+			{
+				Name:    "keluarga_kecamatan_id",
+				Unique:  false,
+				Columns: []*schema.Column{KeluargaColumns[15]},
+			},
+			{
+				Name:    "keluarga_kelurahan_id",
+				Unique:  false,
+				Columns: []*schema.Column{KeluargaColumns[16]},
+			},
+			{
 				Name:    "keluarga_paroki_id_nama_keluarga",
 				Unique:  false,
 				Columns: []*schema.Column{KeluargaColumns[6], KeluargaColumns[12]},
@@ -533,21 +553,6 @@ var (
 			},
 		},
 		Indexes: []*schema.Index{
-			{
-				Name:    "keuskupan_kode",
-				Unique:  true,
-				Columns: []*schema.Column{KeuskupanColumns[6]},
-			},
-			{
-				Name:    "keuskupan_slug",
-				Unique:  true,
-				Columns: []*schema.Column{KeuskupanColumns[7]},
-			},
-			{
-				Name:    "keuskupan_active",
-				Unique:  false,
-				Columns: []*schema.Column{KeuskupanColumns[17]},
-			},
 			{
 				Name:    "keuskupan_kota_id",
 				Unique:  false,
@@ -717,19 +722,19 @@ var (
 				Columns: []*schema.Column{KlerusPenugasanColumns[16], KlerusPenugasanColumns[14]},
 			},
 			{
-				Name:    "kleruspenugasan_scope_type_keuskupan_id_aktif",
+				Name:    "kleruspenugasan_keuskupan_id_scope_type_aktif",
 				Unique:  false,
-				Columns: []*schema.Column{KlerusPenugasanColumns[5], KlerusPenugasanColumns[6], KlerusPenugasanColumns[14]},
+				Columns: []*schema.Column{KlerusPenugasanColumns[6], KlerusPenugasanColumns[5], KlerusPenugasanColumns[14]},
 			},
 			{
-				Name:    "kleruspenugasan_scope_type_kevikepan_id_aktif",
+				Name:    "kleruspenugasan_kevikepan_id_scope_type_aktif",
 				Unique:  false,
-				Columns: []*schema.Column{KlerusPenugasanColumns[5], KlerusPenugasanColumns[7], KlerusPenugasanColumns[14]},
+				Columns: []*schema.Column{KlerusPenugasanColumns[7], KlerusPenugasanColumns[5], KlerusPenugasanColumns[14]},
 			},
 			{
-				Name:    "kleruspenugasan_scope_type_paroki_id_aktif",
+				Name:    "kleruspenugasan_paroki_id_scope_type_aktif",
 				Unique:  false,
-				Columns: []*schema.Column{KlerusPenugasanColumns[5], KlerusPenugasanColumns[8], KlerusPenugasanColumns[14]},
+				Columns: []*schema.Column{KlerusPenugasanColumns[8], KlerusPenugasanColumns[5], KlerusPenugasanColumns[14]},
 			},
 			{
 				Name:    "kleruspenugasan_jabatan_aktif",
@@ -756,23 +761,6 @@ var (
 		Name:       "kota",
 		Columns:    KotaColumns,
 		PrimaryKey: []*schema.Column{KotaColumns[0]},
-		Indexes: []*schema.Index{
-			{
-				Name:    "kota_kode",
-				Unique:  true,
-				Columns: []*schema.Column{KotaColumns[6]},
-			},
-			{
-				Name:    "kota_slug",
-				Unique:  true,
-				Columns: []*schema.Column{KotaColumns[7]},
-			},
-			{
-				Name:    "kota_active",
-				Unique:  false,
-				Columns: []*schema.Column{KotaColumns[9]},
-			},
-		},
 	}
 	// LingkunganColumns holds the columns for the "lingkungan" table.
 	LingkunganColumns = []*schema.Column{
@@ -941,6 +929,11 @@ var (
 				Name:    "liturgipetugas_paroki_id_user_id",
 				Unique:  false,
 				Columns: []*schema.Column{LiturgiPetugasColumns[5], LiturgiPetugasColumns[9]},
+			},
+			{
+				Name:    "liturgipetugas_paroki_id_substitute_user_id",
+				Unique:  false,
+				Columns: []*schema.Column{LiturgiPetugasColumns[5], LiturgiPetugasColumns[16]},
 			},
 			{
 				Name:    "liturgipetugas_paroki_id_org_id",
@@ -1283,6 +1276,11 @@ var (
 				Columns: []*schema.Column{OrganizationsColumns[6], OrganizationsColumns[15]},
 			},
 			{
+				Name:    "organization_parent_id",
+				Unique:  false,
+				Columns: []*schema.Column{OrganizationsColumns[15]},
+			},
+			{
 				Name:    "organization_paroki_id_wilayah_id",
 				Unique:  false,
 				Columns: []*schema.Column{OrganizationsColumns[6], OrganizationsColumns[7]},
@@ -1369,24 +1367,34 @@ var (
 		},
 		Indexes: []*schema.Index{
 			{
-				Name:    "paroki_kode",
-				Unique:  true,
-				Columns: []*schema.Column{ParokiColumns[6]},
-			},
-			{
-				Name:    "paroki_slug",
-				Unique:  true,
-				Columns: []*schema.Column{ParokiColumns[7]},
-			},
-			{
 				Name:    "paroki_keuskupan_id_kevikepan_id_active",
 				Unique:  false,
 				Columns: []*schema.Column{ParokiColumns[23], ParokiColumns[24], ParokiColumns[20]},
 			},
 			{
+				Name:    "paroki_kevikepan_id",
+				Unique:  false,
+				Columns: []*schema.Column{ParokiColumns[24]},
+			},
+			{
 				Name:    "paroki_induk_id",
 				Unique:  false,
 				Columns: []*schema.Column{ParokiColumns[26]},
+			},
+			{
+				Name:    "paroki_kota_id",
+				Unique:  false,
+				Columns: []*schema.Column{ParokiColumns[25]},
+			},
+			{
+				Name:    "paroki_kecamatan_id",
+				Unique:  false,
+				Columns: []*schema.Column{ParokiColumns[21]},
+			},
+			{
+				Name:    "paroki_kelurahan_id",
+				Unique:  false,
+				Columns: []*schema.Column{ParokiColumns[22]},
 			},
 		},
 	}
@@ -1438,11 +1446,6 @@ var (
 				Name:    "tenant_paroki_id",
 				Unique:  false,
 				Columns: []*schema.Column{TenantsColumns[8]},
-			},
-			{
-				Name:    "tenant_status",
-				Unique:  false,
-				Columns: []*schema.Column{TenantsColumns[9]},
 			},
 			{
 				Name:    "idx_tenants_keuskupan_active_uniq",
@@ -1590,9 +1593,34 @@ var (
 				Columns: []*schema.Column{UmatColumns[6], UmatColumns[41]},
 			},
 			{
+				Name:    "umat_keluarga_id_nama",
+				Unique:  false,
+				Columns: []*schema.Column{UmatColumns[41], UmatColumns[11]},
+			},
+			{
 				Name:    "umat_paroki_id_wilayah_id_lingkungan_id_almarhum",
 				Unique:  false,
 				Columns: []*schema.Column{UmatColumns[6], UmatColumns[7], UmatColumns[8], UmatColumns[25]},
+			},
+			{
+				Name:    "umat_paroki_id_lingkungan_id",
+				Unique:  false,
+				Columns: []*schema.Column{UmatColumns[6], UmatColumns[8]},
+			},
+			{
+				Name:    "umat_kota_id",
+				Unique:  false,
+				Columns: []*schema.Column{UmatColumns[28]},
+			},
+			{
+				Name:    "umat_kecamatan_id",
+				Unique:  false,
+				Columns: []*schema.Column{UmatColumns[29]},
+			},
+			{
+				Name:    "umat_kelurahan_id",
+				Unique:  false,
+				Columns: []*schema.Column{UmatColumns[30]},
 			},
 			{
 				Name:    "umat_paroki_id_nama",
@@ -1736,9 +1764,24 @@ var (
 				Columns: []*schema.Column{UmatSakramenColumns[5], UmatSakramenColumns[15], UmatSakramenColumns[6]},
 			},
 			{
+				Name:    "umatsakramen_umat_id_tanggal",
+				Unique:  false,
+				Columns: []*schema.Column{UmatSakramenColumns[15], UmatSakramenColumns[7]},
+			},
+			{
 				Name:    "umatsakramen_paroki_id_jenis_tanggal",
 				Unique:  false,
 				Columns: []*schema.Column{UmatSakramenColumns[5], UmatSakramenColumns[6], UmatSakramenColumns[7]},
+			},
+			{
+				Name:    "umatsakramen_keuskupan_id",
+				Unique:  false,
+				Columns: []*schema.Column{UmatSakramenColumns[8]},
+			},
+			{
+				Name:    "umatsakramen_paroki_sakramen_id",
+				Unique:  false,
+				Columns: []*schema.Column{UmatSakramenColumns[9]},
 			},
 		},
 	}
@@ -1774,18 +1817,6 @@ var (
 		Name:       "users",
 		Columns:    UsersColumns,
 		PrimaryKey: []*schema.Column{UsersColumns[0]},
-		Indexes: []*schema.Index{
-			{
-				Name:    "user_email",
-				Unique:  true,
-				Columns: []*schema.Column{UsersColumns[6]},
-			},
-			{
-				Name:    "user_status",
-				Unique:  false,
-				Columns: []*schema.Column{UsersColumns[16]},
-			},
-		},
 	}
 	// UserAccountsColumns holds the columns for the "user_accounts" table.
 	UserAccountsColumns = []*schema.Column{
@@ -1864,11 +1895,6 @@ var (
 			},
 		},
 		Indexes: []*schema.Index{
-			{
-				Name:    "userdevicetoken_token",
-				Unique:  true,
-				Columns: []*schema.Column{UserDeviceTokensColumns[6]},
-			},
 			{
 				Name:    "userdevicetoken_user_id",
 				Unique:  false,
@@ -1980,14 +2006,14 @@ var (
 		},
 		Indexes: []*schema.Index{
 			{
-				Name:    "usersession_token_hash",
-				Unique:  true,
-				Columns: []*schema.Column{UserSessionsColumns[5]},
-			},
-			{
 				Name:    "usersession_user_id_expires_at",
 				Unique:  false,
 				Columns: []*schema.Column{UserSessionsColumns[12], UserSessionsColumns[11]},
+			},
+			{
+				Name:    "usersession_expires_at",
+				Unique:  false,
+				Columns: []*schema.Column{UserSessionsColumns[11]},
 			},
 		},
 	}
@@ -2019,11 +2045,6 @@ var (
 			},
 		},
 		Indexes: []*schema.Index{
-			{
-				Name:    "usertoken_token_hash",
-				Unique:  true,
-				Columns: []*schema.Column{UserTokensColumns[7]},
-			},
 			{
 				Name:    "usertoken_user_id_created_at",
 				Unique:  false,

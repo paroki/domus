@@ -6,7 +6,6 @@ import (
 	"entgo.io/ent/schema"
 	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
-	"entgo.io/ent/schema/index"
 )
 
 // Kota stores civil regency/city (Kabupaten/Kota) reference data.
@@ -46,14 +45,5 @@ func (Kota) Edges() []ent.Edge {
 		edge.To("kecamatan", Kecamatan.Type),
 		edge.To("keuskupan", Keuskupan.Type),
 		edge.To("paroki", Paroki.Type),
-	}
-}
-
-// Indexes returns the indexes for the Kota entity.
-func (Kota) Indexes() []ent.Index {
-	return []ent.Index{
-		index.Fields("kode").Unique(),
-		index.Fields("slug").Unique(),
-		index.Fields("active"),
 	}
 }

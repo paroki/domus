@@ -75,9 +75,6 @@ func (Keuskupan) Edges() []ent.Edge {
 // Indexes returns the indexes for the Keuskupan entity.
 func (Keuskupan) Indexes() []ent.Index {
 	return []ent.Index{
-		index.Fields("kode").Unique(),
-		index.Fields("slug").Unique(),
-		index.Fields("active"),
 		index.Fields("kota_id"),
 		index.Fields("kecamatan_id"),
 		index.Fields("kelurahan_id"),

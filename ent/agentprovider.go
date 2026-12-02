@@ -35,7 +35,7 @@ type AgentProvider struct {
 	// Provider holds the value of the "provider" field.
 	Provider agentprovider.Provider `json:"provider,omitempty"`
 	// APIKey holds the value of the "api_key" field.
-	APIKey string `json:"api_key,omitempty"`
+	APIKey string `json:"-"`
 	// BaseURL holds the value of the "base_url" field.
 	BaseURL string `json:"base_url,omitempty"`
 	// Models holds the value of the "models" field.
@@ -204,8 +204,7 @@ func (_m *AgentProvider) String() string {
 	builder.WriteString("provider=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Provider))
 	builder.WriteString(", ")
-	builder.WriteString("api_key=")
-	builder.WriteString(_m.APIKey)
+	builder.WriteString("api_key=<sensitive>")
 	builder.WriteString(", ")
 	builder.WriteString("base_url=")
 	builder.WriteString(_m.BaseURL)
