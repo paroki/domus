@@ -1,30 +1,30 @@
 import {
   Building2,
-  CalendarRange,
-  Check,
-  Copy,
-  Link2,
   LogOut,
   Network,
-  Pencil,
-  Plus,
-  Search,
+  Ticket,
   Trash2,
+  Users,
 } from "lucide-react";
 import {
-  type FormEvent,
-  type ReactNode,
+  type KeyboardEvent as ReactKeyboardEvent,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useNavigate, useParams } from "react-router";
-import { useMe } from "~/shared/api/session";
+import {
+  Link,
+  useLocation,
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from "react-router";
+import { useMe, useSessionTenants } from "~/shared/api/session";
 import i18n from "~/shared/i18n";
 import { Badge } from "~/shared/ui/Badge";
 import { Button, buttonClass } from "~/shared/ui/Button";
-import { Card } from "~/shared/ui/Card";
 import { ConfirmDialog } from "~/shared/ui/ConfirmDialog";
 import {
   InductiveDangerZone,
@@ -45,21 +45,29 @@ import {
   useOrg,
   useOrgInvites,
   useOrgJabatanList,
+  useOrgLingkungan,
   useOrgMembers,
   useOrgPeriodeList,
+  useOrgs,
+  useOrgWilayah,
 } from "../api/queries";
 import type {
   OrgInviteResponse,
   OrgJabatanResponse,
   OrgPeriodeResponse,
 } from "../api/types";
+import { OrgInvitesSection } from "../components/OrgInvitesSection";
+import { OrgJabatanSection } from "../components/OrgJabatanSection";
+import { OrgMembersSection } from "../components/OrgMembersSection";
+import { OrgPeriodeSection } from "../components/OrgPeriodeSection";
+import { OrgProfileSection } from "../components/OrgProfileSection";
 import {
   buildJabatanTree,
-  computeInviteStatus,
-  inviteStatusMeta,
+  getAvailableOrgDetailTabs,
   isParokiAdmin,
-  kindLabel,
-  type OrgJabatanNode,
+  jenisLabel,
+  type OrgDetailTab,
+  parseOrgDetailTab,
 } from "../model";
 import type { Route } from "./+types/OrgDetailPage";
 
@@ -71,34 +79,75 @@ export default function OrgDetailPage() {
   const { t } = useTranslation();
   const { orgId = "" } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { data: me, isLoading: meLoading } = useMe();
   const hasParoki = Boolean(me?.activeParokiId);
   const parokiAdmin = isParokiAdmin(me?.roles);
+  const tenantsQuery = useSessionTenants(
+    {
+      limit: 20,
+    },
+    Boolean(me),
+  );
+  const tabRefs = useRef<
+    Partial<Record<OrgDetailTab, HTMLButtonElement | null>>
+  >({});
 
   const orgQuery = useOrg(orgId);
+  const parokiName = useMemo(() => {
+    const parokiId = orgQuery.data?.parokiId;
+    if (!parokiId) return undefined;
+    const tenantList =
+      tenantsQuery.data?.pages.flatMap((page) => page.data ?? []) ?? [];
+    return tenantList.find(
+      (item) => item.scopeType === "paroki" && item.parokiId === parokiId,
+    )?.nama;
+  }, [tenantsQuery.data, orgQuery.data?.parokiId]);
   const org = orgQuery.data;
   const isOrgAdmin = org?.myRole === "admin";
   const isOrgMember = org?.myRole === "member" || isOrgAdmin;
   const canReadOrgInternal = isOrgMember || parokiAdmin;
   const canManageOrg = isOrgAdmin || parokiAdmin;
 
-  const [editing, setEditing] = useState(false);
-  const [editCode, setEditCode] = useState("");
-  const [editSlug, setEditSlug] = useState("");
-  const [editName, setEditName] = useState("");
-  const [editDesc, setEditDesc] = useState("");
-  const [editActive, setEditActive] = useState(true);
-  const [pageError, setPageError] = useState<string | null>(null);
+  const allowedTabs = getAvailableOrgDetailTabs({
+    canReadInternal: canReadOrgInternal,
+    isMember: isOrgMember,
+    isAdmin: isOrgAdmin,
+  });
+  const activeTab = parseOrgDetailTab(searchParams.get("tab"), allowedTabs);
 
+  function selectTab(tab: OrgDetailTab) {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (tab === allowedTabs[0]) {
+          next.delete("tab");
+        } else {
+          next.set("tab", tab);
+        }
+        return next;
+      },
+      { replace: true, state: location.state },
+    );
+  }
+
+  const [pageError, setPageError] = useState<string | null>(null);
   const [memberQ, setMemberQ] = useState("");
+  const [debouncedMemberQ, setDebouncedMemberQ] = useState("");
   const [memberRoleFilter, setMemberRoleFilter] = useState("");
   const [memberStatusFilter, setMemberStatusFilter] = useState("");
-  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [selectedPeriodeId, setSelectedPeriodeId] = useState("");
+
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedMemberQ(memberQ.trim()), 250);
+    return () => clearTimeout(timer);
+  }, [memberQ]);
 
   const membersQuery = useOrgMembers(
     orgId,
     {
-      q: memberQ.trim() || undefined,
+      q: debouncedMemberQ || undefined,
       filter: {
         role: (memberRoleFilter as "admin" | "member") || undefined,
         status: (memberStatusFilter as "active" | "inactive") || undefined,
@@ -107,6 +156,10 @@ export default function OrgDetailPage() {
     Boolean(org) && isOrgMember,
   );
   const invitesQuery = useOrgInvites(orgId, {}, Boolean(org) && isOrgAdmin);
+
+  const allOrgsQuery = useOrgs({ limit: 100 }, Boolean(org));
+  const wilayahQuery = useOrgWilayah(Boolean(org));
+  const lingkunganQuery = useOrgLingkungan(Boolean(org));
 
   const updateOrg = useUpdateOrg(orgId);
   const deleteOrg = useDeleteOrg();
@@ -122,23 +175,14 @@ export default function OrgDetailPage() {
     Boolean(org) && canReadOrgInternal,
   );
   const periods = periodeQuery.data ?? [];
-
-  const [selectedPeriodeId, setSelectedPeriodeId] = useState("");
-  useEffect(() => {
-    if (periods.length === 0) {
-      setSelectedPeriodeId("");
-      return;
-    }
-    if (!periods.some((p) => p.id === selectedPeriodeId)) {
-      const current = periods.find((p) => p.isCurrent) ?? periods[0];
-      setSelectedPeriodeId(current?.id ?? "");
-    }
-  }, [periods, selectedPeriodeId]);
+  const effectivePeriodeId = periods.some((p) => p.id === selectedPeriodeId)
+    ? selectedPeriodeId
+    : ((periods.find((p) => p.isCurrent) ?? periods[0])?.id ?? "");
 
   const jabatanQuery = useOrgJabatanList(
     orgId,
-    { filter: { periodeId: selectedPeriodeId || undefined } },
-    Boolean(org) && canReadOrgInternal && Boolean(selectedPeriodeId),
+    { filter: { periodeId: effectivePeriodeId || undefined } },
+    Boolean(org) && canReadOrgInternal && Boolean(effectivePeriodeId),
   );
   const jabatanTree = useMemo(
     () => buildJabatanTree(jabatanQuery.data ?? []),
@@ -154,49 +198,6 @@ export default function OrgDetailPage() {
   const [pendingLeaveOrg, setPendingLeaveOrg] = useState(false);
   const [pendingDeleteOrg, setPendingDeleteOrg] = useState(false);
 
-  function startEdit() {
-    if (!org) return;
-    setEditCode(org.code != null ? String(org.code) : "");
-    setEditSlug(org.slug ?? "");
-    setEditName(org.name ?? "");
-    setEditDesc(org.description ?? "");
-    setEditActive(org.active ?? true);
-    setEditing(true);
-  }
-
-  async function handleSaveOrg(e: FormEvent) {
-    e.preventDefault();
-    setPageError(null);
-    const codeNum = Number(editCode);
-    if (!Number.isInteger(codeNum) || codeNum <= 0) {
-      setPageError("Kode organisasi harus berupa angka bulat positif.");
-      return;
-    }
-    try {
-      await updateOrg.mutateAsync({
-        code: codeNum,
-        slug: editSlug.trim(),
-        name: editName.trim(),
-        description: editDesc.trim(),
-        active: editActive,
-      });
-      setEditing(false);
-    } catch (err) {
-      setPageError(resolveOrgError(err));
-    }
-  }
-
-  async function handleCopyInvite(inviteId: string, code: string) {
-    setPageError(null);
-    try {
-      await navigator.clipboard.writeText(code);
-      setCopiedId(inviteId);
-      setTimeout(() => setCopiedId(null), 2000);
-    } catch (err) {
-      setPageError(resolveOrgError(err));
-    }
-  }
-
   if (!meLoading && !hasParoki) {
     return (
       <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6 sm:py-8">
@@ -211,8 +212,11 @@ export default function OrgDetailPage() {
 
   if (meLoading || orgQuery.isLoading) {
     return (
-      <div className="mx-auto max-w-5xl px-4 py-6 text-sm text-muted sm:px-6 sm:py-8">
-        Memuat detail organisasi…
+      <div
+        role="status"
+        className="mx-auto max-w-5xl px-4 py-6 text-sm text-muted sm:px-6 sm:py-8"
+      >
+        {t("org.loadingOrg")}
       </div>
     );
   }
@@ -222,11 +226,11 @@ export default function OrgDetailPage() {
       <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6 sm:py-8">
         <InductiveEmptyState
           icon={Building2}
-          title="Organisasi tidak ditemukan"
+          title={t("org.notFoundTitle")}
           description={
             orgQuery.isError
               ? resolveOrgError(orgQuery.error)
-              : "Organisasi yang Anda cari tidak tersedia."
+              : t("org.notFoundDescription")
           }
           action={
             <Link to="/org" className={buttonClass("outline")}>
@@ -238,23 +242,102 @@ export default function OrgDetailPage() {
     );
   }
 
+  const parentOptions =
+    allOrgsQuery.data?.pages.flatMap((p) => p.data ?? []) ?? [];
   const members = membersQuery.data?.pages.flatMap((p) => p.data ?? []) ?? [];
   const invites = invitesQuery.data?.pages.flatMap((p) => p.data ?? []) ?? [];
+  const membersTotal = membersQuery.data?.pages[0]?.meta?.total;
+  const invitesTotal = invitesQuery.data?.pages[0]?.meta?.total;
   const showDangerZone = (isOrgMember && Boolean(me?.id)) || parokiAdmin;
 
+  const tabs: Array<{
+    id: OrgDetailTab;
+    label: string;
+    icon: typeof Building2;
+    count?: number;
+  }> = [
+    ...(canReadOrgInternal
+      ? [
+          {
+            id: "kepengurusan" as const,
+            label: t("org.tabKepengurusan"),
+            icon: Network,
+            count: periods.length > 0 ? periods.length : undefined,
+          },
+        ]
+      : []),
+    ...(isOrgMember
+      ? [
+          {
+            id: "anggota" as const,
+            label: t("org.tabAnggota"),
+            icon: Users,
+            count: typeof membersTotal === "number" ? membersTotal : undefined,
+          },
+        ]
+      : []),
+    ...(isOrgAdmin
+      ? [
+          {
+            id: "undangan" as const,
+            label: t("org.tabUndangan"),
+            icon: Ticket,
+            count: typeof invitesTotal === "number" ? invitesTotal : undefined,
+          },
+        ]
+      : []),
+    {
+      id: "profil",
+      label: t("org.tabProfil"),
+      icon: Building2,
+    },
+  ];
+
+  function handleTabKeyDown(
+    e: ReactKeyboardEvent<HTMLButtonElement>,
+    index: number,
+  ) {
+    let nextIndex: number | null = null;
+    if (e.key === "ArrowRight") nextIndex = (index + 1) % tabs.length;
+    else if (e.key === "ArrowLeft")
+      nextIndex = (index - 1 + tabs.length) % tabs.length;
+    else if (e.key === "Home") nextIndex = 0;
+    else if (e.key === "End") nextIndex = tabs.length - 1;
+    if (nextIndex === null) return;
+    e.preventDefault();
+    const nextTab = tabs[nextIndex];
+    if (!nextTab) return;
+    selectTab(nextTab.id);
+    tabRefs.current[nextTab.id]?.focus();
+  }
+
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8">
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8">
       <InductivePageHeader
         breadcrumbs={[
-          { label: "Beranda", to: "/" },
-          { label: "Organisasi", to: "/org" },
-          { label: org.name ?? "Detail Organisasi" },
+          { label: t("header.homeLink"), to: "/" },
+          { label: t("apps.org.name"), to: "/org" },
+          { label: org.name ?? t("org.profileTitle") },
         ]}
         title={org.name ?? ""}
         subtitle={
           org.code != null
-            ? `Kode: ${org.code}${org.slug ? ` · ${org.slug}` : ""}`
+            ? `${t("org.fieldCode")}: ${org.code}${org.slug ? ` · ${org.slug}` : ""}`
             : (org.slug ?? "")
+        }
+        action={
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge tone={org.active ? "success" : "neutral"}>
+              {org.active ? t("org.statusActive") : t("org.statusInactive")}
+            </Badge>
+            <Badge tone="neutral">{jenisLabel(org.jenis ?? "")}</Badge>
+            {org.myRole === "admin" && (
+              <Badge tone="warning">{t("org.orgAdminBadge")}</Badge>
+            )}
+            {org.myRole === "member" && (
+              <Badge tone="success">{t("org.orgMemberBadge")}</Badge>
+            )}
+          </div>
         }
       />
 
@@ -267,559 +350,174 @@ export default function OrgDetailPage() {
         </div>
       )}
 
-      <Card className="p-4 sm:p-6">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-lg font-semibold text-fg">Profil Organisasi</h2>
-            <Badge tone={org.active ? "success" : "neutral"}>
-              {org.active ? "Aktif" : "Nonaktif"}
-            </Badge>
-            <Badge tone="neutral">{kindLabel(org.kind ?? "")}</Badge>
-            {org.myRole === "admin" && (
-              <Badge tone="warning">{t("org.orgAdminBadge")}</Badge>
-            )}
-            {org.myRole === "member" && (
-              <Badge tone="success">{t("org.orgMemberBadge")}</Badge>
-            )}
-          </div>
-
-          {canManageOrg && !editing && (
-            <Button
-              variant="outline"
-              onClick={startEdit}
-              className="min-h-10 w-full sm:w-auto"
+      <div
+        role="tablist"
+        aria-label={t("org.detailTabsLabel")}
+        className="flex gap-1 overflow-x-auto overflow-y-hidden border-b border-line [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
+        {tabs.map((tab, index) => {
+          const Icon = tab.icon;
+          const selected = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              ref={(el) => {
+                tabRefs.current[tab.id] = el;
+              }}
+              type="button"
+              role="tab"
+              id={`org-tab-${tab.id}`}
+              tabIndex={selected ? 0 : -1}
+              aria-selected={selected}
+              aria-controls={`org-tabpanel-${tab.id}`}
+              onClick={() => selectTab(tab.id)}
+              onKeyDown={(e) => handleTabKeyDown(e, index)}
+              className={`inline-flex min-h-11 shrink-0 items-center gap-2 border-b-2 px-3 py-2.5 text-sm font-semibold transition-colors sm:px-4 ${
+                selected
+                  ? "border-primary text-primary"
+                  : "border-transparent text-muted hover:border-line hover:text-fg"
+              }`}
             >
-              <Pencil aria-hidden className="size-4" />
-              Ubah
-            </Button>
-          )}
-        </div>
-
-        {!editing ? (
-          <dl className="mt-4 grid gap-4 sm:grid-cols-2">
-            <div>
-              <dt className="text-xs font-medium text-muted">
-                Nama Organisasi
-              </dt>
-              <dd className="mt-1 text-sm font-medium text-fg">{org.name}</dd>
-            </div>
-            <div>
-              <dt className="text-xs font-medium text-muted">Kode</dt>
-              <dd className="mt-1 font-mono text-sm text-fg">{org.code}</dd>
-            </div>
-            <div>
-              <dt className="text-xs font-medium text-muted">Slug</dt>
-              <dd className="mt-1 font-mono text-sm text-fg">{org.slug}</dd>
-            </div>
-            <div>
-              <dt className="text-xs font-medium text-muted">
-                Jenis Organisasi
-              </dt>
-              <dd className="mt-1 text-sm text-fg">
-                {kindLabel(org.kind ?? "")}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs font-medium text-muted">Status</dt>
-              <dd className="mt-1 text-sm text-fg">
-                {org.active ? "Aktif" : "Nonaktif"}
-              </dd>
-            </div>
-            <div className="sm:col-span-2">
-              <dt className="text-xs font-medium text-muted">Deskripsi</dt>
-              <dd className="mt-1 text-sm text-fg">{org.description || "—"}</dd>
-            </div>
-          </dl>
-        ) : (
-          <form
-            onSubmit={handleSaveOrg}
-            className="mt-4 grid gap-4 sm:grid-cols-2"
-          >
-            <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-              Kode
-              <input
-                type="number"
-                min={1}
-                required
-                value={editCode}
-                onChange={(e) => setEditCode(e.target.value)}
-                className="h-11 rounded-lg border border-line bg-canvas px-3.5 font-mono text-sm text-fg"
-              />
-            </label>
-            <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-              Slug
-              <input
-                type="text"
-                required
-                value={editSlug}
-                onChange={(e) => setEditSlug(e.target.value)}
-                className="h-11 rounded-lg border border-line bg-canvas px-3.5 font-mono text-sm text-fg"
-              />
-            </label>
-            <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-              Nama Organisasi
-              <input
-                type="text"
-                required
-                value={editName}
-                onChange={(e) => setEditName(e.target.value)}
-                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
-              />
-            </label>
-            <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-              Deskripsi
-              <input
-                type="text"
-                value={editDesc}
-                onChange={(e) => setEditDesc(e.target.value)}
-                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
-              />
-            </label>
-            <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm font-medium text-fg sm:col-span-2">
-              <input
-                type="checkbox"
-                checked={editActive}
-                onChange={(e) => setEditActive(e.target.checked)}
-                className="size-4 accent-primary"
-              />
-              Organisasi Aktif
-            </label>
-            <div className="flex flex-col-reverse gap-2 sm:col-span-2 sm:flex-row sm:justify-end">
-              <Button
-                variant="outline"
-                onClick={() => setEditing(false)}
-                className="w-full sm:w-auto"
-              >
-                Batal
-              </Button>
-              <Button
-                type="submit"
-                disabled={updateOrg.isPending}
-                className="w-full sm:w-auto"
-              >
-                Simpan Perubahan
-              </Button>
-            </div>
-          </form>
-        )}
-      </Card>
-
-      {!canReadOrgInternal && (
-        <InductiveEmptyState
-          icon={Building2}
-          title={t("org.rosterRestrictedTitle")}
-          description={t("org.rosterRestrictedDescription")}
-        />
-      )}
-
-      {canReadOrgInternal && (
-        <Card className="flex flex-col gap-4 p-4 sm:p-6">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <CalendarRange aria-hidden className="size-5 text-primary" />
-              <h2 className="text-lg font-semibold text-fg">
-                Periode Kepengurusan
-              </h2>
-            </div>
-            {canManageOrg && (
-              <Link
-                to={`/org/${orgId}/periode/new`}
-                className={`${buttonClass("primary")} min-h-11 w-full sm:w-auto`}
-              >
-                <Plus aria-hidden className="size-4" />
-                Tambah Periode
-              </Link>
-            )}
-          </div>
-
-          {periodeQuery.isLoading ? (
-            <p className="text-sm text-muted">Memuat periode kepengurusan…</p>
-          ) : periods.length === 0 ? (
-            <p className="text-sm text-muted">
-              Belum ada periode kepengurusan yang terdaftar.
-            </p>
-          ) : (
-            <div className="divide-y divide-line">
-              {periods.map((p) => (
-                <div
-                  key={p.id}
-                  className="flex flex-wrap items-center justify-between gap-3 py-3"
+              <Icon aria-hidden className="size-4" />
+              <span>{tab.label}</span>
+              {tab.count !== undefined && (
+                <span
+                  className={`rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums ${
+                    selected
+                      ? "bg-primary/15 text-primary"
+                      : "bg-surface-2 text-muted"
+                  }`}
                 >
-                  <div className="flex min-w-0 flex-1 flex-col gap-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-semibold text-fg">{p.nama}</span>
-                      <span className="font-mono text-xs text-muted">
-                        ({p.kode})
-                      </span>
-                      <Badge tone={p.status === "open" ? "success" : "neutral"}>
-                        {p.status === "open" ? "Terbuka" : "Ditutup"}
-                      </Badge>
-                      {p.isCurrent && (
-                        <Badge tone="warning">Periode Aktif</Badge>
-                      )}
-                    </div>
-                    <p className="text-xs text-muted">
-                      {p.tanggalMulai} – {p.tanggalSelesai}
-                    </p>
-                  </div>
+                  {tab.count}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
 
-                  {canManageOrg && (
-                    <div className="flex flex-wrap items-center gap-2">
-                      {!p.isCurrent && (
-                        <Button
-                          variant="outline"
-                          className="min-h-10 px-3 text-xs"
-                          disabled={updatePeriode.isPending}
-                          onClick={async () => {
-                            setPageError(null);
-                            try {
-                              await updatePeriode.mutateAsync({
-                                periodeId: p.id ?? "",
-                                body: { isCurrent: true },
-                              });
-                            } catch (err) {
-                              setPageError(resolveOrgError(err));
-                            }
-                          }}
-                        >
-                          Jadikan Aktif
-                        </Button>
-                      )}
+      <div
+        role="tabpanel"
+        id={`org-tabpanel-${activeTab}`}
+        aria-labelledby={`org-tab-${activeTab}`}
+        className="flex flex-col gap-6"
+      >
+        {activeTab === "kepengurusan" && canReadOrgInternal && (
+          <>
+            <OrgPeriodeSection
+              orgId={orgId}
+              periods={periods}
+              isLoading={periodeQuery.isLoading}
+              canManageOrg={canManageOrg}
+              isUpdating={updatePeriode.isPending}
+              isDeleting={deletePeriode.isPending}
+              onUpdatePeriode={(args) => updatePeriode.mutateAsync(args)}
+              onRequestDelete={setPendingDeletePeriode}
+              onError={setPageError}
+            />
+
+            <OrgJabatanSection
+              orgId={orgId}
+              periods={periods}
+              selectedPeriodeId={effectivePeriodeId}
+              onSelectPeriode={setSelectedPeriodeId}
+              jabatanTree={jabatanTree}
+              isLoading={jabatanQuery.isLoading}
+              canManageOrg={canManageOrg}
+              isDeleting={deleteJabatan.isPending}
+              onRequestDelete={setPendingDeleteJabatan}
+            />
+          </>
+        )}
+
+        {activeTab === "anggota" && isOrgMember && (
+          <OrgMembersSection
+            memberQ={memberQ}
+            onMemberQChange={setMemberQ}
+            memberRoleFilter={memberRoleFilter}
+            onMemberRoleFilterChange={setMemberRoleFilter}
+            memberStatusFilter={memberStatusFilter}
+            onMemberStatusFilterChange={setMemberStatusFilter}
+            members={members}
+            isLoading={membersQuery.isLoading}
+            hasNextPage={Boolean(membersQuery.hasNextPage)}
+            isFetchingNextPage={membersQuery.isFetchingNextPage}
+            onFetchNextPage={() => membersQuery.fetchNextPage()}
+          />
+        )}
+
+        {activeTab === "undangan" && isOrgAdmin && (
+          <OrgInvitesSection
+            orgId={orgId}
+            invites={invites}
+            isLoading={invitesQuery.isLoading}
+            isRevoking={revokeInvite.isPending}
+            hasNextPage={Boolean(invitesQuery.hasNextPage)}
+            isFetchingNextPage={invitesQuery.isFetchingNextPage}
+            onFetchNextPage={() => invitesQuery.fetchNextPage()}
+            onRequestRevoke={setPendingRevokeInvite}
+            onError={setPageError}
+          />
+        )}
+
+        {activeTab === "profil" && (
+          <>
+            <OrgProfileSection
+              org={org}
+              parentOptions={parentOptions}
+              wilayahOptions={wilayahQuery.data ?? []}
+              lingkunganOptions={lingkunganQuery.data ?? []}
+              parokiName={parokiName}
+              canManageOrg={canManageOrg}
+              isSaving={updateOrg.isPending}
+              onSave={(body) => updateOrg.mutateAsync(body)}
+              onError={setPageError}
+            />
+
+            {showDangerZone && (
+              <InductiveDangerZone
+                title={t("org.dangerZoneTitle")}
+                description={t("org.dangerZoneDesc")}
+                action={
+                  <div className="flex flex-col gap-2 sm:flex-row">
+                    {isOrgMember && me?.id && (
                       <Button
                         variant="outline"
-                        className="min-h-10 px-3 text-xs"
-                        disabled={updatePeriode.isPending}
-                        onClick={async () => {
-                          setPageError(null);
-                          try {
-                            await updatePeriode.mutateAsync({
-                              periodeId: p.id ?? "",
-                              body: {
-                                status: p.status === "open" ? "closed" : "open",
-                              },
-                            });
-                          } catch (err) {
-                            setPageError(resolveOrgError(err));
-                          }
-                        }}
+                        disabled={removeMember.isPending}
+                        onClick={() => setPendingLeaveOrg(true)}
+                        className="w-full sm:w-auto"
                       >
-                        {p.status === "open" ? "Tutup" : "Buka"}
+                        <LogOut aria-hidden className="size-4" />
+                        {t("org.leaveOrg")}
                       </Button>
-                      <Link
-                        to={`/org/${orgId}/periode/${p.id}/edit`}
-                        className={`${buttonClass("outline")} min-h-10 px-3 text-xs`}
-                      >
-                        <Pencil aria-hidden className="size-3.5" />
-                        Ubah
-                      </Link>
+                    )}
+                    {parokiAdmin && (
                       <Button
                         variant="danger"
-                        className="min-h-10 px-3 text-xs"
-                        disabled={deletePeriode.isPending}
-                        onClick={() => setPendingDeletePeriode(p)}
+                        disabled={deleteOrg.isPending}
+                        onClick={() => setPendingDeleteOrg(true)}
+                        className="w-full sm:w-auto"
                       >
-                        <Trash2 aria-hidden className="size-3.5" />
-                        Hapus
+                        <Trash2 aria-hidden className="size-4" />
+                        {t("org.deleteOrg")}
                       </Button>
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
-        </Card>
-      )}
-
-      {canReadOrgInternal && (
-        <Card className="flex flex-col gap-4 p-4 sm:p-6">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <Network aria-hidden className="size-5 text-primary" />
-              <h2 className="text-lg font-semibold text-fg">
-                Struktur &amp; Jabatan Organisasi
-              </h2>
-            </div>
-            <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
-              {periods.length > 0 && (
-                <select
-                  aria-label="Pilih periode struktur jabatan"
-                  value={selectedPeriodeId}
-                  onChange={(e) => setSelectedPeriodeId(e.target.value)}
-                  className="h-11 w-full rounded-lg border border-line bg-canvas px-3 text-sm text-fg sm:w-auto"
-                >
-                  {periods.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.nama}
-                      {p.isCurrent ? " (Aktif)" : ""}
-                    </option>
-                  ))}
-                </select>
-              )}
-              {canManageOrg && selectedPeriodeId && (
-                <Link
-                  to={`/org/${orgId}/periode/${selectedPeriodeId}/jabatan/new`}
-                  className={`${buttonClass("primary")} min-h-11 w-full sm:w-auto`}
-                >
-                  <Plus aria-hidden className="size-4" />
-                  Tambah Jabatan
-                </Link>
-              )}
-            </div>
-          </div>
-
-          {!selectedPeriodeId ? (
-            <p className="text-sm text-muted">
-              Buat periode kepengurusan terlebih dahulu untuk menyusun struktur
-              jabatan.
-            </p>
-          ) : jabatanQuery.isLoading ? (
-            <p className="text-sm text-muted">Memuat struktur jabatan…</p>
-          ) : jabatanTree.length === 0 ? (
-            <p className="text-sm text-muted">
-              Belum ada jabatan pada periode ini.
-            </p>
-          ) : (
-            <div className="divide-y divide-line">
-              {renderJabatanNodes(jabatanTree)}
-            </div>
-          )}
-        </Card>
-      )}
-
-      {isOrgMember && (
-        <Card className="flex flex-col gap-4 p-4 sm:p-6">
-          <h2 className="text-lg font-semibold text-fg">
-            {t("org.rosterTitle")}
-          </h2>
-
-          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-            <div className="relative min-w-0 flex-1">
-              <Search
-                aria-hidden
-                className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted"
-              />
-              <input
-                type="search"
-                value={memberQ}
-                onChange={(e) => setMemberQ(e.target.value)}
-                placeholder="Cari nama atau email…"
-                className="h-11 w-full rounded-lg border border-line bg-canvas pl-9 pr-3 text-sm text-fg"
-              />
-            </div>
-            <select
-              value={memberRoleFilter}
-              onChange={(e) => setMemberRoleFilter(e.target.value)}
-              className="h-11 w-full rounded-lg border border-line bg-canvas px-3 text-sm text-fg sm:w-auto"
-            >
-              <option value="">Semua Peran</option>
-              <option value="admin">Admin</option>
-              <option value="member">Anggota</option>
-            </select>
-            <select
-              value={memberStatusFilter}
-              onChange={(e) => setMemberStatusFilter(e.target.value)}
-              className="h-11 w-full rounded-lg border border-line bg-canvas px-3 text-sm text-fg sm:w-auto"
-            >
-              <option value="">Semua Status</option>
-              <option value="active">Aktif</option>
-              <option value="inactive">Nonaktif</option>
-            </select>
-          </div>
-
-          {membersQuery.isLoading ? (
-            <p className="text-sm text-muted">{t("org.loadingMembers")}</p>
-          ) : members.length === 0 ? (
-            <p className="text-sm text-muted">{t("org.noMembers")}</p>
-          ) : (
-            <div className="divide-y divide-line">
-              {members.map((m) => (
-                <div key={m.id} className="flex flex-col gap-3 py-3">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-medium text-fg">{m.name}</span>
-                        <Badge
-                          tone={m.role === "admin" ? "warning" : "neutral"}
-                        >
-                          {m.role === "admin"
-                            ? t("org.orgAdminBadge")
-                            : t("org.orgMemberBadge")}
-                        </Badge>
-                        <Badge
-                          tone={m.status === "active" ? "success" : "danger"}
-                        >
-                          {m.status === "active" ? "Aktif" : "Nonaktif"}
-                        </Badge>
-                      </div>
-                      <p className="break-all text-xs text-muted">{m.email}</p>
-                    </div>
+                    )}
                   </div>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {membersQuery.hasNextPage && (
-            <div className="flex justify-center pt-2">
-              <Button
-                variant="outline"
-                disabled={membersQuery.isFetchingNextPage}
-                onClick={() => membersQuery.fetchNextPage()}
-                className="w-full sm:w-auto"
-              >
-                {t("org.loadMore")}
-              </Button>
-            </div>
-          )}
-        </Card>
-      )}
-
-      {isOrgAdmin && (
-        <Card id="invites" className="flex flex-col gap-4 p-4 sm:p-6">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <Link2 aria-hidden className="size-5 text-primary" />
-              <h2 className="text-lg font-semibold text-fg">
-                {t("org.invitesTitle")}
-              </h2>
-            </div>
-            <Link
-              to={`/org/${orgId}/invites/new`}
-              className={`${buttonClass("primary")} min-h-11 w-full sm:w-auto`}
-            >
-              <Plus aria-hidden className="size-4" />
-              {t("org.createInvite")}
-            </Link>
-          </div>
-
-          {invitesQuery.isLoading ? (
-            <p className="text-sm text-muted">{t("org.loadingInvites")}</p>
-          ) : invites.length === 0 ? (
-            <p className="text-sm text-muted">{t("org.noInvites")}</p>
-          ) : (
-            <div className="divide-y divide-line">
-              {invites.map((inv) => {
-                const invId = inv.id ?? "";
-                const invCode = inv.code ?? "";
-                const status = computeInviteStatus({
-                  revokedAt: inv.revokedAt,
-                  expiresAt: inv.expiresAt ?? "",
-                  maxUses: inv.maxUses,
-                  usedCount: inv.usedCount ?? 0,
-                });
-                const meta = inviteStatusMeta(status);
-                return (
-                  <div
-                    key={invId}
-                    className="flex flex-wrap items-center justify-between gap-3 py-3"
-                  >
-                    <div className="flex min-w-0 flex-1 flex-col gap-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="rounded bg-canvas px-2 py-0.5 font-mono text-base font-bold tracking-wide text-fg">
-                          {invCode}
-                        </span>
-                        <Badge tone={meta.tone}>{meta.label}</Badge>
-                        <Badge tone="neutral">{inv.role}</Badge>
-                      </div>
-                      <p className="min-w-0 break-all text-xs text-muted">
-                        Terpakai: {inv.usedCount ?? 0}
-                        {inv.maxUses != null ? ` / ${inv.maxUses}` : ""} ·
-                        Kedaluwarsa:{" "}
-                        {inv.expiresAt
-                          ? new Date(inv.expiresAt).toLocaleString("id-ID")
-                          : "-"}
-                      </p>
-                    </div>
-
-                    <div className="flex flex-wrap gap-2">
-                      <Button
-                        variant="outline"
-                        className="min-h-10"
-                        onClick={() => handleCopyInvite(invId, invCode)}
-                      >
-                        {copiedId === invId ? (
-                          <>
-                            <Check aria-hidden className="size-4" />
-                            {t("org.copied")}
-                          </>
-                        ) : (
-                          <>
-                            <Copy aria-hidden className="size-4" />
-                            {t("org.copyCode")}
-                          </>
-                        )}
-                      </Button>
-                      {status === "active" && (
-                        <Button
-                          variant="danger"
-                          className="min-h-10"
-                          disabled={revokeInvite.isPending}
-                          onClick={() => setPendingRevokeInvite(inv)}
-                        >
-                          {t("org.revokeInvite")}
-                        </Button>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-
-          {invitesQuery.hasNextPage && (
-            <div className="flex justify-center pt-2">
-              <Button
-                variant="outline"
-                disabled={invitesQuery.isFetchingNextPage}
-                onClick={() => invitesQuery.fetchNextPage()}
-                className="w-full sm:w-auto"
-              >
-                {t("org.loadMore")}
-              </Button>
-            </div>
-          )}
-        </Card>
-      )}
-
-      {showDangerZone && (
-        <InductiveDangerZone
-          title="Zona Berbahaya"
-          description="Tindakan di bawah ini mengubah keanggotaan Anda atau menonaktifkan organisasi dari direktori."
-          action={
-            <div className="flex flex-col gap-2 sm:flex-row">
-              {isOrgMember && me?.id && (
-                <Button
-                  variant="outline"
-                  disabled={removeMember.isPending}
-                  onClick={() => setPendingLeaveOrg(true)}
-                  className="w-full sm:w-auto"
-                >
-                  <LogOut aria-hidden className="size-4" />
-                  {t("org.leaveOrg")}
-                </Button>
-              )}
-              {parokiAdmin && (
-                <Button
-                  variant="danger"
-                  disabled={deleteOrg.isPending}
-                  onClick={() => setPendingDeleteOrg(true)}
-                  className="w-full sm:w-auto"
-                >
-                  <Trash2 aria-hidden className="size-4" />
-                  {t("org.deleteOrg")}
-                </Button>
-              )}
-            </div>
-          }
-        />
-      )}
+                }
+              />
+            )}
+          </>
+        )}
+      </div>
 
       <ConfirmDialog
         open={Boolean(pendingDeletePeriode)}
-        title="Hapus periode kepengurusan?"
+        title={t("org.confirmDeletePeriodeTitle")}
         description={
           pendingDeletePeriode
-            ? `Periode "${pendingDeletePeriode.nama}" akan dihapus dari organisasi ini.`
+            ? t("org.confirmDeletePeriodeDesc", {
+                nama: pendingDeletePeriode.nama ?? "",
+              })
             : ""
         }
         pending={deletePeriode.isPending}
@@ -839,10 +537,12 @@ export default function OrgDetailPage() {
 
       <ConfirmDialog
         open={Boolean(pendingDeleteJabatan)}
-        title="Hapus jabatan organisasi?"
+        title={t("org.confirmDeleteJabatanTitle")}
         description={
           pendingDeleteJabatan
-            ? `Jabatan "${pendingDeleteJabatan.jabatan}" akan dihapus dari periode ini.`
+            ? t("org.confirmDeleteJabatanDesc", {
+                jabatan: pendingDeleteJabatan.jabatan ?? "",
+              })
             : ""
         }
         pending={deleteJabatan.isPending}
@@ -862,10 +562,12 @@ export default function OrgDetailPage() {
 
       <ConfirmDialog
         open={Boolean(pendingRevokeInvite)}
-        title="Cabut tautan undangan?"
+        title={t("org.confirmRevokeInviteTitle")}
         description={
           pendingRevokeInvite
-            ? `Tautan undangan "${pendingRevokeInvite.code}" tidak akan dapat digunakan lagi setelah dicabut.`
+            ? t("org.confirmRevokeInviteDesc", {
+                code: pendingRevokeInvite.code ?? "",
+              })
             : ""
         }
         confirmLabel={t("org.revokeInvite")}
@@ -926,70 +628,4 @@ export default function OrgDetailPage() {
       />
     </div>
   );
-
-  function renderJabatanNodes(
-    nodes: OrgJabatanNode<OrgJabatanResponse>[],
-  ): ReactNode[] {
-    return nodes.flatMap((node) => {
-      const j = node.item;
-      // ponytail: cap visual tree indentation at 48px (3 levels) to prevent horizontal overflow on 360px screens
-      const indentPx = Math.min(node.depth, 3) * 16;
-      const row = (
-        <div
-          key={j.id}
-          className="flex flex-wrap items-center justify-between gap-3 py-3"
-          style={{ paddingLeft: `${indentPx}px` }}
-        >
-          <div className="flex min-w-0 flex-1 flex-col gap-1">
-            <div className="flex flex-wrap items-center gap-2">
-              {node.depth > 0 && <span className="text-xs text-muted">↳</span>}
-              <span className="font-semibold text-fg">{j.jabatan}</span>
-              {j.nama ? (
-                <span className="text-sm text-fg">· {j.nama}</span>
-              ) : (
-                <Badge tone="neutral">Belum ditentukan</Badge>
-              )}
-              {j.userId && <Badge tone="neutral">Akun Pengguna</Badge>}
-              {j.umatId && <Badge tone="neutral">Data Umat</Badge>}
-              {!j.active && <Badge tone="danger">Nonaktif</Badge>}
-            </div>
-            {(j.startDate || j.endDate) && (
-              <p className="text-xs text-muted">
-                Masa jabatan: {j.startDate ?? "—"} – {j.endDate ?? "—"}
-              </p>
-            )}
-          </div>
-
-          {canManageOrg && (
-            <div className="flex flex-wrap items-center gap-2">
-              <Link
-                to={`/org/${orgId}/periode/${selectedPeriodeId}/jabatan/new?parentId=${j.id}`}
-                className={`${buttonClass("outline")} min-h-10 px-3 text-xs`}
-              >
-                <Plus aria-hidden className="size-3.5" />
-                Tambah Sub-Jabatan
-              </Link>
-              <Link
-                to={`/org/${orgId}/periode/${selectedPeriodeId}/jabatan/${j.id}/edit`}
-                className={`${buttonClass("outline")} min-h-10 px-3 text-xs`}
-              >
-                <Pencil aria-hidden className="size-3.5" />
-                Ubah
-              </Link>
-              <Button
-                variant="danger"
-                className="min-h-10 px-3 text-xs"
-                disabled={deleteJabatan.isPending}
-                onClick={() => setPendingDeleteJabatan(j)}
-              >
-                <Trash2 aria-hidden className="size-3.5" />
-                Hapus
-              </Button>
-            </div>
-          )}
-        </div>
-      );
-      return [row, ...renderJabatanNodes(node.children)];
-    });
-  }
 }

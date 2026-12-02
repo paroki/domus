@@ -2,23 +2,13 @@ import type { BadgeTone } from "~/shared/ui/Badge";
 
 export const ROLE_PAROKI_ADMIN = "tenant:paroki-admin";
 
-export type OrgKind =
-  | "dpp"
-  | "bgkp"
-  | "section"
-  | "categorical"
-  | "wilayah"
-  | "lingkungan"
-  | "community";
+export type OrgJenis = "struktural" | "kategorial" | "komunitas" | "panitia";
 
-export const ORG_KINDS: { value: OrgKind; label: string }[] = [
-  { value: "dpp", label: "DPP" },
-  { value: "bgkp", label: "BGKP" },
-  { value: "section", label: "Bidang / Seksi" },
-  { value: "categorical", label: "Kategorial" },
-  { value: "wilayah", label: "Wilayah / Stasi" },
-  { value: "lingkungan", label: "Lingkungan" },
-  { value: "community", label: "Komunitas" },
+export const ORG_JENIS: { value: OrgJenis; label: string }[] = [
+  { value: "struktural", label: "Struktural" },
+  { value: "kategorial", label: "Kategorial" },
+  { value: "komunitas", label: "Komunitas" },
+  { value: "panitia", label: "Panitia" },
 ];
 
 export const DEFAULT_POSITION_SUGGESTIONS = [
@@ -49,8 +39,8 @@ export function slugifyCode(raw: string): string {
     .slice(0, 64);
 }
 
-export function kindLabel(kind: string): string {
-  return ORG_KINDS.find((k) => k.value === kind)?.label ?? kind;
+export function jenisLabel(jenis: string): string {
+  return ORG_JENIS.find((j) => j.value === jenis)?.label ?? jenis;
 }
 
 export function providerLabel(provider: string): string {
@@ -183,4 +173,29 @@ export function flattenJabatanTreeForSelect<T extends JabatanTreeItem>(
   }
   walk(tree);
   return out;
+}
+
+export type OrgDetailTab = "kepengurusan" | "anggota" | "undangan" | "profil";
+
+export function getAvailableOrgDetailTabs(opts: {
+  canReadInternal: boolean;
+  isMember: boolean;
+  isAdmin: boolean;
+}): OrgDetailTab[] {
+  const tabs: OrgDetailTab[] = [];
+  if (opts.canReadInternal) tabs.push("kepengurusan");
+  if (opts.isMember) tabs.push("anggota");
+  if (opts.isAdmin) tabs.push("undangan");
+  tabs.push("profil");
+  return tabs;
+}
+
+export function parseOrgDetailTab(
+  raw: string | null,
+  allowed: OrgDetailTab[],
+): OrgDetailTab {
+  if (raw && allowed.includes(raw as OrgDetailTab)) {
+    return raw as OrgDetailTab;
+  }
+  return allowed[0] ?? "profil";
 }

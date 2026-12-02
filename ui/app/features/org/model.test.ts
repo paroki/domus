@@ -5,9 +5,11 @@ import {
   buildJabatanTree,
   computeInviteStatus,
   flattenJabatanTreeForSelect,
+  getAvailableOrgDetailTabs,
   inviteStatusMeta,
   isParokiAdmin,
-  kindLabel,
+  jenisLabel,
+  parseOrgDetailTab,
   ROLE_PAROKI_ADMIN,
   slugifyCode,
 } from "./model";
@@ -22,10 +24,10 @@ test("slugifyCode normalizes mixed case and punctuation", () => {
   assert.equal(slugifyCode("  Seksi Liturgi 01! "), "seksi-liturgi-01");
 });
 
-test("kindLabel maps known org kinds and falls back safely", () => {
-  assert.equal(kindLabel("dpp"), "DPP");
-  assert.equal(kindLabel("section"), "Bidang / Seksi");
-  assert.equal(kindLabel("custom"), "custom");
+test("jenisLabel maps known org jenis and falls back safely", () => {
+  assert.equal(jenisLabel("struktural"), "Struktural");
+  assert.equal(jenisLabel("komunitas"), "Komunitas");
+  assert.equal(jenisLabel("custom"), "custom");
 });
 
 test("inviteStatusMeta and computeInviteStatus reflect invite states", () => {
@@ -148,4 +150,37 @@ test("buildJabatanTree handles deep nesting beyond 3 levels", () => {
     tree[0].children[0].children[0].children[0].children[0].depth,
     4,
   );
+});
+
+test("getAvailableOrgDetailTabs and parseOrgDetailTab respect caller access", () => {
+  const adminTabs = getAvailableOrgDetailTabs({
+    canReadInternal: true,
+    isMember: true,
+    isAdmin: true,
+  });
+  assert.deepEqual(adminTabs, [
+    "kepengurusan",
+    "anggota",
+    "undangan",
+    "profil",
+  ]);
+  assert.equal(parseOrgDetailTab(null, adminTabs), "kepengurusan");
+  assert.equal(parseOrgDetailTab("undangan", adminTabs), "undangan");
+  assert.equal(parseOrgDetailTab("unknown", adminTabs), "kepengurusan");
+
+  const parokiAdminTabs = getAvailableOrgDetailTabs({
+    canReadInternal: true,
+    isMember: false,
+    isAdmin: false,
+  });
+  assert.deepEqual(parokiAdminTabs, ["kepengurusan", "profil"]);
+  assert.equal(parseOrgDetailTab("undangan", parokiAdminTabs), "kepengurusan");
+
+  const publicTabs = getAvailableOrgDetailTabs({
+    canReadInternal: false,
+    isMember: false,
+    isAdmin: false,
+  });
+  assert.deepEqual(publicTabs, ["profil"]);
+  assert.equal(parseOrgDetailTab("kepengurusan", publicTabs), "profil");
 });
