@@ -182,7 +182,7 @@ type EventListRSVPsOutput struct {
 func (f *Feature) RegisterMCP(s *mcp.Server) {
 	mcp.AddTool(s, &mcp.Tool{
 		Name:        "event_list",
-		Description: "List visible events in the caller's active paroki (public paroki events and private events for caller's organizations).",
+		Description: "List events for the caller in their active paroki (parish-wide events and events of organizations the caller belongs to).",
 	}, f.mcpEventList)
 
 	mcp.AddTool(s, &mcp.Tool{
@@ -218,49 +218,47 @@ func (f *Feature) mcpEventList(ctx context.Context, _ *mcp.CallToolRequest, in E
 	}
 	loc := f.service.ResolveParokiLocation(ctx, p.ParokiID)
 
-	var filter *domain.EventSearchFilter
-	if in.OrgID != "" || in.ParokiWideOnly || in.Jenis != "" || in.From != "" || in.To != "" || in.Visibility != "" || in.Status != "" || in.SeriesID != "" || in.MyOrgsOnly {
-		filter = &domain.EventSearchFilter{
-			Jenis:      in.Jenis,
-			Visibility: in.Visibility,
-			Status:     in.Status,
+	filter := &domain.EventSearchFilter{
+		UserScope:  true,
+		Jenis:      in.Jenis,
+		Visibility: in.Visibility,
+		Status:     in.Status,
+	}
+	if in.SeriesID != "" {
+		parsed, err := uuid.Parse(in.SeriesID)
+		if err != nil {
+			return nil, EventListOutput{}, httpx.BadRequest("Invalid series ID.")
 		}
-		if in.SeriesID != "" {
-			parsed, err := uuid.Parse(in.SeriesID)
-			if err != nil {
-				return nil, EventListOutput{}, httpx.BadRequest("Invalid series ID.")
-			}
-			filter.SeriesID = &parsed
+		filter.SeriesID = &parsed
+	}
+	if in.OrgID != "" {
+		parsed, err := uuid.Parse(in.OrgID)
+		if err != nil {
+			return nil, EventListOutput{}, httpx.BadRequest("Invalid organization ID.")
 		}
-		if in.OrgID != "" {
-			parsed, err := uuid.Parse(in.OrgID)
-			if err != nil {
-				return nil, EventListOutput{}, httpx.BadRequest("Invalid organization ID.")
-			}
-			filter.OrgID = &parsed
+		filter.OrgID = &parsed
+	}
+	if in.ParokiWideOnly {
+		t := true
+		filter.ParokiWideOnly = &t
+	}
+	if in.From != "" {
+		t, err := parseMCPTimestampInLocation(in.From, loc, false)
+		if err != nil {
+			return nil, EventListOutput{}, httpx.BadRequest("Invalid 'from' timestamp; expected RFC3339, YYYY-MM-DDTHH:MM:SS, or YYYY-MM-DD.")
 		}
-		if in.ParokiWideOnly {
-			t := true
-			filter.ParokiWideOnly = &t
+		filter.From = &t
+	}
+	if in.To != "" {
+		t, err := parseMCPTimestampInLocation(in.To, loc, true)
+		if err != nil {
+			return nil, EventListOutput{}, httpx.BadRequest("Invalid 'to' timestamp; expected RFC3339, YYYY-MM-DDTHH:MM:SS, or YYYY-MM-DD.")
 		}
-		if in.From != "" {
-			t, err := parseMCPTimestampInLocation(in.From, loc, false)
-			if err != nil {
-				return nil, EventListOutput{}, httpx.BadRequest("Invalid 'from' timestamp; expected RFC3339, YYYY-MM-DDTHH:MM:SS, or YYYY-MM-DD.")
-			}
-			filter.From = &t
-		}
-		if in.To != "" {
-			t, err := parseMCPTimestampInLocation(in.To, loc, true)
-			if err != nil {
-				return nil, EventListOutput{}, httpx.BadRequest("Invalid 'to' timestamp; expected RFC3339, YYYY-MM-DDTHH:MM:SS, or YYYY-MM-DD.")
-			}
-			filter.To = &t
-		}
-		if in.MyOrgsOnly {
-			t := true
-			filter.MyOrgsOnly = &t
-		}
+		filter.To = &t
+	}
+	if in.MyOrgsOnly {
+		t := true
+		filter.MyOrgsOnly = &t
 	}
 
 	items, _, err := f.service.SearchEvents(

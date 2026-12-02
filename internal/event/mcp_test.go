@@ -333,7 +333,14 @@ func (s *EventMCPSuite) TestEventMCP_DiscoveryToolsAndRBAC() {
 	s.Require().Len(evSearchEnv.Data, 1)
 	pubEventID := evSearchEnv.Data[0].ID.String()
 
-	// 4. Outsider sees only public event in event_list and gets EVENT_FORBIDDEN on event_rsvp.
+	// Create a parish-wide event as paroki admin to verify user-scoped event_list.
+	s.Equal(http.StatusCreated, s.apiJSON(http.MethodPost, "/api/events", map[string]any{
+		"title":   "Misa Paroki Minggu",
+		"startAt": startAt.Add(48 * time.Hour).Format(time.RFC3339),
+		"endAt":   endAt.Add(48 * time.Hour).Format(time.RFC3339),
+	}, pAdminCookies, parokiID, nil))
+
+	// 4. Outsider sees only parish-wide events in event_list (not non-member org events) and gets EVENT_FORBIDDEN on event_rsvp.
 	outsiderCookies := s.loginCookies("outsider@paroki.org")
 	outsiderSess := s.initMCPSession(outsiderCookies, parokiID)
 	_, outsiderListBody := s.mcpPost(outsiderSess, outsiderCookies, parokiID, map[string]any{
@@ -345,7 +352,8 @@ func (s *EventMCPSuite) TestEventMCP_DiscoveryToolsAndRBAC() {
 			"arguments": map[string]any{},
 		},
 	})
-	s.Contains(outsiderListBody, "Misa OMK")
+	s.Contains(outsiderListBody, "Misa Paroki Minggu")
+	s.NotContains(outsiderListBody, "Misa OMK")
 	s.NotContains(outsiderListBody, "Rapat Internal OMK")
 
 	_, outsiderRSVPBody := s.mcpPost(outsiderSess, outsiderCookies, parokiID, map[string]any{

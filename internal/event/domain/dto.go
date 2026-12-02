@@ -105,6 +105,7 @@ type EventSearchFilter struct {
 	EndFrom        *time.Time  `json:"endFrom,omitempty"`
 	SeriesID       *uuid.UUID  `json:"seriesId,omitempty"`
 	EventIDs       []uuid.UUID `json:"-"`
+	UserScope      bool        `json:"-"`
 }
 
 // SearchEventsRequest searches visible events within the active paroki.

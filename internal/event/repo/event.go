@@ -51,6 +51,7 @@ type SearchEventsInput struct {
 	Visibility     string
 	Status         string
 	MyOrgsOnly     bool
+	UserScope      bool
 	From           *time.Time
 	To             *time.Time
 	EndFrom        *time.Time
@@ -138,6 +139,14 @@ func (r *Repository) SearchEvents(ctx context.Context, in SearchEventsInput) ([]
 			return []*ent.Event{}, nil
 		}
 		query = query.Where(event.OrgIDIn(in.MemberOrgIDs...))
+	} else if in.UserScope {
+		visPreds := []predicate.Event{
+			event.And(event.OrgIDIsNil(), event.VisibilityEQ(event.VisibilityPublic)),
+		}
+		if len(in.MemberOrgIDs) > 0 {
+			visPreds = append(visPreds, event.OrgIDIn(in.MemberOrgIDs...))
+		}
+		query = query.Where(event.Or(visPreds...))
 	} else {
 		var visPreds []predicate.Event
 		visPreds = append(visPreds, event.VisibilityEQ(event.VisibilityPublic))
