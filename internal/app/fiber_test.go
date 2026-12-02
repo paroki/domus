@@ -16,8 +16,9 @@ import (
 
 func TestSPACachingAndFallback(t *testing.T) {
 	distFS := fstest.MapFS{
-		"index.html":        {Data: []byte("<!doctype html><html><body>domus</body></html>")},
-		"assets/app-123.js": {Data: []byte("console.log('ok');")},
+		"index.html":            {Data: []byte("<!doctype html><html><body>domus</body></html>")},
+		"assets/app-123.js":     {Data: []byte("console.log('ok');")},
+		"assets/pdf.worker.mjs": {Data: []byte("export default {};")},
 	}
 
 	app := fiber.New(fiber.Config{
@@ -74,6 +75,15 @@ func TestSPACachingAndFallback(t *testing.T) {
 
 		assert.Equal(t, fiber.StatusOK, resp.StatusCode)
 		assert.Equal(t, "public, max-age=31536000, immutable", resp.Header.Get(fiber.HeaderCacheControl))
+	})
+
+	t.Run("mjs module worker is served with javascript MIME type", func(t *testing.T) {
+		resp, err := app.Test(httptest.NewRequest(http.MethodGet, "/assets/pdf.worker.mjs", nil))
+		require.NoError(t, err)
+		defer func() { _ = resp.Body.Close() }()
+
+		assert.Equal(t, fiber.StatusOK, resp.StatusCode)
+		assert.Contains(t, resp.Header.Get(fiber.HeaderContentType), "javascript")
 	})
 }
 
