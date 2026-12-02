@@ -9,14 +9,14 @@ Feature root wiring parish-level and organization-owned event management, RSVP t
 - `[event.go:Event]`, `[event.go:EventAttachment]`, `[event.go:UploadEventMediaResponse]`, `[event.go:RSVP]`, `[event.go:RSVPSummary]`, `[event.go:SearchEventsRequest]`, `[event.go:EventSearchFilter]`, `[event.go:EventRecurrenceInput]`, `[event.go:CreateEventRequest]`, `[event.go:UpdateEventRequest]`, `[event.go:ErrEventNotFound]`, `[event.go:ErrForbidden]`, `[event.go:ErrInvalidTimeRange]`: Re-exported cross-feature DTOs and errors.
 - `[event.go:PermEvents]`, `[event.go:PermRSVPs]`: Casbin resource permissions (`event:events`, `event:rsvps`).
 - `[event.go:Option]`, `[event.go:WithRef]`, `[event.go:WithTenant]`, `[event.go:Feature]`, `[event.go:New]`: Feature constructor and functional options wiring `org`, `ref`, `tenant`, and `user` adapters.
-- `[event.go:Feature.Register]`, `[event.go:Feature.RegisterPermissions]`, `[event.go:Feature.RegisterSettings]`, `[event.go:Feature.SetS3Client]`: Route mounting, Casbin policy seeding, S3 settings hot-reload, and test injection.
+- `[event.go:Feature.Register]`, `[event.go:Feature.RegisterPermissions]`, `[event.go:Feature.RegisterSettings]`, `[event.go:Feature.SetS3Client]`, `[event.go:Feature.SetLiturgiRecipientReader]`: Route mounting, Casbin policy seeding, S3 settings hot-reload, test injection, and liturgi Mass-recipient callback.
 - `[event.go:Feature.SearchEvents]`, `[event.go:Feature.GetEvent]`, `[event.go:Feature.CreateEvent]`, `[event.go:Feature.UpdateEvent]`, `[event.go:Feature.DeleteEvent]`, `[event.go:Feature.RunReminderTick]`, `[event.go:Feature.StartReminderScheduler]`: Cross-feature Go APIs and reminder scheduler controls.
 - `[mcp.go:Feature.RegisterMCP]`, `[mcp.go:MCPEvent]`, `[mcp.go:MCPEventRSVP]`, `[mcp.go:MCPEventRSVPSummary]`, `[mcp.go:EventListInput]`, `[mcp.go:EventListOutput]`, `[mcp.go:EventGetInput]`, `[mcp.go:MCPEventRecurrenceInput]`, `[mcp.go:EventCreateInput]`, `[mcp.go:EventUpdateInput]`, `[mcp.go:EventRSVPInput]`, `[mcp.go:EventListRSVPsInput]`, `[mcp.go:EventListRSVPsOutput]`: Registers `event_list`, `event_get`, `event_create`, `event_update`, `event_rsvp`, and `event_list_rsvps` MCP tools.
 - Subdirectories:
-  - `./domain/README.md` — Event/RSVP DTOs, limits, and sentinel errors.
-  - `./handler/README.md` — Fiber v3 HTTP endpoints, cursor pagination, and `.ics` download handler.
-  - `./repo/README.md` — Ent PostgreSQL persistence for events, series, RSVPs, and recipient lookups.
-  - `./service/README.md` — Business logic, RBAC/visibility, recurrence expansion, S3 uploads, `.ics` builder, and reminder scheduler.
+  - `./domain/EGM.md` — Event/RSVP DTOs, limits, and sentinel errors.
+  - `./handler/EGM.md` — Fiber v3 HTTP endpoints, cursor pagination, and `.ics` download handler.
+  - `./repo/EGM.md` — Ent PostgreSQL persistence for events, series, RSVPs, and recipient lookups.
+  - `./service/EGM.md` — Business logic, RBAC/visibility, recurrence expansion, S3 uploads, `.ics` builder, and reminder scheduler.
 
 ## Invariants
 - `[event.go:requireTenantMiddleware]`, `[mcp.go:requireMCPTenant]`: Both HTTP routes and MCP tools require an authenticated user with an active parish tenant context.
