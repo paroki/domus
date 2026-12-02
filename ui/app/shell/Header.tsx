@@ -60,6 +60,7 @@ export function Header() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const { data: me } = useMe();
+  const [avatarFailed, setAvatarFailed] = useState(false);
   const logout = useLogout();
   const switchTenant = useSwitchTenant();
   const canSwitchKeuskupan = Boolean(
@@ -400,10 +401,11 @@ export function Header() {
             onClick={() => setOpen((v) => !v)}
             className="flex size-11 items-center justify-center overflow-hidden rounded-full bg-primary text-sm font-bold text-on-primary transition-opacity hover:opacity-90"
           >
-            {me?.avatarUrl ? (
+            {me?.avatarUrl && !avatarFailed ? (
               <img
                 src={me.avatarUrl}
                 alt={me.name}
+                onError={() => setAvatarFailed(true)}
                 className="size-full object-cover"
               />
             ) : initials ? (
