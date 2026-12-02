@@ -108,18 +108,27 @@ test("partitionDutiesForFeed splits pending and settled independently", () => {
   );
 });
 
-test("buildUnifiedFeedItems merges duties and events chronologically with duties first on ties", () => {
+test("buildUnifiedFeedItems merges duties and events by eventId and sorts chronologically with duties first on ties", () => {
   const duties = [
     {
       jadwal: { id: "d-late", startAt: "2026-12-02T10:00:00Z" },
       petugas: { id: "p1", status: "assigned" },
     },
     {
-      jadwal: { id: "d-tie", startAt: "2026-12-01T10:00:00Z" },
+      jadwal: { id: "ev-shared", startAt: "2026-12-01T10:00:00Z" },
       petugas: { id: "p2", status: "assigned" },
+    },
+    {
+      jadwal: { id: "ev-shared", startAt: "2026-12-01T10:00:00Z" },
+      petugas: { id: "p3", status: "confirmed" },
     },
   ];
   const events = [
+    {
+      id: "ev-shared",
+      title: "Minggu Biasa XXIII",
+      startAt: "2026-12-01T10:00:00Z",
+    },
     { id: "e-tie", startAt: "2026-12-01T10:00:00Z" },
     { id: "e-early", startAt: "2026-12-01T08:00:00Z" },
   ];
@@ -127,12 +136,17 @@ test("buildUnifiedFeedItems merges duties and events chronologically with duties
   const unified = buildUnifiedFeedItems(duties, events);
 
   assert.deepEqual(
-    unified.map((item) =>
-      item.kind === "duty"
-        ? `duty:${item.duty.jadwal.id}`
-        : `event:${item.event.id}`,
-    ),
-    ["event:e-early", "duty:d-tie", "event:e-tie", "duty:d-late"],
+    unified.map((item) => ({
+      eventId: item.eventId,
+      dutyCount: item.duties.length,
+      hasEvent: Boolean(item.event),
+    })),
+    [
+      { eventId: "e-early", dutyCount: 0, hasEvent: true },
+      { eventId: "ev-shared", dutyCount: 2, hasEvent: true },
+      { eventId: "e-tie", dutyCount: 0, hasEvent: true },
+      { eventId: "d-late", dutyCount: 1, hasEvent: false },
+    ],
   );
 });
 

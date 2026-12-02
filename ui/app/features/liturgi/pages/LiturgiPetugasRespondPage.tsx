@@ -1,14 +1,18 @@
 import { ArrowLeft } from "lucide-react";
 import { type FormEvent, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useNavigate, useParams } from "react-router";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { useMe } from "~/shared/api/session";
 import i18n from "~/shared/i18n";
 import { Badge } from "~/shared/ui/Badge";
 import { Button, buttonClass } from "~/shared/ui/Button";
 import { Card } from "~/shared/ui/Card";
 import { InductiveFormSection, InductivePageHeader } from "~/shared/ui/iui";
-import { useRespondLiturgiPetugas } from "../api/actions";
+import { resolveReturnTo } from "~/shared/util/return-to";
+import {
+  useRespondLiturgiPetugas,
+  useSyncLiturgiAutoRsvp,
+} from "../api/actions";
 import { resolveLiturgiError } from "../api/errors";
 import {
   useActiveParoki,
@@ -18,6 +22,7 @@ import {
 } from "../api/queries";
 import {
   DEFAULT_PAROKI_TIMEZONE,
+  deriveAutoRsvpStatus,
   formatLiturgiRange,
   getLiturgiBidangMeta,
 } from "../model";
@@ -34,6 +39,11 @@ export default function LiturgiPetugasRespondPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { eventId = "", petugasId = "" } = useParams();
+  const [searchParams] = useSearchParams();
+  const returnTo = resolveReturnTo(
+    searchParams.get("returnTo"),
+    `/liturgi/${eventId}`,
+  );
   const { data: me } = useMe();
   const parokiId = me?.activeParokiId ?? "";
 
@@ -56,6 +66,7 @@ export default function LiturgiPetugasRespondPage() {
   );
   const orgsQuery = useLiturgiOrgs(Boolean(parokiId));
   const respondMutation = useRespondLiturgiPetugas(eventId);
+  const syncAutoRsvp = useSyncLiturgiAutoRsvp(eventId);
 
   const [status, setStatus] = useState<RespondStatus>("confirmed");
   const [note, setNote] = useState("");
@@ -125,7 +136,15 @@ export default function LiturgiPetugasRespondPage() {
               : undefined,
         },
       });
-      navigate(`/liturgi/${eventId}`);
+      if (schedule) {
+        const autoRsvpStatus = deriveAutoRsvpStatus(schedule, status);
+        if (autoRsvpStatus) {
+          await syncAutoRsvp
+            .mutateAsync({ status: autoRsvpStatus })
+            .catch(() => undefined);
+        }
+      }
+      navigate(returnTo);
     } catch (err) {
       setErrorMsg(resolveLiturgiError(err));
     }
@@ -147,7 +166,7 @@ export default function LiturgiPetugasRespondPage() {
         subtitle={t("liturgi.petugasRespondSubtitle")}
         action={
           <Link
-            to={`/liturgi/${eventId}`}
+            to={returnTo}
             className={`${buttonClass("outline")} h-11 w-full sm:w-auto`}
           >
             <ArrowLeft aria-hidden className="size-4" />
@@ -299,7 +318,7 @@ export default function LiturgiPetugasRespondPage() {
 
         <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
           <Link
-            to={`/liturgi/${eventId}`}
+            to={returnTo}
             className={`${buttonClass("outline")} h-11 w-full sm:w-auto`}
           >
             {t("liturgi.ministriesCancel")}

@@ -141,6 +141,24 @@ export function useRespondLiturgiPetugas(eventId: string) {
   });
 }
 
+export function useSyncLiturgiAutoRsvp(eventId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: UpsertEventRSVPRequest) =>
+      unwrap(
+        api.POST("/events/{id}/rsvp", {
+          params: { path: { id: eventId } },
+          body,
+        }),
+      ),
+    onSuccess: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: liturgiKeys.all }),
+        qc.invalidateQueries({ queryKey: ["event"] }),
+      ]),
+  });
+}
+
 export function useRespondLiturgiPetugasFeed() {
   const qc = useQueryClient();
   return useMutation({

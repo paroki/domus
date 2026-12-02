@@ -373,3 +373,18 @@ export function mergeCantusIntoLaguForm<T extends LaguFormValues>(
     nadaDasar: cantus.nadaDasar ?? "",
   };
 }
+
+/** Derives the automatic event RSVP status matching a duty confirmation or decline. */
+export function deriveAutoRsvpStatus(
+  jadwal: {
+    rsvpEnabled?: boolean;
+    rsvpOpen?: boolean;
+    myRsvp?: { status?: string } | null;
+  },
+  dutyStatus: "confirmed" | "declined",
+): "going" | "not_going" | null {
+  if (!jadwal.rsvpEnabled || !jadwal.rsvpOpen) return null;
+  const target = dutyStatus === "confirmed" ? "going" : "not_going";
+  if (jadwal.myRsvp?.status === target) return null;
+  return target;
+}

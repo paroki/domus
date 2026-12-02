@@ -4,20 +4,13 @@ import {
   Check,
   ChevronDown,
   ChevronRight,
-  HelpCircle,
   Loader2,
   RotateCcw,
-  X,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 
-import {
-  useClearEventRSVP,
-  useUpsertEventRSVP,
-} from "~/features/event/api/actions";
-import { resolveEventError } from "~/features/event/api/errors";
 import { useEvents } from "~/features/event/api/queries";
 import type { EventResponse } from "~/features/event/api/types";
 import {
@@ -25,12 +18,9 @@ import {
   eventTypeLabel,
   formatEventRange,
   lifecycleMeta,
-  type RSVPStatus,
   rsvpStatusMeta,
   visibilityMeta,
 } from "~/features/event/model";
-import { useRespondLiturgiPetugasFeed } from "~/features/liturgi/api/actions";
-import { resolveLiturgiError } from "~/features/liturgi/api/errors";
 import {
   useActiveParoki,
   useLiturgiJadwalList,
@@ -40,6 +30,7 @@ import type {
   LiturgiPetugas,
 } from "~/features/liturgi/api/types";
 import {
+  deriveAutoRsvpStatus,
   formatLiturgiRange,
   formatSubstituteLabel,
   getLiturgiBidangMeta,
@@ -49,51 +40,12 @@ import { api, unwrapMeta } from "~/shared/api/client";
 import { Badge } from "~/shared/ui/Badge";
 import { Button, buttonClass } from "~/shared/ui/Button";
 import { Card } from "~/shared/ui/Card";
-import { ConfirmDialog } from "~/shared/ui/ConfirmDialog";
+
+export { deriveAutoRsvpStatus };
 
 const MAX_VISIBLE_DUTIES = 4;
 const HOME_EVENTS_LIMIT = 6;
 const DAY_MS = 86_400_000;
-
-const RSVP_CHOICES: ReadonlyArray<{
-  status: RSVPStatus;
-  labelKey:
-    | "home.feeds.rsvpGoing"
-    | "home.feeds.rsvpMaybe"
-    | "home.feeds.rsvpNotGoing";
-  icon: typeof Check;
-  activeClass: string;
-}> = [
-  {
-    status: "going",
-    labelKey: "home.feeds.rsvpGoing",
-    icon: Check,
-    activeClass:
-      "border-success-fg bg-success-bg text-success-fg hover:bg-success-bg/85",
-  },
-  {
-    status: "maybe",
-    labelKey: "home.feeds.rsvpMaybe",
-    icon: HelpCircle,
-    activeClass:
-      "border-warning-fg bg-warning-bg text-warning-fg hover:bg-warning-bg/85",
-  },
-  {
-    status: "not_going",
-    labelKey: "home.feeds.rsvpNotGoing",
-    icon: X,
-    activeClass:
-      "border-danger-fg bg-danger-bg text-danger-fg hover:bg-danger-bg/85",
-  },
-];
-
-function choiceButtonClass(active: boolean, activeClass: string): string {
-  return `inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-50 ${
-    active
-      ? activeClass
-      : "border-line bg-canvas/60 text-fg hover:border-primary/40 hover:bg-fg/5"
-  }`;
-}
 
 interface HomeEventFeedsProps {
   meId?: string;
@@ -217,14 +169,19 @@ export function partitionDutiesForFeed(
     ({ petugas }) =>
       petugas.status === "confirmed" || petugas.status === "declined",
   );
-  const pending = allPending.slice(0, maxVisible);
-  const settled = allSettled.slice(0, maxVisible);
-  return { pending, settled };
+  return {
+    pending: allPending.slice(0, maxVisible),
+    settled: allSettled.slice(0, maxVisible),
+  };
 }
 
-export type UnifiedFeedItem =
-  | { kind: "duty"; startAt?: string; endAt?: string; duty: MatchedDuty }
-  | { kind: "event"; startAt?: string; endAt?: string; event: EventResponse };
+export interface UnifiedFeedItem {
+  eventId: string;
+  startAt?: string;
+  endAt?: string;
+  duties: MatchedDuty[];
+  event?: EventResponse;
+}
 
 /** Merges and deduplicates event lists by id, preserving order. */
 export function mergeFeedEvents(
@@ -244,29 +201,70 @@ export function mergeFeedEvents(
   return merged;
 }
 
-/** Merges pending duties and upcoming events into a single chronological feed. */
+/**
+ * Merges active duties and upcoming events into one chronological feed,
+ * deduplicating by `eventId` so an event with assigned duties renders as a single card.
+ */
 export function buildUnifiedFeedItems(
-  pendingDuties: MatchedDuty[],
+  activeDuties: MatchedDuty[],
   events: EventResponse[],
 ): UnifiedFeedItem[] {
-  const items: UnifiedFeedItem[] = [
-    ...pendingDuties.map(
-      (duty): UnifiedFeedItem => ({
-        kind: "duty",
+  const byId = new Map<string, UnifiedFeedItem>();
+  const unkeyed: UnifiedFeedItem[] = [];
+
+  for (const duty of activeDuties) {
+    const eventId = duty.jadwal.id ?? "";
+    if (!eventId) {
+      unkeyed.push({
+        eventId: "",
         startAt: duty.jadwal.startAt,
         endAt: duty.jadwal.endAt,
-        duty,
-      }),
-    ),
-    ...events.map(
-      (event): UnifiedFeedItem => ({
-        kind: "event",
+        duties: [duty],
+      });
+      continue;
+    }
+    const existing = byId.get(eventId);
+    if (existing) {
+      existing.duties.push(duty);
+    } else {
+      byId.set(eventId, {
+        eventId,
+        startAt: duty.jadwal.startAt,
+        endAt: duty.jadwal.endAt,
+        duties: [duty],
+      });
+    }
+  }
+
+  for (const event of events) {
+    const eventId = event.id ?? "";
+    if (!eventId) {
+      unkeyed.push({
+        eventId: "",
         startAt: event.startAt,
         endAt: event.endAt,
+        duties: [],
         event,
-      }),
-    ),
-  ];
+      });
+      continue;
+    }
+    const existing = byId.get(eventId);
+    if (existing) {
+      existing.event = event;
+      existing.startAt = existing.startAt ?? event.startAt;
+      existing.endAt = existing.endAt ?? event.endAt;
+    } else {
+      byId.set(eventId, {
+        eventId,
+        startAt: event.startAt,
+        endAt: event.endAt,
+        duties: [],
+        event,
+      });
+    }
+  }
+
+  const items = [...byId.values(), ...unkeyed];
 
   items.sort((a, b) => {
     const aMs = a.startAt ? Date.parse(a.startAt) : Number.NaN;
@@ -275,22 +273,13 @@ export function buildUnifiedFeedItems(
     const bValid = !Number.isNaN(bMs);
     if (aValid && bValid && aMs !== bMs) return aMs - bMs;
     if (aValid !== bValid) return aValid ? -1 : 1;
-    if (a.kind !== b.kind) return a.kind === "duty" ? -1 : 1;
+    const aHasDuty = a.duties.length > 0;
+    const bHasDuty = b.duties.length > 0;
+    if (aHasDuty !== bHasDuty) return aHasDuty ? -1 : 1;
     return 0;
   });
 
   return items;
-}
-
-/** Derives the automatic event RSVP status matching a duty confirmation or decline. */
-export function deriveAutoRsvpStatus(
-  jadwal: Pick<LiturgiJadwal, "rsvpEnabled" | "rsvpOpen" | "myRsvp">,
-  dutyStatus: "confirmed" | "declined",
-): RSVPStatus | null {
-  if (!jadwal.rsvpEnabled || !jadwal.rsvpOpen) return null;
-  const target: RSVPStatus = dutyStatus === "confirmed" ? "going" : "not_going";
-  if (jadwal.myRsvp?.status === target) return null;
-  return target;
 }
 
 export function HomeEventFeeds({
@@ -358,273 +347,7 @@ export function HomeEventFeeds({
     enabled,
   );
 
-  const respondDuty = useRespondLiturgiPetugasFeed();
-  const upsertRsvp = useUpsertEventRSVP();
-  const clearRsvp = useClearEventRSVP();
-  const [dutyErrors, setDutyErrors] = useState<Record<string, string>>({});
-  const [savedDutyKeys, setSavedDutyKeys] = useState<Set<string>>(
-    () => new Set(),
-  );
-  const [autoRsvpWarnings, setAutoRsvpWarnings] = useState<
-    Record<string, string>
-  >({});
-  const [dutyBanner, setDutyBanner] = useState<{
-    key: string;
-    eventId: string;
-    message: string;
-    warning?: string;
-  } | null>(null);
-  const [editingDutyKey, setEditingDutyKey] = useState<string | null>(null);
   const [showSettledDuties, setShowSettledDuties] = useState(false);
-  const [rsvpErrors, setRsvpErrors] = useState<Record<string, string>>({});
-  const [rsvpNotice, setRsvpNotice] = useState<Record<string, string>>({});
-  const [lastClearedRsvp, setLastClearedRsvp] = useState<
-    Record<string, { status: RSVPStatus; note?: string }>
-  >({});
-  const [rsvpNoteDrafts, setRsvpNoteDrafts] = useState<
-    Record<string, { status: "maybe" | "not_going"; note: string }>
-  >({});
-  const [declineTarget, setDeclineTarget] = useState<{
-    jadwal: LiturgiJadwal;
-    petugasId: string;
-  } | null>(null);
-  const pendingConfirmRefs = useRef<Record<string, HTMLButtonElement | null>>(
-    {},
-  );
-  const dutyEditRefs = useRef<Record<string, HTMLButtonElement | null>>({});
-  const settledToggleRef = useRef<HTMLButtonElement | null>(null);
-  const dutyBannerRef = useRef<HTMLDivElement | null>(null);
-  const rsvpNoteInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
-  const rsvpNoteTriggerRefs = useRef<Record<string, HTMLButtonElement | null>>(
-    {},
-  );
-  const noticeTimersRef = useRef<Record<string, number>>({});
-
-  useEffect(() => {
-    const timers = noticeTimersRef.current;
-    return () => {
-      for (const id of Object.values(timers)) {
-        window.clearTimeout(id);
-      }
-    };
-  }, []);
-
-  function scheduleClearDutyNotice(key: string) {
-    const timerKey = `duty:${key}`;
-    if (noticeTimersRef.current[timerKey]) {
-      window.clearTimeout(noticeTimersRef.current[timerKey]);
-    }
-    noticeTimersRef.current[timerKey] = window.setTimeout(() => {
-      setSavedDutyKeys((prev) => {
-        if (!prev.has(key)) return prev;
-        const next = new Set(prev);
-        next.delete(key);
-        return next;
-      });
-      setAutoRsvpWarnings((prev) => {
-        if (!(key in prev)) return prev;
-        const { [key]: _, ...rest } = prev;
-        return rest;
-      });
-    }, 8000);
-  }
-
-  function scheduleClearDutyBanner() {
-    const timerKey = "dutyBanner";
-    if (noticeTimersRef.current[timerKey]) {
-      window.clearTimeout(noticeTimersRef.current[timerKey]);
-    }
-    noticeTimersRef.current[timerKey] = window.setTimeout(() => {
-      setDutyBanner(null);
-    }, 12_000);
-  }
-
-  function scheduleClearRsvpNotice(eventId: string, delayMs = 8000) {
-    const timerKey = `rsvp:${eventId}`;
-    if (noticeTimersRef.current[timerKey]) {
-      window.clearTimeout(noticeTimersRef.current[timerKey]);
-    }
-    noticeTimersRef.current[timerKey] = window.setTimeout(() => {
-      setRsvpNotice((prev) => {
-        if (!(eventId in prev)) return prev;
-        const { [eventId]: _, ...rest } = prev;
-        return rest;
-      });
-      setLastClearedRsvp((prev) => {
-        if (!(eventId in prev)) return prev;
-        const { [eventId]: _, ...rest } = prev;
-        return rest;
-      });
-    }, delayMs);
-  }
-
-  async function handleDutyRespond(
-    jadwal: LiturgiJadwal,
-    petugasId: string,
-    status: "confirmed" | "declined",
-    hasOtherPending: boolean,
-  ) {
-    const eventId = jadwal.id ?? "";
-    const key = `${eventId}-${petugasId}`;
-    setDutyErrors((prev) => {
-      if (!(key in prev)) return prev;
-      const { [key]: _, ...rest } = prev;
-      return rest;
-    });
-    try {
-      await respondDuty.mutateAsync({
-        eventId,
-        petugasId,
-        body: { status },
-      });
-      setAutoRsvpWarnings((prev) => {
-        if (!(key in prev)) return prev;
-        const { [key]: _, ...rest } = prev;
-        return rest;
-      });
-      const autoRsvpStatus = deriveAutoRsvpStatus(jadwal, status);
-      let autoRsvpWarning: string | undefined;
-      if (autoRsvpStatus) {
-        try {
-          await upsertRsvp.mutateAsync({
-            eventId,
-            body: { status: autoRsvpStatus },
-          });
-        } catch {
-          // ponytail: best-effort auto-RSVP; surface non-blocking hint while duty succeeds
-          autoRsvpWarning = t("home.feeds.autoRsvpSyncFailed");
-          setAutoRsvpWarnings((prev) => ({
-            ...prev,
-            [key]: autoRsvpWarning as string,
-          }));
-        }
-      }
-      const autoRsvpConfirmed =
-        status === "confirmed" && Boolean(autoRsvpStatus) && !autoRsvpWarning;
-      setSavedDutyKeys((prev) => new Set(prev).add(key));
-      scheduleClearDutyNotice(key);
-      setDutyBanner({
-        key,
-        eventId,
-        message:
-          status === "confirmed"
-            ? autoRsvpConfirmed
-              ? t("home.feeds.dutyConfirmedAutoRsvpNotice")
-              : t("home.feeds.dutyConfirmedNotice")
-            : t("home.feeds.dutyDeclinedNotice"),
-        warning: autoRsvpWarning,
-      });
-      scheduleClearDutyBanner();
-      setEditingDutyKey(null);
-      setDeclineTarget(null);
-      window.setTimeout(() => {
-        if (status === "confirmed") {
-          dutyEditRefs.current[key]?.focus();
-          return;
-        }
-        if (hasOtherPending) {
-          const nextPendingBtn = Object.entries(
-            pendingConfirmRefs.current,
-          ).find(([k, el]) => k !== key && el !== null)?.[1];
-          if (nextPendingBtn) {
-            nextPendingBtn.focus();
-            return;
-          }
-        }
-        if (!showSettledDuties) {
-          settledToggleRef.current?.focus();
-          return;
-        }
-        dutyEditRefs.current[key]?.focus();
-      }, 0);
-    } catch (err) {
-      setDutyErrors((prev) => ({
-        ...prev,
-        [key]: resolveLiturgiError(err) || t("home.feeds.actionError"),
-      }));
-    }
-  }
-
-  function closeRsvpNoteDraft(eventId: string) {
-    setRsvpNoteDrafts((prev) => {
-      if (!(eventId in prev)) return prev;
-      const { [eventId]: _, ...rest } = prev;
-      return rest;
-    });
-    window.setTimeout(() => {
-      rsvpNoteTriggerRefs.current[eventId]?.focus();
-    }, 0);
-  }
-
-  async function handleRsvp(
-    eventId: string,
-    status: RSVPStatus,
-    note?: string,
-  ) {
-    setRsvpErrors((prev) => {
-      if (!(eventId in prev)) return prev;
-      const { [eventId]: _, ...rest } = prev;
-      return rest;
-    });
-    setLastClearedRsvp((prev) => {
-      if (!(eventId in prev)) return prev;
-      const { [eventId]: _, ...rest } = prev;
-      return rest;
-    });
-    try {
-      await upsertRsvp.mutateAsync({
-        eventId,
-        body: { status, note: note?.trim() || undefined },
-      });
-      setRsvpNoteDrafts((prev) => {
-        if (!(eventId in prev)) return prev;
-        const { [eventId]: _, ...rest } = prev;
-        return rest;
-      });
-      setRsvpNotice((prev) => ({
-        ...prev,
-        [eventId]: t("home.feeds.savedStatus"),
-      }));
-      scheduleClearRsvpNotice(eventId);
-    } catch (err) {
-      setRsvpErrors((prev) => ({
-        ...prev,
-        [eventId]: resolveEventError(err) || t("home.feeds.actionError"),
-      }));
-    }
-  }
-
-  async function handleClearRsvp(
-    eventId: string,
-    prevRsvp?: { status: RSVPStatus; note?: string },
-  ) {
-    setRsvpErrors((prev) => {
-      if (!(eventId in prev)) return prev;
-      const { [eventId]: _, ...rest } = prev;
-      return rest;
-    });
-    try {
-      await clearRsvp.mutateAsync({ eventId });
-      setRsvpNoteDrafts((prev) => {
-        if (!(eventId in prev)) return prev;
-        const { [eventId]: _, ...rest } = prev;
-        return rest;
-      });
-      if (prevRsvp) {
-        setLastClearedRsvp((prev) => ({ ...prev, [eventId]: prevRsvp }));
-      }
-      setRsvpNotice((prev) => ({
-        ...prev,
-        [eventId]: t("home.feeds.clearedStatus"),
-      }));
-      scheduleClearRsvpNotice(eventId, prevRsvp ? 12_000 : 8000);
-    } catch (err) {
-      setRsvpErrors((prev) => ({
-        ...prev,
-        [eventId]: resolveEventError(err) || t("home.feeds.actionError"),
-      }));
-    }
-  }
 
   if (needsParish) {
     return (
@@ -644,7 +367,6 @@ export function HomeEventFeeds({
 
   const jadwalItems =
     dutiesQuery.data?.pages.flatMap((page) => page.data ?? []) ?? [];
-
   const matchedDuties = matchDutiesForFeed(jadwalItems, meId, myOrgIds);
   const totalPendingDuties = matchedDuties.filter(
     (d) => d.petugas.status !== "confirmed" && d.petugas.status !== "declined",
@@ -679,22 +401,7 @@ export function HomeEventFeeds({
   };
   const ongoingMeta = lifecycleMeta("ongoing");
 
-  const renderDutyCard = ({ jadwal, petugas }: MatchedDuty) => {
-    const eventId = jadwal.id ?? "";
-    const petugasId = petugas.id ?? "";
-    const bidang = getLiturgiBidangMeta(petugas.role);
-    const statusMeta = petugasStatusMeta(petugas.status);
-    const ongoing = isOngoing(jadwal.startAt, jadwal.endAt, nowMs);
-    const pendingThis =
-      respondDuty.isPending &&
-      respondDuty.variables?.eventId === eventId &&
-      respondDuty.variables?.petugasId === petugasId;
-
-    const dutyKey = `${eventId}-${petugasId}`;
-    const isSettled =
-      petugas.status === "confirmed" || petugas.status === "declined";
-    const showActions = !isSettled || editingDutyKey === dutyKey;
-
+  const resolveAssignedOrgName = (petugas: LiturgiPetugas) => {
     const assignedOrgId =
       (petugas.substituteOrgId && myOrgIds.has(petugas.substituteOrgId)
         ? petugas.substituteOrgId
@@ -702,275 +409,156 @@ export function HomeEventFeeds({
       (petugas.orgId && myOrgIds.has(petugas.orgId)
         ? petugas.orgId
         : undefined);
-    const assignedOrgName = assignedOrgId
-      ? myOrgNames.get(assignedOrgId)
-      : undefined;
+    return assignedOrgId ? myOrgNames.get(assignedOrgId) : undefined;
+  };
 
+  const renderDutyRow = (petugas: LiturgiPetugas, eventId: string) => {
+    const petugasId = petugas.id ?? "";
+    const bidang = getLiturgiBidangMeta(petugas.role);
+    const statusMeta = petugasStatusMeta(petugas.status);
+    const assignedOrgName = resolveAssignedOrgName(petugas);
     const substituteLabel = formatSubstituteLabel(petugas);
-    const hasOtherPending = pendingDuties.some(
-      (d) => `${d.jadwal.id ?? ""}-${d.petugas.id ?? ""}` !== dutyKey,
-    );
-    const showAutoRsvpHint =
-      !isSettled && Boolean(deriveAutoRsvpStatus(jadwal, "confirmed"));
-    const dutyMetaParts = [
+    const isSettled =
+      petugas.status === "confirmed" || petugas.status === "declined";
+    const metaParts = [
       `${bidang?.label ?? petugas.role}${petugas.slotLabel ? ` · ${petugas.slotLabel}` : ""}`,
-      jadwal.location,
       assignedOrgName
         ? t("home.feeds.assignedViaOrg", { org: assignedOrgName })
         : undefined,
+      substituteLabel || undefined,
     ].filter(Boolean);
 
     return (
-      <Card
-        key={`duty-${dutyKey}`}
-        className={`flex flex-col gap-3 p-4 ${
-          !isSettled
-            ? "border-primary/60 bg-primary/[0.06]"
-            : "border-line bg-surface"
-        }`}
+      <div
+        key={`${eventId}-${petugasId}`}
+        className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2.5"
       >
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <p className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs font-medium tabular-nums text-muted">
-              <span className="font-semibold text-primary">
-                {t("home.feeds.typeDuty")}
-              </span>
-              <span aria-hidden>·</span>
-              <span className="text-fg">
-                {formatLiturgiRange(jadwal.startAt, jadwal.endAt, timeZone)}
-              </span>
-            </p>
-            <div className="flex shrink-0 flex-wrap items-center gap-1.5">
-              <Badge tone={statusMeta.tone} className="px-2.5 py-0.5 text-xs">
-                {statusMeta.label}
-              </Badge>
-              {ongoing ? (
-                <Badge
-                  tone={ongoingMeta.tone}
-                  className="px-2.5 py-0.5 text-xs"
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+          <Badge tone={statusMeta.tone} className="px-2 py-0.5 text-xs">
+            {statusMeta.label}
+          </Badge>
+          <span className="text-sm text-fg">{metaParts.join(" · ")}</span>
+        </div>
+        {petugas.canRespond && eventId && petugasId ? (
+          <Link
+            to={`/liturgi/${eventId}/petugas/${petugasId}/respond?returnTo=%2F`}
+            className={`${buttonClass(isSettled ? "outline" : "primary")} min-h-11 px-3.5 text-sm`}
+          >
+            {isSettled
+              ? t("home.feeds.changeDuty")
+              : t("home.feeds.respondDuty")}
+          </Link>
+        ) : !petugas.canRespond ? (
+          <span className="text-xs text-muted">
+            {t("home.feeds.dutyManagedHint")}
+          </span>
+        ) : null}
+      </div>
+    );
+  };
+
+  const renderFeedCard = (item: UnifiedFeedItem) => {
+    const { eventId, duties, event: ev } = item;
+    const hasDuties = duties.length > 0;
+    const primaryJadwal = duties[0]?.jadwal;
+    const title = primaryJadwal?.title ?? ev?.title ?? "";
+    const location = primaryJadwal?.location ?? ev?.location;
+    const ongoing = isOngoing(item.startAt, item.endAt, nowMs);
+    const hasPendingDuty = duties.some(
+      (d) =>
+        d.petugas.status !== "confirmed" && d.petugas.status !== "declined",
+    );
+
+    if (hasDuties) {
+      const jenisLabel = ev?.jenis ? eventTypeLabel(ev.jenis) : "";
+      const metaParts = [
+        location,
+        ev?.orgId
+          ? ev.orgName || t("home.feeds.parishScope")
+          : ev
+            ? t("home.feeds.parishScope")
+            : undefined,
+        jenisLabel || undefined,
+      ].filter(Boolean);
+
+      return (
+        <Card
+          key={`feed-duty-${eventId}`}
+          className={`flex flex-col gap-3 p-4 ${
+            hasPendingDuty
+              ? "border-primary/60 bg-primary/[0.06]"
+              : "border-line bg-surface"
+          }`}
+        >
+          <div className="flex flex-row items-start gap-3 sm:gap-4">
+            {ev?.coverUrl ? (
+              <div className="block h-20 w-24 shrink-0 overflow-hidden rounded-lg border border-line bg-canvas sm:h-20 sm:w-28">
+                <img
+                  src={ev.coverUrl}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  className="h-full w-full object-cover"
+                />
+              </div>
+            ) : null}
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <p className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs font-medium tabular-nums text-muted">
+                  <span className="font-semibold text-primary">
+                    {t("home.feeds.typeDuty")}
+                  </span>
+                  <span aria-hidden>·</span>
+                  <span className="text-fg">
+                    {formatLiturgiRange(item.startAt, item.endAt, timeZone)}
+                  </span>
+                </p>
+                {ongoing ? (
+                  <Badge
+                    tone={ongoingMeta.tone}
+                    className="px-2.5 py-0.5 text-xs"
+                  >
+                    {ongoingMeta.label}
+                  </Badge>
+                ) : null}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-x-3">
+                <Link
+                  to={`/liturgi/${eventId}`}
+                  className="inline-flex min-h-11 w-fit items-center rounded-sm py-1 text-base font-semibold text-fg no-underline hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 >
-                  {ongoingMeta.label}
-                </Badge>
+                  {title}
+                </Link>
+                {ev ? (
+                  <Link
+                    to={`/event/${eventId}`}
+                    className="inline-flex min-h-11 items-center rounded-sm text-xs font-medium text-muted no-underline hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  >
+                    {t("home.feeds.viewEventDetail")}
+                  </Link>
+                ) : null}
+              </div>
+
+              {metaParts.length > 0 ? (
+                <p className="text-sm text-muted">{metaParts.join(" · ")}</p>
               ) : null}
             </div>
           </div>
 
-          <Link
-            to={`/liturgi/${eventId}`}
-            className="inline-flex min-h-11 w-fit items-center rounded-sm py-1 text-base font-semibold text-fg no-underline hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-          >
-            {jadwal.title}
-          </Link>
-
-          <p className="mt-1 text-sm text-muted">{dutyMetaParts.join(" · ")}</p>
-        </div>
-
-        {petugas.canRespond && eventId && petugasId ? (
-          <div className="flex flex-col gap-2 border-t border-line pt-3">
-            {showActions ? (
-              <>
-                <div
-                  role="group"
-                  aria-label={t("home.feeds.dutyActionsLabel", {
-                    title: jadwal.title ?? "",
-                  })}
-                  className="flex flex-wrap items-center gap-2"
-                >
-                  <Button
-                    ref={(el) => {
-                      pendingConfirmRefs.current[dutyKey] = isSettled
-                        ? null
-                        : el;
-                    }}
-                    variant={isSettled ? "outline" : "primary"}
-                    aria-pressed={
-                      editingDutyKey === dutyKey
-                        ? petugas.status === "confirmed"
-                        : undefined
-                    }
-                    className={
-                      editingDutyKey === dutyKey &&
-                      petugas.status === "confirmed"
-                        ? "border-primary bg-primary/10 text-primary hover:bg-primary/15"
-                        : undefined
-                    }
-                    disabled={pendingThis}
-                    onClick={() => {
-                      if (petugas.status === "confirmed") {
-                        setEditingDutyKey(null);
-                        return;
-                      }
-                      void handleDutyRespond(
-                        jadwal,
-                        petugasId,
-                        "confirmed",
-                        hasOtherPending,
-                      );
-                    }}
-                  >
-                    {pendingThis &&
-                    respondDuty.variables?.body?.status === "confirmed" ? (
-                      <Loader2
-                        aria-hidden
-                        className="size-4 animate-spin motion-reduce:animate-none"
-                      />
-                    ) : null}
-                    {t("home.feeds.confirmDuty")}
-                  </Button>
-                  <Button
-                    variant="outline"
-                    disabled={pendingThis}
-                    aria-pressed={
-                      editingDutyKey === dutyKey
-                        ? petugas.status === "declined"
-                        : undefined
-                    }
-                    className={
-                      editingDutyKey === dutyKey &&
-                      petugas.status === "declined"
-                        ? "border-danger-fg bg-danger-bg text-danger-fg hover:bg-danger-bg/85"
-                        : "border-line text-fg hover:border-primary/40 hover:bg-fg/5"
-                    }
-                    onClick={() => {
-                      if (petugas.status === "declined") {
-                        setEditingDutyKey(null);
-                        return;
-                      }
-                      setDutyErrors((prev) => {
-                        if (!(dutyKey in prev)) return prev;
-                        const { [dutyKey]: _, ...rest } = prev;
-                        return rest;
-                      });
-                      setDeclineTarget({
-                        jadwal,
-                        petugasId,
-                      });
-                    }}
-                  >
-                    {t("home.feeds.declineDuty")}
-                  </Button>
-                  {isSettled ? (
-                    <Link
-                      to={`/liturgi/${eventId}/petugas/${petugasId}/respond`}
-                      className={buttonClass("ghost")}
-                    >
-                      {t("home.feeds.proposeSubstitute")}
-                    </Link>
-                  ) : null}
-                  {editingDutyKey === dutyKey ? (
-                    <Button
-                      variant="ghost"
-                      disabled={pendingThis}
-                      onClick={() => setEditingDutyKey(null)}
-                    >
-                      {t("home.feeds.cancelEdit")}
-                    </Button>
-                  ) : null}
-                </div>
-                {showAutoRsvpHint ? (
-                  <p className="text-xs text-muted">
-                    {t("home.feeds.autoRsvpHint")}
-                  </p>
-                ) : null}
-              </>
-            ) : (
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-col gap-0.5">
-                  <span
-                    className={
-                      petugas.status === "confirmed"
-                        ? "inline-flex items-center gap-1.5 text-sm font-medium text-primary"
-                        : "inline-flex items-center gap-1.5 text-sm font-medium text-danger-fg"
-                    }
-                  >
-                    {petugas.status === "confirmed" ? (
-                      <Check aria-hidden className="size-4 shrink-0" />
-                    ) : (
-                      <X aria-hidden className="size-4 shrink-0" />
-                    )}
-                    {petugas.status === "confirmed"
-                      ? t("home.feeds.dutyConfirmedText")
-                      : t("home.feeds.dutyDeclinedText")}
-                  </span>
-                  {substituteLabel ? (
-                    <span className="text-xs text-muted">
-                      {substituteLabel}
-                    </span>
-                  ) : null}
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <Button
-                    ref={(el) => {
-                      dutyEditRefs.current[dutyKey] = el;
-                    }}
-                    variant="outline"
-                    className="border-line text-fg hover:border-primary/40 hover:bg-fg/5"
-                    onClick={() => {
-                      setSavedDutyKeys((prev) => {
-                        const next = new Set(prev);
-                        next.delete(dutyKey);
-                        return next;
-                      });
-                      setEditingDutyKey(dutyKey);
-                    }}
-                  >
-                    {t("home.feeds.changeResponse")}
-                  </Button>
-                  <Link
-                    to={`/liturgi/${eventId}/petugas/${petugasId}/respond`}
-                    className={buttonClass("ghost")}
-                  >
-                    {t("home.feeds.proposeSubstitute")}
-                  </Link>
-                </div>
-              </div>
-            )}
-            {savedDutyKeys.has(dutyKey) ? (
-              <span className="text-xs font-medium text-primary">
-                {t("home.feeds.savedStatus")}
-              </span>
-            ) : null}
-            {autoRsvpWarnings[dutyKey] ? (
-              <p className="flex flex-wrap items-center gap-x-2 text-xs font-medium text-warning-fg">
-                <span>{autoRsvpWarnings[dutyKey]}</span>
-                <Link
-                  to={`/event/${eventId}`}
-                  className="inline-flex min-h-11 items-center rounded-sm underline hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                >
-                  {t("home.feeds.openEventPage")}
-                </Link>
-              </p>
-            ) : null}
-            {dutyErrors[dutyKey] &&
-            (declineTarget?.jadwal.id !== eventId ||
-              declineTarget?.petugasId !== petugasId) ? (
-              <p role="alert" className="text-xs font-medium text-danger-fg">
-                {dutyErrors[dutyKey]}
-              </p>
-            ) : null}
+          <div className="flex flex-col gap-2">
+            {duties.map((d) => renderDutyRow(d.petugas, eventId))}
           </div>
-        ) : eventId && petugasId ? (
-          <p className="border-t border-line pt-2.5 text-xs text-muted">
-            {t("home.feeds.dutyManagedHint")}
-          </p>
-        ) : null}
-      </Card>
-    );
-  };
+        </Card>
+      );
+    }
 
-  const renderEventCard = (ev: EventResponse) => {
-    const eventId = ev.id ?? "";
-    const ongoing = isOngoing(ev.startAt, ev.endAt, nowMs);
+    if (!ev) return null;
+
     const myRsvpStatus = ev.myRsvp?.status;
-    const pendingRsvp =
-      (upsertRsvp.isPending && upsertRsvp.variables?.eventId === eventId) ||
-      (clearRsvp.isPending && clearRsvp.variables?.eventId === eventId);
-
     const jenisLabel = ev.jenis ? eventTypeLabel(ev.jenis) : "";
     const privateVis =
       ev.visibility === "private" ? visibilityMeta("private") : null;
-    const noticeText = rsvpNotice[eventId] ?? "";
-    const noteDraft = rsvpNoteDrafts[eventId];
     const eventMetaParts = [
       ev.location,
       ev.orgId
@@ -981,7 +569,7 @@ export function HomeEventFeeds({
 
     return (
       <Card
-        key={`event-${eventId}`}
+        key={`feed-event-${eventId}`}
         className="flex flex-col gap-3 border-line bg-surface p-4"
       >
         <div className="flex flex-row items-start gap-3 sm:gap-4">
@@ -1043,249 +631,83 @@ export function HomeEventFeeds({
         </div>
 
         {ev.rsvpEnabled && ev.rsvpOpen && ev.canRsvp && eventId ? (
-          <div className="flex flex-col gap-2 border-t border-line pt-2.5">
-            <div
-              role="group"
-              aria-label={t("home.feeds.rsvpGroupLabel", {
-                title: ev.title ?? "",
-              })}
-              className="flex flex-wrap items-center gap-2"
-            >
-              {RSVP_CHOICES.map((choice) => {
-                const Icon = choice.icon;
-                const active = myRsvpStatus === choice.status;
-                const spinningThis =
-                  pendingRsvp &&
-                  upsertRsvp.isPending &&
-                  upsertRsvp.variables?.body?.status === choice.status;
-                return (
-                  <button
-                    key={choice.status}
-                    type="button"
-                    disabled={pendingRsvp}
-                    aria-pressed={active}
-                    className={choiceButtonClass(active, choice.activeClass)}
-                    onClick={() => {
-                      if (active) {
-                        void handleClearRsvp(eventId, {
-                          status: choice.status,
-                          note: ev.myRsvp?.note,
-                        });
-                        return;
-                      }
-                      if (choice.status === "going") {
-                        setRsvpNoteDrafts((prev) => {
-                          if (!(eventId in prev)) return prev;
-                          const { [eventId]: _, ...rest } = prev;
-                          return rest;
-                        });
-                      }
-                      void handleRsvp(
-                        eventId,
-                        choice.status,
-                        choice.status === "going" ? undefined : ev.myRsvp?.note,
-                      );
-                    }}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2.5">
+            <div className="flex flex-wrap items-center gap-2">
+              {myRsvpStatus ? (
+                <>
+                  <span className="text-xs font-medium text-muted">
+                    {t("home.feeds.myRsvpStatusLabel")}
+                  </span>
+                  <Badge
+                    tone={rsvpStatusMeta(myRsvpStatus).tone}
+                    className="px-2 py-0.5 text-xs"
                   >
-                    {spinningThis ? (
-                      <Loader2
-                        aria-hidden
-                        className="size-3.5 shrink-0 animate-spin motion-reduce:animate-none"
-                      />
-                    ) : (
-                      <Icon aria-hidden className="size-3.5 shrink-0" />
-                    )}
-                    {t(choice.labelKey)}
-                  </button>
-                );
-              })}
-            </div>
-
-            {myRsvpStatus || noticeText || lastClearedRsvp[eventId] ? (
-              <div className="flex flex-wrap items-center gap-2">
-                {(myRsvpStatus === "maybe" || myRsvpStatus === "not_going") &&
-                !noteDraft ? (
-                  <button
-                    ref={(el) => {
-                      rsvpNoteTriggerRefs.current[eventId] = el;
-                    }}
-                    type="button"
-                    onClick={() => {
-                      setRsvpNoteDrafts((prev) => ({
-                        ...prev,
-                        [eventId]: {
-                          status: myRsvpStatus,
-                          note: ev.myRsvp?.note ?? "",
-                        },
-                      }));
-                      window.setTimeout(
-                        () => rsvpNoteInputRefs.current[eventId]?.focus(),
-                        0,
-                      );
-                    }}
-                    className="inline-flex min-h-11 items-center rounded-md px-2.5 text-xs font-medium text-primary transition-colors hover:bg-primary/10 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                  >
-                    {ev.myRsvp?.note
-                      ? t("home.feeds.editRsvpNote")
-                      : t("home.feeds.addRsvpNote")}
-                  </button>
-                ) : null}
-
-                {myRsvpStatus ? (
-                  <button
-                    type="button"
-                    disabled={pendingRsvp}
-                    onClick={() => {
-                      const prevRsvp:
-                        | { status: RSVPStatus; note?: string }
-                        | undefined =
-                        myRsvpStatus === "going" ||
-                        myRsvpStatus === "maybe" ||
-                        myRsvpStatus === "not_going"
-                          ? {
-                              status: myRsvpStatus,
-                              note: ev.myRsvp?.note,
-                            }
-                          : undefined;
-                      void handleClearRsvp(eventId, prevRsvp);
-                    }}
-                    className="inline-flex min-h-11 items-center gap-1 rounded-md px-2.5 text-xs font-medium text-muted transition-colors hover:bg-fg/5 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    {clearRsvp.isPending &&
-                    clearRsvp.variables?.eventId === eventId ? (
-                      <Loader2
-                        aria-hidden
-                        className="size-3 shrink-0 animate-spin motion-reduce:animate-none"
-                      />
-                    ) : (
-                      <RotateCcw aria-hidden className="size-3 shrink-0" />
-                    )}
-                    {t("home.feeds.clearRsvp")}
-                  </button>
-                ) : null}
-
-                <span
-                  role="status"
-                  aria-live="polite"
-                  className={
-                    noticeText ? "text-xs font-medium text-primary" : "sr-only"
-                  }
-                >
-                  {noticeText}
+                    {rsvpStatusMeta(myRsvpStatus).label}
+                  </Badge>
+                </>
+              ) : (
+                <span className="text-xs text-muted">
+                  {t("event.rsvpUnresponded")}
                 </span>
-
-                {lastClearedRsvp[eventId] ? (
-                  <button
-                    type="button"
-                    disabled={pendingRsvp}
-                    onClick={() => {
-                      const prev = lastClearedRsvp[eventId];
-                      if (prev) {
-                        void handleRsvp(eventId, prev.status, prev.note);
-                      }
-                    }}
-                    className="inline-flex min-h-11 items-center rounded-md px-2.5 text-xs font-semibold text-primary underline hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                  >
-                    {t("home.feeds.undoClearRsvp")}
-                  </button>
-                ) : null}
-              </div>
-            ) : null}
-
-            {noteDraft ? (
-              <form
-                className="flex flex-col gap-2 pt-1 sm:flex-row sm:items-center"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  void handleRsvp(eventId, noteDraft.status, noteDraft.note);
-                }}
-              >
-                <input
-                  ref={(el) => {
-                    rsvpNoteInputRefs.current[eventId] = el;
-                  }}
-                  type="text"
-                  value={noteDraft.note}
-                  onChange={(e) =>
-                    setRsvpNoteDrafts((prev) => {
-                      const current = prev[eventId];
-                      if (!current) return prev;
-                      return {
-                        ...prev,
-                        [eventId]: { ...current, note: e.target.value },
-                      };
-                    })
-                  }
-                  onKeyDown={(e) => {
-                    if (e.key === "Escape") {
-                      closeRsvpNoteDraft(eventId);
-                    }
-                  }}
-                  aria-label={t("home.feeds.rsvpNoteLabel")}
-                  placeholder={t("home.feeds.rsvpNotePlaceholder")}
-                  maxLength={200}
-                  disabled={pendingRsvp}
-                  className="h-11 flex-1 rounded-md border border-line bg-canvas px-3 text-base text-fg placeholder:text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:text-sm"
-                />
-                <div className="flex items-center gap-2">
-                  <Button
-                    type="submit"
-                    variant="primary"
-                    disabled={pendingRsvp}
-                    className="min-h-11 px-4"
-                  >
-                    {pendingRsvp && upsertRsvp.isPending ? (
-                      <Loader2
-                        aria-hidden
-                        className="size-3.5 shrink-0 animate-spin motion-reduce:animate-none"
-                      />
-                    ) : null}
-                    {t("home.feeds.saveRsvpNote")}
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    disabled={pendingRsvp}
-                    onClick={() => closeRsvpNoteDraft(eventId)}
-                    className="min-h-11 px-3"
-                  >
-                    {t("home.feeds.cancelEdit")}
-                  </Button>
-                </div>
-              </form>
-            ) : ev.myRsvp?.note &&
-              (myRsvpStatus === "maybe" || myRsvpStatus === "not_going") ? (
-              <p className="text-xs text-muted">
-                {t("home.feeds.rsvpNotePrefix")} {ev.myRsvp.note}
-              </p>
-            ) : null}
-
-            {rsvpErrors[eventId] ? (
-              <p role="alert" className="text-xs font-medium text-danger-fg">
-                {rsvpErrors[eventId]}
-              </p>
-            ) : null}
+              )}
+            </div>
+            <Link
+              to={`/event/${eventId}/rsvp?returnTo=%2F`}
+              className={`${buttonClass(myRsvpStatus ? "outline" : "primary")} min-h-11 px-3.5 text-sm`}
+            >
+              {myRsvpStatus
+                ? t("home.feeds.changeRsvp")
+                : t("home.feeds.fillRsvp")}
+            </Link>
           </div>
         ) : ev.rsvpEnabled && myRsvpStatus ? (
-          <div className="flex flex-col gap-1 border-t border-line pt-2.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-medium text-muted">
-                {t("home.feeds.myRsvpStatusLabel")}
-              </span>
-              <Badge
-                tone={rsvpStatusMeta(myRsvpStatus).tone}
-                className="px-2 py-0.5 text-xs"
-              >
-                {rsvpStatusMeta(myRsvpStatus).label}
-              </Badge>
-            </div>
-            {ev.myRsvp?.note ? (
-              <p className="text-xs text-muted">
-                {t("home.feeds.rsvpNotePrefix")} {ev.myRsvp.note}
-              </p>
-            ) : null}
+          <div className="flex flex-wrap items-center gap-2 border-t border-line pt-2.5">
+            <span className="text-xs font-medium text-muted">
+              {t("home.feeds.myRsvpStatusLabel")}
+            </span>
+            <Badge
+              tone={rsvpStatusMeta(myRsvpStatus).tone}
+              className="px-2 py-0.5 text-xs"
+            >
+              {rsvpStatusMeta(myRsvpStatus).label}
+            </Badge>
           </div>
         ) : null}
+      </Card>
+    );
+  };
+
+  const renderDeclinedDutyCard = ({ jadwal, petugas }: MatchedDuty) => {
+    const eventId = jadwal.id ?? "";
+    const ongoing = isOngoing(jadwal.startAt, jadwal.endAt, nowMs);
+    return (
+      <Card
+        key={`declined-${eventId}-${petugas.id ?? ""}`}
+        className="flex flex-col gap-3 border-line bg-surface p-4"
+      >
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <p className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs font-medium tabular-nums text-muted">
+            <span className="font-semibold text-primary">
+              {t("home.feeds.typeDuty")}
+            </span>
+            <span aria-hidden>·</span>
+            <span className="text-fg">
+              {formatLiturgiRange(jadwal.startAt, jadwal.endAt, timeZone)}
+            </span>
+          </p>
+          {ongoing ? (
+            <Badge tone={ongoingMeta.tone} className="px-2.5 py-0.5 text-xs">
+              {ongoingMeta.label}
+            </Badge>
+          ) : null}
+        </div>
+        <Link
+          to={`/liturgi/${eventId}`}
+          className="inline-flex min-h-11 w-fit items-center rounded-sm py-1 text-base font-semibold text-fg no-underline hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        >
+          {jadwal.title}
+        </Link>
+        {renderDutyRow(petugas, eventId)}
       </Card>
     );
   };
@@ -1300,22 +722,21 @@ export function HomeEventFeeds({
   const dutiesLoading =
     dutiesQuery.isLoading || (myOrgsQuery.isLoading && !myOrgsQuery.isError);
   const feedLoading =
-    (dutiesLoading && eventsLoading) ||
-    ((dutiesLoading || eventsLoading) &&
-      unifiedItems.length === 0 &&
-      settledDuties.length === 0);
+    (dutiesLoading && jadwalItems.length === 0) ||
+    (eventsLoading && eventItems.length === 0) ||
+    (dutiesLoading && unifiedItems.length === 0 && settledDuties.length === 0);
 
   const failedParts = [
-    myOrgsQuery.isError ? t("home.feeds.orgDutiesError") : null,
     dutiesQuery.isError ? t("home.feeds.dutiesError") : null,
     eventsError ? t("home.feeds.eventsError") : null,
-  ].filter((p): p is string => Boolean(p));
+    myOrgsQuery.isError ? t("home.feeds.orgDutiesError") : null,
+  ].filter(Boolean);
 
   const handleRetryFailedQueries = () => {
-    if (myOrgsQuery.isError) void myOrgsQuery.refetch();
     if (dutiesQuery.isError) void dutiesQuery.refetch();
     if (orgEventsQuery.isError) void orgEventsQuery.refetch();
     if (parokiEventsQuery.isError) void parokiEventsQuery.refetch();
+    if (myOrgsQuery.isError) void myOrgsQuery.refetch();
   };
 
   const handleLoadMoreEvents = () => {
@@ -1324,18 +745,31 @@ export function HomeEventFeeds({
   };
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-8">
       <section
         aria-label={t("home.feeds.unifiedTitle")}
         className="flex flex-col gap-3"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-base font-semibold text-fg">
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-muted">
             {t("home.feeds.unifiedTitle")}
           </h2>
-          <div className="flex items-center gap-3 text-xs font-medium">
+          <div className="flex flex-wrap items-center gap-3 text-xs font-semibold">
+            {totalPendingDuties > 0 ? (
+              <>
+                <Link
+                  to="/liturgi?assignedToMe=1"
+                  className="inline-flex min-h-11 items-center rounded-sm text-primary no-underline hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                >
+                  {t("home.feeds.viewAllDuties", { count: totalPendingDuties })}
+                </Link>
+                <span aria-hidden className="text-line">
+                  ·
+                </span>
+              </>
+            ) : null}
             <Link
-              to="/liturgi?assignedToMe=1"
+              to="/liturgi"
               className="inline-flex min-h-11 items-center rounded-sm text-primary no-underline hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               {t("home.feeds.viewSchedule")}
@@ -1350,52 +784,6 @@ export function HomeEventFeeds({
               {t("home.feeds.browseEvents")}
             </Link>
           </div>
-        </div>
-
-        <div
-          ref={dutyBannerRef}
-          role="status"
-          aria-live="polite"
-          className={
-            dutyBanner
-              ? "flex flex-wrap items-center justify-between gap-2 rounded-xl border border-primary/30 bg-primary/8 px-4 py-2.5 text-xs font-medium text-primary"
-              : "sr-only"
-          }
-        >
-          {dutyBanner ? (
-            <>
-              <div className="flex flex-col gap-1">
-                <span>{dutyBanner.message}</span>
-                {dutyBanner.warning ? (
-                  <span className="text-warning-fg">
-                    {dutyBanner.warning}{" "}
-                    {dutyBanner.eventId ? (
-                      <Link
-                        to={`/event/${dutyBanner.eventId}`}
-                        className="inline-flex min-h-11 items-center rounded-sm underline hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                      >
-                        {t("home.feeds.openEventPage")}
-                      </Link>
-                    ) : null}
-                  </span>
-                ) : null}
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  const targetKey = dutyBanner.key;
-                  setShowSettledDuties(true);
-                  setEditingDutyKey(targetKey);
-                  window.setTimeout(() => {
-                    dutyEditRefs.current[targetKey]?.focus();
-                  }, 0);
-                }}
-                className="inline-flex min-h-11 shrink-0 items-center rounded-md px-2 text-xs font-semibold text-primary underline hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-              >
-                {t("home.feeds.changeResponse")}
-              </button>
-            </>
-          ) : null}
         </div>
 
         {failedParts.length > 0 ? (
@@ -1448,11 +836,7 @@ export function HomeEventFeeds({
                 <h3 className="text-sm font-semibold text-fg">
                   {horizonLabels[group.horizon]}
                 </h3>
-                {group.items.map((item) =>
-                  item.kind === "duty"
-                    ? renderDutyCard(item.duty)
-                    : renderEventCard(item.event),
-                )}
+                {group.items.map(renderFeedCard)}
               </div>
             ))}
 
@@ -1479,7 +863,6 @@ export function HomeEventFeeds({
             {settledDuties.length > 0 ? (
               <div className="flex flex-col gap-2">
                 <button
-                  ref={settledToggleRef}
                   type="button"
                   aria-expanded={showSettledDuties}
                   onClick={() => setShowSettledDuties((prev) => !prev)}
@@ -1501,7 +884,7 @@ export function HomeEventFeeds({
                 </button>
                 {showSettledDuties ? (
                   <div className="flex flex-col gap-3">
-                    {settledDuties.map(renderDutyCard)}
+                    {settledDuties.map(renderDeclinedDutyCard)}
                   </div>
                 ) : null}
               </div>
@@ -1527,65 +910,6 @@ export function HomeEventFeeds({
           </div>
         )}
       </section>
-
-      <ConfirmDialog
-        open={Boolean(declineTarget)}
-        title={t("home.feeds.declineConfirmTitle")}
-        description={t("home.feeds.declineConfirmDesc", {
-          title: declineTarget?.jadwal.title ?? "",
-        })}
-        confirmLabel={t("home.feeds.declineConfirmBtn")}
-        confirmVariant="danger"
-        pending={respondDuty.isPending}
-        onCancel={() => {
-          if (declineTarget) {
-            const targetKey = `${declineTarget.jadwal.id ?? ""}-${declineTarget.petugasId}`;
-            setDutyErrors((prev) => {
-              if (!(targetKey in prev)) return prev;
-              const { [targetKey]: _, ...rest } = prev;
-              return rest;
-            });
-          }
-          setDeclineTarget(null);
-        }}
-        onConfirm={() => {
-          if (declineTarget) {
-            const targetKey = `${declineTarget.jadwal.id ?? ""}-${declineTarget.petugasId}`;
-            const hasOtherPending = pendingDuties.some(
-              (d) => `${d.jadwal.id ?? ""}-${d.petugas.id ?? ""}` !== targetKey,
-            );
-            void handleDutyRespond(
-              declineTarget.jadwal,
-              declineTarget.petugasId,
-              "declined",
-              hasOtherPending,
-            );
-          }
-        }}
-      >
-        {declineTarget ? (
-          <div className="mt-3 flex flex-col gap-2">
-            <Link
-              to={`/liturgi/${declineTarget.jadwal.id ?? ""}/petugas/${declineTarget.petugasId}/respond`}
-              className={`${buttonClass("outline")} w-full sm:w-fit`}
-              onClick={() => setDeclineTarget(null)}
-            >
-              {t("home.feeds.proposeSubstitute")} →
-            </Link>
-            {dutyErrors[
-              `${declineTarget.jadwal.id ?? ""}-${declineTarget.petugasId}`
-            ] ? (
-              <p role="alert" className="text-xs font-medium text-danger-fg">
-                {
-                  dutyErrors[
-                    `${declineTarget.jadwal.id ?? ""}-${declineTarget.petugasId}`
-                  ]
-                }
-              </p>
-            ) : null}
-          </div>
-        ) : null}
-      </ConfirmDialog>
     </div>
   );
 }
