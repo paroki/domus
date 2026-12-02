@@ -138,6 +138,9 @@ func (s *Service) GetCurrentTenant(ctx context.Context, p authx.Principal) (doma
 	if err != nil {
 		return domain.TenantResponse{}, err
 	}
+	if t.Status == tenant.StatusSuspended {
+		return domain.TenantResponse{}, domain.ErrTenantSuspended
+	}
 	return s.hydrateTenant(ctx, p, t), nil
 }
 
@@ -379,7 +382,30 @@ func (s *Service) DeleteTenant(ctx context.Context, p authx.Principal, id uuid.U
 		}
 	}
 
-	return s.repo.SoftDeleteTenant(ctx, id, time.Now().UTC())
+	var members []*ent.TenantMember
+	err = s.repo.WithTx(ctx, func(txRepo *repo.Repository) error {
+		var listErr error
+		members, listErr = txRepo.ListAllTenantMembers(ctx, id)
+		if listErr != nil {
+			return listErr
+		}
+		if len(members) > 0 {
+			if delErr := txRepo.DeleteTenantMembersByTenant(ctx, id); delErr != nil {
+				return delErr
+			}
+		}
+		return txRepo.SoftDeleteTenant(ctx, id, time.Now().UTC())
+	})
+	if err != nil {
+		return err
+	}
+
+	for _, m := range members {
+		if err := s.revokeMemberCasbinRoles(ctx, t, m.UserID, m.Role == tenantmember.RoleAdmin, m.UmatAdmin, m.LiturgiAdmin); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // SearchTenantMembers returns paginated members of tenantID.
@@ -630,30 +656,35 @@ func (s *Service) RemoveTenantMember(ctx context.Context, p authx.Principal, ten
 		return err
 	}
 
-	if s.enforcer != nil {
-		sub := authz.UserSubject(targetUserID)
-		if t.ScopeType == tenant.ScopeTypeKeuskupan {
-			if wasAdmin {
-				return s.enforcer.RevokeRole(ctx, sub, roleKeuskupanAdmin, authz.KeuskupanDomain(t.KeuskupanID))
-			}
-			return nil
+	return s.revokeMemberCasbinRoles(ctx, t, targetUserID, wasAdmin, wasUmatAdmin, wasLiturgiAdmin)
+}
+
+func (s *Service) revokeMemberCasbinRoles(ctx context.Context, t *ent.Tenant, userID uuid.UUID, wasAdmin, wasUmatAdmin, wasLiturgiAdmin bool) error {
+	if s.enforcer == nil {
+		return nil
+	}
+	sub := authz.UserSubject(userID)
+	if t.ScopeType == tenant.ScopeTypeKeuskupan {
+		if wasAdmin {
+			return s.enforcer.RevokeRole(ctx, sub, roleKeuskupanAdmin, authz.KeuskupanDomain(t.KeuskupanID))
 		}
-		if t.ParokiID != nil && *t.ParokiID != uuid.Nil {
-			dom := authz.ParokiDomain(*t.ParokiID)
-			if wasAdmin {
-				if err := s.enforcer.RevokeRole(ctx, sub, roleParokiAdmin, dom); err != nil {
-					return err
-				}
+		return nil
+	}
+	if t.ParokiID != nil && *t.ParokiID != uuid.Nil {
+		dom := authz.ParokiDomain(*t.ParokiID)
+		if wasAdmin {
+			if err := s.enforcer.RevokeRole(ctx, sub, roleParokiAdmin, dom); err != nil {
+				return err
 			}
-			if wasUmatAdmin {
-				if err := s.enforcer.RevokeRole(ctx, sub, roleUmatAdmin, dom); err != nil {
-					return err
-				}
+		}
+		if wasUmatAdmin {
+			if err := s.enforcer.RevokeRole(ctx, sub, roleUmatAdmin, dom); err != nil {
+				return err
 			}
-			if wasLiturgiAdmin {
-				if err := s.enforcer.RevokeRole(ctx, sub, roleLiturgiAdmin, dom); err != nil {
-					return err
-				}
+		}
+		if wasLiturgiAdmin {
+			if err := s.enforcer.RevokeRole(ctx, sub, roleLiturgiAdmin, dom); err != nil {
+				return err
 			}
 		}
 	}

@@ -193,10 +193,12 @@ func (s *Service) ResolveByChannel(ctx context.Context, provider, subject string
 		parokiID    uuid.UUID
 	)
 	if overrideParokiID != uuid.Nil {
+		kID, err := s.guardParokiAccessWithKeuskupan(ctx, u.ID, overrideParokiID)
+		if err != nil {
+			return authx.Principal{}, err
+		}
 		parokiID = overrideParokiID
-		if kID, ok, kerr := s.repo.GetActiveParokiKeuskupanID(ctx, overrideParokiID); kerr != nil {
-			return authx.Principal{}, kerr
-		} else if ok && kID != uuid.Nil {
+		if kID != uuid.Nil {
 			keuskupanID = &kID
 		}
 	} else {
@@ -250,10 +252,12 @@ func (s *Service) SwitchChannelParoki(ctx context.Context, provider, subject str
 		return err
 	}
 
+	kID, err := s.guardParokiAccessWithKeuskupan(ctx, acc.UserID, parokiID)
+	if err != nil {
+		return err
+	}
 	var kPtr *uuid.UUID
-	if kID, ok, kerr := s.repo.GetActiveParokiKeuskupanID(ctx, parokiID); kerr != nil {
-		return kerr
-	} else if ok && kID != uuid.Nil {
+	if kID != uuid.Nil {
 		kPtr = &kID
 	}
 
@@ -330,6 +334,11 @@ func (s *Service) guardParokiAccessWithKeuskupan(ctx context.Context, userID, pa
 		return uuid.Nil, err
 	}
 	if !active {
+		if suspended, sErr := s.repo.IsParokiTenantSuspended(ctx, parokiID); sErr != nil {
+			return uuid.Nil, sErr
+		} else if suspended {
+			return uuid.Nil, errx.Forbidden("TENANT_SUSPENDED", "Tenant workspace is suspended.")
+		}
 		return uuid.Nil, errx.Forbidden("FORBIDDEN", "Paroki not found or inactive.")
 	}
 	isSuper, err := s.hasSuperAdminRole(userID)
@@ -362,6 +371,11 @@ func (s *Service) guardKeuskupanAccess(ctx context.Context, userID, keuskupanID 
 		return err
 	}
 	if !active {
+		if suspended, sErr := s.repo.IsKeuskupanTenantSuspended(ctx, keuskupanID); sErr != nil {
+			return sErr
+		} else if suspended {
+			return errx.Forbidden("TENANT_SUSPENDED", "Tenant workspace is suspended.")
+		}
 		return errx.Forbidden("FORBIDDEN", "Keuskupan not found or inactive.")
 	}
 	isSuper, err := s.hasSuperAdminRole(userID)

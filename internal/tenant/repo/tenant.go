@@ -411,6 +411,21 @@ func (r *Repository) DeleteTenantMember(ctx context.Context, id uuid.UUID) error
 	return r.client.TenantMember.DeleteOneID(id).Exec(ctx)
 }
 
+// ListAllTenantMembers returns all TenantMember rows for tenantID.
+func (r *Repository) ListAllTenantMembers(ctx context.Context, tenantID uuid.UUID) ([]*ent.TenantMember, error) {
+	return r.client.TenantMember.Query().
+		Where(tenantmember.TenantIDEQ(tenantID)).
+		All(ctx)
+}
+
+// DeleteTenantMembersByTenant hard-deletes all TenantMember rows for tenantID.
+func (r *Repository) DeleteTenantMembersByTenant(ctx context.Context, tenantID uuid.UUID) error {
+	_, err := r.client.TenantMember.Delete().
+		Where(tenantmember.TenantIDEQ(tenantID)).
+		Exec(ctx)
+	return err
+}
+
 // CountTenantAdmins returns the number of admins in tenantID.
 func (r *Repository) CountTenantAdmins(ctx context.Context, tenantID uuid.UUID) (int, error) {
 	return r.client.TenantMember.Query().

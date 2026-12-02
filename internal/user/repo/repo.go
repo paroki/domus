@@ -412,6 +412,30 @@ func (r *Repository) IsActiveParoki(ctx context.Context, parokiID uuid.UUID) (bo
 	return ok, err
 }
 
+// IsParokiTenantSuspended reports whether parokiID has a non-deleted suspended paroki Tenant.
+func (r *Repository) IsParokiTenantSuspended(ctx context.Context, parokiID uuid.UUID) (bool, error) {
+	return r.client.Tenant.Query().
+		Where(
+			tenant.DeletedAtIsNil(),
+			tenant.ScopeTypeEQ(tenant.ScopeTypeParoki),
+			tenant.ParokiIDEQ(parokiID),
+			tenant.StatusEQ(tenant.StatusSuspended),
+		).
+		Exist(ctx)
+}
+
+// IsKeuskupanTenantSuspended reports whether keuskupanID has a non-deleted suspended keuskupan Tenant.
+func (r *Repository) IsKeuskupanTenantSuspended(ctx context.Context, keuskupanID uuid.UUID) (bool, error) {
+	return r.client.Tenant.Query().
+		Where(
+			tenant.DeletedAtIsNil(),
+			tenant.ScopeTypeEQ(tenant.ScopeTypeKeuskupan),
+			tenant.KeuskupanIDEQ(keuskupanID),
+			tenant.StatusEQ(tenant.StatusSuspended),
+		).
+		Exist(ctx)
+}
+
 // IsActiveKeuskupan reports whether keuskupanID refers to an active, non-deleted keuskupan Tenant and Keuskupan.
 func (r *Repository) IsActiveKeuskupan(ctx context.Context, keuskupanID uuid.UUID) (bool, error) {
 	ok, err := r.client.Tenant.Query().

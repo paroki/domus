@@ -587,3 +587,67 @@ func (s *TenantSuite) TestTerritory_WilayahAndLingkungan() {
 	s.Equal(w.ID, reborn.ID)
 	s.Equal("Wilayah Utara Reborn", reborn.Nama)
 }
+
+func (s *TenantSuite) TestDeleteTenant_RevokesCasbinAndSuspendedGetCurrent() {
+	ctx := context.Background()
+	k, p := s.seedRefHierarchy("del")
+	adminUser, err := s.userFeature.EnsureUser(ctx, "padmin-del@paroki.org", "Admin Del", "", "email", "")
+	s.Require().NoError(err)
+
+	s.loginViaOTP("admin@paroki.org")
+
+	// Onboard paroki tenant and add admin member
+	s.Request("/api/tenant/tenants", http.MethodPost, domain.CreateTenantRequest{
+		ScopeType:   "paroki",
+		KeuskupanID: k.ID,
+		ParokiID:    &p.ID,
+	})
+	s.Created()
+	t := testutil.DecodeAs[domain.TenantResponse](s).Data
+
+	roleAdmin := "admin"
+	s.Request("/api/tenant/tenants/"+t.ID.String()+"/members", http.MethodPost, domain.AddTenantMemberRequest{
+		UserID: &adminUser.ID,
+		Role:   roleAdmin,
+	})
+	s.Created()
+
+	hasRole, err := s.enforcer.HasRoleInDomain(authz.UserSubject(adminUser.ID), tenant.RoleParokiAdmin, authz.ParokiDomain(p.ID))
+	s.Require().NoError(err)
+	s.True(hasRole)
+
+	// Suspend tenant -> GetCurrentTenant returns 403 TENANT_SUSPENDED
+	suspended := "suspended"
+	s.Request("/api/tenant/tenants/"+t.ID.String(), http.MethodPatch, domain.UpdateTenantRequest{
+		Status: &suspended,
+	})
+	s.OK()
+
+	s.SetHeader("X-Paroki-Id", p.ID.String())
+	s.Request("/api/tenant/current", http.MethodGet, nil)
+	s.Forbidden()
+	s.Equal("TENANT_SUSPENDED", s.GetErrorResponse().Error.Code)
+	s.SetHeader("X-Paroki-Id", "")
+
+	// Delete tenant -> revokes Casbin role and deletes tenant_members
+	s.Request("/api/tenant/tenants/"+t.ID.String(), http.MethodDelete, nil)
+	s.NoContent()
+
+	hasRole, err = s.enforcer.HasRoleInDomain(authz.UserSubject(adminUser.ID), tenant.RoleParokiAdmin, authz.ParokiDomain(p.ID))
+	s.Require().NoError(err)
+	s.False(hasRole)
+
+	// Reactivate tenant -> old member is gone
+	s.Request("/api/tenant/tenants", http.MethodPost, domain.CreateTenantRequest{
+		ScopeType:   "paroki",
+		KeuskupanID: k.ID,
+		ParokiID:    &p.ID,
+	})
+	s.Created()
+	reborn := testutil.DecodeAs[domain.TenantResponse](s).Data
+	s.Equal(t.ID, reborn.ID)
+
+	s.Request("/api/tenant/tenants/"+reborn.ID.String()+"/members/search", http.MethodPost, domain.SearchTenantMembersRequest{})
+	s.OK()
+	s.Empty(s.PagedResponse().Data)
+}

@@ -241,8 +241,78 @@ func (s *UserFeatureSuite) TestChannelResolution_AndSwitchChannelParoki() {
 	_, err = s.feature.ResolveByChannel(ctx, "telegram", "unknown-id", uuid.Nil)
 	s.ErrorIs(err, domain.ErrUserNotFound)
 
+	// Seed active Keuskupan, Paroki, Tenant, and TenantMember rows for paroki1 & paroki2
+	keuskupan, err := s.client.Keuskupan.Create().
+		SetKode(1).
+		SetSlug("k-chan").
+		SetNama("Keuskupan Channel").
+		Save(ctx)
+	s.Require().NoError(err)
+	p1Ent, err := s.client.Paroki.Create().
+		SetKeuskupanID(keuskupan.ID).
+		SetKode(1).
+		SetSlug("p-chan-1").
+		SetNama("Paroki Channel 1").
+		SetActive(true).
+		Save(ctx)
+	s.Require().NoError(err)
+	p2Ent, err := s.client.Paroki.Create().
+		SetKeuskupanID(keuskupan.ID).
+		SetKode(2).
+		SetSlug("p-chan-2").
+		SetNama("Paroki Channel 2").
+		SetActive(true).
+		Save(ctx)
+	s.Require().NoError(err)
+	p3Ent, err := s.client.Paroki.Create().
+		SetKeuskupanID(keuskupan.ID).
+		SetKode(3).
+		SetSlug("p-chan-3").
+		SetNama("Paroki Channel 3").
+		SetActive(true).
+		Save(ctx)
+	s.Require().NoError(err)
+
+	for _, pid := range []uuid.UUID{p1Ent.ID, p2Ent.ID} {
+		tEnt, err := s.client.Tenant.Create().
+			SetScopeType(tenant.ScopeTypeParoki).
+			SetKeuskupanID(keuskupan.ID).
+			SetParokiID(pid).
+			SetStatus(tenant.StatusActive).
+			Save(ctx)
+		s.Require().NoError(err)
+		_, err = s.client.TenantMember.Create().
+			SetTenantID(tEnt.ID).
+			SetUserID(uResp.ID).
+			SetRole(tenantmember.RoleMember).
+			Save(ctx)
+		s.Require().NoError(err)
+	}
+	t3Ent, err := s.client.Tenant.Create().
+		SetScopeType(tenant.ScopeTypeParoki).
+		SetKeuskupanID(keuskupan.ID).
+		SetParokiID(p3Ent.ID).
+		SetStatus(tenant.StatusActive).
+		Save(ctx)
+	s.Require().NoError(err)
+
+	// Non-member paroki -> 403 FORBIDDEN on SwitchChannelParoki and ResolveByChannel override
+	err = s.feature.SwitchChannelParoki(ctx, "telegram", "tg-999", p3Ent.ID)
+	s.Require().ErrorAs(err, &appErr)
+	s.Equal(errx.KindForbidden, appErr.Kind)
+	_, err = s.feature.ResolveByChannel(ctx, "telegram", "tg-999", p3Ent.ID)
+	s.Require().ErrorAs(err, &appErr)
+	s.Equal(errx.KindForbidden, appErr.Kind)
+
+	// Suspended tenant -> 403 TENANT_SUSPENDED on ResolveByChannel override
+	_, err = s.client.Tenant.UpdateOneID(t3Ent.ID).SetStatus(tenant.StatusSuspended).Save(ctx)
+	s.Require().NoError(err)
+	_, err = s.feature.ResolveByChannel(ctx, "telegram", "tg-999", p3Ent.ID)
+	s.Require().ErrorAs(err, &appErr)
+	s.Equal("TENANT_SUSPENDED", appErr.Code)
+
 	// SwitchChannelParoki updates account active_paroki_id and initializes user default_paroki_id
-	paroki1 := uuid.Must(uuid.NewV7())
+	paroki1 := p1Ent.ID
 	s.Require().NoError(s.feature.SwitchChannelParoki(ctx, "telegram", "tg-999", paroki1))
 
 	pTg, err := s.feature.ResolveByChannel(ctx, "telegram", "tg-999", uuid.Nil)
@@ -252,7 +322,7 @@ func (s *UserFeatureSuite) TestChannelResolution_AndSwitchChannelParoki() {
 	s.Equal(paroki1, pTg.ParokiID)
 
 	// Local WhatsApp subject normalizes to E.164 on SwitchChannelParoki and ResolveByChannel
-	paroki2 := uuid.Must(uuid.NewV7())
+	paroki2 := p2Ent.ID
 	s.Require().NoError(s.feature.SwitchChannelParoki(ctx, "whatsapp", "08123456789", paroki2))
 	pWa, err := s.feature.ResolveByChannel(ctx, "whatsapp", "08123456789", uuid.Nil)
 	s.Require().NoError(err)
