@@ -12,12 +12,12 @@ import {
   type DragEvent,
   type FormEvent,
   type KeyboardEvent,
+  memo,
   useEffect,
   useRef,
   useState,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { Button } from "~/shared/ui/Button";
 import { uploadAgentFile } from "../api/http";
 import type { UploadAgentFileResponse } from "../api/types";
 import {
@@ -43,14 +43,16 @@ interface PendingUploadItem {
 interface ChatComposerProps {
   streaming: boolean;
   disabled?: boolean;
+  compact?: boolean;
   focusKey?: string;
   onSend: (message: string, attachments?: UploadAgentFileResponse[]) => void;
   onStop: () => void;
 }
 
-export function ChatComposer({
+export const ChatComposer = memo(function ChatComposer({
   streaming,
   disabled,
+  compact = false,
   focusKey,
   onSend,
   onStop,
@@ -62,6 +64,16 @@ export function ChatComposer({
   const [isDragging, setIsDragging] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const resizeRafRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (resizeRafRef.current !== null) {
+        cancelAnimationFrame(resizeRafRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (disabled) return;
@@ -75,10 +87,16 @@ export function ChatComposer({
   }, [focusKey, disabled]);
 
   function resizeTextarea() {
-    const el = textareaRef.current;
-    if (!el) return;
-    el.style.height = "auto";
-    el.style.height = `${Math.min(el.scrollHeight, 176)}px`;
+    if (resizeRafRef.current !== null) {
+      cancelAnimationFrame(resizeRafRef.current);
+    }
+    resizeRafRef.current = requestAnimationFrame(() => {
+      resizeRafRef.current = null;
+      const el = textareaRef.current;
+      if (!el) return;
+      el.style.height = "auto";
+      el.style.height = `${Math.min(el.scrollHeight, 144)}px`;
+    });
   }
 
   const readyAttachments = items
@@ -113,7 +131,7 @@ export function ChatComposer({
         ...prev,
         {
           id,
-          filename: file.name || "lampiran",
+          filename: file.name || t("agent.defaultAttachmentName"),
           mimeType: file.type || "application/octet-stream",
           sizeBytes: file.size,
           status: "uploading",
@@ -123,8 +141,13 @@ export function ChatComposer({
 
       try {
         const uploaded = await uploadAgentFile(file, (pct) => {
+          const rounded = Math.round(pct);
           setItems((prev) =>
-            prev.map((it) => (it.id === id ? { ...it, progress: pct } : it)),
+            prev.some((it) => it.id === id && it.progress !== rounded)
+              ? prev.map((it) =>
+                  it.id === id ? { ...it, progress: rounded } : it,
+                )
+              : prev,
           );
         });
         setItems((prev) =>
@@ -146,7 +169,7 @@ export function ChatComposer({
         const msg =
           uploadErr instanceof Error
             ? uploadErr.message
-            : "Gagal mengunggah berkas.";
+            : t("agent.uploadFailedError");
         setItems((prev) =>
           prev.map((it) =>
             it.id === id ? { ...it, status: "error", error: msg } : it,
@@ -238,26 +261,30 @@ export function ChatComposer({
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
-      className="border-t border-line bg-surface px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6"
+      className="border-t border-line bg-surface px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:px-5 sm:py-2.5"
     >
-      <div className="mx-auto flex max-w-3xl flex-col gap-1.5">
-        {err ? <p className="text-xs text-danger">{err}</p> : null}
+      <div className="mx-auto flex max-w-3xl flex-col gap-1">
+        {err ? (
+          <p role="alert" className="px-1 text-xs text-danger">
+            {err}
+          </p>
+        ) : null}
 
         <div
-          className={`flex flex-col rounded-2xl border bg-canvas shadow-2xs transition-colors focus-within:border-primary/60 focus-within:ring-2 focus-within:ring-primary/15 ${
+          className={`flex flex-col rounded-2xl border bg-canvas transition-colors hover:border-primary/40 focus-within:border-primary/60 focus-within:ring-2 focus-within:ring-primary/15 ${
             isDragging
               ? "border-primary bg-primary/5 ring-2 ring-primary/20"
               : "border-line"
           }`}
         >
           {items.length > 0 ? (
-            <div className="flex flex-wrap gap-2 px-3.5 pt-3">
+            <div className="flex flex-wrap gap-1.5 px-3 pt-2.5">
               {items.map((item) => {
                 const isImage = item.mimeType.startsWith("image/");
                 return (
                   <div
                     key={item.id}
-                    className={`inline-flex max-w-full items-center gap-2 rounded-xl border px-2.5 py-1.5 text-xs ${
+                    className={`inline-flex max-w-full items-center gap-2 rounded-xl border py-1 pr-1.5 pl-2.5 text-xs ${
                       item.status === "error"
                         ? "border-danger/40 bg-danger-bg text-danger-fg"
                         : "border-line bg-surface text-fg"
@@ -292,9 +319,9 @@ export function ChatComposer({
                       onClick={() => removeItem(item.id)}
                       aria-label={t("agent.removeAttachment")}
                       title={t("agent.removeAttachment")}
-                      className="inline-flex size-5 shrink-0 items-center justify-center rounded-md text-muted hover:bg-fg/10 hover:text-fg"
+                      className="inline-flex size-6 shrink-0 items-center justify-center rounded-md text-muted transition-colors hover:bg-fg/10 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                     >
-                      <X aria-hidden className="size-3" />
+                      <X aria-hidden className="size-3.5" />
                     </button>
                   </div>
                 );
@@ -303,27 +330,10 @@ export function ChatComposer({
           ) : null}
 
           {isDragging ? (
-            <div className="px-3.5 pt-2 text-xs font-medium text-primary">
+            <div className="px-3 pt-2 text-xs font-medium text-primary">
               {t("agent.attachDropHint")}
             </div>
           ) : null}
-
-          <textarea
-            ref={textareaRef}
-            rows={1}
-            value={text}
-            maxLength={MAX_CHAT_MESSAGE_CHARS}
-            disabled={disabled}
-            onChange={(e) => {
-              setText(e.target.value);
-              if (err) setErr(null);
-              resizeTextarea();
-            }}
-            onKeyDown={handleKeyDown}
-            onPaste={handlePaste}
-            placeholder={t("agent.composerPlaceholder")}
-            className="min-h-11 max-h-44 w-full resize-none bg-transparent px-3.5 pt-3 pb-1 text-base text-fg placeholder:text-muted/70 focus:outline-none disabled:opacity-60 sm:text-sm"
-          />
 
           <input
             ref={fileInputRef}
@@ -339,21 +349,40 @@ export function ChatComposer({
             }}
           />
 
-          <div className="flex items-center justify-between gap-2 px-3 pb-2">
-            <div className="flex items-center gap-2 text-[11px] text-muted/80">
+          <textarea
+            ref={textareaRef}
+            rows={1}
+            value={text}
+            maxLength={MAX_CHAT_MESSAGE_CHARS}
+            disabled={disabled}
+            aria-label={t("agent.composerPlaceholder")}
+            onChange={(e) => {
+              setText(e.target.value);
+              if (err) setErr(null);
+              resizeTextarea();
+            }}
+            onKeyDown={handleKeyDown}
+            onPaste={handlePaste}
+            placeholder={t("agent.composerPlaceholder")}
+            className="min-h-9 max-h-36 w-full resize-none bg-transparent px-3 pt-2.5 pb-1 text-base leading-6 text-fg placeholder:text-muted/85 focus:outline-none focus-visible:outline-none disabled:opacity-60 sm:text-sm sm:leading-5"
+          />
+
+          <div className="flex items-center justify-between gap-2 px-2 pb-1.5">
+            <div className="flex items-center gap-2 text-[11px] text-muted">
               <button
                 type="button"
                 disabled={disabled || streaming}
                 onClick={() => fileInputRef.current?.click()}
-                aria-label={t("agent.attachFile")}
-                title={t("agent.attachFile")}
-                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-muted transition-colors hover:bg-fg/8 hover:text-fg disabled:opacity-50"
+                className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg border border-line bg-surface px-2.5 text-xs font-medium text-fg transition-colors hover:bg-fg/6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-45 sm:h-8"
               >
-                <Paperclip aria-hidden className="size-4" />
+                <Paperclip aria-hidden className="size-3.5 text-muted" />
+                {t("agent.attachFile")}
               </button>
-              <span className="hidden sm:inline">
-                {t("agent.composerHint")}
-              </span>
+              {!compact ? (
+                <span className="hidden sm:inline">
+                  {t("agent.composerHint")}
+                </span>
+              ) : null}
               {showCharCount ? (
                 <span className="tabular-nums">
                   {text.length} / {MAX_CHAT_MESSAGE_CHARS}
@@ -362,28 +391,27 @@ export function ChatComposer({
             </div>
 
             {streaming ? (
-              <Button
+              <button
                 type="button"
-                variant="outline"
                 onClick={onStop}
-                className="h-11 shrink-0 gap-1.5 rounded-lg px-4 text-xs sm:text-sm"
+                className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg border border-primary/30 bg-primary/10 px-3 text-xs font-semibold text-primary transition-colors hover:bg-primary/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:h-8"
               >
-                <Square aria-hidden className="size-3.5" />
+                <Square aria-hidden className="size-3 fill-current" />
                 {t("agent.stop")}
-              </Button>
+              </button>
             ) : (
-              <Button
+              <button
                 type="submit"
                 disabled={!canSend}
-                className="h-11 shrink-0 gap-1.5 rounded-lg px-4 text-xs sm:text-sm"
+                className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-semibold text-on-primary transition-all hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:bg-fg/10 disabled:text-muted/45 sm:h-8"
               >
                 <Send aria-hidden className="size-3.5" />
                 {t("agent.send")}
-              </Button>
+              </button>
             )}
           </div>
         </div>
       </div>
     </form>
   );
-}
+});

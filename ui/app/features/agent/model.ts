@@ -1,5 +1,6 @@
 import type {
   ChatAttachmentMeta,
+  MessageResponse,
   NavigationPayload,
   QuestionOption,
   QuestionPayload,
@@ -28,6 +29,18 @@ export function formatFileSize(bytes: number): string {
 
 export function isSuperAdmin(roles?: string[]): boolean {
   return Boolean(roles?.includes("user:super-admin"));
+}
+
+const SUBAGENT_NAMES = new Set([
+  "mikael",
+  "rafael",
+  "yosef",
+  "gregorius",
+  "sesilia",
+]);
+
+export function isSubAgentName(name?: string): boolean {
+  return Boolean(name && SUBAGENT_NAMES.has(name.toLowerCase()));
 }
 
 export function formatAgentLabel(agentName?: string): string {
@@ -348,4 +361,200 @@ export function createSSEParser(): SSEParser {
       return out;
     },
   };
+}
+
+export interface TimelineMessageEntry {
+  kind: "message";
+  msg: MessageResponse;
+  isLastUserMessage: boolean;
+  questionMeta: QuestionPayload | null;
+}
+
+export interface TimelineSubAgentGroup {
+  kind: "subagent_group";
+  id: string;
+  agent: string;
+  fromAgent: string;
+  messages: MessageResponse[];
+  toolCount: number;
+  messageCount: number;
+  hasError: boolean;
+  questionMeta: QuestionPayload | null;
+}
+
+export type TimelineEntry = TimelineMessageEntry | TimelineSubAgentGroup;
+
+/**
+ * Groups consecutive sub-agent messages and tool steps into collapsible blocks
+ * while keeping user turns and Gabriel's responses as top-level timeline rows.
+ */
+export function buildTimelineEntries(
+  messages: MessageResponse[],
+  options: { streaming: boolean; liveQuestion?: QuestionPayload | null },
+): TimelineEntry[] {
+  let lastUserIdx = -1;
+  for (let i = messages.length - 1; i >= 0; i--) {
+    if (messages[i]?.role === "user") {
+      lastUserIdx = i;
+      break;
+    }
+  }
+
+  const entries: TimelineEntry[] = [];
+  let prevAssistantAgent = "gabriel";
+  let currentGroup: TimelineSubAgentGroup | null = null;
+
+  function flushGroup() {
+    if (currentGroup) {
+      entries.push(currentGroup);
+      currentGroup = null;
+    }
+  }
+
+  for (let idx = 0; idx < messages.length; idx++) {
+    const msg = messages[idx];
+    if (!msg) continue;
+    const isLastMessage = idx === messages.length - 1;
+
+    if (msg.role === "user") {
+      flushGroup();
+      prevAssistantAgent = "gabriel";
+      entries.push({
+        kind: "message",
+        msg,
+        isLastUserMessage: idx === lastUserIdx,
+        questionMeta: null,
+      });
+      continue;
+    }
+
+    if (msg.role === "tool") {
+      const toolAgent = isSubAgentName(msg.agentName)
+        ? msg.agentName
+        : isSubAgentName(msg.toolName)
+          ? (msg.toolName as string)
+          : msg.agentName || prevAssistantAgent || "gabriel";
+      const toolAgentKey = toolAgent.toLowerCase();
+      const isError = isToolErrorContent(msg.content);
+
+      if (toolAgentKey !== "gabriel") {
+        if (currentGroup && currentGroup.agent.toLowerCase() === toolAgentKey) {
+          currentGroup.messages.push(msg);
+          currentGroup.toolCount += 1;
+          if (isError) currentGroup.hasError = true;
+        } else {
+          const fromAgent = prevAssistantAgent;
+          flushGroup();
+          currentGroup = {
+            kind: "subagent_group",
+            id: msg.id,
+            agent: toolAgent,
+            fromAgent,
+            messages: [msg],
+            toolCount: 1,
+            messageCount: 0,
+            hasError: isError,
+            questionMeta: null,
+          };
+        }
+      } else {
+        flushGroup();
+        entries.push({
+          kind: "message",
+          msg,
+          isLastUserMessage: false,
+          questionMeta: null,
+        });
+      }
+      continue;
+    }
+
+    const agent = msg.agentName || "gabriel";
+    const agentKey = agent.toLowerCase();
+    const questionMeta =
+      isLastMessage && !options.streaming
+        ? (extractQuestionMeta(msg.meta) ?? options.liveQuestion ?? null)
+        : null;
+    const toolCalls = msg.toolCalls ?? [];
+    const hasVisibleContent = Boolean(
+      msg.content || extractNavigationMeta(msg.meta) || questionMeta,
+    );
+
+    if (agentKey !== "gabriel") {
+      if (currentGroup && currentGroup.agent.toLowerCase() === agentKey) {
+        currentGroup.messages.push(msg);
+        currentGroup.toolCount += toolCalls.length;
+        if (hasVisibleContent) currentGroup.messageCount += 1;
+        if (questionMeta) currentGroup.questionMeta = questionMeta;
+      } else {
+        const fromAgent = prevAssistantAgent;
+        flushGroup();
+        currentGroup = {
+          kind: "subagent_group",
+          id: msg.id,
+          agent,
+          fromAgent,
+          messages: [msg],
+          toolCount: toolCalls.length,
+          messageCount: hasVisibleContent ? 1 : 0,
+          hasError: false,
+          questionMeta,
+        };
+      }
+    } else {
+      const regularToolCalls = toolCalls.filter(
+        (tc) => !isSubAgentName(tc.name),
+      );
+      const subAgentToolCalls = toolCalls.filter((tc) =>
+        isSubAgentName(tc.name),
+      );
+
+      if (hasVisibleContent || regularToolCalls.length > 0) {
+        flushGroup();
+        entries.push({
+          kind: "message",
+          msg:
+            subAgentToolCalls.length > 0
+              ? { ...msg, toolCalls: regularToolCalls }
+              : msg,
+          isLastUserMessage: false,
+          questionMeta,
+        });
+      }
+
+      for (const tc of subAgentToolCalls) {
+        const subKey = tc.name.toLowerCase();
+        const syntheticMsg: MessageResponse = {
+          ...msg,
+          id: `${msg.id}:${tc.id}`,
+          agentName: tc.name,
+          content: "",
+          toolCalls: [tc],
+          meta: undefined,
+        };
+        if (currentGroup && currentGroup.agent.toLowerCase() === subKey) {
+          currentGroup.messages.push(syntheticMsg);
+          currentGroup.toolCount += 1;
+        } else {
+          flushGroup();
+          currentGroup = {
+            kind: "subagent_group",
+            id: syntheticMsg.id,
+            agent: tc.name,
+            fromAgent: "gabriel",
+            messages: [syntheticMsg],
+            toolCount: 1,
+            messageCount: 0,
+            hasError: false,
+            questionMeta: null,
+          };
+        }
+      }
+    }
+
+    prevAssistantAgent = agent;
+  }
+
+  flushGroup();
+  return entries;
 }

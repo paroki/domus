@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import type { MessageResponse } from "./api/types";
 import {
+  buildTimelineEntries,
   createSSEParser,
   extractNavigationMeta,
   extractQuestionMeta,
@@ -169,4 +171,132 @@ test("extractQuestionMeta and extractNavigationMeta parse and validate payloads"
       autoRedirect: false,
     },
   );
+});
+
+function makeMsg(
+  overrides: Partial<MessageResponse> & {
+    id: string;
+    role: MessageResponse["role"];
+  },
+): MessageResponse {
+  return {
+    sessionId: "s1",
+    parokiId: "p1",
+    userId: "u1",
+    agentName: "gabriel",
+    content: "",
+    createdAt: "2026-01-01T00:00:00Z",
+    updatedAt: "2026-01-01T00:00:00Z",
+    ...overrides,
+  };
+}
+
+test("buildTimelineEntries groups consecutive sub-agent steps and separates Gabriel", () => {
+  const messages: MessageResponse[] = [
+    makeMsg({ id: "1", role: "user", content: "Cek jadwal" }),
+    makeMsg({
+      id: "2",
+      role: "assistant",
+      agentName: "mikael",
+      toolCalls: [{ id: "tc1", name: "event_list" }],
+    }),
+    makeMsg({
+      id: "3",
+      role: "tool",
+      agentName: "mikael",
+      toolName: "event_list",
+      content: '{"ok":true}',
+    }),
+    makeMsg({
+      id: "4",
+      role: "assistant",
+      agentName: "mikael",
+      content: "Ditemukan 2 jadwal.",
+    }),
+    makeMsg({
+      id: "5",
+      role: "tool",
+      agentName: "rafael",
+      toolName: "org_list",
+      content: "Error: timeout",
+    }),
+    makeMsg({
+      id: "6",
+      role: "assistant",
+      agentName: "gabriel",
+      content: "Ini ringkasan jadwalnya.",
+    }),
+  ];
+
+  const entries = buildTimelineEntries(messages, { streaming: false });
+  assert.equal(entries.length, 4);
+
+  assert.equal(entries[0]?.kind, "message");
+  if (entries[0]?.kind === "message") {
+    assert.equal(entries[0].isLastUserMessage, true);
+  }
+
+  assert.equal(entries[1]?.kind, "subagent_group");
+  if (entries[1]?.kind === "subagent_group") {
+    assert.equal(entries[1].agent, "mikael");
+    assert.equal(entries[1].fromAgent, "gabriel");
+    assert.equal(entries[1].messages.length, 3);
+    assert.equal(entries[1].toolCount, 2);
+    assert.equal(entries[1].messageCount, 1);
+    assert.equal(entries[1].hasError, false);
+  }
+
+  assert.equal(entries[2]?.kind, "subagent_group");
+  if (entries[2]?.kind === "subagent_group") {
+    assert.equal(entries[2].agent, "rafael");
+    assert.equal(entries[2].fromAgent, "mikael");
+    assert.equal(entries[2].hasError, true);
+  }
+
+  assert.equal(entries[3]?.kind, "message");
+  if (entries[3]?.kind === "message") {
+    assert.equal(entries[3].msg.agentName, "gabriel");
+  }
+});
+
+test("buildTimelineEntries groups Gabriel sub-agent tool call and tool result into subagent_group", () => {
+  const messages: MessageResponse[] = [
+    makeMsg({ id: "u1", role: "user", content: "Tampilkan daftar organisasi" }),
+    makeMsg({
+      id: "a1",
+      role: "assistant",
+      agentName: "gabriel",
+      toolCalls: [
+        {
+          id: "call_raf",
+          name: "rafael",
+          arguments: '{"request":"Tampilkan daftar organisasi"}',
+        },
+      ],
+    }),
+    makeMsg({
+      id: "t1",
+      role: "tool",
+      agentName: "gabriel",
+      toolName: "rafael",
+      content: "Saat ini belum ada organisasi.",
+    }),
+    makeMsg({
+      id: "a2",
+      role: "assistant",
+      agentName: "gabriel",
+      content: "Belum ada organisasi terdaftar.",
+    }),
+  ];
+
+  const entries = buildTimelineEntries(messages, { streaming: false });
+  assert.equal(entries.length, 3);
+  assert.equal(entries[0]?.kind, "message");
+  assert.equal(entries[1]?.kind, "subagent_group");
+  if (entries[1]?.kind === "subagent_group") {
+    assert.equal(entries[1].agent, "rafael");
+    assert.equal(entries[1].messages.length, 2);
+    assert.equal(entries[1].toolCount, 2);
+  }
+  assert.equal(entries[2]?.kind, "message");
 });
