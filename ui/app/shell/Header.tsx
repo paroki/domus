@@ -405,6 +405,7 @@ export function Header() {
               <img
                 src={me.avatarUrl}
                 alt={me.name}
+                referrerPolicy="no-referrer"
                 onError={() => setAvatarFailed(true)}
                 className="size-full object-cover"
               />
