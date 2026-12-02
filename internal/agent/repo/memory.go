@@ -3,6 +3,7 @@ package repo
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"strings"
 	"time"
 
@@ -151,8 +152,9 @@ func (r *Repository) SearchMemories(
 		return r.listMemoriesKeyset(ctx, parokiID, userID, trimmedCat, cursorCreatedAt, cursorID, limit)
 	}
 	if len(vec) == EmbeddingDimensions {
-		items, err := r.searchMemoriesRRF(ctx, parokiID, userID, trimmedQ, trimmedCat, vec, limit)
-		return items, false, err
+		if items, err := r.searchMemoriesRRF(ctx, parokiID, userID, trimmedQ, trimmedCat, vec, limit); err == nil {
+			return items, false, nil
+		}
 	}
 	items, err := r.searchMemoriesBM25(ctx, parokiID, userID, trimmedQ, trimmedCat, limit)
 	return items, false, err
@@ -204,6 +206,9 @@ func (r *Repository) searchMemoriesBM25(
 	q, category string,
 	limit int,
 ) ([]domain.MemoryResponse, error) {
+	if r.sqlDB == nil {
+		return nil, errors.New("agent memory search requires SQL DB")
+	}
 	const query = `
 		SELECT id, paroki_id, user_id, category, content, source_session_id,
 		       paradedb.score(id)::double precision AS score, created_at, updated_at
@@ -233,6 +238,9 @@ func (r *Repository) searchMemoriesRRF(
 	vec []float32,
 	limit int,
 ) ([]domain.MemoryResponse, error) {
+	if r.sqlDB == nil {
+		return nil, errors.New("agent memory search requires SQL DB")
+	}
 	lit, err := formatHalfvecLiteral(vec)
 	if err != nil {
 		return nil, err

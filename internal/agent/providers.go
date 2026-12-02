@@ -110,7 +110,11 @@ func (f *Feature) UpdateProvider(ctx context.Context, id uuid.UUID, req domain.U
 	credentialsChanged := false
 
 	if req.Name != nil {
-		upd.SetName(strings.TrimSpace(*req.Name))
+		trimmed := strings.TrimSpace(*req.Name)
+		if trimmed == "" {
+			return domain.AgentProviderResponse{}, domain.ValidationError("name", "REQUIRED", "Provider name is required.")
+		}
+		upd.SetName(trimmed)
 	}
 	if req.Description != nil {
 		upd.SetDescription(strings.TrimSpace(*req.Description))

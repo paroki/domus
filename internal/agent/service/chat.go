@@ -10,6 +10,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/cloudwego/eino/adk"
+	"github.com/cloudwego/eino/components/model"
 	"github.com/cloudwego/eino/components/tool"
 	"github.com/cloudwego/eino/schema"
 	"github.com/google/uuid"
@@ -328,7 +329,8 @@ func (s *Service) ExecuteChatStream(prep *ChatTurnPrep, writeEvent func(StreamEv
 	if prep.SessionID == nil {
 		created, err := s.repo.CreateSession(bgCtx, prep.Principal.ParokiID, prep.Principal.UserID, prep.SessionTitle, nil, nil)
 		if err != nil {
-			_ = writeEvent(StreamEvent{Event: "error", Data: map[string]string{"code": "INTERNAL_ERROR", "message": err.Error()}})
+			s.logger.Error("failed to create agent session", "error", err)
+			_ = writeEvent(StreamEvent{Event: "error", Data: map[string]string{"code": "INTERNAL_ERROR", "message": "Internal server error."}})
 			return
 		}
 		sessionID = created.ID
@@ -349,7 +351,8 @@ func (s *Service) ExecuteChatStream(prep *ChatTurnPrep, writeEvent func(StreamEv
 		if _, err := s.repo.AppendMessages(bgCtx, prep.Principal.ParokiID, prep.Principal.UserID, sessionID, []domain.AppendMessageInput{
 			{Role: "user", Content: prep.Message, Meta: userMeta},
 		}); err != nil {
-			_ = writeEvent(StreamEvent{Event: "error", Data: map[string]string{"code": "INTERNAL_ERROR", "message": err.Error()}})
+			s.logger.Error("failed to persist user message", "sessionId", sessionID, "error", err)
+			_ = writeEvent(StreamEvent{Event: "error", Data: map[string]string{"code": "INTERNAL_ERROR", "message": "Internal server error."}})
 			return
 		}
 	}
@@ -416,38 +419,45 @@ func (s *Service) ExecuteChatStream(prep *ChatTurnPrep, writeEvent func(StreamEv
 	}
 
 	gabrielTools := appendTools(memTools, uiTools)
-	mikaelTools := appendTools(mcpTools.Mikael, uiTools)
-	rafaelTools := appendTools(mcpTools.Rafael, uiTools)
-	yosefTools := appendTools(mcpTools.Yosef, uiTools)
-	gregoriusTools := appendTools(mcpTools.Gregorius, uiTools)
-	sesiliaTools := appendTools(mcpTools.Sesilia, uiTools)
+	mikaelTools := appendTools(mcpTools.Mikael)
+	rafaelTools := appendTools(mcpTools.Rafael)
+	yosefTools := appendTools(mcpTools.Yosef)
+	gregoriusTools := appendTools(mcpTools.Gregorius)
+	sesiliaTools := appendTools(mcpTools.Sesilia)
 
-	gabModel, err := s.drivers.NewChatModel(turnCtx, string(prep.GabrielModel.provider.Provider), prep.GabrielModel.provider.BaseURL, prep.GabrielModel.plainKey, prep.GabrielModel.modelID)
+	newModel := func(cfg resolvedModelConfig) (model.ToolCallingChatModel, error) {
+		if s.chatFactory != nil {
+			return s.chatFactory(turnCtx, string(cfg.provider.Provider), cfg.provider.BaseURL, cfg.plainKey, cfg.modelID)
+		}
+		return s.drivers.NewChatModel(turnCtx, string(cfg.provider.Provider), cfg.provider.BaseURL, cfg.plainKey, cfg.modelID)
+	}
+
+	gabModel, err := newModel(prep.GabrielModel)
 	if err != nil {
 		_ = writeEvent(StreamEvent{Event: "error", Data: map[string]string{"code": "AGENT_PROVIDER_UNAVAILABLE", "message": err.Error()}})
 		return
 	}
-	mikModel, err := s.drivers.NewChatModel(turnCtx, string(prep.MikaelModel.provider.Provider), prep.MikaelModel.provider.BaseURL, prep.MikaelModel.plainKey, prep.MikaelModel.modelID)
+	mikModel, err := newModel(prep.MikaelModel)
 	if err != nil {
 		_ = writeEvent(StreamEvent{Event: "error", Data: map[string]string{"code": "AGENT_PROVIDER_UNAVAILABLE", "message": err.Error()}})
 		return
 	}
-	rafModel, err := s.drivers.NewChatModel(turnCtx, string(prep.RafaelModel.provider.Provider), prep.RafaelModel.provider.BaseURL, prep.RafaelModel.plainKey, prep.RafaelModel.modelID)
+	rafModel, err := newModel(prep.RafaelModel)
 	if err != nil {
 		_ = writeEvent(StreamEvent{Event: "error", Data: map[string]string{"code": "AGENT_PROVIDER_UNAVAILABLE", "message": err.Error()}})
 		return
 	}
-	yosModel, err := s.drivers.NewChatModel(turnCtx, string(prep.YosefModel.provider.Provider), prep.YosefModel.provider.BaseURL, prep.YosefModel.plainKey, prep.YosefModel.modelID)
+	yosModel, err := newModel(prep.YosefModel)
 	if err != nil {
 		_ = writeEvent(StreamEvent{Event: "error", Data: map[string]string{"code": "AGENT_PROVIDER_UNAVAILABLE", "message": err.Error()}})
 		return
 	}
-	gregModel, err := s.drivers.NewChatModel(turnCtx, string(prep.GregoriusModel.provider.Provider), prep.GregoriusModel.provider.BaseURL, prep.GregoriusModel.plainKey, prep.GregoriusModel.modelID)
+	gregModel, err := newModel(prep.GregoriusModel)
 	if err != nil {
 		_ = writeEvent(StreamEvent{Event: "error", Data: map[string]string{"code": "AGENT_PROVIDER_UNAVAILABLE", "message": err.Error()}})
 		return
 	}
-	sesModel, err := s.drivers.NewChatModel(turnCtx, string(prep.SesiliaModel.provider.Provider), prep.SesiliaModel.provider.BaseURL, prep.SesiliaModel.plainKey, prep.SesiliaModel.modelID)
+	sesModel, err := newModel(prep.SesiliaModel)
 	if err != nil {
 		_ = writeEvent(StreamEvent{Event: "error", Data: map[string]string{"code": "AGENT_PROVIDER_UNAVAILABLE", "message": err.Error()}})
 		return
@@ -671,7 +681,8 @@ loop:
 	})
 	persisted, err := s.repo.AppendMessages(persistCtx, prep.Principal.ParokiID, prep.Principal.UserID, sessionID, toPersist)
 	if err != nil {
-		_ = writeEvent(StreamEvent{Event: "error", Data: map[string]string{"code": "INTERNAL_ERROR", "message": err.Error()}})
+		s.logger.Error("failed to persist assistant message", "sessionId", sessionID, "error", err)
+		_ = writeEvent(StreamEvent{Event: "error", Data: map[string]string{"code": "INTERNAL_ERROR", "message": "Internal server error."}})
 		return
 	}
 
@@ -803,6 +814,8 @@ func validateChatAttachments(p authx.Principal, raw []domain.ChatAttachmentInput
 	}
 	expectedPrefix := fmt.Sprintf("agent/%s/%s/", p.ParokiID.String(), p.UserID.String())
 	out := make([]domain.ChatAttachmentInput, 0, len(raw))
+	var totalBytes int64
+	const maxTotalChatAttachmentBytes int64 = 25 * 1024 * 1024
 	for _, att := range raw {
 		filename := strings.TrimSpace(att.Filename)
 		mimeType := strings.TrimSpace(att.MimeType)
@@ -815,6 +828,10 @@ func validateChatAttachments(p authx.Principal, raw []domain.ChatAttachmentInput
 		}
 		if att.SizeBytes <= 0 || att.SizeBytes > domain.MaxAgentFileBytes {
 			return nil, domain.ValidationError("attachments", "INVALID_SIZE", "Attachment size must be between 1 byte and 20 MiB.")
+		}
+		totalBytes += att.SizeBytes
+		if totalBytes > maxTotalChatAttachmentBytes {
+			return nil, domain.ValidationError("attachments", "MAX_TOTAL_SIZE", "Total attachment size must be at most 25 MiB.")
 		}
 		if s3Key == "" || strings.HasPrefix(s3Key, "/") || hasTraversalSegment(s3Key) {
 			return nil, domain.ValidationError("attachments", "INVALID_S3_KEY", "Invalid attachment S3 key.")

@@ -4,6 +4,7 @@ import (
 	"context"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/paroki/domus/ent/agentprovider"
@@ -130,6 +131,9 @@ func (s *Service) UpdateSession(
 		trimmed := strings.TrimSpace(*req.Title)
 		if trimmed == "" {
 			return domain.SessionResponse{}, domain.ValidationError("title", "REQUIRED", "Title cannot be empty.")
+		}
+		if utf8.RuneCountInString(trimmed) > 100 {
+			return domain.SessionResponse{}, domain.ValidationError("title", "MAX_LENGTH", "Title must be at most 100 characters.")
 		}
 		titlePtr = &trimmed
 	}
