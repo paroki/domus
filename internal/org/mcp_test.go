@@ -12,7 +12,6 @@ import (
 	"time"
 
 	"github.com/gofiber/fiber/v3"
-	"github.com/google/uuid"
 	"github.com/paroki/domus/ent"
 	"github.com/paroki/domus/internal/app"
 	"github.com/paroki/domus/internal/org"
@@ -225,7 +224,7 @@ func (s *OrgMCPSuite) TestOrgMCP_DiscoveryToolsAndRBAC() {
 	orgAdminCookies := s.loginCookies("orgadmin@paroki.org")
 	sessionID := s.initMCPSession(orgAdminCookies, parokiID)
 
-	// 1. tools/list discovers all 7 org_* tools.
+	// 1. tools/list discovers all 6 org_* tools and excludes removed ones.
 	listResp, listBody := s.mcpPost(sessionID, orgAdminCookies, parokiID, map[string]any{
 		"jsonrpc": "2.0",
 		"id":      2,
@@ -234,17 +233,25 @@ func (s *OrgMCPSuite) TestOrgMCP_DiscoveryToolsAndRBAC() {
 	s.Equal(http.StatusOK, listResp.StatusCode)
 	for _, toolName := range []string{
 		"org_list",
-		"org_get",
+		"org_create",
 		"org_list_members",
-		"org_update_member",
 		"org_create_invite",
-		"org_revoke_invite",
 		"org_redeem_invite",
+		"org_list_jabatan",
 	} {
 		s.Contains(listBody, `"`+toolName+`"`)
 	}
+	for _, removedTool := range []string{
+		"org_get",
+		"org_update_member",
+		"org_revoke_invite",
+		"org_list_periode",
+		"org_set_jabatan",
+	} {
+		s.NotContains(listBody, `"`+removedTool+`"`)
+	}
 
-	// 2. org_list & org_get.
+	// 2. org_list.
 	_, callBody := s.mcpPost(sessionID, orgAdminCookies, parokiID, map[string]any{
 		"jsonrpc": "2.0",
 		"id":      3,
@@ -256,34 +263,7 @@ func (s *OrgMCPSuite) TestOrgMCP_DiscoveryToolsAndRBAC() {
 	})
 	s.Contains(callBody, "sek-katekese")
 
-	_, getBody := s.mcpPost(sessionID, orgAdminCookies, parokiID, map[string]any{
-		"jsonrpc": "2.0",
-		"id":      4,
-		"method":  "tools/call",
-		"params": map[string]any{
-			"name":      "org_get",
-			"arguments": map[string]any{"orgId": orgID},
-		},
-	})
-	s.Contains(getBody, "Seksi Katekese")
-
-	// 3. org_update_member (onboard new member) & org_list_members.
-	_, addMemBody := s.mcpPost(sessionID, orgAdminCookies, parokiID, map[string]any{
-		"jsonrpc": "2.0",
-		"id":      5,
-		"method":  "tools/call",
-		"params": map[string]any{
-			"name": "org_update_member",
-			"arguments": map[string]any{
-				"orgId": orgID,
-				"email": "katekis@paroki.org",
-				"name":  "Katekis 1",
-				"role":  "member",
-			},
-		},
-	})
-	s.Contains(addMemBody, "katekis@paroki.org")
-
+	// 3. org_list_members.
 	_, listMemBody := s.mcpPost(sessionID, orgAdminCookies, parokiID, map[string]any{
 		"jsonrpc": "2.0",
 		"id":      6,
@@ -293,7 +273,7 @@ func (s *OrgMCPSuite) TestOrgMCP_DiscoveryToolsAndRBAC() {
 			"arguments": map[string]any{"orgId": orgID},
 		},
 	})
-	s.Contains(listMemBody, "katekis@paroki.org")
+	s.Contains(listMemBody, "orgadmin@paroki.org")
 
 	// 4. org_create_invite.
 	_, invBody := s.mcpPost(sessionID, orgAdminCookies, parokiID, map[string]any{
@@ -350,33 +330,7 @@ func (s *OrgMCPSuite) TestOrgMCP_DiscoveryToolsAndRBAC() {
 	})
 	s.Contains(redeemBody, orgID)
 
-	// 6. RBAC rejection: non-admin member cannot revoke invite.
-	guestParishSessionID := s.initMCPSession(guestCookies, parokiID)
-	_, rbacBody := s.mcpPost(guestParishSessionID, guestCookies, parokiID, map[string]any{
-		"jsonrpc": "2.0",
-		"id":      9,
-		"method":  "tools/call",
-		"params": map[string]any{
-			"name":      "org_revoke_invite",
-			"arguments": map[string]any{"orgId": orgID, "inviteId": inv.ID},
-		},
-	})
-	s.Contains(rbacBody, `"isError":true`)
-	s.Contains(rbacBody, domain.ErrForbidden.Error())
-
-	// 7. org:admin revokes invite via org_revoke_invite.
-	_, revBody := s.mcpPost(sessionID, orgAdminCookies, parokiID, map[string]any{
-		"jsonrpc": "2.0",
-		"id":      10,
-		"method":  "tools/call",
-		"params": map[string]any{
-			"name":      "org_revoke_invite",
-			"arguments": map[string]any{"orgId": orgID, "inviteId": inv.ID},
-		},
-	})
-	s.Contains(revBody, `"revoked":true`)
-
-	// 8. org_create: non-parish-admin rejected, ref:parish-admin succeeds.
+	// 6. org_create: non-parish-admin rejected, ref:parish-admin succeeds.
 	_, createDeniedBody := s.mcpPost(sessionID, orgAdminCookies, parokiID, map[string]any{
 		"jsonrpc": "2.0",
 		"id":      11,
@@ -402,7 +356,7 @@ func (s *OrgMCPSuite) TestOrgMCP_DiscoveryToolsAndRBAC() {
 	s.NotContains(createOKBody, `"isError":true`)
 	s.Contains(createOKBody, `"slug":"ling-st-yusuf"`)
 
-	// 9. org_list_periode: org:admin can list, non-member gets ORG_FORBIDDEN.
+	// 7. org_list_jabatan (defaults to is_current period).
 	var perEnv struct{ Data domain.OrgPeriodeResponse }
 	s.Equal(http.StatusCreated, s.apiJSON(http.MethodPost, "/api/orgs/"+orgID+"/periode", domain.CreateOrgPeriodeRequest{
 		Kode:           "2026-2028",
@@ -412,72 +366,15 @@ func (s *OrgMCPSuite) TestOrgMCP_DiscoveryToolsAndRBAC() {
 		IsCurrent:      true,
 	}, orgAdminCookies, parokiID, &perEnv))
 
-	_, listPeriodeOK := s.mcpPost(sessionID, orgAdminCookies, parokiID, map[string]any{
-		"jsonrpc": "2.0",
-		"id":      13,
-		"method":  "tools/call",
-		"params": map[string]any{
-			"name":      "org_list_periode",
-			"arguments": map[string]any{"orgId": orgID},
-		},
-	})
-	s.NotContains(listPeriodeOK, `"isError":true`)
-	s.Contains(listPeriodeOK, `"kode":"2026-2028"`)
-
-	_, listPeriodeDenied := s.mcpPost(sessionID, orgAdminCookies, parokiID, map[string]any{
-		"jsonrpc": "2.0",
-		"id":      14,
-		"method":  "tools/call",
-		"params": map[string]any{
-			"name":      "org_list_periode",
-			"arguments": map[string]any{"orgId": uuid.NewString()},
-		},
-	})
-	s.Contains(listPeriodeDenied, `"isError":true`)
-
-	// 10. org_set_jabatan (defaults to is_current period) & org_list_jabatan.
-	_, setJabBody := s.mcpPost(sessionID, orgAdminCookies, parokiID, map[string]any{
-		"jsonrpc": "2.0",
-		"id":      15,
-		"method":  "tools/call",
-		"params": map[string]any{
-			"name": "org_set_jabatan",
-			"arguments": map[string]any{
-				"orgId":   orgID,
-				"jabatan": "Ketua Katekese",
-				"nama":    "Budi Katekese",
-				"urutan":  1,
-			},
-		},
-	})
-	s.NotContains(setJabBody, `"isError":true`)
-	s.Contains(setJabBody, `"jabatan":"Ketua Katekese"`)
-
-	var rpcJab struct {
-		Result struct {
-			StructuredContent org.MCPOrgJabatan `json:"structuredContent"`
-		} `json:"result"`
-	}
-	s.Require().NoError(json.Unmarshal([]byte(setJabBody), &rpcJab))
-	jabID := rpcJab.Result.StructuredContent.ID
-	s.NotEmpty(jabID)
-
-	// Update existing jabatan via org_set_jabatan.
-	_, updJabBody := s.mcpPost(sessionID, orgAdminCookies, parokiID, map[string]any{
-		"jsonrpc": "2.0",
-		"id":      16,
-		"method":  "tools/call",
-		"params": map[string]any{
-			"name": "org_set_jabatan",
-			"arguments": map[string]any{
-				"orgId":     orgID,
-				"jabatanId": jabID,
-				"jabatan":   "Ketua Katekese Paroki",
-			},
-		},
-	})
-	s.NotContains(updJabBody, `"isError":true`)
-	s.Contains(updJabBody, `"jabatan":"Ketua Katekese Paroki"`)
+	nama := "Budi Katekese"
+	urutan := 1
+	var jabEnv struct{ Data domain.OrgJabatanResponse }
+	s.Equal(http.StatusCreated, s.apiJSON(http.MethodPost, "/api/orgs/"+orgID+"/jabatan", domain.CreateOrgJabatanRequest{
+		PeriodeID: perEnv.Data.ID,
+		Jabatan:   "Ketua Katekese Paroki",
+		Nama:      &nama,
+		Urutan:    &urutan,
+	}, orgAdminCookies, parokiID, &jabEnv))
 
 	// List jabatan defaulting to is_current period.
 	_, listJabBody := s.mcpPost(sessionID, orgAdminCookies, parokiID, map[string]any{
@@ -491,20 +388,4 @@ func (s *OrgMCPSuite) TestOrgMCP_DiscoveryToolsAndRBAC() {
 	})
 	s.NotContains(listJabBody, `"isError":true`)
 	s.Contains(listJabBody, `"jabatan":"Ketua Katekese Paroki"`)
-
-	// Non-admin member cannot call org_set_jabatan.
-	_, setJabDenied := s.mcpPost(guestParishSessionID, guestCookies, parokiID, map[string]any{
-		"jsonrpc": "2.0",
-		"id":      18,
-		"method":  "tools/call",
-		"params": map[string]any{
-			"name": "org_set_jabatan",
-			"arguments": map[string]any{
-				"orgId":   orgID,
-				"jabatan": "Unauthorized",
-			},
-		},
-	})
-	s.Contains(setJabDenied, `"isError":true`)
-	s.Contains(setJabDenied, domain.ErrForbidden.Error())
 }
