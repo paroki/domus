@@ -61,7 +61,7 @@ None.
 ### CUJ 5: AI Agent Organization Operations via MCP
 
 *   **Given**: An authenticated AI agent caller invoking `org_*` MCP tools with an active parish tenant context.
-*   **When**: The agent calls any of the 11 registered tools (`org_list`, `org_get`, `org_create`, `org_list_periode`, `org_list_jabatan`, `org_set_jabatan`, `org_list_members`, `org_update_member`, `org_create_invite`, `org_revoke_invite`, `org_redeem_invite`).
+*   **When**: The agent calls any of the 6 registered tools (`org_list`, `org_create`, `org_list_jabatan`, `org_list_members`, `org_create_invite`, `org_redeem_invite`).
 *   **Then**: Each tool enforces the same Casbin RBAC and domain invariants as the HTTP API.
 
 ## Technical Plan (Architecture)
@@ -96,7 +96,7 @@ None.
 
 *   **Go Facade (`internal/org/org.go`)**: Exports `Organization`, `OrgPeriode`, `OrgJabatan`, `Member`, `Invite`, `InvitePreview`, `RoleAdmin` (`"org:admin"`), `RoleMember` (`"org:member"`), `GetOrganization`, `IsMember`, `IsAdmin`, `ListUserOrgs`, `ValidateInviteCode`, `RedeemInviteForUser`.
 *   **Casbin (`RegisterPermissions`)**: `org:admin`, `org:member` on domain `"org:<org_id>"`; permissions `org:orgs`, `org:members`, `org:invites`.
-*   **MCP Tools (`internal/org/mcp.go`)**: `org_list`, `org_get`, `org_create`, `org_list_periode`, `org_list_jabatan`, `org_set_jabatan`, `org_list_members`, `org_update_member`, `org_create_invite`, `org_revoke_invite`, `org_redeem_invite`.
+*   **MCP Tools (`internal/org/mcp.go`)**: `org_list`, `org_create`, `org_list_jabatan`, `org_list_members`, `org_create_invite`, `org_redeem_invite`.
 *   **UI Routes (`ui/app/features/org/routes.ts`)**: `/org` (`OrgsPage.tsx`), `/org/new` (`OrgCreatePage.tsx`), `/org/:orgId` (`OrgDetailPage.tsx`), `/org/:orgId/periode/{new,:periodeId/edit}` (`OrgPeriodeFormPage.tsx`), `/org/:orgId/periode/:periodeId/jabatan/{new,:jabatanId/edit}` (`OrgJabatanFormPage.tsx`), `/org/:orgId/invites/new` (`OrgInviteCreatePage.tsx`), `/org/join`, `/org/join/:code` (`OrgJoinPage.tsx`).
 
 ### Behavior, Invariants, and Side Effects

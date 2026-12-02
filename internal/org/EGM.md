@@ -1,7 +1,7 @@
 # Org
 
 ## Overview
-Feature module facade that wires parish organization management, memberships, multi-use invite links, leadership periods (`periode`), position trees (`jabatan`), Casbin role/policy registration, HTTP routes, cross-feature membership helpers, and 11 MCP tools.
+Feature module facade that wires parish organization management, memberships, multi-use invite links, leadership periods (`periode`), position trees (`jabatan`), Casbin role/policy registration, HTTP routes, cross-feature membership helpers, and 6 MCP tools.
 
 ## Interface
 - `[config.go:Config]`, `[config.go:GetConfig]` — Default invite TTL configuration (`InviteDefaultTTL: 24h`, `InviteMaxTTL: 168h`).
@@ -10,7 +10,7 @@ Feature module facade that wires parish organization management, memberships, mu
 - `[org.go:Option]`, `[org.go:WithUmat]`, `[org.go:WithTenant]` — Functional options wiring `umat` and `tenant` feature adapters.
 - `[org.go:Feature]`, `[org.go:New]`, `[org.go:Register]`, `[org.go:RegisterPermissions]` — Feature container, constructor, HTTP route registration, and Casbin role/policy registration.
 - `[org.go:GetOrganization]`, `[org.go:IsMember]`, `[org.go:IsAdmin]`, `[org.go:ListUserOrgs]`, `[org.go:ValidateInviteCode]`, `[org.go:RedeemInviteForUser]` — Cross-feature facade methods consumed by `liturgi`, `event`, and auth/onboarding flows.
-- `[mcp.go:RegisterMCP]` — Registers 11 MCP tools (`org_list`, `org_get`, `org_create`, `org_list_members`, `org_update_member`, `org_create_invite`, `org_revoke_invite`, `org_redeem_invite`, `org_list_periode`, `org_list_jabatan`, `org_set_jabatan`) with MCP DTOs (`[mcp.go:MCPOrganization]`, `[mcp.go:MCPOrgMember]`, `[mcp.go:MCPOrgInvite]`, `[mcp.go:MCPOrgPeriode]`, `[mcp.go:MCPOrgJabatan]`, `[mcp.go:MCPRedeemOrgInviteOutput]`, and tool input/output structs).
+- `[mcp.go:RegisterMCP]` — Registers 6 MCP tools (`org_list`, `org_create`, `org_list_members`, `org_create_invite`, `org_redeem_invite`, `org_list_jabatan`) with MCP DTOs (`[mcp.go:MCPOrganization]`, `[mcp.go:MCPOrgMember]`, `[mcp.go:MCPOrgInvite]`, `[mcp.go:MCPOrgJabatan]`, `[mcp.go:MCPRedeemOrgInviteOutput]`, and tool input/output structs).
 - Subdirectories:
   - `./domain/README.md` — Org DTOs and sentinel errors.
   - `./repo/README.md` — Ent persistence for organizations, members, invites, periods, and positions.
@@ -19,7 +19,7 @@ Feature module facade that wires parish organization management, memberships, mu
 
 ## Invariants
 - `[org.go:Register]` guards tenant-scoped `/orgs` routes with `requireTenantMiddleware` and read permission `org:orgs`.
-- `[mcp.go:RegisterMCP]` requires an authenticated tenant principal (`requireMCPTenant`) for all tools except `org_redeem_invite` (which only requires an authenticated user), and defaults `org_list_jabatan` / `org_set_jabatan` to the organization's current period when `periodeId` is omitted.
+- `[mcp.go:RegisterMCP]` requires an authenticated tenant principal (`requireMCPTenant`) for all tools except `org_redeem_invite` (which only requires an authenticated user), and defaults `org_list_jabatan` to the organization's current period when `periodeId` is omitted.
 
 ## Side Effects
 - `[org.go:RegisterPermissions]` — Registers `org:admin` and `org:member` role descriptors and writes global Casbin permission policies to `authz.Enforcer`.
