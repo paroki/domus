@@ -126,7 +126,7 @@ test("extractQuestionMeta and extractNavigationMeta parse and validate payloads"
       question: {
         question: "Pilih bidang?",
         options: [
-          { label: "Lektor", value: "Lektor" },
+          { label: "Lektor", value: "lektor", description: "Pembaca Sabda" },
           { label: "Mazmur", value: "Mazmur" },
         ],
         multiSelect: true,
@@ -135,7 +135,7 @@ test("extractQuestionMeta and extractNavigationMeta parse and validate payloads"
     {
       question: "Pilih bidang?",
       options: [
-        { label: "Lektor", value: "Lektor" },
+        { label: "Lektor", value: "lektor", description: "Pembaca Sabda" },
         { label: "Mazmur", value: "Mazmur" },
       ],
       multiSelect: true,

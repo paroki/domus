@@ -182,11 +182,12 @@ function QuestionChips({
             <button
               key={`${opt.value}-${opt.label}`}
               type="button"
+              title={opt.description}
               onClick={() => {
                 if (payload.multiSelect === true) {
                   toggleValue(opt.value);
                 } else {
-                  onSendMessage(opt.value);
+                  onSendMessage(opt.label);
                 }
               }}
               aria-pressed={
@@ -214,7 +215,12 @@ function QuestionChips({
             disabled={selected.length === 0}
             onClick={() => {
               if (selected.length > 0) {
-                onSendMessage(selected.join(", "));
+                const labels = payload.options
+                  .filter((opt) => selected.includes(opt.value))
+                  .map((opt) => opt.label);
+                onSendMessage(
+                  (labels.length > 0 ? labels : selected).join(", "),
+                );
               }
             }}
             className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-medium text-on-primary shadow-2xs transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45"
@@ -669,6 +675,10 @@ export function ChatTimeline({
                       {msg.content ? (
                         <div className="max-w-full rounded-2xl rounded-tl-sm border border-line bg-surface px-4 py-3 shadow-xs">
                           <SafeMarkdown content={msg.content} />
+                        </div>
+                      ) : questionMeta?.question ? (
+                        <div className="max-w-full rounded-2xl rounded-tl-sm border border-line bg-surface px-4 py-3 shadow-xs">
+                          <SafeMarkdown content={questionMeta.question} />
                         </div>
                       ) : null}
                       {navMeta ? <NavigationCard nav={navMeta} /> : null}

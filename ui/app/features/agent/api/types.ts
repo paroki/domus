@@ -84,6 +84,7 @@ export interface AgentProviderResponse {
 export interface QuestionOption {
   label: string;
   value: string;
+  description?: string;
 }
 
 export interface QuestionPayload {

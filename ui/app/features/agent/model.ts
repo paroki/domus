@@ -116,7 +116,13 @@ export function extractQuestionMeta(
     if (!item || typeof item !== "object") continue;
     const opt = item as Record<string, unknown>;
     if (typeof opt.label === "string" && typeof opt.value === "string") {
-      options.push({ label: opt.label, value: opt.value });
+      options.push({
+        label: opt.label,
+        value: opt.value,
+        ...(typeof opt.description === "string" && opt.description.trim()
+          ? { description: opt.description }
+          : {}),
+      });
     }
   }
   if (options.length === 0) return null;
