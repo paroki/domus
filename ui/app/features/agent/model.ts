@@ -93,6 +93,37 @@ export function buildPageContext(pathname: string, hash: string) {
   };
 }
 
+export function getContextualPromptKeys(
+  pathname: string,
+): [string, string, string] {
+  if (pathname.startsWith("/event") || pathname.startsWith("/liturgi")) {
+    return [
+      "agent.starterPromptEvent1",
+      "agent.starterPromptEvent2",
+      "agent.starterPrompt3",
+    ];
+  }
+  if (pathname.startsWith("/umat") || pathname.startsWith("/keluarga")) {
+    return [
+      "agent.starterPromptUmat1",
+      "agent.starterPromptUmat2",
+      "agent.starterPrompt3",
+    ];
+  }
+  if (pathname.startsWith("/org")) {
+    return [
+      "agent.starterPromptOrg1",
+      "agent.starterPromptOrg2",
+      "agent.starterPrompt3",
+    ];
+  }
+  return [
+    "agent.starterPrompt1",
+    "agent.starterPrompt2",
+    "agent.starterPrompt3",
+  ];
+}
+
 export function performAgentNavigate(
   targetPath: string,
   currentPathname: string,
@@ -402,13 +433,14 @@ export function buildTimelineEntries(
 
   const entries: TimelineEntry[] = [];
   let prevAssistantAgent = "gabriel";
-  let currentGroup: TimelineSubAgentGroup | null = null;
+  // Keyed by lowercase agent name so parallel sub-agent calls in one turn merge instead of ping-ponging.
+  const activeGroups = new Map<string, TimelineSubAgentGroup>();
 
-  function flushGroup() {
-    if (currentGroup) {
-      entries.push(currentGroup);
-      currentGroup = null;
+  function flushGroups() {
+    for (const group of activeGroups.values()) {
+      entries.push(group);
     }
+    activeGroups.clear();
   }
 
   for (let idx = 0; idx < messages.length; idx++) {
@@ -417,7 +449,7 @@ export function buildTimelineEntries(
     const isLastMessage = idx === messages.length - 1;
 
     if (msg.role === "user") {
-      flushGroup();
+      flushGroups();
       prevAssistantAgent = "gabriel";
       entries.push({
         kind: "message",
@@ -438,27 +470,26 @@ export function buildTimelineEntries(
       const isError = isToolErrorContent(msg.content);
 
       if (toolAgentKey !== "gabriel") {
-        if (currentGroup && currentGroup.agent.toLowerCase() === toolAgentKey) {
-          currentGroup.messages.push(msg);
-          currentGroup.toolCount += 1;
-          if (isError) currentGroup.hasError = true;
+        const existing = activeGroups.get(toolAgentKey);
+        if (existing) {
+          existing.messages.push(msg);
+          existing.toolCount += 1;
+          if (isError) existing.hasError = true;
         } else {
-          const fromAgent = prevAssistantAgent;
-          flushGroup();
-          currentGroup = {
+          activeGroups.set(toolAgentKey, {
             kind: "subagent_group",
             id: msg.id,
             agent: toolAgent,
-            fromAgent,
+            fromAgent: prevAssistantAgent,
             messages: [msg],
             toolCount: 1,
             messageCount: 0,
             hasError: isError,
             questionMeta: null,
-          };
+          });
         }
       } else {
-        flushGroup();
+        flushGroups();
         entries.push({
           kind: "message",
           msg,
@@ -481,25 +512,24 @@ export function buildTimelineEntries(
     );
 
     if (agentKey !== "gabriel") {
-      if (currentGroup && currentGroup.agent.toLowerCase() === agentKey) {
-        currentGroup.messages.push(msg);
-        currentGroup.toolCount += toolCalls.length;
-        if (hasVisibleContent) currentGroup.messageCount += 1;
-        if (questionMeta) currentGroup.questionMeta = questionMeta;
+      const existing = activeGroups.get(agentKey);
+      if (existing) {
+        existing.messages.push(msg);
+        existing.toolCount += toolCalls.length;
+        if (hasVisibleContent) existing.messageCount += 1;
+        if (questionMeta) existing.questionMeta = questionMeta;
       } else {
-        const fromAgent = prevAssistantAgent;
-        flushGroup();
-        currentGroup = {
+        activeGroups.set(agentKey, {
           kind: "subagent_group",
           id: msg.id,
           agent,
-          fromAgent,
+          fromAgent: prevAssistantAgent,
           messages: [msg],
           toolCount: toolCalls.length,
           messageCount: hasVisibleContent ? 1 : 0,
           hasError: false,
           questionMeta,
-        };
+        });
       }
     } else {
       const regularToolCalls = toolCalls.filter(
@@ -510,7 +540,7 @@ export function buildTimelineEntries(
       );
 
       if (hasVisibleContent || regularToolCalls.length > 0) {
-        flushGroup();
+        flushGroups();
         entries.push({
           kind: "message",
           msg:
@@ -532,12 +562,12 @@ export function buildTimelineEntries(
           toolCalls: [tc],
           meta: undefined,
         };
-        if (currentGroup && currentGroup.agent.toLowerCase() === subKey) {
-          currentGroup.messages.push(syntheticMsg);
-          currentGroup.toolCount += 1;
+        const existing = activeGroups.get(subKey);
+        if (existing) {
+          existing.messages.push(syntheticMsg);
+          existing.toolCount += 1;
         } else {
-          flushGroup();
-          currentGroup = {
+          activeGroups.set(subKey, {
             kind: "subagent_group",
             id: syntheticMsg.id,
             agent: tc.name,
@@ -547,7 +577,7 @@ export function buildTimelineEntries(
             messageCount: 0,
             hasError: false,
             questionMeta: null,
-          };
+          });
         }
       }
     }
@@ -555,6 +585,131 @@ export function buildTimelineEntries(
     prevAssistantAgent = agent;
   }
 
-  flushGroup();
+  flushGroups();
   return entries;
+}
+
+export type GabrielTurnItem =
+  | {
+      kind: "tool";
+      id: string;
+      name: string;
+      agentName?: string;
+      args?: string;
+      output?: string;
+      isError: boolean;
+      createdAt?: string;
+    }
+  | {
+      kind: "message";
+      msg: MessageResponse;
+      questionMeta: QuestionPayload | null;
+    };
+
+export type RenderEntry =
+  | {
+      kind: "user";
+      msg: MessageResponse;
+      isLastUserMessage: boolean;
+    }
+  | {
+      kind: "subagent_group";
+      group: TimelineSubAgentGroup;
+    }
+  | {
+      kind: "gabriel_turn";
+      id: string;
+      items: GabrielTurnItem[];
+    };
+
+/**
+ * Groups consecutive Gabriel assistant/tool rows into a single turn with paired
+ * tool calls and outputs so tool pills never render orphaned before Gabriel's header.
+ */
+export function groupRenderEntries(entries: TimelineEntry[]): RenderEntry[] {
+  const out: RenderEntry[] = [];
+  let currentTurn: {
+    kind: "gabriel_turn";
+    id: string;
+    items: GabrielTurnItem[];
+  } | null = null;
+
+  function flushTurn() {
+    if (currentTurn && currentTurn.items.length > 0) {
+      out.push(currentTurn);
+    }
+    currentTurn = null;
+  }
+
+  for (const entry of entries) {
+    if (entry.kind === "subagent_group") {
+      flushTurn();
+      out.push({ kind: "subagent_group", group: entry });
+      continue;
+    }
+
+    if (entry.msg.role === "user") {
+      flushTurn();
+      out.push({
+        kind: "user",
+        msg: entry.msg,
+        isLastUserMessage: entry.isLastUserMessage,
+      });
+      continue;
+    }
+
+    const msg = entry.msg;
+    if (!currentTurn) {
+      currentTurn = { kind: "gabriel_turn", id: msg.id, items: [] };
+    }
+
+    if (msg.role === "tool") {
+      const toolName = msg.toolName || "tool";
+      const isError = isToolErrorContent(msg.content);
+      const pending = currentTurn.items.find(
+        (item): item is Extract<GabrielTurnItem, { kind: "tool" }> =>
+          item.kind === "tool" &&
+          item.output === undefined &&
+          item.name === toolName,
+      );
+      if (pending) {
+        pending.output = msg.content || undefined;
+        pending.isError = isError;
+      } else {
+        currentTurn.items.push({
+          kind: "tool",
+          id: msg.id,
+          name: toolName,
+          agentName: msg.agentName,
+          output: msg.content || undefined,
+          isError,
+          createdAt: msg.createdAt,
+        });
+      }
+      continue;
+    }
+
+    for (const tc of msg.toolCalls ?? []) {
+      currentTurn.items.push({
+        kind: "tool",
+        id: `${msg.id}:${tc.id}`,
+        name: tc.name,
+        agentName: msg.agentName,
+        args: tc.arguments,
+        isError: false,
+        createdAt: msg.createdAt,
+      });
+    }
+
+    if (msg.content || extractNavigationMeta(msg.meta) || entry.questionMeta) {
+      currentTurn.items.push({
+        kind: "message",
+        msg,
+        questionMeta: entry.questionMeta,
+      });
+    }
+  }
+
+  flushTurn();
+  return out;
 }

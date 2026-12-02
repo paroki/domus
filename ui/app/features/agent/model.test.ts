@@ -9,6 +9,7 @@ import {
   formatAgentLabel,
   formatToolJSON,
   getDockSessionKey,
+  groupRenderEntries,
   isSuperAdmin,
   isToolErrorContent,
   safeUrlTransform,
@@ -299,4 +300,143 @@ test("buildTimelineEntries groups Gabriel sub-agent tool call and tool result in
     assert.equal(entries[1].toolCount, 2);
   }
   assert.equal(entries[2]?.kind, "message");
+});
+
+test("groupRenderEntries pairs Gabriel tool calls/results into one turn before reply", () => {
+  const messages: MessageResponse[] = [
+    makeMsg({ id: "u1", role: "user", content: "jalankan onboarding" }),
+    makeMsg({
+      id: "a1",
+      role: "assistant",
+      agentName: "gabriel",
+      toolCalls: [
+        { id: "tc1", name: "skill", arguments: '{"name":"onboarding"}' },
+      ],
+    }),
+    makeMsg({
+      id: "t1",
+      role: "tool",
+      agentName: "gabriel",
+      toolName: "skill",
+      content: "loaded",
+    }),
+    makeMsg({
+      id: "a2",
+      role: "assistant",
+      agentName: "gabriel",
+      toolCalls: [
+        { id: "tc2", name: "agent_ask_user", arguments: '{"q":"Panggilan?"}' },
+      ],
+    }),
+    makeMsg({
+      id: "t2",
+      role: "tool",
+      agentName: "gabriel",
+      toolName: "agent_ask_user",
+      content: "Pak Bos",
+    }),
+    makeMsg({
+      id: "a3",
+      role: "assistant",
+      agentName: "gabriel",
+      content: "Selamat datang di Domus!",
+    }),
+  ];
+
+  const grouped = groupRenderEntries(
+    buildTimelineEntries(messages, { streaming: false }),
+  );
+  assert.equal(grouped.length, 2);
+  assert.equal(grouped[0]?.kind, "user");
+  assert.equal(grouped[1]?.kind, "gabriel_turn");
+  if (grouped[1]?.kind === "gabriel_turn") {
+    assert.equal(grouped[1].items.length, 3);
+    assert.equal(grouped[1].items[0]?.kind, "tool");
+    assert.equal(grouped[1].items[1]?.kind, "tool");
+    assert.equal(grouped[1].items[2]?.kind, "message");
+    if (grouped[1].items[0]?.kind === "tool") {
+      assert.equal(grouped[1].items[0].name, "skill");
+      assert.equal(grouped[1].items[0].args, '{"name":"onboarding"}');
+      assert.equal(grouped[1].items[0].output, "loaded");
+    }
+  }
+});
+
+test("buildTimelineEntries merges interleaved parallel sub-agent calls into one group per agent", () => {
+  const messages: MessageResponse[] = [
+    makeMsg({ id: "u1", role: "user", content: "create event" }),
+    makeMsg({
+      id: "a1",
+      role: "assistant",
+      agentName: "gabriel",
+      toolCalls: [
+        { id: "c_raf", name: "rafael", arguments: '{"request":"Cari org"}' },
+        { id: "c_mik", name: "mikael", arguments: '{"request":"Cek event"}' },
+      ],
+    }),
+    makeMsg({
+      id: "a2",
+      role: "assistant",
+      agentName: "rafael",
+      toolCalls: [{ id: "tc_org", name: "org_list" }],
+    }),
+    makeMsg({
+      id: "a3",
+      role: "assistant",
+      agentName: "mikael",
+      toolCalls: [{ id: "tc_evt", name: "event_list" }],
+    }),
+    makeMsg({
+      id: "t1",
+      role: "tool",
+      agentName: "rafael",
+      toolName: "org_list",
+      content: '{"organizations":[]}',
+    }),
+    makeMsg({
+      id: "t2",
+      role: "tool",
+      agentName: "mikael",
+      toolName: "event_list",
+      content: '{"events":[]}',
+    }),
+    makeMsg({
+      id: "t3",
+      role: "tool",
+      agentName: "gabriel",
+      toolName: "rafael",
+      content: "Org ditemukan.",
+    }),
+    makeMsg({
+      id: "t4",
+      role: "tool",
+      agentName: "gabriel",
+      toolName: "mikael",
+      content: "Belum ada event.",
+    }),
+    makeMsg({
+      id: "a4",
+      role: "assistant",
+      agentName: "gabriel",
+      content: "Kapan tanggal mulainya?",
+    }),
+  ];
+
+  const entries = buildTimelineEntries(messages, { streaming: false });
+  assert.equal(entries.length, 4);
+  assert.equal(entries[0]?.kind, "message");
+  assert.equal(entries[1]?.kind, "subagent_group");
+  assert.equal(entries[2]?.kind, "subagent_group");
+  assert.equal(entries[3]?.kind, "message");
+
+  if (entries[1]?.kind === "subagent_group") {
+    assert.equal(entries[1].agent, "rafael");
+    assert.equal(entries[1].fromAgent, "gabriel");
+    assert.equal(entries[1].toolCount, 4);
+  }
+  if (entries[2]?.kind === "subagent_group") {
+    assert.equal(entries[2].agent, "mikael");
+    assert.equal(entries[2].fromAgent, "gabriel");
+    assert.equal(entries[2].toolCount, 4);
+  }
 });
