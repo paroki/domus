@@ -931,72 +931,86 @@ export function ChatTimeline({
 
           {streaming ? (
             isStreamingSubAgent && activeSubAgent ? (
-              <div className="flex items-start gap-2.5">
-                <AgentAvatar agent={activeSubAgent} />
-                <div className="flex min-w-0 flex-1 flex-col items-start gap-1.5">
-                  <div className="flex items-center gap-2 px-0.5">
-                    <span className="text-xs font-semibold text-fg">
-                      {formatAgentLabel(activeSubAgent)}
-                    </span>
-                    <span
-                      role="status"
-                      aria-live="polite"
-                      className="inline-flex items-center gap-1 text-[11px] text-primary"
-                    >
-                      <span
-                        aria-hidden
-                        className="size-1.5 animate-pulse rounded-full bg-primary motion-reduce:animate-none"
-                      />
-                      {t("agent.subagentThinkingShort")}
+              <div className="flex flex-col gap-2">
+                {liveTransfers.map((tr, idx) => (
+                  <div
+                    key={`${tr.from}-${tr.to}-${idx}`}
+                    className="flex items-center gap-1.5 pl-11 text-xs text-muted"
+                  >
+                    <span className="inline-flex items-center gap-1 rounded-full border border-line bg-canvas px-2.5 py-0.5 font-medium">
+                      {formatAgentLabel(tr.from)}
+                      <ArrowRight aria-hidden className="size-3" />
+                      {formatAgentLabel(tr.to)}
                     </span>
                   </div>
+                ))}
+                <div className="flex items-start gap-2.5">
+                  <AgentAvatar agent={activeSubAgent} />
+                  <div className="flex min-w-0 flex-1 flex-col items-start gap-1.5">
+                    <div className="flex items-center gap-2 px-0.5">
+                      <span className="text-xs font-semibold text-fg">
+                        {formatAgentLabel(activeSubAgent)}
+                      </span>
+                      <span
+                        role="status"
+                        aria-live="polite"
+                        className="inline-flex items-center gap-1 text-[11px] text-primary"
+                      >
+                        <span
+                          aria-hidden
+                          className="size-1.5 animate-pulse rounded-full bg-primary motion-reduce:animate-none"
+                        />
+                        {t("agent.subagentThinkingShort")}
+                      </span>
+                    </div>
 
-                  <div className="flex w-full flex-col gap-2.5 rounded-2xl rounded-tl-sm border border-line bg-surface-2 px-3.5 py-2.5">
-                    {verbose ? (
-                      <>
-                        {liveTools.length > 0 ? (
-                          <div className="flex flex-col gap-1.5">
-                            {liveTools.map((tl) => (
-                              <CollapsibleToolItem
-                                key={tl.toolCallId}
-                                name={tl.toolName}
-                                agentName={tl.agent}
-                                status={tl.status}
-                                args={tl.args}
-                                output={tl.output}
-                                verbose={verbose}
+                    <div className="flex w-full flex-col gap-2.5 rounded-2xl rounded-tl-sm border border-line bg-surface-2 px-3.5 py-2.5">
+                      {verbose ? (
+                        <>
+                          {liveTools.length > 0 ? (
+                            <div className="flex flex-col gap-1.5">
+                              {liveTools.map((tl) => (
+                                <CollapsibleToolItem
+                                  key={tl.toolCallId}
+                                  name={tl.toolName}
+                                  agentName={tl.agent}
+                                  status={tl.status}
+                                  args={tl.args}
+                                  output={tl.output}
+                                  verbose={verbose}
+                                />
+                              ))}
+                            </div>
+                          ) : null}
+
+                          {streamingText ? (
+                            <div className="relative">
+                              <SafeMarkdown content={streamingText} />
+                              <span
+                                aria-hidden
+                                className="ml-1 inline-block h-3.5 w-1.5 animate-pulse rounded-xs bg-primary align-middle motion-reduce:animate-none"
                               />
-                            ))}
-                          </div>
-                        ) : null}
+                            </div>
+                          ) : (
+                            <div className="flex items-center gap-1 py-1">
+                              <span className="size-1.5 animate-pulse rounded-full bg-muted [animation-delay:-0.3s] motion-reduce:animate-none" />
+                              <span className="size-1.5 animate-pulse rounded-full bg-muted [animation-delay:-0.15s] motion-reduce:animate-none" />
+                              <span className="size-1.5 animate-pulse rounded-full bg-muted motion-reduce:animate-none" />
+                            </div>
+                          )}
+                        </>
+                      ) : (
+                        <div className="flex items-center gap-1 py-1">
+                          <span className="size-1.5 animate-pulse rounded-full bg-muted [animation-delay:-0.3s] motion-reduce:animate-none" />
+                          <span className="size-1.5 animate-pulse rounded-full bg-muted [animation-delay:-0.15s] motion-reduce:animate-none" />
+                          <span className="size-1.5 animate-pulse rounded-full bg-muted motion-reduce:animate-none" />
+                        </div>
+                      )}
 
-                        {streamingText ? (
-                          <div className="relative">
-                            <SafeMarkdown content={streamingText} />
-                            <span
-                              aria-hidden
-                              className="ml-1 inline-block h-3.5 w-1.5 animate-pulse rounded-xs bg-primary align-middle motion-reduce:animate-none"
-                            />
-                          </div>
-                        ) : (
-                          <div className="flex items-center gap-1 py-1">
-                            <span className="size-1.5 animate-pulse rounded-full bg-muted [animation-delay:-0.3s] motion-reduce:animate-none" />
-                            <span className="size-1.5 animate-pulse rounded-full bg-muted [animation-delay:-0.15s] motion-reduce:animate-none" />
-                            <span className="size-1.5 animate-pulse rounded-full bg-muted motion-reduce:animate-none" />
-                          </div>
-                        )}
-                      </>
-                    ) : (
-                      <div className="flex items-center gap-1 py-1">
-                        <span className="size-1.5 animate-pulse rounded-full bg-muted [animation-delay:-0.3s] motion-reduce:animate-none" />
-                        <span className="size-1.5 animate-pulse rounded-full bg-muted [animation-delay:-0.15s] motion-reduce:animate-none" />
-                        <span className="size-1.5 animate-pulse rounded-full bg-muted motion-reduce:animate-none" />
-                      </div>
-                    )}
-
-                    {liveNavigation ? (
-                      <NavigationCard nav={liveNavigation} />
-                    ) : null}
+                      {liveNavigation ? (
+                        <NavigationCard nav={liveNavigation} />
+                      ) : null}
+                    </div>
                   </div>
                 </div>
               </div>
