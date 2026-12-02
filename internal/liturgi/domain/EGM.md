@@ -9,6 +9,7 @@ Defines the domain types, Casbin role/permission identifiers, canonical liturgic
 - `[dto.go:DefaultSongParts]`, `[dto.go:IsValidSongPartSlug]`, `[dto.go:IsDefaultSongPart]` — Canonical default liturgical song part slugs and slug format validator (`^[a-z0-9][a-z0-9_-]{1,63}$`).
 - `[dto.go:LiturgiBidangResponse]`, `[dto.go:UpdateLiturgiBidangRequest]` — Bidang configuration DTOs.
 - `[dto.go:LiturgiJadwalResponse]`, `[dto.go:LiturgiJadwalSearchFilter]`, `[dto.go:SearchLiturgiJadwalRequest]`, `[dto.go:CreateLiturgiJadwalRequest]`, `[dto.go:UpdateLiturgiJadwalRequest]` — Parish Mass schedule DTOs.
+- `[dto.go:ListLiturgiTugasRequest]`, `[dto.go:LiturgiTugasResponse]` — Caller-scoped personal liturgical duty listing DTOs.
 - `[dto.go:LiturgiRSVPResponse]`, `[dto.go:LiturgiRSVPSummaryResponse]` — Embedded Mass RSVP response DTOs.
 - `[dto.go:LiturgiPetugasResponse]`, `[dto.go:CreateLiturgiPetugasRequest]`, `[dto.go:UpdateLiturgiPetugasRequest]`, `[dto.go:RespondLiturgiPetugasRequest]`, `[dto.go:ApproveLiturgiPenggantiRequest]` — Officer assignment, response, and substitute approval DTOs.
 - `[dto.go:LiturgiLaguResponse]`, `[dto.go:CreateLiturgiLaguRequest]`, `[dto.go:UpdateLiturgiLaguRequest]` — Liturgical song entry DTOs.
