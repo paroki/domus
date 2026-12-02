@@ -160,7 +160,7 @@ All endpoints require `RequireAuth` + `RequireTenant`:
 
 ### Go Facade, Casbin, MCP & UI
 
-*   **Go Facade (`internal/liturgi/liturgi.go`):** Exports `RoleAdmin` (`"liturgi:admin"`), `PermJadwal` (`"liturgi:jadwal"`), `PermBidang` (`"liturgi:bidang"`), `PermPetugas`, `PermLagu`, `IsCantusInUse`, `ListMyTugas`, `ListActivePetugasRecipients`, `RunReminderTick`, and `StartReminderScheduler` (wired in `cmd/domus/serve.go`).
+*   **Go Facade (`internal/liturgi/liturgi.go`):** Exports `RoleAdmin` (`"liturgi:admin"`), `PermJadwal` (`"liturgi:jadwal"`), `PermBidang` (`"liturgi:bidang"`), `PermPetugas`, `PermLagu`, `IsCantusInUse`, `IsOrgInUse`, `ListMyTugas`, `ListActivePetugasRecipients`, `RunReminderTick`, and `StartReminderScheduler` (wired in `cmd/domus/serve.go`).
 *   **Casbin (`RegisterPermissions`):** `liturgi:admin` (synced from `tenant_members.liturgi_admin` in domain `"paroki:<paroki_id>"` per [Tenant (`tenant`)](./tenant.md)) and `tenant:paroki-admin` have full `read`/`write`; `user:user` (the baseline authenticated role per [Global Conventions](./conventions.md)) holds `read` plus contextual `write` (checked per-request in the service layer for `canManageRole`, `canManageLagu`, and duty responses).
 *   **MCP Tools (`internal/liturgi/mcp.go` — 8 tools):**
     *   Mass schedules: `liturgi_list_misa` (omits `assignedToMe` on MCP to keep Mass schedule queries distinct from personal duties), `liturgi_create_misa`, `liturgi_update_misa`.
@@ -185,7 +185,7 @@ All endpoints require `RequireAuth` + `RequireTenant`:
 *   **Instant & Scheduled Notifications (`internal/liturgi/service/notification.go`, `internal/liturgi/liturgi.go`):**
     *   Instant triggers: `liturgi_assigned` (skipped if created with `status: "declined"`), `liturgi_substitute_proposed`, `liturgi_substitute_approved` -> `/liturgi/:eventId`.
     *   Background `StartReminderScheduler` (`RunReminderTick`): sends `liturgi_reminder` (`h-24h` and `h-1h` relative to `events.start_at`) for non-declined slots (`status != "declined"`), shifting `h-24h` reminders that fall in Quiet Hours (`22:00`-`06:00` in `users.timezone`) to `20:00` local time (skipping `h-1h` in quiet hours) with `user_notification_logs` deduplication.
-*   **Cross-Feature Delete Guards:** `internal/org/repo/org.go` (`HasOrgEvents`) queries `ent/liturgibidang` and `ent/liturgipetugas` directly (`409 ORG_IN_USE`); `cantus` checks `IsCantusInUse` (filtering `events.deleted_at IS NULL`, `409 CANTUS_IN_USE`); `ref` checks `HasParokiChildren` (`409 REF_IN_USE`).
+*   **Cross-Feature Delete Guards:** `org` checks `RegisterInUseChecker` callbacks (`event.IsOrgInUse` and `liturgi.IsOrgInUse`, `409 ORG_IN_USE`); `cantus` checks `IsCantusInUse` (filtering `events.deleted_at IS NULL`, `409 CANTUS_IN_USE`); `ref` checks `HasParokiChildren` (`409 REF_IN_USE`).
 
 ### Errors & Edge Cases
 
@@ -248,7 +248,6 @@ All endpoints require `RequireAuth` + `RequireTenant`:
 *   **Concurrent `RespondPetugas` and `ApprovePengganti`**: Both mutations run inside a database transaction (`WithTx`) with an `UpdatedAt` conditional update (`409 LITURGI_CONFLICT` on concurrent modification) so simultaneous requests cannot overwrite an atomic substitute promotion.
 *   **Substitute Lookup for Non-Members of `bidangOrgId`**: When `org_list_members` returns `403 ORG_FORBIDDEN` or `bidangOrgId` is unset, the agent falls back to free-text `substituteName` or plain decline after user confirmation.
 *   **Query & Scheduler Bounds**: `liturgi_list_tugas` caps results at `limit = 50` (default `20`). `RunReminderTick` executes every minute over a 36-hour lookahead window using per-event queries (`ListActivePetugasForEvent`, `ListActiveOrgMemberUserIDs`, `ResolveUserTimezones`); acceptable at parish Mass volumes, with batching deferred unless tick latency grows.
-*   **`org` Delete-Guard Coupling (`409 ORG_IN_USE`)**: `internal/org/repo/org.go` (`HasOrgEvents`) queries `ent/liturgibidang` and `ent/liturgipetugas` directly; future cleanup can invert this via a `RegisterInUseChecker` callback slice on `org.Feature` (mirroring `cantus.SetInUseChecker`).
 
 --------------------------------------------------------------------------------
 
