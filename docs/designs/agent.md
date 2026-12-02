@@ -17,7 +17,7 @@ Parish staff and parishioners navigate multiple domain features (events, liturgy
 ## Goals
 
 *   Allow Super Admins to manage `AgentProvider` credentials (encrypted with AES-256-GCM via `internal/platform/crypt`), sync upstream model catalogs (`DiscoverModels`), configure per-agent model routing (`agent.model.*`), and customize persona prompts (`agent.prompt.*`).
-*   Orchestrate multi-agent conversations using Eino (`cloudwego/eino` + `eino/adk` + `eino-ext`) with **Gabriel** (Front Desk / Supervisor) delegating in parallel (*Flat Supervisor*) to **Mikael**, **Rafael**, **Yosef**, **Gregorius**, and **Sesilia** through an in-process `*mcp.ClientSession` adapter that enforces caller `UserContext`, Casbin, and tenant isolation.
+*   Orchestrate multi-agent conversations using Eino (`cloudwego/eino` + `eino/adk` + `eino-ext`) with **Gabriel** (Domus Application Frontdesk / Supervisor) delegating in parallel (*Flat Supervisor*) to **Mikael**, **Rafael**, **Yosef**, **Gregorius**, and **Sesilia** through an in-process `*mcp.ClientSession` adapter that enforces caller `UserContext`, Casbin, and tenant isolation.
 *   Provide SSE streaming chat (`POST /api/agent/chat`), readiness status (`GET /api/agent/status`), session management, and internal UI tools (`agent_remember`, `agent_forget`, `agent_ask_user`, `agent_navigate`) plus Eino Skill Middleware (`internal/agent/skills/user-onboarding/SKILL.md`).
 *   Persist full conversation traces (`agent_sessions`, `agent_messages`) and long-term user memory (`agent_memories`) with ParadeDB hybrid RAG (`pg_search` BM25 + `pgvector` `halfvec(768)` RRF `k=60`, with automatic BM25-only fallback) and asynchronous post-turn extraction.
 *   Support multimodal chat attachments (`POST /api/agent/files/upload` to S3) and expose cross-feature AI Vision facades (`ExtractIdentityDocument` for `user`, `ExtractCantusPartitur` for `cantus`).
@@ -202,7 +202,7 @@ Headers: `Content-Type: text/event-stream`, `Cache-Control: no-cache`, `Connecti
 
 Per-sub-agent tool mappings are defined as Go constants (never hardcoded in DB prompts):
 
-*   **Gabriel (Supervisor):** internal tools (`agent_remember`, `agent_forget`, `agent_ask_user`, `agent_navigate`) + `skill` middleware + 5 sub-agent wrappers (`adk.NewAgentTool`, `EmitInternalEvents: true`). `GabrielAllowedMCPTools` is empty.
+*   **Gabriel (Frontdesk / Supervisor):** internal tools (`agent_remember`, `agent_forget`, `agent_ask_user`, `agent_navigate`) + `skill` middleware + 5 sub-agent wrappers (`adk.NewAgentTool`, `EmitInternalEvents: true`). `GabrielAllowedMCPTools` is empty.
 *   **Mikael (`mikael`):** `event_` prefix (`event_list`, `event_get`, `event_create`, `event_update`, `event_rsvp`, `event_list_rsvps`).
 *   **Rafael (`rafael`):** `org_`, `ref_`, `tenant_`, `user_`, `klerus_` prefixes.
 *   **Yosef (`yosef`):** `umat_` prefix + shared read-only territorial tools (`ref_get_paroki`, `tenant_get_current`, `tenant_list_wilayah`, `tenant_list_lingkungan`).
