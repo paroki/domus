@@ -238,7 +238,19 @@ func validateHTTPURL(field string, raw *string) (*string, error) {
 	return &trimmed, nil
 }
 
-func validateAndConvertAttachments(items []domain.EventAttachment) ([]schema.EventAttachmentItem, error) {
+func validateEventS3Key(field string, parokiID uuid.UUID, raw *string) (*string, error) {
+	trimmed := trimOptString(raw)
+	if trimmed == nil || *trimmed == "" {
+		return trimmed, nil
+	}
+	expectedPrefix := fmt.Sprintf("events/%s/", parokiID)
+	if !strings.HasPrefix(*trimmed, expectedPrefix) {
+		return nil, domain.ValidationError(field, "INVALID_S3_KEY", "S3 key must belong to the active parish.")
+	}
+	return trimmed, nil
+}
+
+func validateAndConvertAttachments(parokiID uuid.UUID, items []domain.EventAttachment) ([]schema.EventAttachmentItem, error) {
 	if len(items) > domain.MaxEventAttachments {
 		return nil, domain.ValidationError("attachments", "TOO_MANY_ATTACHMENTS", "Maximum 10 attachments are allowed per event.")
 	}
@@ -272,10 +284,16 @@ func validateAndConvertAttachments(items []domain.EventAttachment) ([]schema.Eve
 			}
 			downloadURL = *d
 		}
+		s3Key := strings.TrimSpace(item.S3Key)
+		if s3Key != "" {
+			if _, err := validateEventS3Key(fmt.Sprintf("attachments[%d].s3Key", i), parokiID, &s3Key); err != nil {
+				return nil, err
+			}
+		}
 		out = append(out, schema.EventAttachmentItem{
 			Type:        t,
 			Title:       title,
-			S3Key:       strings.TrimSpace(item.S3Key),
+			S3Key:       s3Key,
 			ViewURL:     *viewURL,
 			DownloadURL: downloadURL,
 			MimeType:    strings.TrimSpace(item.MimeType),

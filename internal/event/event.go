@@ -336,6 +336,11 @@ func (f *Feature) SetS3Client(client *s3x.Client) {
 	f.service.SetS3Client(client)
 }
 
+// SetLiturgiRecipientReader wires a callback returning liturgi_petugas recipient user IDs for Mass events.
+func (f *Feature) SetLiturgiRecipientReader(fn func(ctx context.Context, eventID uuid.UUID) ([]uuid.UUID, error)) {
+	f.service.SetLiturgiRecipientReader(fn)
+}
+
 // RegisterSettings registers S3 Storage descriptors and a hot-reload listener on s.
 func (f *Feature) RegisterSettings(s *setting.Store) {
 	s.Register(setting.Descriptor{

@@ -8,7 +8,7 @@ var (
 	ErrForbidden           = errx.Forbidden("EVENT_FORBIDDEN", "You do not have permission to perform this event action.")
 	ErrInvalidTimeRange    = errx.Invalid("EVENT_INVALID_TIME_RANGE", "Event end time must be after start time, and RSVP deadline cannot exceed end time.")
 	ErrRSVPClosed          = errx.Conflict("EVENT_RSVP_CLOSED", "RSVP is closed for this event.")
-	ErrStorageUnconfigured = errx.New(errx.KindValidation, "EVENT_STORAGE_UNCONFIGURED", "Penyimpanan S3 belum dikonfigurasi di Pengaturan Sistem.")
+	ErrStorageUnconfigured = errx.New(errx.KindValidation, "EVENT_STORAGE_UNCONFIGURED", "S3 storage is not configured in System Settings.")
 )
 
 // ValidationError constructs a 422 VALIDATION_ERROR domain error for a single field.

@@ -77,19 +77,25 @@ type Config struct {
 
 // Service implements business logic for parish and organizational events.
 type Service struct {
-	repo     *repo.Repository
-	enforcer *authz.Enforcer
-	orgs     OrgReader
-	parokis  ParokiReader
-	notifier Notifier
-	s3Mu     sync.RWMutex
-	s3Client *s3x.Client
-	cfg      Config
+	repo              *repo.Repository
+	enforcer          *authz.Enforcer
+	orgs              OrgReader
+	parokis           ParokiReader
+	notifier          Notifier
+	liturgiRecipients func(ctx context.Context, eventID uuid.UUID) ([]uuid.UUID, error)
+	s3Mu              sync.RWMutex
+	s3Client          *s3x.Client
+	cfg               Config
 }
 
 // SetNotifier wires the multi-channel Notifier into the event Service.
 func (s *Service) SetNotifier(n Notifier) {
 	s.notifier = n
+}
+
+// SetLiturgiRecipientReader wires a callback returning liturgi_petugas recipient user IDs for Mass events.
+func (s *Service) SetLiturgiRecipientReader(fn func(ctx context.Context, eventID uuid.UUID) ([]uuid.UUID, error)) {
+	s.liturgiRecipients = fn
 }
 
 // SetS3Client wires or hot-reloads the S3 object storage client.

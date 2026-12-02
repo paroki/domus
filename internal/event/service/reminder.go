@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"strconv"
@@ -59,7 +60,7 @@ func (s *Service) notifyEventCreated(ctx context.Context, creatorID uuid.UUID, c
 		Icon:  "/logo-192.png",
 		Badge: "/logo-192.png",
 		Tag:   "event-" + created.ID.String(),
-		URL:   "/events/" + created.ID.String(),
+		URL:   "/event/" + created.ID.String(),
 	})
 }
 
@@ -67,17 +68,23 @@ func isParishMassEvent(ev *ent.Event) bool {
 	return ev != nil && ev.OrgID == nil && ev.Jenis != nil && *ev.Jenis == "misa"
 }
 
+func eventNotificationURL(ev *ent.Event) string {
+	if isParishMassEvent(ev) {
+		return "/liturgi/" + ev.ID.String()
+	}
+	return "/event/" + ev.ID.String()
+}
+
 func (s *Service) resolveEventNotificationTarget(ctx context.Context, ev *ent.Event) ([]uuid.UUID, string, error) {
-	recipients, _, err := s.resolveEventRecipients(ctx, ev.ID)
+	recipients, err := s.resolveEventRecipients(ctx, ev.ID)
 	if err != nil {
 		return nil, "", err
 	}
-	targetURL := "/events/" + ev.ID.String()
-	if !isParishMassEvent(ev) {
+	targetURL := eventNotificationURL(ev)
+	if !isParishMassEvent(ev) || s.liturgiRecipients == nil {
 		return recipients, targetURL, nil
 	}
-	targetURL = "/liturgi/" + ev.ID.String()
-	petugasIDs, err := s.repo.ListActiveLiturgiPetugasRecipients(ctx, ev.ID)
+	petugasIDs, err := s.liturgiRecipients(ctx, ev.ID)
 	if err != nil {
 		return nil, "", err
 	}
@@ -137,15 +144,14 @@ func (s *Service) notifyEventCancelled(ctx context.Context, existing, updated *e
 	})
 }
 
-func (s *Service) resolveEventRecipients(ctx context.Context, eventID uuid.UUID) ([]uuid.UUID, map[uuid.UUID][]string, error) {
+func (s *Service) resolveEventRecipients(ctx context.Context, eventID uuid.UUID) ([]uuid.UUID, error) {
 	attendeeIDs, err := s.repo.ListAttendeeUserIDsForEvent(ctx, eventID)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 
 	seen := make(map[uuid.UUID]struct{}, len(attendeeIDs))
 	recipients := make([]uuid.UUID, 0, len(attendeeIDs))
-	rolesByUser := make(map[uuid.UUID][]string)
 
 	for _, uid := range attendeeIDs {
 		if uid == uuid.Nil {
@@ -156,7 +162,7 @@ func (s *Service) resolveEventRecipients(ctx context.Context, eventID uuid.UUID)
 			recipients = append(recipients, uid)
 		}
 	}
-	return recipients, rolesByUser, nil
+	return recipients, nil
 }
 
 // RunReminderTick dispatches due h-24h and h-1h event reminders respecting user quiet hours (22:00-06:00).
@@ -173,19 +179,23 @@ func (s *Service) RunReminderTick(ctx context.Context, now time.Time) error {
 	}
 	fallbackLoc, _ := time.LoadLocation(DefaultParokiTimezone)
 
+	var errs []error
 	for _, ev := range events {
-		recipients, rolesByUser, err := s.resolveEventRecipients(ctx, ev.ID)
+		recipients, err := s.resolveEventRecipients(ctx, ev.ID)
 		if err != nil {
-			return err
+			errs = append(errs, fmt.Errorf("event %s recipients: %w", ev.ID, err))
+			continue
 		}
 		if len(recipients) == 0 {
 			continue
 		}
 		tzMap, err := s.notifier.ResolveUserTimezones(ctx, recipients)
 		if err != nil {
-			return err
+			errs = append(errs, fmt.Errorf("event %s timezones: %w", ev.ID, err))
+			continue
 		}
 
+		targetURL := eventNotificationURL(ev)
 		for _, uid := range recipients {
 			loc := fallbackLoc
 			if tz := strings.TrimSpace(tzMap[uid]); tz != "" {
@@ -196,12 +206,6 @@ func (s *Service) RunReminderTick(ctx context.Context, now time.Time) error {
 			localNow := now.In(loc)
 			if localNow.Hour() >= quietStartHour || localNow.Hour() < quietEndHour {
 				continue
-			}
-
-			roles := rolesByUser[uid]
-			roleSuffix := ""
-			if len(roles) > 0 {
-				roleSuffix = fmt.Sprintf(" Tugas Anda: %s.", strings.Join(roles, ", "))
 			}
 
 			// h-24h window with quiet-hour shift earlier to 20:00 local.
@@ -219,11 +223,11 @@ func (s *Service) RunReminderTick(ctx context.Context, now time.Time) error {
 			if !now.Before(effective24) && now.Before(ev.StartAt.Add(-2*time.Hour)) {
 				_, _ = s.notifier.NotifyUser(ctx, uid, &ev.ParokiID, notifKindEventReminder, ev.ID, "h-24h", NotificationPayload{
 					Title: "Pengingat Kegiatan: " + ev.Title,
-					Body:  fmt.Sprintf("Dimulai dalam 24 jam (%s).%s", ev.StartAt.In(loc).Format("15:04 MST"), roleSuffix),
+					Body:  fmt.Sprintf("Dimulai dalam 24 jam (%s).", ev.StartAt.In(loc).Format("15:04 MST")),
 					Icon:  "/logo-192.png",
 					Badge: "/logo-192.png",
 					Tag:   "event-reminder-" + ev.ID.String(),
-					URL:   "/events/" + ev.ID.String(),
+					URL:   targetURL,
 				})
 			}
 
@@ -232,16 +236,16 @@ func (s *Service) RunReminderTick(ctx context.Context, now time.Time) error {
 			if !now.Before(ideal1) && now.Before(ev.StartAt) {
 				_, _ = s.notifier.NotifyUser(ctx, uid, &ev.ParokiID, notifKindEventReminder, ev.ID, "h-1h", NotificationPayload{
 					Title: "Segera Dimulai: " + ev.Title,
-					Body:  fmt.Sprintf("Dimulai pukul %s.%s", ev.StartAt.In(loc).Format("15:04 MST"), roleSuffix),
+					Body:  fmt.Sprintf("Dimulai pukul %s.", ev.StartAt.In(loc).Format("15:04 MST")),
 					Icon:  "/logo-192.png",
 					Badge: "/logo-192.png",
 					Tag:   "event-reminder-" + ev.ID.String(),
-					URL:   "/events/" + ev.ID.String(),
+					URL:   targetURL,
 				})
 			}
 		}
 	}
-	return nil
+	return errors.Join(errs...)
 }
 
 // StartReminderScheduler launches a background ticker invoking RunReminderTick until ctx is cancelled.

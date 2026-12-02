@@ -198,6 +198,7 @@ func wireFeatures(
 	userFeature.SetInviteJoiner(orgFeature)
 	eventFeature := event.New(db, enforcer, userFeature, orgFeature, rc.eventCfg, event.WithRef(refFeature), event.WithTenant(tenantFeature))
 	liturgiFeature := liturgi.New(db, enforcer, userFeature, orgFeature, eventFeature, liturgi.WithCantus(cantusFeature), liturgi.WithRef(refFeature), liturgi.WithTenant(tenantFeature))
+	eventFeature.SetLiturgiRecipientReader(liturgiFeature.ListActivePetugasRecipients)
 	cantusFeature.SetInUseChecker(liturgiFeature.IsCantusInUse)
 
 	settingStore := setting.NewStore(db, setting.WithCipher(rc.cipher))

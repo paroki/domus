@@ -91,6 +91,7 @@ func (s *LiturgiFeatureSuite) SetupTest() {
 	s.cantusFeature = cantus.New(s.client, s.enforcer, s.userFeature)
 	s.eventFeature = event.New(s.client, s.enforcer, s.userFeature, s.orgFeature, eventCfg, event.WithRef(s.refFeature), event.WithTenant(tenantFeature))
 	s.liturgiFeature = liturgi.New(s.client, s.enforcer, s.userFeature, s.orgFeature, s.eventFeature, liturgi.WithCantus(s.cantusFeature), liturgi.WithRef(s.refFeature), liturgi.WithTenant(tenantFeature))
+	s.eventFeature.SetLiturgiRecipientReader(s.liturgiFeature.ListActivePetugasRecipients)
 	s.cantusFeature.SetInUseChecker(s.liturgiFeature.IsCantusInUse)
 
 	ctx := context.Background()

@@ -209,6 +209,11 @@ func (f *Feature) IsCantusInUse(ctx context.Context, cantusID uuid.UUID) (bool, 
 	return f.service.IsCantusInUse(ctx, cantusID)
 }
 
+// ListActivePetugasRecipients returns distinct non-declined user IDs assigned to eventID.
+func (f *Feature) ListActivePetugasRecipients(ctx context.Context, eventID uuid.UUID) ([]uuid.UUID, error) {
+	return f.service.ListActivePetugasRecipients(ctx, eventID)
+}
+
 // ListMyTugas returns a flattened, chronologically sorted list of personal liturgical duties for p.
 func (f *Feature) ListMyTugas(ctx context.Context, p authx.Principal, req domain.ListLiturgiTugasRequest) ([]domain.LiturgiTugasResponse, error) {
 	return f.service.ListMyTugas(ctx, p, req)

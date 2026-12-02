@@ -9,6 +9,7 @@ import (
 	"github.com/paroki/domus/ent"
 	"github.com/paroki/domus/ent/eventrsvp"
 	"github.com/paroki/domus/ent/orgmember"
+	"github.com/paroki/domus/ent/predicate"
 	"github.com/paroki/domus/ent/tenant"
 	"github.com/paroki/domus/ent/tenantmember"
 	"github.com/paroki/domus/ent/user"
@@ -44,7 +45,20 @@ func (r *Repository) UpsertRSVP(
 		if note != nil && *note != "" {
 			q.SetNote(*note)
 		}
-		return q.Save(ctx)
+		created, cErr := q.Save(ctx)
+		if cErr == nil {
+			return created, nil
+		}
+		if !ent.IsConstraintError(cErr) {
+			return nil, cErr
+		}
+		// Concurrent insert won the race; load and update the existing row.
+		existing, err = r.client.EventRSVP.Query().
+			Where(eventrsvp.EventIDEQ(eventID), eventrsvp.UserIDEQ(userID)).
+			Only(ctx)
+		if err != nil {
+			return nil, err
+		}
 	}
 
 	q := r.client.EventRSVP.UpdateOneID(existing.ID).
@@ -121,26 +135,50 @@ func (r *Repository) IsParokiAdmin(ctx context.Context, parokiID, userID uuid.UU
 		Exist(ctx)
 }
 
+// LoadCallerOrgMembers returns active OrgMember rows for userID across orgIDs keyed by orgID.
+func (r *Repository) LoadCallerOrgMembers(ctx context.Context, orgIDs []uuid.UUID, userID uuid.UUID) (map[uuid.UUID]*ent.OrgMember, error) {
+	out := make(map[uuid.UUID]*ent.OrgMember, len(orgIDs))
+	if len(orgIDs) == 0 {
+		return out, nil
+	}
+	rows, err := r.client.OrgMember.Query().
+		Where(
+			orgmember.OrgIDIn(orgIDs...),
+			orgmember.UserIDEQ(userID),
+			orgmember.StatusEQ(orgmember.StatusActive),
+		).
+		All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for _, m := range rows {
+		out[m.OrgID] = m
+	}
+	return out, nil
+}
+
 // CountActiveParokiTenantMembers returns the number of TenantMember rows in parokiID whose User is not deleted.
 func (r *Repository) CountActiveParokiTenantMembers(ctx context.Context, parokiID uuid.UUID) (int, error) {
-	var userIDs []uuid.UUID
-	err := r.client.TenantMember.Query().
-		Where(tenantmember.HasTenantWith(
-			tenant.DeletedAtIsNil(),
-			tenant.ScopeTypeEQ(tenant.ScopeTypeParoki),
-			tenant.ParokiIDEQ(parokiID),
-			tenant.StatusEQ(tenant.StatusActive),
-		)).
-		Select(tenantmember.FieldUserID).
-		Scan(ctx, &userIDs)
-	if err != nil {
-		return 0, err
-	}
-	if len(userIDs) == 0 {
-		return 0, nil
-	}
-	return r.client.User.Query().
-		Where(user.IDIn(userIDs...), user.DeletedAtIsNil()).
+	return r.client.TenantMember.Query().
+		Where(
+			tenantmember.HasTenantWith(
+				tenant.DeletedAtIsNil(),
+				tenant.ScopeTypeEQ(tenant.ScopeTypeParoki),
+				tenant.ParokiIDEQ(parokiID),
+				tenant.StatusEQ(tenant.StatusActive),
+			),
+			func(s *sql.Selector) {
+				t := sql.Table(user.Table)
+				s.Where(sql.Exists(
+					sql.Select(t.C(user.FieldID)).
+						From(t).
+						Where(sql.And(
+							sql.ColumnsEQ(t.C(user.FieldID), s.C(tenantmember.FieldUserID)),
+							sql.IsNull(t.C(user.FieldDeletedAt)),
+						)),
+				))
+			},
+		).
 		Count(ctx)
 }
 
@@ -281,17 +319,19 @@ func (r *Repository) SearchRSVPs(
 	eventID uuid.UUID,
 	orgID *uuid.UUID,
 	q, status string,
+	includeEmailSearch bool,
 	cursorAt *time.Time,
 	cursorID *uuid.UUID,
 	limit int,
 ) ([]*ent.EventRSVP, map[uuid.UUID]*ent.User, map[uuid.UUID]*ent.OrgMember, error) {
 	query := r.client.EventRSVP.Query().Where(eventrsvp.EventIDEQ(eventID))
 	if q != "" {
+		userPreds := []predicate.User{user.NameContainsFold(q)}
+		if includeEmailSearch {
+			userPreds = append(userPreds, user.EmailContainsFold(q))
+		}
 		userIDs, err := r.client.User.Query().
-			Where(user.DeletedAtIsNil(), user.Or(
-				user.NameContainsFold(q),
-				user.EmailContainsFold(q),
-			)).
+			Where(user.DeletedAtIsNil(), user.Or(userPreds...)).
 			IDs(ctx)
 		if err != nil {
 			return nil, nil, nil, err

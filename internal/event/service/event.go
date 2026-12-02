@@ -166,19 +166,19 @@ func (s *Service) SearchEvents(
 		}
 		callerUser := usersMap[p.UserID]
 
-		orgIDsForCaller := make(map[uuid.UUID]struct{})
+		orgIDsForCaller := make([]uuid.UUID, 0, len(rsvpEventOrgMap))
+		seenOrgs := make(map[uuid.UUID]struct{})
 		for _, orgID := range rsvpEventOrgMap {
 			if orgID != nil {
-				orgIDsForCaller[*orgID] = struct{}{}
+				if _, ok := seenOrgs[*orgID]; !ok {
+					seenOrgs[*orgID] = struct{}{}
+					orgIDsForCaller = append(orgIDsForCaller, *orgID)
+				}
 			}
 		}
-		callerMembers := make(map[uuid.UUID]*ent.OrgMember)
-		for orgID := range orgIDsForCaller {
-			_, mMap, err := s.repo.LoadUsersAndOrgMembers(ctx, orgID, []uuid.UUID{p.UserID})
-			if err != nil {
-				return nil, false, err
-			}
-			callerMembers[orgID] = mMap[p.UserID]
+		callerMembers, err := s.repo.LoadCallerOrgMembers(ctx, orgIDsForCaller, p.UserID)
+		if err != nil {
+			return nil, false, err
 		}
 
 		for i := range out {
@@ -379,7 +379,11 @@ func (s *Service) CreateEvent(ctx context.Context, p authx.Principal, req domain
 	if err != nil {
 		return domain.EventResponse{}, err
 	}
-	attachments, err := validateAndConvertAttachments(req.Attachments)
+	coverS3Key, err := validateEventS3Key("coverS3Key", p.ParokiID, req.CoverS3Key)
+	if err != nil {
+		return domain.EventResponse{}, err
+	}
+	attachments, err := validateAndConvertAttachments(p.ParokiID, req.Attachments)
 	if err != nil {
 		return domain.EventResponse{}, err
 	}
@@ -395,7 +399,7 @@ func (s *Service) CreateEvent(ctx context.Context, p authx.Principal, req domain
 		Location:     trimOptString(req.Location),
 		LocationURL:  locationURL,
 		CoverURL:     coverURL,
-		CoverS3Key:   trimOptString(req.CoverS3Key),
+		CoverS3Key:   coverS3Key,
 		Attachments:  attachments,
 		StartAt:      startAt,
 		EndAt:        endAt,
@@ -497,11 +501,15 @@ func (s *Service) UpdateEvent(ctx context.Context, p authx.Principal, eventID uu
 			in.CoverURL = covURL
 		}
 		if req.CoverS3Key != nil {
-			in.CoverS3Key = trimOptString(req.CoverS3Key)
+			coverS3Key, err := validateEventS3Key("coverS3Key", p.ParokiID, req.CoverS3Key)
+			if err != nil {
+				return domain.EventResponse{}, err
+			}
+			in.CoverS3Key = coverS3Key
 		}
 	}
 	if req.Attachments != nil {
-		atts, err := validateAndConvertAttachments(*req.Attachments)
+		atts, err := validateAndConvertAttachments(p.ParokiID, *req.Attachments)
 		if err != nil {
 			return domain.EventResponse{}, err
 		}
@@ -564,8 +572,9 @@ func (s *Service) UpdateEvent(ctx context.Context, p authx.Principal, eventID uu
 	}
 
 	var updated *ent.Event
+	var notifyPairs []seriesUpdatePair
 	if scope == "future" && existing.SeriesID != nil {
-		updated, err = s.updateFutureSeries(ctx, p.ParokiID, existing, req, in, effStart, effEnd, effDeadline)
+		updated, notifyPairs, err = s.updateFutureSeries(ctx, p.ParokiID, existing, req, in, effStart, effEnd, effDeadline)
 		if err != nil {
 			return domain.EventResponse{}, err
 		}
@@ -574,9 +583,12 @@ func (s *Service) UpdateEvent(ctx context.Context, p authx.Principal, eventID uu
 		if err != nil {
 			return domain.EventResponse{}, err
 		}
+		notifyPairs = []seriesUpdatePair{{existing: existing, updated: updated}}
 	}
-	s.notifyEventCancelled(ctx, existing, updated)
-	s.notifyEventUpdated(ctx, existing, updated)
+	for _, pair := range notifyPairs {
+		s.notifyEventCancelled(ctx, pair.existing, pair.updated)
+		s.notifyEventUpdated(ctx, pair.existing, pair.updated)
+	}
 
 	var info OrgInfo
 	if updated.OrgID != nil {
@@ -931,6 +943,11 @@ func expandRecurrenceInputs(base repo.CreateEventInput, rec domain.EventRecurren
 	return inputs, nil
 }
 
+type seriesUpdatePair struct {
+	existing *ent.Event
+	updated  *ent.Event
+}
+
 func (s *Service) updateFutureSeries(
 	ctx context.Context,
 	parokiID uuid.UUID,
@@ -939,10 +956,10 @@ func (s *Service) updateFutureSeries(
 	baseIn repo.UpdateEventInput,
 	effStart, effEnd time.Time,
 	effDeadline *time.Time,
-) (*ent.Event, error) {
+) (*ent.Event, []seriesUpdatePair, error) {
 	futureRows, err := s.repo.ListFutureSeriesEvents(ctx, parokiID, *existing.SeriesID, existing.StartAt)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	loc := s.ResolveParokiLocation(ctx, parokiID)
@@ -961,6 +978,7 @@ func (s *Service) updateFutureSeries(
 	}
 
 	var updatedTarget *ent.Event
+	pairs := make([]seriesUpdatePair, 0, len(futureRows))
 	err = s.repo.WithTx(ctx, func(txRepo *repo.Repository) error {
 		for _, row := range futureRows {
 			rowIn := baseIn
@@ -968,6 +986,9 @@ func (s *Service) updateFutureSeries(
 				rowStartLocal := row.StartAt.In(loc)
 				rowTOD := wallClockOffset(rowStartLocal)
 				targetStartLocal := time.Date(rowStartLocal.Year(), rowStartLocal.Month(), rowStartLocal.Day(), 0, 0, 0, 0, loc).Add(rowTOD + todDelta)
+				if targetStartLocal.Year() != rowStartLocal.Year() || targetStartLocal.Month() != rowStartLocal.Month() || targetStartLocal.Day() != rowStartLocal.Day() {
+					return domain.ValidationError("startAt", "CROSSES_MIDNIGHT", "Rescheduling future series cannot cross midnight onto another calendar day.")
+				}
 				rowStartUTC := targetStartLocal.UTC()
 				rowEndUTC := targetStartLocal.Add(newDuration).UTC()
 				rowIn.StartAt = &rowStartUTC
@@ -1010,6 +1031,7 @@ func (s *Service) updateFutureSeries(
 			if err != nil {
 				return err
 			}
+			pairs = append(pairs, seriesUpdatePair{existing: row, updated: updated})
 			if row.ID == existing.ID {
 				updatedTarget = updated
 			}
@@ -1017,9 +1039,9 @@ func (s *Service) updateFutureSeries(
 		return nil
 	})
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	return updatedTarget, nil
+	return updatedTarget, pairs, nil
 }
 
 func wallClockOffset(t time.Time) time.Duration {

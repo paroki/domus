@@ -170,6 +170,21 @@ func (s *Service) SearchRSVPs(
 		return nil, false, domain.ErrForbidden
 	}
 
+	canManage := ev.OrgID != nil
+	if ev.OrgID == nil {
+		isAdm, err := s.isParokiAdmin(ctx, p)
+		if err != nil {
+			return nil, false, err
+		}
+		if !isAdm && isMisaJenis(ev.Jenis) {
+			isAdm, err = s.isLiturgiAdmin(ctx, p)
+			if err != nil {
+				return nil, false, err
+			}
+		}
+		canManage = isAdm
+	}
+
 	var status string
 	if req.Filter != nil {
 		status = req.Filter.Status
@@ -181,6 +196,7 @@ func (s *Service) SearchRSVPs(
 		ev.OrgID,
 		strings.TrimSpace(req.Q),
 		status,
+		canManage,
 		cursorAt,
 		cursorID,
 		limit+1,
@@ -197,7 +213,12 @@ func (s *Service) SearchRSVPs(
 
 	out := make([]domain.EventRSVPResponse, 0, len(rows))
 	for _, row := range rows {
-		out = append(out, toRSVPResponse(row, usersMap[row.UserID], membersMap[row.UserID]))
+		res := toRSVPResponse(row, usersMap[row.UserID], membersMap[row.UserID])
+		if !canManage {
+			res.Email = ""
+			res.Phone = nil
+		}
+		out = append(out, res)
 	}
 	return out, hasMore, nil
 }

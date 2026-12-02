@@ -658,7 +658,8 @@ func (s *EventFeatureSuite) TestParishLevelEventsAndOpenRSVP() {
 	s.OK()
 	roster := testutil.DecodeAs[[]domain.EventRSVPResponse](s).Data
 	s.Require().Len(roster, 1)
-	s.Equal("outsider@paroki.org", roster[0].Email)
+	s.Empty(roster[0].Email)
+	s.Nil(roster[0].Phone)
 
 	// 7. Non-member of parish (super@paroki.org has no paroki TenantMember row) gets 403 on RSVP endpoints.
 	s.loginViaOTP("super@paroki.org")
