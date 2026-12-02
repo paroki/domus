@@ -3084,7 +3084,6 @@ export interface components {
       viewUrl?: string;
     };
     "domain.CantusResponse": {
-      active?: boolean;
       canManage?: boolean;
       createdAt?: string;
       createdBy?: string;
@@ -3103,17 +3102,19 @@ export interface components {
       nadaDasar?: string;
       nomor?: string;
       slug?: string;
+      status?: string;
       sumber?: string;
       tag?: string[];
       updatedAt?: string;
     };
     "domain.CantusSearchFilter": {
-      active?: boolean;
       /** @enum {string} */
       jenis?: "lagu" | "mazmur" | "profan";
       kategori?: string;
       nadaDasar?: string;
       slug?: string;
+      /** @enum {string} */
+      status?: "draft" | "published";
       sumber?: string;
       tag?: string;
     };
@@ -3139,7 +3140,6 @@ export interface components {
       provider: "gemini" | "anthropic" | "openai" | "openrouter";
     };
     "domain.CreateCantusRequest": {
-      active?: boolean;
       /** @enum {string} */
       jenis: "lagu" | "mazmur" | "profan";
       judul: string;
@@ -3157,6 +3157,8 @@ export interface components {
       nomor?: string;
       slug: string;
       sourceS3Key?: string;
+      /** @enum {string} */
+      status?: "draft" | "published";
       sumber?: string;
       tag?: string[];
     };
@@ -3768,7 +3770,18 @@ export interface components {
     };
     "domain.KlerusPenugasanSearchFilter": {
       aktif?: boolean;
-      jabatan?: string;
+      /** @enum {string} */
+      jabatan?:
+        | "uskup"
+        | "vikjen"
+        | "sekjen"
+        | "ekonom"
+        | "vikep"
+        | "pastor_kepala"
+        | "pastor_rekan"
+        | "administrator_paroki"
+        | "diakon"
+        | "lainnya";
       keuskupanId?: string;
       kevikepanId?: string;
       klerusId?: string;
@@ -3799,7 +3812,18 @@ export interface components {
       userId?: string;
     };
     "domain.KlerusSearchFilter": {
-      jabatan?: string;
+      /** @enum {string} */
+      jabatan?:
+        | "uskup"
+        | "vikjen"
+        | "sekjen"
+        | "ekonom"
+        | "vikep"
+        | "pastor_kepala"
+        | "pastor_rekan"
+        | "administrator_paroki"
+        | "diakon"
+        | "lainnya";
       /** @enum {string} */
       jenis?: "diosesan" | "religius";
       keuskupanId?: string;
@@ -4735,7 +4759,6 @@ export interface components {
       provider?: "gemini" | "anthropic" | "openai" | "openrouter";
     };
     "domain.UpdateCantusRequest": {
-      active?: boolean;
       /** @enum {string} */
       jenis?: "lagu" | "mazmur" | "profan";
       judul?: string;
@@ -4753,6 +4776,8 @@ export interface components {
       nomor?: string;
       slug?: string;
       sourceS3Key?: string;
+      /** @enum {string} */
+      status?: "draft" | "published";
       sumber?: string;
       tag?: string[];
     };

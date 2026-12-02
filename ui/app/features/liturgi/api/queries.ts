@@ -132,7 +132,7 @@ export function useLiturgiCantusSearch(q = "", enabled = true) {
         api.POST("/cantus/search", {
           body: {
             q: trimmed || undefined,
-            filter: { active: true },
+            filter: { status: "published" },
             limit: 20,
           },
         }),

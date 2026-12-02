@@ -43,7 +43,7 @@ export const CANTUS_SIKLUS_OPTIONS = ["A", "B", "C", "I", "II"] as const;
 
 export const CANTUS_MEDIA_TYPES = ["image", "pdf", "audio", "video"] as const;
 
-export type CantusActiveFilter = "active" | "all" | "inactive";
+export type CantusStatusFilter = "published" | "all" | "draft";
 
 export interface CantusDirectoryFilters {
   q: string;
@@ -52,7 +52,7 @@ export interface CantusDirectoryFilters {
   kategori: string;
   tag: string;
   nadaDasar: string;
-  active: CantusActiveFilter;
+  status: CantusStatusFilter;
 }
 
 export function isCantusAdmin(
@@ -181,13 +181,9 @@ export function buildLaguMeta(
 export function parseCantusDirectoryFilters(
   params: URLSearchParams,
 ): CantusDirectoryFilters {
-  const rawActive = params.get("active");
-  const active: CantusActiveFilter =
-    rawActive === "all" || rawActive === "false"
-      ? rawActive === "false"
-        ? "inactive"
-        : "all"
-      : "active";
+  const rawStatus = params.get("status");
+  const status: CantusStatusFilter =
+    rawStatus === "all" || rawStatus === "draft" ? rawStatus : "published";
   return {
     q: params.get("q") ?? "",
     jenis: params.get("jenis") ?? "",
@@ -195,7 +191,7 @@ export function parseCantusDirectoryFilters(
     kategori: params.get("kategori") ?? "",
     tag: params.get("tag") ?? "",
     nadaDasar: params.get("nadaDasar") ?? "",
-    active,
+    status,
   };
 }
 

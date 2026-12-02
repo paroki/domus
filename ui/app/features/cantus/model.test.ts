@@ -89,21 +89,21 @@ test("parseLaguMeta and buildLaguMeta preserve unknown keys", () => {
   assert.equal(parsed.notAwal, "1=D");
 });
 
-test("parseCantusDirectoryFilters parses URLSearchParams with active default", () => {
+test("parseCantusDirectoryFilters parses URLSearchParams with published default", () => {
   const defaults = parseCantusDirectoryFilters(new URLSearchParams());
-  assert.equal(defaults.active, "active");
+  assert.equal(defaults.status, "published");
   assert.equal(defaults.jenis, "");
 
   const custom = parseCantusDirectoryFilters(
-    new URLSearchParams("q=syukur&jenis=lagu&tag=Adven&active=false"),
+    new URLSearchParams("q=syukur&jenis=lagu&tag=Adven&status=draft"),
   );
   assert.equal(custom.q, "syukur");
   assert.equal(custom.jenis, "lagu");
   assert.equal(custom.tag, "Adven");
-  assert.equal(custom.active, "inactive");
+  assert.equal(custom.status, "draft");
 
-  const all = parseCantusDirectoryFilters(new URLSearchParams("active=all"));
-  assert.equal(all.active, "all");
+  const all = parseCantusDirectoryFilters(new URLSearchParams("status=all"));
+  assert.equal(all.status, "all");
 });
 
 test("validateCantusSlug, validateCantusMediaURL, and normalizeTagList enforce constraints", () => {

@@ -41,8 +41,7 @@ export default function CantusDirectoryPage() {
 
   const canManage = isCantusAdmin(me);
 
-  const activeBool =
-    filters.active === "all" ? undefined : filters.active === "active";
+  const statusFilter = filters.status === "all" ? undefined : filters.status;
 
   const searchQuery = useCantusSearch(
     {
@@ -59,7 +58,7 @@ export default function CantusDirectoryPage() {
         ...(filters.nadaDasar.trim()
           ? { nadaDasar: filters.nadaDasar.trim() }
           : {}),
-        ...(activeBool !== undefined ? { active: activeBool } : {}),
+        ...(statusFilter ? { status: statusFilter } : {}),
       },
       limit: 20,
     },
@@ -87,7 +86,7 @@ export default function CantusDirectoryPage() {
       filters.kategori ||
       filters.tag ||
       filters.nadaDasar ||
-      filters.active !== "active",
+      filters.status !== "published",
   );
 
   return (
@@ -199,23 +198,19 @@ export default function CantusDirectoryPage() {
             />
 
             <select
-              value={filters.active}
+              value={filters.status}
               onChange={(e) =>
                 updateParam(
-                  "active",
-                  e.target.value === "active"
-                    ? ""
-                    : e.target.value === "inactive"
-                      ? "false"
-                      : "all",
+                  "status",
+                  e.target.value === "published" ? "" : e.target.value,
                 )
               }
-              aria-label="Filter status aktif"
+              aria-label="Filter status publikasi"
               className="h-11 w-full rounded-lg border border-line bg-canvas px-3 text-sm text-fg"
             >
-              <option value="active">Aktif saja</option>
+              <option value="published">Dipublikasikan</option>
               <option value="all">Semua status</option>
-              <option value="inactive">Nonaktif</option>
+              <option value="draft">Draft</option>
             </select>
           </div>
         </div>
@@ -285,8 +280,8 @@ export default function CantusDirectoryPage() {
                     {item.nadaDasar && (
                       <Badge tone="neutral">{item.nadaDasar}</Badge>
                     )}
-                    {item.active === false && (
-                      <Badge tone="danger">Nonaktif</Badge>
+                    {item.status === "draft" && (
+                      <Badge tone="warning">Draft</Badge>
                     )}
                   </div>
 

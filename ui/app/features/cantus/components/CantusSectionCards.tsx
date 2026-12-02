@@ -278,9 +278,12 @@ export function CantusSectionCards({
       if (action === "deactivate") {
         await updateCantus.mutateAsync({
           id: cantusId,
-          body: { active: false },
+          body: { status: "draft" },
         });
-        onFeedback({ tone: "success", message: "Nyanyian dinonaktifkan." });
+        onFeedback({
+          tone: "success",
+          message: "Nyanyian dikembalikan ke draft.",
+        });
       } else if (action === "delete") {
         await deleteCantus.mutateAsync(cantusId);
         onDeleted();
@@ -299,8 +302,8 @@ export function CantusSectionCards({
             <h2 className="text-lg font-bold text-fg">
               1. Identitas & Klasifikasi
             </h2>
-            <Badge tone={cantus.active !== false ? "success" : "danger"}>
-              {cantus.active !== false ? "Aktif" : "Nonaktif"}
+            <Badge tone={cantus.status === "published" ? "success" : "warning"}>
+              {cantus.status === "published" ? "Dipublikasikan" : "Draft"}
             </Badge>
           </div>
           {canManage && editing !== "identity" && (
@@ -1097,10 +1100,10 @@ export function CantusSectionCards({
       {canManage && (
         <InductiveDangerZone
           title="5. Zona Bahaya"
-          description="Nonaktifkan sementara atau hapus nyanyian ini dari katalog global."
+          description="Kembalikan ke draft sementara atau hapus nyanyian ini dari katalog global."
           action={
             <div className="flex flex-col gap-2 sm:flex-row">
-              {cantus.active !== false ? (
+              {cantus.status === "published" ? (
                 <Button
                   type="button"
                   variant="outline"
@@ -1108,7 +1111,7 @@ export function CantusSectionCards({
                   className="h-11 w-full sm:w-auto"
                   onClick={() => setPendingConfirm("deactivate")}
                 >
-                  Nonaktifkan Nyanyian
+                  Kembalikan ke Draft
                 </Button>
               ) : (
                 <Button
@@ -1121,11 +1124,11 @@ export function CantusSectionCards({
                     try {
                       await updateCantus.mutateAsync({
                         id: cantusId,
-                        body: { active: true },
+                        body: { status: "published" },
                       });
                       onFeedback({
                         tone: "success",
-                        message: "Nyanyian diaktifkan kembali.",
+                        message: "Nyanyian dipublikasikan.",
                       });
                     } catch (err) {
                       onFeedback({
@@ -1135,7 +1138,7 @@ export function CantusSectionCards({
                     }
                   }}
                 >
-                  Aktifkan Kembali Nyanyian
+                  Publikasikan Nyanyian
                 </Button>
               )}
 
@@ -1159,15 +1162,15 @@ export function CantusSectionCards({
         title={
           pendingConfirm === "delete"
             ? "Hapus Nyanyian?"
-            : "Nonaktifkan Nyanyian?"
+            : "Kembalikan ke Draft?"
         }
         description={
           pendingConfirm === "delete"
-            ? `Nyanyian "${cantus.judul}" akan dihapus dari katalog aktif.`
-            : `Nyanyian "${cantus.judul}" tidak akan muncul di pencarian aktif.`
+            ? `Nyanyian "${cantus.judul}" akan dihapus dari katalog.`
+            : `Nyanyian "${cantus.judul}" tidak akan muncul di katalog terpublikasi.`
         }
         confirmLabel={
-          pendingConfirm === "delete" ? "Hapus Nyanyian" : "Nonaktifkan"
+          pendingConfirm === "delete" ? "Hapus Nyanyian" : "Jadikan Draft"
         }
         cancelLabel="Batal"
         pending={updateCantus.isPending || deleteCantus.isPending}
