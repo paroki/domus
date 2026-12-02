@@ -42,7 +42,8 @@ export default function KevikepanFormPage() {
   );
   const [nama, setNama] = useState("");
   const [kode, setKode] = useState("");
-  const [kodeTouched, setKodeTouched] = useState(false);
+  const [slug, setSlug] = useState("");
+  const [slugTouched, setSlugTouched] = useState(false);
   const [vikep, setVikep] = useState("");
   const [alamat, setAlamat] = useState("");
   const [telepon, setTelepon] = useState("");
@@ -55,7 +56,8 @@ export default function KevikepanFormPage() {
     if (!detail.data) return;
     setKeuskupanId(detail.data.keuskupanId ?? "");
     setNama(detail.data.nama ?? "");
-    setKode(detail.data.kode ?? "");
+    setKode(detail.data.kode != null ? String(detail.data.kode) : "");
+    setSlug(detail.data.slug ?? "");
     setVikep(detail.data.vikep ?? "");
     setAlamat(detail.data.alamat ?? "");
     setTelepon(detail.data.telepon ?? "");
@@ -66,13 +68,19 @@ export default function KevikepanFormPage() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setErrorMsg(null);
+    const kodeNum = Number(kode);
+    if (!Number.isInteger(kodeNum) || kodeNum <= 0) {
+      setErrorMsg("Kode harus berupa angka bulat positif.");
+      return;
+    }
     try {
       if (isEdit && id) {
         await updateMut.mutateAsync({
           id,
           body: {
             keuskupanId,
-            kode: kode.trim(),
+            kode: kodeNum,
+            slug: slug.trim(),
             nama: nama.trim(),
             vikep: vikep.trim(),
             alamat: alamat.trim(),
@@ -84,7 +92,8 @@ export default function KevikepanFormPage() {
       } else {
         await createMut.mutateAsync({
           keuskupanId,
-          kode: (kode || slugifyCode(nama)).trim(),
+          kode: kodeNum,
+          slug: (slug || slugifyCode(nama)).trim(),
           nama: nama.trim(),
           vikep: vikep.trim() || undefined,
           alamat: alamat.trim() || undefined,
@@ -194,8 +203,8 @@ export default function KevikepanFormPage() {
                     onChange={(e) => {
                       const next = e.target.value;
                       setNama(next);
-                      if (!isEdit && !kodeTouched) {
-                        setKode(slugifyCode(next));
+                      if (!isEdit && !slugTouched) {
+                        setSlug(slugifyCode(next));
                       }
                     }}
                     placeholder="mis. Kevikepan Jakarta Pusat"
@@ -211,11 +220,29 @@ export default function KevikepanFormPage() {
                   </label>
                   <input
                     id="kevikepan-kode"
+                    type="number"
+                    min={1}
                     required
                     value={kode}
+                    onChange={(e) => setKode(e.target.value)}
+                    placeholder="mis. 1"
+                    className="h-11 rounded-lg border border-line bg-canvas px-3 font-mono text-base text-fg focus:border-primary focus:outline-none sm:text-sm"
+                  />
+                </div>
+                <div className="flex flex-col gap-1.5 sm:col-span-2">
+                  <label
+                    htmlFor="kevikepan-slug"
+                    className="text-xs font-semibold text-muted"
+                  >
+                    Slug
+                  </label>
+                  <input
+                    id="kevikepan-slug"
+                    required
+                    value={slug}
                     onChange={(e) => {
-                      setKodeTouched(true);
-                      setKode(e.target.value);
+                      setSlugTouched(true);
+                      setSlug(e.target.value);
                     }}
                     placeholder="mis. pusat"
                     className="h-11 rounded-lg border border-line bg-canvas px-3 font-mono text-base text-fg focus:border-primary focus:outline-none sm:text-sm"

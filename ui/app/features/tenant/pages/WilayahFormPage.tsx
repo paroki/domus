@@ -40,7 +40,8 @@ export default function WilayahFormPage() {
   const [jenis, setJenis] = useState<"wilayah" | "stasi">("wilayah");
   const [nama, setNama] = useState("");
   const [kode, setKode] = useState("");
-  const [kodeTouched, setKodeTouched] = useState(false);
+  const [slug, setSlug] = useState("");
+  const [slugTouched, setSlugTouched] = useState(false);
   const [koordinator, setKoordinator] = useState("");
   const [teleponKoordinator, setTeleponKoordinator] = useState("");
   const [active, setActive] = useState(true);
@@ -51,7 +52,8 @@ export default function WilayahFormPage() {
     if (!detail.data) return;
     setJenis(detail.data.jenis === "stasi" ? "stasi" : "wilayah");
     setNama(detail.data.nama ?? "");
-    setKode(detail.data.kode ?? "");
+    setKode(detail.data.kode != null ? String(detail.data.kode) : "");
+    setSlug(detail.data.slug ?? "");
     setKoordinator(detail.data.koordinator ?? "");
     setTeleponKoordinator(detail.data.teleponKoordinator ?? "");
     setActive(detail.data.active ?? true);
@@ -64,11 +66,17 @@ export default function WilayahFormPage() {
       setErrorMsg("Pilih paroki aktif terlebih dahulu.");
       return;
     }
+    const kodeNum = Number(kode);
+    if (!Number.isInteger(kodeNum) || kodeNum <= 0) {
+      setErrorMsg("Kode harus berupa angka bulat positif.");
+      return;
+    }
     try {
       if (isEdit) {
         await updateMut.mutateAsync({
           jenis,
-          kode: kode.trim(),
+          kode: kodeNum,
+          slug: slug.trim(),
           nama: nama.trim(),
           koordinator: koordinator.trim(),
           teleponKoordinator: teleponKoordinator.trim(),
@@ -77,7 +85,8 @@ export default function WilayahFormPage() {
       } else {
         await createMut.mutateAsync({
           jenis,
-          kode: (kode || slugifyCode(nama)).trim(),
+          kode: kodeNum,
+          slug: (slug || slugifyCode(nama)).trim(),
           nama: nama.trim(),
           koordinator: koordinator.trim() || undefined,
           teleponKoordinator: teleponKoordinator.trim() || undefined,
@@ -174,8 +183,8 @@ export default function WilayahFormPage() {
                 onChange={(e) => {
                   const val = e.target.value;
                   setNama(val);
-                  if (!isEdit && !kodeTouched) {
-                    setKode(slugifyCode(val));
+                  if (!isEdit && !slugTouched) {
+                    setSlug(slugifyCode(val));
                   }
                 }}
                 placeholder="Contoh: Wilayah St. Petrus"
@@ -192,11 +201,30 @@ export default function WilayahFormPage() {
               </label>
               <input
                 id="wilayah-kode"
+                type="number"
+                min={1}
                 required
                 value={kode}
+                onChange={(e) => setKode(e.target.value)}
+                placeholder="1"
+                className={`${inputClass} font-mono`}
+              />
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label
+                htmlFor="wilayah-slug"
+                className="text-sm font-medium text-fg"
+              >
+                Slug *
+              </label>
+              <input
+                id="wilayah-slug"
+                required
+                value={slug}
                 onChange={(e) => {
-                  setKodeTouched(true);
-                  setKode(e.target.value);
+                  setSlugTouched(true);
+                  setSlug(e.target.value);
                 }}
                 placeholder="wilayah-st-petrus"
                 className={`${inputClass} font-mono`}

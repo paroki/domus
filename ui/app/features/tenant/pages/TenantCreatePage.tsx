@@ -4,12 +4,14 @@ import { Link, useNavigate } from "react-router";
 import { ApiError } from "~/shared/api/client";
 import { useMe } from "~/shared/api/session";
 import { Button, buttonClass } from "~/shared/ui/Button";
+import { Combobox } from "~/shared/ui/Combobox";
 import {
   InductiveEmptyState,
   InductiveFormSection,
   InductivePageHeader,
 } from "~/shared/ui/iui";
 import { DEFAULT_TIMEZONE, getTimezoneOptions } from "~/shared/util/timezone";
+import { useDebouncedValue } from "~/shared/util/use-debounced-value";
 import { useCreateTenant } from "../api/actions";
 import { useRefKeuskupanOptions, useRefParokiOptions } from "../api/queries";
 import {
@@ -38,11 +40,16 @@ export default function TenantCreatePage() {
     superAdmin ? "paroki" : "paroki",
   );
   const [keuskupanId, setKeuskupanId] = useState(me?.activeKeuskupanId ?? "");
+  const [keuskupanQ, setKeuskupanQ] = useState("");
   const [parokiId, setParokiId] = useState("");
+  const [parokiQ, setParokiQ] = useState("");
   const [timezone, setTimezone] = useState(DEFAULT_TIMEZONE);
   const [logoUrl, setLogoUrl] = useState("");
   const [kopSurat, setKopSurat] = useState("");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const debouncedKeuskupanQ = useDebouncedValue(keuskupanQ.trim(), 250);
+  const debouncedParokiQ = useDebouncedValue(parokiQ.trim(), 250);
 
   useEffect(() => {
     if (!superAdmin && me?.activeKeuskupanId) {
@@ -52,7 +59,11 @@ export default function TenantCreatePage() {
   }, [superAdmin, me?.activeKeuskupanId]);
 
   const keuskupanQuery = useRefKeuskupanOptions(
-    { filter: { active: true }, limit: 100 },
+    {
+      q: debouncedKeuskupanQ || undefined,
+      filter: { active: true },
+      limit: 100,
+    },
     canManage && superAdmin,
   );
   const keuskupanOptions =
@@ -60,6 +71,7 @@ export default function TenantCreatePage() {
 
   const parokiQuery = useRefParokiOptions(
     {
+      q: debouncedParokiQ || undefined,
       filter: {
         active: true,
         keuskupanId: keuskupanId || undefined,
@@ -212,27 +224,34 @@ export default function TenantCreatePage() {
                 Keuskupan{" "}
                 {scopeType === "keuskupan" ? "*" : "(Opsional Filter)"}
               </label>
-              <select
+              <Combobox
                 id="create-keuskupan"
                 value={keuskupanId}
-                onChange={(e) => {
-                  setKeuskupanId(e.target.value);
+                options={keuskupanOptions.flatMap((k) =>
+                  k.id
+                    ? [
+                        {
+                          value: k.id,
+                          label: `${k.nama} (${k.kode})`,
+                          keywords: [k.kode, k.slug].filter(Boolean).join(" "),
+                        },
+                      ]
+                    : [],
+                )}
+                onChange={(next) => {
+                  setKeuskupanId(next);
                   setParokiId("");
+                  setParokiQ("");
                 }}
-                required={scopeType === "keuskupan"}
-                className={inputClass}
-              >
-                <option value="">
-                  {scopeType === "keuskupan"
-                    ? "Pilih keuskupan…"
-                    : "Semua keuskupan"}
-                </option>
-                {keuskupanOptions.map((k) => (
-                  <option key={k.id} value={k.id}>
-                    {k.nama} ({k.kode})
-                  </option>
-                ))}
-              </select>
+                onQueryChange={setKeuskupanQ}
+                loading={keuskupanQuery.isFetching}
+                placeholder={
+                  scopeType === "keuskupan"
+                    ? "Ketik untuk memilih keuskupan…"
+                    : "Semua keuskupan (ketik untuk filter)…"
+                }
+                emptyText="Keuskupan tidak ditemukan."
+              />
             </div>
           ) : null}
 
@@ -244,20 +263,26 @@ export default function TenantCreatePage() {
               >
                 Paroki *
               </label>
-              <select
+              <Combobox
                 id="create-paroki"
                 value={parokiId}
-                onChange={(e) => setParokiId(e.target.value)}
-                required
-                className={inputClass}
-              >
-                <option value="">Pilih paroki…</option>
-                {parokiOptions.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.nama} ({p.kode})
-                  </option>
-                ))}
-              </select>
+                options={parokiOptions.flatMap((p) =>
+                  p.id
+                    ? [
+                        {
+                          value: p.id,
+                          label: `${p.nama} (${p.kode})`,
+                          keywords: [p.kode, p.slug].filter(Boolean).join(" "),
+                        },
+                      ]
+                    : [],
+                )}
+                onChange={setParokiId}
+                onQueryChange={setParokiQ}
+                loading={parokiQuery.isFetching}
+                placeholder="Ketik untuk memilih paroki…"
+                emptyText="Paroki tidak ditemukan."
+              />
             </div>
           ) : null}
         </InductiveFormSection>

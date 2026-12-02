@@ -39,7 +39,8 @@ export default function KecamatanFormPage() {
   const [kotaId, setKotaId] = useState(searchParams.get("kotaId") ?? "");
   const [nama, setNama] = useState("");
   const [kode, setKode] = useState("");
-  const [kodeTouched, setKodeTouched] = useState(false);
+  const [slug, setSlug] = useState("");
+  const [slugTouched, setSlugTouched] = useState(false);
   const [active, setActive] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -48,23 +49,36 @@ export default function KecamatanFormPage() {
     if (!detail.data) return;
     setKotaId(detail.data.kotaId ?? "");
     setNama(detail.data.nama ?? "");
-    setKode(detail.data.kode ?? "");
+    setKode(detail.data.kode != null ? String(detail.data.kode) : "");
+    setSlug(detail.data.slug ?? "");
     setActive(detail.data.active ?? true);
   }, [detail.data]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setErrorMsg(null);
+    const kodeNum = Number(kode);
+    if (!Number.isInteger(kodeNum) || kodeNum <= 0) {
+      setErrorMsg("Kode harus berupa angka bulat positif.");
+      return;
+    }
     try {
       if (isEdit && id) {
         await updateMut.mutateAsync({
           id,
-          body: { kotaId, kode: kode.trim(), nama: nama.trim(), active },
+          body: {
+            kotaId,
+            kode: kodeNum,
+            slug: slug.trim(),
+            nama: nama.trim(),
+            active,
+          },
         });
       } else {
         await createMut.mutateAsync({
           kotaId,
-          kode: (kode || slugifyCode(nama)).trim(),
+          kode: kodeNum,
+          slug: (slug || slugifyCode(nama)).trim(),
           nama: nama.trim(),
         });
       }
@@ -170,8 +184,8 @@ export default function KecamatanFormPage() {
                     onChange={(e) => {
                       const next = e.target.value;
                       setNama(next);
-                      if (!isEdit && !kodeTouched) {
-                        setKode(slugifyCode(next));
+                      if (!isEdit && !slugTouched) {
+                        setSlug(slugifyCode(next));
                       }
                     }}
                     placeholder="mis. Gambir"
@@ -187,13 +201,31 @@ export default function KecamatanFormPage() {
                   </label>
                   <input
                     id="kecamatan-kode"
+                    type="number"
+                    min={1}
                     required
                     value={kode}
-                    onChange={(e) => {
-                      setKodeTouched(true);
-                      setKode(e.target.value);
-                    }}
+                    onChange={(e) => setKode(e.target.value)}
                     placeholder="mis. 317101"
+                    className="h-11 rounded-lg border border-line bg-canvas px-3 font-mono text-base text-fg focus:border-primary focus:outline-none sm:text-sm"
+                  />
+                </div>
+                <div className="flex flex-col gap-1.5 sm:col-span-2">
+                  <label
+                    htmlFor="kecamatan-slug"
+                    className="text-xs font-semibold text-muted"
+                  >
+                    Slug
+                  </label>
+                  <input
+                    id="kecamatan-slug"
+                    required
+                    value={slug}
+                    onChange={(e) => {
+                      setSlugTouched(true);
+                      setSlug(e.target.value);
+                    }}
+                    placeholder="mis. gambir"
                     className="h-11 rounded-lg border border-line bg-canvas px-3 font-mono text-base text-fg focus:border-primary focus:outline-none sm:text-sm"
                   />
                 </div>

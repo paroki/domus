@@ -50,7 +50,8 @@ export default function LingkunganFormPage() {
   const [wilayahId, setWilayahId] = useState("");
   const [nama, setNama] = useState("");
   const [kode, setKode] = useState("");
-  const [kodeTouched, setKodeTouched] = useState(false);
+  const [slug, setSlug] = useState("");
+  const [slugTouched, setSlugTouched] = useState(false);
   const [pelindung, setPelindung] = useState("");
   const [ketua, setKetua] = useState("");
   const [teleponKetua, setTeleponKetua] = useState("");
@@ -62,7 +63,8 @@ export default function LingkunganFormPage() {
     if (!detail.data) return;
     setWilayahId(detail.data.wilayahId ?? "");
     setNama(detail.data.nama ?? "");
-    setKode(detail.data.kode ?? "");
+    setKode(detail.data.kode != null ? String(detail.data.kode) : "");
+    setSlug(detail.data.slug ?? "");
     setPelindung(detail.data.pelindung ?? "");
     setKetua(detail.data.ketua ?? "");
     setTeleponKetua(detail.data.teleponKetua ?? "");
@@ -80,11 +82,17 @@ export default function LingkunganFormPage() {
       setErrorMsg("Pilih wilayah induk terlebih dahulu.");
       return;
     }
+    const kodeNum = Number(kode);
+    if (!Number.isInteger(kodeNum) || kodeNum <= 0) {
+      setErrorMsg("Kode harus berupa angka bulat positif.");
+      return;
+    }
     try {
       if (isEdit) {
         await updateMut.mutateAsync({
           wilayahId,
-          kode: kode.trim(),
+          kode: kodeNum,
+          slug: slug.trim(),
           nama: nama.trim(),
           pelindung: pelindung.trim(),
           ketua: ketua.trim(),
@@ -94,7 +102,8 @@ export default function LingkunganFormPage() {
       } else {
         await createMut.mutateAsync({
           wilayahId,
-          kode: (kode || slugifyCode(nama)).trim(),
+          kode: kodeNum,
+          slug: (slug || slugifyCode(nama)).trim(),
           nama: nama.trim(),
           pelindung: pelindung.trim() || undefined,
           ketua: ketua.trim() || undefined,
@@ -192,8 +201,8 @@ export default function LingkunganFormPage() {
                 onChange={(e) => {
                   const val = e.target.value;
                   setNama(val);
-                  if (!isEdit && !kodeTouched) {
-                    setKode(slugifyCode(val));
+                  if (!isEdit && !slugTouched) {
+                    setSlug(slugifyCode(val));
                   }
                 }}
                 placeholder="Contoh: Lingkungan St. Lukas"
@@ -210,11 +219,30 @@ export default function LingkunganFormPage() {
               </label>
               <input
                 id="lingkungan-kode"
+                type="number"
+                min={1}
                 required
                 value={kode}
+                onChange={(e) => setKode(e.target.value)}
+                placeholder="1"
+                className={`${inputClass} font-mono`}
+              />
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label
+                htmlFor="lingkungan-slug"
+                className="text-sm font-medium text-fg"
+              >
+                Slug *
+              </label>
+              <input
+                id="lingkungan-slug"
+                required
+                value={slug}
                 onChange={(e) => {
-                  setKodeTouched(true);
-                  setKode(e.target.value);
+                  setSlugTouched(true);
+                  setSlug(e.target.value);
                 }}
                 placeholder="lingkungan-st-lukas"
                 className={`${inputClass} font-mono`}

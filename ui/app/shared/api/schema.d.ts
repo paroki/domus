@@ -3181,9 +3181,10 @@ export interface components {
     };
     "domain.CreateKecamatanRequest": {
       active?: boolean;
-      kode: string;
+      kode: number;
       kotaId: string;
       nama: string;
+      slug: string;
     };
     "domain.CreateKeluargaRequest": {
       aktif?: boolean;
@@ -3204,9 +3205,10 @@ export interface components {
     "domain.CreateKelurahanRequest": {
       active?: boolean;
       kecamatanId: string;
-      kode: string;
+      kode: number;
       kodePos?: string;
       nama: string;
+      slug: string;
     };
     "domain.CreateKeuskupanRequest": {
       active?: boolean;
@@ -3215,11 +3217,12 @@ export interface components {
       fax?: string;
       kecamatanId?: string;
       kelurahanId?: string;
-      kode: string;
+      kode: number;
       kotaId?: string;
       latitude?: number;
       longitude?: number;
       nama: string;
+      slug: string;
       telepon?: string;
       uskup?: string;
       website?: string;
@@ -3229,8 +3232,9 @@ export interface components {
       alamat?: string;
       email?: string;
       keuskupanId: string;
-      kode: string;
+      kode: number;
       nama: string;
+      slug: string;
       telepon?: string;
       vikep?: string;
     };
@@ -3281,8 +3285,9 @@ export interface components {
     };
     "domain.CreateKotaRequest": {
       active?: boolean;
-      kode: string;
+      kode: number;
       nama: string;
+      slug: string;
     };
     "domain.CreateLiturgiJadwalRequest": {
       description?: string;
@@ -3384,7 +3389,7 @@ export interface components {
       kelurahanId?: string;
       keuskupanId: string;
       kevikepanId?: string;
-      kode: string;
+      kode: number;
       kodeResmi?: string;
       kotaId?: string;
       latitude?: number;
@@ -3392,6 +3397,7 @@ export interface components {
       nama: string;
       pastor?: string;
       pelindung?: string;
+      slug: string;
       statusParoki?: string;
       telepon?: string;
       website?: string;
@@ -3607,15 +3613,17 @@ export interface components {
       active?: boolean;
       createdAt?: string;
       id?: string;
-      kode?: string;
+      kode?: number;
       kotaId?: string;
       nama?: string;
+      slug?: string;
       updatedAt?: string;
     };
     "domain.KecamatanSearchFilter": {
       active?: boolean;
-      kode?: string;
+      kode?: number;
       kotaId?: string;
+      slug?: string;
     };
     "domain.KeluargaAnggotaSummary": {
       almarhum?: boolean;
@@ -3681,15 +3689,17 @@ export interface components {
       createdAt?: string;
       id?: string;
       kecamatanId?: string;
-      kode?: string;
+      kode?: number;
       kodePos?: string;
       nama?: string;
+      slug?: string;
       updatedAt?: string;
     };
     "domain.KelurahanSearchFilter": {
       active?: boolean;
       kecamatanId?: string;
-      kode?: string;
+      kode?: number;
+      slug?: string;
     };
     "domain.KeuskupanResponse": {
       active?: boolean;
@@ -3700,11 +3710,12 @@ export interface components {
       id?: string;
       kecamatanId?: string;
       kelurahanId?: string;
-      kode?: string;
+      kode?: number;
       kotaId?: string;
       latitude?: number;
       longitude?: number;
       nama?: string;
+      slug?: string;
       telepon?: string;
       updatedAt?: string;
       uskup?: string;
@@ -3712,7 +3723,8 @@ export interface components {
     };
     "domain.KeuskupanSearchFilter": {
       active?: boolean;
-      kode?: string;
+      kode?: number;
+      slug?: string;
     };
     "domain.KevikepanResponse": {
       active?: boolean;
@@ -3721,8 +3733,9 @@ export interface components {
       email?: string;
       id?: string;
       keuskupanId?: string;
-      kode?: string;
+      kode?: number;
       nama?: string;
+      slug?: string;
       telepon?: string;
       updatedAt?: string;
       vikep?: string;
@@ -3730,7 +3743,8 @@ export interface components {
     "domain.KevikepanSearchFilter": {
       active?: boolean;
       keuskupanId?: string;
-      kode?: string;
+      kode?: number;
+      slug?: string;
     };
     "domain.KlerusPenugasanResponse": {
       aktif?: boolean;
@@ -3802,13 +3816,15 @@ export interface components {
       active?: boolean;
       createdAt?: string;
       id?: string;
-      kode?: string;
+      kode?: number;
       nama?: string;
+      slug?: string;
       updatedAt?: string;
     };
     "domain.KotaSearchFilter": {
       active?: boolean;
-      kode?: string;
+      kode?: number;
+      slug?: string;
     };
     "domain.LinkAccountOTPRequest": {
       /** @enum {string} */
@@ -4120,7 +4136,7 @@ export interface components {
       kelurahanId?: string;
       keuskupanId?: string;
       kevikepanId?: string;
-      kode?: string;
+      kode?: number;
       kodeResmi?: string;
       kotaId?: string;
       latitude?: number;
@@ -4128,6 +4144,7 @@ export interface components {
       nama?: string;
       pastor?: string;
       pelindung?: string;
+      slug?: string;
       statusParoki?: string;
       telepon?: string;
       updatedAt?: string;
@@ -4137,8 +4154,9 @@ export interface components {
       active?: boolean;
       keuskupanId?: string;
       kevikepanId?: string;
-      kode?: string;
+      kode?: number;
       memberOnly?: boolean;
+      slug?: string;
     };
     "domain.ProviderModelDTO": {
       capabilities?: string[];
@@ -4418,18 +4436,20 @@ export interface components {
     };
     "domain.TenantCreateLingkunganRequest": {
       ketua?: string;
-      kode: string;
+      kode: number;
       nama: string;
       pelindung?: string;
+      slug: string;
       teleponKetua?: string;
       wilayahId: string;
     };
     "domain.TenantCreateWilayahRequest": {
       /** @enum {string} */
       jenis?: "wilayah" | "stasi";
-      kode: string;
+      kode: number;
       koordinator?: string;
       nama: string;
+      slug: string;
       teleponKoordinator?: string;
     };
     "domain.TenantLingkunganResponse": {
@@ -4437,17 +4457,19 @@ export interface components {
       createdAt?: string;
       id?: string;
       ketua?: string;
-      kode?: string;
+      kode?: number;
       nama?: string;
       parokiId?: string;
       pelindung?: string;
+      slug?: string;
       teleponKetua?: string;
       updatedAt?: string;
       wilayahId?: string;
     };
     "domain.TenantLingkunganSearchFilter": {
       active?: boolean;
-      kode?: string;
+      kode?: number;
+      slug?: string;
       wilayahId?: string;
     };
     "domain.TenantMemberResponse": {
@@ -4515,9 +4537,10 @@ export interface components {
     "domain.TenantUpdateLingkunganRequest": {
       active?: boolean;
       ketua?: string;
-      kode?: string;
+      kode?: number;
       nama?: string;
       pelindung?: string;
+      slug?: string;
       teleponKetua?: string;
       wilayahId?: string;
     };
@@ -4525,9 +4548,10 @@ export interface components {
       active?: boolean;
       /** @enum {string} */
       jenis?: "wilayah" | "stasi";
-      kode?: string;
+      kode?: number;
       koordinator?: string;
       nama?: string;
+      slug?: string;
       teleponKoordinator?: string;
     };
     "domain.TenantWilayahResponse": {
@@ -4535,10 +4559,11 @@ export interface components {
       createdAt?: string;
       id?: string;
       jenis?: string;
-      kode?: string;
+      kode?: number;
       koordinator?: string;
       nama?: string;
       parokiId?: string;
+      slug?: string;
       teleponKoordinator?: string;
       updatedAt?: string;
     };
@@ -4546,7 +4571,8 @@ export interface components {
       active?: boolean;
       /** @enum {string} */
       jenis?: "wilayah" | "stasi";
-      kode?: string;
+      kode?: number;
+      slug?: string;
     };
     "domain.ToolCallRecord": {
       arguments?: string;
@@ -4753,9 +4779,10 @@ export interface components {
     };
     "domain.UpdateKecamatanRequest": {
       active?: boolean;
-      kode?: string;
+      kode?: number;
       kotaId?: string;
       nama?: string;
+      slug?: string;
     };
     "domain.UpdateKeluargaRequest": {
       aktif?: boolean;
@@ -4776,9 +4803,10 @@ export interface components {
     "domain.UpdateKelurahanRequest": {
       active?: boolean;
       kecamatanId?: string;
-      kode?: string;
+      kode?: number;
       kodePos?: string;
       nama?: string;
+      slug?: string;
     };
     "domain.UpdateKeuskupanRequest": {
       active?: boolean;
@@ -4788,11 +4816,12 @@ export interface components {
       fax?: string;
       kecamatanId?: string;
       kelurahanId?: string;
-      kode?: string;
+      kode?: number;
       kotaId?: string;
       latitude?: number;
       longitude?: number;
       nama?: string;
+      slug?: string;
       telepon?: string;
       uskup?: string;
       website?: string;
@@ -4802,8 +4831,9 @@ export interface components {
       alamat?: string;
       email?: string;
       keuskupanId?: string;
-      kode?: string;
+      kode?: number;
       nama?: string;
+      slug?: string;
       telepon?: string;
       vikep?: string;
     };
@@ -4854,8 +4884,9 @@ export interface components {
     };
     "domain.UpdateKotaRequest": {
       active?: boolean;
-      kode?: string;
+      kode?: number;
       nama?: string;
+      slug?: string;
     };
     "domain.UpdateLiturgiBidangRequest": {
       clearLeaderUserId?: boolean;
@@ -4986,7 +5017,7 @@ export interface components {
       kelurahanId?: string;
       keuskupanId?: string;
       kevikepanId?: string;
-      kode?: string;
+      kode?: number;
       kodeResmi?: string;
       kotaId?: string;
       latitude?: number;
@@ -4994,6 +5025,7 @@ export interface components {
       nama?: string;
       pastor?: string;
       pelindung?: string;
+      slug?: string;
       statusParoki?: string;
       telepon?: string;
       website?: string;

@@ -44,7 +44,8 @@ export default function KeuskupanFormPage() {
   const deleteMut = useDeleteKeuskupan();
 
   const [kode, setKode] = useState("");
-  const [kodeTouched, setKodeTouched] = useState(false);
+  const [slug, setSlug] = useState("");
+  const [slugTouched, setSlugTouched] = useState(false);
   const [nama, setNama] = useState("");
   const [uskup, setUskup] = useState("");
   const [telepon, setTelepon] = useState("");
@@ -76,7 +77,8 @@ export default function KeuskupanFormPage() {
 
   useEffect(() => {
     if (!detail.data) return;
-    setKode(detail.data.kode ?? "");
+    setKode(detail.data.kode != null ? String(detail.data.kode) : "");
+    setSlug(detail.data.slug ?? "");
     setNama(detail.data.nama ?? "");
     setUskup(detail.data.uskup ?? "");
     setTelepon(detail.data.telepon ?? "");
@@ -124,12 +126,19 @@ export default function KeuskupanFormPage() {
         ? true
         : undefined;
 
+    const kodeNum = Number(kode);
+    if (!Number.isInteger(kodeNum) || kodeNum <= 0) {
+      setErrorMsg("Kode harus berupa angka bulat positif.");
+      return;
+    }
+
     try {
       if (isEdit && id) {
         await updateMut.mutateAsync({
           id,
           body: {
-            kode: kode.trim(),
+            kode: kodeNum,
+            slug: slug.trim(),
             nama: nama.trim(),
             uskup: uskup.trim(),
             telepon: telepon.trim(),
@@ -149,7 +158,8 @@ export default function KeuskupanFormPage() {
         });
       } else {
         await createMut.mutateAsync({
-          kode: (kode || slugifyCode(nama)).trim(),
+          kode: kodeNum,
+          slug: (slug || slugifyCode(nama)).trim(),
           nama: nama.trim(),
           uskup: uskup.trim() || undefined,
           telepon: telepon.trim() || undefined,
@@ -241,8 +251,8 @@ export default function KeuskupanFormPage() {
                     onChange={(e) => {
                       const next = e.target.value;
                       setNama(next);
-                      if (!isEdit && !kodeTouched) {
-                        setKode(slugifyCode(next));
+                      if (!isEdit && !slugTouched) {
+                        setSlug(slugifyCode(next));
                       }
                     }}
                     placeholder="mis. Keuskupan Agung Jakarta"
@@ -258,11 +268,29 @@ export default function KeuskupanFormPage() {
                   </label>
                   <input
                     id="keuskupan-kode"
+                    type="number"
+                    min={1}
                     required
                     value={kode}
+                    onChange={(e) => setKode(e.target.value)}
+                    placeholder="mis. 1"
+                    className="h-11 rounded-lg border border-line bg-canvas px-3 font-mono text-base text-fg focus:border-primary focus:outline-none sm:text-sm"
+                  />
+                </div>
+                <div className="flex flex-col gap-1.5 sm:col-span-2">
+                  <label
+                    htmlFor="keuskupan-slug"
+                    className="text-xs font-semibold text-muted"
+                  >
+                    Slug
+                  </label>
+                  <input
+                    id="keuskupan-slug"
+                    required
+                    value={slug}
                     onChange={(e) => {
-                      setKodeTouched(true);
-                      setKode(e.target.value);
+                      setSlugTouched(true);
+                      setSlug(e.target.value);
                     }}
                     placeholder="mis. kaj"
                     className="h-11 rounded-lg border border-line bg-canvas px-3 font-mono text-base text-fg focus:border-primary focus:outline-none sm:text-sm"

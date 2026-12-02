@@ -16,11 +16,21 @@ import { NIL_UUID, validateCoordinatePair } from "../model";
 
 export type ParokiSectionKey = "struktur" | "identitas" | "domisili" | "kontak";
 
-function ReadField({ label, value }: { label: string; value?: string | null }) {
+function ReadField({
+  label,
+  value,
+}: {
+  label: string;
+  value?: string | number | null;
+}) {
   return (
     <div className="flex flex-col gap-0.5">
       <span className="text-xs font-medium text-muted">{label}</span>
-      <span className="break-words text-sm text-fg">{value || "—"}</span>
+      <span className="break-words text-sm text-fg">
+        {value !== null && value !== undefined && value !== ""
+          ? String(value)
+          : "—"}
+      </span>
     </div>
   );
 }
@@ -96,7 +106,10 @@ export function ParokiStrukturCard({
   const [keuskupanId, setKeuskupanId] = useState(paroki.keuskupanId ?? "");
   const [kevikepanId, setKevikepanId] = useState(paroki.kevikepanId ?? "");
   const [indukId, setIndukId] = useState(paroki.indukId ?? "");
-  const [kode, setKode] = useState(paroki.kode ?? "");
+  const [kode, setKode] = useState(
+    paroki.kode != null ? String(paroki.kode) : "",
+  );
+  const [slug, setSlug] = useState(paroki.slug ?? "");
   const [kodeResmi, setKodeResmi] = useState(paroki.kodeResmi ?? "");
   const [statusParoki, setStatusParoki] = useState(paroki.statusParoki ?? "");
   const [active, setActive] = useState(paroki.active ?? true);
@@ -105,7 +118,8 @@ export function ParokiStrukturCard({
     setKeuskupanId(paroki.keuskupanId ?? "");
     setKevikepanId(paroki.kevikepanId ?? "");
     setIndukId(paroki.indukId ?? "");
-    setKode(paroki.kode ?? "");
+    setKode(paroki.kode != null ? String(paroki.kode) : "");
+    setSlug(paroki.slug ?? "");
     setKodeResmi(paroki.kodeResmi ?? "");
     setStatusParoki(paroki.statusParoki ?? "");
     setActive(paroki.active ?? true);
@@ -165,6 +179,7 @@ export function ParokiStrukturCard({
           <ReadField label="Kevikepan" value={kevikepanName} />
           <ReadField label="Paroki Induk" value={indukName} />
           <ReadField label="Kode" value={paroki.kode} />
+          <ReadField label="Slug" value={paroki.slug} />
           <ReadField label="Kode Resmi" value={paroki.kodeResmi} />
           <ReadField
             label="Status Paroki"
@@ -183,11 +198,14 @@ export function ParokiStrukturCard({
       <form
         onSubmit={async (e) => {
           e.preventDefault();
+          const kodeNum = Number(kode);
+          if (!Number.isInteger(kodeNum) || kodeNum <= 0) return;
           await onSave({
             keuskupanId,
             kevikepanId: kevikepanId || NIL_UUID,
             indukId: indukId || NIL_UUID,
-            kode: kode.trim(),
+            kode: kodeNum,
+            slug: slug.trim(),
             kodeResmi: kodeResmi.trim(),
             statusParoki,
             active,
@@ -272,9 +290,26 @@ export function ParokiStrukturCard({
             </label>
             <input
               id="sec-kode"
+              type="number"
+              min={1}
               required
               value={kode}
               onChange={(e) => setKode(e.target.value)}
+              className="h-11 rounded-lg border border-line bg-canvas px-3 font-mono text-base text-fg sm:text-sm"
+            />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <label
+              htmlFor="sec-slug"
+              className="text-xs font-semibold text-muted"
+            >
+              Slug Paroki
+            </label>
+            <input
+              id="sec-slug"
+              required
+              value={slug}
+              onChange={(e) => setSlug(e.target.value)}
               className="h-11 rounded-lg border border-line bg-canvas px-3 font-mono text-base text-fg sm:text-sm"
             />
           </div>

@@ -45,7 +45,8 @@ export default function ParokiCreateWizardPage() {
   const [indukId, setIndukId] = useState("");
   const [nama, setNama] = useState("");
   const [kode, setKode] = useState("");
-  const [kodeTouched, setKodeTouched] = useState(false);
+  const [slug, setSlug] = useState("");
+  const [slugTouched, setSlugTouched] = useState(false);
   const [kodeResmi, setKodeResmi] = useState("");
   const [statusParoki, setStatusParoki] = useState("");
 
@@ -108,8 +109,17 @@ export default function ParokiCreateWizardPage() {
 
   async function submitCreate() {
     setErrorMsg(null);
-    if (!keuskupanId || !nama.trim() || !(kode || slugifyCode(nama)).trim()) {
-      setErrorMsg("Keuskupan, nama, dan kode paroki wajib diisi.");
+    const kodeNum = Number(kode);
+    if (
+      !keuskupanId ||
+      !nama.trim() ||
+      !Number.isInteger(kodeNum) ||
+      kodeNum <= 0 ||
+      !(slug || slugifyCode(nama)).trim()
+    ) {
+      setErrorMsg(
+        "Keuskupan, nama, kode (angka bulat positif), dan slug paroki wajib diisi.",
+      );
       setStep(1);
       return;
     }
@@ -124,7 +134,8 @@ export default function ParokiCreateWizardPage() {
         keuskupanId,
         kevikepanId: kevikepanId || undefined,
         indukId: indukId || undefined,
-        kode: (kode || slugifyCode(nama)).trim(),
+        kode: kodeNum,
+        slug: (slug || slugifyCode(nama)).trim(),
         kodeResmi: kodeResmi.trim() || undefined,
         nama: nama.trim(),
         statusParoki: statusParoki || undefined,
@@ -266,8 +277,8 @@ export default function ParokiCreateWizardPage() {
                     onChange={(e) => {
                       const next = e.target.value;
                       setNama(next);
-                      if (!kodeTouched) {
-                        setKode(slugifyCode(next));
+                      if (!slugTouched) {
+                        setSlug(slugifyCode(next));
                       }
                     }}
                     placeholder="mis. Paroki Katedral Jakarta"
@@ -284,11 +295,30 @@ export default function ParokiCreateWizardPage() {
                   </label>
                   <input
                     id="wiz-kode"
+                    type="number"
+                    min={1}
                     required
                     value={kode}
+                    onChange={(e) => setKode(e.target.value)}
+                    placeholder="mis. 1537"
+                    className="h-11 rounded-lg border border-line bg-canvas px-3 font-mono text-base text-fg focus:border-primary focus:outline-none sm:text-sm"
+                  />
+                </div>
+
+                <div className="flex flex-col gap-1.5 sm:col-span-2">
+                  <label
+                    htmlFor="wiz-slug"
+                    className="text-xs font-semibold text-muted"
+                  >
+                    Slug Paroki
+                  </label>
+                  <input
+                    id="wiz-slug"
+                    required
+                    value={slug}
                     onChange={(e) => {
-                      setKodeTouched(true);
-                      setKode(e.target.value);
+                      setSlugTouched(true);
+                      setSlug(e.target.value);
                     }}
                     placeholder="mis. katedral-jkt"
                     className="h-11 rounded-lg border border-line bg-canvas px-3 font-mono text-base text-fg focus:border-primary focus:outline-none sm:text-sm"
