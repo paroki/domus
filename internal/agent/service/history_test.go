@@ -2,6 +2,7 @@ package service_test
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	"github.com/cloudwego/eino/adk"
@@ -60,4 +61,59 @@ func TestBuildGenModelInput_PreservesCurlyBraces(t *testing.T) {
 	require.Contains(t, out[0].Content, "{User} {Time} {curly_braces}")
 	require.Contains(t, out[0].Content, "Paroki Katedral")
 	require.Contains(t, out[0].Content, "Suka jadwal misa pagi")
+}
+
+func TestProjectHistory_PreservesAttachmentsAndLongToolNotes(t *testing.T) {
+	extractTool := "cantus_extract_pdf"
+	longToolOutput := strings.Repeat("a", 500) + ` "sourceS3Key":"agent/p/u/2026/12/partitur.pdf"`
+	rows := []domain.MessageResponse{
+		{
+			Role:    "user",
+			Content: "import to cantus",
+			Meta: map[string]any{
+				"attachments": []any{
+					map[string]any{
+						"filename":  "partitur.pdf",
+						"mimeType":  "application/pdf",
+						"sizeBytes": float64(12345),
+						"s3Key":     "agent/p/u/2026/12/partitur.pdf",
+					},
+				},
+			},
+		},
+		{
+			Role:     "tool",
+			ToolName: &extractTool,
+			Content:  longToolOutput,
+		},
+		{
+			Role:    "user",
+			Content: "",
+			Meta: map[string]any{
+				"attachments": []domain.ChatAttachmentInput{
+					{
+						Filename:  "halaman-2.pdf",
+						MimeType:  "application/pdf",
+						SizeBytes: 6789,
+						S3Key:     "agent/p/u/2026/12/halaman-2.pdf",
+					},
+				},
+			},
+		},
+	}
+
+	projected := service.ProjectHistory(rows)
+	require.Len(t, projected, 3)
+
+	require.Equal(t, schema.User, projected[0].Role)
+	require.Contains(t, projected[0].Content, "import to cantus")
+	require.Contains(t, projected[0].Content, "[Attachments]")
+	require.Contains(t, projected[0].Content, "s3Key: agent/p/u/2026/12/partitur.pdf")
+
+	require.Equal(t, schema.Assistant, projected[1].Role)
+	require.Contains(t, projected[1].Content, `"sourceS3Key":"agent/p/u/2026/12/partitur.pdf"`)
+
+	require.Equal(t, schema.User, projected[2].Role)
+	require.Contains(t, projected[2].Content, "[Attachments]")
+	require.Contains(t, projected[2].Content, "s3Key: agent/p/u/2026/12/halaman-2.pdf")
 }
