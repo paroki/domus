@@ -280,7 +280,8 @@ func (s *LiturgiMCPSuite) TestLiturgiMCP_All9ToolsAndTimezoneNormalization() {
 		Data orgdomain.OrganizationResponse
 	}
 	s.Equal(http.StatusCreated, s.apiJSON(http.MethodPost, "/api/orgs", orgdomain.CreateOrganizationRequest{
-		Code:              "kor-katedral",
+		Code:              1,
+		Slug:              "kor-katedral",
 		Name:              "Paduan Suara Katedral",
 		Kind:              "section",
 		InitialAdminEmail: "koradmin@paroki.org",

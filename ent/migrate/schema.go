@@ -1218,7 +1218,8 @@ var (
 		{Name: "wilayah_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "lingkungan_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "kind", Type: field.TypeEnum, Enums: []string{"dpp", "bgkp", "section", "categorical", "wilayah", "lingkungan", "community"}, Default: "section"},
-		{Name: "code", Type: field.TypeString},
+		{Name: "code", Type: field.TypeInt},
+		{Name: "slug", Type: field.TypeString},
 		{Name: "name", Type: field.TypeString},
 		{Name: "description", Type: field.TypeString, Nullable: true},
 		{Name: "active", Type: field.TypeBool, Default: true},
@@ -1232,7 +1233,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "organizations_organizations_children",
-				Columns:    []*schema.Column{OrganizationsColumns[14]},
+				Columns:    []*schema.Column{OrganizationsColumns[15]},
 				RefColumns: []*schema.Column{OrganizationsColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
@@ -1244,14 +1245,19 @@ var (
 				Columns: []*schema.Column{OrganizationsColumns[6], OrganizationsColumns[10]},
 			},
 			{
+				Name:    "organization_paroki_id_slug",
+				Unique:  true,
+				Columns: []*schema.Column{OrganizationsColumns[6], OrganizationsColumns[11]},
+			},
+			{
 				Name:    "organization_paroki_id_kind_active",
 				Unique:  false,
-				Columns: []*schema.Column{OrganizationsColumns[6], OrganizationsColumns[9], OrganizationsColumns[13]},
+				Columns: []*schema.Column{OrganizationsColumns[6], OrganizationsColumns[9], OrganizationsColumns[14]},
 			},
 			{
 				Name:    "organization_paroki_id_parent_id",
 				Unique:  false,
-				Columns: []*schema.Column{OrganizationsColumns[6], OrganizationsColumns[14]},
+				Columns: []*schema.Column{OrganizationsColumns[6], OrganizationsColumns[15]},
 			},
 			{
 				Name:    "organization_paroki_id_wilayah_id",

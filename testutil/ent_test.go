@@ -388,7 +388,8 @@ func TestOrgSchemas_HierarchyUniquenessAndMixins(t *testing.T) {
 	parent, err := client.Organization.Create().
 		SetParokiID(parokiID).
 		SetKind(organization.KindDpp).
-		SetCode("DPP-01").
+		SetCode(1).
+		SetSlug("dpp-01").
 		SetName("Dewan Pastoral Paroki").
 		Save(ctx)
 	require.NoError(t, err)
@@ -398,7 +399,8 @@ func TestOrgSchemas_HierarchyUniquenessAndMixins(t *testing.T) {
 		SetParokiID(parokiID).
 		SetParent(parent).
 		SetKind(organization.KindSection).
-		SetCode("SEK-LIT").
+		SetCode(2).
+		SetSlug("sek-lit").
 		SetName("Seksi Liturgi").
 		Save(ctx)
 	require.NoError(t, err)
@@ -413,7 +415,8 @@ func TestOrgSchemas_HierarchyUniquenessAndMixins(t *testing.T) {
 	// (paroki_id, code) uniqueness on Organization: same paroki fails, different paroki succeeds.
 	_, err = client.Organization.Create().
 		SetParokiID(parokiID).
-		SetCode("DPP-01").
+		SetCode(1).
+		SetSlug("dpp-01-dup").
 		SetName("Duplicate DPP").
 		Save(ctx)
 	require.Error(t, err)
@@ -421,7 +424,8 @@ func TestOrgSchemas_HierarchyUniquenessAndMixins(t *testing.T) {
 
 	_, err = client.Organization.Create().
 		SetParokiID(otherParokiID).
-		SetCode("DPP-01").
+		SetCode(1).
+		SetSlug("dpp-01").
 		SetName("Other Paroki DPP").
 		Save(ctx)
 	require.NoError(t, err)

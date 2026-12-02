@@ -222,7 +222,8 @@ func (s *EventMCPSuite) TestEventMCP_DiscoveryToolsAndRBAC() {
 	}
 	s.Equal(http.StatusCreated, s.apiJSON(http.MethodPost, "/api/orgs", orgdomain.CreateOrganizationRequest{
 		Kind:              "section",
-		Code:              "omk",
+		Code:              1,
+		Slug:              "omk",
 		Name:              "Orang Muda Katolik",
 		InitialAdminEmail: "orgadmin@paroki.org",
 		InitialAdminName:  "OMK Admin",

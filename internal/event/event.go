@@ -79,7 +79,7 @@ func (a orgReaderAdapter) GetOrganization(ctx context.Context, parokiID, orgID u
 	}
 	return &service.OrgInfo{
 		ID:   o.ID,
-		Code: o.Code,
+		Code: o.Slug,
 		Name: o.Name,
 		Kind: o.Kind,
 	}, nil
@@ -102,7 +102,7 @@ func (a orgReaderAdapter) ListUserOrgs(ctx context.Context, parokiID, userID uui
 	for _, o := range rows {
 		out = append(out, service.OrgInfo{
 			ID:   o.ID,
-			Code: o.Code,
+			Code: o.Slug,
 			Name: o.Name,
 			Kind: o.Kind,
 		})

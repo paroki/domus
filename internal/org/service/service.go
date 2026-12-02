@@ -223,6 +223,15 @@ func normalizeCode(raw string) (string, error) {
 	return norm, nil
 }
 
+func normalizeSlug(raw string) (string, error) {
+	norm := strings.ToLower(strings.TrimSpace(raw))
+	norm = strings.ReplaceAll(norm, " ", "-")
+	if !codeRe.MatchString(norm) {
+		return "", domain.ValidationError("slug", "INVALID_FORMAT", "Slug must be 2-64 lowercase alphanumeric characters, hyphens, or underscores.")
+	}
+	return norm, nil
+}
+
 func normalizePhone(raw string) (string, error) {
 	cleaned := strings.NewReplacer(" ", "", "-", "", "(", "", ")", "").Replace(strings.TrimSpace(raw))
 	if cleaned == "" {
@@ -260,6 +269,7 @@ func toOrgResponse(o *ent.Organization, myRole *string) domain.OrganizationRespo
 		LingkunganID: o.LingkunganID,
 		Kind:         string(o.Kind),
 		Code:         o.Code,
+		Slug:         o.Slug,
 		Name:         o.Name,
 		Description:  o.Description,
 		Active:       o.Active,

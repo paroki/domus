@@ -680,7 +680,8 @@ func (s *ChatSuite) TestChat_RuntimeContextAndPageContextResolution() {
 
 	orgRow, err := s.client.Organization.Create().
 		SetParokiID(s.parokiID).
-		SetCode("omk-yosef").
+		SetCode(1).
+		SetSlug("omk-yosef").
 		SetName("OMK St. Yosef").
 		Save(ctx)
 	s.Require().NoError(err)

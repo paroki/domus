@@ -188,15 +188,36 @@ func (_u *OrganizationUpdate) SetNillableKind(v *organization.Kind) *Organizatio
 }
 
 // SetCode sets the "code" field.
-func (_u *OrganizationUpdate) SetCode(v string) *OrganizationUpdate {
+func (_u *OrganizationUpdate) SetCode(v int) *OrganizationUpdate {
+	_u.mutation.ResetCode()
 	_u.mutation.SetCode(v)
 	return _u
 }
 
 // SetNillableCode sets the "code" field if the given value is not nil.
-func (_u *OrganizationUpdate) SetNillableCode(v *string) *OrganizationUpdate {
+func (_u *OrganizationUpdate) SetNillableCode(v *int) *OrganizationUpdate {
 	if v != nil {
 		_u.SetCode(*v)
+	}
+	return _u
+}
+
+// AddCode adds value to the "code" field.
+func (_u *OrganizationUpdate) AddCode(v int) *OrganizationUpdate {
+	_u.mutation.AddCode(v)
+	return _u
+}
+
+// SetSlug sets the "slug" field.
+func (_u *OrganizationUpdate) SetSlug(v string) *OrganizationUpdate {
+	_u.mutation.SetSlug(v)
+	return _u
+}
+
+// SetNillableSlug sets the "slug" field if the given value is not nil.
+func (_u *OrganizationUpdate) SetNillableSlug(v *string) *OrganizationUpdate {
+	if v != nil {
+		_u.SetSlug(*v)
 	}
 	return _u
 }
@@ -499,6 +520,11 @@ func (_u *OrganizationUpdate) check() error {
 			return &ValidationError{Name: "code", err: fmt.Errorf(`ent: validator failed for field "Organization.code": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.Slug(); ok {
+		if err := organization.SlugValidator(v); err != nil {
+			return &ValidationError{Name: "slug", err: fmt.Errorf(`ent: validator failed for field "Organization.slug": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.Name(); ok {
 		if err := organization.NameValidator(v); err != nil {
 			return &ValidationError{Name: "name", err: fmt.Errorf(`ent: validator failed for field "Organization.name": %w`, err)}
@@ -559,7 +585,13 @@ func (_u *OrganizationUpdate) sqlSave(ctx context.Context) (_node int, err error
 		_spec.SetField(organization.FieldKind, field.TypeEnum, value)
 	}
 	if value, ok := _u.mutation.Code(); ok {
-		_spec.SetField(organization.FieldCode, field.TypeString, value)
+		_spec.SetField(organization.FieldCode, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedCode(); ok {
+		_spec.AddField(organization.FieldCode, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.Slug(); ok {
+		_spec.SetField(organization.FieldSlug, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.Name(); ok {
 		_spec.SetField(organization.FieldName, field.TypeString, value)
@@ -1002,15 +1034,36 @@ func (_u *OrganizationUpdateOne) SetNillableKind(v *organization.Kind) *Organiza
 }
 
 // SetCode sets the "code" field.
-func (_u *OrganizationUpdateOne) SetCode(v string) *OrganizationUpdateOne {
+func (_u *OrganizationUpdateOne) SetCode(v int) *OrganizationUpdateOne {
+	_u.mutation.ResetCode()
 	_u.mutation.SetCode(v)
 	return _u
 }
 
 // SetNillableCode sets the "code" field if the given value is not nil.
-func (_u *OrganizationUpdateOne) SetNillableCode(v *string) *OrganizationUpdateOne {
+func (_u *OrganizationUpdateOne) SetNillableCode(v *int) *OrganizationUpdateOne {
 	if v != nil {
 		_u.SetCode(*v)
+	}
+	return _u
+}
+
+// AddCode adds value to the "code" field.
+func (_u *OrganizationUpdateOne) AddCode(v int) *OrganizationUpdateOne {
+	_u.mutation.AddCode(v)
+	return _u
+}
+
+// SetSlug sets the "slug" field.
+func (_u *OrganizationUpdateOne) SetSlug(v string) *OrganizationUpdateOne {
+	_u.mutation.SetSlug(v)
+	return _u
+}
+
+// SetNillableSlug sets the "slug" field if the given value is not nil.
+func (_u *OrganizationUpdateOne) SetNillableSlug(v *string) *OrganizationUpdateOne {
+	if v != nil {
+		_u.SetSlug(*v)
 	}
 	return _u
 }
@@ -1326,6 +1379,11 @@ func (_u *OrganizationUpdateOne) check() error {
 			return &ValidationError{Name: "code", err: fmt.Errorf(`ent: validator failed for field "Organization.code": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.Slug(); ok {
+		if err := organization.SlugValidator(v); err != nil {
+			return &ValidationError{Name: "slug", err: fmt.Errorf(`ent: validator failed for field "Organization.slug": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.Name(); ok {
 		if err := organization.NameValidator(v); err != nil {
 			return &ValidationError{Name: "name", err: fmt.Errorf(`ent: validator failed for field "Organization.name": %w`, err)}
@@ -1403,7 +1461,13 @@ func (_u *OrganizationUpdateOne) sqlSave(ctx context.Context) (_node *Organizati
 		_spec.SetField(organization.FieldKind, field.TypeEnum, value)
 	}
 	if value, ok := _u.mutation.Code(); ok {
-		_spec.SetField(organization.FieldCode, field.TypeString, value)
+		_spec.SetField(organization.FieldCode, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedCode(); ok {
+		_spec.AddField(organization.FieldCode, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.Slug(); ok {
+		_spec.SetField(organization.FieldSlug, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.Name(); ok {
 		_spec.SetField(organization.FieldName, field.TypeString, value)

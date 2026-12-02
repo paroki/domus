@@ -178,7 +178,8 @@ func (s *OrgFeatureSuite) TestOrgCRUD_SearchGetUpdateDeleteAndReactivation() {
 	s.loginViaOTP("plain@paroki.org")
 	s.SetHeader("X-Paroki-Id", parokiID.String())
 	s.Request("/api/orgs", http.MethodPost, domain.CreateOrganizationRequest{
-		Code: "sec-1",
+		Code: 1,
+		Slug: "sec-1",
 		Name: "Seksi 1",
 	})
 	s.Forbidden()
@@ -189,7 +190,8 @@ func (s *OrgFeatureSuite) TestOrgCRUD_SearchGetUpdateDeleteAndReactivation() {
 	s.SetHeader("X-Paroki-Id", parokiID.String())
 	s.Request("/api/orgs", http.MethodPost, domain.CreateOrganizationRequest{
 		Kind:              "dpp",
-		Code:              "  DPP-01  ",
+		Code:              1,
+		Slug:              "  DPP-01  ",
 		Name:              "Dewan Pastoral Paroki",
 		WilayahID:         &wilayahID,
 		LingkunganID:      &lingkunganID,
@@ -198,23 +200,35 @@ func (s *OrgFeatureSuite) TestOrgCRUD_SearchGetUpdateDeleteAndReactivation() {
 	})
 	s.Created()
 	parent := testutil.DecodeAs[domain.OrganizationResponse](s).Data
-	s.Equal("dpp-01", parent.Code)
+	s.Equal(1, parent.Code)
+	s.Equal("dpp-01", parent.Slug)
 	s.Equal("dpp", parent.Kind)
 	s.Nil(parent.MyRole)
 
 	// Duplicate active code returns 409 ORG_CODE_CONFLICT.
 	s.Request("/api/orgs", http.MethodPost, domain.CreateOrganizationRequest{
-		Code: "dpp-01",
+		Code: 1,
+		Slug: "dpp-01-dup",
 		Name: "Dup",
 	})
 	s.Conflict()
 	s.Equal("ORG_CODE_CONFLICT", s.GetErrorResponse().Error.Code)
 
+	// Duplicate active slug returns 409 ORG_SLUG_CONFLICT.
+	s.Request("/api/orgs", http.MethodPost, domain.CreateOrganizationRequest{
+		Code: 99,
+		Slug: "dpp-01",
+		Name: "Dup Slug",
+	})
+	s.Conflict()
+	s.Equal("ORG_SLUG_CONFLICT", s.GetErrorResponse().Error.Code)
+
 	// Create child org under parent.
 	s.Request("/api/orgs", http.MethodPost, domain.CreateOrganizationRequest{
 		ParentID: &parent.ID,
 		Kind:     "section",
-		Code:     "sek-lit",
+		Code:     2,
+		Slug:     "sek-lit",
 		Name:     "Seksi Liturgi",
 	})
 	s.Created()
@@ -262,7 +276,8 @@ func (s *OrgFeatureSuite) TestOrgCRUD_SearchGetUpdateDeleteAndReactivation() {
 
 	s.Request("/api/orgs", http.MethodPost, domain.CreateOrganizationRequest{
 		Kind: "section",
-		Code: "sek-lit",
+		Code: 2,
+		Slug: "sek-lit",
 		Name: "Seksi Liturgi Baru",
 	})
 	s.Created()
@@ -278,7 +293,8 @@ func (s *OrgFeatureSuite) TestOrgMemberCRUD_LeastPrivilegeCasbinAndLastAdminGuar
 	// Create org without initial admin.
 	s.Request("/api/orgs", http.MethodPost, domain.CreateOrganizationRequest{
 		Kind: "section",
-		Code: "sek-kom",
+		Code: 1,
+		Slug: "sek-kom",
 		Name: "Seksi Komsos",
 	})
 	s.Created()
@@ -383,7 +399,8 @@ func (s *OrgFeatureSuite) TestOrgFacadeHelpersAndRefDeleteGuards() {
 
 	s.Request("/api/orgs", http.MethodPost, domain.CreateOrganizationRequest{
 		Kind:               "lingkungan",
-		Code:               "org-ling-01",
+		Code:               1,
+		Slug:               "org-ling-01",
 		Name:               "Pengurus Lingkungan 1",
 		WilayahID:          &wilayahID,
 		LingkunganID:       &lingkunganID,
@@ -441,7 +458,8 @@ func (s *OrgFeatureSuite) TestOrgInvites_LifecycleRedeemAndGuestOnboarding() {
 	// Create org with separate initial org:admin.
 	s.Request("/api/orgs", http.MethodPost, domain.CreateOrganizationRequest{
 		Kind:              "section",
-		Code:              "sek-omk",
+		Code:              1,
+		Slug:              "sek-omk",
 		Name:              "Seksi OMK",
 		InitialAdminEmail: "omkadmin@paroki.org",
 		InitialAdminName:  "OMK Admin",
@@ -649,7 +667,8 @@ func (s *OrgFeatureSuite) TestIssue94_ReactivationInactiveMemberCycleMaxUsesAndO
 	// Create org with InitialAdminEmail (omitting InitialAdminName) -> preserves Budi's name.
 	s.Request("/api/orgs", http.MethodPost, domain.CreateOrganizationRequest{
 		Kind:              "section",
-		Code:              "org-cycle-a",
+		Code:              1,
+		Slug:              "org-cycle-a",
 		Name:              "Org A",
 		InitialAdminEmail: "budi@paroki.org",
 	})
@@ -679,7 +698,8 @@ func (s *OrgFeatureSuite) TestIssue94_ReactivationInactiveMemberCycleMaxUsesAndO
 	// Reactivate Org A with InitialAdminEmail -> existing OrgMember row must become active admin.
 	s.Request("/api/orgs", http.MethodPost, domain.CreateOrganizationRequest{
 		Kind:              "section",
-		Code:              "org-cycle-a",
+		Code:              1,
+		Slug:              "org-cycle-a",
 		Name:              "Org A Reactivated",
 		InitialAdminEmail: "budi@paroki.org",
 	})
@@ -721,7 +741,8 @@ func (s *OrgFeatureSuite) TestIssue94_ReactivationInactiveMemberCycleMaxUsesAndO
 	// Cyclic parentId rejection: A -> B -> C, then patching A.parentId = C fails with 422 INVALID_PARENT.
 	s.Request("/api/orgs", http.MethodPost, domain.CreateOrganizationRequest{
 		Kind:     "section",
-		Code:     "org-cycle-b",
+		Code:     2,
+		Slug:     "org-cycle-b",
 		Name:     "Org B",
 		ParentID: &orgA.ID,
 	})
@@ -730,7 +751,8 @@ func (s *OrgFeatureSuite) TestIssue94_ReactivationInactiveMemberCycleMaxUsesAndO
 
 	s.Request("/api/orgs", http.MethodPost, domain.CreateOrganizationRequest{
 		Kind:     "section",
-		Code:     "org-cycle-c",
+		Code:     3,
+		Slug:     "org-cycle-c",
 		Name:     "Org C",
 		ParentID: &orgB.ID,
 	})
@@ -803,7 +825,8 @@ func (s *OrgFeatureSuite) TestDeleteOrganization_InUseWithEvent() {
 
 	s.Request("/api/orgs", http.MethodPost, domain.CreateOrganizationRequest{
 		Kind: "section",
-		Code: "sek-evt",
+		Code: 1,
+		Slug: "sek-evt",
 		Name: "Seksi Acara",
 	})
 	s.Created()
@@ -884,7 +907,8 @@ func (s *OrgFeatureSuite) TestOrgJabatan_Hierarchy_Cycle_AutoSync_Rangkap_AndInU
 	// Create org with org:admin.
 	s.Request("/api/orgs", http.MethodPost, domain.CreateOrganizationRequest{
 		Kind:              "section",
-		Code:              "sek-komsos",
+		Code:              1,
+		Slug:              "sek-komsos",
 		Name:              "Seksi Komsos",
 		InitialAdminEmail: "komsosadmin@paroki.org",
 		InitialAdminName:  "Komsos Admin",
@@ -1121,7 +1145,8 @@ func (s *OrgFeatureSuite) TestOrgPeriode_CRUD_Overlap_IsCurrent_Reactivation_RBA
 	// Create org with separate initial org:admin.
 	s.Request("/api/orgs", http.MethodPost, domain.CreateOrganizationRequest{
 		Kind:              "section",
-		Code:              "sek-liturgi",
+		Code:              1,
+		Slug:              "sek-liturgi",
 		Name:              "Seksi Liturgi",
 		InitialAdminEmail: "liturgiadmin@paroki.org",
 		InitialAdminName:  "Liturgi Admin",
@@ -1297,7 +1322,8 @@ func (s *OrgFeatureSuite) TestOrgInvites_CustomCodesConflictAndReuse() {
 
 	// Create two orgs to verify global uniqueness across orgs.
 	s.Request("/api/orgs", http.MethodPost, domain.CreateOrganizationRequest{
-		Code:              "ORG-A",
+		Code:              1,
+		Slug:              "ORG-A",
 		Name:              "Org Alpha",
 		Kind:              "section",
 		InitialAdminEmail: "admina@paroki.org",
@@ -1307,7 +1333,8 @@ func (s *OrgFeatureSuite) TestOrgInvites_CustomCodesConflictAndReuse() {
 	orgA := testutil.DecodeAs[domain.OrganizationResponse](s).Data
 
 	s.Request("/api/orgs", http.MethodPost, domain.CreateOrganizationRequest{
-		Code:              "ORG-B",
+		Code:              2,
+		Slug:              "ORG-B",
 		Name:              "Org Beta",
 		Kind:              "section",
 		InitialAdminEmail: "adminb@paroki.org",

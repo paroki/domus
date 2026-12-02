@@ -1203,7 +1203,7 @@
                         "type": "boolean"
                     },
                     "code": {
-                        "type": "string"
+                        "type": "integer"
                     },
                     "description": {
                         "type": "string"
@@ -1239,13 +1239,17 @@
                     "parentId": {
                         "type": "string"
                     },
+                    "slug": {
+                        "type": "string"
+                    },
                     "wilayahId": {
                         "type": "string"
                     }
                 },
                 "required": [
                     "code",
-                    "name"
+                    "name",
+                    "slug"
                 ],
                 "type": "object"
             },
@@ -3424,7 +3428,7 @@
                         "type": "boolean"
                     },
                     "code": {
-                        "type": "string"
+                        "type": "integer"
                     },
                     "createdAt": {
                         "type": "string"
@@ -3453,6 +3457,9 @@
                     "parokiId": {
                         "type": "string"
                     },
+                    "slug": {
+                        "type": "string"
+                    },
                     "updatedAt": {
                         "type": "string"
                     },
@@ -3466,6 +3473,9 @@
                 "properties": {
                     "active": {
                         "type": "boolean"
+                    },
+                    "code": {
+                        "type": "integer"
                     },
                     "kind": {
                         "enum": [
@@ -3483,6 +3493,9 @@
                         "type": "boolean"
                     },
                     "parentId": {
+                        "type": "string"
+                    },
+                    "slug": {
                         "type": "string"
                     }
                 },
@@ -6144,7 +6157,7 @@
                         "type": "boolean"
                     },
                     "code": {
-                        "type": "string"
+                        "type": "integer"
                     },
                     "description": {
                         "type": "string"
@@ -6169,6 +6182,9 @@
                         "type": "string"
                     },
                     "parentId": {
+                        "type": "string"
+                    },
+                    "slug": {
                         "type": "string"
                     },
                     "wilayahId": {

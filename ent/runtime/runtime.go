@@ -926,13 +926,17 @@ func init() {
 	// organizationDescCode is the schema descriptor for code field.
 	organizationDescCode := organizationFields[5].Descriptor()
 	// organization.CodeValidator is a validator for the "code" field. It is called by the builders before save.
-	organization.CodeValidator = organizationDescCode.Validators[0].(func(string) error)
+	organization.CodeValidator = organizationDescCode.Validators[0].(func(int) error)
+	// organizationDescSlug is the schema descriptor for slug field.
+	organizationDescSlug := organizationFields[6].Descriptor()
+	// organization.SlugValidator is a validator for the "slug" field. It is called by the builders before save.
+	organization.SlugValidator = organizationDescSlug.Validators[0].(func(string) error)
 	// organizationDescName is the schema descriptor for name field.
-	organizationDescName := organizationFields[6].Descriptor()
+	organizationDescName := organizationFields[7].Descriptor()
 	// organization.NameValidator is a validator for the "name" field. It is called by the builders before save.
 	organization.NameValidator = organizationDescName.Validators[0].(func(string) error)
 	// organizationDescActive is the schema descriptor for active field.
-	organizationDescActive := organizationFields[8].Descriptor()
+	organizationDescActive := organizationFields[9].Descriptor()
 	// organization.DefaultActive holds the default value on creation for the active field.
 	organization.DefaultActive = organizationDescActive.Default.(bool)
 	// organizationDescID is the schema descriptor for id field.

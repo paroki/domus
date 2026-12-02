@@ -14,7 +14,8 @@ type OrganizationResponse struct {
 	WilayahID    *uuid.UUID `json:"wilayahId,omitempty"`
 	LingkunganID *uuid.UUID `json:"lingkunganId,omitempty"`
 	Kind         string     `json:"kind"`
-	Code         string     `json:"code"`
+	Code         int        `json:"code"`
+	Slug         string     `json:"slug"`
 	Name         string     `json:"name"`
 	Description  *string    `json:"description,omitempty"`
 	Active       bool       `json:"active"`
@@ -26,6 +27,8 @@ type OrganizationResponse struct {
 // OrganizationSearchFilter filters organization search results.
 type OrganizationSearchFilter struct {
 	Kind       string     `json:"kind,omitempty" validate:"omitempty,oneof=dpp bgkp section categorical wilayah lingkungan community"`
+	Code       *int       `json:"code,omitempty"`
+	Slug       string     `json:"slug,omitempty"`
 	Active     *bool      `json:"active,omitempty"`
 	ParentID   *uuid.UUID `json:"parentId,omitempty"`
 	MyOrgsOnly *bool      `json:"myOrgsOnly,omitempty"`
@@ -45,7 +48,8 @@ type CreateOrganizationRequest struct {
 	WilayahID          *uuid.UUID `json:"wilayahId,omitempty"`
 	LingkunganID       *uuid.UUID `json:"lingkunganId,omitempty"`
 	Kind               string     `json:"kind,omitempty" validate:"omitempty,oneof=dpp bgkp section categorical wilayah lingkungan community"`
-	Code               string     `json:"code" validate:"required"`
+	Code               int        `json:"code" validate:"required,gt=0"`
+	Slug               string     `json:"slug" validate:"required"`
 	Name               string     `json:"name" validate:"required,min=1"`
 	Description        *string    `json:"description,omitempty"`
 	Active             *bool      `json:"active,omitempty"`
@@ -60,7 +64,8 @@ type UpdateOrganizationRequest struct {
 	WilayahID    *uuid.UUID `json:"wilayahId,omitempty"`
 	LingkunganID *uuid.UUID `json:"lingkunganId,omitempty"`
 	Kind         *string    `json:"kind,omitempty" validate:"omitempty,oneof=dpp bgkp section categorical wilayah lingkungan community"`
-	Code         *string    `json:"code,omitempty"`
+	Code         *int       `json:"code,omitempty" validate:"omitempty,gt=0"`
+	Slug         *string    `json:"slug,omitempty"`
 	Name         *string    `json:"name,omitempty" validate:"omitempty,min=1"`
 	Description  *string    `json:"description,omitempty"`
 	Active       *bool      `json:"active,omitempty"`

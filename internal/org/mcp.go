@@ -28,7 +28,8 @@ type MCPOrganization struct {
 	WilayahID    *string   `json:"wilayahId,omitempty"`
 	LingkunganID *string   `json:"lingkunganId,omitempty"`
 	Kind         string    `json:"kind"`
-	Code         string    `json:"code"`
+	Code         int       `json:"code"`
+	Slug         string    `json:"slug"`
 	Name         string    `json:"name"`
 	Description  *string   `json:"description,omitempty"`
 	Active       bool      `json:"active"`
@@ -53,7 +54,8 @@ type OrgCreateInput struct {
 	WilayahID          *string `json:"wilayahId,omitempty"`
 	LingkunganID       *string `json:"lingkunganId,omitempty"`
 	Kind               string  `json:"kind,omitempty"`
-	Code               string  `json:"code"`
+	Code               int     `json:"code"`
+	Slug               string  `json:"slug"`
 	Name               string  `json:"name"`
 	Description        *string `json:"description,omitempty"`
 	Active             *bool   `json:"active,omitempty"`
@@ -374,6 +376,7 @@ func (f *Feature) mcpOrgCreate(ctx context.Context, _ *mcp.CallToolRequest, in O
 		LingkunganID:       lingkunganID,
 		Kind:               in.Kind,
 		Code:               in.Code,
+		Slug:               in.Slug,
 		Name:               in.Name,
 		Description:        in.Description,
 		Active:             in.Active,
@@ -563,6 +566,7 @@ func toMCPOrganization(o domain.OrganizationResponse) MCPOrganization {
 		LingkunganID: uuidPtrStr(o.LingkunganID),
 		Kind:         o.Kind,
 		Code:         o.Code,
+		Slug:         o.Slug,
 		Name:         o.Name,
 		Description:  o.Description,
 		Active:       o.Active,

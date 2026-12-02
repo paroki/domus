@@ -22,7 +22,8 @@ type OrgInput struct {
 	WilayahID    *uuid.UUID
 	LingkunganID *uuid.UUID
 	Kind         organization.Kind
-	Code         string
+	Code         int
+	Slug         string
 	Name         string
 	Description  *string
 	Active       bool
@@ -33,6 +34,8 @@ func (r *Repository) SearchOrgs(
 	ctx context.Context,
 	parokiID uuid.UUID,
 	q, kind string,
+	code *int,
+	slug string,
 	active *bool,
 	parentID, memberUserID *uuid.UUID,
 	cursorCreatedAt *time.Time,
@@ -44,11 +47,17 @@ func (r *Repository) SearchOrgs(
 	if q != "" {
 		query = query.Where(organization.Or(
 			organization.NameContainsFold(q),
-			organization.CodeContainsFold(q),
+			organization.SlugContainsFold(q),
 		))
 	}
 	if kind != "" {
 		query = query.Where(organization.KindEQ(organization.Kind(kind)))
+	}
+	if code != nil {
+		query = query.Where(organization.CodeEQ(*code))
+	}
+	if slug != "" {
+		query = query.Where(organization.SlugEqualFold(slug))
 	}
 	if active != nil {
 		query = query.Where(organization.ActiveEQ(*active))
@@ -82,9 +91,16 @@ func (r *Repository) FindOrgInParoki(ctx context.Context, parokiID, orgID uuid.U
 }
 
 // FindOrgByCodeIncludeDeleted returns an Organization in parokiID by code, including soft-deleted rows.
-func (r *Repository) FindOrgByCodeIncludeDeleted(ctx context.Context, parokiID uuid.UUID, code string) (*ent.Organization, error) {
+func (r *Repository) FindOrgByCodeIncludeDeleted(ctx context.Context, parokiID uuid.UUID, code int) (*ent.Organization, error) {
 	return r.client.Organization.Query().
 		Where(organization.ParokiIDEQ(parokiID), organization.CodeEQ(code)).
+		Only(ctx)
+}
+
+// FindOrgBySlugIncludeDeleted returns an Organization in parokiID by slug, including soft-deleted rows.
+func (r *Repository) FindOrgBySlugIncludeDeleted(ctx context.Context, parokiID uuid.UUID, slug string) (*ent.Organization, error) {
+	return r.client.Organization.Query().
+		Where(organization.ParokiIDEQ(parokiID), organization.SlugEQ(slug)).
 		Only(ctx)
 }
 
@@ -94,6 +110,7 @@ func (r *Repository) CreateOrg(ctx context.Context, in OrgInput) (*ent.Organizat
 		SetParokiID(in.ParokiID).
 		SetKind(in.Kind).
 		SetCode(in.Code).
+		SetSlug(in.Slug).
 		SetName(in.Name).
 		SetActive(in.Active)
 	if in.ParentID != nil {
@@ -116,6 +133,8 @@ func (r *Repository) ReactivateOrg(ctx context.Context, id uuid.UUID, in OrgInpu
 	upd := r.client.Organization.UpdateOneID(id).
 		ClearDeletedAt().
 		SetKind(in.Kind).
+		SetCode(in.Code).
+		SetSlug(in.Slug).
 		SetName(in.Name).
 		SetActive(in.Active)
 	setOrClearOrgUUID(in.ParentID, upd.SetParentID, upd.ClearParentID)
@@ -131,7 +150,8 @@ func (r *Repository) UpdateOrg(
 	id uuid.UUID,
 	parentID, wilayahID, lingkunganID *uuid.UUID,
 	kind *organization.Kind,
-	code, name, description *string,
+	code *int,
+	slug, name, description *string,
 	active *bool,
 ) (*ent.Organization, error) {
 	upd := r.client.Organization.UpdateOneID(id)
@@ -149,6 +169,9 @@ func (r *Repository) UpdateOrg(
 	}
 	if code != nil {
 		upd.SetCode(*code)
+	}
+	if slug != nil {
+		upd.SetSlug(*slug)
 	}
 	if name != nil {
 		upd.SetName(*name)

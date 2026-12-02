@@ -187,7 +187,8 @@ func (s *LiturgiFeatureSuite) seedParish() seededParish {
 
 	s.Request("/api/orgs", http.MethodPost, orgdomain.CreateOrganizationRequest{
 		Kind:              "section",
-		Code:              "sie-lit-kor",
+		Code:              1,
+		Slug:              "sie-lit-kor",
 		Name:              "Seksi Paduan Suara",
 		InitialAdminEmail: "orgadmin@paroki.org",
 		InitialAdminName:  "Org Admin Kor",

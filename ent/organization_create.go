@@ -158,8 +158,14 @@ func (_c *OrganizationCreate) SetNillableKind(v *organization.Kind) *Organizatio
 }
 
 // SetCode sets the "code" field.
-func (_c *OrganizationCreate) SetCode(v string) *OrganizationCreate {
+func (_c *OrganizationCreate) SetCode(v int) *OrganizationCreate {
 	_c.mutation.SetCode(v)
+	return _c
+}
+
+// SetSlug sets the "slug" field.
+func (_c *OrganizationCreate) SetSlug(v string) *OrganizationCreate {
+	_c.mutation.SetSlug(v)
 	return _c
 }
 
@@ -387,6 +393,14 @@ func (_c *OrganizationCreate) check() error {
 			return &ValidationError{Name: "code", err: fmt.Errorf(`ent: validator failed for field "Organization.code": %w`, err)}
 		}
 	}
+	if _, ok := _c.mutation.Slug(); !ok {
+		return &ValidationError{Name: "slug", err: errors.New(`ent: missing required field "Organization.slug"`)}
+	}
+	if v, ok := _c.mutation.Slug(); ok {
+		if err := organization.SlugValidator(v); err != nil {
+			return &ValidationError{Name: "slug", err: fmt.Errorf(`ent: validator failed for field "Organization.slug": %w`, err)}
+		}
+	}
 	if _, ok := _c.mutation.Name(); !ok {
 		return &ValidationError{Name: "name", err: errors.New(`ent: missing required field "Organization.name"`)}
 	}
@@ -470,8 +484,12 @@ func (_c *OrganizationCreate) createSpec() (*Organization, *sqlgraph.CreateSpec)
 		_node.Kind = value
 	}
 	if value, ok := _c.mutation.Code(); ok {
-		_spec.SetField(organization.FieldCode, field.TypeString, value)
+		_spec.SetField(organization.FieldCode, field.TypeInt, value)
 		_node.Code = value
+	}
+	if value, ok := _c.mutation.Slug(); ok {
+		_spec.SetField(organization.FieldSlug, field.TypeString, value)
+		_node.Slug = value
 	}
 	if value, ok := _c.mutation.Name(); ok {
 		_spec.SetField(organization.FieldName, field.TypeString, value)

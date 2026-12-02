@@ -30,7 +30,8 @@ func (Organization) Fields() []ent.Field {
 		field.UUID("wilayah_id", uuid.UUID{}).Optional().Nillable(),
 		field.UUID("lingkungan_id", uuid.UUID{}).Optional().Nillable(),
 		field.Enum("kind").Values("dpp", "bgkp", "section", "categorical", "wilayah", "lingkungan", "community").Default("section"),
-		field.String("code").NotEmpty(),
+		field.Int("code").Positive(),
+		field.String("slug").NotEmpty(),
 		field.String("name").NotEmpty(),
 		field.String("description").Optional().Nillable(),
 		field.Bool("active").Default(true),
@@ -55,6 +56,7 @@ func (Organization) Edges() []ent.Edge {
 func (Organization) Indexes() []ent.Index {
 	return []ent.Index{
 		index.Fields("paroki_id", "code").Unique(),
+		index.Fields("paroki_id", "slug").Unique(),
 		index.Fields("paroki_id", "kind", "active"),
 		index.Fields("paroki_id", "parent_id"),
 		index.Fields("paroki_id", "wilayah_id"),

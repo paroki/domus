@@ -23,11 +23,14 @@ func (s *Service) SearchOrganizations(
 	cursorID *uuid.UUID,
 	limit int,
 ) ([]domain.OrganizationResponse, bool, error) {
-	var kind string
+	var kind, slug string
+	var code *int
 	var active *bool
 	var parentID, memberUserID *uuid.UUID
 	if req.Filter != nil {
 		kind = req.Filter.Kind
+		code = req.Filter.Code
+		slug = strings.TrimSpace(req.Filter.Slug)
 		active = req.Filter.Active
 		parentID = req.Filter.ParentID
 		if req.Filter.MyOrgsOnly != nil && *req.Filter.MyOrgsOnly {
@@ -41,6 +44,8 @@ func (s *Service) SearchOrganizations(
 		p.ParokiID,
 		strings.TrimSpace(req.Q),
 		kind,
+		code,
+		slug,
 		active,
 		parentID,
 		memberUserID,
@@ -105,7 +110,10 @@ func (s *Service) CreateOrganization(ctx context.Context, p authx.Principal, req
 		return domain.OrganizationResponse{}, domain.ErrForbidden
 	}
 
-	code, err := normalizeCode(req.Code)
+	if req.Code <= 0 {
+		return domain.OrganizationResponse{}, domain.ValidationError("code", "INVALID_FORMAT", "Code must be a positive integer.")
+	}
+	slug, err := normalizeSlug(req.Slug)
 	if err != nil {
 		return domain.OrganizationResponse{}, err
 	}
@@ -169,7 +177,8 @@ func (s *Service) CreateOrganization(ctx context.Context, p authx.Principal, req
 		WilayahID:    req.WilayahID,
 		LingkunganID: req.LingkunganID,
 		Kind:         kind,
-		Code:         code,
+		Code:         req.Code,
+		Slug:         slug,
 		Name:         name,
 		Description:  trimOptString(req.Description),
 		Active:       active,
@@ -177,16 +186,29 @@ func (s *Service) CreateOrganization(ctx context.Context, p authx.Principal, req
 
 	var out *ent.Organization
 	err = s.repo.WithTx(ctx, func(txRepo *repo.Repository) error {
-		existing, findErr := txRepo.FindOrgByCodeIncludeDeleted(ctx, p.ParokiID, code)
+		existing, findErr := txRepo.FindOrgByCodeIncludeDeleted(ctx, p.ParokiID, req.Code)
 		switch {
 		case findErr == nil && existing.DeletedAt == nil:
 			return domain.ErrCodeConflict
 		case findErr == nil && existing.DeletedAt != nil:
+			if slugExisting, slugErr := txRepo.FindOrgBySlugIncludeDeleted(ctx, p.ParokiID, slug); slugErr == nil && slugExisting.ID != existing.ID {
+				return domain.ErrSlugConflict
+			} else if slugErr != nil && !ent.IsNotFound(slugErr) {
+				return slugErr
+			}
 			out, findErr = txRepo.ReactivateOrg(ctx, existing.ID, in)
 			if findErr != nil {
+				if ent.IsConstraintError(findErr) {
+					return domain.ErrSlugConflict
+				}
 				return findErr
 			}
 		case ent.IsNotFound(findErr):
+			if _, slugErr := txRepo.FindOrgBySlugIncludeDeleted(ctx, p.ParokiID, slug); slugErr == nil {
+				return domain.ErrSlugConflict
+			} else if !ent.IsNotFound(slugErr) {
+				return slugErr
+			}
 			out, findErr = txRepo.CreateOrg(ctx, in)
 			if findErr != nil {
 				if ent.IsConstraintError(findErr) {
@@ -271,20 +293,34 @@ func (s *Service) UpdateOrganization(ctx context.Context, p authx.Principal, id 
 		k := organization.Kind(*req.Kind)
 		kindPtr = &k
 	}
-	var codePtr *string
+	var codePtr *int
 	if req.Code != nil {
-		normCode, err := normalizeCode(*req.Code)
-		if err != nil {
-			return domain.OrganizationResponse{}, err
+		if *req.Code <= 0 {
+			return domain.OrganizationResponse{}, domain.ValidationError("code", "INVALID_FORMAT", "Code must be a positive integer.")
 		}
-		if normCode != existing.Code {
-			if _, findErr := s.repo.FindOrgByCodeIncludeDeleted(ctx, p.ParokiID, normCode); findErr == nil {
+		if *req.Code != existing.Code {
+			if _, findErr := s.repo.FindOrgByCodeIncludeDeleted(ctx, p.ParokiID, *req.Code); findErr == nil {
 				return domain.OrganizationResponse{}, domain.ErrCodeConflict
 			} else if !ent.IsNotFound(findErr) {
 				return domain.OrganizationResponse{}, findErr
 			}
 		}
-		codePtr = &normCode
+		codePtr = req.Code
+	}
+	var slugPtr *string
+	if req.Slug != nil {
+		normSlug, err := normalizeSlug(*req.Slug)
+		if err != nil {
+			return domain.OrganizationResponse{}, err
+		}
+		if normSlug != existing.Slug {
+			if _, findErr := s.repo.FindOrgBySlugIncludeDeleted(ctx, p.ParokiID, normSlug); findErr == nil {
+				return domain.OrganizationResponse{}, domain.ErrSlugConflict
+			} else if !ent.IsNotFound(findErr) {
+				return domain.OrganizationResponse{}, findErr
+			}
+		}
+		slugPtr = &normSlug
 	}
 	var namePtr *string
 	if req.Name != nil {
@@ -303,6 +339,7 @@ func (s *Service) UpdateOrganization(ctx context.Context, p authx.Principal, id 
 		req.LingkunganID,
 		kindPtr,
 		codePtr,
+		slugPtr,
 		namePtr,
 		trimOptString(req.Description),
 		req.Active,

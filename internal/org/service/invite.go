@@ -194,7 +194,7 @@ func (s *Service) PreviewOrgInvite(ctx context.Context, code string) (domain.Org
 	return domain.OrgInvitePreviewResponse{
 		Code:       inv.Code,
 		OrgID:      orgRow.ID,
-		OrgCode:    orgRow.Code,
+		OrgCode:    orgRow.Slug,
 		OrgName:    orgRow.Name,
 		OrgKind:    string(orgRow.Kind),
 		ParokiID:   parokiRow.ID,

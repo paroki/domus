@@ -155,7 +155,8 @@ func (s *EventFeatureSuite) seedParokiAndOrg() (parokiID, orgID uuid.UUID) {
 
 	s.Request("/api/orgs", http.MethodPost, orgdomain.CreateOrganizationRequest{
 		Kind:              "section",
-		Code:              "omk",
+		Code:              1,
+		Slug:              "omk",
 		Name:              "Orang Muda Katolik",
 		InitialAdminEmail: "orgadmin@paroki.org",
 		InitialAdminName:  "OMK Admin",

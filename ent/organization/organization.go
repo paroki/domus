@@ -39,6 +39,8 @@ const (
 	FieldKind = "kind"
 	// FieldCode holds the string denoting the code field in the database.
 	FieldCode = "code"
+	// FieldSlug holds the string denoting the slug field in the database.
+	FieldSlug = "slug"
 	// FieldName holds the string denoting the name field in the database.
 	FieldName = "name"
 	// FieldDescription holds the string denoting the description field in the database.
@@ -111,6 +113,7 @@ var Columns = []string{
 	FieldLingkunganID,
 	FieldKind,
 	FieldCode,
+	FieldSlug,
 	FieldName,
 	FieldDescription,
 	FieldActive,
@@ -140,7 +143,9 @@ var (
 	// UpdateDefaultUpdatedAt holds the default value on update for the "updated_at" field.
 	UpdateDefaultUpdatedAt func() time.Time
 	// CodeValidator is a validator for the "code" field. It is called by the builders before save.
-	CodeValidator func(string) error
+	CodeValidator func(int) error
+	// SlugValidator is a validator for the "slug" field. It is called by the builders before save.
+	SlugValidator func(string) error
 	// NameValidator is a validator for the "name" field. It is called by the builders before save.
 	NameValidator func(string) error
 	// DefaultActive holds the default value on creation for the "active" field.
@@ -241,6 +246,11 @@ func ByKind(opts ...sql.OrderTermOption) OrderOption {
 // ByCode orders the results by the code field.
 func ByCode(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldCode, opts...).ToFunc()
+}
+
+// BySlug orders the results by the slug field.
+func BySlug(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldSlug, opts...).ToFunc()
 }
 
 // ByName orders the results by the name field.

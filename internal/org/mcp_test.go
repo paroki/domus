@@ -214,7 +214,8 @@ func (s *OrgMCPSuite) TestOrgMCP_DiscoveryToolsAndRBAC() {
 	var orgEnv struct{ Data domain.OrganizationResponse }
 	s.Equal(http.StatusCreated, s.apiJSON(http.MethodPost, "/api/orgs", domain.CreateOrganizationRequest{
 		Kind:              "section",
-		Code:              "sek-katekese",
+		Code:              1,
+		Slug:              "sek-katekese",
 		Name:              "Seksi Katekese",
 		InitialAdminEmail: "orgadmin@paroki.org",
 		InitialAdminName:  "Org Admin",
@@ -382,7 +383,7 @@ func (s *OrgMCPSuite) TestOrgMCP_DiscoveryToolsAndRBAC() {
 		"method":  "tools/call",
 		"params": map[string]any{
 			"name":      "org_create",
-			"arguments": map[string]any{"kind": "lingkungan", "code": "ling-st-yusuf", "name": "Lingkungan St. Yusuf"},
+			"arguments": map[string]any{"kind": "lingkungan", "code": 2, "slug": "ling-st-yusuf", "name": "Lingkungan St. Yusuf"},
 		},
 	})
 	s.Contains(createDeniedBody, `"isError":true`)
@@ -395,11 +396,11 @@ func (s *OrgMCPSuite) TestOrgMCP_DiscoveryToolsAndRBAC() {
 		"method":  "tools/call",
 		"params": map[string]any{
 			"name":      "org_create",
-			"arguments": map[string]any{"kind": "lingkungan", "code": "ling-st-yusuf", "name": "Lingkungan St. Yusuf"},
+			"arguments": map[string]any{"kind": "lingkungan", "code": 2, "slug": "ling-st-yusuf", "name": "Lingkungan St. Yusuf"},
 		},
 	})
 	s.NotContains(createOKBody, `"isError":true`)
-	s.Contains(createOKBody, `"code":"ling-st-yusuf"`)
+	s.Contains(createOKBody, `"slug":"ling-st-yusuf"`)
 
 	// 9. org_list_periode: org:admin can list, non-member gets ORG_FORBIDDEN.
 	var perEnv struct{ Data domain.OrgPeriodeResponse }

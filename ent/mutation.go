@@ -31987,7 +31987,9 @@ type OrganizationMutation struct {
 	wilayah_id      *uuid.UUID
 	lingkungan_id   *uuid.UUID
 	kind            *organization.Kind
-	code            *string
+	code            *int
+	addcode         *int
+	slug            *string
 	name            *string
 	description     *string
 	active          *bool
@@ -32557,12 +32559,13 @@ func (m *OrganizationMutation) ResetKind() {
 }
 
 // SetCode sets the "code" field.
-func (m *OrganizationMutation) SetCode(s string) {
-	m.code = &s
+func (m *OrganizationMutation) SetCode(i int) {
+	m.code = &i
+	m.addcode = nil
 }
 
 // Code returns the value of the "code" field in the mutation.
-func (m *OrganizationMutation) Code() (r string, exists bool) {
+func (m *OrganizationMutation) Code() (r int, exists bool) {
 	v := m.code
 	if v == nil {
 		return
@@ -32573,7 +32576,7 @@ func (m *OrganizationMutation) Code() (r string, exists bool) {
 // OldCode returns the old "code" field's value of the Organization entity.
 // If the Organization object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *OrganizationMutation) OldCode(ctx context.Context) (v string, err error) {
+func (m *OrganizationMutation) OldCode(ctx context.Context) (v int, err error) {
 	if !m.op.Is(OpUpdateOne) {
 		return v, errors.New("OldCode is only allowed on UpdateOne operations")
 	}
@@ -32587,9 +32590,64 @@ func (m *OrganizationMutation) OldCode(ctx context.Context) (v string, err error
 	return oldValue.Code, nil
 }
 
+// AddCode adds i to the "code" field.
+func (m *OrganizationMutation) AddCode(i int) {
+	if m.addcode != nil {
+		*m.addcode += i
+	} else {
+		m.addcode = &i
+	}
+}
+
+// AddedCode returns the value that was added to the "code" field in this mutation.
+func (m *OrganizationMutation) AddedCode() (r int, exists bool) {
+	v := m.addcode
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
 // ResetCode resets all changes to the "code" field.
 func (m *OrganizationMutation) ResetCode() {
 	m.code = nil
+	m.addcode = nil
+}
+
+// SetSlug sets the "slug" field.
+func (m *OrganizationMutation) SetSlug(s string) {
+	m.slug = &s
+}
+
+// Slug returns the value of the "slug" field in the mutation.
+func (m *OrganizationMutation) Slug() (r string, exists bool) {
+	v := m.slug
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSlug returns the old "slug" field's value of the Organization entity.
+// If the Organization object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *OrganizationMutation) OldSlug(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSlug is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSlug requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSlug: %w", err)
+	}
+	return oldValue.Slug, nil
+}
+
+// ResetSlug resets all changes to the "slug" field.
+func (m *OrganizationMutation) ResetSlug() {
+	m.slug = nil
 }
 
 // SetName sets the "name" field.
@@ -33044,7 +33102,7 @@ func (m *OrganizationMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *OrganizationMutation) Fields() []string {
-	fields := make([]string, 0, 14)
+	fields := make([]string, 0, 15)
 	if m.created_at != nil {
 		fields = append(fields, organization.FieldCreatedAt)
 	}
@@ -33077,6 +33135,9 @@ func (m *OrganizationMutation) Fields() []string {
 	}
 	if m.code != nil {
 		fields = append(fields, organization.FieldCode)
+	}
+	if m.slug != nil {
+		fields = append(fields, organization.FieldSlug)
 	}
 	if m.name != nil {
 		fields = append(fields, organization.FieldName)
@@ -33117,6 +33178,8 @@ func (m *OrganizationMutation) Field(name string) (ent.Value, bool) {
 		return m.Kind()
 	case organization.FieldCode:
 		return m.Code()
+	case organization.FieldSlug:
+		return m.Slug()
 	case organization.FieldName:
 		return m.Name()
 	case organization.FieldDescription:
@@ -33154,6 +33217,8 @@ func (m *OrganizationMutation) OldField(ctx context.Context, name string) (ent.V
 		return m.OldKind(ctx)
 	case organization.FieldCode:
 		return m.OldCode(ctx)
+	case organization.FieldSlug:
+		return m.OldSlug(ctx)
 	case organization.FieldName:
 		return m.OldName(ctx)
 	case organization.FieldDescription:
@@ -33240,11 +33305,18 @@ func (m *OrganizationMutation) SetField(name string, value ent.Value) error {
 		m.SetKind(v)
 		return nil
 	case organization.FieldCode:
-		v, ok := value.(string)
+		v, ok := value.(int)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetCode(v)
+		return nil
+	case organization.FieldSlug:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSlug(v)
 		return nil
 	case organization.FieldName:
 		v, ok := value.(string)
@@ -33274,13 +33346,21 @@ func (m *OrganizationMutation) SetField(name string, value ent.Value) error {
 // AddedFields returns all numeric fields that were incremented/decremented during
 // this mutation.
 func (m *OrganizationMutation) AddedFields() []string {
-	return nil
+	var fields []string
+	if m.addcode != nil {
+		fields = append(fields, organization.FieldCode)
+	}
+	return fields
 }
 
 // AddedField returns the numeric value that was incremented/decremented on a field
 // with the given name. The second boolean return value indicates that this field
 // was not set, or was not defined in the schema.
 func (m *OrganizationMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case organization.FieldCode:
+		return m.AddedCode()
+	}
 	return nil, false
 }
 
@@ -33289,6 +33369,13 @@ func (m *OrganizationMutation) AddedField(name string) (ent.Value, bool) {
 // type.
 func (m *OrganizationMutation) AddField(name string, value ent.Value) error {
 	switch name {
+	case organization.FieldCode:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddCode(v)
+		return nil
 	}
 	return fmt.Errorf("unknown Organization numeric field %s", name)
 }
@@ -33393,6 +33480,9 @@ func (m *OrganizationMutation) ResetField(name string) error {
 		return nil
 	case organization.FieldCode:
 		m.ResetCode()
+		return nil
+	case organization.FieldSlug:
+		m.ResetSlug()
 		return nil
 	case organization.FieldName:
 		m.ResetName()
