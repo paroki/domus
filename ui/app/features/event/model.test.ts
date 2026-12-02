@@ -171,7 +171,12 @@ test("event type helpers merge built-in defaults and custom lookups", () => {
 
 test("event routes register /event/new before /event/:eventId", () => {
   const paths = eventRoutes.map((r) => r.path);
-  assert.deepEqual(paths, ["event", "event/new", "event/:eventId"]);
+  assert.deepEqual(paths, [
+    "event",
+    "event/new",
+    "event/:eventId",
+    "event/:eventId/rsvp",
+  ]);
 });
 
 test("recurrence helpers format Indonesian frequency labels and series badges", () => {
