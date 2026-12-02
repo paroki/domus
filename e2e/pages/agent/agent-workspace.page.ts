@@ -200,23 +200,23 @@ export class AgentWorkspacePage extends BasePage {
     await btn.click();
   }
 
+  private get dock() {
+    return this.page.getByRole("dialog", { name: "Gabriel" });
+  }
+
   async openBottomDock(): Promise<void> {
     await this.page
       .getByRole("button", { name: "Tanya Gabriel tentang halaman ini…" })
       .click();
-    await this.page
-      .getByRole("region", { name: "Asisten AI" })
-      .waitFor({ state: "visible", timeout: 10_000 });
+    await this.dock.waitFor({ state: "visible", timeout: 10_000 });
   }
 
   async expectBottomDockOpen(): Promise<void> {
-    await this.page
-      .getByRole("region", { name: "Asisten AI" })
-      .waitFor({ state: "visible", timeout: 10_000 });
+    await this.dock.waitFor({ state: "visible", timeout: 10_000 });
   }
 
   async sendDockMessage(text: string): Promise<void> {
-    const dock = this.page.getByRole("region", { name: "Asisten AI" });
+    const dock = this.dock;
     const composer = dock.getByPlaceholder(
       "Tanyakan jadwal kegiatan, organisasi, atau informasi paroki…",
     );
@@ -234,16 +234,14 @@ export class AgentWorkspacePage extends BasePage {
   }
 
   async expectDockReply(textIncludes: string): Promise<void> {
-    const dock = this.page.getByRole("region", { name: "Asisten AI" });
-    await dock
+    await this.dock
       .getByText(textIncludes)
       .first()
       .waitFor({ state: "visible", timeout: 15_000 });
   }
 
   async clickDockOpenFull(): Promise<void> {
-    const dock = this.page.getByRole("region", { name: "Asisten AI" });
-    await dock.getByRole("link", { name: "Buka Penuh" }).click();
+    await this.dock.getByRole("link", { name: "Buka Penuh" }).click();
     await this.page.waitForURL(/\/agent\/sessions\/[0-9a-f-]+$/, {
       timeout: 15_000,
     });
