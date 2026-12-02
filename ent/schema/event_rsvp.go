@@ -57,6 +57,7 @@ func (EventRSVP) Indexes() []ent.Index {
 	return []ent.Index{
 		index.Fields("event_id", "user_id").Unique(),
 		index.Fields("event_id", "status", "updated_at"),
+		index.Fields("event_id", "created_at", "id"),
 		index.Fields("paroki_id", "user_id"),
 	}
 }

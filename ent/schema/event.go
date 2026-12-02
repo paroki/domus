@@ -77,6 +77,7 @@ func (Event) Indexes() []ent.Index {
 		index.Fields("paroki_id", "org_id", "start_at"),
 		index.Fields("paroki_id", "visibility", "status", "start_at"),
 		index.Fields("paroki_id", "series_id", "start_at"),
+		index.Fields("status", "start_at"),
 		index.Fields("org_id"),
 	}
 }

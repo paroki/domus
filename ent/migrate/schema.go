@@ -268,6 +268,11 @@ var (
 				Columns: []*schema.Column{EventsColumns[6], EventsColumns[23], EventsColumns[17]},
 			},
 			{
+				Name:    "event_status_start_at",
+				Unique:  false,
+				Columns: []*schema.Column{EventsColumns[22], EventsColumns[17]},
+			},
+			{
 				Name:    "event_org_id",
 				Unique:  false,
 				Columns: []*schema.Column{EventsColumns[7]},
@@ -310,6 +315,11 @@ var (
 				Name:    "eventrsvp_event_id_status_updated_at",
 				Unique:  false,
 				Columns: []*schema.Column{EventRsvpsColumns[9], EventRsvpsColumns[7], EventRsvpsColumns[2]},
+			},
+			{
+				Name:    "eventrsvp_event_id_created_at_id",
+				Unique:  false,
+				Columns: []*schema.Column{EventRsvpsColumns[9], EventRsvpsColumns[1], EventRsvpsColumns[0]},
 			},
 			{
 				Name:    "eventrsvp_paroki_id_user_id",
