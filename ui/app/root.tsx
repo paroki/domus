@@ -83,34 +83,14 @@ export function HydrateFallback() {
       aria-label="Memuat aplikasi"
       className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-5 bg-canvas px-4 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] text-fg"
     >
-      <div className="flex size-20 items-center justify-center rounded-[20px] border border-line bg-surface">
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          viewBox="6 6 108 108"
+      <div className="flex size-20 items-center justify-center rounded-[20px] border border-line bg-[#172620] [[data-theme='terracotta']_&]:bg-[#271c17]">
+        <img
+          src="/logo.svg"
+          alt="Domus"
           width={48}
           height={48}
-          fill="none"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
           className="size-12"
-        >
-          <path
-            d="M28 56V100H92V56"
-            strokeWidth={12}
-            className="stroke-primary"
-          />
-          <path
-            d="M12 62L60 20L108 62"
-            strokeWidth={12}
-            className="stroke-accent"
-          />
-          <path
-            d="M60 66V92M49 75H71"
-            strokeWidth={7}
-            className="stroke-accent"
-          />
-        </svg>
+        />
       </div>
       <div className="flex flex-col items-center gap-3">
         <p className="text-lg font-bold tracking-tight text-fg">Domus</p>
