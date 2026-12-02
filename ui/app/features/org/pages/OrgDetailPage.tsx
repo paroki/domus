@@ -350,50 +350,56 @@ export default function OrgDetailPage() {
         </div>
       )}
 
-      <div
-        role="tablist"
-        aria-label={t("org.detailTabsLabel")}
-        className="flex gap-1 overflow-x-auto overflow-y-hidden border-b border-line [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-      >
-        {tabs.map((tab, index) => {
-          const Icon = tab.icon;
-          const selected = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              ref={(el) => {
-                tabRefs.current[tab.id] = el;
-              }}
-              type="button"
-              role="tab"
-              id={`org-tab-${tab.id}`}
-              tabIndex={selected ? 0 : -1}
-              aria-selected={selected}
-              aria-controls={`org-tabpanel-${tab.id}`}
-              onClick={() => selectTab(tab.id)}
-              onKeyDown={(e) => handleTabKeyDown(e, index)}
-              className={`inline-flex min-h-11 shrink-0 items-center gap-2 border-b-2 px-3 py-2.5 text-sm font-semibold transition-colors sm:px-4 ${
-                selected
-                  ? "border-primary text-primary"
-                  : "border-transparent text-muted hover:border-line hover:text-fg"
-              }`}
-            >
-              <Icon aria-hidden className="size-4" />
-              <span>{tab.label}</span>
-              {tab.count !== undefined && (
-                <span
-                  className={`rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums ${
-                    selected
-                      ? "bg-primary/15 text-primary"
-                      : "bg-surface-2 text-muted"
-                  }`}
-                >
-                  {tab.count}
-                </span>
-              )}
-            </button>
-          );
-        })}
+      <div className="relative">
+        <div
+          role="tablist"
+          aria-label={t("org.detailTabsLabel")}
+          className="flex gap-1 overflow-x-auto overflow-y-hidden border-b border-line pr-6 [scrollbar-width:none] sm:pr-0 [&::-webkit-scrollbar]:hidden"
+        >
+          {tabs.map((tab, index) => {
+            const Icon = tab.icon;
+            const selected = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                ref={(el) => {
+                  tabRefs.current[tab.id] = el;
+                }}
+                type="button"
+                role="tab"
+                id={`org-tab-${tab.id}`}
+                tabIndex={selected ? 0 : -1}
+                aria-selected={selected}
+                aria-controls={`org-tabpanel-${tab.id}`}
+                onClick={() => selectTab(tab.id)}
+                onKeyDown={(e) => handleTabKeyDown(e, index)}
+                className={`inline-flex min-h-11 shrink-0 items-center gap-2 border-b-2 px-3 py-2.5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary sm:px-4 ${
+                  selected
+                    ? "border-primary text-primary"
+                    : "border-transparent text-muted hover:border-line hover:text-fg"
+                }`}
+              >
+                <Icon aria-hidden className="size-4" />
+                <span>{tab.label}</span>
+                {tab.count !== undefined && (
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums ${
+                      selected
+                        ? "bg-primary/15 text-primary"
+                        : "bg-surface-2 text-muted"
+                    }`}
+                  >
+                    {tab.count}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-canvas to-transparent sm:hidden"
+        />
       </div>
 
       <div
