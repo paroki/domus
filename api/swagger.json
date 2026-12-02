@@ -16753,6 +16753,37 @@
                 ]
             }
         },
+        "/ready": {
+            "get": {
+                "operationId": "getReady",
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-app_healthStatus"
+                                }
+                            }
+                        },
+                        "description": "OK"
+                    },
+                    "503": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Service Unavailable"
+                    }
+                },
+                "summary": "Readiness check",
+                "tags": [
+                    "system"
+                ]
+            }
+        },
         "/ref/kecamatan": {
             "post": {
                 "description": "Creates a kecamatan or reactivates a soft-deleted kecamatan with the same kotaId and kode.",

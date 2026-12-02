@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"io/fs"
 	"log/slog"
 	"path"
@@ -9,10 +10,12 @@ import (
 
 	"github.com/gofiber/fiber/v3"
 	"github.com/gofiber/fiber/v3/middleware/cors"
+	"github.com/gofiber/fiber/v3/middleware/helmet"
 	"github.com/gofiber/fiber/v3/middleware/recover"
 	"github.com/gofiber/fiber/v3/middleware/requestid"
 	"github.com/gofiber/fiber/v3/middleware/static"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
+	"github.com/paroki/domus/internal/platform/errx"
 	"github.com/paroki/domus/internal/platform/httpx"
 	"github.com/paroki/domus/internal/platform/mcpx"
 	"github.com/paroki/domus/ui"
@@ -20,6 +23,10 @@ import (
 
 // GetFiber initializes the HTTP server. ponytail: inline slog middleware & hardcoded server defaults; extract or add to Config when needed.
 func GetFiber(cfg Config, logger *slog.Logger, features ...Feature) *fiber.App {
+	return getFiber(cfg, logger, nil, features...)
+}
+
+func getFiber(cfg Config, logger *slog.Logger, readyCheck func(context.Context) error, features ...Feature) *fiber.App {
 	app := fiber.New(fiber.Config{
 		AppName:          "domus",
 		ReadTimeout:      10 * time.Second,
@@ -35,6 +42,10 @@ func GetFiber(cfg Config, logger *slog.Logger, features ...Feature) *fiber.App {
 
 	app.Use(requestid.New())
 	app.Use(recover.New())
+	app.Use(helmet.New(helmet.Config{
+		// ponytail: CSP disabled until SPA inline/asset policy is audited.
+		ContentSecurityPolicy: "",
+	}))
 	app.Use(cors.New(cors.Config{
 		AllowOrigins: allowedCORSOrigins(cfg.CORSOrigins),
 		AllowMethods: []string{
@@ -70,6 +81,7 @@ func GetFiber(cfg Config, logger *slog.Logger, features ...Feature) *fiber.App {
 
 	api := app.Group("/api")
 	api.Get("/health", healthHandler)
+	api.Get("/ready", readyHandler(readyCheck))
 	mountFeatures(api, features...)
 
 	mcpArgs := make([]any, 0, len(features))
@@ -169,4 +181,24 @@ type healthStatus struct {
 // @Router /health [get]
 func healthHandler(c fiber.Ctx) error {
 	return httpx.OK(c, healthStatus{Status: "ok"})
+}
+
+// @Summary Readiness check
+// @ID getReady
+// @Tags system
+// @Produce json
+// @Success 200 {object} httpx.Envelope[healthStatus]
+// @Failure 503 {object} httpx.Envelope[any]
+// @Router /ready [get]
+func readyHandler(check func(context.Context) error) fiber.Handler {
+	return func(c fiber.Ctx) error {
+		if check != nil {
+			ctx, cancel := context.WithTimeout(c.Context(), 2*time.Second)
+			defer cancel()
+			if err := check(ctx); err != nil {
+				return errx.Unavailable("UNAVAILABLE", "database not ready")
+			}
+		}
+		return httpx.OK(c, healthStatus{Status: "ok"})
+	}
 }

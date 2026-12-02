@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"fmt"
 	"strings"
+	"time"
 
 	"entgo.io/ent/dialect"
 	entsql "entgo.io/ent/dialect/sql"
@@ -27,6 +28,11 @@ func OpenDBPool(ctx context.Context, cfg Config) (*ent.Client, *sql.DB, string, 
 		if err != nil {
 			return nil, nil, "", fmt.Errorf("open postgres: %w", err)
 		}
+		// ponytail: hardcoded pool defaults; expose APP_DB_MAX_* env vars when tuning per-deployment.
+		db.SetMaxOpenConns(25)
+		db.SetMaxIdleConns(10)
+		db.SetConnMaxLifetime(30 * time.Minute)
+		db.SetConnMaxIdleTime(5 * time.Minute)
 		if err := db.PingContext(ctx); err != nil {
 			_ = db.Close()
 			return nil, nil, "", fmt.Errorf("ping postgres: %w", err)
