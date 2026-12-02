@@ -75,6 +75,30 @@ export function Layout({ children }: { children: React.ReactNode }) {
   );
 }
 
+export function HydrateFallback() {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      aria-label="Memuat aplikasi"
+      className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-5 bg-canvas text-fg"
+    >
+      <img
+        src="/logo.svg"
+        alt="Domus"
+        width={80}
+        height={80}
+        className="size-20"
+      />
+      <div aria-hidden="true" className="flex items-center gap-1.5">
+        <span className="size-2 animate-pulse rounded-full bg-primary [animation-delay:-0.3s] motion-reduce:animate-none" />
+        <span className="size-2 animate-pulse rounded-full bg-primary [animation-delay:-0.15s] motion-reduce:animate-none" />
+        <span className="size-2 animate-pulse rounded-full bg-primary motion-reduce:animate-none" />
+      </div>
+    </div>
+  );
+}
+
 export default function App() {
   const [queryClient] = useState(() => createQueryClient());
   const [persister] = useState(() => createQueryPersister());
@@ -179,7 +203,9 @@ export default function App() {
   if (isTauri()) {
     return (
       <QueryClientProvider client={queryClient}>
-        <ThemeProvider>{tauriReady ? <Outlet /> : null}</ThemeProvider>
+        <ThemeProvider>
+          {tauriReady ? <Outlet /> : <HydrateFallback />}
+        </ThemeProvider>
       </QueryClientProvider>
     );
   }
@@ -195,7 +221,9 @@ export default function App() {
         },
       }}
     >
-      <ThemeProvider>{tauriReady ? <Outlet /> : null}</ThemeProvider>
+      <ThemeProvider>
+        {tauriReady ? <Outlet /> : <HydrateFallback />}
+      </ThemeProvider>
     </PersistQueryClientProvider>
   );
 }
