@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"log/slog"
 	"net/mail"
 	"regexp"
 	"slices"
@@ -102,6 +103,15 @@ func (s *Service) CreateKlerus(ctx context.Context, p authx.Principal, req domai
 	if nama == "" {
 		return domain.KlerusResponse{}, domain.ValidationError("nama", "REQUIRED", "Nama is required.")
 	}
+	if len([]rune(nama)) > 200 {
+		return domain.KlerusResponse{}, domain.ValidationError("nama", "MAX_LENGTH", "Nama must be at most 200 characters.")
+	}
+	if err := validateEnum("tahbisan", req.Tahbisan, domain.TahbisanDiakon, domain.TahbisanImam, domain.TahbisanUskup); err != nil {
+		return domain.KlerusResponse{}, err
+	}
+	if err := validateEnum("jenis", req.Jenis, domain.JenisDiosesan, domain.JenisReligius); err != nil {
+		return domain.KlerusResponse{}, err
+	}
 
 	if req.KeuskupanID != nil && *req.KeuskupanID != uuid.Nil && s.ref != nil {
 		if _, err := s.ref.GetKeuskupan(ctx, *req.KeuskupanID); err != nil {
@@ -129,6 +139,9 @@ func (s *Service) CreateKlerus(ctx context.Context, p authx.Principal, req domai
 	status := domain.StatusAktif
 	if req.Status != nil && strings.TrimSpace(*req.Status) != "" {
 		status = strings.TrimSpace(*req.Status)
+		if err := validateEnum("status", status, domain.StatusAktif, domain.StatusCutiStudi, domain.StatusEmeritus, domain.StatusWafat, domain.StatusNonaktif); err != nil {
+			return domain.KlerusResponse{}, err
+		}
 	}
 
 	var kode string
@@ -180,7 +193,7 @@ func (s *Service) CreateKlerus(ctx context.Context, p authx.Principal, req domai
 	})
 	if err != nil {
 		if ent.IsConstraintError(err) {
-			return domain.KlerusResponse{}, domain.ErrKlerusCodeConflict
+			return domain.KlerusResponse{}, mapKlerusConstraintError(err)
 		}
 		return domain.KlerusResponse{}, err
 	}
@@ -200,16 +213,22 @@ func (s *Service) UpdateKlerus(ctx context.Context, p authx.Principal, id uuid.U
 	if err := s.requireKlerusProfileWrite(p, existing.KeuskupanID); err != nil {
 		return domain.KlerusResponse{}, err
 	}
-	if req.KeuskupanID != nil && *req.KeuskupanID != uuid.Nil {
-		if err := s.requireKlerusProfileWrite(p, req.KeuskupanID); err != nil {
-			return domain.KlerusResponse{}, err
-		}
-		if s.ref != nil {
-			if _, err := s.ref.GetKeuskupan(ctx, *req.KeuskupanID); err != nil {
-				if ent.IsNotFound(err) {
-					return domain.KlerusResponse{}, domain.ValidationError("keuskupanId", "INVALID_KEUSKUPAN", "Keuskupan not found.")
-				}
+	if req.KeuskupanID != nil {
+		if *req.KeuskupanID == uuid.Nil {
+			if !s.isSuperAdmin(p) {
+				return domain.KlerusResponse{}, domain.ErrKlerusForbidden
+			}
+		} else {
+			if err := s.requireKlerusProfileWrite(p, req.KeuskupanID); err != nil {
 				return domain.KlerusResponse{}, err
+			}
+			if s.ref != nil {
+				if _, err := s.ref.GetKeuskupan(ctx, *req.KeuskupanID); err != nil {
+					if ent.IsNotFound(err) {
+						return domain.KlerusResponse{}, domain.ValidationError("keuskupanId", "INVALID_KEUSKUPAN", "Keuskupan not found.")
+					}
+					return domain.KlerusResponse{}, err
+				}
 			}
 		}
 	}
@@ -245,16 +264,30 @@ func (s *Service) UpdateKlerus(ctx context.Context, p authx.Principal, id uuid.U
 		if nama == "" {
 			return domain.KlerusResponse{}, domain.ValidationError("nama", "REQUIRED", "Nama cannot be empty.")
 		}
+		if len([]rune(nama)) > 200 {
+			return domain.KlerusResponse{}, domain.ValidationError("nama", "MAX_LENGTH", "Nama must be at most 200 characters.")
+		}
 		upd.Nama = &nama
 	}
 	if req.Tahbisan != nil {
+		if err := validateEnum("tahbisan", *req.Tahbisan, domain.TahbisanDiakon, domain.TahbisanImam, domain.TahbisanUskup); err != nil {
+			return domain.KlerusResponse{}, err
+		}
 		upd.Tahbisan = req.Tahbisan
 	}
 
 	targetJenis := string(existing.Jenis)
 	if req.Jenis != nil {
+		if err := validateEnum("jenis", *req.Jenis, domain.JenisDiosesan, domain.JenisReligius); err != nil {
+			return domain.KlerusResponse{}, err
+		}
 		targetJenis = *req.Jenis
 		upd.Jenis = req.Jenis
+	}
+	if req.Status != nil {
+		if err := validateEnum("status", *req.Status, domain.StatusAktif, domain.StatusCutiStudi, domain.StatusEmeritus, domain.StatusWafat, domain.StatusNonaktif); err != nil {
+			return domain.KlerusResponse{}, err
+		}
 	}
 
 	targetKongregasi := existing.Kongregasi
@@ -326,7 +359,7 @@ func (s *Service) UpdateKlerus(ctx context.Context, p authx.Principal, id uuid.U
 	})
 	if err != nil {
 		if ent.IsConstraintError(err) {
-			return domain.KlerusResponse{}, domain.ErrKlerusCodeConflict
+			return domain.KlerusResponse{}, mapKlerusConstraintError(err)
 		}
 		return domain.KlerusResponse{}, err
 	}
@@ -335,19 +368,20 @@ func (s *Service) UpdateKlerus(ctx context.Context, p authx.Principal, id uuid.U
 	for _, a := range closedAssignments {
 		if unitID := unitIDFromPenugasan(a); unitID != uuid.Nil && domain.IsSingleLeaderJabatan(string(a.ScopeType), string(a.Jabatan)) {
 			if err := s.syncUnitLeader(ctx, string(a.ScopeType), unitID); err != nil {
-				return domain.KlerusResponse{}, err
+				slog.WarnContext(ctx, "klerus: ref leader sync failed after commit", "scopeType", a.ScopeType, "unitId", unitID, "err", err)
 			}
 		}
 	}
 	if req.Nama != nil || req.Tahbisan != nil || req.Jenis != nil || req.Kongregasi != nil {
 		activeAssignments, err := s.repo.ListActivePenugasanByKlerus(ctx, id)
 		if err != nil {
-			return domain.KlerusResponse{}, err
-		}
-		for _, a := range activeAssignments {
-			if unitID := unitIDFromPenugasan(a); unitID != uuid.Nil && domain.IsSingleLeaderJabatan(string(a.ScopeType), string(a.Jabatan)) {
-				if err := s.syncUnitLeader(ctx, string(a.ScopeType), unitID); err != nil {
-					return domain.KlerusResponse{}, err
+			slog.WarnContext(ctx, "klerus: list active assignments for ref sync failed", "klerusId", id, "err", err)
+		} else {
+			for _, a := range activeAssignments {
+				if unitID := unitIDFromPenugasan(a); unitID != uuid.Nil && domain.IsSingleLeaderJabatan(string(a.ScopeType), string(a.Jabatan)) {
+					if err := s.syncUnitLeader(ctx, string(a.ScopeType), unitID); err != nil {
+						slog.WarnContext(ctx, "klerus: ref leader sync failed after commit", "scopeType", a.ScopeType, "unitId", unitID, "err", err)
+					}
 				}
 			}
 		}
@@ -408,7 +442,8 @@ func (s *Service) CreatePenugasan(
 	klerusID uuid.UUID,
 	req domain.CreateKlerusPenugasanRequest,
 ) (domain.KlerusPenugasanResponse, error) {
-	if _, err := s.repo.FindKlerusByID(ctx, klerusID); ent.IsNotFound(err) {
+	k, err := s.repo.FindKlerusByID(ctx, klerusID)
+	if ent.IsNotFound(err) {
 		return domain.KlerusPenugasanResponse{}, domain.ErrKlerusNotFound
 	} else if err != nil {
 		return domain.KlerusPenugasanResponse{}, err
@@ -416,6 +451,9 @@ func (s *Service) CreatePenugasan(
 
 	if !domain.IsValidScopeJabatan(req.ScopeType, req.Jabatan) {
 		return domain.KlerusPenugasanResponse{}, domain.ValidationError("jabatan", "INVALID_SCOPE_JABATAN", "Jabatan is not valid for the selected scopeType.")
+	}
+	if req.TanggalMulai.IsZero() {
+		return domain.KlerusPenugasanResponse{}, domain.ValidationError("tanggalMulai", "REQUIRED", "tanggalMulai is required.")
 	}
 	if req.TanggalSelesai != nil && req.TanggalSelesai.Before(req.TanggalMulai) {
 		return domain.KlerusPenugasanResponse{}, domain.ValidationError("tanggalSelesai", "INVALID_DATE_RANGE", "tanggalSelesai cannot be before tanggalMulai.")
@@ -433,6 +471,9 @@ func (s *Service) CreatePenugasan(
 	aktif := true
 	if req.Aktif != nil {
 		aktif = *req.Aktif
+	}
+	if aktif && isInactiveKlerusStatus(string(k.Status)) {
+		return domain.KlerusPenugasanResponse{}, domain.ValidationError("aktif", "KLERUS_INACTIVE", "Cannot activate assignment for wafat, emeritus, or nonaktif klerus.")
 	}
 
 	var created *ent.KlerusPenugasan
@@ -465,7 +506,7 @@ func (s *Service) CreatePenugasan(
 
 	if domain.IsSingleLeaderJabatan(req.ScopeType, req.Jabatan) {
 		if err := s.syncUnitLeader(ctx, req.ScopeType, unitID); err != nil {
-			return domain.KlerusPenugasanResponse{}, err
+			slog.WarnContext(ctx, "klerus: ref leader sync failed after commit", "scopeType", req.ScopeType, "unitId", unitID, "err", err)
 		}
 	}
 
@@ -540,22 +581,35 @@ func (s *Service) UpdatePenugasan(
 	if req.Aktif != nil {
 		targetAktif = *req.Aktif
 	}
+	if targetAktif {
+		k, err := s.repo.FindKlerusByID(ctx, klerusID)
+		if ent.IsNotFound(err) {
+			return domain.KlerusPenugasanResponse{}, domain.ErrKlerusNotFound
+		}
+		if err != nil {
+			return domain.KlerusPenugasanResponse{}, err
+		}
+		if isInactiveKlerusStatus(string(k.Status)) {
+			return domain.KlerusPenugasanResponse{}, domain.ValidationError("aktif", "KLERUS_INACTIVE", "Cannot activate assignment for wafat, emeritus, or nonaktif klerus.")
+		}
+	}
 
 	upd := repo.PenugasanUpdateInput{
-		ScopeType:         req.ScopeType,
-		KeuskupanID:       keuskupanID,
-		ClearKeuskupanID:  keuskupanID == nil,
-		KevikepanID:       kevikepanID,
-		ClearKevikepanID:  kevikepanID == nil,
-		ParokiID:          parokiID,
-		ClearParokiID:     parokiID == nil,
-		Jabatan:           req.Jabatan,
-		KeteranganJabatan: trimOpt(req.KeteranganJabatan),
-		NomorSK:           trimOpt(req.NomorSK),
-		TanggalMulai:      req.TanggalMulai,
-		TanggalSelesai:    req.TanggalSelesai,
-		Aktif:             req.Aktif,
-		Catatan:           trimOpt(req.Catatan),
+		ScopeType:           req.ScopeType,
+		KeuskupanID:         keuskupanID,
+		ClearKeuskupanID:    keuskupanID == nil,
+		KevikepanID:         kevikepanID,
+		ClearKevikepanID:    kevikepanID == nil,
+		ParokiID:            parokiID,
+		ClearParokiID:       parokiID == nil,
+		Jabatan:             req.Jabatan,
+		KeteranganJabatan:   trimOpt(req.KeteranganJabatan),
+		NomorSK:             trimOpt(req.NomorSK),
+		TanggalMulai:        req.TanggalMulai,
+		TanggalSelesai:      req.TanggalSelesai,
+		ClearTanggalSelesai: req.Aktif != nil && *req.Aktif && req.TanggalSelesai == nil,
+		Aktif:               req.Aktif,
+		Catatan:             trimOpt(req.Catatan),
 	}
 
 	var updated *ent.KlerusPenugasan
@@ -576,12 +630,12 @@ func (s *Service) UpdatePenugasan(
 	oldUnitID := unitIDFromPenugasan(existing)
 	if domain.IsSingleLeaderJabatan(string(existing.ScopeType), string(existing.Jabatan)) && oldUnitID != uuid.Nil {
 		if err := s.syncUnitLeader(ctx, string(existing.ScopeType), oldUnitID); err != nil {
-			return domain.KlerusPenugasanResponse{}, err
+			slog.WarnContext(ctx, "klerus: ref leader sync failed after commit", "scopeType", existing.ScopeType, "unitId", oldUnitID, "err", err)
 		}
 	}
 	if domain.IsSingleLeaderJabatan(targetScope, targetJabatan) && (oldUnitID != unitID || string(existing.ScopeType) != targetScope || !domain.IsSingleLeaderJabatan(string(existing.ScopeType), string(existing.Jabatan))) {
 		if err := s.syncUnitLeader(ctx, targetScope, unitID); err != nil {
-			return domain.KlerusPenugasanResponse{}, err
+			slog.WarnContext(ctx, "klerus: ref leader sync failed after commit", "scopeType", targetScope, "unitId", unitID, "err", err)
 		}
 	}
 
@@ -604,7 +658,9 @@ func (s *Service) DeletePenugasan(ctx context.Context, p authx.Principal, klerus
 		return err
 	}
 	if unitID := unitIDFromPenugasan(existing); unitID != uuid.Nil && domain.IsSingleLeaderJabatan(string(existing.ScopeType), string(existing.Jabatan)) {
-		return s.syncUnitLeader(ctx, string(existing.ScopeType), unitID)
+		if err := s.syncUnitLeader(ctx, string(existing.ScopeType), unitID); err != nil {
+			slog.WarnContext(ctx, "klerus: ref leader sync failed after commit", "scopeType", existing.ScopeType, "unitId", unitID, "err", err)
+		}
 	}
 	return nil
 }
@@ -963,11 +1019,36 @@ func toKlerusResponse(k *ent.Klerus) domain.KlerusResponse {
 	}
 	if len(k.Edges.Penugasan) > 0 {
 		res.Penugasan = make([]domain.KlerusPenugasanResponse, 0, len(k.Edges.Penugasan))
+		nama := k.Nama
+		tampilan := res.NamaTampilan
 		for _, p := range k.Edges.Penugasan {
-			res.Penugasan = append(res.Penugasan, toPenugasanResponse(p))
+			item := toPenugasanResponse(p)
+			if item.KlerusNama == nil {
+				item.KlerusNama = &nama
+				item.KlerusNamaTampilan = &tampilan
+			}
+			res.Penugasan = append(res.Penugasan, item)
 		}
 	}
 	return res
+}
+
+func validateEnum(field, val string, allowed ...string) error {
+	if !slices.Contains(allowed, val) {
+		return domain.ValidationError(field, "INVALID_ENUM", field+" has an invalid value.")
+	}
+	return nil
+}
+
+func isInactiveKlerusStatus(status string) bool {
+	return status == domain.StatusWafat || status == domain.StatusEmeritus || status == domain.StatusNonaktif
+}
+
+func mapKlerusConstraintError(err error) error {
+	if strings.Contains(err.Error(), "klerus_user_active_unique") {
+		return domain.ErrKlerusUserAlreadyLinked
+	}
+	return domain.ErrKlerusCodeConflict
 }
 
 func toPenugasanResponse(p *ent.KlerusPenugasan) domain.KlerusPenugasanResponse {

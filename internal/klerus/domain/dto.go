@@ -189,7 +189,7 @@ type KlerusSearchFilter struct {
 	KeuskupanID    *uuid.UUID `json:"keuskupanId,omitempty"`
 	KevikepanID    *uuid.UUID `json:"kevikepanId,omitempty"`
 	ParokiID       *uuid.UUID `json:"parokiId,omitempty"`
-	Jabatan        string     `json:"jabatan,omitempty"`
+	Jabatan        string     `json:"jabatan,omitempty" validate:"omitempty,oneof=uskup vikjen sekjen ekonom vikep pastor_kepala pastor_rekan administrator_paroki diakon lainnya"`
 	Tahbisan       string     `json:"tahbisan,omitempty" validate:"omitempty,oneof=diakon imam uskup"`
 	Jenis          string     `json:"jenis,omitempty" validate:"omitempty,oneof=diosesan religius"`
 	Kongregasi     string     `json:"kongregasi,omitempty"`
@@ -250,7 +250,7 @@ type KlerusPenugasanSearchFilter struct {
 	KeuskupanID *uuid.UUID `json:"keuskupanId,omitempty"`
 	KevikepanID *uuid.UUID `json:"kevikepanId,omitempty"`
 	ParokiID    *uuid.UUID `json:"parokiId,omitempty"`
-	Jabatan     string     `json:"jabatan,omitempty"`
+	Jabatan     string     `json:"jabatan,omitempty" validate:"omitempty,oneof=uskup vikjen sekjen ekonom vikep pastor_kepala pastor_rekan administrator_paroki diakon lainnya"`
 	Aktif       *bool      `json:"aktif,omitempty"`
 }
 

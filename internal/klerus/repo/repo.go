@@ -96,20 +96,21 @@ type PenugasanInput struct {
 
 // PenugasanUpdateInput holds optional fields for updating a KlerusPenugasan row.
 type PenugasanUpdateInput struct {
-	ScopeType         *string
-	KeuskupanID       *uuid.UUID
-	ClearKeuskupanID  bool
-	KevikepanID       *uuid.UUID
-	ClearKevikepanID  bool
-	ParokiID          *uuid.UUID
-	ClearParokiID     bool
-	Jabatan           *string
-	KeteranganJabatan *string
-	NomorSK           *string
-	TanggalMulai      *time.Time
-	TanggalSelesai    *time.Time
-	Aktif             *bool
-	Catatan           *string
+	ScopeType           *string
+	KeuskupanID         *uuid.UUID
+	ClearKeuskupanID    bool
+	KevikepanID         *uuid.UUID
+	ClearKevikepanID    bool
+	ParokiID            *uuid.UUID
+	ClearParokiID       bool
+	Jabatan             *string
+	KeteranganJabatan   *string
+	NomorSK             *string
+	TanggalMulai        *time.Time
+	TanggalSelesai      *time.Time
+	ClearTanggalSelesai bool
+	Aktif               *bool
+	Catatan             *string
 }
 
 // SearchKlerus queries non-deleted Klerus rows with filters and keyset cursor pagination.
@@ -420,27 +421,26 @@ func (r *Repository) ClosePreviousSingleLeader(
 	excludeID *uuid.UUID,
 	newStartDate time.Time,
 ) error {
-	q := r.client.KlerusPenugasan.Query().
-		Where(
-			kleruspenugasan.AktifEQ(true),
-			kleruspenugasan.ScopeTypeEQ(kleruspenugasan.ScopeType(scopeType)),
-		)
+	preds := []predicate.KlerusPenugasan{
+		kleruspenugasan.AktifEQ(true),
+		kleruspenugasan.ScopeTypeEQ(kleruspenugasan.ScopeType(scopeType)),
+	}
 	if excludeID != nil && *excludeID != uuid.Nil {
-		q = q.Where(kleruspenugasan.IDNEQ(*excludeID))
+		preds = append(preds, kleruspenugasan.IDNEQ(*excludeID))
 	}
 	switch scopeType {
 	case domain.ScopeKeuskupan:
-		q = q.Where(
+		preds = append(preds,
 			kleruspenugasan.KeuskupanIDEQ(unitID),
 			kleruspenugasan.JabatanEQ(kleruspenugasan.JabatanUskup),
 		)
 	case domain.ScopeKevikepan:
-		q = q.Where(
+		preds = append(preds,
 			kleruspenugasan.KevikepanIDEQ(unitID),
 			kleruspenugasan.JabatanEQ(kleruspenugasan.JabatanVikep),
 		)
 	case domain.ScopeParoki:
-		q = q.Where(
+		preds = append(preds,
 			kleruspenugasan.ParokiIDEQ(unitID),
 			kleruspenugasan.JabatanIn(kleruspenugasan.JabatanPastorKepala, kleruspenugasan.JabatanAdministratorParoki),
 		)
@@ -448,20 +448,19 @@ func (r *Repository) ClosePreviousSingleLeader(
 		return nil
 	}
 
-	rows, err := q.All(ctx)
-	if err != nil {
+	if _, err := r.client.KlerusPenugasan.Update().
+		Where(preds...).
+		Where(kleruspenugasan.TanggalSelesaiIsNil(), kleruspenugasan.TanggalMulaiLTE(newStartDate)).
+		SetAktif(false).
+		SetTanggalSelesai(newStartDate).
+		Save(ctx); err != nil {
 		return err
 	}
-	for _, row := range rows {
-		upd := r.client.KlerusPenugasan.UpdateOneID(row.ID).SetAktif(false)
-		if row.TanggalSelesai == nil && !row.TanggalMulai.After(newStartDate) {
-			upd.SetTanggalSelesai(newStartDate)
-		}
-		if err := upd.Exec(ctx); err != nil {
-			return err
-		}
-	}
-	return nil
+	_, err := r.client.KlerusPenugasan.Update().
+		Where(preds...).
+		SetAktif(false).
+		Save(ctx)
+	return err
 }
 
 // FindActiveSingleLeader returns the currently active single-leader assignment (with Klerus loaded) for a unit.
@@ -544,7 +543,9 @@ func (r *Repository) UpdatePenugasan(ctx context.Context, id uuid.UUID, in Penug
 	if in.TanggalMulai != nil {
 		upd.SetTanggalMulai(*in.TanggalMulai)
 	}
-	if in.TanggalSelesai != nil {
+	if in.ClearTanggalSelesai {
+		upd.ClearTanggalSelesai()
+	} else if in.TanggalSelesai != nil {
 		upd.SetTanggalSelesai(*in.TanggalSelesai)
 	}
 	if in.Aktif != nil {

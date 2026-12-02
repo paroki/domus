@@ -126,11 +126,11 @@ type MCPKlerusUpdateInput struct {
 type MCPKlerusSetPenugasanInput struct {
 	KlerusID          string  `json:"klerusId" jsonschema:"Klerus UUID"`
 	PenugasanID       *string `json:"penugasanId,omitempty" jsonschema:"Existing assignment UUID to update; omit to create a new assignment"`
-	ScopeType         string  `json:"scopeType" jsonschema:"Unit scope: keuskupan, kevikepan, or paroki"`
+	ScopeType         string  `json:"scopeType,omitempty" jsonschema:"Unit scope: keuskupan, kevikepan, or paroki (required when creating)"`
 	KeuskupanID       *string `json:"keuskupanId,omitempty" jsonschema:"Keuskupan UUID (required for keuskupan scope)"`
 	KevikepanID       *string `json:"kevikepanId,omitempty" jsonschema:"Kevikepan UUID (required for kevikepan scope)"`
 	ParokiID          *string `json:"parokiId,omitempty" jsonschema:"Paroki UUID (required for paroki scope)"`
-	Jabatan           string  `json:"jabatan" jsonschema:"Position: uskup, vikjen, sekjen, ekonom, vikep, pastor_kepala, pastor_rekan, administrator_paroki, diakon, or lainnya"`
+	Jabatan           string  `json:"jabatan,omitempty" jsonschema:"Position: uskup, vikjen, sekjen, ekonom, vikep, pastor_kepala, pastor_rekan, administrator_paroki, diakon, or lainnya (required when creating)"`
 	KeteranganJabatan *string `json:"keteranganJabatan,omitempty" jsonschema:"Custom role description"`
 	NomorSK           *string `json:"nomorSk,omitempty" jsonschema:"Decree/SK number"`
 	TanggalMulai      string  `json:"tanggalMulai,omitempty" jsonschema:"Start date in RFC3339 or YYYY-MM-DD format (required when creating)"`

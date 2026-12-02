@@ -512,3 +512,86 @@ func (s *KlerusFeatureSuite) TestRBAC_TieredScopeAndDeleteGuards() {
 	s.Request("/api/klerus/"+k1.ID.String(), "DELETE", nil)
 	s.NoContent()
 }
+
+func (s *KlerusFeatureSuite) TestEGMReviewHardening() {
+	ctx := context.Background()
+	keu, _, par := s.createOrgFixtures("hardening")
+
+	superCookie := s.issueSessionFor("super@paroki.org")
+	keuAdmin, err := s.userFeature.EnsureUser(ctx, "keu-hardening@paroki.org", "Keu Hardening", "", "email", "keu-hardening@paroki.org")
+	s.Require().NoError(err)
+	s.Require().NoError(s.enforcer.AssignRole(ctx, authz.UserSubject(keuAdmin.ID), "tenant:keuskupan-admin", authz.KeuskupanDomain(keu.ID)))
+	keuAdminCookie := s.issueSessionFor("keu-hardening@paroki.org")
+
+	// 1. Invalid enum returns 422 VALIDATION_ERROR (not 500)
+	s.asUser(superCookie)
+	s.Request("/api/klerus", "POST", map[string]any{
+		"nama":     "Invalid Enum",
+		"tahbisan": "invalid",
+		"jenis":    "diosesan",
+	})
+	s.UnprocessableEntity()
+
+	// 2. Create valid klerus + assignment, verify GET /api/klerus/:id populates klerusNama & klerusNamaTampilan
+	s.Request("/api/klerus", "POST", map[string]any{
+		"nama":        "Budi Hardening",
+		"tahbisan":    "imam",
+		"jenis":       "diosesan",
+		"keuskupanId": keu.ID,
+	})
+	s.Created()
+	k := s.GetResponse().Data
+
+	s.Request("/api/klerus/"+k.ID.String()+"/penugasan", "POST", map[string]any{
+		"scopeType":      "paroki",
+		"parokiId":       par.ID,
+		"jabatan":        "pastor_kepala",
+		"tanggalMulai":   "2025-01-01T00:00:00Z",
+		"tanggalSelesai": "2025-12-31T00:00:00Z",
+		"aktif":          false,
+	})
+	s.Created()
+	p := testutil.DecodeAs[domain.KlerusPenugasanResponse](s).Data
+
+	s.Request("/api/klerus/"+k.ID.String(), "GET", nil)
+	s.OK()
+	detail := s.GetResponse().Data
+	s.Require().Len(detail.Penugasan, 1)
+	s.Require().NotNil(detail.Penugasan[0].KlerusNama)
+	s.Equal("Budi Hardening", *detail.Penugasan[0].KlerusNama)
+	s.Require().NotNil(detail.Penugasan[0].KlerusNamaTampilan)
+	s.Equal("RD. Budi Hardening, Pr", *detail.Penugasan[0].KlerusNamaTampilan)
+
+	// 3. Reactivating assignment without tanggalSelesai clears tanggalSelesai
+	s.Request("/api/klerus/"+k.ID.String()+"/penugasan/"+p.ID.String(), "PATCH", map[string]any{
+		"aktif": true,
+	})
+	s.OK()
+	reactivated := testutil.DecodeAs[domain.KlerusPenugasanResponse](s).Data
+	s.True(reactivated.Aktif)
+	s.Nil(reactivated.TanggalSelesai)
+
+	// 4. keuskupan-admin cannot clear keuskupanId to uuid.Nil
+	s.asUser(keuAdminCookie)
+	s.Request("/api/klerus/"+k.ID.String(), "PATCH", map[string]any{
+		"keuskupanId": uuid.Nil,
+	})
+	s.Forbidden()
+	s.Equal("KLERUS_FORBIDDEN", s.GetErrorResponse().Error.Code)
+
+	// 5. Cannot activate assignment for wafat/emeritus/nonaktif klerus
+	s.asUser(superCookie)
+	s.Request("/api/klerus/"+k.ID.String(), "PATCH", map[string]any{
+		"status": "wafat",
+	})
+	s.OK()
+
+	s.Request("/api/klerus/"+k.ID.String()+"/penugasan", "POST", map[string]any{
+		"scopeType":    "paroki",
+		"parokiId":     par.ID,
+		"jabatan":      "pastor_rekan",
+		"tanggalMulai": "2026-01-01T00:00:00Z",
+		"aktif":        true,
+	})
+	s.UnprocessableEntity()
+}

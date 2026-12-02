@@ -6,6 +6,7 @@ import (
 	"io"
 	"time"
 
+	"github.com/go-playground/validator/v10"
 	"github.com/gofiber/fiber/v3"
 	"github.com/google/uuid"
 	"github.com/paroki/domus/internal/klerus/domain"
@@ -13,6 +14,8 @@ import (
 	"github.com/paroki/domus/internal/platform/authx"
 	"github.com/paroki/domus/internal/platform/httpx"
 )
+
+var validate = validator.New()
 
 // Handler exposes HTTP endpoints for klerus profiles and assignments.
 type Handler struct {
@@ -388,7 +391,7 @@ func decodeStrictBytes(body []byte, dst any) error {
 	if err := dec.Decode(&struct{}{}); err != io.EOF {
 		return httpx.BadRequest("Invalid JSON request body.")
 	}
-	return nil
+	return validate.Struct(dst)
 }
 
 func parseCursorAndLimit(cursor string, limit int) (*time.Time, *uuid.UUID, int, error) {
