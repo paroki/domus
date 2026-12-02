@@ -3360,7 +3360,7 @@ export interface components {
     };
     "domain.CreateOrganizationRequest": {
       active?: boolean;
-      code: string;
+      code: number;
       description?: string;
       initialAdminEmail?: string;
       initialAdminName?: string;
@@ -3377,6 +3377,7 @@ export interface components {
       lingkunganId?: string;
       name: string;
       parentId?: string;
+      slug: string;
       wilayahId?: string;
     };
     "domain.CreateParokiRequest": {
@@ -4093,7 +4094,7 @@ export interface components {
     };
     "domain.OrganizationResponse": {
       active?: boolean;
-      code?: string;
+      code?: number;
       createdAt?: string;
       description?: string;
       id?: string;
@@ -4103,11 +4104,13 @@ export interface components {
       name?: string;
       parentId?: string;
       parokiId?: string;
+      slug?: string;
       updatedAt?: string;
       wilayahId?: string;
     };
     "domain.OrganizationSearchFilter": {
       active?: boolean;
+      code?: number;
       /** @enum {string} */
       kind?:
         | "dpp"
@@ -4119,6 +4122,7 @@ export interface components {
         | "community";
       myOrgsOnly?: boolean;
       parentId?: string;
+      slug?: string;
     };
     "domain.PageContextInput": {
       path?: string;
@@ -4990,7 +4994,7 @@ export interface components {
     };
     "domain.UpdateOrganizationRequest": {
       active?: boolean;
-      code?: string;
+      code?: number;
       description?: string;
       /** @enum {string} */
       kind?:
@@ -5004,6 +5008,7 @@ export interface components {
       lingkunganId?: string;
       name?: string;
       parentId?: string;
+      slug?: string;
       wilayahId?: string;
     };
     "domain.UpdateParokiRequest": {

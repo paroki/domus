@@ -4,6 +4,7 @@ import { resolveErrorMessage } from "~/shared/api/errors";
 export const ORG_ERRORS: Record<string, string> = {
   ORG_NOT_FOUND: "Organisasi tidak ditemukan.",
   ORG_CODE_CONFLICT: "Kode organisasi sudah digunakan di paroki ini.",
+  ORG_SLUG_CONFLICT: "Slug organisasi sudah digunakan di paroki ini.",
   ORG_IN_USE:
     "Data organisasi masih digunakan oleh periode, sub-organisasi, atau struktur jabatan aktif sehingga tidak dapat dihapus.",
   ORG_FORBIDDEN: "Anda tidak memiliki izin untuk melakukan tindakan ini.",

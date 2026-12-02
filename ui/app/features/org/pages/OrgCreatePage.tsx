@@ -30,7 +30,8 @@ export default function OrgCreatePage() {
   const [kind, setKind] = useState<OrgKind>("section");
   const [name, setName] = useState("");
   const [code, setCode] = useState("");
-  const [codeEdited, setCodeEdited] = useState(false);
+  const [slug, setSlug] = useState("");
+  const [slugEdited, setSlugEdited] = useState(false);
   const [description, setDescription] = useState("");
   const [parentId, setParentId] = useState("");
   const [wilayahId, setWilayahId] = useState("");
@@ -55,23 +56,30 @@ export default function OrgCreatePage() {
 
   function handleNameChange(val: string) {
     setName(val);
-    if (!codeEdited) {
-      setCode(slugifyCode(val));
+    if (!slugEdited) {
+      setSlug(slugifyCode(val));
     }
   }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setFormError(null);
-    if (!name.trim() || !code.trim()) {
-      setFormError("Nama dan kode organisasi wajib diisi.");
+    const codeNum = Number(code);
+    if (!Number.isInteger(codeNum) || codeNum <= 0) {
+      setFormError("Kode organisasi harus berupa angka bulat positif.");
+      return;
+    }
+    const finalSlug = (slug || slugifyCode(name)).trim();
+    if (!name.trim() || !finalSlug) {
+      setFormError("Nama dan slug organisasi wajib diisi.");
       return;
     }
 
     try {
       await createOrg.mutateAsync({
         kind,
-        code: code.trim(),
+        code: codeNum,
+        slug: finalSlug,
         name: name.trim(),
         description: description.trim() || undefined,
         parentId: parentId || undefined,
@@ -170,12 +178,25 @@ export default function OrgCreatePage() {
               <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
                 Kode
                 <input
-                  type="text"
+                  type="number"
+                  min={1}
                   required
                   value={code}
+                  onChange={(e) => setCode(e.target.value)}
+                  placeholder="1"
+                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 font-mono text-sm text-fg"
+                />
+              </label>
+
+              <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
+                Slug
+                <input
+                  type="text"
+                  required
+                  value={slug}
                   onChange={(e) => {
-                    setCodeEdited(true);
-                    setCode(e.target.value);
+                    setSlugEdited(true);
+                    setSlug(e.target.value);
                   }}
                   placeholder="mis. sek-liturgi"
                   className="h-11 rounded-lg border border-line bg-canvas px-3.5 font-mono text-sm text-fg"

@@ -83,6 +83,8 @@ export default function OrgDetailPage() {
   const canManageOrg = isOrgAdmin || parokiAdmin;
 
   const [editing, setEditing] = useState(false);
+  const [editCode, setEditCode] = useState("");
+  const [editSlug, setEditSlug] = useState("");
   const [editName, setEditName] = useState("");
   const [editDesc, setEditDesc] = useState("");
   const [editActive, setEditActive] = useState(true);
@@ -154,6 +156,8 @@ export default function OrgDetailPage() {
 
   function startEdit() {
     if (!org) return;
+    setEditCode(org.code != null ? String(org.code) : "");
+    setEditSlug(org.slug ?? "");
     setEditName(org.name ?? "");
     setEditDesc(org.description ?? "");
     setEditActive(org.active ?? true);
@@ -163,8 +167,15 @@ export default function OrgDetailPage() {
   async function handleSaveOrg(e: FormEvent) {
     e.preventDefault();
     setPageError(null);
+    const codeNum = Number(editCode);
+    if (!Number.isInteger(codeNum) || codeNum <= 0) {
+      setPageError("Kode organisasi harus berupa angka bulat positif.");
+      return;
+    }
     try {
       await updateOrg.mutateAsync({
+        code: codeNum,
+        slug: editSlug.trim(),
         name: editName.trim(),
         description: editDesc.trim(),
         active: editActive,
@@ -240,7 +251,11 @@ export default function OrgDetailPage() {
           { label: org.name ?? "Detail Organisasi" },
         ]}
         title={org.name ?? ""}
-        subtitle={org.code ? `Kode: ${org.code}` : ""}
+        subtitle={
+          org.code != null
+            ? `Kode: ${org.code}${org.slug ? ` · ${org.slug}` : ""}`
+            : (org.slug ?? "")
+        }
       />
 
       {pageError && (
@@ -293,6 +308,10 @@ export default function OrgDetailPage() {
               <dd className="mt-1 font-mono text-sm text-fg">{org.code}</dd>
             </div>
             <div>
+              <dt className="text-xs font-medium text-muted">Slug</dt>
+              <dd className="mt-1 font-mono text-sm text-fg">{org.slug}</dd>
+            </div>
+            <div>
               <dt className="text-xs font-medium text-muted">
                 Jenis Organisasi
               </dt>
@@ -316,6 +335,27 @@ export default function OrgDetailPage() {
             onSubmit={handleSaveOrg}
             className="mt-4 grid gap-4 sm:grid-cols-2"
           >
+            <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
+              Kode
+              <input
+                type="number"
+                min={1}
+                required
+                value={editCode}
+                onChange={(e) => setEditCode(e.target.value)}
+                className="h-11 rounded-lg border border-line bg-canvas px-3.5 font-mono text-sm text-fg"
+              />
+            </label>
+            <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
+              Slug
+              <input
+                type="text"
+                required
+                value={editSlug}
+                onChange={(e) => setEditSlug(e.target.value)}
+                className="h-11 rounded-lg border border-line bg-canvas px-3.5 font-mono text-sm text-fg"
+              />
+            </label>
             <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
               Nama Organisasi
               <input

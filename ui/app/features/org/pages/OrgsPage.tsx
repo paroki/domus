@@ -169,7 +169,8 @@ export default function OrgsPage() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
-                  <span className="font-mono">{org.code}</span>
+                  <span className="font-mono">#{org.code}</span>
+                  <span className="font-mono">{org.slug}</span>
                   <Badge tone="neutral">{kindLabel(org.kind ?? "")}</Badge>
                   {org.myRole === "admin" && (
                     <Badge tone="warning">{t("org.orgAdminBadge")}</Badge>
