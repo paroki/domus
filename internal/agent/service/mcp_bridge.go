@@ -21,8 +21,6 @@ var (
 	YosefMCPPrefixes    = []string{"umat_"}
 	YosefSharedMCPTools = map[string]bool{
 		"ref_get_paroki":         true,
-		"ref_list_wilayah":       true,
-		"ref_list_lingkungan":    true,
 		"tenant_get_current":     true,
 		"tenant_list_wilayah":    true,
 		"tenant_list_lingkungan": true,

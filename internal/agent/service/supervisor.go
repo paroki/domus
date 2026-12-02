@@ -151,7 +151,7 @@ func buildSupervisorRunner(ctx context.Context, cfg supervisorConfig) (*adk.Runn
 		},
 		{
 			name:   "yosef",
-			desc:   "Buku Induk Keluarga & Data Umat specialist. Handles umat_* and read-only territorial tenant_get_current, tenant_list_wilayah, tenant_list_lingkungan, ref_get_paroki, ref_list_wilayah, ref_list_lingkungan.",
+			desc:   "Buku Induk Keluarga & Data Umat specialist. Handles umat_* and read-only territorial tenant_get_current, tenant_list_wilayah, tenant_list_lingkungan, ref_get_paroki.",
 			model:  cfg.YosefModel,
 			prompt: cfg.YosefPrompt,
 			tools:  cfg.YosefTools,
