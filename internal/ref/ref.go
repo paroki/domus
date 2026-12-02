@@ -64,13 +64,10 @@ func (f *Feature) Register(api fiber.Router) {
 		f.users.Require(PermKeuskupan, authz.ActionRead),
 		f.users.Require(PermKeuskupan, authz.ActionWrite),
 		f.users.Require(PermKevikepan, authz.ActionRead),
-		f.users.Require(PermKevikepan, authz.ActionWrite),
 		f.users.Require(PermSipil, authz.ActionRead),
 		f.users.Require(PermSipil, authz.ActionWrite),
 		f.users.Require(PermParoki, authz.ActionRead),
-		f.users.Require(PermParoki, authz.ActionWrite),
 		f.users.Require(PermMasterData, authz.ActionRead),
-		f.users.Require(PermMasterData, authz.ActionWrite, parokiDomainFromContext),
 	)
 }
 
@@ -92,6 +89,8 @@ func (f *Feature) RegisterPermissions(ctx context.Context, e *authz.Enforcer) er
 		{user.RoleSuperAdmin, PermSipil, authz.ActionWrite},
 		{user.RoleSuperAdmin, PermParoki, authz.ActionRead},
 		{user.RoleSuperAdmin, PermParoki, authz.ActionWrite},
+		{user.RoleSuperAdmin, PermMasterData, authz.ActionRead},
+		{user.RoleSuperAdmin, PermMasterData, authz.ActionWrite},
 		{user.RoleUser, PermKeuskupan, authz.ActionRead},
 		{user.RoleUser, PermKevikepan, authz.ActionRead},
 		{user.RoleUser, PermSipil, authz.ActionRead},
@@ -190,12 +189,4 @@ func (f *Feature) SyncKevikepanVikep(ctx context.Context, id uuid.UUID, vikep *s
 // SyncParokiPastor writes through the active head pastor display name onto Paroki.pastor.
 func (f *Feature) SyncParokiPastor(ctx context.Context, id uuid.UUID, pastor *string) error {
 	return f.service.SyncParokiPastor(ctx, id, pastor)
-}
-
-func parokiDomainFromContext(c fiber.Ctx) (string, error) {
-	p, err := user.RequireTenant(c.Context())
-	if err != nil {
-		return "", err
-	}
-	return authz.ParokiDomain(p.ParokiID), nil
 }

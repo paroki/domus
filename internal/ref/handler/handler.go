@@ -30,13 +30,10 @@ func (h *Handler) Register(
 	requireKeuskupanRead fiber.Handler,
 	requireKeuskupanWrite fiber.Handler,
 	requireKevikepanRead fiber.Handler,
-	requireKevikepanWrite fiber.Handler,
 	requireSipilRead fiber.Handler,
 	requireSipilWrite fiber.Handler,
 	requireParokiRead fiber.Handler,
-	requireParokiWrite fiber.Handler,
 	requireMasterDataRead fiber.Handler,
-	requireMasterDataWrite fiber.Handler,
 ) {
 	keuskupan := api.Group("/ref/keuskupan", authMW, requireAuth)
 	keuskupan.Post("/search", requireKeuskupanRead, h.SearchKeuskupan)
