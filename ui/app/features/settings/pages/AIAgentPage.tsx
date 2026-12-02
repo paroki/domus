@@ -5,6 +5,7 @@ import { Link } from "react-router";
 import { ApiError } from "~/shared/api/client";
 import { Badge } from "~/shared/ui/Badge";
 import { Button } from "~/shared/ui/Button";
+import { Combobox } from "~/shared/ui/Combobox";
 import { ConfirmDialog } from "~/shared/ui/ConfirmDialog";
 import { InductiveStepCard } from "~/shared/ui/iui";
 import { useUpdateSettings } from "../api/actions";
@@ -270,22 +271,23 @@ export default function AIAgentPage() {
                         />
                       </div>
                     ) : (
-                      <select
+                      <Combobox
                         id={`setting-${key}`}
                         value={currentValue}
                         disabled={updateSettings.isPending}
-                        onChange={(e) =>
-                          editor.updateDraft(key, e.target.value)
+                        placeholder={emptyLabel}
+                        options={[
+                          { value: "", label: emptyLabel },
+                          ...options.map((opt) => ({
+                            value: opt.value,
+                            label: opt.label,
+                            keywords: opt.modelId,
+                          })),
+                        ]}
+                        onChange={(nextValue) =>
+                          editor.updateDraft(key, nextValue)
                         }
-                        className="h-11 rounded-lg border border-line bg-canvas px-3 text-base text-fg focus:border-fg/40 focus:outline-none sm:text-sm"
-                      >
-                        <option value="">{emptyLabel}</option>
-                        {options.map((opt) => (
-                          <option key={opt.value} value={opt.value}>
-                            {opt.label}
-                          </option>
-                        ))}
-                      </select>
+                      />
                     )}
 
                     {item.description ? (
