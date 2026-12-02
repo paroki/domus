@@ -313,9 +313,9 @@ func (s *LiturgiMCPSuite) TestLiturgiMCP_All9ToolsAndTimezoneNormalization() {
 	s.Require().NotNil(minOut.LeaderUserID)
 	s.Equal(lektorEnv.Data.UserID.String(), *minOut.LeaderUserID)
 
-	// 2. liturgi_create_jadwal (wall-clock in Asia/Jakarta -> +07:00)
+	// 2. liturgi_create_tugas (wall-clock in Asia/Jakarta -> +07:00)
 	var sched liturgi.MCPLiturgiJadwal
-	s.callTool(adminSession, adminCookies, parokiID, 11, "liturgi_create_jadwal", map[string]any{
+	s.callTool(adminSession, adminCookies, parokiID, 11, "liturgi_create_tugas", map[string]any{
 		"title":   "Misa Minggu Pagi",
 		"startAt": "2030-07-07T08:00:00",
 		"endAt":   "2030-07-07T09:30:00",
@@ -323,17 +323,17 @@ func (s *LiturgiMCPSuite) TestLiturgiMCP_All9ToolsAndTimezoneNormalization() {
 	s.Equal("Asia/Jakarta", sched.Timezone)
 	s.Equal("2030-07-07T08:00:00+07:00", sched.StartAt)
 
-	// 3. liturgi_update_jadwal
+	// 3. liturgi_update_tugas
 	var updatedSched liturgi.MCPLiturgiJadwal
-	s.callTool(adminSession, adminCookies, parokiID, 12, "liturgi_update_jadwal", map[string]any{
+	s.callTool(adminSession, adminCookies, parokiID, 12, "liturgi_update_tugas", map[string]any{
 		"eventId": sched.ID,
 		"title":   "Misa Minggu Pagi II",
 	}, &updatedSched)
 	s.Equal("Misa Minggu Pagi II", updatedSched.Title)
 
-	// 4. liturgi_list_jadwal
+	// 4. liturgi_list_tugas
 	var listOut liturgi.LiturgiListJadwalOutput
-	s.callTool(adminSession, adminCookies, parokiID, 13, "liturgi_list_jadwal", map[string]any{
+	s.callTool(adminSession, adminCookies, parokiID, 13, "liturgi_list_tugas", map[string]any{
 		"query": "Pagi II",
 	}, &listOut)
 	s.Require().Len(listOut.Schedules, 1)
@@ -383,9 +383,9 @@ func (s *LiturgiMCPSuite) TestLiturgiMCP_All9ToolsAndTimezoneNormalization() {
 	}, &laguOut)
 	s.Equal("Datanglah Ya Roh Pencipta", laguOut.Judul)
 
-	// 9. liturgi_get_jadwal
+	// 9. liturgi_get_tugas
 	var getOut liturgi.MCPLiturgiJadwal
-	s.callTool(adminSession, adminCookies, parokiID, 18, "liturgi_get_jadwal", map[string]any{
+	s.callTool(adminSession, adminCookies, parokiID, 18, "liturgi_get_tugas", map[string]any{
 		"eventId": sched.ID,
 	}, &getOut)
 	s.Require().Len(getOut.Petugas, 1)

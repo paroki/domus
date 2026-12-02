@@ -93,7 +93,7 @@ type MCPLiturgiJadwal struct {
 	UpdatedAt         string              `json:"updatedAt"`
 }
 
-// LiturgiListJadwalInput is the input schema for liturgi_list_jadwal.
+// LiturgiListJadwalInput is the input schema for liturgi_list_tugas.
 type LiturgiListJadwalInput struct {
 	Query         string `json:"query,omitempty" jsonschema:"Optional text search query matching title, description, or location"`
 	From          string `json:"from,omitempty" jsonschema:"Optional inclusive start timestamp in parish local wall-clock YYYY-MM-DDTHH:MM:SS, YYYY-MM-DD, or RFC3339"`
@@ -106,17 +106,17 @@ type LiturgiListJadwalInput struct {
 	Limit         int    `json:"limit,omitempty" jsonschema:"Maximum number of schedules to return (default 20, max 100)"`
 }
 
-// LiturgiListJadwalOutput is the output schema for liturgi_list_jadwal.
+// LiturgiListJadwalOutput is the output schema for liturgi_list_tugas.
 type LiturgiListJadwalOutput struct {
 	Schedules []MCPLiturgiJadwal `json:"jadwal"`
 }
 
-// LiturgiGetJadwalInput is the input schema for liturgi_get_jadwal.
+// LiturgiGetJadwalInput is the input schema for liturgi_get_tugas.
 type LiturgiGetJadwalInput struct {
 	EventID string `json:"eventId"`
 }
 
-// LiturgiCreateJadwalInput is the input schema for liturgi_create_jadwal.
+// LiturgiCreateJadwalInput is the input schema for liturgi_create_tugas.
 type LiturgiCreateJadwalInput struct {
 	Title        string  `json:"title"`
 	Description  *string `json:"description,omitempty"`
@@ -127,7 +127,7 @@ type LiturgiCreateJadwalInput struct {
 	RsvpDeadline *string `json:"rsvpDeadline,omitempty" jsonschema:"Optional RSVP deadline in parish local wall-clock YYYY-MM-DDTHH:MM:SS or RFC3339"`
 }
 
-// LiturgiUpdateJadwalInput is the input schema for liturgi_update_jadwal.
+// LiturgiUpdateJadwalInput is the input schema for liturgi_update_tugas.
 type LiturgiUpdateJadwalInput struct {
 	EventID           string  `json:"eventId"`
 	Title             *string `json:"title,omitempty"`
@@ -208,22 +208,22 @@ type LiturgiSetLaguInput struct {
 // RegisterMCP registers all 9 liturgi_* tools on the MCP server.
 func (f *Feature) RegisterMCP(s *mcp.Server) {
 	mcp.AddTool(s, &mcp.Tool{
-		Name:        "liturgi_list_jadwal",
+		Name:        "liturgi_list_tugas",
 		Description: "List parish Mass schedules in the caller's active parish with officer assignments and song lists.",
 	}, f.mcpListJadwal)
 
 	mcp.AddTool(s, &mcp.Tool{
-		Name:        "liturgi_get_jadwal",
+		Name:        "liturgi_get_tugas",
 		Description: "Get a single parish Mass schedule by eventId with officers, songs, and permissions.",
 	}, f.mcpGetJadwal)
 
 	mcp.AddTool(s, &mcp.Tool{
-		Name:        "liturgi_create_jadwal",
+		Name:        "liturgi_create_tugas",
 		Description: "Create a new parish Mass schedule (requires liturgi:admin or tenant:paroki-admin).",
 	}, f.mcpCreateJadwal)
 
 	mcp.AddTool(s, &mcp.Tool{
-		Name:        "liturgi_update_jadwal",
+		Name:        "liturgi_update_tugas",
 		Description: "Update or cancel a parish Mass schedule (requires liturgi:admin or tenant:paroki-admin).",
 	}, f.mcpUpdateJadwal)
 

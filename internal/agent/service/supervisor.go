@@ -158,14 +158,14 @@ func buildSupervisorRunner(ctx context.Context, cfg supervisorConfig) (*adk.Runn
 		},
 		{
 			name:   "gregorius",
-			desc:   "Koordinator Liturgi & Petugas Liturgi specialist. Handles liturgi_list_jadwal, liturgi_get_jadwal, liturgi_create_jadwal, liturgi_update_jadwal, liturgi_set_bidang, liturgi_set_petugas, liturgi_respond_petugas, and liturgi_approve_pengganti.",
+			desc:   "Koordinator Liturgi & Petugas Liturgi specialist. Handles liturgi_list_tugas, liturgi_get_tugas, liturgi_create_tugas, liturgi_update_tugas, liturgi_set_bidang, liturgi_set_petugas, liturgi_respond_petugas, and liturgi_approve_pengganti.",
 			model:  cfg.GregoriusModel,
 			prompt: cfg.GregoriusPrompt,
 			tools:  cfg.GregoriusTools,
 		},
 		{
 			name:   "sesilia",
-			desc:   "Musik & Lagu Liturgi specialist. Handles cantus_* and liturgi_list_jadwal, liturgi_get_jadwal, liturgi_set_lagu.",
+			desc:   "Musik & Lagu Liturgi specialist. Handles cantus_* and liturgi_list_tugas, liturgi_get_tugas, liturgi_set_lagu.",
 			model:  cfg.SesiliaModel,
 			prompt: cfg.SesiliaPrompt,
 			tools:  cfg.SesiliaTools,
