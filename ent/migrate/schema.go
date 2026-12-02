@@ -147,7 +147,7 @@ var (
 		{Name: "kredit", Type: field.TypeJSON, Nullable: true},
 		{Name: "media", Type: field.TypeJSON, Nullable: true},
 		{Name: "meta", Type: field.TypeJSON, Nullable: true},
-		{Name: "active", Type: field.TypeBool, Default: true},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"draft", "published"}, Default: "published"},
 	}
 	// CantusTable holds the schema information for the "cantus" table.
 	CantusTable = &schema.Table{
@@ -169,7 +169,7 @@ var (
 				Columns: []*schema.Column{CantusColumns[8], CantusColumns[9]},
 			},
 			{
-				Name:    "cantus_jenis_sumber_active",
+				Name:    "cantus_jenis_sumber_status",
 				Unique:  false,
 				Columns: []*schema.Column{CantusColumns[7], CantusColumns[8], CantusColumns[18]},
 			},

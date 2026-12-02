@@ -50,8 +50,8 @@ const (
 	FieldMedia = "media"
 	// FieldMeta holds the string denoting the meta field in the database.
 	FieldMeta = "meta"
-	// FieldActive holds the string denoting the active field in the database.
-	FieldActive = "active"
+	// FieldStatus holds the string denoting the status field in the database.
+	FieldStatus = "status"
 	// Table holds the table name of the cantus in the database.
 	Table = "cantus"
 )
@@ -76,7 +76,7 @@ var Columns = []string{
 	FieldKredit,
 	FieldMedia,
 	FieldMeta,
-	FieldActive,
+	FieldStatus,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -108,8 +108,6 @@ var (
 	JudulValidator func(string) error
 	// DefaultTag holds the default value on creation for the "tag" field.
 	DefaultTag []string
-	// DefaultActive holds the default value on creation for the "active" field.
-	DefaultActive bool
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() uuid.UUID
 )
@@ -135,6 +133,32 @@ func JenisValidator(j Jenis) error {
 		return nil
 	default:
 		return fmt.Errorf("cantus: invalid enum value for jenis field: %q", j)
+	}
+}
+
+// Status defines the type for the "status" enum field.
+type Status string
+
+// StatusPublished is the default value of the Status enum.
+const DefaultStatus = StatusPublished
+
+// Status values.
+const (
+	StatusDraft     Status = "draft"
+	StatusPublished Status = "published"
+)
+
+func (s Status) String() string {
+	return string(s)
+}
+
+// StatusValidator is a validator for the "status" field enum values. It is called by the builders before save.
+func StatusValidator(s Status) error {
+	switch s {
+	case StatusDraft, StatusPublished:
+		return nil
+	default:
+		return fmt.Errorf("cantus: invalid enum value for status field: %q", s)
 	}
 }
 
@@ -211,7 +235,7 @@ func ByLirik(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldLirik, opts...).ToFunc()
 }
 
-// ByActive orders the results by the active field.
-func ByActive(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldActive, opts...).ToFunc()
+// ByStatus orders the results by the status field.
+func ByStatus(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldStatus, opts...).ToFunc()
 }

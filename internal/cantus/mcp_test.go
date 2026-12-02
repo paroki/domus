@@ -104,18 +104,18 @@ func TestCantusMCPTools_RBACAndGabrielRouting(t *testing.T) {
 	require.NoError(t, json.Unmarshal([]byte(createRes.Content[0].(*mcp.TextContent).Text), &created))
 	require.Equal(t, "ps-900-kristus-raja", created.Slug)
 
-	// Create an inactive song to verify cantus_search defaults active=true
-	inactiveRes, err := adminSess.CallTool(adminCtx, &mcp.CallToolParams{
+	// Create a draft song to verify cantus_search defaults status=published
+	draftRes, err := adminSess.CallTool(adminCtx, &mcp.CallToolParams{
 		Name: "cantus_create",
 		Arguments: map[string]any{
-			"slug":   "ps-901-inactive",
+			"slug":   "ps-901-draft",
 			"jenis":  "lagu",
-			"judul":  "Inactive Song",
-			"active": false,
+			"judul":  "Draft Song",
+			"status": "draft",
 		},
 	})
 	require.NoError(t, err)
-	require.False(t, inactiveRes.IsError)
+	require.False(t, draftRes.IsError)
 
 	// Update via cantus_update
 	updateRes, err := adminSess.CallTool(adminCtx, &mcp.CallToolParams{

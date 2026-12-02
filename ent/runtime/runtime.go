@@ -218,10 +218,6 @@ func init() {
 	cantusDescTag := cantusFields[6].Descriptor()
 	// cantus.DefaultTag holds the default value on creation for the tag field.
 	cantus.DefaultTag = cantusDescTag.Default.([]string)
-	// cantusDescActive is the schema descriptor for active field.
-	cantusDescActive := cantusFields[12].Descriptor()
-	// cantus.DefaultActive holds the default value on creation for the active field.
-	cantus.DefaultActive = cantusDescActive.Default.(bool)
 	// cantusDescID is the schema descriptor for id field.
 	cantusDescID := cantusMixinFields0[0].Descriptor()
 	// cantus.DefaultID holds the default value on creation for the id field.

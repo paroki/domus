@@ -204,16 +204,16 @@ func (_c *CantusCreate) SetMeta(v map[string]interface{}) *CantusCreate {
 	return _c
 }
 
-// SetActive sets the "active" field.
-func (_c *CantusCreate) SetActive(v bool) *CantusCreate {
-	_c.mutation.SetActive(v)
+// SetStatus sets the "status" field.
+func (_c *CantusCreate) SetStatus(v cantus.Status) *CantusCreate {
+	_c.mutation.SetStatus(v)
 	return _c
 }
 
-// SetNillableActive sets the "active" field if the given value is not nil.
-func (_c *CantusCreate) SetNillableActive(v *bool) *CantusCreate {
+// SetNillableStatus sets the "status" field if the given value is not nil.
+func (_c *CantusCreate) SetNillableStatus(v *cantus.Status) *CantusCreate {
 	if v != nil {
-		_c.SetActive(*v)
+		_c.SetStatus(*v)
 	}
 	return _c
 }
@@ -287,9 +287,9 @@ func (_c *CantusCreate) defaults() error {
 		v := cantus.DefaultTag
 		_c.mutation.SetTag(v)
 	}
-	if _, ok := _c.mutation.Active(); !ok {
-		v := cantus.DefaultActive
-		_c.mutation.SetActive(v)
+	if _, ok := _c.mutation.Status(); !ok {
+		v := cantus.DefaultStatus
+		_c.mutation.SetStatus(v)
 	}
 	if _, ok := _c.mutation.ID(); !ok {
 		if cantus.DefaultID == nil {
@@ -336,8 +336,13 @@ func (_c *CantusCreate) check() error {
 	if _, ok := _c.mutation.Tag(); !ok {
 		return &ValidationError{Name: "tag", err: errors.New(`ent: missing required field "Cantus.tag"`)}
 	}
-	if _, ok := _c.mutation.Active(); !ok {
-		return &ValidationError{Name: "active", err: errors.New(`ent: missing required field "Cantus.active"`)}
+	if _, ok := _c.mutation.Status(); !ok {
+		return &ValidationError{Name: "status", err: errors.New(`ent: missing required field "Cantus.status"`)}
+	}
+	if v, ok := _c.mutation.Status(); ok {
+		if err := cantus.StatusValidator(v); err != nil {
+			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "Cantus.status": %w`, err)}
+		}
 	}
 	return nil
 }
@@ -442,9 +447,9 @@ func (_c *CantusCreate) createSpec() (*Cantus, *sqlgraph.CreateSpec) {
 		_spec.SetField(cantus.FieldMeta, field.TypeJSON, value)
 		_node.Meta = value
 	}
-	if value, ok := _c.mutation.Active(); ok {
-		_spec.SetField(cantus.FieldActive, field.TypeBool, value)
-		_node.Active = value
+	if value, ok := _c.mutation.Status(); ok {
+		_spec.SetField(cantus.FieldStatus, field.TypeEnum, value)
+		_node.Status = value
 	}
 	return _node, _spec
 }

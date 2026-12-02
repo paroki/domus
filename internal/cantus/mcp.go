@@ -22,7 +22,7 @@ type MCPSearchInput struct {
 	Kategori  string `json:"kategori,omitempty" jsonschema:"Liturgical category (e.g. Pembuka, Persembahan, Komuni)"`
 	Tag       string `json:"tag,omitempty" jsonschema:"Tag filter"`
 	NadaDasar string `json:"nadaDasar,omitempty" jsonschema:"Base musical key (e.g. D, C, 1=D)"`
-	Active    *bool  `json:"active,omitempty" jsonschema:"Filter by active status (defaults to true)"`
+	Status    string `json:"status,omitempty" jsonschema:"Filter by status: published, draft, or all (defaults to published)"`
 	Limit     int    `json:"limit,omitempty" jsonschema:"Maximum number of results (1-100, default 20)"`
 }
 
@@ -41,7 +41,7 @@ type MCPCantusItem struct {
 	Kredit    map[string]string    `json:"kredit,omitempty"`
 	Media     []domain.CantusMedia `json:"media,omitempty"`
 	Meta      map[string]any       `json:"meta,omitempty"`
-	Active    bool                 `json:"active"`
+	Status    string               `json:"status"`
 	CanManage bool                 `json:"canManage"`
 	CreatedBy *string              `json:"createdBy,omitempty"`
 	CreatedAt time.Time            `json:"createdAt"`
@@ -68,7 +68,7 @@ func toMCPCantusItem(c domain.CantusResponse) MCPCantusItem {
 		Kredit:    c.Kredit,
 		Media:     c.Media,
 		Meta:      c.Meta,
-		Active:    c.Active,
+		Status:    c.Status,
 		CanManage: c.CanManage,
 		CreatedBy: createdBy,
 		CreatedAt: c.CreatedAt,
@@ -101,7 +101,7 @@ type MCPCreateInput struct {
 	Kredit      map[string]string    `json:"kredit,omitempty" jsonschema:"Attribution map (lagu, syair, aransemen)"`
 	Media       []domain.CantusMedia `json:"media,omitempty" jsonschema:"Media attachments"`
 	Meta        map[string]any       `json:"meta,omitempty" jsonschema:"Additional metadata"`
-	Active      *bool                `json:"active,omitempty" jsonschema:"Active status (defaults to true)"`
+	Status      *string              `json:"status,omitempty" jsonschema:"Publication status: draft or published (defaults to published)"`
 	SourceS3Key *string              `json:"sourceS3Key,omitempty" jsonschema:"Optional S3 key of uploaded PDF (e.g. agent/...) to promote into cantus media"`
 	MediaTitle  *string              `json:"mediaTitle,omitempty" jsonschema:"Optional title for the promoted PDF media attachment"`
 }
@@ -121,7 +121,7 @@ type MCPUpdateInput struct {
 	Kredit      map[string]string    `json:"kredit,omitempty" jsonschema:"Attribution map"`
 	Media       []domain.CantusMedia `json:"media,omitempty" jsonschema:"Media attachments"`
 	Meta        map[string]any       `json:"meta,omitempty" jsonschema:"Additional metadata"`
-	Active      *bool                `json:"active,omitempty" jsonschema:"Active status"`
+	Status      *string              `json:"status,omitempty" jsonschema:"Publication status: draft or published"`
 	SourceS3Key *string              `json:"sourceS3Key,omitempty" jsonschema:"Optional S3 key of uploaded PDF (e.g. agent/...) to promote and append to cantus media"`
 	MediaTitle  *string              `json:"mediaTitle,omitempty" jsonschema:"Optional title for the promoted PDF media attachment"`
 }
@@ -210,9 +210,12 @@ func (f *Feature) mcpCantusSearch(ctx context.Context, _ *mcp.CallToolRequest, i
 	if err != nil {
 		return nil, MCPSearchOutput{}, err
 	}
-	active := true
-	if in.Active != nil {
-		active = *in.Active
+	status := strings.ToLower(strings.TrimSpace(in.Status))
+	switch status {
+	case "":
+		status = domain.StatusPublished
+	case "all":
+		status = ""
 	}
 	limit := in.Limit
 	if limit <= 0 {
@@ -230,7 +233,7 @@ func (f *Feature) mcpCantusSearch(ctx context.Context, _ *mcp.CallToolRequest, i
 			Kategori:  in.Kategori,
 			Tag:       in.Tag,
 			NadaDasar: in.NadaDasar,
-			Active:    &active,
+			Status:    status,
 		},
 		Limit: limit,
 	}, nil, nil, limit)
@@ -288,7 +291,7 @@ func (f *Feature) mcpCantusCreate(ctx context.Context, _ *mcp.CallToolRequest, i
 		Kredit:      in.Kredit,
 		Media:       in.Media,
 		Meta:        in.Meta,
-		Active:      in.Active,
+		Status:      in.Status,
 		SourceS3Key: in.SourceS3Key,
 		MediaTitle:  in.MediaTitle,
 	})
@@ -320,7 +323,7 @@ func (f *Feature) mcpCantusUpdate(ctx context.Context, _ *mcp.CallToolRequest, i
 		Kredit:      in.Kredit,
 		Media:       in.Media,
 		Meta:        in.Meta,
-		Active:      in.Active,
+		Status:      in.Status,
 		SourceS3Key: in.SourceS3Key,
 		MediaTitle:  in.MediaTitle,
 	})

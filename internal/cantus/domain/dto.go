@@ -20,6 +20,9 @@ const (
 	JenisMazmur = "mazmur"
 	JenisProfan = "profan"
 
+	StatusDraft     = "draft"
+	StatusPublished = "published"
+
 	MediaTypeImage = "image"
 	MediaTypePDF   = "pdf"
 	MediaTypeAudio = "audio"
@@ -64,7 +67,7 @@ type CantusResponse struct {
 	Kredit    map[string]string `json:"kredit,omitempty"`
 	Media     []CantusMedia     `json:"media,omitempty"`
 	Meta      map[string]any    `json:"meta,omitempty"`
-	Active    bool              `json:"active"`
+	Status    string            `json:"status"`
 	CanManage bool              `json:"canManage"`
 	CreatedBy *uuid.UUID        `json:"createdBy,omitempty"`
 	CreatedAt time.Time         `json:"createdAt"`
@@ -79,7 +82,7 @@ type CantusSearchFilter struct {
 	Kategori  string `json:"kategori,omitempty"`
 	Tag       string `json:"tag,omitempty"`
 	NadaDasar string `json:"nadaDasar,omitempty"`
-	Active    *bool  `json:"active,omitempty"`
+	Status    string `json:"status,omitempty" validate:"omitempty,oneof=draft published"`
 }
 
 // SearchCantusRequest searches the global cantus catalog with query, filters, and cursor pagination.
@@ -104,7 +107,7 @@ type CreateCantusRequest struct {
 	Kredit      map[string]string `json:"kredit,omitempty"`
 	Media       []CantusMedia     `json:"media,omitempty"`
 	Meta        map[string]any    `json:"meta,omitempty"`
-	Active      *bool             `json:"active,omitempty"`
+	Status      *string           `json:"status,omitempty" validate:"omitempty,oneof=draft published"`
 	SourceS3Key *string           `json:"sourceS3Key,omitempty"`
 	MediaTitle  *string           `json:"mediaTitle,omitempty"`
 }
@@ -123,7 +126,7 @@ type UpdateCantusRequest struct {
 	Kredit      map[string]string `json:"kredit,omitempty"`
 	Media       []CantusMedia     `json:"media,omitempty"`
 	Meta        map[string]any    `json:"meta,omitempty"`
-	Active      *bool             `json:"active,omitempty"`
+	Status      *string           `json:"status,omitempty" validate:"omitempty,oneof=draft published"`
 	SourceS3Key *string           `json:"sourceS3Key,omitempty"`
 	MediaTitle  *string           `json:"mediaTitle,omitempty"`
 }

@@ -54,8 +54,8 @@ type Cantus struct {
 	Media []schema.CantusMediaItem `json:"media,omitempty"`
 	// Meta holds the value of the "meta" field.
 	Meta map[string]interface{} `json:"meta,omitempty"`
-	// Active holds the value of the "active" field.
-	Active       bool `json:"active,omitempty"`
+	// Status holds the value of the "status" field.
+	Status       cantus.Status `json:"status,omitempty"`
 	selectValues sql.SelectValues
 }
 
@@ -68,9 +68,7 @@ func (*Cantus) scanValues(columns []string) ([]any, error) {
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
 		case cantus.FieldTag, cantus.FieldKredit, cantus.FieldMedia, cantus.FieldMeta:
 			values[i] = new([]byte)
-		case cantus.FieldActive:
-			values[i] = new(sql.NullBool)
-		case cantus.FieldSlug, cantus.FieldJenis, cantus.FieldSumber, cantus.FieldNomor, cantus.FieldJudul, cantus.FieldKategori, cantus.FieldNadaDasar, cantus.FieldLirik:
+		case cantus.FieldSlug, cantus.FieldJenis, cantus.FieldSumber, cantus.FieldNomor, cantus.FieldJudul, cantus.FieldKategori, cantus.FieldNadaDasar, cantus.FieldLirik, cantus.FieldStatus:
 			values[i] = new(sql.NullString)
 		case cantus.FieldCreatedAt, cantus.FieldUpdatedAt, cantus.FieldDeletedAt:
 			values[i] = new(sql.NullTime)
@@ -215,11 +213,11 @@ func (_m *Cantus) assignValues(columns []string, values []any) error {
 					return fmt.Errorf("unmarshal field meta: %w", err)
 				}
 			}
-		case cantus.FieldActive:
-			if value, ok := values[i].(*sql.NullBool); !ok {
-				return fmt.Errorf("unexpected type %T for field active", values[i])
+		case cantus.FieldStatus:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field status", values[i])
 			} else if value.Valid {
-				_m.Active = value.Bool
+				_m.Status = cantus.Status(value.String)
 			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
@@ -324,8 +322,8 @@ func (_m *Cantus) String() string {
 	builder.WriteString("meta=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Meta))
 	builder.WriteString(", ")
-	builder.WriteString("active=")
-	builder.WriteString(fmt.Sprintf("%v", _m.Active))
+	builder.WriteString("status=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Status))
 	builder.WriteByte(')')
 	return builder.String()
 }

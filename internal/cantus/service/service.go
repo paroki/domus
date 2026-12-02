@@ -110,6 +110,12 @@ func (s *Service) Search(
 		filter.Kategori = strings.TrimSpace(filter.Kategori)
 		filter.Tag = strings.TrimSpace(filter.Tag)
 		filter.NadaDasar = strings.TrimSpace(filter.NadaDasar)
+		filter.Status = strings.ToLower(strings.TrimSpace(filter.Status))
+		if filter.Status != "" {
+			if _, err := validateStatus(filter.Status); err != nil {
+				return nil, false, err
+			}
+		}
 	}
 	rows, err := s.repo.Search(ctx, strings.TrimSpace(req.Q), filter, cursorCreatedAt, cursorID, limit+1)
 	if err != nil {
@@ -189,9 +195,13 @@ func (s *Service) Create(ctx context.Context, actorID uuid.UUID, req domain.Crea
 		mediaItems = append(mediaItems, promoted)
 	}
 
-	active := true
-	if req.Active != nil {
-		active = *req.Active
+	status := cantus.StatusPublished
+	if req.Status != nil {
+		parsedStatus, statusErr := validateStatus(*req.Status)
+		if statusErr != nil {
+			return domain.CantusResponse{}, statusErr
+		}
+		status = parsedStatus
 	}
 	var createdBy *uuid.UUID
 	if actorID != uuid.Nil {
@@ -211,7 +221,7 @@ func (s *Service) Create(ctx context.Context, actorID uuid.UUID, req domain.Crea
 		Kredit:    normalizeKredit(req.Kredit),
 		Media:     mediaItems,
 		Meta:      req.Meta,
-		Active:    active,
+		Status:    status,
 		CreatedBy: createdBy,
 	}
 
@@ -344,7 +354,13 @@ func (s *Service) Update(ctx context.Context, actorID, id uuid.UUID, req domain.
 	if req.Meta != nil {
 		params.Meta = req.Meta
 	}
-	params.Active = req.Active
+	if req.Status != nil {
+		parsedStatus, statusErr := validateStatus(*req.Status)
+		if statusErr != nil {
+			return domain.CantusResponse{}, statusErr
+		}
+		params.Status = &parsedStatus
+	}
 
 	updated, err := s.repo.Update(ctx, id, params)
 	if ent.IsNotFound(err) {
@@ -482,6 +498,17 @@ func validateJenis(raw string) (cantus.Jenis, error) {
 		return cantus.JenisProfan, nil
 	default:
 		return "", domain.ValidationError("jenis", "INVALID_JENIS", "Jenis must be one of: lagu, mazmur, profan.")
+	}
+}
+
+func validateStatus(raw string) (cantus.Status, error) {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case domain.StatusDraft:
+		return cantus.StatusDraft, nil
+	case domain.StatusPublished:
+		return cantus.StatusPublished, nil
+	default:
+		return "", domain.ValidationError("status", "INVALID_STATUS", "Status must be one of: draft, published.")
 	}
 }
 
@@ -626,7 +653,7 @@ func toResponse(c *ent.Cantus, canManage bool, s3Client *s3x.Client) domain.Cant
 		Kredit:    c.Kredit,
 		Media:     media,
 		Meta:      c.Meta,
-		Active:    c.Active,
+		Status:    string(c.Status),
 		CanManage: canManage,
 		CreatedBy: c.CreatedBy,
 		CreatedAt: c.CreatedAt,

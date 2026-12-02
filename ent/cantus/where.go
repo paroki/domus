@@ -115,11 +115,6 @@ func Lirik(v string) predicate.Cantus {
 	return predicate.Cantus(sql.FieldEQ(FieldLirik, v))
 }
 
-// Active applies equality check predicate on the "active" field. It's identical to ActiveEQ.
-func Active(v bool) predicate.Cantus {
-	return predicate.Cantus(sql.FieldEQ(FieldActive, v))
-}
-
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
 func CreatedAtEQ(v time.Time) predicate.Cantus {
 	return predicate.Cantus(sql.FieldEQ(FieldCreatedAt, v))
@@ -905,14 +900,24 @@ func MetaNotNil() predicate.Cantus {
 	return predicate.Cantus(sql.FieldNotNull(FieldMeta))
 }
 
-// ActiveEQ applies the EQ predicate on the "active" field.
-func ActiveEQ(v bool) predicate.Cantus {
-	return predicate.Cantus(sql.FieldEQ(FieldActive, v))
+// StatusEQ applies the EQ predicate on the "status" field.
+func StatusEQ(v Status) predicate.Cantus {
+	return predicate.Cantus(sql.FieldEQ(FieldStatus, v))
 }
 
-// ActiveNEQ applies the NEQ predicate on the "active" field.
-func ActiveNEQ(v bool) predicate.Cantus {
-	return predicate.Cantus(sql.FieldNEQ(FieldActive, v))
+// StatusNEQ applies the NEQ predicate on the "status" field.
+func StatusNEQ(v Status) predicate.Cantus {
+	return predicate.Cantus(sql.FieldNEQ(FieldStatus, v))
+}
+
+// StatusIn applies the In predicate on the "status" field.
+func StatusIn(vs ...Status) predicate.Cantus {
+	return predicate.Cantus(sql.FieldIn(FieldStatus, vs...))
+}
+
+// StatusNotIn applies the NotIn predicate on the "status" field.
+func StatusNotIn(vs ...Status) predicate.Cantus {
+	return predicate.Cantus(sql.FieldNotIn(FieldStatus, vs...))
 }
 
 // And groups predicates with the AND operator between them.

@@ -293,16 +293,16 @@ func (_u *CantusUpdate) ClearMeta() *CantusUpdate {
 	return _u
 }
 
-// SetActive sets the "active" field.
-func (_u *CantusUpdate) SetActive(v bool) *CantusUpdate {
-	_u.mutation.SetActive(v)
+// SetStatus sets the "status" field.
+func (_u *CantusUpdate) SetStatus(v cantus.Status) *CantusUpdate {
+	_u.mutation.SetStatus(v)
 	return _u
 }
 
-// SetNillableActive sets the "active" field if the given value is not nil.
-func (_u *CantusUpdate) SetNillableActive(v *bool) *CantusUpdate {
+// SetNillableStatus sets the "status" field if the given value is not nil.
+func (_u *CantusUpdate) SetNillableStatus(v *cantus.Status) *CantusUpdate {
 	if v != nil {
-		_u.SetActive(*v)
+		_u.SetStatus(*v)
 	}
 	return _u
 }
@@ -369,6 +369,11 @@ func (_u *CantusUpdate) check() error {
 	if v, ok := _u.mutation.Judul(); ok {
 		if err := cantus.JudulValidator(v); err != nil {
 			return &ValidationError{Name: "judul", err: fmt.Errorf(`ent: validator failed for field "Cantus.judul": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.Status(); ok {
+		if err := cantus.StatusValidator(v); err != nil {
+			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "Cantus.status": %w`, err)}
 		}
 	}
 	return nil
@@ -477,8 +482,8 @@ func (_u *CantusUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if _u.mutation.MetaCleared() {
 		_spec.ClearField(cantus.FieldMeta, field.TypeJSON)
 	}
-	if value, ok := _u.mutation.Active(); ok {
-		_spec.SetField(cantus.FieldActive, field.TypeBool, value)
+	if value, ok := _u.mutation.Status(); ok {
+		_spec.SetField(cantus.FieldStatus, field.TypeEnum, value)
 	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
@@ -762,16 +767,16 @@ func (_u *CantusUpdateOne) ClearMeta() *CantusUpdateOne {
 	return _u
 }
 
-// SetActive sets the "active" field.
-func (_u *CantusUpdateOne) SetActive(v bool) *CantusUpdateOne {
-	_u.mutation.SetActive(v)
+// SetStatus sets the "status" field.
+func (_u *CantusUpdateOne) SetStatus(v cantus.Status) *CantusUpdateOne {
+	_u.mutation.SetStatus(v)
 	return _u
 }
 
-// SetNillableActive sets the "active" field if the given value is not nil.
-func (_u *CantusUpdateOne) SetNillableActive(v *bool) *CantusUpdateOne {
+// SetNillableStatus sets the "status" field if the given value is not nil.
+func (_u *CantusUpdateOne) SetNillableStatus(v *cantus.Status) *CantusUpdateOne {
 	if v != nil {
-		_u.SetActive(*v)
+		_u.SetStatus(*v)
 	}
 	return _u
 }
@@ -851,6 +856,11 @@ func (_u *CantusUpdateOne) check() error {
 	if v, ok := _u.mutation.Judul(); ok {
 		if err := cantus.JudulValidator(v); err != nil {
 			return &ValidationError{Name: "judul", err: fmt.Errorf(`ent: validator failed for field "Cantus.judul": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.Status(); ok {
+		if err := cantus.StatusValidator(v); err != nil {
+			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "Cantus.status": %w`, err)}
 		}
 	}
 	return nil
@@ -976,8 +986,8 @@ func (_u *CantusUpdateOne) sqlSave(ctx context.Context) (_node *Cantus, err erro
 	if _u.mutation.MetaCleared() {
 		_spec.ClearField(cantus.FieldMeta, field.TypeJSON)
 	}
-	if value, ok := _u.mutation.Active(); ok {
-		_spec.SetField(cantus.FieldActive, field.TypeBool, value)
+	if value, ok := _u.mutation.Status(); ok {
+		_spec.SetField(cantus.FieldStatus, field.TypeEnum, value)
 	}
 	_node = &Cantus{config: _u.config}
 	_spec.Assign = _node.assignValues

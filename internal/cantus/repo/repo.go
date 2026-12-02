@@ -103,8 +103,8 @@ func (r *Repository) Search(
 	if filter.NadaDasar != "" {
 		query = query.Where(cantus.NadaDasarEqualFold(filter.NadaDasar))
 	}
-	if filter.Active != nil {
-		query = query.Where(cantus.ActiveEQ(*filter.Active))
+	if filter.Status != "" {
+		query = query.Where(cantus.StatusEQ(cantus.Status(filter.Status)))
 	}
 	if filter.Tag != "" {
 		query = query.Where(predicate.Cantus(func(s *sql.Selector) {
@@ -137,7 +137,7 @@ type CreateParams struct {
 	Kredit    map[string]string
 	Media     []schema.CantusMediaItem
 	Meta      map[string]any
-	Active    bool
+	Status    cantus.Status
 	CreatedBy *uuid.UUID
 }
 
@@ -148,7 +148,7 @@ func (r *Repository) Create(ctx context.Context, p CreateParams) (*ent.Cantus, e
 		SetJenis(p.Jenis).
 		SetJudul(p.Judul).
 		SetTag(p.Tag).
-		SetActive(p.Active)
+		SetStatus(p.Status)
 	if p.Sumber != nil {
 		cre.SetSumber(*p.Sumber)
 	}
@@ -189,7 +189,7 @@ func (r *Repository) Reactivate(ctx context.Context, id uuid.UUID, p CreateParam
 		SetJenis(p.Jenis).
 		SetJudul(p.Judul).
 		SetTag(p.Tag).
-		SetActive(p.Active)
+		SetStatus(p.Status)
 
 	if p.Sumber != nil {
 		upd.SetSumber(*p.Sumber)
@@ -258,7 +258,7 @@ type UpdateParams struct {
 	Kredit    map[string]string
 	Media     []schema.CantusMediaItem
 	Meta      map[string]any
-	Active    *bool
+	Status    *cantus.Status
 }
 
 // Update mutates mutable fields on a non-deleted Cantus row.
@@ -332,8 +332,8 @@ func (r *Repository) Update(ctx context.Context, id uuid.UUID, p UpdateParams) (
 			upd.SetMeta(p.Meta)
 		}
 	}
-	if p.Active != nil {
-		upd.SetActive(*p.Active)
+	if p.Status != nil {
+		upd.SetStatus(*p.Status)
 	}
 	return upd.Save(ctx)
 }

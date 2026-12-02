@@ -53,7 +53,7 @@ func (Cantus) Fields() []ent.Field {
 		field.JSON("kredit", map[string]string{}).Optional(),
 		field.JSON("media", []CantusMediaItem{}).Optional(),
 		field.JSON("meta", map[string]any{}).Optional(),
-		field.Bool("active").Default(true),
+		field.Enum("status").Values("draft", "published").Default("published"),
 	}
 }
 
@@ -65,7 +65,7 @@ func (Cantus) Indexes() []ent.Index {
 			Annotations(entsql.IndexWhere("deleted_at IS NULL")).
 			StorageKey("cantus_slug_active_unique"),
 		index.Fields("sumber", "nomor"),
-		index.Fields("jenis", "sumber", "active"),
+		index.Fields("jenis", "sumber", "status"),
 		index.Fields("judul"),
 	}
 }

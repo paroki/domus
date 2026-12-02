@@ -176,7 +176,7 @@ func (s *CantusFeatureSuite) TestCRUD_ConflictReactivateInUseAndFacade() {
 	created := s.GetResponse().Data
 	s.Equal("ps-321_roh_kudus", created.Slug)
 	s.Equal([]string{"pentakosta", "pembuka"}, created.Tag)
-	s.True(created.Active)
+	s.Equal(domain.StatusPublished, created.Status)
 
 	// Cross-feature GetCantus facade
 	facadeRow, err := s.cantusFeature.GetCantus(context.Background(), created.ID)
@@ -194,15 +194,15 @@ func (s *CantusFeatureSuite) TestCRUD_ConflictReactivateInUseAndFacade() {
 
 	// Partial PATCH update
 	newJudul := "Datanglah Roh Kudus (Revisi)"
-	activeFalse := false
+	statusDraft := domain.StatusDraft
 	s.Request("/api/cantus/"+created.ID.String(), http.MethodPatch, domain.UpdateCantusRequest{
 		Judul:  &newJudul,
-		Active: &activeFalse,
+		Status: &statusDraft,
 	})
 	s.OK()
 	updated := s.GetResponse().Data
 	s.Equal(newJudul, updated.Judul)
-	s.False(updated.Active)
+	s.Equal(domain.StatusDraft, updated.Status)
 
 	// InUseChecker blocks DELETE with 409 CANTUS_IN_USE
 	s.cantusFeature.SetInUseChecker(func(_ context.Context, id uuid.UUID) (bool, error) {
@@ -235,7 +235,7 @@ func (s *CantusFeatureSuite) TestCRUD_ConflictReactivateInUseAndFacade() {
 	s.Equal(created.ID, reactivated.ID)
 	s.Equal("mazmur", reactivated.Jenis)
 	s.Equal("Mazmur Reactivated", reactivated.Judul)
-	s.True(reactivated.Active)
+	s.Equal(domain.StatusPublished, reactivated.Status)
 	s.Nil(reactivated.Sumber)
 }
 
@@ -304,7 +304,7 @@ func (s *CantusFeatureSuite) TestSearch_FiltersTagContainmentAndCursor() {
 			"jenis":  "profan",
 			"judul":  "Mars Lingkungan",
 			"tag":    []string{"komunitas"},
-			"active": false,
+			"status": "draft",
 		},
 	}
 	for _, e := range entries {

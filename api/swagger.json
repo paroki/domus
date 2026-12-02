@@ -279,9 +279,6 @@
             },
             "domain.CantusResponse": {
                 "properties": {
-                    "active": {
-                        "type": "boolean"
-                    },
                     "canManage": {
                         "type": "boolean"
                     },
@@ -332,6 +329,9 @@
                     "slug": {
                         "type": "string"
                     },
+                    "status": {
+                        "type": "string"
+                    },
                     "sumber": {
                         "type": "string"
                     },
@@ -350,9 +350,6 @@
             },
             "domain.CantusSearchFilter": {
                 "properties": {
-                    "active": {
-                        "type": "boolean"
-                    },
                     "jenis": {
                         "enum": [
                             "lagu",
@@ -368,6 +365,13 @@
                         "type": "string"
                     },
                     "slug": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "enum": [
+                            "draft",
+                            "published"
+                        ],
                         "type": "string"
                     },
                     "sumber": {
@@ -463,9 +467,6 @@
             },
             "domain.CreateCantusRequest": {
                 "properties": {
-                    "active": {
-                        "type": "boolean"
-                    },
                     "jenis": {
                         "enum": [
                             "lagu",
@@ -514,6 +515,13 @@
                         "type": "string"
                     },
                     "sourceS3Key": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "enum": [
+                            "draft",
+                            "published"
+                        ],
                         "type": "string"
                     },
                     "sumber": {
@@ -2437,6 +2445,18 @@
                         "type": "boolean"
                     },
                     "jabatan": {
+                        "enum": [
+                            "uskup",
+                            "vikjen",
+                            "sekjen",
+                            "ekonom",
+                            "vikep",
+                            "pastor_kepala",
+                            "pastor_rekan",
+                            "administrator_paroki",
+                            "diakon",
+                            "lainnya"
+                        ],
                         "type": "string"
                     },
                     "keuskupanId": {
@@ -2534,6 +2554,18 @@
             "domain.KlerusSearchFilter": {
                 "properties": {
                     "jabatan": {
+                        "enum": [
+                            "uskup",
+                            "vikjen",
+                            "sekjen",
+                            "ekonom",
+                            "vikep",
+                            "pastor_kepala",
+                            "pastor_rekan",
+                            "administrator_paroki",
+                            "diakon",
+                            "lainnya"
+                        ],
                         "type": "string"
                     },
                     "jenis": {
@@ -5382,9 +5414,6 @@
             },
             "domain.UpdateCantusRequest": {
                 "properties": {
-                    "active": {
-                        "type": "boolean"
-                    },
                     "jenis": {
                         "enum": [
                             "lagu",
@@ -5432,6 +5461,13 @@
                         "type": "string"
                     },
                     "sourceS3Key": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "enum": [
+                            "draft",
+                            "published"
+                        ],
                         "type": "string"
                     },
                     "sumber": {
