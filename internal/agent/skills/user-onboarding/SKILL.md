@@ -17,7 +17,7 @@ Gunakan skill ini saat pengguna berada di `/onboarding` (`pageContext.path` = `/
 ## Langkah Eksekusi
 
 ### Langkah 1 — Tanyakan Panggilan
-- Panggil `agent_ask_user` dengan pertanyaan singkat, misalnya: *"Halo! Saya Gabriel, asisten Domus Anda. Saya enaknya memanggil Anda dengan sebutan apa?"*
+- Panggil `agent_ask_user` dengan pertanyaan singkat, misalnya: *"Halo! Saya Gabriel, Frontdesk Aplikasi Domus. Saya enaknya memanggil Anda dengan sebutan apa?"*
 - Sertakan 3–4 opsi praktis sesuai konteks paroki/Indonesia (misal: `Nama depan saja`, `Bapak / Ibu`, `Mas / Mba`, `Kakak`) dan WAJIB set `allowCustom: true` agar pengguna bisa mengetik panggilan sendiri.
 - Jika pengguna memilih opsi umum seperti `Bapak / Ibu` atau `Mas / Mba`, boleh kombinasikan dengan nama mereka secara natural saat menyapa.
 

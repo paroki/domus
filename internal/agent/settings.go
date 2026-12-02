@@ -66,7 +66,7 @@ func (f *Feature) RegisterSettings(s *setting.Store) {
 		Key:         SettingModelGabriel,
 		Group:       groupModelRouting,
 		Label:       "Model Gabriel",
-		Description: "Model chat utama untuk asisten Gabriel (format: <providerId>:<modelId>).",
+		Description: "Model chat utama untuk Gabriel (Frontdesk Aplikasi Domus) (format: <providerId>:<modelId>).",
 		Placeholder: "<providerId>:gemini-2.5-flash",
 	})
 	s.Register(setting.Descriptor{
@@ -130,7 +130,7 @@ func (f *Feature) RegisterSettings(s *setting.Store) {
 		Key:          SettingPromptGabriel,
 		Group:        groupPersonaPrompts,
 		Label:        "Prompt Gabriel",
-		Description:  "Instruksi sistem default untuk asisten Gabriel.",
+		Description:  "Instruksi sistem default untuk Gabriel (Frontdesk Aplikasi Domus).",
 		Multiline:    true,
 		DefaultValue: strings.TrimSpace(prompts.Gabriel),
 	})

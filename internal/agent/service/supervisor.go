@@ -137,7 +137,7 @@ func buildSupervisorRunner(ctx context.Context, cfg supervisorConfig) (*adk.Runn
 	specs := []subAgentSpec{
 		{
 			name:   "mikael",
-			desc:   "Parish events and RSVP specialist. Handles event_list, event_get, event_create, event_update, event_rsvp, and event_list_rsvps.",
+			desc:   "Parish and organization events, schedules (including Mass schedules), and RSVP specialist. Handles event_list, event_get, event_create, event_update, event_rsvp, and event_list_rsvps.",
 			model:  cfg.MikaelModel,
 			prompt: cfg.MikaelPrompt,
 			tools:  cfg.MikaelTools,
@@ -158,7 +158,7 @@ func buildSupervisorRunner(ctx context.Context, cfg supervisorConfig) (*adk.Runn
 		},
 		{
 			name:   "gregorius",
-			desc:   "Koordinator Liturgi & Petugas Liturgi specialist. Handles liturgi_list_misa, liturgi_list_tugas, liturgi_create_misa, liturgi_update_misa, liturgi_set_petugas, liturgi_respond_tugas, and liturgi_approve_pengganti.",
+			desc:   "Koordinator Liturgi & Petugas Liturgi specialist. Handles liturgical duties and Mass duty/song coordination via liturgi_list_tugas, liturgi_set_petugas, liturgi_respond_tugas, liturgi_approve_pengganti, liturgi_list_misa, liturgi_create_misa, and liturgi_update_misa.",
 			model:  cfg.GregoriusModel,
 			prompt: cfg.GregoriusPrompt,
 			tools:  cfg.GregoriusTools,
@@ -209,7 +209,7 @@ func buildSupervisorRunner(ctx context.Context, cfg supervisorConfig) (*adk.Runn
 
 	gabrielAgent, err := adk.NewChatModelAgent(ctx, &adk.ChatModelAgentConfig{
 		Name:          "gabriel",
-		Description:   "Primary Domus parish AI assistant supervisor.",
+		Description:   "Domus application Frontdesk and primary AI supervisor.",
 		Model:         cfg.GabrielModel,
 		MaxIterations: 8,
 		Handlers:      []adk.ChatModelAgentMiddleware{patchHandler, skillHandler},
