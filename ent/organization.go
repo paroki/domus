@@ -36,8 +36,8 @@ type Organization struct {
 	WilayahID *uuid.UUID `json:"wilayah_id,omitempty"`
 	// LingkunganID holds the value of the "lingkungan_id" field.
 	LingkunganID *uuid.UUID `json:"lingkungan_id,omitempty"`
-	// Kind holds the value of the "kind" field.
-	Kind organization.Kind `json:"kind,omitempty"`
+	// Jenis holds the value of the "jenis" field.
+	Jenis organization.Jenis `json:"jenis,omitempty"`
 	// Code holds the value of the "code" field.
 	Code int `json:"code,omitempty"`
 	// Slug holds the value of the "slug" field.
@@ -140,7 +140,7 @@ func (*Organization) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullBool)
 		case organization.FieldCode:
 			values[i] = new(sql.NullInt64)
-		case organization.FieldKind, organization.FieldSlug, organization.FieldName, organization.FieldDescription:
+		case organization.FieldJenis, organization.FieldSlug, organization.FieldName, organization.FieldDescription:
 			values[i] = new(sql.NullString)
 		case organization.FieldCreatedAt, organization.FieldUpdatedAt, organization.FieldDeletedAt:
 			values[i] = new(sql.NullTime)
@@ -227,11 +227,11 @@ func (_m *Organization) assignValues(columns []string, values []any) error {
 				_m.LingkunganID = new(uuid.UUID)
 				*_m.LingkunganID = *value.S.(*uuid.UUID)
 			}
-		case organization.FieldKind:
+		case organization.FieldJenis:
 			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field kind", values[i])
+				return fmt.Errorf("unexpected type %T for field jenis", values[i])
 			} else if value.Valid {
-				_m.Kind = organization.Kind(value.String)
+				_m.Jenis = organization.Jenis(value.String)
 			}
 		case organization.FieldCode:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
@@ -369,8 +369,8 @@ func (_m *Organization) String() string {
 		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
 	builder.WriteString(", ")
-	builder.WriteString("kind=")
-	builder.WriteString(fmt.Sprintf("%v", _m.Kind))
+	builder.WriteString("jenis=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Jenis))
 	builder.WriteString(", ")
 	builder.WriteString("code=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Code))

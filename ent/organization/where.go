@@ -526,24 +526,24 @@ func LingkunganIDNotNil() predicate.Organization {
 	return predicate.Organization(sql.FieldNotNull(FieldLingkunganID))
 }
 
-// KindEQ applies the EQ predicate on the "kind" field.
-func KindEQ(v Kind) predicate.Organization {
-	return predicate.Organization(sql.FieldEQ(FieldKind, v))
+// JenisEQ applies the EQ predicate on the "jenis" field.
+func JenisEQ(v Jenis) predicate.Organization {
+	return predicate.Organization(sql.FieldEQ(FieldJenis, v))
 }
 
-// KindNEQ applies the NEQ predicate on the "kind" field.
-func KindNEQ(v Kind) predicate.Organization {
-	return predicate.Organization(sql.FieldNEQ(FieldKind, v))
+// JenisNEQ applies the NEQ predicate on the "jenis" field.
+func JenisNEQ(v Jenis) predicate.Organization {
+	return predicate.Organization(sql.FieldNEQ(FieldJenis, v))
 }
 
-// KindIn applies the In predicate on the "kind" field.
-func KindIn(vs ...Kind) predicate.Organization {
-	return predicate.Organization(sql.FieldIn(FieldKind, vs...))
+// JenisIn applies the In predicate on the "jenis" field.
+func JenisIn(vs ...Jenis) predicate.Organization {
+	return predicate.Organization(sql.FieldIn(FieldJenis, vs...))
 }
 
-// KindNotIn applies the NotIn predicate on the "kind" field.
-func KindNotIn(vs ...Kind) predicate.Organization {
-	return predicate.Organization(sql.FieldNotIn(FieldKind, vs...))
+// JenisNotIn applies the NotIn predicate on the "jenis" field.
+func JenisNotIn(vs ...Jenis) predicate.Organization {
+	return predicate.Organization(sql.FieldNotIn(FieldJenis, vs...))
 }
 
 // CodeEQ applies the EQ predicate on the "code" field.

@@ -561,7 +561,7 @@ func (s *UserFeatureSuite) TestAuthRolesAndMeOrgAdminResolution() {
 	}
 	org, err := s.client.Organization.Create().
 		SetParokiID(parokiID).
-		SetKind("section").
+		SetJenis("kategorial").
 		SetCode(1).
 		SetSlug("omk").
 		SetName("Orang Muda Katolik").

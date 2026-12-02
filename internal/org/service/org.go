@@ -23,12 +23,12 @@ func (s *Service) SearchOrganizations(
 	cursorID *uuid.UUID,
 	limit int,
 ) ([]domain.OrganizationResponse, bool, error) {
-	var kind, slug string
+	var jenis, slug string
 	var code *int
 	var active *bool
 	var parentID, memberUserID *uuid.UUID
 	if req.Filter != nil {
-		kind = req.Filter.Kind
+		jenis = req.Filter.Jenis
 		code = req.Filter.Code
 		slug = strings.TrimSpace(req.Filter.Slug)
 		active = req.Filter.Active
@@ -43,7 +43,7 @@ func (s *Service) SearchOrganizations(
 		ctx,
 		p.ParokiID,
 		strings.TrimSpace(req.Q),
-		kind,
+		jenis,
 		code,
 		slug,
 		active,
@@ -163,9 +163,9 @@ func (s *Service) CreateOrganization(ctx context.Context, p authx.Principal, req
 		}
 	}
 
-	kind := organization.KindSection
-	if req.Kind != "" {
-		kind = organization.Kind(req.Kind)
+	jenis := organization.JenisKomunitas
+	if req.Jenis != "" {
+		jenis = organization.Jenis(req.Jenis)
 	}
 	active := true
 	if req.Active != nil {
@@ -176,7 +176,7 @@ func (s *Service) CreateOrganization(ctx context.Context, p authx.Principal, req
 		ParentID:     req.ParentID,
 		WilayahID:    req.WilayahID,
 		LingkunganID: req.LingkunganID,
-		Kind:         kind,
+		Jenis:        jenis,
 		Code:         req.Code,
 		Slug:         slug,
 		Name:         name,
@@ -288,10 +288,10 @@ func (s *Service) UpdateOrganization(ctx context.Context, p authx.Principal, id 
 		return domain.OrganizationResponse{}, err
 	}
 
-	var kindPtr *organization.Kind
-	if req.Kind != nil {
-		k := organization.Kind(*req.Kind)
-		kindPtr = &k
+	var jenisPtr *organization.Jenis
+	if req.Jenis != nil {
+		j := organization.Jenis(*req.Jenis)
+		jenisPtr = &j
 	}
 	var codePtr *int
 	if req.Code != nil {
@@ -337,7 +337,7 @@ func (s *Service) UpdateOrganization(ctx context.Context, p authx.Principal, id 
 		req.ParentID,
 		req.WilayahID,
 		req.LingkunganID,
-		kindPtr,
+		jenisPtr,
 		codePtr,
 		slugPtr,
 		namePtr,

@@ -45,7 +45,7 @@ type MCPEvent struct {
 	OrgID              *string                  `json:"orgId,omitempty"`
 	OrgCode            string                   `json:"orgCode,omitempty"`
 	OrgName            string                   `json:"orgName,omitempty"`
-	OrgKind            string                   `json:"orgKind,omitempty"`
+	OrgJenis           string                   `json:"orgJenis,omitempty"`
 	CreatedBy          string                   `json:"createdBy"`
 	Title              string                   `json:"title"`
 	Jenis              *string                  `json:"jenis,omitempty"`
@@ -545,7 +545,7 @@ func toMCPEvent(e domain.EventResponse, loc *time.Location) MCPEvent {
 		OrgID:              orgID,
 		OrgCode:            e.OrgCode,
 		OrgName:            e.OrgName,
-		OrgKind:            e.OrgKind,
+		OrgJenis:           e.OrgJenis,
 		CreatedBy:          e.CreatedBy.String(),
 		Title:              e.Title,
 		Jenis:              e.Jenis,

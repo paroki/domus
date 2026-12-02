@@ -59,7 +59,7 @@ type EventResponse struct {
 	OrgID              *uuid.UUID                `json:"orgId,omitempty"`
 	OrgCode            string                    `json:"orgCode,omitempty"`
 	OrgName            string                    `json:"orgName,omitempty"`
-	OrgKind            string                    `json:"orgKind,omitempty"`
+	OrgJenis           string                    `json:"orgJenis,omitempty"`
 	CreatedBy          uuid.UUID                 `json:"createdBy"`
 	Title              string                    `json:"title"`
 	Jenis              *string                   `json:"jenis,omitempty"`

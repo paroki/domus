@@ -1233,7 +1233,7 @@ var (
 		{Name: "paroki_id", Type: field.TypeUUID},
 		{Name: "wilayah_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "lingkungan_id", Type: field.TypeUUID, Nullable: true},
-		{Name: "kind", Type: field.TypeEnum, Enums: []string{"dpp", "bgkp", "section", "categorical", "wilayah", "lingkungan", "community"}, Default: "section"},
+		{Name: "jenis", Type: field.TypeEnum, Enums: []string{"struktural", "kategorial", "komunitas", "panitia"}, Default: "komunitas"},
 		{Name: "code", Type: field.TypeInt},
 		{Name: "slug", Type: field.TypeString},
 		{Name: "name", Type: field.TypeString},
@@ -1266,7 +1266,7 @@ var (
 				Columns: []*schema.Column{OrganizationsColumns[6], OrganizationsColumns[11]},
 			},
 			{
-				Name:    "organization_paroki_id_kind_active",
+				Name:    "organization_paroki_id_jenis_active",
 				Unique:  false,
 				Columns: []*schema.Column{OrganizationsColumns[6], OrganizationsColumns[9], OrganizationsColumns[14]},
 			},

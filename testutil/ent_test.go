@@ -387,7 +387,7 @@ func TestOrgSchemas_HierarchyUniquenessAndMixins(t *testing.T) {
 	// Organization parent/child self-edge.
 	parent, err := client.Organization.Create().
 		SetParokiID(parokiID).
-		SetKind(organization.KindDpp).
+		SetJenis(organization.JenisStruktural).
 		SetCode(1).
 		SetSlug("dpp-01").
 		SetName("Dewan Pastoral Paroki").
@@ -398,10 +398,10 @@ func TestOrgSchemas_HierarchyUniquenessAndMixins(t *testing.T) {
 	child, err := client.Organization.Create().
 		SetParokiID(parokiID).
 		SetParent(parent).
-		SetKind(organization.KindSection).
+		SetJenis(organization.JenisKomunitas).
 		SetCode(2).
-		SetSlug("sek-lit").
-		SetName("Seksi Liturgi").
+		SetSlug("koor-01").
+		SetName("Paduan Suara").
 		Save(ctx)
 	require.NoError(t, err)
 	require.NotNil(t, child.ParentID)

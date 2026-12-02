@@ -8,7 +8,7 @@ import (
 	"github.com/google/uuid"
 )
 
-// Organization represents a parish organizational unit (DPP, BGKP, section, zone, ward, etc.).
+// Organization represents a parish organizational unit (struktural, kategorial, komunitas, panitia).
 type Organization struct {
 	ent.Schema
 }
@@ -29,7 +29,7 @@ func (Organization) Fields() []ent.Field {
 		field.UUID("parent_id", uuid.UUID{}).Optional().Nillable(),
 		field.UUID("wilayah_id", uuid.UUID{}).Optional().Nillable(),
 		field.UUID("lingkungan_id", uuid.UUID{}).Optional().Nillable(),
-		field.Enum("kind").Values("dpp", "bgkp", "section", "categorical", "wilayah", "lingkungan", "community").Default("section"),
+		field.Enum("jenis").Values("struktural", "kategorial", "komunitas", "panitia").Default("komunitas"),
 		field.Int("code").Positive(),
 		field.String("slug").NotEmpty(),
 		field.String("name").NotEmpty(),
@@ -57,7 +57,7 @@ func (Organization) Indexes() []ent.Index {
 	return []ent.Index{
 		index.Fields("paroki_id", "code").Unique(),
 		index.Fields("paroki_id", "slug").Unique(),
-		index.Fields("paroki_id", "kind", "active"),
+		index.Fields("paroki_id", "jenis", "active"),
 		index.Fields("paroki_id", "parent_id"),
 		index.Fields("parent_id"),
 		index.Fields("paroki_id", "wilayah_id"),

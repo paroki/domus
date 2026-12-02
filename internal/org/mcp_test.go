@@ -212,7 +212,7 @@ func (s *OrgMCPSuite) TestOrgMCP_DiscoveryToolsAndRBAC() {
 	pAdminCookies := s.loginCookies("padmin@paroki.org")
 	var orgEnv struct{ Data domain.OrganizationResponse }
 	s.Equal(http.StatusCreated, s.apiJSON(http.MethodPost, "/api/orgs", domain.CreateOrganizationRequest{
-		Kind:              "section",
+		Jenis:             "komunitas",
 		Code:              1,
 		Slug:              "sek-katekese",
 		Name:              "Seksi Katekese",
@@ -337,7 +337,7 @@ func (s *OrgMCPSuite) TestOrgMCP_DiscoveryToolsAndRBAC() {
 		"method":  "tools/call",
 		"params": map[string]any{
 			"name":      "org_create",
-			"arguments": map[string]any{"kind": "lingkungan", "code": 2, "slug": "ling-st-yusuf", "name": "Lingkungan St. Yusuf"},
+			"arguments": map[string]any{"jenis": "komunitas", "code": 2, "slug": "ling-st-yusuf", "name": "Lingkungan St. Yusuf"},
 		},
 	})
 	s.Contains(createDeniedBody, `"isError":true`)
@@ -350,7 +350,7 @@ func (s *OrgMCPSuite) TestOrgMCP_DiscoveryToolsAndRBAC() {
 		"method":  "tools/call",
 		"params": map[string]any{
 			"name":      "org_create",
-			"arguments": map[string]any{"kind": "lingkungan", "code": 2, "slug": "ling-st-yusuf", "name": "Lingkungan St. Yusuf"},
+			"arguments": map[string]any{"jenis": "komunitas", "code": 2, "slug": "ling-st-yusuf", "name": "Lingkungan St. Yusuf"},
 		},
 	})
 	s.NotContains(createOKBody, `"isError":true`)

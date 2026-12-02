@@ -1225,15 +1225,12 @@
                     "initialAdminUserId": {
                         "type": "string"
                     },
-                    "kind": {
+                    "jenis": {
                         "enum": [
-                            "dpp",
-                            "bgkp",
-                            "section",
-                            "categorical",
-                            "wilayah",
-                            "lingkungan",
-                            "community"
+                            "struktural",
+                            "kategorial",
+                            "komunitas",
+                            "panitia"
                         ],
                         "type": "string"
                     },
@@ -1778,7 +1775,7 @@
                     "orgId": {
                         "type": "string"
                     },
-                    "orgKind": {
+                    "orgJenis": {
                         "type": "string"
                     },
                     "orgName": {
@@ -3189,7 +3186,7 @@
                     "orgId": {
                         "type": "string"
                     },
-                    "orgKind": {
+                    "orgJenis": {
                         "type": "string"
                     },
                     "orgName": {
@@ -3471,7 +3468,7 @@
                     "id": {
                         "type": "string"
                     },
-                    "kind": {
+                    "jenis": {
                         "type": "string"
                     },
                     "lingkunganId": {
@@ -3509,15 +3506,12 @@
                     "code": {
                         "type": "integer"
                     },
-                    "kind": {
+                    "jenis": {
                         "enum": [
-                            "dpp",
-                            "bgkp",
-                            "section",
-                            "categorical",
-                            "wilayah",
-                            "lingkungan",
-                            "community"
+                            "struktural",
+                            "kategorial",
+                            "komunitas",
+                            "panitia"
                         ],
                         "type": "string"
                     },
@@ -6199,15 +6193,12 @@
                     "description": {
                         "type": "string"
                     },
-                    "kind": {
+                    "jenis": {
                         "enum": [
-                            "dpp",
-                            "bgkp",
-                            "section",
-                            "categorical",
-                            "wilayah",
-                            "lingkungan",
-                            "community"
+                            "struktural",
+                            "kategorial",
+                            "komunitas",
+                            "panitia"
                         ],
                         "type": "string"
                     },

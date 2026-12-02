@@ -740,7 +740,7 @@ func (s *UmatSuite) TestUmatLookup_RBAC_PIIFree_AndDeleteInUseGuard() {
 
 	orgRow, err := s.client.Organization.Create().
 		SetParokiID(par.ID).
-		SetKind("section").
+		SetJenis("komunitas").
 		SetCode(1).
 		SetSlug("sek-lookup").
 		SetName("Seksi Lookup").

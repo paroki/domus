@@ -35,8 +35,8 @@ const (
 	FieldWilayahID = "wilayah_id"
 	// FieldLingkunganID holds the string denoting the lingkungan_id field in the database.
 	FieldLingkunganID = "lingkungan_id"
-	// FieldKind holds the string denoting the kind field in the database.
-	FieldKind = "kind"
+	// FieldJenis holds the string denoting the jenis field in the database.
+	FieldJenis = "jenis"
 	// FieldCode holds the string denoting the code field in the database.
 	FieldCode = "code"
 	// FieldSlug holds the string denoting the slug field in the database.
@@ -111,7 +111,7 @@ var Columns = []string{
 	FieldParentID,
 	FieldWilayahID,
 	FieldLingkunganID,
-	FieldKind,
+	FieldJenis,
 	FieldCode,
 	FieldSlug,
 	FieldName,
@@ -154,34 +154,31 @@ var (
 	DefaultID func() uuid.UUID
 )
 
-// Kind defines the type for the "kind" enum field.
-type Kind string
+// Jenis defines the type for the "jenis" enum field.
+type Jenis string
 
-// KindSection is the default value of the Kind enum.
-const DefaultKind = KindSection
+// JenisKomunitas is the default value of the Jenis enum.
+const DefaultJenis = JenisKomunitas
 
-// Kind values.
+// Jenis values.
 const (
-	KindDpp         Kind = "dpp"
-	KindBgkp        Kind = "bgkp"
-	KindSection     Kind = "section"
-	KindCategorical Kind = "categorical"
-	KindWilayah     Kind = "wilayah"
-	KindLingkungan  Kind = "lingkungan"
-	KindCommunity   Kind = "community"
+	JenisStruktural Jenis = "struktural"
+	JenisKategorial Jenis = "kategorial"
+	JenisKomunitas  Jenis = "komunitas"
+	JenisPanitia    Jenis = "panitia"
 )
 
-func (k Kind) String() string {
-	return string(k)
+func (j Jenis) String() string {
+	return string(j)
 }
 
-// KindValidator is a validator for the "kind" field enum values. It is called by the builders before save.
-func KindValidator(k Kind) error {
-	switch k {
-	case KindDpp, KindBgkp, KindSection, KindCategorical, KindWilayah, KindLingkungan, KindCommunity:
+// JenisValidator is a validator for the "jenis" field enum values. It is called by the builders before save.
+func JenisValidator(j Jenis) error {
+	switch j {
+	case JenisStruktural, JenisKategorial, JenisKomunitas, JenisPanitia:
 		return nil
 	default:
-		return fmt.Errorf("organization: invalid enum value for kind field: %q", k)
+		return fmt.Errorf("organization: invalid enum value for jenis field: %q", j)
 	}
 }
 
@@ -238,9 +235,9 @@ func ByLingkunganID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldLingkunganID, opts...).ToFunc()
 }
 
-// ByKind orders the results by the kind field.
-func ByKind(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldKind, opts...).ToFunc()
+// ByJenis orders the results by the jenis field.
+func ByJenis(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldJenis, opts...).ToFunc()
 }
 
 // ByCode orders the results by the code field.

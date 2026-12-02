@@ -188,7 +188,7 @@ func (s *LiturgiFeatureSuite) seedParish() seededParish {
 	s.SetHeader("X-Paroki-Id", parokiID.String())
 
 	s.Request("/api/orgs", http.MethodPost, orgdomain.CreateOrganizationRequest{
-		Kind:              "section",
+		Jenis:             "komunitas",
 		Code:              1,
 		Slug:              "sie-lit-kor",
 		Name:              "Seksi Paduan Suara",

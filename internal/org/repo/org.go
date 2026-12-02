@@ -18,7 +18,7 @@ type OrgInput struct {
 	ParentID     *uuid.UUID
 	WilayahID    *uuid.UUID
 	LingkunganID *uuid.UUID
-	Kind         organization.Kind
+	Jenis        organization.Jenis
 	Code         int
 	Slug         string
 	Name         string
@@ -30,7 +30,7 @@ type OrgInput struct {
 func (r *Repository) SearchOrgs(
 	ctx context.Context,
 	parokiID uuid.UUID,
-	q, kind string,
+	q, jenis string,
 	code *int,
 	slug string,
 	active *bool,
@@ -47,8 +47,8 @@ func (r *Repository) SearchOrgs(
 			organization.SlugContainsFold(q),
 		))
 	}
-	if kind != "" {
-		query = query.Where(organization.KindEQ(organization.Kind(kind)))
+	if jenis != "" {
+		query = query.Where(organization.JenisEQ(organization.Jenis(jenis)))
 	}
 	if code != nil {
 		query = query.Where(organization.CodeEQ(*code))
@@ -105,7 +105,7 @@ func (r *Repository) FindOrgBySlugIncludeDeleted(ctx context.Context, parokiID u
 func (r *Repository) CreateOrg(ctx context.Context, in OrgInput) (*ent.Organization, error) {
 	q := r.client.Organization.Create().
 		SetParokiID(in.ParokiID).
-		SetKind(in.Kind).
+		SetJenis(in.Jenis).
 		SetCode(in.Code).
 		SetSlug(in.Slug).
 		SetName(in.Name).
@@ -129,7 +129,7 @@ func (r *Repository) CreateOrg(ctx context.Context, in OrgInput) (*ent.Organizat
 func (r *Repository) ReactivateOrg(ctx context.Context, id uuid.UUID, in OrgInput) (*ent.Organization, error) {
 	upd := r.client.Organization.UpdateOneID(id).
 		ClearDeletedAt().
-		SetKind(in.Kind).
+		SetJenis(in.Jenis).
 		SetCode(in.Code).
 		SetSlug(in.Slug).
 		SetName(in.Name).
@@ -146,7 +146,7 @@ func (r *Repository) UpdateOrg(
 	ctx context.Context,
 	id uuid.UUID,
 	parentID, wilayahID, lingkunganID *uuid.UUID,
-	kind *organization.Kind,
+	jenis *organization.Jenis,
 	code *int,
 	slug, name, description *string,
 	active *bool,
@@ -161,8 +161,8 @@ func (r *Repository) UpdateOrg(
 	if lingkunganID != nil {
 		setOrClearOrgUUID(lingkunganID, upd.SetLingkunganID, upd.ClearLingkunganID)
 	}
-	if kind != nil {
-		upd.SetKind(*kind)
+	if jenis != nil {
+		upd.SetJenis(*jenis)
 	}
 	if code != nil {
 		upd.SetCode(*code)

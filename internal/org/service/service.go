@@ -295,7 +295,7 @@ func toOrgResponse(o *ent.Organization, myRole *string) domain.OrganizationRespo
 		ParentID:     o.ParentID,
 		WilayahID:    o.WilayahID,
 		LingkunganID: o.LingkunganID,
-		Kind:         string(o.Kind),
+		Jenis:        string(o.Jenis),
 		Code:         o.Code,
 		Slug:         o.Slug,
 		Name:         o.Name,

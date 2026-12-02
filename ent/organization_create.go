@@ -143,16 +143,16 @@ func (_c *OrganizationCreate) SetNillableLingkunganID(v *uuid.UUID) *Organizatio
 	return _c
 }
 
-// SetKind sets the "kind" field.
-func (_c *OrganizationCreate) SetKind(v organization.Kind) *OrganizationCreate {
-	_c.mutation.SetKind(v)
+// SetJenis sets the "jenis" field.
+func (_c *OrganizationCreate) SetJenis(v organization.Jenis) *OrganizationCreate {
+	_c.mutation.SetJenis(v)
 	return _c
 }
 
-// SetNillableKind sets the "kind" field if the given value is not nil.
-func (_c *OrganizationCreate) SetNillableKind(v *organization.Kind) *OrganizationCreate {
+// SetNillableJenis sets the "jenis" field if the given value is not nil.
+func (_c *OrganizationCreate) SetNillableJenis(v *organization.Jenis) *OrganizationCreate {
 	if v != nil {
-		_c.SetKind(*v)
+		_c.SetJenis(*v)
 	}
 	return _c
 }
@@ -348,9 +348,9 @@ func (_c *OrganizationCreate) defaults() error {
 		v := organization.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
 	}
-	if _, ok := _c.mutation.Kind(); !ok {
-		v := organization.DefaultKind
-		_c.mutation.SetKind(v)
+	if _, ok := _c.mutation.Jenis(); !ok {
+		v := organization.DefaultJenis
+		_c.mutation.SetJenis(v)
 	}
 	if _, ok := _c.mutation.Active(); !ok {
 		v := organization.DefaultActive
@@ -377,12 +377,12 @@ func (_c *OrganizationCreate) check() error {
 	if _, ok := _c.mutation.ParokiID(); !ok {
 		return &ValidationError{Name: "paroki_id", err: errors.New(`ent: missing required field "Organization.paroki_id"`)}
 	}
-	if _, ok := _c.mutation.Kind(); !ok {
-		return &ValidationError{Name: "kind", err: errors.New(`ent: missing required field "Organization.kind"`)}
+	if _, ok := _c.mutation.Jenis(); !ok {
+		return &ValidationError{Name: "jenis", err: errors.New(`ent: missing required field "Organization.jenis"`)}
 	}
-	if v, ok := _c.mutation.Kind(); ok {
-		if err := organization.KindValidator(v); err != nil {
-			return &ValidationError{Name: "kind", err: fmt.Errorf(`ent: validator failed for field "Organization.kind": %w`, err)}
+	if v, ok := _c.mutation.Jenis(); ok {
+		if err := organization.JenisValidator(v); err != nil {
+			return &ValidationError{Name: "jenis", err: fmt.Errorf(`ent: validator failed for field "Organization.jenis": %w`, err)}
 		}
 	}
 	if _, ok := _c.mutation.Code(); !ok {
@@ -479,9 +479,9 @@ func (_c *OrganizationCreate) createSpec() (*Organization, *sqlgraph.CreateSpec)
 		_spec.SetField(organization.FieldLingkunganID, field.TypeUUID, value)
 		_node.LingkunganID = &value
 	}
-	if value, ok := _c.mutation.Kind(); ok {
-		_spec.SetField(organization.FieldKind, field.TypeEnum, value)
-		_node.Kind = value
+	if value, ok := _c.mutation.Jenis(); ok {
+		_spec.SetField(organization.FieldJenis, field.TypeEnum, value)
+		_node.Jenis = value
 	}
 	if value, ok := _c.mutation.Code(); ok {
 		_spec.SetField(organization.FieldCode, field.TypeInt, value)

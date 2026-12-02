@@ -14,7 +14,7 @@ import (
 // OrgListInput is the input schema for org_list.
 type OrgListInput struct {
 	Query      string `json:"query,omitempty"`
-	Kind       string `json:"kind,omitempty"`
+	Jenis      string `json:"jenis,omitempty" jsonschema:"Filter jenis organisasi: struktural, kategorial, komunitas, atau panitia"`
 	MyOrgsOnly bool   `json:"myOrgsOnly,omitempty"`
 	Limit      int    `json:"limit,omitempty"`
 }
@@ -26,7 +26,7 @@ type MCPOrganization struct {
 	ParentID     *string   `json:"parentId,omitempty"`
 	WilayahID    *string   `json:"wilayahId,omitempty"`
 	LingkunganID *string   `json:"lingkunganId,omitempty"`
-	Kind         string    `json:"kind"`
+	Jenis        string    `json:"jenis"`
 	Code         int       `json:"code"`
 	Slug         string    `json:"slug"`
 	Name         string    `json:"name"`
@@ -47,7 +47,7 @@ type OrgCreateInput struct {
 	ParentID           *string `json:"parentId,omitempty"`
 	WilayahID          *string `json:"wilayahId,omitempty"`
 	LingkunganID       *string `json:"lingkunganId,omitempty"`
-	Kind               string  `json:"kind,omitempty"`
+	Jenis              string  `json:"jenis,omitempty" jsonschema:"Jenis organisasi (default: komunitas): struktural, kategorial, komunitas, atau panitia"`
 	Code               int     `json:"code"`
 	Slug               string  `json:"slug"`
 	Name               string  `json:"name"`
@@ -199,8 +199,8 @@ func (f *Feature) mcpOrgList(ctx context.Context, _ *mcp.CallToolRequest, in Org
 		return nil, OrgListOutput{}, err
 	}
 	var filter *domain.OrganizationSearchFilter
-	if in.Kind != "" || in.MyOrgsOnly {
-		filter = &domain.OrganizationSearchFilter{Kind: in.Kind}
+	if in.Jenis != "" || in.MyOrgsOnly {
+		filter = &domain.OrganizationSearchFilter{Jenis: in.Jenis}
 		if in.MyOrgsOnly {
 			t := true
 			filter.MyOrgsOnly = &t
@@ -260,7 +260,7 @@ func (f *Feature) mcpOrgCreate(ctx context.Context, _ *mcp.CallToolRequest, in O
 		ParentID:           parentID,
 		WilayahID:          wilayahID,
 		LingkunganID:       lingkunganID,
-		Kind:               in.Kind,
+		Jenis:              in.Jenis,
 		Code:               in.Code,
 		Slug:               in.Slug,
 		Name:               in.Name,
@@ -378,7 +378,7 @@ func toMCPOrganization(o domain.OrganizationResponse) MCPOrganization {
 		ParentID:     uuidPtrStr(o.ParentID),
 		WilayahID:    uuidPtrStr(o.WilayahID),
 		LingkunganID: uuidPtrStr(o.LingkunganID),
-		Kind:         o.Kind,
+		Jenis:        o.Jenis,
 		Code:         o.Code,
 		Slug:         o.Slug,
 		Name:         o.Name,

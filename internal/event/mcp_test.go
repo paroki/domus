@@ -221,7 +221,7 @@ func (s *EventMCPSuite) TestEventMCP_DiscoveryToolsAndRBAC() {
 		Data orgdomain.OrganizationResponse
 	}
 	s.Equal(http.StatusCreated, s.apiJSON(http.MethodPost, "/api/orgs", orgdomain.CreateOrganizationRequest{
-		Kind:              "section",
+		Jenis:             "komunitas",
 		Code:              1,
 		Slug:              "omk",
 		Name:              "Orang Muda Katolik",

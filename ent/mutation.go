@@ -31986,7 +31986,7 @@ type OrganizationMutation struct {
 	paroki_id       *uuid.UUID
 	wilayah_id      *uuid.UUID
 	lingkungan_id   *uuid.UUID
-	kind            *organization.Kind
+	jenis           *organization.Jenis
 	code            *int
 	addcode         *int
 	slug            *string
@@ -32522,40 +32522,40 @@ func (m *OrganizationMutation) ResetLingkunganID() {
 	delete(m.clearedFields, organization.FieldLingkunganID)
 }
 
-// SetKind sets the "kind" field.
-func (m *OrganizationMutation) SetKind(o organization.Kind) {
-	m.kind = &o
+// SetJenis sets the "jenis" field.
+func (m *OrganizationMutation) SetJenis(o organization.Jenis) {
+	m.jenis = &o
 }
 
-// Kind returns the value of the "kind" field in the mutation.
-func (m *OrganizationMutation) Kind() (r organization.Kind, exists bool) {
-	v := m.kind
+// Jenis returns the value of the "jenis" field in the mutation.
+func (m *OrganizationMutation) Jenis() (r organization.Jenis, exists bool) {
+	v := m.jenis
 	if v == nil {
 		return
 	}
 	return *v, true
 }
 
-// OldKind returns the old "kind" field's value of the Organization entity.
+// OldJenis returns the old "jenis" field's value of the Organization entity.
 // If the Organization object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *OrganizationMutation) OldKind(ctx context.Context) (v organization.Kind, err error) {
+func (m *OrganizationMutation) OldJenis(ctx context.Context) (v organization.Jenis, err error) {
 	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldKind is only allowed on UpdateOne operations")
+		return v, errors.New("OldJenis is only allowed on UpdateOne operations")
 	}
 	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldKind requires an ID field in the mutation")
+		return v, errors.New("OldJenis requires an ID field in the mutation")
 	}
 	oldValue, err := m.oldValue(ctx)
 	if err != nil {
-		return v, fmt.Errorf("querying old value for OldKind: %w", err)
+		return v, fmt.Errorf("querying old value for OldJenis: %w", err)
 	}
-	return oldValue.Kind, nil
+	return oldValue.Jenis, nil
 }
 
-// ResetKind resets all changes to the "kind" field.
-func (m *OrganizationMutation) ResetKind() {
-	m.kind = nil
+// ResetJenis resets all changes to the "jenis" field.
+func (m *OrganizationMutation) ResetJenis() {
+	m.jenis = nil
 }
 
 // SetCode sets the "code" field.
@@ -33130,8 +33130,8 @@ func (m *OrganizationMutation) Fields() []string {
 	if m.lingkungan_id != nil {
 		fields = append(fields, organization.FieldLingkunganID)
 	}
-	if m.kind != nil {
-		fields = append(fields, organization.FieldKind)
+	if m.jenis != nil {
+		fields = append(fields, organization.FieldJenis)
 	}
 	if m.code != nil {
 		fields = append(fields, organization.FieldCode)
@@ -33174,8 +33174,8 @@ func (m *OrganizationMutation) Field(name string) (ent.Value, bool) {
 		return m.WilayahID()
 	case organization.FieldLingkunganID:
 		return m.LingkunganID()
-	case organization.FieldKind:
-		return m.Kind()
+	case organization.FieldJenis:
+		return m.Jenis()
 	case organization.FieldCode:
 		return m.Code()
 	case organization.FieldSlug:
@@ -33213,8 +33213,8 @@ func (m *OrganizationMutation) OldField(ctx context.Context, name string) (ent.V
 		return m.OldWilayahID(ctx)
 	case organization.FieldLingkunganID:
 		return m.OldLingkunganID(ctx)
-	case organization.FieldKind:
-		return m.OldKind(ctx)
+	case organization.FieldJenis:
+		return m.OldJenis(ctx)
 	case organization.FieldCode:
 		return m.OldCode(ctx)
 	case organization.FieldSlug:
@@ -33297,12 +33297,12 @@ func (m *OrganizationMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetLingkunganID(v)
 		return nil
-	case organization.FieldKind:
-		v, ok := value.(organization.Kind)
+	case organization.FieldJenis:
+		v, ok := value.(organization.Jenis)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
-		m.SetKind(v)
+		m.SetJenis(v)
 		return nil
 	case organization.FieldCode:
 		v, ok := value.(int)
@@ -33475,8 +33475,8 @@ func (m *OrganizationMutation) ResetField(name string) error {
 	case organization.FieldLingkunganID:
 		m.ResetLingkunganID()
 		return nil
-	case organization.FieldKind:
-		m.ResetKind()
+	case organization.FieldJenis:
+		m.ResetJenis()
 		return nil
 	case organization.FieldCode:
 		m.ResetCode()

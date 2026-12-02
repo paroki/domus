@@ -283,7 +283,7 @@ func (s *LiturgiMCPSuite) TestLiturgiMCP_All9ToolsAndTimezoneNormalization() {
 		Code:              1,
 		Slug:              "kor-katedral",
 		Name:              "Paduan Suara Katedral",
-		Kind:              "section",
+		Jenis:             "komunitas",
 		InitialAdminEmail: "koradmin@paroki.org",
 		InitialAdminName:  "Kor Admin",
 	}, adminCookies, parokiID, &orgEnv))

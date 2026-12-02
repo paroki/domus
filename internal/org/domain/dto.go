@@ -13,7 +13,7 @@ type OrganizationResponse struct {
 	ParentID     *uuid.UUID `json:"parentId,omitempty"`
 	WilayahID    *uuid.UUID `json:"wilayahId,omitempty"`
 	LingkunganID *uuid.UUID `json:"lingkunganId,omitempty"`
-	Kind         string     `json:"kind"`
+	Jenis        string     `json:"jenis"`
 	Code         int        `json:"code"`
 	Slug         string     `json:"slug"`
 	Name         string     `json:"name"`
@@ -26,7 +26,7 @@ type OrganizationResponse struct {
 
 // OrganizationSearchFilter filters organization search results.
 type OrganizationSearchFilter struct {
-	Kind       string     `json:"kind,omitempty" validate:"omitempty,oneof=dpp bgkp section categorical wilayah lingkungan community"`
+	Jenis      string     `json:"jenis,omitempty" validate:"omitempty,oneof=struktural kategorial komunitas panitia"`
 	Code       *int       `json:"code,omitempty"`
 	Slug       string     `json:"slug,omitempty"`
 	Active     *bool      `json:"active,omitempty"`
@@ -47,7 +47,7 @@ type CreateOrganizationRequest struct {
 	ParentID           *uuid.UUID `json:"parentId,omitempty"`
 	WilayahID          *uuid.UUID `json:"wilayahId,omitempty"`
 	LingkunganID       *uuid.UUID `json:"lingkunganId,omitempty"`
-	Kind               string     `json:"kind,omitempty" validate:"omitempty,oneof=dpp bgkp section categorical wilayah lingkungan community"`
+	Jenis              string     `json:"jenis,omitempty" validate:"omitempty,oneof=struktural kategorial komunitas panitia"`
 	Code               int        `json:"code" validate:"required,gt=0"`
 	Slug               string     `json:"slug" validate:"required"`
 	Name               string     `json:"name" validate:"required,min=1"`
@@ -63,7 +63,7 @@ type UpdateOrganizationRequest struct {
 	ParentID     *uuid.UUID `json:"parentId,omitempty"`
 	WilayahID    *uuid.UUID `json:"wilayahId,omitempty"`
 	LingkunganID *uuid.UUID `json:"lingkunganId,omitempty"`
-	Kind         *string    `json:"kind,omitempty" validate:"omitempty,oneof=dpp bgkp section categorical wilayah lingkungan community"`
+	Jenis        *string    `json:"jenis,omitempty" validate:"omitempty,oneof=struktural kategorial komunitas panitia"`
 	Code         *int       `json:"code,omitempty" validate:"omitempty,gt=0"`
 	Slug         *string    `json:"slug,omitempty"`
 	Name         *string    `json:"name,omitempty" validate:"omitempty,min=1"`
@@ -138,7 +138,7 @@ type OrgInvitePreviewResponse struct {
 	OrgID      uuid.UUID `json:"orgId"`
 	OrgCode    string    `json:"orgCode"`
 	OrgName    string    `json:"orgName"`
-	OrgKind    string    `json:"orgKind"`
+	OrgJenis   string    `json:"orgJenis"`
 	ParokiID   uuid.UUID `json:"parokiId"`
 	ParokiCode string    `json:"parokiCode"`
 	ParokiName string    `json:"parokiName"`

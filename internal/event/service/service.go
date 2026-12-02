@@ -23,10 +23,10 @@ const DefaultParokiTimezone = "Asia/Makassar"
 
 // OrgInfo holds read-only organization metadata needed by the event service.
 type OrgInfo struct {
-	ID   uuid.UUID
-	Code string
-	Name string
-	Kind string
+	ID    uuid.UUID
+	Code  string
+	Name  string
+	Jenis string
 }
 
 // ParokiInfo holds read-only parish metadata needed by the event service.

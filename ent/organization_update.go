@@ -173,16 +173,16 @@ func (_u *OrganizationUpdate) ClearLingkunganID() *OrganizationUpdate {
 	return _u
 }
 
-// SetKind sets the "kind" field.
-func (_u *OrganizationUpdate) SetKind(v organization.Kind) *OrganizationUpdate {
-	_u.mutation.SetKind(v)
+// SetJenis sets the "jenis" field.
+func (_u *OrganizationUpdate) SetJenis(v organization.Jenis) *OrganizationUpdate {
+	_u.mutation.SetJenis(v)
 	return _u
 }
 
-// SetNillableKind sets the "kind" field if the given value is not nil.
-func (_u *OrganizationUpdate) SetNillableKind(v *organization.Kind) *OrganizationUpdate {
+// SetNillableJenis sets the "jenis" field if the given value is not nil.
+func (_u *OrganizationUpdate) SetNillableJenis(v *organization.Jenis) *OrganizationUpdate {
 	if v != nil {
-		_u.SetKind(*v)
+		_u.SetJenis(*v)
 	}
 	return _u
 }
@@ -510,9 +510,9 @@ func (_u *OrganizationUpdate) defaults() error {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *OrganizationUpdate) check() error {
-	if v, ok := _u.mutation.Kind(); ok {
-		if err := organization.KindValidator(v); err != nil {
-			return &ValidationError{Name: "kind", err: fmt.Errorf(`ent: validator failed for field "Organization.kind": %w`, err)}
+	if v, ok := _u.mutation.Jenis(); ok {
+		if err := organization.JenisValidator(v); err != nil {
+			return &ValidationError{Name: "jenis", err: fmt.Errorf(`ent: validator failed for field "Organization.jenis": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.Code(); ok {
@@ -581,8 +581,8 @@ func (_u *OrganizationUpdate) sqlSave(ctx context.Context) (_node int, err error
 	if _u.mutation.LingkunganIDCleared() {
 		_spec.ClearField(organization.FieldLingkunganID, field.TypeUUID)
 	}
-	if value, ok := _u.mutation.Kind(); ok {
-		_spec.SetField(organization.FieldKind, field.TypeEnum, value)
+	if value, ok := _u.mutation.Jenis(); ok {
+		_spec.SetField(organization.FieldJenis, field.TypeEnum, value)
 	}
 	if value, ok := _u.mutation.Code(); ok {
 		_spec.SetField(organization.FieldCode, field.TypeInt, value)
@@ -1019,16 +1019,16 @@ func (_u *OrganizationUpdateOne) ClearLingkunganID() *OrganizationUpdateOne {
 	return _u
 }
 
-// SetKind sets the "kind" field.
-func (_u *OrganizationUpdateOne) SetKind(v organization.Kind) *OrganizationUpdateOne {
-	_u.mutation.SetKind(v)
+// SetJenis sets the "jenis" field.
+func (_u *OrganizationUpdateOne) SetJenis(v organization.Jenis) *OrganizationUpdateOne {
+	_u.mutation.SetJenis(v)
 	return _u
 }
 
-// SetNillableKind sets the "kind" field if the given value is not nil.
-func (_u *OrganizationUpdateOne) SetNillableKind(v *organization.Kind) *OrganizationUpdateOne {
+// SetNillableJenis sets the "jenis" field if the given value is not nil.
+func (_u *OrganizationUpdateOne) SetNillableJenis(v *organization.Jenis) *OrganizationUpdateOne {
 	if v != nil {
-		_u.SetKind(*v)
+		_u.SetJenis(*v)
 	}
 	return _u
 }
@@ -1369,9 +1369,9 @@ func (_u *OrganizationUpdateOne) defaults() error {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *OrganizationUpdateOne) check() error {
-	if v, ok := _u.mutation.Kind(); ok {
-		if err := organization.KindValidator(v); err != nil {
-			return &ValidationError{Name: "kind", err: fmt.Errorf(`ent: validator failed for field "Organization.kind": %w`, err)}
+	if v, ok := _u.mutation.Jenis(); ok {
+		if err := organization.JenisValidator(v); err != nil {
+			return &ValidationError{Name: "jenis", err: fmt.Errorf(`ent: validator failed for field "Organization.jenis": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.Code(); ok {
@@ -1457,8 +1457,8 @@ func (_u *OrganizationUpdateOne) sqlSave(ctx context.Context) (_node *Organizati
 	if _u.mutation.LingkunganIDCleared() {
 		_spec.ClearField(organization.FieldLingkunganID, field.TypeUUID)
 	}
-	if value, ok := _u.mutation.Kind(); ok {
-		_spec.SetField(organization.FieldKind, field.TypeEnum, value)
+	if value, ok := _u.mutation.Jenis(); ok {
+		_spec.SetField(organization.FieldJenis, field.TypeEnum, value)
 	}
 	if value, ok := _u.mutation.Code(); ok {
 		_spec.SetField(organization.FieldCode, field.TypeInt, value)
