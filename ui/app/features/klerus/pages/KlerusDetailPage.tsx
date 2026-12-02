@@ -13,6 +13,7 @@ import {
   InductiveFormSection,
   InductivePageHeader,
 } from "~/shared/ui/iui";
+import { formatPhone, PhoneInput } from "~/shared/ui/PhoneInput";
 import { useDeleteKlerus, useUpdateKlerus } from "../api/actions";
 import { resolveKlerusErrorMessage } from "../api/errors";
 import {
@@ -609,12 +610,10 @@ export default function KlerusDetailPage() {
                 >
                   Telepon / WhatsApp
                 </label>
-                <input
+                <PhoneInput
                   id="edit-telepon"
-                  type="tel"
                   value={telepon}
-                  onChange={(e) => setTelepon(e.target.value)}
-                  className={inputCls}
+                  onChange={setTelepon}
                 />
               </div>
 
@@ -675,7 +674,9 @@ export default function KlerusDetailPage() {
               </div>
               <div>
                 <dt className="text-xs font-medium text-muted">Telepon</dt>
-                <dd className="mt-0.5 text-fg">{klerus.telepon || "-"}</dd>
+                <dd className="mt-0.5 text-fg">
+                  {klerus.telepon ? formatPhone(klerus.telepon) : "-"}
+                </dd>
               </div>
               <div className="sm:col-span-2">
                 <dt className="text-xs font-medium text-muted">

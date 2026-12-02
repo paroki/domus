@@ -6,6 +6,7 @@ import { Button } from "~/shared/ui/Button";
 import { Card } from "~/shared/ui/Card";
 import { DateInput } from "~/shared/ui/DateInput";
 import { InductiveFormSection, InductivePageHeader } from "~/shared/ui/iui";
+import { PhoneInput } from "~/shared/ui/PhoneInput";
 import { useCreateUmat } from "../api/actions";
 import { resolveUmatErrorMessage } from "../api/errors";
 import {
@@ -560,16 +561,19 @@ export default function UmatCreateWizardPage() {
           description="Isi kontak pribadi dan domisili jika berbeda dengan Kartu Keluarga."
         >
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-              Telepon
-              <input
-                type="tel"
+            <div className="flex flex-col gap-1.5">
+              <label
+                htmlFor="umat-telepon"
+                className="text-sm font-medium text-fg"
+              >
+                Telepon
+              </label>
+              <PhoneInput
+                id="umat-telepon"
                 value={telepon}
-                onChange={(e) => setTelepon(e.target.value)}
-                placeholder="0812..."
-                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                onChange={setTelepon}
               />
-            </label>
+            </div>
             <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
               Email
               <input

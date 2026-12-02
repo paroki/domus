@@ -7,6 +7,7 @@ import i18n from "~/shared/i18n";
 import { Badge } from "~/shared/ui/Badge";
 import { Button } from "~/shared/ui/Button";
 import { Card } from "~/shared/ui/Card";
+import { formatPhone } from "~/shared/ui/PhoneInput";
 import {
   DEFAULT_TIMEZONE,
   detectBrowserTimezone,
@@ -412,7 +413,7 @@ export default function OnboardingPage() {
                       {me?.phone && (
                         <p className="text-sm text-success-fg">
                           {t("onboarding.whatsappLinkedNumber", {
-                            phone: me.phone,
+                            phone: formatPhone(me.phone),
                           })}
                         </p>
                       )}

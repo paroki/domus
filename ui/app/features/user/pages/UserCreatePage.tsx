@@ -6,6 +6,7 @@ import { ApiError } from "~/shared/api/client";
 import i18n from "~/shared/i18n";
 import { Button, buttonClass } from "~/shared/ui/Button";
 import { InductiveFormSection, InductivePageHeader } from "~/shared/ui/iui";
+import { PhoneInput } from "~/shared/ui/PhoneInput";
 import {
   useAddTenantMember,
   useAddUserOrgMember,
@@ -427,16 +428,19 @@ export default function UserCreatePage() {
             />
           </label>
 
-          <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-            {t("users.phoneLabel")}
-            <input
-              type="tel"
+          <div className="flex flex-col gap-1.5">
+            <label
+              htmlFor="user-create-phone"
+              className="text-sm font-medium text-fg"
+            >
+              {t("users.phoneLabel")}
+            </label>
+            <PhoneInput
+              id="user-create-phone"
               value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              placeholder="+628123456789"
-              className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+              onChange={setPhone}
             />
-          </label>
+          </div>
 
           {activeScope === "global" && (
             <div className="flex flex-wrap items-center gap-4 sm:col-span-2">

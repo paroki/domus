@@ -8,6 +8,7 @@ import { Button } from "~/shared/ui/Button";
 import { Card } from "~/shared/ui/Card";
 import { DateInput } from "~/shared/ui/DateInput";
 import { InductivePageHeader } from "~/shared/ui/iui";
+import { formatPhone, PhoneInput } from "~/shared/ui/PhoneInput";
 import { DEFAULT_TIMEZONE, getTimezoneOptions } from "~/shared/util/timezone";
 import { useLogout, useUpdateMe } from "../api/actions";
 import { useMe } from "../api/queries";
@@ -187,16 +188,12 @@ export default function MePage() {
                 className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
               />
             </label>
-            <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-              {t("me.phoneLabel")}
-              <input
-                type="tel"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder={t("me.phonePlaceholder")}
-                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg placeholder:text-muted"
-              />
-            </label>
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="me-phone" className="text-sm font-medium text-fg">
+                {t("me.phoneLabel")}
+              </label>
+              <PhoneInput id="me-phone" value={phone} onChange={setPhone} />
+            </div>
             <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
               {t("me.genderLabel")}
               <select
@@ -302,7 +299,7 @@ export default function MePage() {
                 data-testid="profile-phone"
                 className="mt-0.5 truncate text-sm font-medium text-fg"
               >
-                {me?.phone || t("me.notSet")}
+                {me?.phone ? formatPhone(me.phone) : t("me.notSet")}
               </dd>
             </div>
             <div className="min-w-0">

@@ -11,6 +11,7 @@ import {
   InductiveFilterBar,
   InductivePageHeader,
 } from "~/shared/ui/iui";
+import { formatPhone } from "~/shared/ui/PhoneInput";
 import {
   useAuthRoles,
   useDirectoryManagedOrgUsers,
@@ -211,7 +212,7 @@ export default function UserPage() {
             onboarded: u.onboarded,
             metaLine: [
               u.email,
-              u.phone,
+              u.phone ? formatPhone(u.phone) : undefined,
               providers.length > 0 ? providers.join(", ") : undefined,
             ]
               .filter(Boolean)
@@ -232,7 +233,9 @@ export default function UserPage() {
           phone: m.phone,
           highlight: m.role === "admin",
           parishRole: m.role,
-          metaLine: [m.email, m.phone].filter(Boolean).join(" · "),
+          metaLine: [m.email, m.phone ? formatPhone(m.phone) : undefined]
+            .filter(Boolean)
+            .join(" · "),
         }));
     }
 
@@ -253,7 +256,9 @@ export default function UserPage() {
           parishRole: m.role,
           umatAdmin: Boolean(m.umatAdmin),
           liturgiAdmin: Boolean(m.liturgiAdmin),
-          metaLine: [m.email, m.phone].filter(Boolean).join(" · "),
+          metaLine: [m.email, m.phone ? formatPhone(m.phone) : undefined]
+            .filter(Boolean)
+            .join(" · "),
         }));
     }
 
@@ -265,7 +270,7 @@ export default function UserPage() {
       highlight: u.orgs.some((o) => o.role === "admin"),
       metaLine: [
         u.email,
-        u.phone,
+        u.phone ? formatPhone(u.phone) : undefined,
         u.orgs
           .map((o) =>
             o.role === "admin"

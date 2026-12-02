@@ -4,6 +4,7 @@ import { useNavigate } from "react-router";
 import { ApiError } from "~/shared/api/client";
 import { Button } from "~/shared/ui/Button";
 import { DateInput } from "~/shared/ui/DateInput";
+import { PhoneInput } from "~/shared/ui/PhoneInput";
 import { getTimezoneOptions } from "~/shared/util/timezone";
 import { useUpdateMe } from "../api/actions";
 import {
@@ -335,21 +336,17 @@ export function OnboardingBiodataForm({
           <label htmlFor="ob-phone" className="text-sm font-medium text-fg">
             {t("onboarding.phoneLabel")}
           </label>
-          <input
+          <PhoneInput
             id="ob-phone"
-            type="tel"
-            autoComplete="tel"
             aria-invalid={Boolean(fieldErrors.phone)}
             aria-describedby={
               fieldErrors.phone ? "ob-phone-err" : "ob-phone-hint"
             }
             value={phone}
-            onChange={(e) => {
-              onPhoneChange(e.target.value);
+            onChange={(val) => {
+              onPhoneChange(val);
               setFieldErrors((f) => ({ ...f, phone: undefined }));
             }}
-            placeholder={t("onboarding.phonePlaceholder")}
-            className={INPUT_CLASS}
           />
           {fieldErrors.phone ? (
             <p id="ob-phone-err" className="text-xs text-danger-fg">

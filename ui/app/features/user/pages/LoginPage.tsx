@@ -23,6 +23,7 @@ import { setAuthToken } from "~/shared/platform/authStorage";
 import { isTauri } from "~/shared/platform/runtime";
 import { Button, buttonClass } from "~/shared/ui/Button";
 import { Card } from "~/shared/ui/Card";
+import { formatPhone, PhoneInput } from "~/shared/ui/PhoneInput";
 import { useRequestOTP, useVerifyOTP } from "../api/actions";
 import { useAuthProviders } from "../api/queries";
 import { ServerUrlSwitcher } from "../components/ServerUrlSwitcher";
@@ -277,24 +278,45 @@ export default function LoginPage() {
       {step === "target" ? (
         <form onSubmit={handleRequestOTP} className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">
-            <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-              {activeMeta.inputLabel}
-              <input
-                ref={targetInputRef}
-                type={activeMeta.inputType}
-                required
-                autoComplete={activeMeta.autoComplete}
-                aria-invalid={Boolean(errorMsg)}
-                aria-describedby={targetDescribedBy}
-                value={target}
-                onChange={(e) => {
-                  setTarget(e.target.value);
-                  if (errorMsg) setErrorMsg(null);
-                }}
-                placeholder={activeMeta.placeholder}
-                className={inputBaseClass}
-              />
-            </label>
+            <div className="flex flex-col gap-1.5">
+              <label
+                htmlFor="login-target"
+                className="text-sm font-medium text-fg"
+              >
+                {activeMeta.inputLabel}
+              </label>
+              {activeChannel === "whatsapp" ? (
+                <PhoneInput
+                  id="login-target"
+                  inputRef={targetInputRef}
+                  required
+                  aria-invalid={Boolean(errorMsg)}
+                  aria-describedby={targetDescribedBy}
+                  value={target}
+                  onChange={(val) => {
+                    setTarget(val);
+                    if (errorMsg) setErrorMsg(null);
+                  }}
+                />
+              ) : (
+                <input
+                  id="login-target"
+                  ref={targetInputRef}
+                  type={activeMeta.inputType}
+                  required
+                  autoComplete={activeMeta.autoComplete}
+                  aria-invalid={Boolean(errorMsg)}
+                  aria-describedby={targetDescribedBy}
+                  value={target}
+                  onChange={(e) => {
+                    setTarget(e.target.value);
+                    if (errorMsg) setErrorMsg(null);
+                  }}
+                  placeholder={activeMeta.placeholder}
+                  className={inputBaseClass}
+                />
+              )}
+            </div>
             {activeMeta.hint && (
               <p
                 id="target-hint"
@@ -325,7 +347,9 @@ export default function LoginPage() {
                   {activeMeta.tabLabel}
                 </p>
                 <p className="truncate text-sm font-semibold text-fg">
-                  {target.trim()}
+                  {activeChannel === "whatsapp"
+                    ? formatPhone(target) || target.trim()
+                    : target.trim()}
                 </p>
               </div>
             </div>

@@ -7,6 +7,7 @@ import { Button, buttonClass } from "~/shared/ui/Button";
 import { Card } from "~/shared/ui/Card";
 import { DateInput } from "~/shared/ui/DateInput";
 import { InductiveFormSection, InductivePageHeader } from "~/shared/ui/iui";
+import { PhoneInput } from "~/shared/ui/PhoneInput";
 import { useCreateKlerus, useCreateKlerusPenugasan } from "../api/actions";
 import { resolveKlerusErrorMessage } from "../api/errors";
 import {
@@ -454,13 +455,10 @@ export default function KlerusCreatePage() {
               >
                 Nomor Telepon / WhatsApp
               </label>
-              <input
+              <PhoneInput
                 id="klerus-telepon"
-                type="tel"
                 value={telepon}
-                onChange={(e) => setTelepon(e.target.value)}
-                placeholder="0812..."
-                className={inputCls}
+                onChange={setTelepon}
               />
             </div>
 

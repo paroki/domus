@@ -9,6 +9,7 @@ import {
   InductiveFilterBar,
   InductivePageHeader,
 } from "~/shared/ui/iui";
+import { formatPhone } from "~/shared/ui/PhoneInput";
 import { useTenantWilayahList } from "../api/queries";
 import {
   canAccessTenantWorkspace,
@@ -170,7 +171,7 @@ export default function WilayahListPage() {
                         ? ` · Koordinator: ${item.koordinator}`
                         : ""}
                       {item.teleponKoordinator
-                        ? ` (${item.teleponKoordinator})`
+                        ? ` (${formatPhone(item.teleponKoordinator)})`
                         : ""}
                     </p>
                   </div>

@@ -15,6 +15,7 @@ import { isTauri } from "~/shared/platform/runtime";
 import { Badge } from "~/shared/ui/Badge";
 import { Button, buttonClass } from "~/shared/ui/Button";
 import { Card } from "~/shared/ui/Card";
+import { formatPhone, PhoneInput } from "~/shared/ui/PhoneInput";
 import {
   type InviteOtpChannel,
   isPlaceholderEmail,
@@ -256,7 +257,11 @@ export default function OrgJoinPage() {
           <div className="flex flex-col gap-4">
             <div className="rounded-lg border border-line bg-canvas p-3.5 text-sm text-fg">
               Masuk sebagai <strong>{me.name}</strong> (
-              {isPlaceholderEmail(me.email) ? (me.phone ?? me.email) : me.email}
+              {isPlaceholderEmail(me.email)
+                ? me.phone
+                  ? formatPhone(me.phone)
+                  : me.email
+                : me.email}
               )
             </div>
             <Button
@@ -348,23 +353,34 @@ export default function OrgJoinPage() {
                     onSubmit={handleRequestOTP}
                     className="flex flex-col gap-3"
                   >
-                    <label className="flex flex-col gap-1 text-sm font-medium text-fg">
-                      {activeChannel === "whatsapp"
-                        ? t("auth.whatsappLabel")
-                        : t("auth.emailLabel")}
-                      <input
-                        type={activeChannel === "whatsapp" ? "tel" : "email"}
-                        required
-                        value={target}
-                        onChange={(e) => setTarget(e.target.value)}
-                        placeholder={
-                          activeChannel === "whatsapp"
-                            ? t("auth.whatsappPlaceholder")
-                            : t("auth.emailPlaceholder")
-                        }
-                        className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
-                      />
-                    </label>
+                    <div className="flex flex-col gap-1">
+                      <label
+                        htmlFor="join-target"
+                        className="text-sm font-medium text-fg"
+                      >
+                        {activeChannel === "whatsapp"
+                          ? t("auth.whatsappLabel")
+                          : t("auth.emailLabel")}
+                      </label>
+                      {activeChannel === "whatsapp" ? (
+                        <PhoneInput
+                          id="join-target"
+                          required
+                          value={target}
+                          onChange={setTarget}
+                        />
+                      ) : (
+                        <input
+                          id="join-target"
+                          type="email"
+                          required
+                          value={target}
+                          onChange={(e) => setTarget(e.target.value)}
+                          placeholder={t("auth.emailPlaceholder")}
+                          className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                        />
+                      )}
+                    </div>
                     <Button type="submit" disabled={requestOTP.isPending}>
                       {activeChannel === "whatsapp" ? (
                         <MessageCircle aria-hidden className="size-4" />

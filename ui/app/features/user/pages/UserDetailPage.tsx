@@ -27,6 +27,7 @@ import { Button, buttonClass } from "~/shared/ui/Button";
 import { Card } from "~/shared/ui/Card";
 import { ConfirmDialog } from "~/shared/ui/ConfirmDialog";
 import { InductiveDangerZone, InductivePageHeader } from "~/shared/ui/iui";
+import { formatPhone, PhoneInput } from "~/shared/ui/PhoneInput";
 import {
   useAdminDeleteUser,
   useAdminUpdateUser,
@@ -803,16 +804,19 @@ export default function UserDetailPage() {
                     className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
                   />
                 </label>
-                <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-                  {t("users.phoneLabel")}
-                  <input
-                    type="tel"
+                <div className="flex flex-col gap-1.5">
+                  <label
+                    htmlFor="user-detail-phone"
+                    className="text-sm font-medium text-fg"
+                  >
+                    {t("users.phoneLabel")}
+                  </label>
+                  <PhoneInput
+                    id="user-detail-phone"
                     value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    placeholder="+628123456789"
-                    className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                    onChange={setPhone}
                   />
-                </label>
+                </div>
                 <div className="flex flex-col-reverse gap-2 sm:col-span-2 sm:flex-row sm:justify-end">
                   <Button
                     type="button"
@@ -859,7 +863,7 @@ export default function UserDetailPage() {
                     {t("users.phoneLabel")}
                   </dt>
                   <dd className="mt-1 text-sm font-medium text-fg">
-                    {user.phone || "—"}
+                    {user.phone ? formatPhone(user.phone) : "—"}
                   </dd>
                 </div>
                 <div>

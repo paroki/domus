@@ -3,6 +3,7 @@ import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiError } from "~/shared/api/client";
 import { Button } from "~/shared/ui/Button";
+import { formatPhone, PhoneInput } from "~/shared/ui/PhoneInput";
 import { useRequestLinkAccountOTP, useVerifyLinkAccount } from "../api/actions";
 import type { UserAccount } from "../api/types";
 
@@ -110,21 +111,17 @@ export function WhatsAppLinkForm({
             <label htmlFor={phoneId} className="text-sm font-medium text-fg">
               {t("me.whatsappNumberLabel")}
             </label>
-            <input
+            <PhoneInput
               id={phoneId}
-              type="tel"
               required
-              autoComplete="tel"
               aria-invalid={Boolean(errorMsg)}
               aria-describedby={errorMsg ? errId : undefined}
               value={phone}
-              onChange={(e) => {
+              onChange={(val) => {
                 setPhoneTouched(true);
-                setPhone(e.target.value);
+                setPhone(val);
                 if (errorMsg) setErrorMsg(null);
               }}
-              placeholder={t("me.whatsappNumberPlaceholder")}
-              className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base text-fg placeholder:text-muted focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25 sm:text-sm"
             />
           </div>
           <div>
@@ -143,7 +140,9 @@ export function WhatsAppLinkForm({
       ) : (
         <form onSubmit={handleVerify} className="flex flex-col gap-3">
           <p className="text-sm text-muted">
-            {t("me.whatsappOtpSentTo", { target: phone.trim() })}
+            {t("me.whatsappOtpSentTo", {
+              target: formatPhone(phone) || phone.trim(),
+            })}
           </p>
           <div className="flex flex-col gap-1.5">
             <label htmlFor={otpId} className="text-sm font-medium text-fg">

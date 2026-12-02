@@ -10,6 +10,7 @@ import {
   InductiveFormSection,
   InductivePageHeader,
 } from "~/shared/ui/iui";
+import { PhoneInput } from "~/shared/ui/PhoneInput";
 import {
   useCreateTenantWilayah,
   useDeleteTenantWilayah,
@@ -254,11 +255,10 @@ export default function WilayahFormPage() {
                 >
                   Telepon Koordinator (Opsional)
                 </label>
-                <input
+                <PhoneInput
                   id="wilayah-telp"
                   value={teleponKoordinator}
-                  onChange={(e) => setTeleponKoordinator(e.target.value)}
-                  className={inputClass}
+                  onChange={setTeleponKoordinator}
                 />
               </div>
             </div>

@@ -7,6 +7,7 @@ import { Card } from "~/shared/ui/Card";
 import { ConfirmDialog } from "~/shared/ui/ConfirmDialog";
 import { DateInput } from "~/shared/ui/DateInput";
 import { InductiveDangerZone } from "~/shared/ui/iui";
+import { formatPhone, PhoneInput } from "~/shared/ui/PhoneInput";
 import {
   useDeleteSakramen,
   useDeleteUmat,
@@ -864,15 +865,19 @@ export function UmatSectionCards({
         {editing === "contact" ? (
           <form onSubmit={saveContact} className="mt-5 flex flex-col gap-4">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-                Telepon
-                <input
-                  type="tel"
+              <div className="flex flex-col gap-1.5">
+                <label
+                  htmlFor="umat-edit-telepon"
+                  className="text-sm font-medium text-fg"
+                >
+                  Telepon
+                </label>
+                <PhoneInput
+                  id="umat-edit-telepon"
                   value={telepon}
-                  onChange={(e) => setTelepon(e.target.value)}
-                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                  onChange={setTelepon}
                 />
-              </label>
+              </div>
               <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
                 Email
                 <input
@@ -970,7 +975,10 @@ export function UmatSectionCards({
           </form>
         ) : (
           <dl className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <DetailRow label="Telepon" value={umat.telepon} />
+            <DetailRow
+              label="Telepon"
+              value={umat.telepon ? formatPhone(umat.telepon) : null}
+            />
             <DetailRow label="Email" value={umat.email} />
             <DetailRow label="URL Foto" value={umat.fotoUrl} />
             <div className="sm:col-span-2 lg:col-span-3">

@@ -10,6 +10,7 @@ import {
   InductiveFormSection,
   InductivePageHeader,
 } from "~/shared/ui/iui";
+import { PhoneInput } from "~/shared/ui/PhoneInput";
 import {
   useCreateTenantLingkungan,
   useDeleteTenantLingkungan,
@@ -287,11 +288,10 @@ export default function LingkunganFormPage() {
                 >
                   Telepon Ketua (Opsional)
                 </label>
-                <input
+                <PhoneInput
                   id="lingkungan-telp"
                   value={teleponKetua}
-                  onChange={(e) => setTeleponKetua(e.target.value)}
-                  className={inputClass}
+                  onChange={setTeleponKetua}
                 />
               </div>
             </div>
