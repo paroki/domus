@@ -92,6 +92,34 @@ const AGENT_AVATARS: Record<string, string> = {
   sesilia: "/agent/sesilia.png",
 };
 
+const SPECIALIST_AGENTS = [
+  {
+    id: "mikael",
+    nameKey: "agent.teamMikaelName",
+    roleKey: "agent.teamMikaelRole",
+  },
+  {
+    id: "rafael",
+    nameKey: "agent.teamRafaelName",
+    roleKey: "agent.teamRafaelRole",
+  },
+  {
+    id: "yosef",
+    nameKey: "agent.teamYosefName",
+    roleKey: "agent.teamYosefRole",
+  },
+  {
+    id: "gregorius",
+    nameKey: "agent.teamGregoriusName",
+    roleKey: "agent.teamGregoriusRole",
+  },
+  {
+    id: "sesilia",
+    nameKey: "agent.teamSesiliaName",
+    roleKey: "agent.teamSesiliaRole",
+  },
+] as const;
+
 const AVATAR_SIZE_CLASSES = {
   sm: "size-8",
   md: "size-9",
@@ -781,34 +809,52 @@ export function ChatTimeline({
       t("agent.starterPrompt3"),
     ];
     return (
-      <div className="flex flex-1 flex-col items-center justify-center gap-5 px-6 text-center">
-        <AgentAvatar agent="gabriel" size="lg" />
-        <div className="space-y-1.5">
-          <h2 className="text-lg font-semibold text-fg">
-            {t("agent.emptyChatTitle")}
-          </h2>
-          <p className="max-w-md text-sm text-muted">
-            {t("agent.emptyChatDescription")}
-          </p>
-        </div>
-        {onSelectPrompt ? (
-          <div className="mt-1 grid w-full max-w-xl grid-cols-1 gap-2.5 sm:grid-cols-3">
-            {starterPrompts.map((prompt) => (
-              <button
-                key={prompt}
-                type="button"
-                onClick={() => onSelectPrompt(prompt)}
-                className="group flex flex-col items-start gap-2 rounded-2xl border border-line bg-surface p-3.5 text-left text-xs font-medium text-fg transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:bg-primary/5 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
-              >
-                <Sparkles
-                  aria-hidden
-                  className="size-4 text-primary transition-transform group-hover:scale-110 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
-                />
-                <span className="leading-snug">{prompt}</span>
-              </button>
-            ))}
+      <div className="flex flex-1 overflow-y-auto px-4 py-6 sm:px-6">
+        <div className="m-auto flex w-full max-w-2xl flex-col items-center gap-5 text-center">
+          <AgentAvatar agent="gabriel" size="lg" />
+          <div className="space-y-1.5">
+            <h2 className="text-lg font-semibold text-fg">
+              {t("agent.emptyChatTitle")}
+            </h2>
+            <p className="mx-auto max-w-lg text-sm text-muted">
+              {t("agent.emptyChatDescription")}
+            </p>
           </div>
-        ) : null}
+          <ul className="grid w-full grid-cols-2 gap-2 sm:grid-cols-5">
+            {SPECIALIST_AGENTS.map((member) => (
+              <li
+                key={member.id}
+                className="flex flex-col items-center rounded-xl border border-line bg-surface px-2 py-2.5 text-center"
+              >
+                <AgentAvatar agent={member.id} size="lg" />
+                <p className="mt-2 text-xs font-semibold text-fg">
+                  {t(member.nameKey)}
+                </p>
+                <p className="mt-0.5 text-[11px] leading-tight text-muted">
+                  {t(member.roleKey)}
+                </p>
+              </li>
+            ))}
+          </ul>
+          {onSelectPrompt ? (
+            <div className="grid w-full grid-cols-1 gap-2.5 sm:grid-cols-3">
+              {starterPrompts.map((prompt) => (
+                <button
+                  key={prompt}
+                  type="button"
+                  onClick={() => onSelectPrompt(prompt)}
+                  className="group flex flex-col items-start gap-2 rounded-2xl border border-line bg-surface p-3.5 text-left text-xs font-medium text-fg transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:bg-primary/5 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+                >
+                  <Sparkles
+                    aria-hidden
+                    className="size-4 text-primary transition-transform group-hover:scale-110 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+                  />
+                  <span className="leading-snug">{prompt}</span>
+                </button>
+              ))}
+            </div>
+          ) : null}
+        </div>
       </div>
     );
   }
