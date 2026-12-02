@@ -8,18 +8,18 @@
 
 ## Overview
 
-The Cantus (`cantus`) feature provides a global cross-parish Catholic hymn and psalm repertoire catalog (`Cantus`, table `cantus`) unifying official hymnals (*Puji Syukur*, *Madah Bakti*, *Kidung Adi*), Responsorial Psalms (*Mazmur Tanggapan*) with Gospel Acclamations (*Bait Pengantar Injil* / BPI), and non-liturgical (*profan*) songs without `paroki_id` isolation. It integrates with Mass song list planning (`liturgi_lagu`) in [Liturgi (`liturgi`)](./liturgi.md) and sub-agent **Sesilia** in [AI Agent (`agent`)](./agent.md).
+The Cantus (`cantus`) feature provides a cross-parish Catholic hymn and psalm repertoire catalog (`Cantus`, table `cantus`) unifying official hymnals (*Puji Syukur*, *Madah Bakti*, *Kidung Adi*), Responsorial Psalms (*Mazmur Tanggapan*) with Gospel Acclamations (*Bait Pengantar Injil* / BPI), and non-liturgical (*profan*) songs without `paroki_id` isolation. It integrates with Mass song list planning (`liturgi_lagu`) in [Liturgi (`liturgi`)](./liturgi.md) and sub-agent **Sesilia** in [AI Agent (`agent`)](./agent.md).
 
 ## The Problem
 
-Parishes across Indonesia share the same national Catholic hymnals and liturgical psalms, yet each parish choir and organist typically re-enters song titles, numbers, keys, lyrics, and PDF sheet music independently. Without a shared global catalog, duplicate entries proliferate, Mass song planning requires manual typing, and importing PDF partitur sheets is slow.
+Parishes across Indonesia share the same national Catholic hymnals and liturgical psalms, yet each parish choir and organist typically re-enters song titles, numbers, keys, lyrics, and PDF sheet music independently. Without a shared global catalog, duplicate entries proliferate, Mass song planning requires manual typing, and importing PDF scores is slow.
 
-To solve this, Domus provides a single global `cantus` directory readable by all authenticated users without parish tenant isolation, managed centrally by `cantus:admin` curators with S3 media uploads, AI Vision PDF partitur extraction (`PartiturExtractor`), and cross-feature deletion protection against active Mass song lists (`liturgi_lagu`).
+To solve this, Domus provides a single global `cantus` directory readable by all authenticated users without parish tenant isolation, managed centrally by `cantus:admin` curators with S3 media uploads, AI Vision PDF score extraction (`PartiturExtractor`), and cross-feature deletion protection against active Mass song lists (`liturgi_lagu`).
 
 ## Goals
 
 *   Maintain a global single-table catalog (`cantus`) with active-unique `slug`, `jenis` classification (`lagu` | `mazmur` | `profan`), multi-label `tag`, `kredit`, `media` (S3 uploads and URLs), and structured JSONB `meta` (including Mazmur + BPI structure).
-*   Allow global read access for all authenticated users (`user:user`) without `RequireTenant`, while restricting write, upload, and extraction operations to global role `cantus:admin` (centrally managed via `users.cantus_admin` at `/users`).
+*   Allow global read access for all authenticated users (`user:user`) without `RequireTenant` ([User (`user`)](./user.md)), while restricting write, upload, and extraction operations to global role `cantus:admin` (centrally managed via `users.cantus_admin` at `/users`).
 *   Enforce soft-delete reactivation on matching `slug` and block deletion with `409 CANTUS_IN_USE` via the `SetInUseChecker` hook when referenced by `liturgi_lagu`.
 *   Support S3 media upload (`POST /api/cantus/media/upload`) and hot-reloaded `storage.s3.*` runtime settings, plus 6 MCP tools (`cantus_search`, `cantus_get`, `cantus_extract_pdf`, `cantus_create`, `cantus_update`, `cantus_delete`) including AI Vision PDF score extraction.
 
@@ -39,19 +39,19 @@ None.
 
 *   **Given**: An authenticated `user:user` (with or without an active `paroki`) navigates to `/cantus` or invokes `POST /api/cantus/search` and `GET /api/cantus/:id`.
 *   **When**: The user searches across `judul`, `nomor`, `lirik`, and `kredit` with filters (`slug`, `jenis`, `sumber`, `kategori`, `tag`, `nadaDasar`, `active`) and paginates with a cursor.
-*   **Then**: The server returns matching active entries with query-hash-bound keyset pagination (`cantusCursor`), and detail responses include `canManage` reflecting whether the caller holds `cantus:admin`.
+*   **Then**: The server returns matching entries with query-hash-bound keyset pagination (`cantusCursor`), and detail responses include `canManage` reflecting whether the caller holds `cantus:admin`.
 
 ### CUJ 2: Cantus Admin Creates, Uploads Media, and Manages Entries
 
 *   **Given**: A user granted global role `cantus:admin` via `users.cantus_admin` at `/users` navigates to `/cantus/new` or `/cantus/:cantusId`.
 *   **When**: The admin uploads sheet music/audio via `POST /api/cantus/media/upload`, submits the 3-step create wizard (`POST /api/cantus`), edits sections (`PATCH /api/cantus/:id`), or attempts to delete an entry (`DELETE /api/cantus/:id`).
-*   **Then**: S3 uploads succeed when `storage.s3.*` is configured (or fail with `422 CANTUS_STORAGE_UNCONFIGURED`), soft-deleted slugs are reactivated on re-creation, non-`cantus:admin` callers receive `403 CANTUS_FORBIDDEN`, and deletion of an entry referenced by `liturgi_lagu` is blocked with `409 CANTUS_IN_USE`.
+*   **Then**: S3 uploads succeed when `storage.s3.*` is configured (or return `422 CANTUS_STORAGE_UNCONFIGURED`), soft-deleted slugs are reactivated on re-creation, non-`cantus:admin` callers receive `403 CANTUS_FORBIDDEN`, and deletion of an entry referenced by `liturgi_lagu` is blocked with `409 CANTUS_IN_USE`.
 
-### CUJ 3: Sub-Agent Sesilia Extracts PDF Partitur and Registers Songs
+### CUJ 3: Sub-Agent Sesilia Extracts PDF Scores and Registers Songs
 
-*   **Given**: An authenticated `cantus:admin` uploads a PDF partitur via AI Agent chat or provides a `pdfUrl` / `base64Data`, and `SetPartiturExtractor` is wired to `agent.ExtractCantusPartitur`.
+*   **Given**: An authenticated `cantus:admin` uploads a PDF score via AI Agent chat or provides a `pdfUrl` / `base64Data`, and `SetPartiturExtractor` is wired to `agent.ExtractCantusPartitur`.
 *   **When**: Sub-agent **Sesilia** calls `cantus_extract_pdf` followed by `cantus_create` or `cantus_update` with `sourceS3Key` and `mediaTitle`.
-*   **Then**: `cantus_extract_pdf` validates the `%PDF-` header, `20 MiB` size limit, and anti-SSRF rules before returning `PartiturExtractOutput` (`songs`, `pageCount`, `warnings`, `sourceS3Key`), and `cantus_create`/`cantus_update` verifies caller `user_id` ownership on `agent/<paroki_id>/<user_id>/...`, promotes the PDF to `cantus/<yyyy>/<mm>/<uuid>-<sanitized_filename>`, and appends it to `cantus.media[]`.
+*   **Then**: `cantus_extract_pdf` validates the `%PDF-` header, `20 MiB` size limit, `s3Key` prefix allowlist, and anti-SSRF rules before returning `PartiturExtractOutput` (`songs`, `pageCount`, `warnings`, `sourceS3Key`), and `cantus_create`/`cantus_update` verifies caller `user_id` ownership on `agent/<paroki_id>/<user_id>/...`, promotes the PDF to `cantus/<yyyy>/<mm>/<uuid>-<sanitized_filename>`, and appends it to `cantus.media[]`.
 
 ## Technical Plan (Architecture)
 
@@ -67,15 +67,15 @@ internal/cantus/handler/handler.go              internal/cantus/mcp.go
              internal/cantus/service/{service.go,partitur.go}
                ├── repo.go -> ent/schema/cantus.go (Global table, no paroki_id)
                ├── s3x.Client (hot-reloaded via storage.s3.* settings)
-               ├── InUseChecker callback -> liturgi.IsCantusInUse (wired in serve.go)
-               └── PartiturExtractor interface -> agent.ExtractCantusPartitur (wired in serve.go)
+               ├── InUseChecker callback -> liturgi.IsCantusInUse (wired in internal/app/domus.go)
+               └── PartiturExtractor interface -> agent.ExtractCantusPartitur (wired in internal/app/domus.go)
 ```
 
 ### Data Model & State
 
 #### `cantus` (`ent/schema/cantus.go`)
 
-Mixins: `IDMixin`, `AuditMixin`, `SoftDeleteMixin` (Global Primary Entity G1/G2 — no `paroki_id`).
+Mixins: `IDMixin`, `AuditMixin`, `SoftDeleteMixin` per [Global Conventions](./conventions.md) (Global Primary Entity without `paroki_id` isolation, `G1`/`G2`).
 
 | Field (DB / JSON) | Type | Constraints / Default |
 | --- | --- | --- |
@@ -88,9 +88,9 @@ Mixins: `IDMixin`, `AuditMixin`, `SoftDeleteMixin` (Global Primary Entity G1/G2 
 | `tag` / `tag` | `JSON []string` | Default `[]` |
 | `nada_dasar` / `nadaDasar` | `*string` | Optional, nillable (e.g., `"D"`, `"C"`, `"As"`, `"1=D"`) |
 | `lirik` / `lirik` | `*string` | `field.Text`, optional, nillable |
-| `kredit` / `kredit` | `JSON map[string]string` | Optional (`lagu`, `syair`, `aransemen`) |
+| `kredit` / `kredit` | `JSON map[string]string` | Optional (`lagu` melody, `syair` lyrics, `aransemen` arrangement) |
 | `media` / `media` | `JSON []CantusMediaItem` | Optional (`{ type: "image"\|"pdf"\|"audio"\|"video", title?, viewUrl?, downloadUrl?, s3Key? }`) |
-| `meta` / `meta` | `JSON map[string]any` | Optional (for `mazmur`: `perayaan`, `siklus_tahun` `A\|B\|C`, `masa`, `ref_alkitab`, `ulangan`, `bait`, `bpi`; for `lagu`/`profan`: `birama`, `tempo`, `not_awal`) |
+| `meta` / `meta` | `JSON map[string]any` | Optional (for `mazmur`: `perayaan` celebration, `siklus_tahun` lectionary cycle `A\|B\|C\|I\|II`, `masa` liturgical season, `ref_alkitab` scripture ref, `ulangan` refrain, `bait` verse, `bpi` Gospel Acclamation; for `lagu`/`profan`: `birama` time signature, `tempo`, `not_awal` starting note) |
 | `active` / `active` | `bool` | Default `true` |
 
 *   **Indexes:**
@@ -104,11 +104,11 @@ Mixins: `IDMixin`, `AuditMixin`, `SoftDeleteMixin` (Global Primary Entity G1/G2 
 
 ### HTTP Endpoints (`internal/cantus/handler/handler.go`)
 
-All endpoints under `/api/cantus` pass through `AuthenticateMiddleware` + `RequireAuth` (**without** `RequireTenant`).
+All endpoints under `/api/cantus` pass through `AuthenticateMiddleware` + `RequireAuth` (**without** `RequireTenant`) per [User (`user`)](./user.md).
 
 | Method & Path | Permission | Status | Contract Summary |
 | --- | --- | --- | --- |
-| `POST /api/cantus/search` | `cantus:cantus` (`read`) | `200` | Searches across `judul`, `nomor`, `lirik`, `kredit` with `filter` (`slug`, `jenis`, `sumber`, `kategori`, `tag`, `nadaDasar`, `active`), query-hash-bound keyset cursor (`cantusCursor`), `limit` `1..100`. |
+| `POST /api/cantus/search` | `cantus:cantus` (`read`) | `200` | Searches across `judul`, `nomor`, `lirik`, `kredit` with `filter` (`slug`, `jenis`, `sumber`, `kategori`, `tag`, `nadaDasar`, `active` — returns all statuses when `active` is omitted), query-hash-bound keyset cursor (`cantusCursor`), `limit` `1..100`. |
 | `POST /api/cantus/media/upload` | `cantus:cantus` (`write`) | `201` | Uploads media (`multipart/form-data`: `file` max `20 MiB`, optional `title`) to S3; returns `UploadCantusMediaResponse` (`type`, `title?`, `s3Key`, `viewUrl`, `downloadUrl`, `mimeType`, `sizeBytes`). |
 | `GET /api/cantus/:id` | `cantus:cantus` (`read`) | `200` | Full `CantusResponse` details including `canManage` flag. |
 | `POST /api/cantus` | `cantus:cantus` (`write`) | `201` | Creates a new entry or reactivates a soft-deleted `slug` (`CreateCantusRequest`, supports `sourceS3Key` & `mediaTitle`). |
@@ -119,9 +119,9 @@ All endpoints under `/api/cantus` pass through `AuthenticateMiddleware` + `Requi
 
 | Tool | Authz | Input / Output |
 | --- | --- | --- |
-| `cantus_search` | `cantus:cantus` (`read`) | Input: `MCPSearchInput` (`query`, `slug`, `jenis`, `sumber`, `kategori`, `tag`, `nadaDasar`, `active`, `limit`). Output: `{ cantus: []MCPCantusItem }`. |
+| `cantus_search` | `cantus:cantus` (`read`) | Input: `MCPSearchInput` (`query`, `slug`, `jenis`, `sumber`, `kategori`, `tag`, `nadaDasar`, `active` defaulting to `true` when omitted, `limit`). Output: `{ cantus: []MCPCantusItem }`. |
 | `cantus_get` | `cantus:cantus` (`read`) | Input: `cantusId` or `slug`. Output: `MCPCantusItem`. |
-| `cantus_extract_pdf` | `cantus:cantus` (`write`) | Input: `ExtractPartiturPDFRequest` (exactly one of `s3Key`, `pdfUrl`, `base64Data`; optional `filename`, `hints`). Output `domain.PartiturExtractOutput`: `{ songs: []ExtractedCantusDraft, pageCount?, warnings?, sourceS3Key? }`. |
+| `cantus_extract_pdf` | `cantus:cantus` (`write`) | Input: `MCPExtractPDFInput` (exactly one of `s3Key`, `pdfUrl`, `base64Data`; optional `filename`, `hints`). Output `domain.PartiturExtractOutput`: `{ songs: []ExtractedCantusDraft, pageCount?, warnings?, sourceS3Key? }`. |
 | `cantus_create` | `cantus:cantus` (`write`) | Input: `MCPCreateInput` (supports `sourceS3Key` + `mediaTitle` to promote PDF into `cantus/...`). Output: `MCPCantusItem`. |
 | `cantus_update` | `cantus:cantus` (`write`) | Input: `MCPUpdateInput` (`cantusId`, partial fields, optional `sourceS3Key` + `mediaTitle`). Output: `MCPCantusItem`. |
 | `cantus_delete` | `cantus:cantus` (`write`) | Input: `cantusId` or `slug`. Soft-delete with `409 CANTUS_IN_USE` guard. |
@@ -154,41 +154,49 @@ All endpoints under `/api/cantus` pass through `AuthenticateMiddleware` + `Requi
 ### UI Routes (`ui/app/features/cantus/routes.ts`)
 
 *   `/cantus` (`CantusDirectoryPage.tsx`) — global hymn/psalm search & filter directory (`"Nyanyian"` tile in `/` launcher).
-*   `/cantus/new` (`CantusCreateWizardPage.tsx`) — 3-step Inductive UI wizard (Identity & Classification -> Lyrics / Mazmur & BPI -> Credits & Media) for `cantus:admin` only.
-*   `/cantus/:cantusId` (`CantusDetailPage.tsx`) — 5 read-first & edit-per-section cards + `InductiveDangerZone` (`ConfirmDialog`).
+*   `/cantus/new` (`CantusCreateWizardPage.tsx`) — 3-step wizard (Identity & Classification -> Lyrics / Mazmur & BPI -> Credits & Media) for `cantus:admin` only.
+*   `/cantus/:cantusId` (`CantusDetailPage.tsx`) — 4 read-first & edit-per-section cards plus `InductiveDangerZone` (Section 5, shared `ConfirmDialog` deletion guard).
 
 ### Behavior, Invariants & Side Effects
 
-1.  **Casbin Role & Least-Privilege (`G8`):**
+1.  **Casbin Role & Least-Privilege (`G8` — explicit global role assignment per [Global Conventions](./conventions.md)):**
     *   `RegisterPermissions` registers global role `cantus:admin` (`"Admin Nyanyian"`, `RoleScopeGlobal`).
     *   Policies on domain `"*"`: `user:user` -> `cantus:cantus` `read`; `cantus:admin` -> `cantus:cantus` `read` & `write`.
     *   `user:super-admin` does not implicitly hold write access to `/api/cantus`; granting/revoking `cantus:admin` is centrally managed via `users.cantus_admin` (`PATCH /api/users/:id` at `/users`, synced write-through to Casbin).
 2.  **Slug Uniqueness & Reactivation:**
     *   `slug` is validated as lowercase (`^[a-z0-9][a-z0-9_-]{1,63}$`). Collisions against active rows (`deleted_at IS NULL`) return `409 CANTUS_CODE_CONFLICT`.
-    *   If a submitted `slug` matches a soft-deleted row, `Create` reactivates that row with the new payload.
-3.  **In-Use Delete Guard (`G2`):**
-    *   `DELETE /api/cantus/:id` and `cantus_delete` invoke the `SetInUseChecker` callback (wired to `liturgi.IsCantusInUse` in `cmd/domus/serve.go`) and reject soft-deletion with `409 CANTUS_IN_USE` if `cantus_id` is still referenced by `liturgi_lagu` on an active Mass schedule.
-4.  **S3 Media Upload & PDF Promotion:**
+    *   If a submitted `slug` matches a soft-deleted row, `Create` reactivates that row atomically (`WHERE deleted_at IS NOT NULL`); concurrent reactivation collisions return `409 CANTUS_CODE_CONFLICT`.
+3.  **In-Use Delete Guard (`G2` — referential delete protection per [Global Conventions](./conventions.md)):**
+    *   `DELETE /api/cantus/:id` and `cantus_delete` invoke the `SetInUseChecker` callback (wired to `liturgi.IsCantusInUse` in `internal/app/domus.go`) and reject soft-deletion with `409 CANTUS_IN_USE` if `cantus_id` is still referenced by `liturgi_lagu` on an active Mass schedule.
+4.  **S3 Media Upload, Key Allowlist & PDF Promotion:**
     *   `POST /api/cantus/media/upload` and `sourceS3Key` promotion require an active `*s3x.Client`; if unconfigured, they return `422 CANTUS_STORAGE_UNCONFIGURED`.
-    *   `media[*].viewUrl` / `downloadUrl` URLs must use the `http://` or `https://` scheme.
-    *   When `sourceS3Key` in `cantus_create` / `cantus_update` points to prefix `agent/<paroki_id>/<user_id>/...`, the backend verifies caller `user_id` ownership before copying the object to permanent prefix `cantus/<yyyy>/<mm>/<uuid>-<sanitized_filename>` and appending it to `cantus.media[]` (`type: "pdf"`).
-5.  **Partitur PDF Extraction (`cantus_extract_pdf`):**
-    *   Accepts exactly one source (`s3Key`, `pdfUrl`, or `base64Data`), enforces `20 MiB` max size (`MaxCantusMediaBytes`), validates the `%PDF-` magic header, and applies anti-SSRF protection on `pdfUrl` (blocking loopback/private/link-local IPs).
-    *   Delegates to `PartiturExtractor.ExtractCantusPartitur` (`agent.ExtractCantusPartitur` wired via `SetPartiturExtractor` in `cmd/domus/serve.go`).
+    *   `media[*].viewUrl` / `downloadUrl` URLs must use `http://` or `https://`. `media[*].s3Key` must be a relative key under `cantus/`.
+    *   `sourceS3Key` in `cantus_create` / `cantus_update` and `s3Key` in `cantus_extract_pdf` only accept `cantus/` or `agent/<paroki_id>/<user_id>/...` keys. For `agent/...` keys, the backend verifies caller `user_id` ownership before copying the PDF to `cantus/<yyyy>/<mm>/<uuid>-<sanitized_filename>` and appending it to `cantus.media[]` (`type: "pdf"`).
+    *   `Create` checks active slug conflicts before promotion to avoid orphaned S3 uploads on duplicate-slug failures.
+5.  **PDF Score Extraction (`cantus_extract_pdf`):**
+    *   Accepts exactly one source (`s3Key`, `pdfUrl`, or `base64Data`), enforces `20 MiB` max size (`MaxCantusMediaBytes`), validates the `%PDF-` magic header, and applies anti-SSRF protection on `pdfUrl` (single-resolution dial-time IP validation blocking loopback, private, link-local, CGNAT, and reserved/benchmarking CIDRs, `.local`/`.internal` hosts, non-`80`/`443` ports, and >5 redirects).
+    *   Delegates to `PartiturExtractor.ExtractCantusPartitur` (`agent.ExtractCantusPartitur` wired via `SetPartiturExtractor` in `internal/app/domus.go`).
 
 ### Errors & Edge Cases
+
+#### HTTP Endpoints
 
 | HTTP | Domain Code | Sentinel / Condition |
 | --- | --- | --- |
 | `400` | `BAD_REQUEST` | Invalid path UUID, invalid JSON body, or unknown fields. |
 | `400` | `INVALID_CURSOR` | Invalid pagination cursor or filter hash mismatch against the active query. |
-| `400` | `CANTUS_PARTITUR_EXTRACT_FAILED` | `ErrPartiturExtractFailed` — partitur extractor is not wired or PDF extraction failed. |
-| `403` | `CANTUS_FORBIDDEN` | `ErrCantusForbidden` — caller does not hold `cantus:admin` on a write endpoint/tool. |
+| `403` | `CANTUS_FORBIDDEN` | `ErrCantusForbidden` — caller does not hold `cantus:admin` on a write endpoint. |
 | `404` | `CANTUS_NOT_FOUND` | `ErrCantusNotFound` — entry not found or already soft-deleted. |
-| `409` | `CANTUS_CODE_CONFLICT` | `ErrCantusCodeConflict` — `slug` conflicts with an active entry (`deleted_at IS NULL`). |
+| `409` | `CANTUS_CODE_CONFLICT` | `ErrCantusCodeConflict` — `slug` conflicts with an active entry (`deleted_at IS NULL`) or lost a concurrent reactivation race. |
 | `409` | `CANTUS_IN_USE` | `ErrCantusInUse` — entry is still referenced by `liturgi_lagu.cantus_id` on an active Mass schedule. |
 | `422` | `CANTUS_STORAGE_UNCONFIGURED` | `ErrCantusStorageUnconfigured` — S3 storage is not configured in System Settings. |
-| `422` | `VALIDATION_ERROR` | Invalid `slug`, empty `judul`, out-of-enum `jenis`/media type, non-`http(s)://` URL, file `> 20 MiB`, non-`%PDF-` header, `cantus_extract_pdf` not supplying exactly one source, or `pdfUrl` SSRF rejection. |
+| `422` | `VALIDATION_ERROR` | Invalid `slug`, empty `judul`, out-of-enum `jenis`/media type, non-`http(s)://` URL, disallowed/traversal `s3Key`, or file `> 20 MiB`. |
+
+#### MCP Tool Errors (`cantus_extract_pdf` & Mutation Tools)
+
+*   `CANTUS_PARTITUR_EXTRACT_FAILED` (`ErrPartiturExtractFailed`): Partitur extractor is not wired or AI Vision PDF extraction failed.
+*   `VALIDATION_ERROR` (`INVALID_SOURCE`, `INVALID_URL`, `SSRF_BLOCKED`, `DNS_FAILED`, `FETCH_FAILED`, `INVALID_PDF`, `FILE_TOO_LARGE`, `INVALID_S3_KEY`): Invalid source count, SSRF/port rejection on `pdfUrl`, non-`%PDF-` header, payload `> 20 MiB`, or disallowed `s3Key` prefix.
+*   `CANTUS_FORBIDDEN`, `CANTUS_NOT_FOUND`, `CANTUS_CODE_CONFLICT`, `CANTUS_IN_USE`, `CANTUS_STORAGE_UNCONFIGURED`: Same invariants as HTTP endpoints.
 
 ### Dependencies
 
@@ -201,41 +209,63 @@ All endpoints under `/api/cantus` pass through `AuthenticateMiddleware` + `Requi
 
 *   **Pros**: Parishes could maintain fully separate catalogs with independent numbering.
 *   **Cons**: Duplicates national Catholic hymnals (*Puji Syukur*, *Madah Bakti*, *Kidung Adi*) across every parish tenant and prevents shared curation.
-*   **Reason for Rejection**: Rejected by author: `cantus` intentionally omits `paroki_id` so shared/national Catholic repertoire is maintained once globally.
+*   **Reason for Rejection**: `cantus` intentionally omits `paroki_id` so shared/national Catholic repertoire is maintained once globally.
 
 ### Alternative B: Direct Imports Between `internal/cantus`, `internal/liturgi`, and `internal/agent`
 
 *   **Pros**: Direct function calls without callback/interface registration.
 *   **Cons**: Creates circular Go package dependencies (`liturgi` imports `cantus`, `agent` imports `cantus`).
-*   **Reason for Rejection**: Rejected by author: `internal/cantus` injects cross-feature dependencies via `SetInUseChecker` and `SetPartiturExtractor(PartiturExtractor)` in `cmd/domus/serve.go`.
+*   **Reason for Rejection**: `internal/cantus` injects cross-feature dependencies via `SetInUseChecker` and `SetPartiturExtractor(PartiturExtractor)` in `internal/app/domus.go`.
 
 ### Alternative C: Inline `cantus:admin` Role Management Under `/cantus`
 
 *   **Pros**: Admin assignment located adjacent to the catalog UI.
 *   **Cons**: Fragments global role administration away from the central user directory.
-*   **Reason for Rejection**: Rejected by author: `cantus:admin` is centrally managed in `/users` (`"Pengguna Global"`) via `users.cantus_admin` synced write-through to Casbin per `G8`.
+*   **Reason for Rejection**: `cantus:admin` is centrally managed in `/users` (`"Pengguna Global"`) via `users.cantus_admin` synced write-through to Casbin.
+
+### Alternative D: ParadeDB BM25 / `pg_trgm` Indexing vs `ILIKE` Search
+
+*   **Pros**: Indexed substring/fuzzy matching across `judul`, `nomor`, `lirik`, and `kredit` at large table sizes.
+*   **Cons**: Requires custom index migrations or BM25 index synchronization for a single small catalog.
+*   **Reason for Rejection**: Standard `ILIKE` queries keep the schema simple while the global repertoire stays in the low thousands of rows.
+
+### Alternative E: Direct Client Presigned S3 PUT vs Server-Proxied Upload
+
+*   **Pros**: Avoids buffering up to `20 MiB` media payloads through the Go server.
+*   **Cons**: Requires browser CORS configuration on S3 buckets and separate client-side MIME/size enforcement.
+*   **Reason for Rejection**: Server-proxied upload enforces MIME, `20 MiB` size, and `cantus:admin` authz in one place with minimal setup.
+
+--------------------------------------------------------------------------------
+
+## Risks & Limits
+
+*   **Search Sequential Scan Ceiling**: `repo.Search` uses leading-wildcard `ILIKE` across `judul`, `nomor`, `lirik`, and `CAST(kredit AS TEXT)`, which bypasses the `(judul)` B-tree index. Acceptable up to ~10k songs; upgrade to `pg_trgm` GIN or ParadeDB BM25 if catalog size grows further.
+*   **In-Memory Media Buffering**: `UploadMedia` and `ExtractPartiturPDF` buffer up to `20 MiB` per request (plus base64 decode overhead) on the Go heap. Risk is bounded because write/extract endpoints are restricted to `cantus:admin`.
+*   **Cross-Feature `InUseChecker` TOCTOU Window**: `Delete` runs `inUseChecker` and `SoftDelete` without a cross-feature DB lock (per `G3`/`G7` isolation in [Global Conventions](./conventions.md)). A concurrent `liturgi` write can reference a just-deleted `cantus_id`; `liturgi` must tolerate missing/soft-deleted songs gracefully.
+*   **Residual S3 Orphans**: `Create` pre-checks active slug conflicts and `Update` pre-checks row existence before `PutObject`, but `s3x.Client` does not expose `DeleteObject`; concurrent race failures or media removals via `PATCH`/`DELETE` can leave unreferenced objects in S3 (mitigated via S3 bucket lifecycle policies if needed).
+*   **Shared `storage.s3.*` Ownership**: `internal/cantus` currently owns `"S3 Storage"` setting registration and hot-reload, causing `internal/agent` to import `cantus.SettingS3*`. Extracting `storage.s3.*` into `internal/platform/s3x` is deferred as a cross-feature cleanup.
 
 --------------------------------------------------------------------------------
 
 ## Non-Functional Requirements
 
 *   **Security & Privacy**:
-    *   Strict least-privilege separation: `user:super-admin` does not implicitly hold write access to `/api/cantus`; only explicit `cantus:admin` holders can mutate entries or upload media.
-    *   `cantus_extract_pdf` blocks SSRF by rejecting loopback, private, and link-local IP addresses on `pdfUrl`, enforces `20 MiB` max payload size, and checks the `%PDF-` magic header.
-    *   `sourceS3Key` promotion verifies caller `user_id` ownership before copying files out of `agent/<paroki_id>/<user_id>/...`.
+    *   Least-privilege separation: `user:super-admin` does not implicitly hold write access to `/api/cantus`; only explicit `cantus:admin` holders can mutate entries or upload media.
+    *   `cantus_extract_pdf` blocks SSRF via dial-time IP validation (blocking loopback, private, link-local, CGNAT, and reserved/benchmarking CIDRs), `.local`/`.internal` host rejection, `80`/`443` port restriction, `20 MiB` max payload size, and `%PDF-` magic header checks.
+    *   `s3Key` access is restricted to `cantus/` or caller-owned `agent/<paroki_id>/<user_id>/...` paths.
 *   **Performance & Latency**:
     *   `POST /api/cantus/search` uses query-hash-bound keyset pagination (8-byte SHA-256 hash of `(q, filter)` embedded in `cantusCursor`) backed by composite indexes `(sumber, nomor)`, `(jenis, sumber, active)`, and `(judul)`.
 *   **Rollout & Rollback**:
-    *   S3 client configuration hot-reloads via `storage.s3.*` runtime settings; unconfigured S3 degrades cleanly to `422 CANTUS_STORAGE_UNCONFIGURED` without affecting catalog reads or non-media CRUD.
+    *   S3 client configuration hot-reloads via `storage.s3.*` runtime settings; unconfigured S3 returns `422 CANTUS_STORAGE_UNCONFIGURED` without affecting catalog reads or non-media CRUD.
 
 --------------------------------------------------------------------------------
 
-### Additional Resources
+## Additional Resources
 
 *   [Engineering Governance Manual](../../EGM.md)
-*   [Design Sitemap](SITEMAP.md)
-*   [Global Conventions](conventions.md)
-*   [API Response Standard](api.md)
+*   [Design Sitemap](./SITEMAP.md)
+*   [Global Conventions](./conventions.md)
+*   [API Response Standard](./api.md)
 *   [Liturgi (`liturgi`)](./liturgi.md)
 *   [User (`user`)](./user.md)
 *   [AI Agent (`agent`)](./agent.md)
@@ -244,33 +274,41 @@ All endpoints under `/api/cantus` pass through `AuthenticateMiddleware` + `Requi
 
 ## Detailed Implementation Plan
 
-### Target Files to Create/Modify
+### Implemented Files
 
 #### 1. `ent/schema/cantus.go` (Implemented)
 
 *   **Type / Scope**: Ent Go Schema
-*   **Proposed Changes**: Define global `Cantus` table (no `paroki_id`) with `IDMixin`, `AuditMixin`, `SoftDeleteMixin`, partial unique `cantus_slug_active_unique` index (`WHERE deleted_at IS NULL`), and JSONB fields (`tag`, `kredit`, `media`, `meta`).
+*   **Summary of Changes**: Defines global `Cantus` table (no `paroki_id`) with `IDMixin`, `AuditMixin`, `SoftDeleteMixin`, partial unique `cantus_slug_active_unique` index (`WHERE deleted_at IS NULL`), and JSONB fields (`tag`, `kredit`, `media`, `meta`).
 
-#### 2. `internal/cantus/{cantus.go,mcp.go}` (Implemented)
+#### 2. `internal/cantus/` & App Wiring (Implemented)
 
-*   **Type / Scope**: Go Feature Facade & MCP Registration
-*   **Proposed Changes**: Export `RoleAdmin`, `PermCantus`, `storage.s3.*` setting keys, `GetCantus`, `SetInUseChecker`, `SetPartiturExtractor`, and register the 6 MCP tools (`cantus_search`, `cantus_get`, `cantus_extract_pdf`, `cantus_create`, `cantus_update`, `cantus_delete`).
+*   **Type / Scope**: Go Feature Facade, MCP Registration & Backend Layers
+*   **Summary of Changes**:
+    *   `internal/cantus/cantus.go` — Feature facade exporting `RoleAdmin`, `PermCantus`, `SettingS3*` constants, `GetCantus`, `SetInUseChecker`, `SetPartiturExtractor`, `RegisterSettings`, and `RegisterPermissions`.
+    *   `internal/cantus/mcp.go` — Registers 6 MCP tools (`cantus_search`, `cantus_get`, `cantus_extract_pdf`, `cantus_create`, `cantus_update`, `cantus_delete`).
+    *   `internal/cantus/domain/dto.go`, `internal/cantus/domain/errors.go` — Request/response DTOs, validation helpers, and sentinel errors.
+    *   `internal/cantus/handler/handler.go` — Thin Fiber v3 HTTP handlers with Swag annotations.
+    *   `internal/cantus/repo/repo.go` — Ent repository with query-hash-bound keyset search and atomic `WHERE deleted_at IS NOT NULL` reactivation.
+    *   `internal/cantus/service/service.go`, `internal/cantus/service/partitur.go` — Business logic, S3 upload/promotion with prefix allowlist, compensation cleanup, and anti-SSRF PDF extraction.
+    *   `internal/cantus/cantus_test.go`, `internal/cantus/mcp_test.go` — HTTP API and MCP integration test suites.
+    *   `internal/app/domus.go` — Startup wiring for `SetInUseChecker` and `SetPartiturExtractor`.
 
-#### 3. `internal/cantus/{domain,handler,repo,service}/` (Implemented)
-
-*   **Type / Scope**: Go Backend Feature Layers
-*   **Proposed Changes**: Implement DTOs and sentinel errors (`domain/`), HTTP handlers (`handler.go`), query-hash-bound keyset search and slug reactivation (`repo.go`), S3 upload/promotion, and anti-SSRF PDF extraction orchestration (`service.go`, `partitur.go`).
-
-#### 4. `ui/app/features/cantus/{routes.ts,model.ts,api/,components/,pages/}` (Implemented)
+#### 3. `ui/app/features/cantus/` & App Registration (Implemented)
 
 *   **Type / Scope**: React TypeScript Frontend Feature
-*   **Proposed Changes**: Implement `/cantus` (`CantusDirectoryPage.tsx`), 3-step `/cantus/new` wizard (`CantusCreateWizardPage.tsx`), and 5-section `/cantus/:cantusId` detail page (`CantusDetailPage.tsx`) with `InductiveDangerZone` (`ConfirmDialog`).
+*   **Summary of Changes**:
+    *   `ui/app/features/cantus/routes.ts`, `ui/app/features/cantus/app.ts` — Route entries and `"Nyanyian"` launcher tile; registered in `ui/app/routes.ts` and `ui/app/apps.ts`.
+    *   `ui/app/features/cantus/model.ts`, `ui/app/features/cantus/model.test.ts` — Domain constants (`CANTUS_SIKLUS_OPTIONS`, stages, filters) and unit tests.
+    *   `ui/app/features/cantus/api/keys.ts`, `types.ts`, `errors.ts`, `queries.ts`, `actions.ts` — TanStack Query keys, OpenAPI type aliases, Indonesian error map, and hooks.
+    *   `ui/app/features/cantus/components/CantusForbiddenCard.tsx`, `CantusMediaUploadButton.tsx`, `CantusSectionCards.tsx` — Feature-scoped UI components.
+    *   `ui/app/features/cantus/pages/CantusDirectoryPage.tsx`, `CantusCreateWizardPage.tsx`, `CantusDetailPage.tsx` — Directory, 3-step wizard, and 5-section detail page.
 
 ### Verification Plan
 
-*   **Compilation/Build**: `go build ./...` and `cd ui && pnpm run typecheck`
-*   **Unit Tests**: `go test ./internal/cantus/...` and `cd ui && pnpm test -- features/cantus`
-*   **E2E/Integration**: Verify global search without `RequireTenant`, `cantus:admin` enforcement (`403 CANTUS_FORBIDDEN`), slug reactivation, S3 upload/promotion, anti-SSRF PDF extraction via `cantus_extract_pdf`, and `409 CANTUS_IN_USE` deletion guard against `liturgi_lagu`.
+*   **Compilation & Typecheck**: `go build ./...` and `bun run --cwd ui typecheck` (verified passing).
+*   **Unit & Integration Tests**: `go test -race ./internal/cantus/...` and `bun test --cwd ui --pass-with-no-tests` (verified passing; covers tenant-free search, `cantus:admin` enforcement, slug reactivation, S3 key allowlist & promotion, anti-SSRF `pdfUrl` rejection, and `409 CANTUS_IN_USE`).
+*   **Full Repo QC**: `mise run qc` (API + UI checks).
 
 --------------------------------------------------------------------------------
 
