@@ -327,6 +327,6 @@ func parseCursorAndLimit(rawCursor string, rawLimit int) (*time.Time, *uuid.UUID
 	if err != nil {
 		return nil, nil, 0, httpx.InvalidCursor("Invalid pagination cursor.")
 	}
-	t := cur.CreatedAt.Local()
+	t := cur.CreatedAt.UTC()
 	return &t, &id, limit, nil
 }

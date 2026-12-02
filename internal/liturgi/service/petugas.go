@@ -159,7 +159,9 @@ func (s *Service) CreatePetugas(
 		return domain.LiturgiPetugasResponse{}, err
 	}
 
-	s.notifyPetugasAssigned(ctx, p.UserID, ev, created)
+	if status != liturgipetugas.StatusDeclined {
+		s.notifyPetugasAssigned(ctx, p.UserID, ev, created)
+	}
 	return toPetugasResponse(created, true, true, true, false), nil
 }
 
@@ -442,7 +444,11 @@ func (s *Service) RespondPetugas(
 			}
 		}
 
+		upd.ExpectedUpdatedAt = &existing.UpdatedAt
 		updated, err = txRepo.UpdatePetugas(ctx, existing.ID, upd)
+		if ent.IsNotFound(err) {
+			return domain.ErrConflict
+		}
 		return err
 	})
 	if err != nil {
@@ -496,41 +502,54 @@ func (s *Service) ApprovePengganti(
 	if err != nil {
 		return domain.LiturgiPetugasResponse{}, err
 	}
-	existing, err := s.repo.FindPetugasByID(ctx, p.ParokiID, eventID, petugasID)
-	if err != nil {
-		if ent.IsNotFound(err) {
-			return domain.LiturgiPetugasResponse{}, domain.ErrPetugasNotFound
+
+	var (
+		existing *ent.LiturgiPetugas
+		updated  *ent.LiturgiPetugas
+	)
+	err = s.repo.WithTx(ctx, func(txRepo *repo.Repository) error {
+		var fErr error
+		existing, fErr = txRepo.FindPetugasByID(ctx, p.ParokiID, eventID, petugasID)
+		if fErr != nil {
+			if ent.IsNotFound(fErr) {
+				return domain.ErrPetugasNotFound
+			}
+			return fErr
 		}
-		return domain.LiturgiPetugasResponse{}, err
-	}
 
-	allowed, err := s.canManageRole(ctx, p, string(existing.Role))
-	if err != nil {
-		return domain.LiturgiPetugasResponse{}, err
-	}
-	if !allowed {
-		return domain.LiturgiPetugasResponse{}, domain.ErrForbidden
-	}
-	if !hasProposedSubstitute(existing) {
-		return domain.LiturgiPetugasResponse{}, domain.ValidationError("substitute", "SUBSTITUTE_REQUIRED", "No proposed substitute exists for this assignment.")
-	}
+		allowed, aErr := s.canManageRole(ctx, p, string(existing.Role))
+		if aErr != nil {
+			return aErr
+		}
+		if !allowed {
+			return domain.ErrForbidden
+		}
+		if !hasProposedSubstitute(existing) {
+			return domain.ValidationError("substitute", "SUBSTITUTE_REQUIRED", "No proposed substitute exists for this assignment.")
+		}
 
-	upd := buildPromoteSubstituteUpdate(existing)
+		upd := buildPromoteSubstituteUpdate(existing)
 
-	if req.MarkConfirmed {
-		st := liturgipetugas.StatusConfirmed
-		now := time.Now().UTC()
-		by := p.UserID
-		upd.Status = &st
-		upd.RespondedAt = &now
-		upd.RespondedBy = &by
-	} else {
-		st := liturgipetugas.StatusAssigned
-		upd.Status = &st
-		upd.ClearResponded = true
-	}
+		if req.MarkConfirmed {
+			st := liturgipetugas.StatusConfirmed
+			now := time.Now().UTC()
+			by := p.UserID
+			upd.Status = &st
+			upd.RespondedAt = &now
+			upd.RespondedBy = &by
+		} else {
+			st := liturgipetugas.StatusAssigned
+			upd.Status = &st
+			upd.ClearResponded = true
+		}
 
-	updated, err := s.repo.UpdatePetugas(ctx, existing.ID, upd)
+		upd.ExpectedUpdatedAt = &existing.UpdatedAt
+		updated, fErr = txRepo.UpdatePetugas(ctx, existing.ID, upd)
+		if ent.IsNotFound(fErr) {
+			return domain.ErrConflict
+		}
+		return fErr
+	})
 	if err != nil {
 		return domain.LiturgiPetugasResponse{}, err
 	}
@@ -565,9 +584,7 @@ func hasProposedSubstitute(row *ent.LiturgiPetugas) bool {
 	if row == nil {
 		return false
 	}
-	return row.SubstituteUserID != nil ||
-		row.SubstituteOrgID != nil ||
-		(row.SubstituteName != nil && strings.TrimSpace(*row.SubstituteName) != "")
+	return row.SubstituteUserID != nil || row.SubstituteOrgID != nil
 }
 
 func trimOptionalPtr(v *string) *string {

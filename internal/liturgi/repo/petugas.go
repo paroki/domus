@@ -51,6 +51,7 @@ type UpdatePetugasInput struct {
 	ClearSubstituteOrgID  bool
 	SubstituteName        *string
 	ClearSubstituteName   bool
+	ExpectedUpdatedAt     *time.Time
 }
 
 // FindPetugasByID returns the LiturgiPetugas row matching (parokiID, eventID, petugasID).
@@ -150,6 +151,9 @@ func (r *Repository) UpdatePetugas(ctx context.Context, id uuid.UUID, in UpdateP
 	} else if in.SubstituteName != nil {
 		upd.SetSubstituteName(*in.SubstituteName)
 	}
+	if in.ExpectedUpdatedAt != nil {
+		upd.Where(liturgipetugas.UpdatedAtEQ(*in.ExpectedUpdatedAt))
+	}
 	return upd.Save(ctx)
 }
 
@@ -186,7 +190,7 @@ func (r *Repository) GetActiveUserNameInParoki(ctx context.Context, parokiID, us
 	return u.Name, true, nil
 }
 
-// ListActiveOrgMemberUserIDs returns active member user IDs for orgID.
+// ListActiveOrgMemberUserIDs returns active non-deleted member user IDs for orgID.
 func (r *Repository) ListActiveOrgMemberUserIDs(ctx context.Context, orgID uuid.UUID) ([]uuid.UUID, error) {
 	rows, err := r.client.OrgMember.Query().
 		Where(orgmember.OrgIDEQ(orgID), orgmember.StatusEQ(orgmember.StatusActive)).
@@ -195,9 +199,23 @@ func (r *Repository) ListActiveOrgMemberUserIDs(ctx context.Context, orgID uuid.
 	if err != nil {
 		return nil, err
 	}
-	ids := make([]uuid.UUID, 0, len(rows))
+	if len(rows) == 0 {
+		return []uuid.UUID{}, nil
+	}
+	rawIDs := make([]uuid.UUID, 0, len(rows))
 	for _, row := range rows {
-		ids = append(ids, row.UserID)
+		rawIDs = append(rawIDs, row.UserID)
+	}
+	activeUsers, err := r.client.User.Query().
+		Where(user.IDIn(rawIDs...), user.DeletedAtIsNil()).
+		Select(user.FieldID).
+		All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	ids := make([]uuid.UUID, 0, len(activeUsers))
+	for _, u := range activeUsers {
+		ids = append(ids, u.ID)
 	}
 	return ids, nil
 }

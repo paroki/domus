@@ -212,16 +212,29 @@ func (s *Service) RunReminderTick(ctx context.Context, now time.Time) error {
 		for _, row := range petugasRows {
 			if row.UserID != nil && *row.UserID != uuid.Nil {
 				addRole(*row.UserID, string(row.Role))
-			} else if row.OrgID != nil && *row.OrgID != uuid.Nil {
-				members, ok := orgMembersCache[*row.OrgID]
+			} else if row.OrgID != nil && *row.OrgID != uuid.Nil && s.orgs != nil {
+				admins, ok := orgMembersCache[*row.OrgID]
 				if !ok {
-					members, err = s.repo.ListActiveOrgMemberUserIDs(ctx, *row.OrgID)
-					if err != nil {
-						return err
+					members, mErr := s.repo.ListActiveOrgMemberUserIDs(ctx, *row.OrgID)
+					if mErr != nil {
+						return mErr
 					}
-					orgMembersCache[*row.OrgID] = members
+					admins = make([]uuid.UUID, 0, len(members))
+					for _, uid := range members {
+						if uid == uuid.Nil {
+							continue
+						}
+						isAdm, aErr := s.orgs.IsAdmin(ctx, *row.OrgID, uid)
+						if aErr != nil {
+							return aErr
+						}
+						if isAdm {
+							admins = append(admins, uid)
+						}
+					}
+					orgMembersCache[*row.OrgID] = admins
 				}
-				for _, uid := range members {
+				for _, uid := range admins {
 					addRole(uid, string(row.Role))
 				}
 			}

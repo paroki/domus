@@ -84,7 +84,17 @@ func (r *Repository) UpsertBidang(
 		if leaderUserID != nil && !clearLeader {
 			q.SetLeaderUserID(*leaderUserID)
 		}
-		return q.Save(ctx)
+		created, cErr := q.Save(ctx)
+		if cErr == nil {
+			return created, nil
+		}
+		if !ent.IsConstraintError(cErr) {
+			return nil, cErr
+		}
+		existing, err = r.FindBidang(ctx, parokiID, roleSlug)
+		if err != nil {
+			return nil, err
+		}
 	}
 
 	upd := r.client.LiturgiBidang.UpdateOneID(existing.ID)

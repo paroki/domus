@@ -690,6 +690,20 @@ func (s *LiturgiFeatureSuite) TestPetugasLifecycleAndPermissions() {
 	s.Nil(reassigned.RespondedBy)
 	s.Equal("Umat Biasa", reassigned.Name)
 
+	// Free-text substituteName without substituteUserId/substituteOrgId cannot be auto-promoted via approve-pengganti.
+	s.loginViaOTP("member@paroki.org")
+	s.SetHeader("X-Paroki-Id", seed.parokiID.String())
+	s.Request("/api/liturgi/jadwal/"+schedID.String()+"/petugas/"+pUser.ID.String()+"/respond", http.MethodPatch, domain.RespondLiturgiPetugasRequest{
+		Status:         "declined",
+		SubstituteName: new("Budi Luar"),
+	})
+	s.OK()
+	s.loginViaOTP("leader@paroki.org")
+	s.SetHeader("X-Paroki-Id", seed.parokiID.String())
+	s.Request("/api/liturgi/jadwal/"+schedID.String()+"/petugas/"+pUser.ID.String()+"/approve-pengganti", http.MethodPost, domain.ApproveLiturgiPenggantiRequest{})
+	s.UnprocessableEntity()
+	s.Equal("VALIDATION_ERROR", s.GetErrorResponse().Error.Code)
+
 	// Delete manual assignment.
 	s.Request("/api/liturgi/jadwal/"+schedID.String()+"/petugas/"+pManual.ID.String(), http.MethodDelete, nil)
 	s.NoContent()
@@ -866,7 +880,7 @@ func (s *LiturgiFeatureSuite) TestLiturgiNotificationsAndReminders() {
 	s.Require().NoError(err)
 	s.Equal(1, approvedCount)
 
-	// RunReminderTick at h-24h -> dispatches liturgi_reminder for orgAdminID.
+	// RunReminderTick at h-24h -> dispatches liturgi_reminder only to orgAdminID (not non-admin org member).
 	s.Require().NoError(s.liturgiFeature.RunReminderTick(ctx, startAt.Add(-23*time.Hour)))
 	rem24Count, err := s.client.UserNotificationLog.Query().
 		Where(
@@ -877,6 +891,15 @@ func (s *LiturgiFeatureSuite) TestLiturgiNotificationsAndReminders() {
 		).Count(ctx)
 	s.Require().NoError(err)
 	s.Equal(1, rem24Count)
+	rem24MemberCount, err := s.client.UserNotificationLog.Query().
+		Where(
+			usernotificationlog.UserIDEQ(seed.memberID),
+			usernotificationlog.KindEQ("liturgi_reminder"),
+			usernotificationlog.RefIDEQ(schedID),
+			usernotificationlog.WindowEQ("h-24h"),
+		).Count(ctx)
+	s.Require().NoError(err)
+	s.Equal(0, rem24MemberCount)
 
 	// Updating Mass schedule start time triggers event_updated to active liturgi_petugas (orgAdminID).
 	s.loginViaOTP("litadmin@paroki.org")

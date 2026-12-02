@@ -334,6 +334,9 @@ func (s *Service) SearchJadwal(
 			if err != nil {
 				return nil, false, err
 			}
+			if len(ids) == 0 {
+				return []domain.LiturgiJadwalResponse{}, false, nil
+			}
 			evFilter.EventIDs = ids
 		}
 	}
