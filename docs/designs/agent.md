@@ -203,7 +203,7 @@ Per-sub-agent tool mappings are defined as Go constants (never hardcoded in DB p
 *   **Gabriel (Supervisor):** internal tools (`agent_remember`, `agent_forget`, `agent_ask_user`, `agent_navigate`) + `skill` middleware + 5 sub-agent wrappers (`adk.NewAgentTool`, `EmitInternalEvents: true`). `GabrielAllowedMCPTools` is empty.
 *   **Mikael (`mikael`):** `event_` prefix (`event_list`, `event_get`, `event_create`, `event_update`, `event_rsvp`, `event_list_rsvps`).
 *   **Rafael (`rafael`):** `org_`, `ref_`, `tenant_`, `user_`, `klerus_` prefixes.
-*   **Yosef (`yosef`):** `umat_` prefix + shared read-only territorial tools (`ref_get_paroki`, `ref_list_wilayah`, `ref_list_lingkungan`, `tenant_get_current`, `tenant_list_wilayah`, `tenant_list_lingkungan`).
+*   **Yosef (`yosef`):** `umat_` prefix + shared read-only territorial tools (`ref_get_paroki`, `tenant_get_current`, `tenant_list_wilayah`, `tenant_list_lingkungan`).
 *   **Gregorius (`gregorius`):** `liturgi_` prefix excluding `liturgi_set_lagu` (`liturgi_list_misa`, `liturgi_list_tugas`, `liturgi_create_misa`, `liturgi_update_misa`, `liturgi_set_petugas`, `liturgi_respond_tugas`, `liturgi_approve_pengganti`).
     *   Personal duty queries use `liturgi_list_tugas` and responses use `liturgi_respond_tugas`; when declining with a named substitute, Gabriel delegates candidate lookup to Rafael (`org_list_members` with `bidangOrgId`) and confirms with the user before submitting.
 *   **Sesilia (`sesilia`):** `cantus_` prefix (`cantus_search`, `cantus_get`, `cantus_extract_pdf`, `cantus_create`, `cantus_update`, `cantus_delete`) + shared (`liturgi_list_misa`, `liturgi_set_lagu`).
