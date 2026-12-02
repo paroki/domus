@@ -22,6 +22,7 @@ Feature root wiring parish-level and organization-owned event management, RSVP t
 - `[event.go:requireTenantMiddleware]`, `[mcp.go:requireMCPTenant]`: Both HTTP routes and MCP tools require an authenticated user with an active parish tenant context.
 - `[event.go:Feature.RegisterPermissions]`: Grants `event:events` read to `user:user`/`org:member`, `event:events` read/write to `tenant:paroki-admin`/`org:admin`, and `event:rsvps` read/write to all four roles in `authz.DomainGlobal`.
 - `[mcp.go:parseMCPTimestampInLocation]`, `[mcp.go:toMCPEvent]`: Parses local wall-clock MCP timestamps (`YYYY-MM-DDTHH:MM:SS`, `YYYY-MM-DDTHH:MM`, `YYYY-MM-DD`) in the active parish timezone (converting to UTC for storage) and formats returned event timestamps in the parish timezone with explicit RFC3339 offset.
+- `[mcp.go:Feature.mcpEventList]`: Sets `UserScope: true` so `event_list` returns only public parish-wide events (`OrgID == nil`) and events of organizations the caller belongs to.
 - `[event.go:Feature.RegisterSettings]`: Clears S3 client when all S3 settings are empty; otherwise creates a path-style `s3x.Client` (`ForcePathStyle: true`).
 
 ## Side Effects
