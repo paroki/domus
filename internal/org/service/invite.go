@@ -198,7 +198,7 @@ func (s *Service) PreviewOrgInvite(ctx context.Context, code string) (domain.Org
 		OrgName:    orgRow.Name,
 		OrgKind:    string(orgRow.Kind),
 		ParokiID:   parokiRow.ID,
-		ParokiCode: parokiRow.Kode,
+		ParokiCode: parokiRow.Slug,
 		ParokiName: parokiRow.Nama,
 		Role:       string(inv.Role),
 		ExpiresAt:  inv.ExpiresAt,

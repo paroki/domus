@@ -122,9 +122,9 @@ func (s *ChatSuite) SetupTest() {
 
 	s.fiberApp = app.GetFiber(app.Config{}, logger, s.userFeature, s.refFeature, s.agentFeature)
 
-	keuskupan, err := db.Keuskupan.Create().SetKode("kaj").SetNama("KAJ").Save(ctx)
+	keuskupan, err := db.Keuskupan.Create().SetKode(1).SetSlug("kaj").SetNama("KAJ").Save(ctx)
 	s.Require().NoError(err)
-	paroki, err := db.Paroki.Create().SetKeuskupanID(keuskupan.ID).SetKode("p1").SetNama("Paroki Katedral").Save(ctx)
+	paroki, err := db.Paroki.Create().SetKeuskupanID(keuskupan.ID).SetKode(1).SetSlug("p1").SetNama("Paroki Katedral").Save(ctx)
 	s.Require().NoError(err)
 	s.parokiID = paroki.ID
 

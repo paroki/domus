@@ -42,9 +42,9 @@ func TestLoadMCPTools_RoutingAndTenantIsolation(t *testing.T) {
 
 	u, err := userFeature.EnsureUser(ctx, "umat@paroki.org", "Umat", "", "email", "umat@paroki.org")
 	require.NoError(t, err)
-	keuskupan, err := db.Keuskupan.Create().SetKode("kaj").SetNama("KAJ").Save(ctx)
+	keuskupan, err := db.Keuskupan.Create().SetKode(1).SetSlug("kaj").SetNama("KAJ").Save(ctx)
 	require.NoError(t, err)
-	paroki, err := db.Paroki.Create().SetKeuskupanID(keuskupan.ID).SetKode("p1").SetNama("Paroki Satu").Save(ctx)
+	paroki, err := db.Paroki.Create().SetKeuskupanID(keuskupan.ID).SetKode(1).SetSlug("p1").SetNama("Paroki Satu").Save(ctx)
 	require.NoError(t, err)
 
 	srv := mcpx.NewServer("domus", userFeature, refFeature)

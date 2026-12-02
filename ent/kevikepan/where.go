@@ -87,8 +87,13 @@ func KeuskupanID(v uuid.UUID) predicate.Kevikepan {
 }
 
 // Kode applies equality check predicate on the "kode" field. It's identical to KodeEQ.
-func Kode(v string) predicate.Kevikepan {
+func Kode(v int) predicate.Kevikepan {
 	return predicate.Kevikepan(sql.FieldEQ(FieldKode, v))
+}
+
+// Slug applies equality check predicate on the "slug" field. It's identical to SlugEQ.
+func Slug(v string) predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldEQ(FieldSlug, v))
 }
 
 // Nama applies equality check predicate on the "nama" field. It's identical to NamaEQ.
@@ -372,68 +377,108 @@ func KeuskupanIDNotIn(vs ...uuid.UUID) predicate.Kevikepan {
 }
 
 // KodeEQ applies the EQ predicate on the "kode" field.
-func KodeEQ(v string) predicate.Kevikepan {
+func KodeEQ(v int) predicate.Kevikepan {
 	return predicate.Kevikepan(sql.FieldEQ(FieldKode, v))
 }
 
 // KodeNEQ applies the NEQ predicate on the "kode" field.
-func KodeNEQ(v string) predicate.Kevikepan {
+func KodeNEQ(v int) predicate.Kevikepan {
 	return predicate.Kevikepan(sql.FieldNEQ(FieldKode, v))
 }
 
 // KodeIn applies the In predicate on the "kode" field.
-func KodeIn(vs ...string) predicate.Kevikepan {
+func KodeIn(vs ...int) predicate.Kevikepan {
 	return predicate.Kevikepan(sql.FieldIn(FieldKode, vs...))
 }
 
 // KodeNotIn applies the NotIn predicate on the "kode" field.
-func KodeNotIn(vs ...string) predicate.Kevikepan {
+func KodeNotIn(vs ...int) predicate.Kevikepan {
 	return predicate.Kevikepan(sql.FieldNotIn(FieldKode, vs...))
 }
 
 // KodeGT applies the GT predicate on the "kode" field.
-func KodeGT(v string) predicate.Kevikepan {
+func KodeGT(v int) predicate.Kevikepan {
 	return predicate.Kevikepan(sql.FieldGT(FieldKode, v))
 }
 
 // KodeGTE applies the GTE predicate on the "kode" field.
-func KodeGTE(v string) predicate.Kevikepan {
+func KodeGTE(v int) predicate.Kevikepan {
 	return predicate.Kevikepan(sql.FieldGTE(FieldKode, v))
 }
 
 // KodeLT applies the LT predicate on the "kode" field.
-func KodeLT(v string) predicate.Kevikepan {
+func KodeLT(v int) predicate.Kevikepan {
 	return predicate.Kevikepan(sql.FieldLT(FieldKode, v))
 }
 
 // KodeLTE applies the LTE predicate on the "kode" field.
-func KodeLTE(v string) predicate.Kevikepan {
+func KodeLTE(v int) predicate.Kevikepan {
 	return predicate.Kevikepan(sql.FieldLTE(FieldKode, v))
 }
 
-// KodeContains applies the Contains predicate on the "kode" field.
-func KodeContains(v string) predicate.Kevikepan {
-	return predicate.Kevikepan(sql.FieldContains(FieldKode, v))
+// SlugEQ applies the EQ predicate on the "slug" field.
+func SlugEQ(v string) predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldEQ(FieldSlug, v))
 }
 
-// KodeHasPrefix applies the HasPrefix predicate on the "kode" field.
-func KodeHasPrefix(v string) predicate.Kevikepan {
-	return predicate.Kevikepan(sql.FieldHasPrefix(FieldKode, v))
+// SlugNEQ applies the NEQ predicate on the "slug" field.
+func SlugNEQ(v string) predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldNEQ(FieldSlug, v))
 }
 
-// KodeHasSuffix applies the HasSuffix predicate on the "kode" field.
-func KodeHasSuffix(v string) predicate.Kevikepan {
-	return predicate.Kevikepan(sql.FieldHasSuffix(FieldKode, v))
+// SlugIn applies the In predicate on the "slug" field.
+func SlugIn(vs ...string) predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldIn(FieldSlug, vs...))
 }
 
-// KodeEqualFold applies the EqualFold predicate on the "kode" field.
-func KodeEqualFold(v string) predicate.Kevikepan {
-	return predicate.Kevikepan(sql.FieldEqualFold(FieldKode, v))
+// SlugNotIn applies the NotIn predicate on the "slug" field.
+func SlugNotIn(vs ...string) predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldNotIn(FieldSlug, vs...))
 }
 
-// KodeContainsFold applies the ContainsFold predicate on the "kode" field.
-func KodeContainsFold(v string) predicate.Kevikepan {
-	return predicate.Kevikepan(sql.FieldContainsFold(FieldKode, v))
+// SlugGT applies the GT predicate on the "slug" field.
+func SlugGT(v string) predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldGT(FieldSlug, v))
+}
+
+// SlugGTE applies the GTE predicate on the "slug" field.
+func SlugGTE(v string) predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldGTE(FieldSlug, v))
+}
+
+// SlugLT applies the LT predicate on the "slug" field.
+func SlugLT(v string) predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldLT(FieldSlug, v))
+}
+
+// SlugLTE applies the LTE predicate on the "slug" field.
+func SlugLTE(v string) predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldLTE(FieldSlug, v))
+}
+
+// SlugContains applies the Contains predicate on the "slug" field.
+func SlugContains(v string) predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldContains(FieldSlug, v))
+}
+
+// SlugHasPrefix applies the HasPrefix predicate on the "slug" field.
+func SlugHasPrefix(v string) predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldHasPrefix(FieldSlug, v))
+}
+
+// SlugHasSuffix applies the HasSuffix predicate on the "slug" field.
+func SlugHasSuffix(v string) predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldHasSuffix(FieldSlug, v))
+}
+
+// SlugEqualFold applies the EqualFold predicate on the "slug" field.
+func SlugEqualFold(v string) predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldEqualFold(FieldSlug, v))
+}
+
+// SlugContainsFold applies the ContainsFold predicate on the "slug" field.
+func SlugContainsFold(v string) predicate.Kevikepan {
+	return predicate.Kevikepan(sql.FieldContainsFold(FieldSlug, v))
 }
 
 // NamaEQ applies the EQ predicate on the "nama" field.

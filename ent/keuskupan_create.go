@@ -97,8 +97,14 @@ func (_c *KeuskupanCreate) SetNillableDeletedAt(v *time.Time) *KeuskupanCreate {
 }
 
 // SetKode sets the "kode" field.
-func (_c *KeuskupanCreate) SetKode(v string) *KeuskupanCreate {
+func (_c *KeuskupanCreate) SetKode(v int) *KeuskupanCreate {
 	_c.mutation.SetKode(v)
+	return _c
+}
+
+// SetSlug sets the "slug" field.
+func (_c *KeuskupanCreate) SetSlug(v string) *KeuskupanCreate {
+	_c.mutation.SetSlug(v)
 	return _c
 }
 
@@ -416,6 +422,14 @@ func (_c *KeuskupanCreate) check() error {
 			return &ValidationError{Name: "kode", err: fmt.Errorf(`ent: validator failed for field "Keuskupan.kode": %w`, err)}
 		}
 	}
+	if _, ok := _c.mutation.Slug(); !ok {
+		return &ValidationError{Name: "slug", err: errors.New(`ent: missing required field "Keuskupan.slug"`)}
+	}
+	if v, ok := _c.mutation.Slug(); ok {
+		if err := keuskupan.SlugValidator(v); err != nil {
+			return &ValidationError{Name: "slug", err: fmt.Errorf(`ent: validator failed for field "Keuskupan.slug": %w`, err)}
+		}
+	}
 	if _, ok := _c.mutation.Nama(); !ok {
 		return &ValidationError{Name: "nama", err: errors.New(`ent: missing required field "Keuskupan.nama"`)}
 	}
@@ -483,8 +497,12 @@ func (_c *KeuskupanCreate) createSpec() (*Keuskupan, *sqlgraph.CreateSpec) {
 		_node.DeletedAt = &value
 	}
 	if value, ok := _c.mutation.Kode(); ok {
-		_spec.SetField(keuskupan.FieldKode, field.TypeString, value)
+		_spec.SetField(keuskupan.FieldKode, field.TypeInt, value)
 		_node.Kode = value
+	}
+	if value, ok := _c.mutation.Slug(); ok {
+		_spec.SetField(keuskupan.FieldSlug, field.TypeString, value)
+		_node.Slug = value
 	}
 	if value, ok := _c.mutation.Nama(); ok {
 		_spec.SetField(keuskupan.FieldNama, field.TypeString, value)

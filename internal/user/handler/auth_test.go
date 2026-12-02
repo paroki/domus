@@ -759,14 +759,16 @@ func (j *stubInviteJoiner) RedeemInviteForUser(_ context.Context, code string, u
 func (s *AuthHandlerSuite) TestOTPVerify_AutoResolvesFirstActiveParokiForMemberAndSuperAdmin() {
 	ctx := context.Background()
 	keuskupan, err := s.client.Keuskupan.Create().
-		SetKode("KAJ").
+		SetKode(1).
+		SetSlug("kaj").
 		SetNama("Keuskupan Agung Jakarta").
 		Save(ctx)
 	s.Require().NoError(err)
 
 	p1, err := s.client.Paroki.Create().
 		SetKeuskupanID(keuskupan.ID).
-		SetKode("P1").
+		SetKode(1).
+		SetSlug("p1").
 		SetNama("Paroki Pertama").
 		SetActive(true).
 		SetCreatedAt(time.Now().UTC().Add(-2 * time.Hour)).
@@ -775,7 +777,8 @@ func (s *AuthHandlerSuite) TestOTPVerify_AutoResolvesFirstActiveParokiForMemberA
 
 	p2, err := s.client.Paroki.Create().
 		SetKeuskupanID(keuskupan.ID).
-		SetKode("P2").
+		SetKode(2).
+		SetSlug("p2").
 		SetNama("Paroki Kedua").
 		SetActive(true).
 		SetCreatedAt(time.Now().UTC().Add(-1 * time.Hour)).

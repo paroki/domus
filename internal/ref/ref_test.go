@@ -106,22 +106,25 @@ func (s *RefFeatureSuite) seedParokiAdmin(keuskupanID, parokiID uuid.UUID, email
 func (s *RefFeatureSuite) TestKeuskupanCRUD_ReactivationAndDeleteGuard() {
 	s.loginViaOTP("admin@paroki.org")
 
-	// Create Keuskupan with mixed-case kode and local phone.
+	// Create Keuskupan with mixed-case slug and local phone.
 	telepon := "0812-3456-7890"
 	s.Request("/api/ref/keuskupan", http.MethodPost, domain.CreateKeuskupanRequest{
-		Kode:    "  KAJ  ",
+		Kode:    1,
+		Slug:    "  KAJ  ",
 		Nama:    "Keuskupan Agung Jakarta",
 		Telepon: &telepon,
 	})
 	s.Created()
 	created := testutil.DecodeAs[domain.KeuskupanResponse](s).Data
-	s.Equal("kaj", created.Kode)
+	s.Equal(1, created.Kode)
+	s.Equal("kaj", created.Slug)
 	s.Require().NotNil(created.Telepon)
 	s.Equal("+6281234567890", *created.Telepon)
 
 	// Duplicate kode returns 409 REF_CODE_CONFLICT.
 	s.Request("/api/ref/keuskupan", http.MethodPost, domain.CreateKeuskupanRequest{
-		Kode: "kaj",
+		Kode: 1,
+		Slug: "kaj",
 		Nama: "Duplicate",
 	})
 	s.Conflict()
@@ -142,7 +145,8 @@ func (s *RefFeatureSuite) TestKeuskupanCRUD_ReactivationAndDeleteGuard() {
 	s.NoContent()
 
 	s.Request("/api/ref/keuskupan", http.MethodPost, domain.CreateKeuskupanRequest{
-		Kode: "kaj",
+		Kode: 1,
+		Slug: "kaj",
 		Nama: "KAJ Reactivated",
 	})
 	s.Created()
@@ -154,7 +158,8 @@ func (s *RefFeatureSuite) TestKeuskupanCRUD_ReactivationAndDeleteGuard() {
 	// Create Paroki under Keuskupan -> DELETE Keuskupan blocked with 409 REF_IN_USE.
 	s.Request("/api/ref/paroki", http.MethodPost, domain.CreateParokiRequest{
 		KeuskupanID: reactivated.ID,
-		Kode:        "p-katedral",
+		Kode:        101,
+		Slug:        "p-katedral",
 		Nama:        "Paroki Katedral",
 	})
 	s.Created()
@@ -171,7 +176,8 @@ func (s *RefFeatureSuite) TestKeuskupanCRUD_ReactivationAndDeleteGuard() {
 	s.Request("/api/ref/keuskupan/"+reactivated.ID.String(), http.MethodGet, nil)
 	s.OK()
 	s.Request("/api/ref/keuskupan", http.MethodPost, domain.CreateKeuskupanRequest{
-		Kode: "kas",
+		Kode: 2,
+		Slug: "kas",
 		Nama: "Semarang",
 	})
 	s.Forbidden()
@@ -181,7 +187,8 @@ func (s *RefFeatureSuite) TestParokiCRUD_ProfileUpdateAndMemberOnly() {
 	s.loginViaOTP("admin@paroki.org")
 
 	s.Request("/api/ref/keuskupan", http.MethodPost, domain.CreateKeuskupanRequest{
-		Kode: "kaj",
+		Kode: 1,
+		Slug: "kaj",
 		Nama: "KAJ",
 	})
 	s.Created()
@@ -189,7 +196,8 @@ func (s *RefFeatureSuite) TestParokiCRUD_ProfileUpdateAndMemberOnly() {
 
 	s.Request("/api/ref/paroki", http.MethodPost, domain.CreateParokiRequest{
 		KeuskupanID: d.ID,
-		Kode:        "p-01",
+		Kode:        101,
+		Slug:        "p-01",
 		Nama:        "Paroki Satu",
 	})
 	s.Created()
@@ -197,7 +205,8 @@ func (s *RefFeatureSuite) TestParokiCRUD_ProfileUpdateAndMemberOnly() {
 
 	s.Request("/api/ref/paroki", http.MethodPost, domain.CreateParokiRequest{
 		KeuskupanID: d.ID,
-		Kode:        "p-02",
+		Kode:        102,
+		Slug:        "p-02",
 		Nama:        "Paroki Dua",
 	})
 	s.Created()
@@ -224,7 +233,7 @@ func (s *RefFeatureSuite) TestParokiCRUD_ProfileUpdateAndMemberOnly() {
 	s.Equal(newNama, updated.Nama)
 
 	// Paroki admin cannot change kode on PATCH /:id.
-	newKode := "p-01-hacked"
+	newKode := 999
 	s.Request("/api/ref/paroki/"+p1.ID.String(), http.MethodPatch, domain.UpdateParokiRequest{
 		Kode: &newKode,
 	})
@@ -242,7 +251,7 @@ func (s *RefFeatureSuite) TestParokiCRUD_ProfileUpdateAndMemberOnly() {
 	s.Equal(p1.ID, myParoki[0].ID)
 
 	// Wilayah under p1 blocks DELETE /api/ref/paroki/:id with 409 REF_IN_USE.
-	_, err := s.client.Wilayah.Create().SetParokiID(p1.ID).SetKode("z-1").SetNama("Wilayah 1").Save(context.Background())
+	_, err := s.client.Wilayah.Create().SetParokiID(p1.ID).SetKode(1).SetSlug("z-1").SetNama("Wilayah 1").Save(context.Background())
 	s.Require().NoError(err)
 
 	s.loginViaOTP("admin@paroki.org")
@@ -254,11 +263,11 @@ func (s *RefFeatureSuite) TestParokiCRUD_ProfileUpdateAndMemberOnly() {
 func (s *RefFeatureSuite) TestParokiDelete_SucceedsWhenUnused() {
 	s.loginViaOTP("admin@paroki.org")
 
-	s.Request("/api/ref/keuskupan", http.MethodPost, domain.CreateKeuskupanRequest{Kode: "kaj", Nama: "KAJ"})
+	s.Request("/api/ref/keuskupan", http.MethodPost, domain.CreateKeuskupanRequest{Kode: 1, Slug: "kaj", Nama: "KAJ"})
 	s.Created()
 	d := testutil.DecodeAs[domain.KeuskupanResponse](s).Data
 
-	s.Request("/api/ref/paroki", http.MethodPost, domain.CreateParokiRequest{KeuskupanID: d.ID, Kode: "p-agent", Nama: "Paroki Agent"})
+	s.Request("/api/ref/paroki", http.MethodPost, domain.CreateParokiRequest{KeuskupanID: d.ID, Kode: 101, Slug: "p-agent", Nama: "Paroki Agent"})
 	s.Created()
 	p := testutil.DecodeAs[domain.ParokiResponse](s).Data
 
@@ -268,9 +277,9 @@ func (s *RefFeatureSuite) TestParokiDelete_SucceedsWhenUnused() {
 
 func (s *RefFeatureSuite) TestFacadeHelpers() {
 	ctx := context.Background()
-	d, err := s.client.Keuskupan.Create().SetKode("kaj").SetNama("KAJ").Save(ctx)
+	d, err := s.client.Keuskupan.Create().SetKode(1).SetSlug("kaj").SetNama("KAJ").Save(ctx)
 	s.Require().NoError(err)
-	p1, err := s.client.Paroki.Create().SetKeuskupanID(d.ID).SetKode("p1").SetNama("P1").Save(ctx)
+	p1, err := s.client.Paroki.Create().SetKeuskupanID(d.ID).SetKode(101).SetSlug("p1").SetNama("P1").Save(ctx)
 	s.Require().NoError(err)
 
 	gotP, err := s.refFeature.GetParoki(ctx, p1.ID)
@@ -280,15 +289,15 @@ func (s *RefFeatureSuite) TestFacadeHelpers() {
 
 func (s *RefFeatureSuite) setupTwoParokiWithAliceAdmin() (domain.ParokiResponse, domain.ParokiResponse) {
 	s.loginViaOTP("admin@paroki.org")
-	s.Request("/api/ref/keuskupan", http.MethodPost, domain.CreateKeuskupanRequest{Kode: "kaj", Nama: "KAJ"})
+	s.Request("/api/ref/keuskupan", http.MethodPost, domain.CreateKeuskupanRequest{Kode: 1, Slug: "kaj", Nama: "KAJ"})
 	s.Created()
 	d := testutil.DecodeAs[domain.KeuskupanResponse](s).Data
 
-	s.Request("/api/ref/paroki", http.MethodPost, domain.CreateParokiRequest{KeuskupanID: d.ID, Kode: "p-01", Nama: "Paroki 1"})
+	s.Request("/api/ref/paroki", http.MethodPost, domain.CreateParokiRequest{KeuskupanID: d.ID, Kode: 101, Slug: "p-01", Nama: "Paroki 1"})
 	s.Created()
 	p1 := testutil.DecodeAs[domain.ParokiResponse](s).Data
 
-	s.Request("/api/ref/paroki", http.MethodPost, domain.CreateParokiRequest{KeuskupanID: d.ID, Kode: "p-02", Nama: "Paroki 2"})
+	s.Request("/api/ref/paroki", http.MethodPost, domain.CreateParokiRequest{KeuskupanID: d.ID, Kode: 102, Slug: "p-02", Nama: "Paroki 2"})
 	s.Created()
 	p2 := testutil.DecodeAs[domain.ParokiResponse](s).Data
 
@@ -409,14 +418,16 @@ func (s *RefFeatureSuite) TestKevikepanCRUD_SearchPaginationReactivationAndRBAC(
 
 	// Create two Keuskupan.
 	s.Request("/api/ref/keuskupan", http.MethodPost, domain.CreateKeuskupanRequest{
-		Kode: "kaj",
+		Kode: 1,
+		Slug: "kaj",
 		Nama: "Keuskupan Agung Jakarta",
 	})
 	s.Created()
 	kaj := testutil.DecodeAs[domain.KeuskupanResponse](s).Data
 
 	s.Request("/api/ref/keuskupan", http.MethodPost, domain.CreateKeuskupanRequest{
-		Kode: "kas",
+		Kode: 2,
+		Slug: "kas",
 		Nama: "Keuskupan Agung Semarang",
 	})
 	s.Created()
@@ -432,16 +443,18 @@ func (s *RefFeatureSuite) TestKevikepanCRUD_SearchPaginationReactivationAndRBAC(
 	// Invalid keuskupanId -> 404 REF_KEUSKUPAN_NOT_FOUND.
 	s.Request("/api/ref/kevikepan", http.MethodPost, domain.CreateKevikepanRequest{
 		KeuskupanID: uuid.New(),
-		Kode:        "pusat",
+		Kode:        10,
+		Slug:        "pusat",
 		Nama:        "Kevikepan Pusat",
 	})
 	s.NotFound()
 	s.Equal("REF_KEUSKUPAN_NOT_FOUND", s.GetErrorResponse().Error.Code)
 
-	// Invalid kode -> 422.
+	// Invalid slug -> 422.
 	s.Request("/api/ref/kevikepan", http.MethodPost, domain.CreateKevikepanRequest{
 		KeuskupanID: kaj.ID,
-		Kode:        "A",
+		Kode:        10,
+		Slug:        "A",
 		Nama:        "Kevikepan Pusat",
 	})
 	s.UnprocessableEntity()
@@ -450,13 +463,15 @@ func (s *RefFeatureSuite) TestKevikepanCRUD_SearchPaginationReactivationAndRBAC(
 	vikep := "RD. Anton"
 	s.Request("/api/ref/kevikepan", http.MethodPost, domain.CreateKevikepanRequest{
 		KeuskupanID: kaj.ID,
-		Kode:        "  PUSAT ",
+		Kode:        10,
+		Slug:        "  PUSAT ",
 		Nama:        " Kevikepan Jakarta Pusat ",
 		Vikep:       &vikep,
 	})
 	s.Created()
 	pusat := testutil.DecodeAs[domain.KevikepanResponse](s).Data
-	s.Equal("pusat", pusat.Kode)
+	s.Equal(10, pusat.Kode)
+	s.Equal("pusat", pusat.Slug)
 	s.Equal("Kevikepan Jakarta Pusat", pusat.Nama)
 	s.Require().NotNil(pusat.Vikep)
 	s.Equal("RD. Anton", *pusat.Vikep)
@@ -464,7 +479,8 @@ func (s *RefFeatureSuite) TestKevikepanCRUD_SearchPaginationReactivationAndRBAC(
 	// Duplicate (keuskupanId, kode) -> 409 REF_CODE_CONFLICT.
 	s.Request("/api/ref/kevikepan", http.MethodPost, domain.CreateKevikepanRequest{
 		KeuskupanID: kaj.ID,
-		Kode:        "pusat",
+		Kode:        10,
+		Slug:        "pusat",
 		Nama:        "Duplicate",
 	})
 	s.Conflict()
@@ -472,7 +488,8 @@ func (s *RefFeatureSuite) TestKevikepanCRUD_SearchPaginationReactivationAndRBAC(
 
 	s.Request("/api/ref/kevikepan", http.MethodPost, domain.CreateKevikepanRequest{
 		KeuskupanID: kaj.ID,
-		Kode:        "barat",
+		Kode:        11,
+		Slug:        "barat",
 		Nama:        "Kevikepan Jakarta Barat",
 	})
 	s.Created()
@@ -480,7 +497,8 @@ func (s *RefFeatureSuite) TestKevikepanCRUD_SearchPaginationReactivationAndRBAC(
 
 	s.Request("/api/ref/kevikepan", http.MethodPost, domain.CreateKevikepanRequest{
 		KeuskupanID: kas.ID,
-		Kode:        "pusat",
+		Kode:        10,
+		Slug:        "pusat",
 		Nama:        "Kevikepan Semarang",
 	})
 	s.Created()
@@ -514,7 +532,7 @@ func (s *RefFeatureSuite) TestKevikepanCRUD_SearchPaginationReactivationAndRBAC(
 	s.Nil(updated.Vikep)
 
 	// PATCH kode collision -> 409 REF_CODE_CONFLICT.
-	dupKode := "barat"
+	dupKode := 11
 	s.Request("/api/ref/kevikepan/"+pusat.ID.String(), http.MethodPatch, domain.UpdateKevikepanRequest{
 		Kode: &dupKode,
 	})
@@ -535,7 +553,8 @@ func (s *RefFeatureSuite) TestKevikepanCRUD_SearchPaginationReactivationAndRBAC(
 
 	s.Request("/api/ref/kevikepan", http.MethodPost, domain.CreateKevikepanRequest{
 		KeuskupanID: kaj.ID,
-		Kode:        "barat",
+		Kode:        11,
+		Slug:        "barat",
 		Nama:        "Kevikepan Barat Reactivated",
 	})
 	s.Created()
@@ -553,7 +572,8 @@ func (s *RefFeatureSuite) TestKevikepanCRUD_SearchPaginationReactivationAndRBAC(
 	s.OK()
 	s.Request("/api/ref/kevikepan", http.MethodPost, domain.CreateKevikepanRequest{
 		KeuskupanID: kaj.ID,
-		Kode:        "timur",
+		Kode:        12,
+		Slug:        "timur",
 		Nama:        "Timur",
 	})
 	s.Forbidden()
@@ -564,14 +584,16 @@ func (s *RefFeatureSuite) TestSipilCRUD_KotaKecamatanKelurahanHierarchyAndFacade
 
 	// Create Kota.
 	s.Request("/api/ref/kota", http.MethodPost, domain.CreateKotaRequest{
-		Kode: "3171",
+		Kode: 3171,
+		Slug: "kota-jakarta-selatan",
 		Nama: "Kota Jakarta Selatan",
 	})
 	s.Created()
 	jaksel := testutil.DecodeAs[domain.KotaResponse](s).Data
 
 	s.Request("/api/ref/kota", http.MethodPost, domain.CreateKotaRequest{
-		Kode: "3172",
+		Kode: 3172,
+		Slug: "kota-jakarta-timur",
 		Nama: "Kota Jakarta Timur",
 	})
 	s.Created()
@@ -580,7 +602,8 @@ func (s *RefFeatureSuite) TestSipilCRUD_KotaKecamatanKelurahanHierarchyAndFacade
 	// Create Kecamatan under jaksel.
 	s.Request("/api/ref/kecamatan", http.MethodPost, domain.CreateKecamatanRequest{
 		KotaID: jaksel.ID,
-		Kode:   "317101",
+		Kode:   317101,
+		Slug:   "tebet",
 		Nama:   "Tebet",
 	})
 	s.Created()
@@ -590,7 +613,8 @@ func (s *RefFeatureSuite) TestSipilCRUD_KotaKecamatanKelurahanHierarchyAndFacade
 	tooLongPos := "12345678901"
 	s.Request("/api/ref/kelurahan", http.MethodPost, domain.CreateKelurahanRequest{
 		KecamatanID: tebet.ID,
-		Kode:        "31710101",
+		Kode:        31710101,
+		Slug:        "tebet-barat",
 		Nama:        "Tebet Barat",
 		KodePos:     &tooLongPos,
 	})
@@ -599,7 +623,8 @@ func (s *RefFeatureSuite) TestSipilCRUD_KotaKecamatanKelurahanHierarchyAndFacade
 	kodePos := "12810"
 	s.Request("/api/ref/kelurahan", http.MethodPost, domain.CreateKelurahanRequest{
 		KecamatanID: tebet.ID,
-		Kode:        "31710101",
+		Kode:        31710101,
+		Slug:        "tebet-barat",
 		Nama:        "Tebet Barat",
 		KodePos:     &kodePos,
 	})
@@ -649,7 +674,8 @@ func (s *RefFeatureSuite) TestSipilCRUD_KotaKecamatanKelurahanHierarchyAndFacade
 
 	// Reactivate Kota.
 	s.Request("/api/ref/kota", http.MethodPost, domain.CreateKotaRequest{
-		Kode: "3171",
+		Kode: 3171,
+		Slug: "kota-jakarta-selatan",
 		Nama: "Jakarta Selatan Reactivated",
 	})
 	s.Created()
@@ -664,7 +690,8 @@ func (s *RefFeatureSuite) TestSipilCRUD_KotaKecamatanKelurahanHierarchyAndFacade
 	s.Request("/api/ref/kota/search", http.MethodPost, domain.SearchKotaRequest{Q: "Selatan"})
 	s.OK()
 	s.Request("/api/ref/kota", http.MethodPost, domain.CreateKotaRequest{
-		Kode: "3173",
+		Kode: 3173,
+		Slug: "kota-jakarta-barat",
 		Nama: "Jakarta Barat",
 	})
 	s.Forbidden()
@@ -674,31 +701,31 @@ func (s *RefFeatureSuite) TestParokiEnrichment_HierarchyClearingAndDeleteGuards(
 	s.loginViaOTP("admin@paroki.org")
 
 	// Setup Keuskupan, Kevikepan, and Sipil hierarchy.
-	s.Request("/api/ref/keuskupan", http.MethodPost, domain.CreateKeuskupanRequest{Kode: "kaj", Nama: "KAJ"})
+	s.Request("/api/ref/keuskupan", http.MethodPost, domain.CreateKeuskupanRequest{Kode: 1, Slug: "kaj", Nama: "KAJ"})
 	s.Created()
 	kaj := testutil.DecodeAs[domain.KeuskupanResponse](s).Data
 
-	s.Request("/api/ref/keuskupan", http.MethodPost, domain.CreateKeuskupanRequest{Kode: "kas", Nama: "KAS"})
+	s.Request("/api/ref/keuskupan", http.MethodPost, domain.CreateKeuskupanRequest{Kode: 2, Slug: "kas", Nama: "KAS"})
 	s.Created()
 	kas := testutil.DecodeAs[domain.KeuskupanResponse](s).Data
 
-	s.Request("/api/ref/kevikepan", http.MethodPost, domain.CreateKevikepanRequest{KeuskupanID: kaj.ID, Kode: "pusat", Nama: "Pusat"})
+	s.Request("/api/ref/kevikepan", http.MethodPost, domain.CreateKevikepanRequest{KeuskupanID: kaj.ID, Kode: 10, Slug: "pusat", Nama: "Pusat"})
 	s.Created()
 	kevKaj := testutil.DecodeAs[domain.KevikepanResponse](s).Data
 
-	s.Request("/api/ref/kevikepan", http.MethodPost, domain.CreateKevikepanRequest{KeuskupanID: kas.ID, Kode: "semarang", Nama: "Semarang"})
+	s.Request("/api/ref/kevikepan", http.MethodPost, domain.CreateKevikepanRequest{KeuskupanID: kas.ID, Kode: 11, Slug: "semarang", Nama: "Semarang"})
 	s.Created()
 	kevKas := testutil.DecodeAs[domain.KevikepanResponse](s).Data
 
-	s.Request("/api/ref/kota", http.MethodPost, domain.CreateKotaRequest{Kode: "3171", Nama: "Jakarta Pusat"})
+	s.Request("/api/ref/kota", http.MethodPost, domain.CreateKotaRequest{Kode: 3171, Slug: "jakarta-pusat", Nama: "Jakarta Pusat"})
 	s.Created()
 	kota := testutil.DecodeAs[domain.KotaResponse](s).Data
 
-	s.Request("/api/ref/kecamatan", http.MethodPost, domain.CreateKecamatanRequest{KotaID: kota.ID, Kode: "317101", Nama: "Gambir"})
+	s.Request("/api/ref/kecamatan", http.MethodPost, domain.CreateKecamatanRequest{KotaID: kota.ID, Kode: 317101, Slug: "gambir", Nama: "Gambir"})
 	s.Created()
 	kec := testutil.DecodeAs[domain.KecamatanResponse](s).Data
 
-	s.Request("/api/ref/kelurahan", http.MethodPost, domain.CreateKelurahanRequest{KecamatanID: kec.ID, Kode: "31710101", Nama: "Gambir"})
+	s.Request("/api/ref/kelurahan", http.MethodPost, domain.CreateKelurahanRequest{KecamatanID: kec.ID, Kode: 31710101, Slug: "gambir", Nama: "Gambir"})
 	s.Created()
 	kel := testutil.DecodeAs[domain.KelurahanResponse](s).Data
 
@@ -706,7 +733,8 @@ func (s *RefFeatureSuite) TestParokiEnrichment_HierarchyClearingAndDeleteGuards(
 	s.Request("/api/ref/paroki", http.MethodPost, domain.CreateParokiRequest{
 		KeuskupanID: kaj.ID,
 		KevikepanID: &kevKas.ID,
-		Kode:        "p-bad-kev",
+		Kode:        100,
+		Slug:        "p-bad-kev",
 		Nama:        "Bad Kev",
 	})
 	s.UnprocessableEntity()
@@ -728,7 +756,8 @@ func (s *RefFeatureSuite) TestParokiEnrichment_HierarchyClearingAndDeleteGuards(
 	s.Request("/api/ref/paroki", http.MethodPost, domain.CreateParokiRequest{
 		KeuskupanID:  kaj.ID,
 		KevikepanID:  &kevKaj.ID,
-		Kode:         "p-katedral",
+		Kode:         101,
+		Slug:         "p-katedral",
 		KodeResmi:    &kodeResmi,
 		Nama:         "Paroki Katedral",
 		KotaID:       &kota.ID,
@@ -765,7 +794,8 @@ func (s *RefFeatureSuite) TestParokiEnrichment_HierarchyClearingAndDeleteGuards(
 	s.Request("/api/ref/paroki", http.MethodPost, domain.CreateParokiRequest{
 		KeuskupanID: kaj.ID,
 		IndukID:     &parent.ID,
-		Kode:        "p-stasi",
+		Kode:        102,
+		Slug:        "p-stasi",
 		Nama:        "Stasi Katedral",
 	})
 	s.Created()
@@ -775,7 +805,8 @@ func (s *RefFeatureSuite) TestParokiEnrichment_HierarchyClearingAndDeleteGuards(
 	s.Request("/api/ref/paroki", http.MethodPost, domain.CreateParokiRequest{
 		KeuskupanID: kaj.ID,
 		IndukID:     &child.ID,
-		Kode:        "p-grandchild",
+		Kode:        103,
+		Slug:        "p-grandchild",
 		Nama:        "Grandchild",
 	})
 	s.UnprocessableEntity()
@@ -851,34 +882,35 @@ func (s *RefFeatureSuite) TestRefDeleteGuards_UmatReferences() {
 	ctx := context.Background()
 
 	// Setup keuskupan, kota, kecamatan, kelurahan, paroki, wilayah, lingkungan.
-	s.Request("/api/ref/keuskupan", http.MethodPost, domain.CreateKeuskupanRequest{Kode: "kaj-guard", Nama: "KAJ Guard"})
+	s.Request("/api/ref/keuskupan", http.MethodPost, domain.CreateKeuskupanRequest{Kode: 1, Slug: "kaj-guard", Nama: "KAJ Guard"})
 	s.Created()
 	keuskupan := testutil.DecodeAs[domain.KeuskupanResponse](s).Data
 
-	s.Request("/api/ref/kota", http.MethodPost, domain.CreateKotaRequest{Kode: "jkt-guard", Nama: "Jakarta Guard"})
+	s.Request("/api/ref/kota", http.MethodPost, domain.CreateKotaRequest{Kode: 1, Slug: "jkt-guard", Nama: "Jakarta Guard"})
 	s.Created()
 	kota := testutil.DecodeAs[domain.KotaResponse](s).Data
 
-	s.Request("/api/ref/kecamatan", http.MethodPost, domain.CreateKecamatanRequest{KotaID: kota.ID, Kode: "kec-guard", Nama: "Kecamatan Guard"})
+	s.Request("/api/ref/kecamatan", http.MethodPost, domain.CreateKecamatanRequest{KotaID: kota.ID, Kode: 10, Slug: "kec-guard", Nama: "Kecamatan Guard"})
 	s.Created()
 	kec := testutil.DecodeAs[domain.KecamatanResponse](s).Data
 
-	s.Request("/api/ref/kelurahan", http.MethodPost, domain.CreateKelurahanRequest{KecamatanID: kec.ID, Kode: "kel-guard", Nama: "Kelurahan Guard"})
+	s.Request("/api/ref/kelurahan", http.MethodPost, domain.CreateKelurahanRequest{KecamatanID: kec.ID, Kode: 100, Slug: "kel-guard", Nama: "Kelurahan Guard"})
 	s.Created()
 	kel := testutil.DecodeAs[domain.KelurahanResponse](s).Data
 
 	s.Request("/api/ref/paroki", http.MethodPost, domain.CreateParokiRequest{
 		KeuskupanID: keuskupan.ID,
-		Kode:        "paroki-guard",
+		Kode:        101,
+		Slug:        "paroki-guard",
 		Nama:        "Paroki Guard",
 	})
 	s.Created()
 	paroki := testutil.DecodeAs[domain.ParokiResponse](s).Data
 
-	wil, err := s.client.Wilayah.Create().SetParokiID(paroki.ID).SetKode("w1").SetNama("Wilayah 1").Save(ctx)
+	wil, err := s.client.Wilayah.Create().SetParokiID(paroki.ID).SetKode(1).SetSlug("w1").SetNama("Wilayah 1").Save(ctx)
 	s.Require().NoError(err)
 
-	ling, err := s.client.Lingkungan.Create().SetParokiID(paroki.ID).SetWilayahID(wil.ID).SetKode("l1").SetNama("Lingkungan 1").Save(ctx)
+	ling, err := s.client.Lingkungan.Create().SetParokiID(paroki.ID).SetWilayahID(wil.ID).SetKode(1).SetSlug("l1").SetNama("Lingkungan 1").Save(ctx)
 	s.Require().NoError(err)
 
 	// Create Keluarga + Umat + UmatSakramen referencing these ref entities.
@@ -956,11 +988,11 @@ func (s *RefFeatureSuite) TestKeuskupanAdmin_DirectoryAuthorityAndTenantDeleteGu
 	ctx := context.Background()
 	s.loginViaOTP("admin@paroki.org")
 
-	s.Request("/api/ref/keuskupan", http.MethodPost, domain.CreateKeuskupanRequest{Kode: "kaj-ka", Nama: "KAJ"})
+	s.Request("/api/ref/keuskupan", http.MethodPost, domain.CreateKeuskupanRequest{Kode: 1, Slug: "kaj-ka", Nama: "KAJ"})
 	s.Created()
 	k1 := testutil.DecodeAs[domain.KeuskupanResponse](s).Data
 
-	s.Request("/api/ref/keuskupan", http.MethodPost, domain.CreateKeuskupanRequest{Kode: "kbg-ka", Nama: "Bogor"})
+	s.Request("/api/ref/keuskupan", http.MethodPost, domain.CreateKeuskupanRequest{Kode: 2, Slug: "kbg-ka", Nama: "Bogor"})
 	s.Created()
 	k2 := testutil.DecodeAs[domain.KeuskupanResponse](s).Data
 
@@ -982,7 +1014,8 @@ func (s *RefFeatureSuite) TestKeuskupanAdmin_DirectoryAuthorityAndTenantDeleteGu
 	// keuskupan-admin can create/update/delete kevikepan in k1
 	s.Request("/api/ref/kevikepan", http.MethodPost, domain.CreateKevikepanRequest{
 		KeuskupanID: k1.ID,
-		Kode:        "vik-pusat",
+		Kode:        10,
+		Slug:        "vik-pusat",
 		Nama:        "Kevikepan Pusat",
 	})
 	s.Created()
@@ -991,7 +1024,8 @@ func (s *RefFeatureSuite) TestKeuskupanAdmin_DirectoryAuthorityAndTenantDeleteGu
 	// keuskupan-admin CANNOT create kevikepan in k2 -> 403
 	s.Request("/api/ref/kevikepan", http.MethodPost, domain.CreateKevikepanRequest{
 		KeuskupanID: k2.ID,
-		Kode:        "vik-k2",
+		Kode:        11,
+		Slug:        "vik-k2",
 		Nama:        "Kevikepan K2",
 	})
 	s.Forbidden()
@@ -1000,7 +1034,8 @@ func (s *RefFeatureSuite) TestKeuskupanAdmin_DirectoryAuthorityAndTenantDeleteGu
 	s.Request("/api/ref/paroki", http.MethodPost, domain.CreateParokiRequest{
 		KeuskupanID: k1.ID,
 		KevikepanID: &kev.ID,
-		Kode:        "p-ka",
+		Kode:        101,
+		Slug:        "p-ka",
 		Nama:        "Paroki KA",
 	})
 	s.Created()
@@ -1024,7 +1059,8 @@ func (s *RefFeatureSuite) TestKeuskupanAdmin_DirectoryAuthorityAndTenantDeleteGu
 	s.Forbidden()
 
 	s.Request("/api/ref/keuskupan", http.MethodPost, domain.CreateKeuskupanRequest{
-		Kode: "k3",
+		Kode: 3,
+		Slug: "k3",
 		Nama: "Keuskupan K3",
 	})
 	s.Forbidden()
@@ -1041,7 +1077,7 @@ func (s *RefFeatureSuite) TestKeuskupanAdmin_DirectoryAuthorityAndTenantDeleteGu
 
 func (s *RefFeatureSuite) TestIssue328_AuditMixin_Enrichment_LookupValidation_And_ExactKodeSearch() {
 	// Anonymous/system create leaves created_by/updated_by NULL.
-	anonKev, err := s.client.Keuskupan.Create().SetKode("anon-k").SetNama("Anon Keuskupan").Save(s.T().Context())
+	anonKev, err := s.client.Keuskupan.Create().SetKode(99).SetSlug("anon-k").SetNama("Anon Keuskupan").Save(s.T().Context())
 	s.Require().NoError(err)
 	s.Nil(anonKev.CreatedBy)
 	s.Nil(anonKev.UpdatedBy)
@@ -1052,22 +1088,23 @@ func (s *RefFeatureSuite) TestIssue328_AuditMixin_Enrichment_LookupValidation_An
 	admin := testutil.DecodeAs[userdomain.UserResponse](s).Data
 
 	// Seed civil hierarchy.
-	s.Request("/api/ref/kota", http.MethodPost, domain.CreateKotaRequest{Kode: "3273", Nama: "Bandung"})
+	s.Request("/api/ref/kota", http.MethodPost, domain.CreateKotaRequest{Kode: 3273, Slug: "bandung", Nama: "Bandung"})
 	s.Created()
 	kota := testutil.DecodeAs[domain.KotaResponse](s).Data
 
-	s.Request("/api/ref/kecamatan", http.MethodPost, domain.CreateKecamatanRequest{KotaID: kota.ID, Kode: "327301", Nama: "Coblong"})
+	s.Request("/api/ref/kecamatan", http.MethodPost, domain.CreateKecamatanRequest{KotaID: kota.ID, Kode: 327301, Slug: "coblong", Nama: "Coblong"})
 	s.Created()
 	kec := testutil.DecodeAs[domain.KecamatanResponse](s).Data
 
-	s.Request("/api/ref/kelurahan", http.MethodPost, domain.CreateKelurahanRequest{KecamatanID: kec.ID, Kode: "32730101", Nama: "Dago"})
+	s.Request("/api/ref/kelurahan", http.MethodPost, domain.CreateKelurahanRequest{KecamatanID: kec.ID, Kode: 32730101, Slug: "dago", Nama: "Dago"})
 	s.Created()
 	kel := testutil.DecodeAs[domain.KelurahanResponse](s).Data
 
 	// Create Keuskupan with enriched fields.
 	lat, lng := -6.9175, 107.6191
 	s.Request("/api/ref/keuskupan", http.MethodPost, domain.CreateKeuskupanRequest{
-		Kode:        "k-bdg",
+		Kode:        10,
+		Slug:        "k-bdg",
 		Nama:        "Keuskupan Bandung",
 		KotaID:      &kota.ID,
 		KecamatanID: &kec.ID,
@@ -1112,7 +1149,8 @@ func (s *RefFeatureSuite) TestIssue328_AuditMixin_Enrichment_LookupValidation_An
 	// Kevikepan enrichment: alamat, telepon, email.
 	s.Request("/api/ref/kevikepan", http.MethodPost, domain.CreateKevikepanRequest{
 		KeuskupanID: k.ID,
-		Kode:        "kev-bdg",
+		Kode:        20,
+		Slug:        "kev-bdg",
 		Nama:        "Kevikepan Bandung",
 		Alamat:      new("Jl. Jawa No. 6"),
 		Telepon:     new("0224201111"),
@@ -1130,7 +1168,8 @@ func (s *RefFeatureSuite) TestIssue328_AuditMixin_Enrichment_LookupValidation_An
 	// status_paroki lookup validation -> 422 when invalid.
 	s.Request("/api/ref/paroki", http.MethodPost, domain.CreateParokiRequest{
 		KeuskupanID:  k.ID,
-		Kode:         "p-invalid-status",
+		Kode:         199,
+		Slug:         "p-invalid-status",
 		Nama:         "Paroki Invalid Status",
 		StatusParoki: new("nonexistent-status"),
 	})
@@ -1147,51 +1186,58 @@ func (s *RefFeatureSuite) TestIssue328_AuditMixin_Enrichment_LookupValidation_An
 	s.Request("/api/ref/paroki", http.MethodPost, domain.CreateParokiRequest{
 		KeuskupanID:  k.ID,
 		KevikepanID:  &kev.ID,
-		Kode:         "p-bdg",
+		Kode:         200,
+		Slug:         "p-bdg",
 		Nama:         "Paroki Katedral Bandung",
 		StatusParoki: new("paroki"),
 	})
 	s.Created()
 
-	// Exact-match filter.kode / filter.code searches.
+	// Exact-match filter.kode / filter.slug / filter.code searches.
 	s.Request("/api/ref/keuskupan/search", http.MethodPost, domain.SearchKeuskupanRequest{
-		Filter: &domain.KeuskupanSearchFilter{Kode: "K-BDG"},
+		Filter: &domain.KeuskupanSearchFilter{Slug: "K-BDG"},
 	})
 	s.OK()
 	s.Len(testutil.DecodeAs[[]domain.KeuskupanResponse](s).Data, 1)
 
 	s.Request("/api/ref/keuskupan/search", http.MethodPost, domain.SearchKeuskupanRequest{
-		Filter: &domain.KeuskupanSearchFilter{Kode: "k-bd"},
+		Filter: &domain.KeuskupanSearchFilter{Kode: new(10)},
+	})
+	s.OK()
+	s.Len(testutil.DecodeAs[[]domain.KeuskupanResponse](s).Data, 1)
+
+	s.Request("/api/ref/keuskupan/search", http.MethodPost, domain.SearchKeuskupanRequest{
+		Filter: &domain.KeuskupanSearchFilter{Slug: "k-bd"},
 	})
 	s.OK()
 	s.Empty(testutil.DecodeAs[[]domain.KeuskupanResponse](s).Data)
 
 	s.Request("/api/ref/kevikepan/search", http.MethodPost, domain.SearchKevikepanRequest{
-		Filter: &domain.KevikepanSearchFilter{Kode: "KEV-BDG"},
+		Filter: &domain.KevikepanSearchFilter{Slug: "KEV-BDG"},
 	})
 	s.OK()
 	s.Len(testutil.DecodeAs[[]domain.KevikepanResponse](s).Data, 1)
 
 	s.Request("/api/ref/paroki/search", http.MethodPost, domain.SearchParokiRequest{
-		Filter: &domain.ParokiSearchFilter{Kode: "P-BDG"},
+		Filter: &domain.ParokiSearchFilter{Slug: "P-BDG"},
 	})
 	s.OK()
 	s.Len(testutil.DecodeAs[[]domain.ParokiResponse](s).Data, 1)
 
 	s.Request("/api/ref/kota/search", http.MethodPost, domain.SearchKotaRequest{
-		Filter: &domain.KotaSearchFilter{Kode: "3273"},
+		Filter: &domain.KotaSearchFilter{Kode: new(3273)},
 	})
 	s.OK()
 	s.Len(testutil.DecodeAs[[]domain.KotaResponse](s).Data, 1)
 
 	s.Request("/api/ref/kecamatan/search", http.MethodPost, domain.SearchKecamatanRequest{
-		Filter: &domain.KecamatanSearchFilter{Kode: "327301"},
+		Filter: &domain.KecamatanSearchFilter{Kode: new(327301)},
 	})
 	s.OK()
 	s.Len(testutil.DecodeAs[[]domain.KecamatanResponse](s).Data, 1)
 
 	s.Request("/api/ref/kelurahan/search", http.MethodPost, domain.SearchKelurahanRequest{
-		Filter: &domain.KelurahanSearchFilter{Kode: "32730101"},
+		Filter: &domain.KelurahanSearchFilter{Kode: new(32730101)},
 	})
 	s.OK()
 	s.Len(testutil.DecodeAs[[]domain.KelurahanResponse](s).Data, 1)

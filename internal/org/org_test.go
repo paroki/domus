@@ -111,7 +111,8 @@ func (s *OrgFeatureSuite) seedParokiWithAdmin(parokiAdminEmail string) (parokiID
 	s.loginViaOTP("super@paroki.org")
 
 	s.Request("/api/ref/keuskupan", http.MethodPost, refdomain.CreateKeuskupanRequest{
-		Kode: "kaj",
+		Kode: 1,
+		Slug: "kaj",
 		Nama: "Keuskupan Agung Jakarta",
 	})
 	s.Created()
@@ -119,7 +120,8 @@ func (s *OrgFeatureSuite) seedParokiWithAdmin(parokiAdminEmail string) (parokiID
 
 	s.Request("/api/ref/paroki", http.MethodPost, refdomain.CreateParokiRequest{
 		KeuskupanID: keuskupan.ID,
-		Kode:        "p-kaj-01",
+		Kode:        1,
+		Slug:        "p-kaj-01",
 		Nama:        "Paroki Katedral",
 	})
 	s.Created()
@@ -146,7 +148,8 @@ func (s *OrgFeatureSuite) seedParokiWithAdmin(parokiAdminEmail string) (parokiID
 	s.loginViaOTP(parokiAdminEmail)
 
 	s.Request("/api/tenant/wilayah", http.MethodPost, tenantdomain.TenantCreateWilayahRequest{
-		Kode: "wil-01",
+		Kode: 1,
+		Slug: "wil-01",
 		Nama: "Wilayah 1",
 	})
 	s.Created()
@@ -154,7 +157,8 @@ func (s *OrgFeatureSuite) seedParokiWithAdmin(parokiAdminEmail string) (parokiID
 
 	s.Request("/api/tenant/lingkungan", http.MethodPost, tenantdomain.TenantCreateLingkunganRequest{
 		WilayahID: wilayahID,
-		Kode:      "ling-01",
+		Kode:      1,
+		Slug:      "ling-01",
 		Nama:      "Lingkungan 1",
 	})
 	s.Created()

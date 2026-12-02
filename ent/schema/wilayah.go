@@ -36,7 +36,8 @@ func (Wilayah) Fields() []ent.Field {
 	return []ent.Field{
 		field.UUID("paroki_id", uuid.UUID{}),
 		field.Enum("jenis").Values("wilayah", "stasi").Default("wilayah"),
-		field.String("kode").NotEmpty(),
+		field.Int("kode").Positive(),
+		field.String("slug").NotEmpty(),
 		field.String("nama").NotEmpty(),
 		field.String("koordinator").Optional().Nillable(),
 		field.String("telepon_koordinator").Optional().Nillable(),
@@ -55,6 +56,7 @@ func (Wilayah) Edges() []ent.Edge {
 func (Wilayah) Indexes() []ent.Index {
 	return []ent.Index{
 		index.Fields("paroki_id", "kode").Unique(),
+		index.Fields("paroki_id", "slug").Unique(),
 		index.Fields("paroki_id", "jenis", "active"),
 	}
 }

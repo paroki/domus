@@ -33,7 +33,8 @@ func (Kota) Mixin() []ent.Mixin {
 // Fields returns the fields of the Kota entity.
 func (Kota) Fields() []ent.Field {
 	return []ent.Field{
-		field.String("kode").NotEmpty().Unique(),
+		field.Int("kode").Positive().Unique(),
+		field.String("slug").NotEmpty().Unique(),
 		field.String("nama").NotEmpty(),
 		field.Bool("active").Default(true),
 	}
@@ -52,6 +53,7 @@ func (Kota) Edges() []ent.Edge {
 func (Kota) Indexes() []ent.Index {
 	return []ent.Index{
 		index.Fields("kode").Unique(),
+		index.Fields("slug").Unique(),
 		index.Fields("active"),
 	}
 }

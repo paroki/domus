@@ -43,9 +43,9 @@ func TestTenantMCPTools(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, enforcer.AssignRole(ctx, authz.UserSubject(memberUser.ID), user.RoleUser, authz.DomainGlobal))
 
-	k, err := db.Keuskupan.Create().SetKode("kaj-mcp").SetNama("KAJ MCP").Save(ctx)
+	k, err := db.Keuskupan.Create().SetKode(1).SetSlug("kaj-mcp").SetNama("KAJ MCP").Save(ctx)
 	require.NoError(t, err)
-	p, err := db.Paroki.Create().SetKeuskupanID(k.ID).SetKode("p1-mcp").SetNama("Paroki 1").Save(ctx)
+	p, err := db.Paroki.Create().SetKeuskupanID(k.ID).SetKode(1).SetSlug("p1-mcp").SetNama("Paroki 1").Save(ctx)
 	require.NoError(t, err)
 
 	_, err = db.Tenant.Create().
@@ -63,9 +63,9 @@ func TestTenantMCPTools(t *testing.T) {
 		Save(ctx)
 	require.NoError(t, err)
 
-	w, err := db.Wilayah.Create().SetParokiID(p.ID).SetKode("w1").SetNama("Wilayah Satu").Save(ctx)
+	w, err := db.Wilayah.Create().SetParokiID(p.ID).SetKode(1).SetSlug("w1").SetNama("Wilayah Satu").Save(ctx)
 	require.NoError(t, err)
-	_, err = db.Lingkungan.Create().SetParokiID(p.ID).SetWilayahID(w.ID).SetKode("l1").SetNama("Lingkungan Satu").Save(ctx)
+	_, err = db.Lingkungan.Create().SetParokiID(p.ID).SetWilayahID(w.ID).SetKode(1).SetSlug("l1").SetNama("Lingkungan Satu").Save(ctx)
 	require.NoError(t, err)
 
 	srv := mcpx.NewServer("domus", userFeature, refFeature, tenantFeature)
@@ -102,7 +102,7 @@ func TestTenantMCPTools(t *testing.T) {
 	var gotW tenant.TenantListWilayahOutput
 	require.NoError(t, json.Unmarshal([]byte(res.Content[0].(*mcp.TextContent).Text), &gotW))
 	require.Len(t, gotW.Wilayah, 1)
-	require.Equal(t, "w1", gotW.Wilayah[0].Kode)
+	require.Equal(t, 1, gotW.Wilayah[0].Kode)
 
 	res, err = cliSess.CallTool(parokiCtx, &mcp.CallToolParams{
 		Name:      "tenant_list_lingkungan",
@@ -113,7 +113,7 @@ func TestTenantMCPTools(t *testing.T) {
 	var gotL tenant.TenantListLingkunganOutput
 	require.NoError(t, json.Unmarshal([]byte(res.Content[0].(*mcp.TextContent).Text), &gotL))
 	require.Len(t, gotL.Lingkungan, 1)
-	require.Equal(t, "l1", gotL.Lingkungan[0].Kode)
+	require.Equal(t, 1, gotL.Lingkungan[0].Kode)
 
 	// 2. Keuskupan context
 	keuskupanCtx := authx.WithPrincipal(ctx, authx.Principal{

@@ -607,7 +607,7 @@
                         "type": "boolean"
                     },
                     "kode": {
-                        "type": "string"
+                        "type": "integer"
                     },
                     "kotaId": {
                         "type": "string"
@@ -615,12 +615,16 @@
                     "nama": {
                         "minLength": 1,
                         "type": "string"
+                    },
+                    "slug": {
+                        "type": "string"
                     }
                 },
                 "required": [
                     "kode",
                     "kotaId",
-                    "nama"
+                    "nama",
+                    "slug"
                 ],
                 "type": "object"
             },
@@ -683,7 +687,7 @@
                         "type": "string"
                     },
                     "kode": {
-                        "type": "string"
+                        "type": "integer"
                     },
                     "kodePos": {
                         "type": "string"
@@ -691,12 +695,16 @@
                     "nama": {
                         "minLength": 1,
                         "type": "string"
+                    },
+                    "slug": {
+                        "type": "string"
                     }
                 },
                 "required": [
                     "kecamatanId",
                     "kode",
-                    "nama"
+                    "nama",
+                    "slug"
                 ],
                 "type": "object"
             },
@@ -721,7 +729,7 @@
                         "type": "string"
                     },
                     "kode": {
-                        "type": "string"
+                        "type": "integer"
                     },
                     "kotaId": {
                         "type": "string"
@@ -736,6 +744,9 @@
                         "minLength": 1,
                         "type": "string"
                     },
+                    "slug": {
+                        "type": "string"
+                    },
                     "telepon": {
                         "type": "string"
                     },
@@ -748,7 +759,8 @@
                 },
                 "required": [
                     "kode",
-                    "nama"
+                    "nama",
+                    "slug"
                 ],
                 "type": "object"
             },
@@ -767,10 +779,13 @@
                         "type": "string"
                     },
                     "kode": {
-                        "type": "string"
+                        "type": "integer"
                     },
                     "nama": {
                         "minLength": 1,
+                        "type": "string"
+                    },
+                    "slug": {
                         "type": "string"
                     },
                     "telepon": {
@@ -783,7 +798,8 @@
                 "required": [
                     "keuskupanId",
                     "kode",
-                    "nama"
+                    "nama",
+                    "slug"
                 ],
                 "type": "object"
             },
@@ -925,16 +941,20 @@
                         "type": "boolean"
                     },
                     "kode": {
-                        "type": "string"
+                        "type": "integer"
                     },
                     "nama": {
                         "minLength": 1,
+                        "type": "string"
+                    },
+                    "slug": {
                         "type": "string"
                     }
                 },
                 "required": [
                     "kode",
-                    "nama"
+                    "nama",
+                    "slug"
                 ],
                 "type": "object"
             },
@@ -1259,7 +1279,7 @@
                         "type": "string"
                     },
                     "kode": {
-                        "type": "string"
+                        "type": "integer"
                     },
                     "kodeResmi": {
                         "type": "string"
@@ -1283,6 +1303,9 @@
                     "pelindung": {
                         "type": "string"
                     },
+                    "slug": {
+                        "type": "string"
+                    },
                     "statusParoki": {
                         "type": "string"
                     },
@@ -1296,7 +1319,8 @@
                 "required": [
                     "keuskupanId",
                     "kode",
-                    "nama"
+                    "nama",
+                    "slug"
                 ],
                 "type": "object"
             },
@@ -1956,12 +1980,15 @@
                         "type": "string"
                     },
                     "kode": {
-                        "type": "string"
+                        "type": "integer"
                     },
                     "kotaId": {
                         "type": "string"
                     },
                     "nama": {
+                        "type": "string"
+                    },
+                    "slug": {
                         "type": "string"
                     },
                     "updatedAt": {
@@ -1976,9 +2003,12 @@
                         "type": "boolean"
                     },
                     "kode": {
-                        "type": "string"
+                        "type": "integer"
                     },
                     "kotaId": {
+                        "type": "string"
+                    },
+                    "slug": {
                         "type": "string"
                     }
                 },
@@ -2176,12 +2206,15 @@
                         "type": "string"
                     },
                     "kode": {
-                        "type": "string"
+                        "type": "integer"
                     },
                     "kodePos": {
                         "type": "string"
                     },
                     "nama": {
+                        "type": "string"
+                    },
+                    "slug": {
                         "type": "string"
                     },
                     "updatedAt": {
@@ -2199,6 +2232,9 @@
                         "type": "string"
                     },
                     "kode": {
+                        "type": "integer"
+                    },
+                    "slug": {
                         "type": "string"
                     }
                 },
@@ -2231,7 +2267,7 @@
                         "type": "string"
                     },
                     "kode": {
-                        "type": "string"
+                        "type": "integer"
                     },
                     "kotaId": {
                         "type": "string"
@@ -2243,6 +2279,9 @@
                         "type": "number"
                     },
                     "nama": {
+                        "type": "string"
+                    },
+                    "slug": {
                         "type": "string"
                     },
                     "telepon": {
@@ -2266,6 +2305,9 @@
                         "type": "boolean"
                     },
                     "kode": {
+                        "type": "integer"
+                    },
+                    "slug": {
                         "type": "string"
                     }
                 },
@@ -2292,9 +2334,12 @@
                         "type": "string"
                     },
                     "kode": {
-                        "type": "string"
+                        "type": "integer"
                     },
                     "nama": {
+                        "type": "string"
+                    },
+                    "slug": {
                         "type": "string"
                     },
                     "telepon": {
@@ -2318,6 +2363,9 @@
                         "type": "string"
                     },
                     "kode": {
+                        "type": "integer"
+                    },
+                    "slug": {
                         "type": "string"
                     }
                 },
@@ -2542,9 +2590,12 @@
                         "type": "string"
                     },
                     "kode": {
-                        "type": "string"
+                        "type": "integer"
                     },
                     "nama": {
+                        "type": "string"
+                    },
+                    "slug": {
                         "type": "string"
                     },
                     "updatedAt": {
@@ -2559,6 +2610,9 @@
                         "type": "boolean"
                     },
                     "kode": {
+                        "type": "integer"
+                    },
+                    "slug": {
                         "type": "string"
                     }
                 },
@@ -3481,7 +3535,7 @@
                         "type": "string"
                     },
                     "kode": {
-                        "type": "string"
+                        "type": "integer"
                     },
                     "kodeResmi": {
                         "type": "string"
@@ -3502,6 +3556,9 @@
                         "type": "string"
                     },
                     "pelindung": {
+                        "type": "string"
+                    },
+                    "slug": {
                         "type": "string"
                     },
                     "statusParoki": {
@@ -3531,10 +3588,13 @@
                         "type": "string"
                     },
                     "kode": {
-                        "type": "string"
+                        "type": "integer"
                     },
                     "memberOnly": {
                         "type": "boolean"
+                    },
+                    "slug": {
+                        "type": "string"
                     }
                 },
                 "type": "object"
@@ -4418,13 +4478,16 @@
                         "type": "string"
                     },
                     "kode": {
-                        "type": "string"
+                        "type": "integer"
                     },
                     "nama": {
                         "minLength": 1,
                         "type": "string"
                     },
                     "pelindung": {
+                        "type": "string"
+                    },
+                    "slug": {
                         "type": "string"
                     },
                     "teleponKetua": {
@@ -4437,6 +4500,7 @@
                 "required": [
                     "kode",
                     "nama",
+                    "slug",
                     "wilayahId"
                 ],
                 "type": "object"
@@ -4451,7 +4515,7 @@
                         "type": "string"
                     },
                     "kode": {
-                        "type": "string"
+                        "type": "integer"
                     },
                     "koordinator": {
                         "type": "string"
@@ -4460,13 +4524,17 @@
                         "minLength": 1,
                         "type": "string"
                     },
+                    "slug": {
+                        "type": "string"
+                    },
                     "teleponKoordinator": {
                         "type": "string"
                     }
                 },
                 "required": [
                     "kode",
-                    "nama"
+                    "nama",
+                    "slug"
                 ],
                 "type": "object"
             },
@@ -4485,7 +4553,7 @@
                         "type": "string"
                     },
                     "kode": {
-                        "type": "string"
+                        "type": "integer"
                     },
                     "nama": {
                         "type": "string"
@@ -4494,6 +4562,9 @@
                         "type": "string"
                     },
                     "pelindung": {
+                        "type": "string"
+                    },
+                    "slug": {
                         "type": "string"
                     },
                     "teleponKetua": {
@@ -4514,6 +4585,9 @@
                         "type": "boolean"
                     },
                     "kode": {
+                        "type": "integer"
+                    },
+                    "slug": {
                         "type": "string"
                     },
                     "wilayahId": {
@@ -4713,13 +4787,16 @@
                         "type": "string"
                     },
                     "kode": {
-                        "type": "string"
+                        "type": "integer"
                     },
                     "nama": {
                         "minLength": 1,
                         "type": "string"
                     },
                     "pelindung": {
+                        "type": "string"
+                    },
+                    "slug": {
                         "type": "string"
                     },
                     "teleponKetua": {
@@ -4744,13 +4821,16 @@
                         "type": "string"
                     },
                     "kode": {
-                        "type": "string"
+                        "type": "integer"
                     },
                     "koordinator": {
                         "type": "string"
                     },
                     "nama": {
                         "minLength": 1,
+                        "type": "string"
+                    },
+                    "slug": {
                         "type": "string"
                     },
                     "teleponKoordinator": {
@@ -4774,7 +4854,7 @@
                         "type": "string"
                     },
                     "kode": {
-                        "type": "string"
+                        "type": "integer"
                     },
                     "koordinator": {
                         "type": "string"
@@ -4783,6 +4863,9 @@
                         "type": "string"
                     },
                     "parokiId": {
+                        "type": "string"
+                    },
+                    "slug": {
                         "type": "string"
                     },
                     "teleponKoordinator": {
@@ -4807,6 +4890,9 @@
                         "type": "string"
                     },
                     "kode": {
+                        "type": "integer"
+                    },
+                    "slug": {
                         "type": "string"
                     }
                 },
@@ -5436,13 +5522,16 @@
                         "type": "boolean"
                     },
                     "kode": {
-                        "type": "string"
+                        "type": "integer"
                     },
                     "kotaId": {
                         "type": "string"
                     },
                     "nama": {
                         "minLength": 1,
+                        "type": "string"
+                    },
+                    "slug": {
                         "type": "string"
                     }
                 },
@@ -5504,13 +5593,16 @@
                         "type": "string"
                     },
                     "kode": {
-                        "type": "string"
+                        "type": "integer"
                     },
                     "kodePos": {
                         "type": "string"
                     },
                     "nama": {
                         "minLength": 1,
+                        "type": "string"
+                    },
+                    "slug": {
                         "type": "string"
                     }
                 },
@@ -5540,7 +5632,7 @@
                         "type": "string"
                     },
                     "kode": {
-                        "type": "string"
+                        "type": "integer"
                     },
                     "kotaId": {
                         "type": "string"
@@ -5553,6 +5645,9 @@
                     },
                     "nama": {
                         "minLength": 1,
+                        "type": "string"
+                    },
+                    "slug": {
                         "type": "string"
                     },
                     "telepon": {
@@ -5582,10 +5677,13 @@
                         "type": "string"
                     },
                     "kode": {
-                        "type": "string"
+                        "type": "integer"
                     },
                     "nama": {
                         "minLength": 1,
+                        "type": "string"
+                    },
+                    "slug": {
                         "type": "string"
                     },
                     "telepon": {
@@ -5725,10 +5823,13 @@
                         "type": "boolean"
                     },
                     "kode": {
-                        "type": "string"
+                        "type": "integer"
                     },
                     "nama": {
                         "minLength": 1,
+                        "type": "string"
+                    },
+                    "slug": {
                         "type": "string"
                     }
                 },
@@ -6109,7 +6210,7 @@
                         "type": "string"
                     },
                     "kode": {
-                        "type": "string"
+                        "type": "integer"
                     },
                     "kodeResmi": {
                         "type": "string"
@@ -6131,6 +6232,9 @@
                         "type": "string"
                     },
                     "pelindung": {
+                        "type": "string"
+                    },
+                    "slug": {
                         "type": "string"
                     },
                     "statusParoki": {

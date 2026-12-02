@@ -31,6 +31,7 @@ type KlerusFeatureSuite struct {
 	klerusFeature *klerus.Feature
 	tenantFeature *tenant.Feature
 	cfg           user.Config
+	kodeSeq       int
 }
 
 func TestKlerusFeatureSuite(t *testing.T) {
@@ -98,21 +99,26 @@ func (s *KlerusFeatureSuite) asUser(cookie *http.Cookie) {
 
 func (s *KlerusFeatureSuite) createOrgFixtures(suffix string) (*ent.Keuskupan, *ent.Kevikepan, *ent.Paroki) {
 	ctx := context.Background()
+	s.kodeSeq++
+	kode := s.kodeSeq
 	keu, err := s.client.Keuskupan.Create().
-		SetKode("keu-" + suffix).
+		SetKode(kode).
+		SetSlug("keu-" + suffix).
 		SetNama("Keuskupan " + suffix).
 		Save(ctx)
 	s.Require().NoError(err)
 	kev, err := s.client.Kevikepan.Create().
 		SetKeuskupanID(keu.ID).
-		SetKode("kev-" + suffix).
+		SetKode(kode).
+		SetSlug("kev-" + suffix).
 		SetNama("Kevikepan " + suffix).
 		Save(ctx)
 	s.Require().NoError(err)
 	par, err := s.client.Paroki.Create().
 		SetKeuskupanID(keu.ID).
 		SetKevikepanID(kev.ID).
-		SetKode("par-" + suffix).
+		SetKode(kode).
+		SetSlug("par-" + suffix).
 		SetNama("Paroki " + suffix).
 		Save(ctx)
 	s.Require().NoError(err)

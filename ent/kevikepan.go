@@ -32,7 +32,9 @@ type Kevikepan struct {
 	// KeuskupanID holds the value of the "keuskupan_id" field.
 	KeuskupanID uuid.UUID `json:"keuskupan_id,omitempty"`
 	// Kode holds the value of the "kode" field.
-	Kode string `json:"kode,omitempty"`
+	Kode int `json:"kode,omitempty"`
+	// Slug holds the value of the "slug" field.
+	Slug string `json:"slug,omitempty"`
 	// Nama holds the value of the "nama" field.
 	Nama string `json:"nama,omitempty"`
 	// Vikep holds the value of the "vikep" field.
@@ -91,7 +93,9 @@ func (*Kevikepan) scanValues(columns []string) ([]any, error) {
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
 		case kevikepan.FieldActive:
 			values[i] = new(sql.NullBool)
-		case kevikepan.FieldKode, kevikepan.FieldNama, kevikepan.FieldVikep, kevikepan.FieldAlamat, kevikepan.FieldTelepon, kevikepan.FieldEmail:
+		case kevikepan.FieldKode:
+			values[i] = new(sql.NullInt64)
+		case kevikepan.FieldSlug, kevikepan.FieldNama, kevikepan.FieldVikep, kevikepan.FieldAlamat, kevikepan.FieldTelepon, kevikepan.FieldEmail:
 			values[i] = new(sql.NullString)
 		case kevikepan.FieldCreatedAt, kevikepan.FieldUpdatedAt, kevikepan.FieldDeletedAt:
 			values[i] = new(sql.NullTime)
@@ -158,10 +162,16 @@ func (_m *Kevikepan) assignValues(columns []string, values []any) error {
 				_m.KeuskupanID = *value
 			}
 		case kevikepan.FieldKode:
-			if value, ok := values[i].(*sql.NullString); !ok {
+			if value, ok := values[i].(*sql.NullInt64); !ok {
 				return fmt.Errorf("unexpected type %T for field kode", values[i])
 			} else if value.Valid {
-				_m.Kode = value.String
+				_m.Kode = int(value.Int64)
+			}
+		case kevikepan.FieldSlug:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field slug", values[i])
+			} else if value.Valid {
+				_m.Slug = value.String
 			}
 		case kevikepan.FieldNama:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -274,7 +284,10 @@ func (_m *Kevikepan) String() string {
 	builder.WriteString(fmt.Sprintf("%v", _m.KeuskupanID))
 	builder.WriteString(", ")
 	builder.WriteString("kode=")
-	builder.WriteString(_m.Kode)
+	builder.WriteString(fmt.Sprintf("%v", _m.Kode))
+	builder.WriteString(", ")
+	builder.WriteString("slug=")
+	builder.WriteString(_m.Slug)
 	builder.WriteString(", ")
 	builder.WriteString("nama=")
 	builder.WriteString(_m.Nama)

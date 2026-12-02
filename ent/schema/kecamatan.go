@@ -35,7 +35,8 @@ func (Kecamatan) Mixin() []ent.Mixin {
 func (Kecamatan) Fields() []ent.Field {
 	return []ent.Field{
 		field.UUID("kota_id", uuid.UUID{}),
-		field.String("kode").NotEmpty(),
+		field.Int("kode").Positive(),
+		field.String("slug").NotEmpty(),
 		field.String("nama").NotEmpty(),
 		field.Bool("active").Default(true),
 	}
@@ -59,6 +60,7 @@ func (Kecamatan) Edges() []ent.Edge {
 func (Kecamatan) Indexes() []ent.Index {
 	return []ent.Index{
 		index.Fields("kota_id", "kode").Unique(),
+		index.Fields("kota_id", "slug").Unique(),
 		index.Fields("kota_id", "active"),
 	}
 }

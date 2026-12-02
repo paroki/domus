@@ -35,7 +35,8 @@ func (Kevikepan) Mixin() []ent.Mixin {
 func (Kevikepan) Fields() []ent.Field {
 	return []ent.Field{
 		field.UUID("keuskupan_id", uuid.UUID{}),
-		field.String("kode").NotEmpty(),
+		field.Int("kode").Positive(),
+		field.String("slug").NotEmpty(),
 		field.String("nama").NotEmpty(),
 		field.String("vikep").Optional().Nillable(),
 		field.String("alamat").Optional().Nillable(),
@@ -61,6 +62,7 @@ func (Kevikepan) Edges() []ent.Edge {
 func (Kevikepan) Indexes() []ent.Index {
 	return []ent.Index{
 		index.Fields("keuskupan_id", "kode").Unique(),
+		index.Fields("keuskupan_id", "slug").Unique(),
 		index.Fields("keuskupan_id", "active"),
 	}
 }

@@ -100,8 +100,14 @@ func (_c *KevikepanCreate) SetKeuskupanID(v uuid.UUID) *KevikepanCreate {
 }
 
 // SetKode sets the "kode" field.
-func (_c *KevikepanCreate) SetKode(v string) *KevikepanCreate {
+func (_c *KevikepanCreate) SetKode(v int) *KevikepanCreate {
 	_c.mutation.SetKode(v)
+	return _c
+}
+
+// SetSlug sets the "slug" field.
+func (_c *KevikepanCreate) SetSlug(v string) *KevikepanCreate {
+	_c.mutation.SetSlug(v)
 	return _c
 }
 
@@ -299,6 +305,14 @@ func (_c *KevikepanCreate) check() error {
 			return &ValidationError{Name: "kode", err: fmt.Errorf(`ent: validator failed for field "Kevikepan.kode": %w`, err)}
 		}
 	}
+	if _, ok := _c.mutation.Slug(); !ok {
+		return &ValidationError{Name: "slug", err: errors.New(`ent: missing required field "Kevikepan.slug"`)}
+	}
+	if v, ok := _c.mutation.Slug(); ok {
+		if err := kevikepan.SlugValidator(v); err != nil {
+			return &ValidationError{Name: "slug", err: fmt.Errorf(`ent: validator failed for field "Kevikepan.slug": %w`, err)}
+		}
+	}
 	if _, ok := _c.mutation.Nama(); !ok {
 		return &ValidationError{Name: "nama", err: errors.New(`ent: missing required field "Kevikepan.nama"`)}
 	}
@@ -369,8 +383,12 @@ func (_c *KevikepanCreate) createSpec() (*Kevikepan, *sqlgraph.CreateSpec) {
 		_node.DeletedAt = &value
 	}
 	if value, ok := _c.mutation.Kode(); ok {
-		_spec.SetField(kevikepan.FieldKode, field.TypeString, value)
+		_spec.SetField(kevikepan.FieldKode, field.TypeInt, value)
 		_node.Kode = value
+	}
+	if value, ok := _c.mutation.Slug(); ok {
+		_spec.SetField(kevikepan.FieldSlug, field.TypeString, value)
+		_node.Slug = value
 	}
 	if value, ok := _c.mutation.Nama(); ok {
 		_spec.SetField(kevikepan.FieldNama, field.TypeString, value)

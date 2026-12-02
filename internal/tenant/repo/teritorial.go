@@ -17,7 +17,8 @@ import (
 type WilayahInput struct {
 	ParokiID           uuid.UUID
 	Jenis              wilayah.Jenis
-	Kode               string
+	Kode               int
+	Slug               string
 	Nama               string
 	Koordinator        *string
 	TeleponKoordinator *string
@@ -27,7 +28,8 @@ type WilayahInput struct {
 type LingkunganInput struct {
 	ParokiID     uuid.UUID
 	WilayahID    uuid.UUID
-	Kode         string
+	Kode         int
+	Slug         string
 	Nama         string
 	Pelindung    *string
 	Ketua        *string
@@ -38,7 +40,9 @@ type LingkunganInput struct {
 func (r *Repository) SearchWilayah(
 	ctx context.Context,
 	parokiID uuid.UUID,
-	q, jenis, kode string,
+	q, jenis string,
+	kode *int,
+	slug string,
 	active *bool,
 	cursorCreatedAt *time.Time,
 	cursorID *uuid.UUID,
@@ -47,15 +51,18 @@ func (r *Repository) SearchWilayah(
 	query := r.client.Wilayah.Query().Where(wilayah.ParokiIDEQ(parokiID), wilayah.DeletedAtIsNil())
 	if q != "" {
 		query = query.Where(wilayah.Or(
-			wilayah.KodeContainsFold(q),
+			wilayah.SlugContainsFold(q),
 			wilayah.NamaContainsFold(q),
 		))
 	}
 	if jenis != "" {
 		query = query.Where(wilayah.JenisEQ(wilayah.Jenis(jenis)))
 	}
-	if kode != "" {
-		query = query.Where(wilayah.KodeEqualFold(kode))
+	if kode != nil {
+		query = query.Where(wilayah.KodeEQ(*kode))
+	}
+	if slug != "" {
+		query = query.Where(wilayah.SlugEqualFold(slug))
 	}
 	if active != nil {
 		query = query.Where(wilayah.ActiveEQ(*active))
@@ -76,9 +83,16 @@ func (r *Repository) SearchWilayah(
 }
 
 // FindWilayahByKodeIncludeDeleted returns a Wilayah by (parokiID, kode), including soft-deleted rows.
-func (r *Repository) FindWilayahByKodeIncludeDeleted(ctx context.Context, parokiID uuid.UUID, kode string) (*ent.Wilayah, error) {
+func (r *Repository) FindWilayahByKodeIncludeDeleted(ctx context.Context, parokiID uuid.UUID, kode int) (*ent.Wilayah, error) {
 	return r.client.Wilayah.Query().
 		Where(wilayah.ParokiIDEQ(parokiID), wilayah.KodeEQ(kode)).
+		Only(ctx)
+}
+
+// FindWilayahBySlugIncludeDeleted returns a Wilayah by (parokiID, slug), including soft-deleted rows.
+func (r *Repository) FindWilayahBySlugIncludeDeleted(ctx context.Context, parokiID uuid.UUID, slug string) (*ent.Wilayah, error) {
+	return r.client.Wilayah.Query().
+		Where(wilayah.ParokiIDEQ(parokiID), wilayah.SlugEQ(slug)).
 		Only(ctx)
 }
 
@@ -88,6 +102,7 @@ func (r *Repository) CreateWilayah(ctx context.Context, in WilayahInput) (*ent.W
 		SetParokiID(in.ParokiID).
 		SetJenis(in.Jenis).
 		SetKode(in.Kode).
+		SetSlug(in.Slug).
 		SetNama(in.Nama).
 		SetNillableKoordinator(in.Koordinator).
 		SetNillableTeleponKoordinator(in.TeleponKoordinator).
@@ -101,6 +116,7 @@ func (r *Repository) ReactivateWilayah(ctx context.Context, id uuid.UUID, in Wil
 		ClearDeletedAt().
 		SetJenis(in.Jenis).
 		SetKode(in.Kode).
+		SetSlug(in.Slug).
 		SetNama(in.Nama).
 		SetActive(true)
 	setOrClearWilayahString(in.Koordinator, upd.SetKoordinator, upd.ClearKoordinator)
@@ -113,7 +129,8 @@ func (r *Repository) UpdateWilayah(
 	ctx context.Context,
 	id uuid.UUID,
 	jenis *wilayah.Jenis,
-	kode, nama, koordinator, teleponKoordinator *string,
+	kode *int,
+	slug, nama, koordinator, teleponKoordinator *string,
 	active *bool,
 ) (*ent.Wilayah, error) {
 	upd := r.client.Wilayah.UpdateOneID(id)
@@ -122,6 +139,9 @@ func (r *Repository) UpdateWilayah(
 	}
 	if kode != nil {
 		upd.SetKode(*kode)
+	}
+	if slug != nil {
+		upd.SetSlug(*slug)
 	}
 	if nama != nil {
 		upd.SetNama(*nama)
@@ -199,7 +219,9 @@ func (r *Repository) HasUmatByLingkungan(ctx context.Context, parokiID, lingkung
 func (r *Repository) SearchLingkungan(
 	ctx context.Context,
 	parokiID uuid.UUID,
-	q, kode string,
+	q string,
+	kode *int,
+	slug string,
 	wilayahID *uuid.UUID,
 	active *bool,
 	cursorCreatedAt *time.Time,
@@ -209,12 +231,15 @@ func (r *Repository) SearchLingkungan(
 	query := r.client.Lingkungan.Query().Where(lingkungan.ParokiIDEQ(parokiID), lingkungan.DeletedAtIsNil())
 	if q != "" {
 		query = query.Where(lingkungan.Or(
-			lingkungan.KodeContainsFold(q),
+			lingkungan.SlugContainsFold(q),
 			lingkungan.NamaContainsFold(q),
 		))
 	}
-	if kode != "" {
-		query = query.Where(lingkungan.KodeEqualFold(kode))
+	if kode != nil {
+		query = query.Where(lingkungan.KodeEQ(*kode))
+	}
+	if slug != "" {
+		query = query.Where(lingkungan.SlugEqualFold(slug))
 	}
 	if wilayahID != nil && *wilayahID != uuid.Nil {
 		query = query.Where(lingkungan.WilayahIDEQ(*wilayahID))
@@ -238,9 +263,16 @@ func (r *Repository) SearchLingkungan(
 }
 
 // FindLingkunganByKodeIncludeDeleted returns a Lingkungan by (parokiID, kode), including soft-deleted rows.
-func (r *Repository) FindLingkunganByKodeIncludeDeleted(ctx context.Context, parokiID uuid.UUID, kode string) (*ent.Lingkungan, error) {
+func (r *Repository) FindLingkunganByKodeIncludeDeleted(ctx context.Context, parokiID uuid.UUID, kode int) (*ent.Lingkungan, error) {
 	return r.client.Lingkungan.Query().
 		Where(lingkungan.ParokiIDEQ(parokiID), lingkungan.KodeEQ(kode)).
+		Only(ctx)
+}
+
+// FindLingkunganBySlugIncludeDeleted returns a Lingkungan by (parokiID, slug), including soft-deleted rows.
+func (r *Repository) FindLingkunganBySlugIncludeDeleted(ctx context.Context, parokiID uuid.UUID, slug string) (*ent.Lingkungan, error) {
+	return r.client.Lingkungan.Query().
+		Where(lingkungan.ParokiIDEQ(parokiID), lingkungan.SlugEQ(slug)).
 		Only(ctx)
 }
 
@@ -250,6 +282,7 @@ func (r *Repository) CreateLingkungan(ctx context.Context, in LingkunganInput) (
 		SetParokiID(in.ParokiID).
 		SetWilayahID(in.WilayahID).
 		SetKode(in.Kode).
+		SetSlug(in.Slug).
 		SetNama(in.Nama).
 		SetNillablePelindung(in.Pelindung).
 		SetNillableKetua(in.Ketua).
@@ -264,6 +297,7 @@ func (r *Repository) ReactivateLingkungan(ctx context.Context, id uuid.UUID, in 
 		ClearDeletedAt().
 		SetWilayahID(in.WilayahID).
 		SetKode(in.Kode).
+		SetSlug(in.Slug).
 		SetNama(in.Nama).
 		SetActive(true)
 	setOrClearLingkunganString(in.Pelindung, upd.SetPelindung, upd.ClearPelindung)
@@ -277,7 +311,8 @@ func (r *Repository) UpdateLingkungan(
 	ctx context.Context,
 	id uuid.UUID,
 	wilayahID *uuid.UUID,
-	kode, nama, pelindung, ketua, teleponKetua *string,
+	kode *int,
+	slug, nama, pelindung, ketua, teleponKetua *string,
 	active *bool,
 ) (*ent.Lingkungan, error) {
 	upd := r.client.Lingkungan.UpdateOneID(id)
@@ -286,6 +321,9 @@ func (r *Repository) UpdateLingkungan(
 	}
 	if kode != nil {
 		upd.SetKode(*kode)
+	}
+	if slug != nil {
+		upd.SetSlug(*slug)
 	}
 	if nama != nil {
 		upd.SetNama(*nama)

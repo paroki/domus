@@ -20,13 +20,15 @@ func (s *Service) SearchKeuskupan(
 	cursorID *uuid.UUID,
 	limit int,
 ) ([]domain.KeuskupanResponse, bool, error) {
-	var kode string
+	var kode *int
+	var slug string
 	var active *bool
 	if req.Filter != nil {
-		kode = strings.TrimSpace(req.Filter.Kode)
+		kode = req.Filter.Kode
+		slug = strings.TrimSpace(req.Filter.Slug)
 		active = req.Filter.Active
 	}
-	rows, err := s.repo.SearchKeuskupan(ctx, strings.TrimSpace(req.Q), kode, active, cursorCreatedAt, cursorID, limit+1)
+	rows, err := s.repo.SearchKeuskupan(ctx, strings.TrimSpace(req.Q), kode, slug, active, cursorCreatedAt, cursorID, limit+1)
 	if err != nil {
 		return nil, false, err
 	}
@@ -58,7 +60,10 @@ func (s *Service) CreateKeuskupan(ctx context.Context, p authx.Principal, req do
 	if !s.isSuperAdmin(p) {
 		return domain.KeuskupanResponse{}, domain.ErrRefForbidden
 	}
-	kode, err := normalizeKode(req.Kode)
+	if req.Kode <= 0 {
+		return domain.KeuskupanResponse{}, domain.ValidationError("kode", "INVALID_CODE", "Kode must be a positive integer.")
+	}
+	slug, err := normalizeSlug(req.Slug)
 	if err != nil {
 		return domain.KeuskupanResponse{}, err
 	}
@@ -88,7 +93,8 @@ func (s *Service) CreateKeuskupan(ctx context.Context, p authx.Principal, req do
 		active = *req.Active
 	}
 	in := repo.KeuskupanInput{
-		Kode:        kode,
+		Kode:        req.Kode,
+		Slug:        slug,
 		Nama:        nama,
 		Uskup:       trimOptString(req.Uskup),
 		Alamat:      trimOptString(req.Alamat),
@@ -106,14 +112,24 @@ func (s *Service) CreateKeuskupan(ctx context.Context, p authx.Principal, req do
 
 	var out *ent.Keuskupan
 	err = s.repo.WithTx(ctx, func(txRepo *repo.Repository) error {
-		existing, findErr := txRepo.FindKeuskupanByKodeIncludeDeleted(ctx, kode)
+		existing, findErr := txRepo.FindKeuskupanByKodeIncludeDeleted(ctx, req.Kode)
 		switch {
 		case findErr == nil && existing.DeletedAt == nil:
 			return domain.ErrCodeConflict
 		case findErr == nil && existing.DeletedAt != nil:
+			if slugExisting, slugErr := txRepo.FindKeuskupanBySlugIncludeDeleted(ctx, slug); slugErr == nil && slugExisting.ID != existing.ID {
+				return domain.ErrCodeConflict
+			} else if slugErr != nil && !ent.IsNotFound(slugErr) {
+				return slugErr
+			}
 			out, findErr = txRepo.ReactivateKeuskupan(ctx, existing.ID, in)
 			return findErr
 		case ent.IsNotFound(findErr):
+			if _, slugErr := txRepo.FindKeuskupanBySlugIncludeDeleted(ctx, slug); slugErr == nil {
+				return domain.ErrCodeConflict
+			} else if !ent.IsNotFound(slugErr) {
+				return slugErr
+			}
 			out, findErr = txRepo.CreateKeuskupan(ctx, in)
 			if findErr != nil && ent.IsConstraintError(findErr) {
 				return domain.ErrCodeConflict
@@ -142,20 +158,35 @@ func (s *Service) UpdateKeuskupan(ctx context.Context, p authx.Principal, id uui
 		return domain.KeuskupanResponse{}, err
 	}
 
-	var kodePtr *string
+	var kodePtr *int
 	if req.Kode != nil {
-		normKode, err := normalizeKode(*req.Kode)
-		if err != nil {
-			return domain.KeuskupanResponse{}, err
+		if *req.Kode <= 0 {
+			return domain.KeuskupanResponse{}, domain.ValidationError("kode", "INVALID_CODE", "Kode must be a positive integer.")
 		}
-		if normKode != existing.Kode {
-			if _, findErr := s.repo.FindKeuskupanByKodeIncludeDeleted(ctx, normKode); findErr == nil {
+		if *req.Kode != existing.Kode {
+			if _, findErr := s.repo.FindKeuskupanByKodeIncludeDeleted(ctx, *req.Kode); findErr == nil {
 				return domain.KeuskupanResponse{}, domain.ErrCodeConflict
 			} else if !ent.IsNotFound(findErr) {
 				return domain.KeuskupanResponse{}, findErr
 			}
 		}
-		kodePtr = &normKode
+		kodePtr = req.Kode
+	}
+
+	var slugPtr *string
+	if req.Slug != nil {
+		normSlug, err := normalizeSlug(*req.Slug)
+		if err != nil {
+			return domain.KeuskupanResponse{}, err
+		}
+		if normSlug != existing.Slug {
+			if _, findErr := s.repo.FindKeuskupanBySlugIncludeDeleted(ctx, normSlug); findErr == nil {
+				return domain.KeuskupanResponse{}, domain.ErrCodeConflict
+			} else if !ent.IsNotFound(findErr) {
+				return domain.KeuskupanResponse{}, findErr
+			}
+		}
+		slugPtr = &normSlug
 	}
 
 	var namaPtr *string
@@ -190,6 +221,7 @@ func (s *Service) UpdateKeuskupan(ctx context.Context, p authx.Principal, id uui
 
 	updated, err := s.repo.UpdateKeuskupan(ctx, id, repo.KeuskupanUpdate{
 		Kode:             kodePtr,
+		Slug:             slugPtr,
 		Nama:             namaPtr,
 		Uskup:            trimOptString(req.Uskup),
 		Alamat:           trimOptString(req.Alamat),
@@ -274,6 +306,7 @@ func toKeuskupanResponse(d *ent.Keuskupan) domain.KeuskupanResponse {
 	return domain.KeuskupanResponse{
 		ID:          d.ID,
 		Kode:        d.Kode,
+		Slug:        d.Slug,
 		Nama:        d.Nama,
 		Uskup:       d.Uskup,
 		Alamat:      d.Alamat,

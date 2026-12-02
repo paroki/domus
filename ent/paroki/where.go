@@ -97,8 +97,13 @@ func IndukID(v uuid.UUID) predicate.Paroki {
 }
 
 // Kode applies equality check predicate on the "kode" field. It's identical to KodeEQ.
-func Kode(v string) predicate.Paroki {
+func Kode(v int) predicate.Paroki {
 	return predicate.Paroki(sql.FieldEQ(FieldKode, v))
+}
+
+// Slug applies equality check predicate on the "slug" field. It's identical to SlugEQ.
+func Slug(v string) predicate.Paroki {
+	return predicate.Paroki(sql.FieldEQ(FieldSlug, v))
 }
 
 // KodeResmi applies equality check predicate on the "kode_resmi" field. It's identical to KodeResmiEQ.
@@ -492,68 +497,108 @@ func IndukIDNotNil() predicate.Paroki {
 }
 
 // KodeEQ applies the EQ predicate on the "kode" field.
-func KodeEQ(v string) predicate.Paroki {
+func KodeEQ(v int) predicate.Paroki {
 	return predicate.Paroki(sql.FieldEQ(FieldKode, v))
 }
 
 // KodeNEQ applies the NEQ predicate on the "kode" field.
-func KodeNEQ(v string) predicate.Paroki {
+func KodeNEQ(v int) predicate.Paroki {
 	return predicate.Paroki(sql.FieldNEQ(FieldKode, v))
 }
 
 // KodeIn applies the In predicate on the "kode" field.
-func KodeIn(vs ...string) predicate.Paroki {
+func KodeIn(vs ...int) predicate.Paroki {
 	return predicate.Paroki(sql.FieldIn(FieldKode, vs...))
 }
 
 // KodeNotIn applies the NotIn predicate on the "kode" field.
-func KodeNotIn(vs ...string) predicate.Paroki {
+func KodeNotIn(vs ...int) predicate.Paroki {
 	return predicate.Paroki(sql.FieldNotIn(FieldKode, vs...))
 }
 
 // KodeGT applies the GT predicate on the "kode" field.
-func KodeGT(v string) predicate.Paroki {
+func KodeGT(v int) predicate.Paroki {
 	return predicate.Paroki(sql.FieldGT(FieldKode, v))
 }
 
 // KodeGTE applies the GTE predicate on the "kode" field.
-func KodeGTE(v string) predicate.Paroki {
+func KodeGTE(v int) predicate.Paroki {
 	return predicate.Paroki(sql.FieldGTE(FieldKode, v))
 }
 
 // KodeLT applies the LT predicate on the "kode" field.
-func KodeLT(v string) predicate.Paroki {
+func KodeLT(v int) predicate.Paroki {
 	return predicate.Paroki(sql.FieldLT(FieldKode, v))
 }
 
 // KodeLTE applies the LTE predicate on the "kode" field.
-func KodeLTE(v string) predicate.Paroki {
+func KodeLTE(v int) predicate.Paroki {
 	return predicate.Paroki(sql.FieldLTE(FieldKode, v))
 }
 
-// KodeContains applies the Contains predicate on the "kode" field.
-func KodeContains(v string) predicate.Paroki {
-	return predicate.Paroki(sql.FieldContains(FieldKode, v))
+// SlugEQ applies the EQ predicate on the "slug" field.
+func SlugEQ(v string) predicate.Paroki {
+	return predicate.Paroki(sql.FieldEQ(FieldSlug, v))
 }
 
-// KodeHasPrefix applies the HasPrefix predicate on the "kode" field.
-func KodeHasPrefix(v string) predicate.Paroki {
-	return predicate.Paroki(sql.FieldHasPrefix(FieldKode, v))
+// SlugNEQ applies the NEQ predicate on the "slug" field.
+func SlugNEQ(v string) predicate.Paroki {
+	return predicate.Paroki(sql.FieldNEQ(FieldSlug, v))
 }
 
-// KodeHasSuffix applies the HasSuffix predicate on the "kode" field.
-func KodeHasSuffix(v string) predicate.Paroki {
-	return predicate.Paroki(sql.FieldHasSuffix(FieldKode, v))
+// SlugIn applies the In predicate on the "slug" field.
+func SlugIn(vs ...string) predicate.Paroki {
+	return predicate.Paroki(sql.FieldIn(FieldSlug, vs...))
 }
 
-// KodeEqualFold applies the EqualFold predicate on the "kode" field.
-func KodeEqualFold(v string) predicate.Paroki {
-	return predicate.Paroki(sql.FieldEqualFold(FieldKode, v))
+// SlugNotIn applies the NotIn predicate on the "slug" field.
+func SlugNotIn(vs ...string) predicate.Paroki {
+	return predicate.Paroki(sql.FieldNotIn(FieldSlug, vs...))
 }
 
-// KodeContainsFold applies the ContainsFold predicate on the "kode" field.
-func KodeContainsFold(v string) predicate.Paroki {
-	return predicate.Paroki(sql.FieldContainsFold(FieldKode, v))
+// SlugGT applies the GT predicate on the "slug" field.
+func SlugGT(v string) predicate.Paroki {
+	return predicate.Paroki(sql.FieldGT(FieldSlug, v))
+}
+
+// SlugGTE applies the GTE predicate on the "slug" field.
+func SlugGTE(v string) predicate.Paroki {
+	return predicate.Paroki(sql.FieldGTE(FieldSlug, v))
+}
+
+// SlugLT applies the LT predicate on the "slug" field.
+func SlugLT(v string) predicate.Paroki {
+	return predicate.Paroki(sql.FieldLT(FieldSlug, v))
+}
+
+// SlugLTE applies the LTE predicate on the "slug" field.
+func SlugLTE(v string) predicate.Paroki {
+	return predicate.Paroki(sql.FieldLTE(FieldSlug, v))
+}
+
+// SlugContains applies the Contains predicate on the "slug" field.
+func SlugContains(v string) predicate.Paroki {
+	return predicate.Paroki(sql.FieldContains(FieldSlug, v))
+}
+
+// SlugHasPrefix applies the HasPrefix predicate on the "slug" field.
+func SlugHasPrefix(v string) predicate.Paroki {
+	return predicate.Paroki(sql.FieldHasPrefix(FieldSlug, v))
+}
+
+// SlugHasSuffix applies the HasSuffix predicate on the "slug" field.
+func SlugHasSuffix(v string) predicate.Paroki {
+	return predicate.Paroki(sql.FieldHasSuffix(FieldSlug, v))
+}
+
+// SlugEqualFold applies the EqualFold predicate on the "slug" field.
+func SlugEqualFold(v string) predicate.Paroki {
+	return predicate.Paroki(sql.FieldEqualFold(FieldSlug, v))
+}
+
+// SlugContainsFold applies the ContainsFold predicate on the "slug" field.
+func SlugContainsFold(v string) predicate.Paroki {
+	return predicate.Paroki(sql.FieldContainsFold(FieldSlug, v))
 }
 
 // KodeResmiEQ applies the EQ predicate on the "kode_resmi" field.

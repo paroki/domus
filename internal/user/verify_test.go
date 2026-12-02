@@ -73,6 +73,7 @@ type UserVerifySuite struct {
 	refFeature  *ref.Feature
 	extractor   *stubIdentityExtractor
 	verifier    *stubCensusVerifier
+	kodeSeq     int
 }
 
 func TestUserVerifySuite(t *testing.T) {
@@ -155,9 +156,12 @@ func (s *UserVerifySuite) postMultipart(path string, fields map[string]string, f
 
 func (s *UserVerifySuite) createParokiAndJoin(email string) uuid.UUID {
 	ctx := context.Background()
+	s.kodeSeq++
+	kode := s.kodeSeq
 	s.loginViaOTP("admin@paroki.org")
 	s.Request("/api/ref/keuskupan", http.MethodPost, refdomain.CreateKeuskupanRequest{
-		Kode: "KAJ-" + uuid.NewString()[:4],
+		Kode: kode,
+		Slug: "kaj-" + uuid.NewString()[:4],
 		Nama: "Keuskupan Verify",
 	})
 	s.Created()
@@ -165,7 +169,8 @@ func (s *UserVerifySuite) createParokiAndJoin(email string) uuid.UUID {
 
 	s.Request("/api/ref/paroki", http.MethodPost, refdomain.CreateParokiRequest{
 		KeuskupanID: keuskupan.ID,
-		Kode:        "PRK-" + uuid.NewString()[:6],
+		Kode:        kode,
+		Slug:        "prk-" + uuid.NewString()[:6],
 		Nama:        "Paroki Verify",
 	})
 	s.Created()

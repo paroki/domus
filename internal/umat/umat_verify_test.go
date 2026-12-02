@@ -20,7 +20,8 @@ func (s *UmatSuite) TestNomorGenerationAndConflict() {
 	s.loginViaOTP("admin@paroki.org")
 
 	s.Request("/api/ref/keuskupan", http.MethodPost, refdomain.CreateKeuskupanRequest{
-		Kode: "KAJ-N",
+		Kode: 1,
+		Slug: "kaj-n",
 		Nama: "Keuskupan Nomor",
 	})
 	s.Created()
@@ -28,7 +29,8 @@ func (s *UmatSuite) TestNomorGenerationAndConflict() {
 
 	s.Request("/api/ref/paroki", http.MethodPost, refdomain.CreateParokiRequest{
 		KeuskupanID: keuskupan.ID,
-		Kode:        "PRK-NOMOR",
+		Kode:        1,
+		Slug:        "prk-nomor",
 		Nama:        "Paroki Nomor",
 	})
 	s.Created()
@@ -118,7 +120,8 @@ func (s *UmatSuite) TestDokumenAuthorizationMatrixAndCacheControl() {
 	s.loginViaOTP("admin@paroki.org")
 
 	s.Request("/api/ref/keuskupan", http.MethodPost, refdomain.CreateKeuskupanRequest{
-		Kode: "KAJ-D",
+		Kode: 1,
+		Slug: "kaj-d",
 		Nama: "Keuskupan Dokumen",
 	})
 	s.Created()
@@ -126,7 +129,8 @@ func (s *UmatSuite) TestDokumenAuthorizationMatrixAndCacheControl() {
 
 	s.Request("/api/ref/paroki", http.MethodPost, refdomain.CreateParokiRequest{
 		KeuskupanID: keuskupan.ID,
-		Kode:        "PRK-DOK",
+		Kode:        1,
+		Slug:        "prk-dok",
 		Nama:        "Paroki Dokumen",
 	})
 	s.Created()

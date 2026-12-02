@@ -42,7 +42,7 @@ func (a refReaderAdapter) GetKeuskupan(ctx context.Context, id uuid.UUID) (*serv
 	}
 	return &service.RefKeuskupan{
 		ID:      k.ID,
-		Kode:    k.Kode,
+		Kode:    k.Slug,
 		Nama:    k.Nama,
 		Alamat:  k.Alamat,
 		Telepon: k.Telepon,
@@ -59,7 +59,7 @@ func (a refReaderAdapter) GetParoki(ctx context.Context, id uuid.UUID) (*service
 	return &service.RefParoki{
 		ID:          p.ID,
 		KeuskupanID: p.KeuskupanID,
-		Kode:        p.Kode,
+		Kode:        p.Slug,
 		Nama:        p.Nama,
 		Alamat:      p.Alamat,
 		Telepon:     p.Telepon,

@@ -125,7 +125,8 @@ func (s *LiturgiFeatureSuite) seedParish() seededParish {
 	s.loginViaOTP("super@paroki.org")
 
 	s.Request("/api/ref/keuskupan", http.MethodPost, refdomain.CreateKeuskupanRequest{
-		Kode: "kaj-liturgi",
+		Kode: 1,
+		Slug: "kaj-liturgi",
 		Nama: "Keuskupan Agung Jakarta",
 	})
 	s.Created()
@@ -133,7 +134,8 @@ func (s *LiturgiFeatureSuite) seedParish() seededParish {
 
 	s.Request("/api/ref/paroki", http.MethodPost, refdomain.CreateParokiRequest{
 		KeuskupanID: keuskupan.ID,
-		Kode:        "p-lit-01",
+		Kode:        1,
+		Slug:        "p-lit-01",
 		Nama:        "Paroki Katedral",
 	})
 	s.Created()

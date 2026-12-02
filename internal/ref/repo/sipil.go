@@ -17,7 +17,8 @@ import (
 
 // KotaInput holds mutable fields for creating or reactivating a Kota.
 type KotaInput struct {
-	Kode   string
+	Kode   int
+	Slug   string
 	Nama   string
 	Active bool
 }
@@ -25,7 +26,8 @@ type KotaInput struct {
 // KecamatanInput holds mutable fields for creating or reactivating a Kecamatan.
 type KecamatanInput struct {
 	KotaID uuid.UUID
-	Kode   string
+	Kode   int
+	Slug   string
 	Nama   string
 	Active bool
 }
@@ -33,7 +35,8 @@ type KecamatanInput struct {
 // KelurahanInput holds mutable fields for creating or reactivating a Kelurahan.
 type KelurahanInput struct {
 	KecamatanID uuid.UUID
-	Kode        string
+	Kode        int
+	Slug        string
 	Nama        string
 	KodePos     *string
 	Active      bool
@@ -43,22 +46,26 @@ type KelurahanInput struct {
 func (r *Repository) SearchKota(
 	ctx context.Context,
 	q string,
-	kode string,
+	kode *int,
+	slug string,
 	active *bool,
 	cursorCreatedAt *time.Time,
 	cursorID *uuid.UUID,
 	limit int,
 ) ([]*ent.Kota, error) {
 	query := r.client.Kota.Query().Where(kota.DeletedAtIsNil())
-	if kode != "" {
-		query = query.Where(kota.KodeEqualFold(kode))
+	if kode != nil {
+		query = query.Where(kota.KodeEQ(*kode))
+	}
+	if slug != "" {
+		query = query.Where(kota.SlugEqualFold(slug))
 	}
 	if active != nil {
 		query = query.Where(kota.ActiveEQ(*active))
 	}
 	if q != "" {
 		query = query.Where(kota.Or(
-			kota.KodeContainsFold(q),
+			kota.SlugContainsFold(q),
 			kota.NamaContainsFold(q),
 		))
 	}
@@ -85,9 +92,16 @@ func (r *Repository) FindKotaByID(ctx context.Context, id uuid.UUID) (*ent.Kota,
 }
 
 // FindKotaByKodeIncludeDeleted returns a Kota by kode, including soft-deleted rows.
-func (r *Repository) FindKotaByKodeIncludeDeleted(ctx context.Context, kode string) (*ent.Kota, error) {
+func (r *Repository) FindKotaByKodeIncludeDeleted(ctx context.Context, kode int) (*ent.Kota, error) {
 	return r.client.Kota.Query().
 		Where(kota.KodeEQ(kode)).
+		Only(ctx)
+}
+
+// FindKotaBySlugIncludeDeleted returns a Kota by slug, including soft-deleted rows.
+func (r *Repository) FindKotaBySlugIncludeDeleted(ctx context.Context, slug string) (*ent.Kota, error) {
+	return r.client.Kota.Query().
+		Where(kota.SlugEQ(slug)).
 		Only(ctx)
 }
 
@@ -95,6 +109,7 @@ func (r *Repository) FindKotaByKodeIncludeDeleted(ctx context.Context, kode stri
 func (r *Repository) CreateKota(ctx context.Context, in KotaInput) (*ent.Kota, error) {
 	return r.client.Kota.Create().
 		SetKode(in.Kode).
+		SetSlug(in.Slug).
 		SetNama(in.Nama).
 		SetActive(in.Active).
 		Save(ctx)
@@ -105,6 +120,7 @@ func (r *Repository) ReactivateKota(ctx context.Context, id uuid.UUID, in KotaIn
 	return r.client.Kota.UpdateOneID(id).
 		ClearDeletedAt().
 		SetKode(in.Kode).
+		SetSlug(in.Slug).
 		SetNama(in.Nama).
 		SetActive(in.Active).
 		Save(ctx)
@@ -114,12 +130,16 @@ func (r *Repository) ReactivateKota(ctx context.Context, id uuid.UUID, in KotaIn
 func (r *Repository) UpdateKota(
 	ctx context.Context,
 	id uuid.UUID,
-	kode, nama *string,
+	kode *int,
+	slug, nama *string,
 	active *bool,
 ) (*ent.Kota, error) {
 	upd := r.client.Kota.UpdateOneID(id)
 	if kode != nil {
 		upd.SetKode(*kode)
+	}
+	if slug != nil {
+		upd.SetSlug(*slug)
 	}
 	if nama != nil {
 		upd.SetNama(*nama)
@@ -149,7 +169,8 @@ func (r *Repository) HasKecamatanByKota(ctx context.Context, kotaID uuid.UUID) (
 func (r *Repository) SearchKecamatan(
 	ctx context.Context,
 	q string,
-	kode string,
+	kode *int,
+	slug string,
 	kotaID *uuid.UUID,
 	active *bool,
 	cursorCreatedAt *time.Time,
@@ -157,8 +178,11 @@ func (r *Repository) SearchKecamatan(
 	limit int,
 ) ([]*ent.Kecamatan, error) {
 	query := r.client.Kecamatan.Query().Where(kecamatan.DeletedAtIsNil())
-	if kode != "" {
-		query = query.Where(kecamatan.KodeEqualFold(kode))
+	if kode != nil {
+		query = query.Where(kecamatan.KodeEQ(*kode))
+	}
+	if slug != "" {
+		query = query.Where(kecamatan.SlugEqualFold(slug))
 	}
 	if kotaID != nil {
 		query = query.Where(kecamatan.KotaIDEQ(*kotaID))
@@ -168,7 +192,7 @@ func (r *Repository) SearchKecamatan(
 	}
 	if q != "" {
 		query = query.Where(kecamatan.Or(
-			kecamatan.KodeContainsFold(q),
+			kecamatan.SlugContainsFold(q),
 			kecamatan.NamaContainsFold(q),
 		))
 	}
@@ -202,9 +226,16 @@ func (r *Repository) FindKecamatanInKota(ctx context.Context, kotaID, kecamatanI
 }
 
 // FindKecamatanByKotaAndKodeIncludeDeleted returns a Kecamatan by (kotaID, kode), including soft-deleted rows.
-func (r *Repository) FindKecamatanByKotaAndKodeIncludeDeleted(ctx context.Context, kotaID uuid.UUID, kode string) (*ent.Kecamatan, error) {
+func (r *Repository) FindKecamatanByKotaAndKodeIncludeDeleted(ctx context.Context, kotaID uuid.UUID, kode int) (*ent.Kecamatan, error) {
 	return r.client.Kecamatan.Query().
 		Where(kecamatan.KotaIDEQ(kotaID), kecamatan.KodeEQ(kode)).
+		Only(ctx)
+}
+
+// FindKecamatanByKotaAndSlugIncludeDeleted returns a Kecamatan by (kotaID, slug), including soft-deleted rows.
+func (r *Repository) FindKecamatanByKotaAndSlugIncludeDeleted(ctx context.Context, kotaID uuid.UUID, slug string) (*ent.Kecamatan, error) {
+	return r.client.Kecamatan.Query().
+		Where(kecamatan.KotaIDEQ(kotaID), kecamatan.SlugEQ(slug)).
 		Only(ctx)
 }
 
@@ -213,6 +244,7 @@ func (r *Repository) CreateKecamatan(ctx context.Context, in KecamatanInput) (*e
 	return r.client.Kecamatan.Create().
 		SetKotaID(in.KotaID).
 		SetKode(in.Kode).
+		SetSlug(in.Slug).
 		SetNama(in.Nama).
 		SetActive(in.Active).
 		Save(ctx)
@@ -224,6 +256,7 @@ func (r *Repository) ReactivateKecamatan(ctx context.Context, id uuid.UUID, in K
 		ClearDeletedAt().
 		SetKotaID(in.KotaID).
 		SetKode(in.Kode).
+		SetSlug(in.Slug).
 		SetNama(in.Nama).
 		SetActive(in.Active).
 		Save(ctx)
@@ -234,7 +267,8 @@ func (r *Repository) UpdateKecamatan(
 	ctx context.Context,
 	id uuid.UUID,
 	kotaID *uuid.UUID,
-	kode, nama *string,
+	kode *int,
+	slug, nama *string,
 	active *bool,
 ) (*ent.Kecamatan, error) {
 	upd := r.client.Kecamatan.UpdateOneID(id)
@@ -243,6 +277,9 @@ func (r *Repository) UpdateKecamatan(
 	}
 	if kode != nil {
 		upd.SetKode(*kode)
+	}
+	if slug != nil {
+		upd.SetSlug(*slug)
 	}
 	if nama != nil {
 		upd.SetNama(*nama)
@@ -272,7 +309,8 @@ func (r *Repository) HasKelurahanByKecamatan(ctx context.Context, kecamatanID uu
 func (r *Repository) SearchKelurahan(
 	ctx context.Context,
 	q string,
-	kode string,
+	kode *int,
+	slug string,
 	kecamatanID *uuid.UUID,
 	active *bool,
 	cursorCreatedAt *time.Time,
@@ -280,8 +318,11 @@ func (r *Repository) SearchKelurahan(
 	limit int,
 ) ([]*ent.Kelurahan, error) {
 	query := r.client.Kelurahan.Query().Where(kelurahan.DeletedAtIsNil())
-	if kode != "" {
-		query = query.Where(kelurahan.KodeEqualFold(kode))
+	if kode != nil {
+		query = query.Where(kelurahan.KodeEQ(*kode))
+	}
+	if slug != "" {
+		query = query.Where(kelurahan.SlugEqualFold(slug))
 	}
 	if kecamatanID != nil {
 		query = query.Where(kelurahan.KecamatanIDEQ(*kecamatanID))
@@ -291,7 +332,7 @@ func (r *Repository) SearchKelurahan(
 	}
 	if q != "" {
 		query = query.Where(kelurahan.Or(
-			kelurahan.KodeContainsFold(q),
+			kelurahan.SlugContainsFold(q),
 			kelurahan.NamaContainsFold(q),
 		))
 	}
@@ -325,9 +366,16 @@ func (r *Repository) FindKelurahanInKecamatan(ctx context.Context, kecamatanID, 
 }
 
 // FindKelurahanByKecamatanAndKodeIncludeDeleted returns a Kelurahan by (kecamatanID, kode), including soft-deleted rows.
-func (r *Repository) FindKelurahanByKecamatanAndKodeIncludeDeleted(ctx context.Context, kecamatanID uuid.UUID, kode string) (*ent.Kelurahan, error) {
+func (r *Repository) FindKelurahanByKecamatanAndKodeIncludeDeleted(ctx context.Context, kecamatanID uuid.UUID, kode int) (*ent.Kelurahan, error) {
 	return r.client.Kelurahan.Query().
 		Where(kelurahan.KecamatanIDEQ(kecamatanID), kelurahan.KodeEQ(kode)).
+		Only(ctx)
+}
+
+// FindKelurahanByKecamatanAndSlugIncludeDeleted returns a Kelurahan by (kecamatanID, slug), including soft-deleted rows.
+func (r *Repository) FindKelurahanByKecamatanAndSlugIncludeDeleted(ctx context.Context, kecamatanID uuid.UUID, slug string) (*ent.Kelurahan, error) {
+	return r.client.Kelurahan.Query().
+		Where(kelurahan.KecamatanIDEQ(kecamatanID), kelurahan.SlugEQ(slug)).
 		Only(ctx)
 }
 
@@ -336,6 +384,7 @@ func (r *Repository) CreateKelurahan(ctx context.Context, in KelurahanInput) (*e
 	return r.client.Kelurahan.Create().
 		SetKecamatanID(in.KecamatanID).
 		SetKode(in.Kode).
+		SetSlug(in.Slug).
 		SetNama(in.Nama).
 		SetNillableKodePos(in.KodePos).
 		SetActive(in.Active).
@@ -348,6 +397,7 @@ func (r *Repository) ReactivateKelurahan(ctx context.Context, id uuid.UUID, in K
 		ClearDeletedAt().
 		SetKecamatanID(in.KecamatanID).
 		SetKode(in.Kode).
+		SetSlug(in.Slug).
 		SetNama(in.Nama).
 		SetActive(in.Active)
 	if in.KodePos == nil || *in.KodePos == "" {
@@ -363,7 +413,8 @@ func (r *Repository) UpdateKelurahan(
 	ctx context.Context,
 	id uuid.UUID,
 	kecamatanID *uuid.UUID,
-	kode, nama, kodePos *string,
+	kode *int,
+	slug, nama, kodePos *string,
 	active *bool,
 ) (*ent.Kelurahan, error) {
 	upd := r.client.Kelurahan.UpdateOneID(id)
@@ -372,6 +423,9 @@ func (r *Repository) UpdateKelurahan(
 	}
 	if kode != nil {
 		upd.SetKode(*kode)
+	}
+	if slug != nil {
+		upd.SetSlug(*slug)
 	}
 	if nama != nil {
 		upd.SetNama(*nama)

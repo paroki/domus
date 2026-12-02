@@ -21,14 +21,16 @@ func (s *Service) SearchWilayah(
 	cursorID *uuid.UUID,
 	limit int,
 ) ([]domain.TenantWilayahResponse, bool, error) {
-	var jenis, kode string
+	var jenis, slug string
+	var kode *int
 	var active *bool
 	if req.Filter != nil {
 		jenis = req.Filter.Jenis
-		kode = strings.TrimSpace(req.Filter.Kode)
+		kode = req.Filter.Kode
+		slug = strings.TrimSpace(req.Filter.Slug)
 		active = req.Filter.Active
 	}
-	rows, err := s.repo.SearchWilayah(ctx, parokiID, strings.TrimSpace(req.Q), jenis, kode, active, cursorCreatedAt, cursorID, limit+1)
+	rows, err := s.repo.SearchWilayah(ctx, parokiID, strings.TrimSpace(req.Q), jenis, kode, slug, active, cursorCreatedAt, cursorID, limit+1)
 	if err != nil {
 		return nil, false, err
 	}
@@ -57,7 +59,10 @@ func (s *Service) GetWilayah(ctx context.Context, parokiID, wilayahID uuid.UUID)
 
 // CreateWilayah creates a Wilayah or reactivates a soft-deleted one with the same (paroki_id, kode).
 func (s *Service) CreateWilayah(ctx context.Context, parokiID uuid.UUID, req domain.TenantCreateWilayahRequest) (domain.TenantWilayahResponse, error) {
-	kode, err := normalizeKode(req.Kode)
+	if req.Kode <= 0 {
+		return domain.TenantWilayahResponse{}, domain.ValidationError("kode", "INVALID_FORMAT", "Kode must be a positive integer.")
+	}
+	slug, err := normalizeSlug(req.Slug)
 	if err != nil {
 		return domain.TenantWilayahResponse{}, err
 	}
@@ -76,7 +81,8 @@ func (s *Service) CreateWilayah(ctx context.Context, parokiID uuid.UUID, req dom
 	in := repo.WilayahInput{
 		ParokiID:           parokiID,
 		Jenis:              wJenis,
-		Kode:               kode,
+		Kode:               req.Kode,
+		Slug:               slug,
 		Nama:               nama,
 		Koordinator:        trimOptString(req.Koordinator),
 		TeleponKoordinator: phone,
@@ -84,14 +90,24 @@ func (s *Service) CreateWilayah(ctx context.Context, parokiID uuid.UUID, req dom
 
 	var out *ent.Wilayah
 	err = s.repo.WithTx(ctx, func(txRepo *repo.Repository) error {
-		existing, findErr := txRepo.FindWilayahByKodeIncludeDeleted(ctx, parokiID, kode)
+		existing, findErr := txRepo.FindWilayahByKodeIncludeDeleted(ctx, parokiID, req.Kode)
 		switch {
 		case findErr == nil && existing.DeletedAt == nil:
 			return domain.ErrCodeConflict
 		case findErr == nil && existing.DeletedAt != nil:
+			if slugExisting, slugErr := txRepo.FindWilayahBySlugIncludeDeleted(ctx, parokiID, slug); slugErr == nil && slugExisting.ID != existing.ID {
+				return domain.ErrCodeConflict
+			} else if slugErr != nil && !ent.IsNotFound(slugErr) {
+				return slugErr
+			}
 			out, findErr = txRepo.ReactivateWilayah(ctx, existing.ID, in)
 			return findErr
 		case ent.IsNotFound(findErr):
+			if _, slugErr := txRepo.FindWilayahBySlugIncludeDeleted(ctx, parokiID, slug); slugErr == nil {
+				return domain.ErrCodeConflict
+			} else if !ent.IsNotFound(slugErr) {
+				return slugErr
+			}
 			out, findErr = txRepo.CreateWilayah(ctx, in)
 			if findErr != nil && ent.IsConstraintError(findErr) {
 				return domain.ErrCodeConflict
@@ -122,20 +138,34 @@ func (s *Service) UpdateWilayah(ctx context.Context, parokiID, wilayahID uuid.UU
 		j := wilayah.Jenis(*req.Jenis)
 		jenisPtr = &j
 	}
-	var kodePtr *string
+	var kodePtr *int
 	if req.Kode != nil {
-		normKode, err := normalizeKode(*req.Kode)
-		if err != nil {
-			return domain.TenantWilayahResponse{}, err
+		if *req.Kode <= 0 {
+			return domain.TenantWilayahResponse{}, domain.ValidationError("kode", "INVALID_FORMAT", "Kode must be a positive integer.")
 		}
-		if normKode != existing.Kode {
-			if _, findErr := s.repo.FindWilayahByKodeIncludeDeleted(ctx, parokiID, normKode); findErr == nil {
+		if *req.Kode != existing.Kode {
+			if _, findErr := s.repo.FindWilayahByKodeIncludeDeleted(ctx, parokiID, *req.Kode); findErr == nil {
 				return domain.TenantWilayahResponse{}, domain.ErrCodeConflict
 			} else if !ent.IsNotFound(findErr) {
 				return domain.TenantWilayahResponse{}, findErr
 			}
 		}
-		kodePtr = &normKode
+		kodePtr = req.Kode
+	}
+	var slugPtr *string
+	if req.Slug != nil {
+		normSlug, err := normalizeSlug(*req.Slug)
+		if err != nil {
+			return domain.TenantWilayahResponse{}, err
+		}
+		if normSlug != existing.Slug {
+			if _, findErr := s.repo.FindWilayahBySlugIncludeDeleted(ctx, parokiID, normSlug); findErr == nil {
+				return domain.TenantWilayahResponse{}, domain.ErrCodeConflict
+			} else if !ent.IsNotFound(findErr) {
+				return domain.TenantWilayahResponse{}, findErr
+			}
+		}
+		slugPtr = &normSlug
 	}
 	var namaPtr *string
 	if req.Nama != nil {
@@ -155,6 +185,7 @@ func (s *Service) UpdateWilayah(ctx context.Context, parokiID, wilayahID uuid.UU
 		wilayahID,
 		jenisPtr,
 		kodePtr,
+		slugPtr,
 		namaPtr,
 		trimOptString(req.Koordinator),
 		phonePtr,
@@ -214,14 +245,16 @@ func (s *Service) SearchLingkungan(
 	limit int,
 ) ([]domain.TenantLingkunganResponse, bool, error) {
 	var wilayahID *uuid.UUID
-	var kode string
+	var kode *int
+	var slug string
 	var active *bool
 	if req.Filter != nil {
 		wilayahID = req.Filter.WilayahID
-		kode = strings.TrimSpace(req.Filter.Kode)
+		kode = req.Filter.Kode
+		slug = strings.TrimSpace(req.Filter.Slug)
 		active = req.Filter.Active
 	}
-	rows, err := s.repo.SearchLingkungan(ctx, parokiID, strings.TrimSpace(req.Q), kode, wilayahID, active, cursorCreatedAt, cursorID, limit+1)
+	rows, err := s.repo.SearchLingkungan(ctx, parokiID, strings.TrimSpace(req.Q), kode, slug, wilayahID, active, cursorCreatedAt, cursorID, limit+1)
 	if err != nil {
 		return nil, false, err
 	}
@@ -255,7 +288,10 @@ func (s *Service) CreateLingkungan(ctx context.Context, parokiID uuid.UUID, req 
 	} else if err != nil {
 		return domain.TenantLingkunganResponse{}, err
 	}
-	kode, err := normalizeKode(req.Kode)
+	if req.Kode <= 0 {
+		return domain.TenantLingkunganResponse{}, domain.ValidationError("kode", "INVALID_FORMAT", "Kode must be a positive integer.")
+	}
+	slug, err := normalizeSlug(req.Slug)
 	if err != nil {
 		return domain.TenantLingkunganResponse{}, err
 	}
@@ -270,7 +306,8 @@ func (s *Service) CreateLingkungan(ctx context.Context, parokiID uuid.UUID, req 
 	in := repo.LingkunganInput{
 		ParokiID:     parokiID,
 		WilayahID:    req.WilayahID,
-		Kode:         kode,
+		Kode:         req.Kode,
+		Slug:         slug,
 		Nama:         nama,
 		Pelindung:    trimOptString(req.Pelindung),
 		Ketua:        trimOptString(req.Ketua),
@@ -279,14 +316,24 @@ func (s *Service) CreateLingkungan(ctx context.Context, parokiID uuid.UUID, req 
 
 	var out *ent.Lingkungan
 	err = s.repo.WithTx(ctx, func(txRepo *repo.Repository) error {
-		existing, findErr := txRepo.FindLingkunganByKodeIncludeDeleted(ctx, parokiID, kode)
+		existing, findErr := txRepo.FindLingkunganByKodeIncludeDeleted(ctx, parokiID, req.Kode)
 		switch {
 		case findErr == nil && existing.DeletedAt == nil:
 			return domain.ErrCodeConflict
 		case findErr == nil && existing.DeletedAt != nil:
+			if slugExisting, slugErr := txRepo.FindLingkunganBySlugIncludeDeleted(ctx, parokiID, slug); slugErr == nil && slugExisting.ID != existing.ID {
+				return domain.ErrCodeConflict
+			} else if slugErr != nil && !ent.IsNotFound(slugErr) {
+				return slugErr
+			}
 			out, findErr = txRepo.ReactivateLingkungan(ctx, existing.ID, in)
 			return findErr
 		case ent.IsNotFound(findErr):
+			if _, slugErr := txRepo.FindLingkunganBySlugIncludeDeleted(ctx, parokiID, slug); slugErr == nil {
+				return domain.ErrCodeConflict
+			} else if !ent.IsNotFound(slugErr) {
+				return slugErr
+			}
 			out, findErr = txRepo.CreateLingkungan(ctx, in)
 			if findErr != nil && ent.IsConstraintError(findErr) {
 				return domain.ErrCodeConflict
@@ -320,20 +367,34 @@ func (s *Service) UpdateLingkungan(ctx context.Context, parokiID, lingkunganID u
 		}
 	}
 
-	var kodePtr *string
+	var kodePtr *int
 	if req.Kode != nil {
-		normKode, err := normalizeKode(*req.Kode)
-		if err != nil {
-			return domain.TenantLingkunganResponse{}, err
+		if *req.Kode <= 0 {
+			return domain.TenantLingkunganResponse{}, domain.ValidationError("kode", "INVALID_FORMAT", "Kode must be a positive integer.")
 		}
-		if normKode != existing.Kode {
-			if _, findErr := s.repo.FindLingkunganByKodeIncludeDeleted(ctx, parokiID, normKode); findErr == nil {
+		if *req.Kode != existing.Kode {
+			if _, findErr := s.repo.FindLingkunganByKodeIncludeDeleted(ctx, parokiID, *req.Kode); findErr == nil {
 				return domain.TenantLingkunganResponse{}, domain.ErrCodeConflict
 			} else if !ent.IsNotFound(findErr) {
 				return domain.TenantLingkunganResponse{}, findErr
 			}
 		}
-		kodePtr = &normKode
+		kodePtr = req.Kode
+	}
+	var slugPtr *string
+	if req.Slug != nil {
+		normSlug, err := normalizeSlug(*req.Slug)
+		if err != nil {
+			return domain.TenantLingkunganResponse{}, err
+		}
+		if normSlug != existing.Slug {
+			if _, findErr := s.repo.FindLingkunganBySlugIncludeDeleted(ctx, parokiID, normSlug); findErr == nil {
+				return domain.TenantLingkunganResponse{}, domain.ErrCodeConflict
+			} else if !ent.IsNotFound(findErr) {
+				return domain.TenantLingkunganResponse{}, findErr
+			}
+		}
+		slugPtr = &normSlug
 	}
 	var namaPtr *string
 	if req.Nama != nil {
@@ -353,6 +414,7 @@ func (s *Service) UpdateLingkungan(ctx context.Context, parokiID, lingkunganID u
 		lingkunganID,
 		req.WilayahID,
 		kodePtr,
+		slugPtr,
 		namaPtr,
 		trimOptString(req.Pelindung),
 		trimOptString(req.Ketua),
@@ -403,6 +465,7 @@ func toWilayahResponse(w *ent.Wilayah) domain.TenantWilayahResponse {
 		ParokiID:           w.ParokiID,
 		Jenis:              string(w.Jenis),
 		Kode:               w.Kode,
+		Slug:               w.Slug,
 		Nama:               w.Nama,
 		Koordinator:        w.Koordinator,
 		TeleponKoordinator: w.TeleponKoordinator,
@@ -418,6 +481,7 @@ func toLingkunganResponse(l *ent.Lingkungan) domain.TenantLingkunganResponse {
 		ParokiID:     l.ParokiID,
 		WilayahID:    l.WilayahID,
 		Kode:         l.Kode,
+		Slug:         l.Slug,
 		Nama:         l.Nama,
 		Pelindung:    l.Pelindung,
 		Ketua:        l.Ketua,

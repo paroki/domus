@@ -30,7 +30,8 @@ type ParokiInput struct {
 	KeuskupanID  uuid.UUID
 	KevikepanID  *uuid.UUID
 	IndukID      *uuid.UUID
-	Kode         string
+	Kode         int
+	Slug         string
 	KodeResmi    *string
 	Nama         string
 	Pelindung    *string
@@ -54,7 +55,8 @@ type ParokiUpdate struct {
 	KeuskupanID      *uuid.UUID
 	KevikepanID      *uuid.UUID
 	IndukID          *uuid.UUID
-	Kode             *string
+	Kode             *int
+	Slug             *string
 	KodeResmi        *string
 	Nama             *string
 	Pelindung        *string
@@ -78,7 +80,8 @@ type ParokiUpdate struct {
 func (r *Repository) SearchParoki(
 	ctx context.Context,
 	q string,
-	kode string,
+	kode *int,
+	slug string,
 	keuskupanID *uuid.UUID,
 	kevikepanID *uuid.UUID,
 	active *bool,
@@ -90,12 +93,15 @@ func (r *Repository) SearchParoki(
 	query := r.client.Paroki.Query().Where(paroki.DeletedAtIsNil())
 	if q != "" {
 		query = query.Where(paroki.Or(
-			paroki.KodeContainsFold(q),
+			paroki.SlugContainsFold(q),
 			paroki.NamaContainsFold(q),
 		))
 	}
-	if kode != "" {
-		query = query.Where(paroki.KodeEqualFold(kode))
+	if kode != nil {
+		query = query.Where(paroki.KodeEQ(*kode))
+	}
+	if slug != "" {
+		query = query.Where(paroki.SlugEqualFold(slug))
 	}
 	if keuskupanID != nil && *keuskupanID != uuid.Nil {
 		query = query.Where(paroki.KeuskupanIDEQ(*keuskupanID))
@@ -151,11 +157,22 @@ func (r *Repository) FindParokiByID(ctx context.Context, id uuid.UUID) (*ent.Par
 		Only(ctx)
 }
 
-// FindParokiByKode returns an active, non-deleted Paroki by normalized kode.
-func (r *Repository) FindParokiByKode(ctx context.Context, kode string) (*ent.Paroki, error) {
+// FindParokiByKode returns an active, non-deleted Paroki by kode.
+func (r *Repository) FindParokiByKode(ctx context.Context, kode int) (*ent.Paroki, error) {
 	return r.client.Paroki.Query().
 		Where(
-			paroki.KodeEQ(strings.ToLower(strings.TrimSpace(kode))),
+			paroki.KodeEQ(kode),
+			paroki.DeletedAtIsNil(),
+			paroki.ActiveEQ(true),
+		).
+		Only(ctx)
+}
+
+// FindParokiBySlug returns an active, non-deleted Paroki by normalized slug.
+func (r *Repository) FindParokiBySlug(ctx context.Context, slug string) (*ent.Paroki, error) {
+	return r.client.Paroki.Query().
+		Where(
+			paroki.SlugEQ(strings.ToLower(strings.TrimSpace(slug))),
 			paroki.DeletedAtIsNil(),
 			paroki.ActiveEQ(true),
 		).
@@ -163,9 +180,16 @@ func (r *Repository) FindParokiByKode(ctx context.Context, kode string) (*ent.Pa
 }
 
 // FindParokiByKodeIncludeDeleted returns a Paroki by kode, including soft-deleted rows.
-func (r *Repository) FindParokiByKodeIncludeDeleted(ctx context.Context, kode string) (*ent.Paroki, error) {
+func (r *Repository) FindParokiByKodeIncludeDeleted(ctx context.Context, kode int) (*ent.Paroki, error) {
 	return r.client.Paroki.Query().
 		Where(paroki.KodeEQ(kode)).
+		Only(ctx)
+}
+
+// FindParokiBySlugIncludeDeleted returns a Paroki by slug, including soft-deleted rows.
+func (r *Repository) FindParokiBySlugIncludeDeleted(ctx context.Context, slug string) (*ent.Paroki, error) {
+	return r.client.Paroki.Query().
+		Where(paroki.SlugEQ(slug)).
 		Only(ctx)
 }
 
@@ -176,6 +200,7 @@ func (r *Repository) CreateParoki(ctx context.Context, in ParokiInput) (*ent.Par
 		SetNillableKevikepanID(in.KevikepanID).
 		SetNillableIndukID(in.IndukID).
 		SetKode(in.Kode).
+		SetSlug(in.Slug).
 		SetNillableKodeResmi(in.KodeResmi).
 		SetNama(in.Nama).
 		SetNillablePelindung(in.Pelindung).
@@ -201,6 +226,7 @@ func (r *Repository) ReactivateParoki(ctx context.Context, id uuid.UUID, in Paro
 		ClearDeletedAt().
 		SetKeuskupanID(in.KeuskupanID).
 		SetKode(in.Kode).
+		SetSlug(in.Slug).
 		SetNama(in.Nama).
 		SetActive(in.Active)
 	setOrClearParokiUUID(in.KevikepanID, upd.SetKevikepanID, upd.ClearKevikepanID)
@@ -239,6 +265,9 @@ func (r *Repository) UpdateParoki(ctx context.Context, id uuid.UUID, in ParokiUp
 	}
 	if in.Kode != nil {
 		upd.SetKode(*in.Kode)
+	}
+	if in.Slug != nil {
+		upd.SetSlug(*in.Slug)
 	}
 	if in.KodeResmi != nil {
 		setOrClearParokiString(in.KodeResmi, upd.SetKodeResmi, upd.ClearKodeResmi)

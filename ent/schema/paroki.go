@@ -37,7 +37,8 @@ func (Paroki) Fields() []ent.Field {
 		field.UUID("keuskupan_id", uuid.UUID{}),
 		field.UUID("kevikepan_id", uuid.UUID{}).Optional().Nillable(),
 		field.UUID("induk_id", uuid.UUID{}).Optional().Nillable(),
-		field.String("kode").NotEmpty().Unique(),
+		field.Int("kode").Positive().Unique(),
+		field.String("slug").NotEmpty().Unique(),
 		field.String("kode_resmi").Optional().Nillable(),
 		field.String("nama").NotEmpty(),
 		field.String("pelindung").Optional().Nillable(),
@@ -93,6 +94,7 @@ func (Paroki) Edges() []ent.Edge {
 func (Paroki) Indexes() []ent.Index {
 	return []ent.Index{
 		index.Fields("kode").Unique(),
+		index.Fields("slug").Unique(),
 		index.Fields("keuskupan_id", "kevikepan_id", "active"),
 		index.Fields("induk_id"),
 	}

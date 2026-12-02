@@ -16,60 +16,60 @@ import (
 
 func sampleSnapshot() *seed.Snapshot {
 	kodePos := "12160"
-	kevikepanKode := "jaksel"
-	indukKode := "katedral"
+	kevikepanKode := 10
+	indukKode := 100
 	statusParoki := "paroki"
-	kotaKode := "jaksel"
-	kecKode := "kebayoran-baru"
-	kelKode := "selong"
+	kotaKode := 1
+	kecKode := 2
+	kelKode := 3
 
 	return &seed.Snapshot{
 		Version: 1,
 		Kota: []seed.KotaRow{
-			{Kode: kotaKode, Nama: "Jakarta Selatan"},
+			{Kode: kotaKode, Slug: "jakarta-selatan", Nama: "Jakarta Selatan"},
 		},
 		Kecamatan: []seed.KecamatanRow{
-			{KotaKode: kotaKode, Kode: kecKode, Nama: "Kebayoran Baru"},
+			{KotaKode: kotaKode, Kode: kecKode, Slug: "kebayoran-baru", Nama: "Kebayoran Baru"},
 		},
 		Kelurahan: []seed.KelurahanRow{
-			{KecamatanKode: kecKode, Kode: kelKode, Nama: "Selong", KodePos: &kodePos},
+			{KecamatanKode: kecKode, Kode: kelKode, Slug: "selong", Nama: "Selong", KodePos: &kodePos},
 		},
 		Lookups: []seed.LookupRow{
 			{Category: "status_paroki", Code: statusParoki, Label: "Paroki", SortOrder: 1},
 		},
 		Keuskupan: []seed.KeuskupanRow{
-			{Kode: "kaj", Nama: "Keuskupan Agung Jakarta"},
+			{Kode: 33, Slug: "keuskupan-agung-samarinda", Nama: "Keuskupan Agung Samarinda"},
 		},
 		Kevikepan: []seed.KevikepanRow{
-			{KeuskupanKode: "kaj", Kode: kevikepanKode, Nama: "Kevikepan Jakarta Selatan"},
+			{KeuskupanKode: 33, Kode: kevikepanKode, Slug: "kevikepan-sendawar", Nama: "Kevikepan Sendawar"},
 		},
 		Paroki: []seed.ParokiRow{
 			{
-				KeuskupanKode: "kaj",
+				KeuskupanKode: 33,
 				KevikepanKode: &kevikepanKode,
 				Kode:          indukKode,
+				Slug:          "katedral",
 				Nama:          "Katedral Santa Maria Diangkat ke Surga",
 				KotaKode:      &kotaKode,
 				KecamatanKode: &kecKode,
 				KelurahanKode: &kelKode,
 				StatusParoki:  &statusParoki,
-				Active:        true,
 			},
 			{
-				KeuskupanKode: "kaj",
+				KeuskupanKode: 33,
 				KevikepanKode: &kevikepanKode,
 				IndukKode:     &indukKode,
-				Kode:          "stasi-selong",
-				Nama:          "Stasi Selong",
+				Kode:          1537,
+				Slug:          "barong-tongkok",
+				Nama:          "Barong Tongkok",
 				StatusParoki:  &statusParoki,
-				Active:        true,
 			},
 		},
 		Wilayah: []seed.WilayahRow{
-			{ParokiKode: indukKode, Kode: "wil-1", Nama: "Wilayah I", Jenis: "wilayah"},
+			{ParokiKode: indukKode, Kode: 201, Slug: "wil-1", Nama: "Wilayah I", Jenis: "wilayah"},
 		},
 		Lingkungan: []seed.LingkunganRow{
-			{ParokiKode: indukKode, WilayahKode: "wil-1", Kode: "ling-1", Nama: "Lingkungan Petrus"},
+			{ParokiKode: indukKode, WilayahKode: 201, Kode: 301, Slug: "ling-1", Nama: "Lingkungan Petrus"},
 		},
 		UmatReferensi: []seed.UmatReferensiRow{
 			{Category: "golongan_darah", Code: "o", Label: "O", SortOrder: 1},
@@ -130,7 +130,7 @@ func TestRunSnapshot_IdempotentAndUpdateFlag(t *testing.T) {
 
 	// Simulate an admin edit on an existing Keuskupan.
 	_, err = client.Keuskupan.Update().
-		Where(keuskupan.KodeEQ("kaj")).
+		Where(keuskupan.KodeEQ(33)).
 		SetNama("Custom Admin Name").
 		Save(ctx)
 	require.NoError(t, err)
@@ -141,7 +141,7 @@ func TestRunSnapshot_IdempotentAndUpdateFlag(t *testing.T) {
 	require.Equal(t, int64(0), rep2.Keuskupan)
 	require.Equal(t, int64(0), rep2.Paroki)
 
-	got, err := client.Keuskupan.Query().Where(keuskupan.KodeEQ("kaj")).Only(ctx)
+	got, err := client.Keuskupan.Query().Where(keuskupan.KodeEQ(33)).Only(ctx)
 	require.NoError(t, err)
 	require.Equal(t, "Custom Admin Name", got.Nama)
 
@@ -150,7 +150,7 @@ func TestRunSnapshot_IdempotentAndUpdateFlag(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, int64(1), rep3.Keuskupan)
 
-	got, err = client.Keuskupan.Query().Where(keuskupan.KodeEQ("kaj")).Only(ctx)
+	got, err = client.Keuskupan.Query().Where(keuskupan.KodeEQ(33)).Only(ctx)
 	require.NoError(t, err)
-	require.Equal(t, "Keuskupan Agung Jakarta", got.Nama)
+	require.Equal(t, "Keuskupan Agung Samarinda", got.Nama)
 }

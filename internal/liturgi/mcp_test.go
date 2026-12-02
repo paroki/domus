@@ -222,14 +222,16 @@ func (s *LiturgiMCPSuite) TestLiturgiMCP_All9ToolsAndTimezoneNormalization() {
 
 	var dioEnv struct{ Data refdomain.KeuskupanResponse }
 	s.Equal(http.StatusCreated, s.apiJSON(http.MethodPost, "/api/ref/keuskupan", refdomain.CreateKeuskupanRequest{
-		Kode: "kaj",
+		Kode: 1,
+		Slug: "kaj",
 		Nama: "Keuskupan Agung Jakarta",
 	}, superCookies, "", &dioEnv))
 
 	var parEnv struct{ Data refdomain.ParokiResponse }
 	s.Equal(http.StatusCreated, s.apiJSON(http.MethodPost, "/api/ref/paroki", refdomain.CreateParokiRequest{
 		KeuskupanID: dioEnv.Data.ID,
-		Kode:        "p-kaj-01",
+		Kode:        1,
+		Slug:        "p-kaj-01",
 		Nama:        "Paroki Katedral",
 	}, superCookies, "", &parEnv))
 	parokiID := parEnv.Data.ID.String()

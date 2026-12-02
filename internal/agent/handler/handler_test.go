@@ -238,11 +238,11 @@ func (s *AgentHandlerSuite) TestProvidersCRUD_RBAC_AndSyncModels() {
 
 func (s *AgentHandlerSuite) TestSessionsAndMemoriesHTTP() {
 	ctx := context.Background()
-	keuskupan, err := s.client.Keuskupan.Create().SetKode("kaj").SetNama("KAJ").Save(ctx)
+	keuskupan, err := s.client.Keuskupan.Create().SetKode(1).SetSlug("kaj").SetNama("KAJ").Save(ctx)
 	s.Require().NoError(err)
-	paroki1, err := s.client.Paroki.Create().SetKeuskupanID(keuskupan.ID).SetKode("p1").SetNama("Paroki 1").Save(ctx)
+	paroki1, err := s.client.Paroki.Create().SetKeuskupanID(keuskupan.ID).SetKode(1).SetSlug("p1").SetNama("Paroki 1").Save(ctx)
 	s.Require().NoError(err)
-	paroki2, err := s.client.Paroki.Create().SetKeuskupanID(keuskupan.ID).SetKode("p2").SetNama("Paroki 2").Save(ctx)
+	paroki2, err := s.client.Paroki.Create().SetKeuskupanID(keuskupan.ID).SetKode(2).SetSlug("p2").SetNama("Paroki 2").Save(ctx)
 	s.Require().NoError(err)
 	t1, err := s.client.Tenant.Create().SetScopeType(tenant.ScopeTypeParoki).SetKeuskupanID(keuskupan.ID).SetParokiID(paroki1.ID).SetStatus(tenant.StatusActive).Save(ctx)
 	s.Require().NoError(err)

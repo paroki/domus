@@ -21,14 +21,16 @@ func (s *Service) SearchKevikepan(
 	limit int,
 ) ([]domain.KevikepanResponse, bool, error) {
 	var keuskupanID *uuid.UUID
-	var kode string
+	var kode *int
+	var slug string
 	var active *bool
 	if req.Filter != nil {
 		keuskupanID = req.Filter.KeuskupanID
-		kode = strings.TrimSpace(req.Filter.Kode)
+		kode = req.Filter.Kode
+		slug = strings.TrimSpace(req.Filter.Slug)
 		active = req.Filter.Active
 	}
-	rows, err := s.repo.SearchKevikepan(ctx, strings.TrimSpace(req.Q), kode, keuskupanID, active, cursorCreatedAt, cursorID, limit+1)
+	rows, err := s.repo.SearchKevikepan(ctx, strings.TrimSpace(req.Q), kode, slug, keuskupanID, active, cursorCreatedAt, cursorID, limit+1)
 	if err != nil {
 		return nil, false, err
 	}
@@ -66,7 +68,10 @@ func (s *Service) CreateKevikepan(ctx context.Context, p authx.Principal, req do
 		return domain.KevikepanResponse{}, err
 	}
 
-	kode, err := normalizeKode(req.Kode)
+	if req.Kode <= 0 {
+		return domain.KevikepanResponse{}, domain.ValidationError("kode", "INVALID_CODE", "Kode must be a positive integer.")
+	}
+	slug, err := normalizeSlug(req.Slug)
 	if err != nil {
 		return domain.KevikepanResponse{}, err
 	}
@@ -85,7 +90,8 @@ func (s *Service) CreateKevikepan(ctx context.Context, p authx.Principal, req do
 	vikep := trimOptNonEmpty(req.Vikep)
 	in := repo.KevikepanInput{
 		KeuskupanID: req.KeuskupanID,
-		Kode:        kode,
+		Kode:        req.Kode,
+		Slug:        slug,
 		Nama:        nama,
 		Vikep:       vikep,
 		Alamat:      trimOptNonEmpty(req.Alamat),
@@ -96,14 +102,24 @@ func (s *Service) CreateKevikepan(ctx context.Context, p authx.Principal, req do
 
 	var out *ent.Kevikepan
 	err = s.repo.WithTx(ctx, func(txRepo *repo.Repository) error {
-		existing, findErr := txRepo.FindKevikepanByKeuskupanAndKodeIncludeDeleted(ctx, req.KeuskupanID, kode)
+		existing, findErr := txRepo.FindKevikepanByKeuskupanAndKodeIncludeDeleted(ctx, req.KeuskupanID, req.Kode)
 		switch {
 		case findErr == nil && existing.DeletedAt == nil:
 			return domain.ErrCodeConflict
 		case findErr == nil && existing.DeletedAt != nil:
+			if slugExisting, slugErr := txRepo.FindKevikepanByKeuskupanAndSlugIncludeDeleted(ctx, req.KeuskupanID, slug); slugErr == nil && slugExisting.ID != existing.ID {
+				return domain.ErrCodeConflict
+			} else if slugErr != nil && !ent.IsNotFound(slugErr) {
+				return slugErr
+			}
 			out, findErr = txRepo.ReactivateKevikepan(ctx, existing.ID, in)
 			return findErr
 		case ent.IsNotFound(findErr):
+			if _, slugErr := txRepo.FindKevikepanByKeuskupanAndSlugIncludeDeleted(ctx, req.KeuskupanID, slug); slugErr == nil {
+				return domain.ErrCodeConflict
+			} else if !ent.IsNotFound(slugErr) {
+				return slugErr
+			}
 			out, findErr = txRepo.CreateKevikepan(ctx, in)
 			if findErr != nil && ent.IsConstraintError(findErr) {
 				return domain.ErrCodeConflict
@@ -146,18 +162,35 @@ func (s *Service) UpdateKevikepan(ctx context.Context, p authx.Principal, id uui
 	}
 
 	targetKode := existing.Kode
-	var kodePtr *string
+	var kodePtr *int
 	if req.Kode != nil {
-		normKode, err := normalizeKode(*req.Kode)
+		if *req.Kode <= 0 {
+			return domain.KevikepanResponse{}, domain.ValidationError("kode", "INVALID_CODE", "Kode must be a positive integer.")
+		}
+		targetKode = *req.Kode
+		kodePtr = req.Kode
+	}
+
+	targetSlug := existing.Slug
+	var slugPtr *string
+	if req.Slug != nil {
+		normSlug, err := normalizeSlug(*req.Slug)
 		if err != nil {
 			return domain.KevikepanResponse{}, err
 		}
-		targetKode = normKode
-		kodePtr = &normKode
+		targetSlug = normSlug
+		slugPtr = &normSlug
 	}
 
 	if targetKeuskupanID != existing.KeuskupanID || targetKode != existing.Kode {
 		if conflict, findErr := s.repo.FindKevikepanByKeuskupanAndKodeIncludeDeleted(ctx, targetKeuskupanID, targetKode); findErr == nil && conflict.ID != existing.ID {
+			return domain.KevikepanResponse{}, domain.ErrCodeConflict
+		} else if findErr != nil && !ent.IsNotFound(findErr) {
+			return domain.KevikepanResponse{}, findErr
+		}
+	}
+	if targetKeuskupanID != existing.KeuskupanID || targetSlug != existing.Slug {
+		if conflict, findErr := s.repo.FindKevikepanByKeuskupanAndSlugIncludeDeleted(ctx, targetKeuskupanID, targetSlug); findErr == nil && conflict.ID != existing.ID {
 			return domain.KevikepanResponse{}, domain.ErrCodeConflict
 		} else if findErr != nil && !ent.IsNotFound(findErr) {
 			return domain.KevikepanResponse{}, findErr
@@ -183,6 +216,7 @@ func (s *Service) UpdateKevikepan(ctx context.Context, p authx.Principal, id uui
 		id,
 		req.KeuskupanID,
 		kodePtr,
+		slugPtr,
 		namaPtr,
 		trimOptString(req.Vikep),
 		trimOptString(req.Alamat),
@@ -250,6 +284,7 @@ func toKevikepanResponse(k *ent.Kevikepan) domain.KevikepanResponse {
 		ID:          k.ID,
 		KeuskupanID: k.KeuskupanID,
 		Kode:        k.Kode,
+		Slug:        k.Slug,
 		Nama:        k.Nama,
 		Vikep:       k.Vikep,
 		Alamat:      k.Alamat,

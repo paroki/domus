@@ -28,6 +28,8 @@ const (
 	FieldDeletedAt = "deleted_at"
 	// FieldKode holds the string denoting the kode field in the database.
 	FieldKode = "kode"
+	// FieldSlug holds the string denoting the slug field in the database.
+	FieldSlug = "slug"
 	// FieldNama holds the string denoting the nama field in the database.
 	FieldNama = "nama"
 	// FieldUskup holds the string denoting the uskup field in the database.
@@ -112,6 +114,7 @@ var Columns = []string{
 	FieldUpdatedBy,
 	FieldDeletedAt,
 	FieldKode,
+	FieldSlug,
 	FieldNama,
 	FieldUskup,
 	FieldAlamat,
@@ -151,7 +154,9 @@ var (
 	// UpdateDefaultUpdatedAt holds the default value on update for the "updated_at" field.
 	UpdateDefaultUpdatedAt func() time.Time
 	// KodeValidator is a validator for the "kode" field. It is called by the builders before save.
-	KodeValidator func(string) error
+	KodeValidator func(int) error
+	// SlugValidator is a validator for the "slug" field. It is called by the builders before save.
+	SlugValidator func(string) error
 	// NamaValidator is a validator for the "nama" field. It is called by the builders before save.
 	NamaValidator func(string) error
 	// DefaultActive holds the default value on creation for the "active" field.
@@ -196,6 +201,11 @@ func ByDeletedAt(opts ...sql.OrderTermOption) OrderOption {
 // ByKode orders the results by the kode field.
 func ByKode(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldKode, opts...).ToFunc()
+}
+
+// BySlug orders the results by the slug field.
+func BySlug(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldSlug, opts...).ToFunc()
 }
 
 // ByNama orders the results by the nama field.

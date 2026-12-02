@@ -60,13 +60,15 @@ func (s *Service) SearchKota(
 	cursorID *uuid.UUID,
 	limit int,
 ) ([]domain.KotaResponse, bool, error) {
-	var kode string
+	var kode *int
+	var slug string
 	var active *bool
 	if req.Filter != nil {
-		kode = strings.TrimSpace(req.Filter.Kode)
+		kode = req.Filter.Kode
+		slug = strings.TrimSpace(req.Filter.Slug)
 		active = req.Filter.Active
 	}
-	rows, err := s.repo.SearchKota(ctx, strings.TrimSpace(req.Q), kode, active, cursorCreatedAt, cursorID, limit+1)
+	rows, err := s.repo.SearchKota(ctx, strings.TrimSpace(req.Q), kode, slug, active, cursorCreatedAt, cursorID, limit+1)
 	if err != nil {
 		return nil, false, err
 	}
@@ -95,7 +97,10 @@ func (s *Service) GetKota(ctx context.Context, id uuid.UUID) (domain.KotaRespons
 
 // CreateKota creates a Kota or reactivates a soft-deleted one with the same kode.
 func (s *Service) CreateKota(ctx context.Context, req domain.CreateKotaRequest) (domain.KotaResponse, error) {
-	kode, err := normalizeKode(req.Kode)
+	if req.Kode <= 0 {
+		return domain.KotaResponse{}, domain.ValidationError("kode", "INVALID_CODE", "Kode must be a positive integer.")
+	}
+	slug, err := normalizeSlug(req.Slug)
 	if err != nil {
 		return domain.KotaResponse{}, err
 	}
@@ -108,21 +113,32 @@ func (s *Service) CreateKota(ctx context.Context, req domain.CreateKotaRequest) 
 		active = *req.Active
 	}
 	in := repo.KotaInput{
-		Kode:   kode,
+		Kode:   req.Kode,
+		Slug:   slug,
 		Nama:   nama,
 		Active: active,
 	}
 
 	var out *ent.Kota
 	err = s.repo.WithTx(ctx, func(txRepo *repo.Repository) error {
-		existing, findErr := txRepo.FindKotaByKodeIncludeDeleted(ctx, kode)
+		existing, findErr := txRepo.FindKotaByKodeIncludeDeleted(ctx, req.Kode)
 		switch {
 		case findErr == nil && existing.DeletedAt == nil:
 			return domain.ErrCodeConflict
 		case findErr == nil && existing.DeletedAt != nil:
+			if slugExisting, slugErr := txRepo.FindKotaBySlugIncludeDeleted(ctx, slug); slugErr == nil && slugExisting.ID != existing.ID {
+				return domain.ErrCodeConflict
+			} else if slugErr != nil && !ent.IsNotFound(slugErr) {
+				return slugErr
+			}
 			out, findErr = txRepo.ReactivateKota(ctx, existing.ID, in)
 			return findErr
 		case ent.IsNotFound(findErr):
+			if _, slugErr := txRepo.FindKotaBySlugIncludeDeleted(ctx, slug); slugErr == nil {
+				return domain.ErrCodeConflict
+			} else if !ent.IsNotFound(slugErr) {
+				return slugErr
+			}
 			out, findErr = txRepo.CreateKota(ctx, in)
 			if findErr != nil && ent.IsConstraintError(findErr) {
 				return domain.ErrCodeConflict
@@ -148,20 +164,35 @@ func (s *Service) UpdateKota(ctx context.Context, id uuid.UUID, req domain.Updat
 		return domain.KotaResponse{}, err
 	}
 
-	var kodePtr *string
+	var kodePtr *int
 	if req.Kode != nil {
-		normKode, err := normalizeKode(*req.Kode)
-		if err != nil {
-			return domain.KotaResponse{}, err
+		if *req.Kode <= 0 {
+			return domain.KotaResponse{}, domain.ValidationError("kode", "INVALID_CODE", "Kode must be a positive integer.")
 		}
-		if normKode != existing.Kode {
-			if _, findErr := s.repo.FindKotaByKodeIncludeDeleted(ctx, normKode); findErr == nil {
+		if *req.Kode != existing.Kode {
+			if _, findErr := s.repo.FindKotaByKodeIncludeDeleted(ctx, *req.Kode); findErr == nil {
 				return domain.KotaResponse{}, domain.ErrCodeConflict
 			} else if !ent.IsNotFound(findErr) {
 				return domain.KotaResponse{}, findErr
 			}
 		}
-		kodePtr = &normKode
+		kodePtr = req.Kode
+	}
+
+	var slugPtr *string
+	if req.Slug != nil {
+		normSlug, err := normalizeSlug(*req.Slug)
+		if err != nil {
+			return domain.KotaResponse{}, err
+		}
+		if normSlug != existing.Slug {
+			if _, findErr := s.repo.FindKotaBySlugIncludeDeleted(ctx, normSlug); findErr == nil {
+				return domain.KotaResponse{}, domain.ErrCodeConflict
+			} else if !ent.IsNotFound(findErr) {
+				return domain.KotaResponse{}, findErr
+			}
+		}
+		slugPtr = &normSlug
 	}
 
 	var namaPtr *string
@@ -173,7 +204,7 @@ func (s *Service) UpdateKota(ctx context.Context, id uuid.UUID, req domain.Updat
 		namaPtr = &trimmed
 	}
 
-	updated, err := s.repo.UpdateKota(ctx, id, kodePtr, namaPtr, req.Active)
+	updated, err := s.repo.UpdateKota(ctx, id, kodePtr, slugPtr, namaPtr, req.Active)
 	if err != nil {
 		if ent.IsConstraintError(err) {
 			return domain.KotaResponse{}, domain.ErrCodeConflict
@@ -235,14 +266,16 @@ func (s *Service) SearchKecamatan(
 	limit int,
 ) ([]domain.KecamatanResponse, bool, error) {
 	var kotaID *uuid.UUID
-	var kode string
+	var kode *int
+	var slug string
 	var active *bool
 	if req.Filter != nil {
 		kotaID = req.Filter.KotaID
-		kode = strings.TrimSpace(req.Filter.Kode)
+		kode = req.Filter.Kode
+		slug = strings.TrimSpace(req.Filter.Slug)
 		active = req.Filter.Active
 	}
-	rows, err := s.repo.SearchKecamatan(ctx, strings.TrimSpace(req.Q), kode, kotaID, active, cursorCreatedAt, cursorID, limit+1)
+	rows, err := s.repo.SearchKecamatan(ctx, strings.TrimSpace(req.Q), kode, slug, kotaID, active, cursorCreatedAt, cursorID, limit+1)
 	if err != nil {
 		return nil, false, err
 	}
@@ -277,7 +310,10 @@ func (s *Service) CreateKecamatan(ctx context.Context, req domain.CreateKecamata
 		return domain.KecamatanResponse{}, err
 	}
 
-	kode, err := normalizeKode(req.Kode)
+	if req.Kode <= 0 {
+		return domain.KecamatanResponse{}, domain.ValidationError("kode", "INVALID_CODE", "Kode must be a positive integer.")
+	}
+	slug, err := normalizeSlug(req.Slug)
 	if err != nil {
 		return domain.KecamatanResponse{}, err
 	}
@@ -291,21 +327,32 @@ func (s *Service) CreateKecamatan(ctx context.Context, req domain.CreateKecamata
 	}
 	in := repo.KecamatanInput{
 		KotaID: req.KotaID,
-		Kode:   kode,
+		Kode:   req.Kode,
+		Slug:   slug,
 		Nama:   nama,
 		Active: active,
 	}
 
 	var out *ent.Kecamatan
 	err = s.repo.WithTx(ctx, func(txRepo *repo.Repository) error {
-		existing, findErr := txRepo.FindKecamatanByKotaAndKodeIncludeDeleted(ctx, req.KotaID, kode)
+		existing, findErr := txRepo.FindKecamatanByKotaAndKodeIncludeDeleted(ctx, req.KotaID, req.Kode)
 		switch {
 		case findErr == nil && existing.DeletedAt == nil:
 			return domain.ErrCodeConflict
 		case findErr == nil && existing.DeletedAt != nil:
+			if slugExisting, slugErr := txRepo.FindKecamatanByKotaAndSlugIncludeDeleted(ctx, req.KotaID, slug); slugErr == nil && slugExisting.ID != existing.ID {
+				return domain.ErrCodeConflict
+			} else if slugErr != nil && !ent.IsNotFound(slugErr) {
+				return slugErr
+			}
 			out, findErr = txRepo.ReactivateKecamatan(ctx, existing.ID, in)
 			return findErr
 		case ent.IsNotFound(findErr):
+			if _, slugErr := txRepo.FindKecamatanByKotaAndSlugIncludeDeleted(ctx, req.KotaID, slug); slugErr == nil {
+				return domain.ErrCodeConflict
+			} else if !ent.IsNotFound(slugErr) {
+				return slugErr
+			}
 			out, findErr = txRepo.CreateKecamatan(ctx, in)
 			if findErr != nil && ent.IsConstraintError(findErr) {
 				return domain.ErrCodeConflict
@@ -342,18 +389,35 @@ func (s *Service) UpdateKecamatan(ctx context.Context, id uuid.UUID, req domain.
 	}
 
 	targetKode := existing.Kode
-	var kodePtr *string
+	var kodePtr *int
 	if req.Kode != nil {
-		normKode, err := normalizeKode(*req.Kode)
+		if *req.Kode <= 0 {
+			return domain.KecamatanResponse{}, domain.ValidationError("kode", "INVALID_CODE", "Kode must be a positive integer.")
+		}
+		targetKode = *req.Kode
+		kodePtr = req.Kode
+	}
+
+	targetSlug := existing.Slug
+	var slugPtr *string
+	if req.Slug != nil {
+		normSlug, err := normalizeSlug(*req.Slug)
 		if err != nil {
 			return domain.KecamatanResponse{}, err
 		}
-		targetKode = normKode
-		kodePtr = &normKode
+		targetSlug = normSlug
+		slugPtr = &normSlug
 	}
 
 	if targetKotaID != existing.KotaID || targetKode != existing.Kode {
 		if conflict, findErr := s.repo.FindKecamatanByKotaAndKodeIncludeDeleted(ctx, targetKotaID, targetKode); findErr == nil && conflict.ID != existing.ID {
+			return domain.KecamatanResponse{}, domain.ErrCodeConflict
+		} else if findErr != nil && !ent.IsNotFound(findErr) {
+			return domain.KecamatanResponse{}, findErr
+		}
+	}
+	if targetKotaID != existing.KotaID || targetSlug != existing.Slug {
+		if conflict, findErr := s.repo.FindKecamatanByKotaAndSlugIncludeDeleted(ctx, targetKotaID, targetSlug); findErr == nil && conflict.ID != existing.ID {
 			return domain.KecamatanResponse{}, domain.ErrCodeConflict
 		} else if findErr != nil && !ent.IsNotFound(findErr) {
 			return domain.KecamatanResponse{}, findErr
@@ -369,7 +433,7 @@ func (s *Service) UpdateKecamatan(ctx context.Context, id uuid.UUID, req domain.
 		namaPtr = &trimmed
 	}
 
-	updated, err := s.repo.UpdateKecamatan(ctx, id, req.KotaID, kodePtr, namaPtr, req.Active)
+	updated, err := s.repo.UpdateKecamatan(ctx, id, req.KotaID, kodePtr, slugPtr, namaPtr, req.Active)
 	if err != nil {
 		if ent.IsConstraintError(err) {
 			return domain.KecamatanResponse{}, domain.ErrCodeConflict
@@ -431,14 +495,16 @@ func (s *Service) SearchKelurahan(
 	limit int,
 ) ([]domain.KelurahanResponse, bool, error) {
 	var kecamatanID *uuid.UUID
-	var kode string
+	var kode *int
+	var slug string
 	var active *bool
 	if req.Filter != nil {
 		kecamatanID = req.Filter.KecamatanID
-		kode = strings.TrimSpace(req.Filter.Kode)
+		kode = req.Filter.Kode
+		slug = strings.TrimSpace(req.Filter.Slug)
 		active = req.Filter.Active
 	}
-	rows, err := s.repo.SearchKelurahan(ctx, strings.TrimSpace(req.Q), kode, kecamatanID, active, cursorCreatedAt, cursorID, limit+1)
+	rows, err := s.repo.SearchKelurahan(ctx, strings.TrimSpace(req.Q), kode, slug, kecamatanID, active, cursorCreatedAt, cursorID, limit+1)
 	if err != nil {
 		return nil, false, err
 	}
@@ -473,7 +539,10 @@ func (s *Service) CreateKelurahan(ctx context.Context, req domain.CreateKeluraha
 		return domain.KelurahanResponse{}, err
 	}
 
-	kode, err := normalizeKode(req.Kode)
+	if req.Kode <= 0 {
+		return domain.KelurahanResponse{}, domain.ValidationError("kode", "INVALID_CODE", "Kode must be a positive integer.")
+	}
+	slug, err := normalizeSlug(req.Slug)
 	if err != nil {
 		return domain.KelurahanResponse{}, err
 	}
@@ -491,7 +560,8 @@ func (s *Service) CreateKelurahan(ctx context.Context, req domain.CreateKeluraha
 	}
 	in := repo.KelurahanInput{
 		KecamatanID: req.KecamatanID,
-		Kode:        kode,
+		Kode:        req.Kode,
+		Slug:        slug,
 		Nama:        nama,
 		KodePos:     kodePos,
 		Active:      active,
@@ -499,14 +569,24 @@ func (s *Service) CreateKelurahan(ctx context.Context, req domain.CreateKeluraha
 
 	var out *ent.Kelurahan
 	err = s.repo.WithTx(ctx, func(txRepo *repo.Repository) error {
-		existing, findErr := txRepo.FindKelurahanByKecamatanAndKodeIncludeDeleted(ctx, req.KecamatanID, kode)
+		existing, findErr := txRepo.FindKelurahanByKecamatanAndKodeIncludeDeleted(ctx, req.KecamatanID, req.Kode)
 		switch {
 		case findErr == nil && existing.DeletedAt == nil:
 			return domain.ErrCodeConflict
 		case findErr == nil && existing.DeletedAt != nil:
+			if slugExisting, slugErr := txRepo.FindKelurahanByKecamatanAndSlugIncludeDeleted(ctx, req.KecamatanID, slug); slugErr == nil && slugExisting.ID != existing.ID {
+				return domain.ErrCodeConflict
+			} else if slugErr != nil && !ent.IsNotFound(slugErr) {
+				return slugErr
+			}
 			out, findErr = txRepo.ReactivateKelurahan(ctx, existing.ID, in)
 			return findErr
 		case ent.IsNotFound(findErr):
+			if _, slugErr := txRepo.FindKelurahanByKecamatanAndSlugIncludeDeleted(ctx, req.KecamatanID, slug); slugErr == nil {
+				return domain.ErrCodeConflict
+			} else if !ent.IsNotFound(slugErr) {
+				return slugErr
+			}
 			out, findErr = txRepo.CreateKelurahan(ctx, in)
 			if findErr != nil && ent.IsConstraintError(findErr) {
 				return domain.ErrCodeConflict
@@ -543,18 +623,35 @@ func (s *Service) UpdateKelurahan(ctx context.Context, id uuid.UUID, req domain.
 	}
 
 	targetKode := existing.Kode
-	var kodePtr *string
+	var kodePtr *int
 	if req.Kode != nil {
-		normKode, err := normalizeKode(*req.Kode)
+		if *req.Kode <= 0 {
+			return domain.KelurahanResponse{}, domain.ValidationError("kode", "INVALID_CODE", "Kode must be a positive integer.")
+		}
+		targetKode = *req.Kode
+		kodePtr = req.Kode
+	}
+
+	targetSlug := existing.Slug
+	var slugPtr *string
+	if req.Slug != nil {
+		normSlug, err := normalizeSlug(*req.Slug)
 		if err != nil {
 			return domain.KelurahanResponse{}, err
 		}
-		targetKode = normKode
-		kodePtr = &normKode
+		targetSlug = normSlug
+		slugPtr = &normSlug
 	}
 
 	if targetKecamatanID != existing.KecamatanID || targetKode != existing.Kode {
 		if conflict, findErr := s.repo.FindKelurahanByKecamatanAndKodeIncludeDeleted(ctx, targetKecamatanID, targetKode); findErr == nil && conflict.ID != existing.ID {
+			return domain.KelurahanResponse{}, domain.ErrCodeConflict
+		} else if findErr != nil && !ent.IsNotFound(findErr) {
+			return domain.KelurahanResponse{}, findErr
+		}
+	}
+	if targetKecamatanID != existing.KecamatanID || targetSlug != existing.Slug {
+		if conflict, findErr := s.repo.FindKelurahanByKecamatanAndSlugIncludeDeleted(ctx, targetKecamatanID, targetSlug); findErr == nil && conflict.ID != existing.ID {
 			return domain.KelurahanResponse{}, domain.ErrCodeConflict
 		} else if findErr != nil && !ent.IsNotFound(findErr) {
 			return domain.KelurahanResponse{}, findErr
@@ -580,6 +677,7 @@ func (s *Service) UpdateKelurahan(ctx context.Context, id uuid.UUID, req domain.
 		id,
 		req.KecamatanID,
 		kodePtr,
+		slugPtr,
 		namaPtr,
 		kodePosPtr,
 		req.Active,
@@ -646,6 +744,7 @@ func toKotaResponse(k *ent.Kota) domain.KotaResponse {
 	return domain.KotaResponse{
 		ID:        k.ID,
 		Kode:      k.Kode,
+		Slug:      k.Slug,
 		Nama:      k.Nama,
 		Active:    k.Active,
 		CreatedAt: k.CreatedAt,
@@ -658,6 +757,7 @@ func toKecamatanResponse(k *ent.Kecamatan) domain.KecamatanResponse {
 		ID:        k.ID,
 		KotaID:    k.KotaID,
 		Kode:      k.Kode,
+		Slug:      k.Slug,
 		Nama:      k.Nama,
 		Active:    k.Active,
 		CreatedAt: k.CreatedAt,
@@ -670,6 +770,7 @@ func toKelurahanResponse(k *ent.Kelurahan) domain.KelurahanResponse {
 		ID:          k.ID,
 		KecamatanID: k.KecamatanID,
 		Kode:        k.Kode,
+		Slug:        k.Slug,
 		Nama:        k.Nama,
 		KodePos:     k.KodePos,
 		Active:      k.Active,

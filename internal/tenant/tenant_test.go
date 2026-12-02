@@ -37,6 +37,7 @@ type TenantSuite struct {
 	userFeature   *user.Feature
 	refFeature    *ref.Feature
 	tenantFeature *tenant.Feature
+	kodeSeq       int
 }
 
 func TestTenantSuite(t *testing.T) {
@@ -85,8 +86,11 @@ func (s *TenantSuite) loginViaOTP(email string) {
 
 func (s *TenantSuite) seedRefHierarchy(suffix string) (*ent.Keuskupan, *ent.Paroki) {
 	ctx := context.Background()
+	s.kodeSeq++
+	kode := s.kodeSeq
 	k, err := s.client.Keuskupan.Create().
-		SetKode("keuskupan-" + suffix).
+		SetKode(kode).
+		SetSlug("keuskupan-" + suffix).
 		SetNama("Keuskupan " + suffix).
 		SetEmail("keuskupan-" + suffix + "@paroki.org").
 		Save(ctx)
@@ -94,7 +98,8 @@ func (s *TenantSuite) seedRefHierarchy(suffix string) (*ent.Keuskupan, *ent.Paro
 
 	p, err := s.client.Paroki.Create().
 		SetKeuskupanID(k.ID).
-		SetKode("paroki-" + suffix).
+		SetKode(kode).
+		SetSlug("paroki-" + suffix).
 		SetNama("Paroki " + suffix).
 		Save(ctx)
 	s.Require().NoError(err)
@@ -152,7 +157,7 @@ func (s *TenantSuite) TestTenantCRUD_KeuskupanAndParoki() {
 	s.Nil(kTenant.ParokiID)
 	s.Equal("active", kTenant.Status)
 	s.Equal("Asia/Makassar", kTenant.Timezone)
-	s.Equal(k.Kode, kTenant.Kode)
+	s.Equal(k.Slug, kTenant.Kode)
 	s.Equal(k.Nama, kTenant.Nama)
 	s.True(kTenant.CanManage)
 
@@ -194,7 +199,7 @@ func (s *TenantSuite) TestTenantCRUD_KeuskupanAndParoki() {
 	s.Equal(k.ID, pTenant.KeuskupanID)
 	s.Require().NotNil(pTenant.ParokiID)
 	s.Equal(p.ID, *pTenant.ParokiID)
-	s.Equal(p.Kode, pTenant.Kode)
+	s.Equal(p.Slug, pTenant.Kode)
 	s.Equal(p.Nama, pTenant.Nama)
 	s.Require().NotNil(pTenant.KeuskupanNama)
 	s.Equal(k.Nama, *pTenant.KeuskupanNama)
@@ -209,7 +214,7 @@ func (s *TenantSuite) TestTenantCRUD_KeuskupanAndParoki() {
 	// Regular user can search and get tenants with canManage=false
 	s.loginViaOTP(regularUser.Email)
 	s.Request("/api/tenant/tenants/search", http.MethodPost, domain.SearchTenantsRequest{
-		Q: p.Kode,
+		Q: p.Slug,
 	})
 	s.OK()
 	paged := s.PagedResponse()
@@ -260,7 +265,7 @@ func (s *TenantSuite) TestTenantCRUD_KeuskupanAndParoki() {
 	s.Equal("TENANT_IN_USE", s.GetErrorResponse().Error.Code)
 
 	// Paroki tenant blocked by Wilayah -> 409 TENANT_IN_USE
-	w, err := s.client.Wilayah.Create().SetParokiID(p.ID).SetKode("wil-1").SetNama("Wilayah 1").Save(ctx)
+	w, err := s.client.Wilayah.Create().SetParokiID(p.ID).SetKode(1).SetSlug("wil-1").SetNama("Wilayah 1").Save(ctx)
 	s.Require().NoError(err)
 	s.Request("/api/tenant/tenants/"+pTenant.ID.String(), http.MethodDelete, nil)
 	s.Conflict()
@@ -491,7 +496,8 @@ func (s *TenantSuite) TestTerritory_WilayahAndLingkungan() {
 	s.loginViaOTP(regularUser.Email)
 	s.SetHeader("X-Paroki-Id", p.ID.String())
 	s.Request("/api/tenant/wilayah", http.MethodPost, domain.TenantCreateWilayahRequest{
-		Kode: "wil-utara",
+		Kode: 1,
+		Slug: "wil-utara",
 		Nama: "Wilayah Utara",
 	})
 	s.Forbidden()
@@ -500,16 +506,19 @@ func (s *TenantSuite) TestTerritory_WilayahAndLingkungan() {
 	s.loginViaOTP(pAdminUser.Email)
 	s.SetHeader("X-Paroki-Id", p.ID.String())
 	s.Request("/api/tenant/wilayah", http.MethodPost, domain.TenantCreateWilayahRequest{
-		Kode: "Wil Utara",
+		Kode: 1,
+		Slug: "Wil Utara",
 		Nama: "Wilayah Utara",
 	})
 	s.Created()
 	w := testutil.DecodeAs[domain.TenantWilayahResponse](s).Data
-	s.Equal("wil-utara", w.Kode)
+	s.Equal(1, w.Kode)
+	s.Equal("wil-utara", w.Slug)
 
 	// Duplicate kode -> 409 TENANT_CODE_CONFLICT
 	s.Request("/api/tenant/wilayah", http.MethodPost, domain.TenantCreateWilayahRequest{
-		Kode: "wil-utara",
+		Kode: 1,
+		Slug: "wil-utara",
 		Nama: "Dup",
 	})
 	s.Conflict()
@@ -518,7 +527,8 @@ func (s *TenantSuite) TestTerritory_WilayahAndLingkungan() {
 	// Create lingkungan under w -> 201
 	s.Request("/api/tenant/lingkungan", http.MethodPost, domain.TenantCreateLingkunganRequest{
 		WilayahID: w.ID,
-		Kode:      "ling-1",
+		Kode:      1,
+		Slug:      "ling-1",
 		Nama:      "Lingkungan Satu",
 	})
 	s.Created()
@@ -535,21 +545,21 @@ func (s *TenantSuite) TestTerritory_WilayahAndLingkungan() {
 	s.Request("/api/tenant/lingkungan/"+l.ID.String(), http.MethodGet, nil)
 	s.OK()
 
-	// Exact-match filter.kode search on wilayah & lingkungan
+	// Exact-match filter.slug search on wilayah & lingkungan
 	s.Request("/api/tenant/wilayah/search", http.MethodPost, domain.TenantSearchWilayahRequest{
-		Filter: &domain.TenantWilayahSearchFilter{Kode: "WIL-UTARA"},
+		Filter: &domain.TenantWilayahSearchFilter{Slug: "WIL-UTARA"},
 	})
 	s.OK()
 	s.Len(s.PagedResponse().Data, 1)
 
 	s.Request("/api/tenant/wilayah/search", http.MethodPost, domain.TenantSearchWilayahRequest{
-		Filter: &domain.TenantWilayahSearchFilter{Kode: "wil-ut"},
+		Filter: &domain.TenantWilayahSearchFilter{Slug: "wil-ut"},
 	})
 	s.OK()
 	s.Empty(s.PagedResponse().Data)
 
 	s.Request("/api/tenant/lingkungan/search", http.MethodPost, domain.TenantSearchLingkunganRequest{
-		Filter: &domain.TenantLingkunganSearchFilter{Kode: "LING-1"},
+		Filter: &domain.TenantLingkunganSearchFilter{Slug: "LING-1"},
 	})
 	s.OK()
 	s.Len(s.PagedResponse().Data, 1)
@@ -568,7 +578,8 @@ func (s *TenantSuite) TestTerritory_WilayahAndLingkungan() {
 	s.NoContent()
 
 	s.Request("/api/tenant/wilayah", http.MethodPost, domain.TenantCreateWilayahRequest{
-		Kode: "wil-utara",
+		Kode: 1,
+		Slug: "wil-utara",
 		Nama: "Wilayah Utara Reborn",
 	})
 	s.Created()

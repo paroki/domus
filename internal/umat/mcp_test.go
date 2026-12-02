@@ -47,9 +47,9 @@ func TestUmatMCPTools_RBACAndPIIMasking(t *testing.T) {
 	regularUser, err := userFeature.EnsureUser(ctx, "member-mcp@paroki.org", "Regular Member", "", "email", "member-mcp@paroki.org")
 	require.NoError(t, err)
 
-	keuskupan, err := db.Keuskupan.Create().SetKode("kaj-mcp").SetNama("KAJ MCP").Save(ctx)
+	keuskupan, err := db.Keuskupan.Create().SetKode(1).SetSlug("kaj-mcp").SetNama("KAJ MCP").Save(ctx)
 	require.NoError(t, err)
-	paroki1, err := db.Paroki.Create().SetKeuskupanID(keuskupan.ID).SetKode("p1-mcp").SetNama("Paroki 1").Save(ctx)
+	paroki1, err := db.Paroki.Create().SetKeuskupanID(keuskupan.ID).SetKode(1).SetSlug("p1-mcp").SetNama("Paroki 1").Save(ctx)
 	require.NoError(t, err)
 
 	require.NoError(t, enforcer.AssignRole(ctx, authz.UserSubject(umatAdminUser.ID), umat.RoleAdmin, authz.ParokiDomain(paroki1.ID)))

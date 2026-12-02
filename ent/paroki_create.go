@@ -132,8 +132,14 @@ func (_c *ParokiCreate) SetNillableIndukID(v *uuid.UUID) *ParokiCreate {
 }
 
 // SetKode sets the "kode" field.
-func (_c *ParokiCreate) SetKode(v string) *ParokiCreate {
+func (_c *ParokiCreate) SetKode(v int) *ParokiCreate {
 	_c.mutation.SetKode(v)
+	return _c
+}
+
+// SetSlug sets the "slug" field.
+func (_c *ParokiCreate) SetSlug(v string) *ParokiCreate {
+	_c.mutation.SetSlug(v)
 	return _c
 }
 
@@ -511,6 +517,14 @@ func (_c *ParokiCreate) check() error {
 			return &ValidationError{Name: "kode", err: fmt.Errorf(`ent: validator failed for field "Paroki.kode": %w`, err)}
 		}
 	}
+	if _, ok := _c.mutation.Slug(); !ok {
+		return &ValidationError{Name: "slug", err: errors.New(`ent: missing required field "Paroki.slug"`)}
+	}
+	if v, ok := _c.mutation.Slug(); ok {
+		if err := paroki.SlugValidator(v); err != nil {
+			return &ValidationError{Name: "slug", err: fmt.Errorf(`ent: validator failed for field "Paroki.slug": %w`, err)}
+		}
+	}
 	if _, ok := _c.mutation.Nama(); !ok {
 		return &ValidationError{Name: "nama", err: errors.New(`ent: missing required field "Paroki.nama"`)}
 	}
@@ -581,8 +595,12 @@ func (_c *ParokiCreate) createSpec() (*Paroki, *sqlgraph.CreateSpec) {
 		_node.DeletedAt = &value
 	}
 	if value, ok := _c.mutation.Kode(); ok {
-		_spec.SetField(paroki.FieldKode, field.TypeString, value)
+		_spec.SetField(paroki.FieldKode, field.TypeInt, value)
 		_node.Kode = value
+	}
+	if value, ok := _c.mutation.Slug(); ok {
+		_spec.SetField(paroki.FieldSlug, field.TypeString, value)
+		_node.Slug = value
 	}
 	if value, ok := _c.mutation.KodeResmi(); ok {
 		_spec.SetField(paroki.FieldKodeResmi, field.TypeString, value)

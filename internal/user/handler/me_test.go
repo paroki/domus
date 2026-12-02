@@ -123,9 +123,9 @@ func (s *MeHandlerSuite) TestSwitchSessionParoki_AndMultiDeviceSessions() {
 	u, cookie1 := s.loginUser("multi@paroki.org", "Multi Device", "Firefox/130")
 	_, cookie2 := s.loginUser("multi@paroki.org", "Multi Device", "Mobile/1.0")
 
-	d, err := s.client.Keuskupan.Create().SetKode("kaj").SetNama("KAJ").Save(ctx)
+	d, err := s.client.Keuskupan.Create().SetKode(1).SetSlug("kaj").SetNama("KAJ").Save(ctx)
 	s.Require().NoError(err)
-	p, err := s.client.Paroki.Create().SetKeuskupanID(d.ID).SetKode("p-01").SetNama("Paroki 1").Save(ctx)
+	p, err := s.client.Paroki.Create().SetKeuskupanID(d.ID).SetKode(1).SetSlug("p-01").SetNama("Paroki 1").Save(ctx)
 	s.Require().NoError(err)
 	t, err := s.client.Tenant.Create().SetScopeType(tenant.ScopeTypeParoki).SetKeuskupanID(d.ID).SetParokiID(p.ID).SetStatus(tenant.StatusActive).Save(ctx)
 	s.Require().NoError(err)
@@ -220,13 +220,13 @@ func (s *MeHandlerSuite) TestSearchAndUnlinkAccounts_LastAccountGuard() {
 
 func (s *MeHandlerSuite) TestParokiTenantMembershipEnforcement_SwitchAndHeader() {
 	ctx := context.Background()
-	d, err := s.client.Keuskupan.Create().SetKode("kaj").SetNama("KAJ").Save(ctx)
+	d, err := s.client.Keuskupan.Create().SetKode(1).SetSlug("kaj").SetNama("KAJ").Save(ctx)
 	s.Require().NoError(err)
-	memberParoki, err := s.client.Paroki.Create().SetKeuskupanID(d.ID).SetKode("p-mem").SetNama("Member Paroki").Save(ctx)
+	memberParoki, err := s.client.Paroki.Create().SetKeuskupanID(d.ID).SetKode(1).SetSlug("p-mem").SetNama("Member Paroki").Save(ctx)
 	s.Require().NoError(err)
-	otherParoki, err := s.client.Paroki.Create().SetKeuskupanID(d.ID).SetKode("p-oth").SetNama("Other Paroki").Save(ctx)
+	otherParoki, err := s.client.Paroki.Create().SetKeuskupanID(d.ID).SetKode(2).SetSlug("p-oth").SetNama("Other Paroki").Save(ctx)
 	s.Require().NoError(err)
-	inactiveParoki, err := s.client.Paroki.Create().SetKeuskupanID(d.ID).SetKode("p-ina").SetNama("Inactive Paroki").SetActive(false).Save(ctx)
+	inactiveParoki, err := s.client.Paroki.Create().SetKeuskupanID(d.ID).SetKode(3).SetSlug("p-ina").SetNama("Inactive Paroki").SetActive(false).Save(ctx)
 	s.Require().NoError(err)
 	tMem, err := s.client.Tenant.Create().SetScopeType(tenant.ScopeTypeParoki).SetKeuskupanID(d.ID).SetParokiID(memberParoki.ID).SetStatus(tenant.StatusActive).Save(ctx)
 	s.Require().NoError(err)
@@ -691,9 +691,9 @@ func (s *MeHandlerSuite) TestPersonalAccessTokens_LifecycleAndBearerAuth() {
 	otherUser, otherCookie := s.loginUser("pat-other@paroki.org", "Other User", "Browser/2")
 
 	// Setup paroki membership for X-Paroki-Id tenant resolution test.
-	d, err := s.client.Keuskupan.Create().SetKode("kaj-pat").SetNama("KAJ PAT").Save(ctx)
+	d, err := s.client.Keuskupan.Create().SetKode(1).SetSlug("kaj-pat").SetNama("KAJ PAT").Save(ctx)
 	s.Require().NoError(err)
-	p, err := s.client.Paroki.Create().SetKeuskupanID(d.ID).SetKode("p-pat").SetNama("Paroki PAT").Save(ctx)
+	p, err := s.client.Paroki.Create().SetKeuskupanID(d.ID).SetKode(1).SetSlug("p-pat").SetNama("Paroki PAT").Save(ctx)
 	s.Require().NoError(err)
 	t, err := s.client.Tenant.Create().SetScopeType(tenant.ScopeTypeParoki).SetKeuskupanID(d.ID).SetParokiID(p.ID).SetStatus(tenant.StatusActive).Save(ctx)
 	s.Require().NoError(err)
@@ -819,14 +819,16 @@ func (s *MeHandlerSuite) TestPersonalAccessTokens_LifecycleAndBearerAuth() {
 func (s *MeHandlerSuite) TestGetMe_LazyHealsStaleOrDeactivatedParoki() {
 	ctx := context.Background()
 	keuskupan, err := s.client.Keuskupan.Create().
-		SetKode("KAJ").
+		SetKode(1).
+		SetSlug("kaj").
 		SetNama("Keuskupan Agung Jakarta").
 		Save(ctx)
 	s.Require().NoError(err)
 
 	p1, err := s.client.Paroki.Create().
 		SetKeuskupanID(keuskupan.ID).
-		SetKode("P1").
+		SetKode(1).
+		SetSlug("p1").
 		SetNama("Paroki 1").
 		SetActive(true).
 		SetCreatedAt(time.Now().UTC().Add(-2 * time.Hour)).
@@ -835,7 +837,8 @@ func (s *MeHandlerSuite) TestGetMe_LazyHealsStaleOrDeactivatedParoki() {
 
 	p2, err := s.client.Paroki.Create().
 		SetKeuskupanID(keuskupan.ID).
-		SetKode("P2").
+		SetKode(2).
+		SetSlug("p2").
 		SetNama("Paroki 2").
 		SetActive(true).
 		SetCreatedAt(time.Now().UTC().Add(-1 * time.Hour)).
@@ -889,11 +892,11 @@ func (s *MeHandlerSuite) TestGetMe_LazyHealsStaleOrDeactivatedParoki() {
 
 func (s *MeHandlerSuite) TestHierarchicalSession_DioceseWorkspaceAndKeuskupanAdmin() {
 	ctx := context.Background()
-	k1, err := s.client.Keuskupan.Create().SetKode("kaj-h").SetNama("KAJ Hier").Save(ctx)
+	k1, err := s.client.Keuskupan.Create().SetKode(1).SetSlug("kaj-h").SetNama("KAJ Hier").Save(ctx)
 	s.Require().NoError(err)
-	k2, err := s.client.Keuskupan.Create().SetKode("kbg-h").SetNama("Keuskupan Bogor Hier").Save(ctx)
+	k2, err := s.client.Keuskupan.Create().SetKode(2).SetSlug("kbg-h").SetNama("Keuskupan Bogor Hier").Save(ctx)
 	s.Require().NoError(err)
-	p1, err := s.client.Paroki.Create().SetKeuskupanID(k1.ID).SetKode("p1-h").SetNama("Paroki 1").Save(ctx)
+	p1, err := s.client.Paroki.Create().SetKeuskupanID(k1.ID).SetKode(1).SetSlug("p1-h").SetNama("Paroki 1").Save(ctx)
 	s.Require().NoError(err)
 	_, err = s.client.Tenant.Create().SetScopeType(tenant.ScopeTypeKeuskupan).SetKeuskupanID(k1.ID).SetStatus(tenant.StatusActive).Save(ctx)
 	s.Require().NoError(err)
@@ -940,9 +943,9 @@ func (s *MeHandlerSuite) TestHierarchicalSession_DioceseWorkspaceAndKeuskupanAdm
 
 func (s *MeHandlerSuite) TestOnboarding_ActiveParokiEnforcement() {
 	ctx := context.Background()
-	k1, err := s.client.Keuskupan.Create().SetKode("kaj-ob").SetNama("KAJ Onboard").Save(ctx)
+	k1, err := s.client.Keuskupan.Create().SetKode(1).SetSlug("kaj-ob").SetNama("KAJ Onboard").Save(ctx)
 	s.Require().NoError(err)
-	p1, err := s.client.Paroki.Create().SetKeuskupanID(k1.ID).SetKode("p1-ob").SetNama("Paroki Onboard").Save(ctx)
+	p1, err := s.client.Paroki.Create().SetKeuskupanID(k1.ID).SetKode(1).SetSlug("p1-ob").SetNama("Paroki Onboard").Save(ctx)
 	s.Require().NoError(err)
 	tParoki, err := s.client.Tenant.Create().SetScopeType(tenant.ScopeTypeParoki).SetKeuskupanID(k1.ID).SetParokiID(p1.ID).SetStatus(tenant.StatusActive).Save(ctx)
 	s.Require().NoError(err)

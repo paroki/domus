@@ -101,15 +101,36 @@ func (_u *KeuskupanUpdate) ClearDeletedAt() *KeuskupanUpdate {
 }
 
 // SetKode sets the "kode" field.
-func (_u *KeuskupanUpdate) SetKode(v string) *KeuskupanUpdate {
+func (_u *KeuskupanUpdate) SetKode(v int) *KeuskupanUpdate {
+	_u.mutation.ResetKode()
 	_u.mutation.SetKode(v)
 	return _u
 }
 
 // SetNillableKode sets the "kode" field if the given value is not nil.
-func (_u *KeuskupanUpdate) SetNillableKode(v *string) *KeuskupanUpdate {
+func (_u *KeuskupanUpdate) SetNillableKode(v *int) *KeuskupanUpdate {
 	if v != nil {
 		_u.SetKode(*v)
+	}
+	return _u
+}
+
+// AddKode adds value to the "kode" field.
+func (_u *KeuskupanUpdate) AddKode(v int) *KeuskupanUpdate {
+	_u.mutation.AddKode(v)
+	return _u
+}
+
+// SetSlug sets the "slug" field.
+func (_u *KeuskupanUpdate) SetSlug(v string) *KeuskupanUpdate {
+	_u.mutation.SetSlug(v)
+	return _u
+}
+
+// SetNillableSlug sets the "slug" field if the given value is not nil.
+func (_u *KeuskupanUpdate) SetNillableSlug(v *string) *KeuskupanUpdate {
+	if v != nil {
+		_u.SetSlug(*v)
 	}
 	return _u
 }
@@ -535,6 +556,11 @@ func (_u *KeuskupanUpdate) check() error {
 			return &ValidationError{Name: "kode", err: fmt.Errorf(`ent: validator failed for field "Keuskupan.kode": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.Slug(); ok {
+		if err := keuskupan.SlugValidator(v); err != nil {
+			return &ValidationError{Name: "slug", err: fmt.Errorf(`ent: validator failed for field "Keuskupan.slug": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.Nama(); ok {
 		if err := keuskupan.NamaValidator(v); err != nil {
 			return &ValidationError{Name: "nama", err: fmt.Errorf(`ent: validator failed for field "Keuskupan.nama": %w`, err)}
@@ -577,7 +603,13 @@ func (_u *KeuskupanUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		_spec.ClearField(keuskupan.FieldDeletedAt, field.TypeTime)
 	}
 	if value, ok := _u.mutation.Kode(); ok {
-		_spec.SetField(keuskupan.FieldKode, field.TypeString, value)
+		_spec.SetField(keuskupan.FieldKode, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedKode(); ok {
+		_spec.AddField(keuskupan.FieldKode, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.Slug(); ok {
+		_spec.SetField(keuskupan.FieldSlug, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.Nama(); ok {
 		_spec.SetField(keuskupan.FieldNama, field.TypeString, value)
@@ -903,15 +935,36 @@ func (_u *KeuskupanUpdateOne) ClearDeletedAt() *KeuskupanUpdateOne {
 }
 
 // SetKode sets the "kode" field.
-func (_u *KeuskupanUpdateOne) SetKode(v string) *KeuskupanUpdateOne {
+func (_u *KeuskupanUpdateOne) SetKode(v int) *KeuskupanUpdateOne {
+	_u.mutation.ResetKode()
 	_u.mutation.SetKode(v)
 	return _u
 }
 
 // SetNillableKode sets the "kode" field if the given value is not nil.
-func (_u *KeuskupanUpdateOne) SetNillableKode(v *string) *KeuskupanUpdateOne {
+func (_u *KeuskupanUpdateOne) SetNillableKode(v *int) *KeuskupanUpdateOne {
 	if v != nil {
 		_u.SetKode(*v)
+	}
+	return _u
+}
+
+// AddKode adds value to the "kode" field.
+func (_u *KeuskupanUpdateOne) AddKode(v int) *KeuskupanUpdateOne {
+	_u.mutation.AddKode(v)
+	return _u
+}
+
+// SetSlug sets the "slug" field.
+func (_u *KeuskupanUpdateOne) SetSlug(v string) *KeuskupanUpdateOne {
+	_u.mutation.SetSlug(v)
+	return _u
+}
+
+// SetNillableSlug sets the "slug" field if the given value is not nil.
+func (_u *KeuskupanUpdateOne) SetNillableSlug(v *string) *KeuskupanUpdateOne {
+	if v != nil {
+		_u.SetSlug(*v)
 	}
 	return _u
 }
@@ -1350,6 +1403,11 @@ func (_u *KeuskupanUpdateOne) check() error {
 			return &ValidationError{Name: "kode", err: fmt.Errorf(`ent: validator failed for field "Keuskupan.kode": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.Slug(); ok {
+		if err := keuskupan.SlugValidator(v); err != nil {
+			return &ValidationError{Name: "slug", err: fmt.Errorf(`ent: validator failed for field "Keuskupan.slug": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.Nama(); ok {
 		if err := keuskupan.NamaValidator(v); err != nil {
 			return &ValidationError{Name: "nama", err: fmt.Errorf(`ent: validator failed for field "Keuskupan.nama": %w`, err)}
@@ -1409,7 +1467,13 @@ func (_u *KeuskupanUpdateOne) sqlSave(ctx context.Context) (_node *Keuskupan, er
 		_spec.ClearField(keuskupan.FieldDeletedAt, field.TypeTime)
 	}
 	if value, ok := _u.mutation.Kode(); ok {
-		_spec.SetField(keuskupan.FieldKode, field.TypeString, value)
+		_spec.SetField(keuskupan.FieldKode, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedKode(); ok {
+		_spec.AddField(keuskupan.FieldKode, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.Slug(); ok {
+		_spec.SetField(keuskupan.FieldSlug, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.Nama(); ok {
 		_spec.SetField(keuskupan.FieldNama, field.TypeString, value)

@@ -106,10 +106,10 @@ func (s *Service) requireKeuskupanDirectoryWrite(p authx.Principal, keuskupanID 
 	return nil
 }
 
-func normalizeKode(raw string) (string, error) {
+func normalizeSlug(raw string) (string, error) {
 	norm := strings.ToLower(strings.TrimSpace(raw))
 	if !codeRe.MatchString(norm) {
-		return "", domain.ValidationError("kode", "INVALID_CODE", "Kode must be 2-64 lowercase alphanumeric characters, hyphens, or underscores.")
+		return "", domain.ValidationError("slug", "INVALID_SLUG", "Slug must be 2-64 lowercase alphanumeric characters, hyphens, or underscores.")
 	}
 	return norm, nil
 }

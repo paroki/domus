@@ -53,7 +53,7 @@ func (r *Repository) SearchTenants(
 	if q != "" {
 		kIDs, err := r.client.Keuskupan.Query().
 			Where(keuskupan.DeletedAtIsNil(), keuskupan.Or(
-				keuskupan.KodeContainsFold(q),
+				keuskupan.SlugContainsFold(q),
 				keuskupan.NamaContainsFold(q),
 			)).
 			IDs(ctx)
@@ -62,7 +62,7 @@ func (r *Repository) SearchTenants(
 		}
 		pIDs, err := r.client.Paroki.Query().
 			Where(paroki.DeletedAtIsNil(), paroki.Or(
-				paroki.KodeContainsFold(q),
+				paroki.SlugContainsFold(q),
 				paroki.NamaContainsFold(q),
 			)).
 			IDs(ctx)

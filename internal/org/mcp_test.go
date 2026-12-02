@@ -183,14 +183,16 @@ func (s *OrgMCPSuite) TestOrgMCP_DiscoveryToolsAndRBAC() {
 
 	var dioEnv struct{ Data refdomain.KeuskupanResponse }
 	s.Equal(http.StatusCreated, s.apiJSON(http.MethodPost, "/api/ref/keuskupan", refdomain.CreateKeuskupanRequest{
-		Kode: "kas",
+		Kode: 1,
+		Slug: "kas",
 		Nama: "Keuskupan Agung Semarang",
 	}, superCookies, "", &dioEnv))
 
 	var parEnv struct{ Data refdomain.ParokiResponse }
 	s.Equal(http.StatusCreated, s.apiJSON(http.MethodPost, "/api/ref/paroki", refdomain.CreateParokiRequest{
 		KeuskupanID: dioEnv.Data.ID,
-		Kode:        "p-kas-01",
+		Kode:        1,
+		Slug:        "p-kas-01",
 		Nama:        "Paroki Kotabaru",
 	}, superCookies, "", &parEnv))
 	parokiID := parEnv.Data.ID.String()

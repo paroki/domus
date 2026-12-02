@@ -126,7 +126,7 @@ func (a parokiReaderAdapter) GetParoki(ctx context.Context, parokiID uuid.UUID) 
 			return nil, err
 		}
 		info.ID = p.ID
-		info.Kode = p.Kode
+		info.Kode = p.Slug
 		info.Nama = p.Nama
 	}
 	if a.tenants != nil {

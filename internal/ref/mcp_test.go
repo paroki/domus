@@ -41,25 +41,27 @@ func TestRefMCPTools(t *testing.T) {
 	regularUser, err := userFeature.EnsureUser(ctx, "umat@paroki.org", "Umat Biasa", "", "email", "umat@paroki.org")
 	require.NoError(t, err)
 
-	keuskupan, err := db.Keuskupan.Create().SetKode("kaj").SetNama("Keuskupan Agung Jakarta").Save(ctx)
+	keuskupan, err := db.Keuskupan.Create().SetKode(1).SetSlug("kaj").SetNama("Keuskupan Agung Jakarta").Save(ctx)
 	require.NoError(t, err)
 	kevikepan1, err := db.Kevikepan.Create().
 		SetKeuskupanID(keuskupan.ID).
-		SetKode("pusat").
+		SetKode(10).
+		SetSlug("pusat").
 		SetNama("Kevikepan Pusat").
 		Save(ctx)
 	require.NoError(t, err)
 	paroki1, err := db.Paroki.Create().
 		SetKeuskupanID(keuskupan.ID).
 		SetKevikepanID(kevikepan1.ID).
-		SetKode("p1").
+		SetKode(101).
+		SetSlug("p1").
 		SetKodeResmi("KAJ-P1").
 		SetNama("Paroki Satu").
 		SetFax("+62-21-123456").
 		SetStatusParoki("paroki").
 		Save(ctx)
 	require.NoError(t, err)
-	paroki2, err := db.Paroki.Create().SetKeuskupanID(keuskupan.ID).SetKode("p2").SetNama("Paroki Dua").Save(ctx)
+	paroki2, err := db.Paroki.Create().SetKeuskupanID(keuskupan.ID).SetKode(102).SetSlug("p2").SetNama("Paroki Dua").Save(ctx)
 	require.NoError(t, err)
 
 	_, err = db.Lookup.Create().SetCategory("skill").SetCode("musik").SetLabel("Musik Liturgi").Save(ctx)

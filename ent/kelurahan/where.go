@@ -87,8 +87,13 @@ func KecamatanID(v uuid.UUID) predicate.Kelurahan {
 }
 
 // Kode applies equality check predicate on the "kode" field. It's identical to KodeEQ.
-func Kode(v string) predicate.Kelurahan {
+func Kode(v int) predicate.Kelurahan {
 	return predicate.Kelurahan(sql.FieldEQ(FieldKode, v))
+}
+
+// Slug applies equality check predicate on the "slug" field. It's identical to SlugEQ.
+func Slug(v string) predicate.Kelurahan {
+	return predicate.Kelurahan(sql.FieldEQ(FieldSlug, v))
 }
 
 // Nama applies equality check predicate on the "nama" field. It's identical to NamaEQ.
@@ -357,68 +362,108 @@ func KecamatanIDNotIn(vs ...uuid.UUID) predicate.Kelurahan {
 }
 
 // KodeEQ applies the EQ predicate on the "kode" field.
-func KodeEQ(v string) predicate.Kelurahan {
+func KodeEQ(v int) predicate.Kelurahan {
 	return predicate.Kelurahan(sql.FieldEQ(FieldKode, v))
 }
 
 // KodeNEQ applies the NEQ predicate on the "kode" field.
-func KodeNEQ(v string) predicate.Kelurahan {
+func KodeNEQ(v int) predicate.Kelurahan {
 	return predicate.Kelurahan(sql.FieldNEQ(FieldKode, v))
 }
 
 // KodeIn applies the In predicate on the "kode" field.
-func KodeIn(vs ...string) predicate.Kelurahan {
+func KodeIn(vs ...int) predicate.Kelurahan {
 	return predicate.Kelurahan(sql.FieldIn(FieldKode, vs...))
 }
 
 // KodeNotIn applies the NotIn predicate on the "kode" field.
-func KodeNotIn(vs ...string) predicate.Kelurahan {
+func KodeNotIn(vs ...int) predicate.Kelurahan {
 	return predicate.Kelurahan(sql.FieldNotIn(FieldKode, vs...))
 }
 
 // KodeGT applies the GT predicate on the "kode" field.
-func KodeGT(v string) predicate.Kelurahan {
+func KodeGT(v int) predicate.Kelurahan {
 	return predicate.Kelurahan(sql.FieldGT(FieldKode, v))
 }
 
 // KodeGTE applies the GTE predicate on the "kode" field.
-func KodeGTE(v string) predicate.Kelurahan {
+func KodeGTE(v int) predicate.Kelurahan {
 	return predicate.Kelurahan(sql.FieldGTE(FieldKode, v))
 }
 
 // KodeLT applies the LT predicate on the "kode" field.
-func KodeLT(v string) predicate.Kelurahan {
+func KodeLT(v int) predicate.Kelurahan {
 	return predicate.Kelurahan(sql.FieldLT(FieldKode, v))
 }
 
 // KodeLTE applies the LTE predicate on the "kode" field.
-func KodeLTE(v string) predicate.Kelurahan {
+func KodeLTE(v int) predicate.Kelurahan {
 	return predicate.Kelurahan(sql.FieldLTE(FieldKode, v))
 }
 
-// KodeContains applies the Contains predicate on the "kode" field.
-func KodeContains(v string) predicate.Kelurahan {
-	return predicate.Kelurahan(sql.FieldContains(FieldKode, v))
+// SlugEQ applies the EQ predicate on the "slug" field.
+func SlugEQ(v string) predicate.Kelurahan {
+	return predicate.Kelurahan(sql.FieldEQ(FieldSlug, v))
 }
 
-// KodeHasPrefix applies the HasPrefix predicate on the "kode" field.
-func KodeHasPrefix(v string) predicate.Kelurahan {
-	return predicate.Kelurahan(sql.FieldHasPrefix(FieldKode, v))
+// SlugNEQ applies the NEQ predicate on the "slug" field.
+func SlugNEQ(v string) predicate.Kelurahan {
+	return predicate.Kelurahan(sql.FieldNEQ(FieldSlug, v))
 }
 
-// KodeHasSuffix applies the HasSuffix predicate on the "kode" field.
-func KodeHasSuffix(v string) predicate.Kelurahan {
-	return predicate.Kelurahan(sql.FieldHasSuffix(FieldKode, v))
+// SlugIn applies the In predicate on the "slug" field.
+func SlugIn(vs ...string) predicate.Kelurahan {
+	return predicate.Kelurahan(sql.FieldIn(FieldSlug, vs...))
 }
 
-// KodeEqualFold applies the EqualFold predicate on the "kode" field.
-func KodeEqualFold(v string) predicate.Kelurahan {
-	return predicate.Kelurahan(sql.FieldEqualFold(FieldKode, v))
+// SlugNotIn applies the NotIn predicate on the "slug" field.
+func SlugNotIn(vs ...string) predicate.Kelurahan {
+	return predicate.Kelurahan(sql.FieldNotIn(FieldSlug, vs...))
 }
 
-// KodeContainsFold applies the ContainsFold predicate on the "kode" field.
-func KodeContainsFold(v string) predicate.Kelurahan {
-	return predicate.Kelurahan(sql.FieldContainsFold(FieldKode, v))
+// SlugGT applies the GT predicate on the "slug" field.
+func SlugGT(v string) predicate.Kelurahan {
+	return predicate.Kelurahan(sql.FieldGT(FieldSlug, v))
+}
+
+// SlugGTE applies the GTE predicate on the "slug" field.
+func SlugGTE(v string) predicate.Kelurahan {
+	return predicate.Kelurahan(sql.FieldGTE(FieldSlug, v))
+}
+
+// SlugLT applies the LT predicate on the "slug" field.
+func SlugLT(v string) predicate.Kelurahan {
+	return predicate.Kelurahan(sql.FieldLT(FieldSlug, v))
+}
+
+// SlugLTE applies the LTE predicate on the "slug" field.
+func SlugLTE(v string) predicate.Kelurahan {
+	return predicate.Kelurahan(sql.FieldLTE(FieldSlug, v))
+}
+
+// SlugContains applies the Contains predicate on the "slug" field.
+func SlugContains(v string) predicate.Kelurahan {
+	return predicate.Kelurahan(sql.FieldContains(FieldSlug, v))
+}
+
+// SlugHasPrefix applies the HasPrefix predicate on the "slug" field.
+func SlugHasPrefix(v string) predicate.Kelurahan {
+	return predicate.Kelurahan(sql.FieldHasPrefix(FieldSlug, v))
+}
+
+// SlugHasSuffix applies the HasSuffix predicate on the "slug" field.
+func SlugHasSuffix(v string) predicate.Kelurahan {
+	return predicate.Kelurahan(sql.FieldHasSuffix(FieldSlug, v))
+}
+
+// SlugEqualFold applies the EqualFold predicate on the "slug" field.
+func SlugEqualFold(v string) predicate.Kelurahan {
+	return predicate.Kelurahan(sql.FieldEqualFold(FieldSlug, v))
+}
+
+// SlugContainsFold applies the ContainsFold predicate on the "slug" field.
+func SlugContainsFold(v string) predicate.Kelurahan {
+	return predicate.Kelurahan(sql.FieldContainsFold(FieldSlug, v))
 }
 
 // NamaEQ applies the EQ predicate on the "nama" field.

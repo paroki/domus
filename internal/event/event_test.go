@@ -111,7 +111,8 @@ func (s *EventFeatureSuite) seedParokiAndOrg() (parokiID, orgID uuid.UUID) {
 	s.loginViaOTP("super@paroki.org")
 
 	s.Request("/api/ref/keuskupan", http.MethodPost, refdomain.CreateKeuskupanRequest{
-		Kode: "kaj",
+		Kode: 1,
+		Slug: "kaj",
 		Nama: "Keuskupan Agung Jakarta",
 	})
 	s.Created()
@@ -119,7 +120,8 @@ func (s *EventFeatureSuite) seedParokiAndOrg() (parokiID, orgID uuid.UUID) {
 
 	s.Request("/api/ref/paroki", http.MethodPost, refdomain.CreateParokiRequest{
 		KeuskupanID: keuskupan.ID,
-		Kode:        "p-kaj-01",
+		Kode:        1,
+		Slug:        "p-kaj-01",
 		Nama:        "Paroki Katedral",
 	})
 	s.Created()

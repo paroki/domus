@@ -34,7 +34,8 @@ func (Keuskupan) Mixin() []ent.Mixin {
 // Fields returns the fields of the Keuskupan entity.
 func (Keuskupan) Fields() []ent.Field {
 	return []ent.Field{
-		field.String("kode").NotEmpty().Unique(),
+		field.Int("kode").Positive().Unique(),
+		field.String("slug").NotEmpty().Unique(),
 		field.String("nama").NotEmpty(),
 		field.String("uskup").Optional().Nillable(),
 		field.String("alamat").Optional().Nillable(),
@@ -75,6 +76,7 @@ func (Keuskupan) Edges() []ent.Edge {
 func (Keuskupan) Indexes() []ent.Index {
 	return []ent.Index{
 		index.Fields("kode").Unique(),
+		index.Fields("slug").Unique(),
 		index.Fields("active"),
 		index.Fields("kota_id"),
 		index.Fields("kecamatan_id"),

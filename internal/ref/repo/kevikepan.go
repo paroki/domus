@@ -13,7 +13,8 @@ import (
 // KevikepanInput holds mutable fields for creating or reactivating a Kevikepan.
 type KevikepanInput struct {
 	KeuskupanID uuid.UUID
-	Kode        string
+	Kode        int
+	Slug        string
 	Nama        string
 	Vikep       *string
 	Alamat      *string
@@ -26,7 +27,8 @@ type KevikepanInput struct {
 func (r *Repository) SearchKevikepan(
 	ctx context.Context,
 	q string,
-	kode string,
+	kode *int,
+	slug string,
 	keuskupanID *uuid.UUID,
 	active *bool,
 	cursorCreatedAt *time.Time,
@@ -37,15 +39,18 @@ func (r *Repository) SearchKevikepan(
 	if keuskupanID != nil {
 		query = query.Where(kevikepan.KeuskupanIDEQ(*keuskupanID))
 	}
-	if kode != "" {
-		query = query.Where(kevikepan.KodeEqualFold(kode))
+	if kode != nil {
+		query = query.Where(kevikepan.KodeEQ(*kode))
+	}
+	if slug != "" {
+		query = query.Where(kevikepan.SlugEqualFold(slug))
 	}
 	if active != nil {
 		query = query.Where(kevikepan.ActiveEQ(*active))
 	}
 	if q != "" {
 		query = query.Where(kevikepan.Or(
-			kevikepan.KodeContainsFold(q),
+			kevikepan.SlugContainsFold(q),
 			kevikepan.NamaContainsFold(q),
 		))
 	}
@@ -72,9 +77,16 @@ func (r *Repository) FindKevikepanByID(ctx context.Context, id uuid.UUID) (*ent.
 }
 
 // FindKevikepanByKeuskupanAndKodeIncludeDeleted returns a Kevikepan by (keuskupanID, kode), including soft-deleted rows.
-func (r *Repository) FindKevikepanByKeuskupanAndKodeIncludeDeleted(ctx context.Context, keuskupanID uuid.UUID, kode string) (*ent.Kevikepan, error) {
+func (r *Repository) FindKevikepanByKeuskupanAndKodeIncludeDeleted(ctx context.Context, keuskupanID uuid.UUID, kode int) (*ent.Kevikepan, error) {
 	return r.client.Kevikepan.Query().
 		Where(kevikepan.KeuskupanIDEQ(keuskupanID), kevikepan.KodeEQ(kode)).
+		Only(ctx)
+}
+
+// FindKevikepanByKeuskupanAndSlugIncludeDeleted returns a Kevikepan by (keuskupanID, slug), including soft-deleted rows.
+func (r *Repository) FindKevikepanByKeuskupanAndSlugIncludeDeleted(ctx context.Context, keuskupanID uuid.UUID, slug string) (*ent.Kevikepan, error) {
+	return r.client.Kevikepan.Query().
+		Where(kevikepan.KeuskupanIDEQ(keuskupanID), kevikepan.SlugEQ(slug)).
 		Only(ctx)
 }
 
@@ -83,6 +95,7 @@ func (r *Repository) CreateKevikepan(ctx context.Context, in KevikepanInput) (*e
 	return r.client.Kevikepan.Create().
 		SetKeuskupanID(in.KeuskupanID).
 		SetKode(in.Kode).
+		SetSlug(in.Slug).
 		SetNama(in.Nama).
 		SetNillableVikep(in.Vikep).
 		SetNillableAlamat(in.Alamat).
@@ -98,6 +111,7 @@ func (r *Repository) ReactivateKevikepan(ctx context.Context, id uuid.UUID, in K
 		ClearDeletedAt().
 		SetKeuskupanID(in.KeuskupanID).
 		SetKode(in.Kode).
+		SetSlug(in.Slug).
 		SetNama(in.Nama).
 		SetActive(in.Active)
 	setOrClearKevikepanString(in.Vikep, upd.SetVikep, upd.ClearVikep)
@@ -112,7 +126,8 @@ func (r *Repository) UpdateKevikepan(
 	ctx context.Context,
 	id uuid.UUID,
 	keuskupanID *uuid.UUID,
-	kode, nama, vikep, alamat, telepon, email *string,
+	kode *int,
+	slug, nama, vikep, alamat, telepon, email *string,
 	active *bool,
 ) (*ent.Kevikepan, error) {
 	upd := r.client.Kevikepan.UpdateOneID(id)
@@ -121,6 +136,9 @@ func (r *Repository) UpdateKevikepan(
 	}
 	if kode != nil {
 		upd.SetKode(*kode)
+	}
+	if slug != nil {
+		upd.SetSlug(*slug)
 	}
 	if nama != nil {
 		upd.SetNama(*nama)

@@ -247,7 +247,8 @@ func (s *UmatSuite) TestUmatAdminRBAC_LeastPrivilegeAndGetMeEnrichment() {
 	// GET /api/me enriches umat:admin when assigned via paroki TenantMember.
 	s.loginViaOTP("admin@paroki.org")
 	s.Request("/api/ref/keuskupan", http.MethodPost, refdomain.CreateKeuskupanRequest{
-		Kode: "kaj",
+		Kode: 1,
+		Slug: "kaj",
 		Nama: "Keuskupan Agung Jakarta",
 	})
 	s.Created()
@@ -255,7 +256,8 @@ func (s *UmatSuite) TestUmatAdminRBAC_LeastPrivilegeAndGetMeEnrichment() {
 
 	s.Request("/api/ref/paroki", http.MethodPost, refdomain.CreateParokiRequest{
 		KeuskupanID: keuskupan.ID,
-		Kode:        "katedral",
+		Kode:        1,
+		Slug:        "katedral",
 		Nama:        "Paroki Katedral",
 	})
 	s.Created()
@@ -292,25 +294,26 @@ func (s *UmatSuite) TestKeluargaAndUmatCRUD_EncryptionMaskingAndValidations() {
 	// Setup keuskupan, kota, kecamatan, kelurahan, paroki, wilayah, lingkungan, lookup, umat:admin & paroki:admin.
 	s.loginViaOTP("admin@paroki.org")
 
-	s.Request("/api/ref/keuskupan", http.MethodPost, refdomain.CreateKeuskupanRequest{Kode: "kaj-u", Nama: "KAJ Umat"})
+	s.Request("/api/ref/keuskupan", http.MethodPost, refdomain.CreateKeuskupanRequest{Kode: 1, Slug: "kaj-u", Nama: "KAJ Umat"})
 	s.Created()
 	keuskupan := testutil.DecodeAs[refdomain.KeuskupanResponse](s).Data
 
-	s.Request("/api/ref/kota", http.MethodPost, refdomain.CreateKotaRequest{Kode: "jkt-u", Nama: "Jakarta Umat"})
+	s.Request("/api/ref/kota", http.MethodPost, refdomain.CreateKotaRequest{Kode: 1, Slug: "jkt-u", Nama: "Jakarta Umat"})
 	s.Created()
 	kota := testutil.DecodeAs[refdomain.KotaResponse](s).Data
 
-	s.Request("/api/ref/kecamatan", http.MethodPost, refdomain.CreateKecamatanRequest{KotaID: kota.ID, Kode: "kec-u", Nama: "Kecamatan Umat"})
+	s.Request("/api/ref/kecamatan", http.MethodPost, refdomain.CreateKecamatanRequest{KotaID: kota.ID, Kode: 1, Slug: "kec-u", Nama: "Kecamatan Umat"})
 	s.Created()
 	kec := testutil.DecodeAs[refdomain.KecamatanResponse](s).Data
 
-	s.Request("/api/ref/kelurahan", http.MethodPost, refdomain.CreateKelurahanRequest{KecamatanID: kec.ID, Kode: "kel-u", Nama: "Kelurahan Umat"})
+	s.Request("/api/ref/kelurahan", http.MethodPost, refdomain.CreateKelurahanRequest{KecamatanID: kec.ID, Kode: 1, Slug: "kel-u", Nama: "Kelurahan Umat"})
 	s.Created()
 	kel := testutil.DecodeAs[refdomain.KelurahanResponse](s).Data
 
 	s.Request("/api/ref/paroki", http.MethodPost, refdomain.CreateParokiRequest{
 		KeuskupanID: keuskupan.ID,
-		Kode:        "paroki-u",
+		Kode:        1,
+		Slug:        "paroki-u",
 		Nama:        "Paroki Umat",
 	})
 	s.Created()
@@ -354,11 +357,11 @@ func (s *UmatSuite) TestKeluargaAndUmatCRUD_EncryptionMaskingAndValidations() {
 	s.SetHeader("X-Paroki-Id", paroki.ID.String())
 	defer s.SetHeader("X-Paroki-Id", "")
 
-	s.Request("/api/tenant/wilayah", http.MethodPost, tenantdomain.TenantCreateWilayahRequest{Jenis: "wilayah", Kode: "w1", Nama: "Wilayah 1"})
+	s.Request("/api/tenant/wilayah", http.MethodPost, tenantdomain.TenantCreateWilayahRequest{Jenis: "wilayah", Kode: 1, Slug: "w1", Nama: "Wilayah 1"})
 	s.Created()
 	wil := testutil.DecodeAs[tenantdomain.TenantWilayahResponse](s).Data
 
-	s.Request("/api/tenant/lingkungan", http.MethodPost, tenantdomain.TenantCreateLingkunganRequest{WilayahID: wil.ID, Kode: "l1", Nama: "Lingkungan 1"})
+	s.Request("/api/tenant/lingkungan", http.MethodPost, tenantdomain.TenantCreateLingkunganRequest{WilayahID: wil.ID, Kode: 1, Slug: "l1", Nama: "Lingkungan 1"})
 	s.Created()
 	ling := testutil.DecodeAs[tenantdomain.TenantLingkunganResponse](s).Data
 
@@ -551,17 +554,18 @@ func (s *UmatSuite) TestKeluargaAndUmatCRUD_EncryptionMaskingAndValidations() {
 func (s *UmatSuite) TestUmatSakramen_UpsertUpdateDeleteAndCanonicalOrdering() {
 	s.loginViaOTP("admin@paroki.org")
 
-	s.Request("/api/ref/keuskupan", http.MethodPost, refdomain.CreateKeuskupanRequest{Kode: "kaj-sak", Nama: "KAJ Sakramen"})
+	s.Request("/api/ref/keuskupan", http.MethodPost, refdomain.CreateKeuskupanRequest{Kode: 1, Slug: "kaj-sak", Nama: "KAJ Sakramen"})
 	s.Created()
 	k1 := testutil.DecodeAs[refdomain.KeuskupanResponse](s).Data
 
-	s.Request("/api/ref/keuskupan", http.MethodPost, refdomain.CreateKeuskupanRequest{Kode: "kbg-sak", Nama: "Keuskupan Bogor"})
+	s.Request("/api/ref/keuskupan", http.MethodPost, refdomain.CreateKeuskupanRequest{Kode: 2, Slug: "kbg-sak", Nama: "Keuskupan Bogor"})
 	s.Created()
 	k2 := testutil.DecodeAs[refdomain.KeuskupanResponse](s).Data
 
 	s.Request("/api/ref/paroki", http.MethodPost, refdomain.CreateParokiRequest{
 		KeuskupanID: k1.ID,
-		Kode:        "paroki-domicile",
+		Kode:        1,
+		Slug:        "paroki-domicile",
 		Nama:        "Paroki Domicile",
 	})
 	s.Created()
@@ -569,7 +573,8 @@ func (s *UmatSuite) TestUmatSakramen_UpsertUpdateDeleteAndCanonicalOrdering() {
 
 	s.Request("/api/ref/paroki", http.MethodPost, refdomain.CreateParokiRequest{
 		KeuskupanID: k2.ID,
-		Kode:        "paroki-baptis",
+		Kode:        2,
+		Slug:        "paroki-baptis",
 		Nama:        "Paroki Baptis Bogor",
 	})
 	s.Created()
@@ -687,7 +692,8 @@ func (s *UmatSuite) TestUmatLookup_RBAC_PIIFree_AndDeleteInUseGuard() {
 	s.loginViaOTP("admin@paroki.org")
 
 	s.Request("/api/ref/keuskupan", http.MethodPost, refdomain.CreateKeuskupanRequest{
-		Kode: "kaj-lookup",
+		Kode: 1,
+		Slug: "kaj-lookup",
 		Nama: "Keuskupan Lookup",
 	})
 	s.Created()
@@ -695,7 +701,8 @@ func (s *UmatSuite) TestUmatLookup_RBAC_PIIFree_AndDeleteInUseGuard() {
 
 	s.Request("/api/ref/paroki", http.MethodPost, refdomain.CreateParokiRequest{
 		KeuskupanID: dio.ID,
-		Kode:        "p-lookup",
+		Kode:        1,
+		Slug:        "p-lookup",
 		Nama:        "Paroki Lookup",
 	})
 	s.Created()
@@ -839,13 +846,14 @@ func (s *UmatSuite) TestUmatReferensi_Global_RBAC_FilterCode_AndInUseGuard() {
 
 	// Setup keuskupan + paroki + users.
 	s.loginViaOTP("admin@paroki.org")
-	s.Request("/api/ref/keuskupan", http.MethodPost, refdomain.CreateKeuskupanRequest{Kode: "kaj-ref", Nama: "KAJ Ref"})
+	s.Request("/api/ref/keuskupan", http.MethodPost, refdomain.CreateKeuskupanRequest{Kode: 1, Slug: "kaj-ref", Nama: "KAJ Ref"})
 	s.Created()
 	keuskupan := testutil.DecodeAs[refdomain.KeuskupanResponse](s).Data
 
 	s.Request("/api/ref/paroki", http.MethodPost, refdomain.CreateParokiRequest{
 		KeuskupanID: keuskupan.ID,
-		Kode:        "p-ref",
+		Kode:        1,
+		Slug:        "p-ref",
 		Nama:        "Paroki Ref",
 	})
 	s.Created()
@@ -1054,13 +1062,14 @@ func (s *UmatSuite) TestUmatReferensi_Global_RBAC_FilterCode_AndInUseGuard() {
 func (s *UmatSuite) TestConcurrentCreation_KeluargaAndUmatSequences() {
 	ctx := context.Background()
 	s.loginViaOTP("admin@paroki.org")
-	s.Request("/api/ref/keuskupan", http.MethodPost, refdomain.CreateKeuskupanRequest{Kode: "kaj-conc", Nama: "KAJ Conc"})
+	s.Request("/api/ref/keuskupan", http.MethodPost, refdomain.CreateKeuskupanRequest{Kode: 1, Slug: "kaj-conc", Nama: "KAJ Conc"})
 	s.Created()
 	keuskupan := testutil.DecodeAs[refdomain.KeuskupanResponse](s).Data
 
 	s.Request("/api/ref/paroki", http.MethodPost, refdomain.CreateParokiRequest{
 		KeuskupanID: keuskupan.ID,
-		Kode:        "p-conc",
+		Kode:        1,
+		Slug:        "p-conc",
 		Nama:        "Paroki Conc",
 	})
 	s.Created()

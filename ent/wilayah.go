@@ -33,7 +33,9 @@ type Wilayah struct {
 	// Jenis holds the value of the "jenis" field.
 	Jenis wilayah.Jenis `json:"jenis,omitempty"`
 	// Kode holds the value of the "kode" field.
-	Kode string `json:"kode,omitempty"`
+	Kode int `json:"kode,omitempty"`
+	// Slug holds the value of the "slug" field.
+	Slug string `json:"slug,omitempty"`
 	// Nama holds the value of the "nama" field.
 	Nama string `json:"nama,omitempty"`
 	// Koordinator holds the value of the "koordinator" field.
@@ -75,7 +77,9 @@ func (*Wilayah) scanValues(columns []string) ([]any, error) {
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
 		case wilayah.FieldActive:
 			values[i] = new(sql.NullBool)
-		case wilayah.FieldJenis, wilayah.FieldKode, wilayah.FieldNama, wilayah.FieldKoordinator, wilayah.FieldTeleponKoordinator:
+		case wilayah.FieldKode:
+			values[i] = new(sql.NullInt64)
+		case wilayah.FieldJenis, wilayah.FieldSlug, wilayah.FieldNama, wilayah.FieldKoordinator, wilayah.FieldTeleponKoordinator:
 			values[i] = new(sql.NullString)
 		case wilayah.FieldCreatedAt, wilayah.FieldUpdatedAt, wilayah.FieldDeletedAt:
 			values[i] = new(sql.NullTime)
@@ -148,10 +152,16 @@ func (_m *Wilayah) assignValues(columns []string, values []any) error {
 				_m.Jenis = wilayah.Jenis(value.String)
 			}
 		case wilayah.FieldKode:
-			if value, ok := values[i].(*sql.NullString); !ok {
+			if value, ok := values[i].(*sql.NullInt64); !ok {
 				return fmt.Errorf("unexpected type %T for field kode", values[i])
 			} else if value.Valid {
-				_m.Kode = value.String
+				_m.Kode = int(value.Int64)
+			}
+		case wilayah.FieldSlug:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field slug", values[i])
+			} else if value.Valid {
+				_m.Slug = value.String
 			}
 		case wilayah.FieldNama:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -248,7 +258,10 @@ func (_m *Wilayah) String() string {
 	builder.WriteString(fmt.Sprintf("%v", _m.Jenis))
 	builder.WriteString(", ")
 	builder.WriteString("kode=")
-	builder.WriteString(_m.Kode)
+	builder.WriteString(fmt.Sprintf("%v", _m.Kode))
+	builder.WriteString(", ")
+	builder.WriteString("slug=")
+	builder.WriteString(_m.Slug)
 	builder.WriteString(", ")
 	builder.WriteString("nama=")
 	builder.WriteString(_m.Nama)

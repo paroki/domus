@@ -156,15 +156,36 @@ func (_u *ParokiUpdate) ClearIndukID() *ParokiUpdate {
 }
 
 // SetKode sets the "kode" field.
-func (_u *ParokiUpdate) SetKode(v string) *ParokiUpdate {
+func (_u *ParokiUpdate) SetKode(v int) *ParokiUpdate {
+	_u.mutation.ResetKode()
 	_u.mutation.SetKode(v)
 	return _u
 }
 
 // SetNillableKode sets the "kode" field if the given value is not nil.
-func (_u *ParokiUpdate) SetNillableKode(v *string) *ParokiUpdate {
+func (_u *ParokiUpdate) SetNillableKode(v *int) *ParokiUpdate {
 	if v != nil {
 		_u.SetKode(*v)
+	}
+	return _u
+}
+
+// AddKode adds value to the "kode" field.
+func (_u *ParokiUpdate) AddKode(v int) *ParokiUpdate {
+	_u.mutation.AddKode(v)
+	return _u
+}
+
+// SetSlug sets the "slug" field.
+func (_u *ParokiUpdate) SetSlug(v string) *ParokiUpdate {
+	_u.mutation.SetSlug(v)
+	return _u
+}
+
+// SetNillableSlug sets the "slug" field if the given value is not nil.
+func (_u *ParokiUpdate) SetNillableSlug(v *string) *ParokiUpdate {
+	if v != nil {
+		_u.SetSlug(*v)
 	}
 	return _u
 }
@@ -683,6 +704,11 @@ func (_u *ParokiUpdate) check() error {
 			return &ValidationError{Name: "kode", err: fmt.Errorf(`ent: validator failed for field "Paroki.kode": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.Slug(); ok {
+		if err := paroki.SlugValidator(v); err != nil {
+			return &ValidationError{Name: "slug", err: fmt.Errorf(`ent: validator failed for field "Paroki.slug": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.Nama(); ok {
 		if err := paroki.NamaValidator(v); err != nil {
 			return &ValidationError{Name: "nama", err: fmt.Errorf(`ent: validator failed for field "Paroki.nama": %w`, err)}
@@ -728,7 +754,13 @@ func (_u *ParokiUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		_spec.ClearField(paroki.FieldDeletedAt, field.TypeTime)
 	}
 	if value, ok := _u.mutation.Kode(); ok {
-		_spec.SetField(paroki.FieldKode, field.TypeString, value)
+		_spec.SetField(paroki.FieldKode, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedKode(); ok {
+		_spec.AddField(paroki.FieldKode, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.Slug(); ok {
+		_spec.SetField(paroki.FieldSlug, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.KodeResmi(); ok {
 		_spec.SetField(paroki.FieldKodeResmi, field.TypeString, value)
@@ -1213,15 +1245,36 @@ func (_u *ParokiUpdateOne) ClearIndukID() *ParokiUpdateOne {
 }
 
 // SetKode sets the "kode" field.
-func (_u *ParokiUpdateOne) SetKode(v string) *ParokiUpdateOne {
+func (_u *ParokiUpdateOne) SetKode(v int) *ParokiUpdateOne {
+	_u.mutation.ResetKode()
 	_u.mutation.SetKode(v)
 	return _u
 }
 
 // SetNillableKode sets the "kode" field if the given value is not nil.
-func (_u *ParokiUpdateOne) SetNillableKode(v *string) *ParokiUpdateOne {
+func (_u *ParokiUpdateOne) SetNillableKode(v *int) *ParokiUpdateOne {
 	if v != nil {
 		_u.SetKode(*v)
+	}
+	return _u
+}
+
+// AddKode adds value to the "kode" field.
+func (_u *ParokiUpdateOne) AddKode(v int) *ParokiUpdateOne {
+	_u.mutation.AddKode(v)
+	return _u
+}
+
+// SetSlug sets the "slug" field.
+func (_u *ParokiUpdateOne) SetSlug(v string) *ParokiUpdateOne {
+	_u.mutation.SetSlug(v)
+	return _u
+}
+
+// SetNillableSlug sets the "slug" field if the given value is not nil.
+func (_u *ParokiUpdateOne) SetNillableSlug(v *string) *ParokiUpdateOne {
+	if v != nil {
+		_u.SetSlug(*v)
 	}
 	return _u
 }
@@ -1753,6 +1806,11 @@ func (_u *ParokiUpdateOne) check() error {
 			return &ValidationError{Name: "kode", err: fmt.Errorf(`ent: validator failed for field "Paroki.kode": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.Slug(); ok {
+		if err := paroki.SlugValidator(v); err != nil {
+			return &ValidationError{Name: "slug", err: fmt.Errorf(`ent: validator failed for field "Paroki.slug": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.Nama(); ok {
 		if err := paroki.NamaValidator(v); err != nil {
 			return &ValidationError{Name: "nama", err: fmt.Errorf(`ent: validator failed for field "Paroki.nama": %w`, err)}
@@ -1815,7 +1873,13 @@ func (_u *ParokiUpdateOne) sqlSave(ctx context.Context) (_node *Paroki, err erro
 		_spec.ClearField(paroki.FieldDeletedAt, field.TypeTime)
 	}
 	if value, ok := _u.mutation.Kode(); ok {
-		_spec.SetField(paroki.FieldKode, field.TypeString, value)
+		_spec.SetField(paroki.FieldKode, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedKode(); ok {
+		_spec.AddField(paroki.FieldKode, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.Slug(); ok {
+		_spec.SetField(paroki.FieldSlug, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.KodeResmi(); ok {
 		_spec.SetField(paroki.FieldKodeResmi, field.TypeString, value)

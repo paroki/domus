@@ -36,7 +36,8 @@ func (Lingkungan) Fields() []ent.Field {
 	return []ent.Field{
 		field.UUID("paroki_id", uuid.UUID{}),
 		field.UUID("wilayah_id", uuid.UUID{}),
-		field.String("kode").NotEmpty(),
+		field.Int("kode").Positive(),
+		field.String("slug").NotEmpty(),
 		field.String("nama").NotEmpty(),
 		field.String("pelindung").Optional().Nillable(),
 		field.String("ketua").Optional().Nillable(),
@@ -60,6 +61,7 @@ func (Lingkungan) Edges() []ent.Edge {
 func (Lingkungan) Indexes() []ent.Index {
 	return []ent.Index{
 		index.Fields("paroki_id", "kode").Unique(),
+		index.Fields("paroki_id", "slug").Unique(),
 		index.Fields("paroki_id", "wilayah_id", "active"),
 	}
 }

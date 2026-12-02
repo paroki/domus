@@ -51,13 +51,15 @@ func TestKlerusMCPTools_RafaelRoutingAndCRUD(t *testing.T) {
 	require.NoError(t, err)
 
 	keu, err := db.Keuskupan.Create().
-		SetKode("keu-mcp").
+		SetKode(1).
+		SetSlug("keu-mcp").
 		SetNama("Keuskupan MCP").
 		Save(ctx)
 	require.NoError(t, err)
 	par, err := db.Paroki.Create().
 		SetKeuskupanID(keu.ID).
-		SetKode("par-mcp").
+		SetKode(1).
+		SetSlug("par-mcp").
 		SetNama("Paroki MCP").
 		Save(ctx)
 	require.NoError(t, err)

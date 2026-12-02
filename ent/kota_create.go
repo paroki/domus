@@ -95,8 +95,14 @@ func (_c *KotaCreate) SetNillableDeletedAt(v *time.Time) *KotaCreate {
 }
 
 // SetKode sets the "kode" field.
-func (_c *KotaCreate) SetKode(v string) *KotaCreate {
+func (_c *KotaCreate) SetKode(v int) *KotaCreate {
 	_c.mutation.SetKode(v)
+	return _c
+}
+
+// SetSlug sets the "slug" field.
+func (_c *KotaCreate) SetSlug(v string) *KotaCreate {
+	_c.mutation.SetSlug(v)
 	return _c
 }
 
@@ -260,6 +266,14 @@ func (_c *KotaCreate) check() error {
 			return &ValidationError{Name: "kode", err: fmt.Errorf(`ent: validator failed for field "Kota.kode": %w`, err)}
 		}
 	}
+	if _, ok := _c.mutation.Slug(); !ok {
+		return &ValidationError{Name: "slug", err: errors.New(`ent: missing required field "Kota.slug"`)}
+	}
+	if v, ok := _c.mutation.Slug(); ok {
+		if err := kota.SlugValidator(v); err != nil {
+			return &ValidationError{Name: "slug", err: fmt.Errorf(`ent: validator failed for field "Kota.slug": %w`, err)}
+		}
+	}
 	if _, ok := _c.mutation.Nama(); !ok {
 		return &ValidationError{Name: "nama", err: errors.New(`ent: missing required field "Kota.nama"`)}
 	}
@@ -327,8 +341,12 @@ func (_c *KotaCreate) createSpec() (*Kota, *sqlgraph.CreateSpec) {
 		_node.DeletedAt = &value
 	}
 	if value, ok := _c.mutation.Kode(); ok {
-		_spec.SetField(kota.FieldKode, field.TypeString, value)
+		_spec.SetField(kota.FieldKode, field.TypeInt, value)
 		_node.Kode = value
+	}
+	if value, ok := _c.mutation.Slug(); ok {
+		_spec.SetField(kota.FieldSlug, field.TypeString, value)
+		_node.Slug = value
 	}
 	if value, ok := _c.mutation.Nama(); ok {
 		_spec.SetField(kota.FieldNama, field.TypeString, value)

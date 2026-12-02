@@ -29,7 +29,9 @@ type Kota struct {
 	// DeletedAt holds the value of the "deleted_at" field.
 	DeletedAt *time.Time `json:"deleted_at,omitempty"`
 	// Kode holds the value of the "kode" field.
-	Kode string `json:"kode,omitempty"`
+	Kode int `json:"kode,omitempty"`
+	// Slug holds the value of the "slug" field.
+	Slug string `json:"slug,omitempty"`
 	// Nama holds the value of the "nama" field.
 	Nama string `json:"nama,omitempty"`
 	// Active holds the value of the "active" field.
@@ -89,7 +91,9 @@ func (*Kota) scanValues(columns []string) ([]any, error) {
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
 		case kota.FieldActive:
 			values[i] = new(sql.NullBool)
-		case kota.FieldKode, kota.FieldNama:
+		case kota.FieldKode:
+			values[i] = new(sql.NullInt64)
+		case kota.FieldSlug, kota.FieldNama:
 			values[i] = new(sql.NullString)
 		case kota.FieldCreatedAt, kota.FieldUpdatedAt, kota.FieldDeletedAt:
 			values[i] = new(sql.NullTime)
@@ -150,10 +154,16 @@ func (_m *Kota) assignValues(columns []string, values []any) error {
 				*_m.DeletedAt = value.Time
 			}
 		case kota.FieldKode:
-			if value, ok := values[i].(*sql.NullString); !ok {
+			if value, ok := values[i].(*sql.NullInt64); !ok {
 				return fmt.Errorf("unexpected type %T for field kode", values[i])
 			} else if value.Valid {
-				_m.Kode = value.String
+				_m.Kode = int(value.Int64)
+			}
+		case kota.FieldSlug:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field slug", values[i])
+			} else if value.Valid {
+				_m.Slug = value.String
 			}
 		case kota.FieldNama:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -240,7 +250,10 @@ func (_m *Kota) String() string {
 	}
 	builder.WriteString(", ")
 	builder.WriteString("kode=")
-	builder.WriteString(_m.Kode)
+	builder.WriteString(fmt.Sprintf("%v", _m.Kode))
+	builder.WriteString(", ")
+	builder.WriteString("slug=")
+	builder.WriteString(_m.Slug)
 	builder.WriteString(", ")
 	builder.WriteString("nama=")
 	builder.WriteString(_m.Nama)

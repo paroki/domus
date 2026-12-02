@@ -119,7 +119,8 @@ type TenantWilayahResponse struct {
 	ID                 uuid.UUID `json:"id"`
 	ParokiID           uuid.UUID `json:"parokiId"`
 	Jenis              string    `json:"jenis"`
-	Kode               string    `json:"kode"`
+	Kode               int       `json:"kode"`
+	Slug               string    `json:"slug"`
 	Nama               string    `json:"nama"`
 	Koordinator        *string   `json:"koordinator,omitempty"`
 	TeleponKoordinator *string   `json:"teleponKoordinator,omitempty"`
@@ -131,7 +132,8 @@ type TenantWilayahResponse struct {
 // TenantWilayahSearchFilter filters wilayah search results.
 type TenantWilayahSearchFilter struct {
 	Jenis  string `json:"jenis,omitempty" validate:"omitempty,oneof=wilayah stasi"`
-	Kode   string `json:"kode,omitempty"`
+	Kode   *int   `json:"kode,omitempty"`
+	Slug   string `json:"slug,omitempty"`
 	Active *bool  `json:"active,omitempty"`
 }
 
@@ -146,7 +148,8 @@ type TenantSearchWilayahRequest struct {
 // TenantCreateWilayahRequest creates a new Wilayah or Stasi in the active paroki.
 type TenantCreateWilayahRequest struct {
 	Jenis              string  `json:"jenis,omitempty" validate:"omitempty,oneof=wilayah stasi"`
-	Kode               string  `json:"kode" validate:"required"`
+	Kode               int     `json:"kode" validate:"required,gt=0"`
+	Slug               string  `json:"slug" validate:"required"`
 	Nama               string  `json:"nama" validate:"required,min=1"`
 	Koordinator        *string `json:"koordinator,omitempty"`
 	TeleponKoordinator *string `json:"teleponKoordinator,omitempty"`
@@ -155,7 +158,8 @@ type TenantCreateWilayahRequest struct {
 // TenantUpdateWilayahRequest updates an existing Wilayah or Stasi.
 type TenantUpdateWilayahRequest struct {
 	Jenis              *string `json:"jenis,omitempty" validate:"omitempty,oneof=wilayah stasi"`
-	Kode               *string `json:"kode,omitempty"`
+	Kode               *int    `json:"kode,omitempty" validate:"omitempty,gt=0"`
+	Slug               *string `json:"slug,omitempty"`
 	Nama               *string `json:"nama,omitempty" validate:"omitempty,min=1"`
 	Koordinator        *string `json:"koordinator,omitempty"`
 	TeleponKoordinator *string `json:"teleponKoordinator,omitempty"`
@@ -167,7 +171,8 @@ type TenantLingkunganResponse struct {
 	ID           uuid.UUID `json:"id"`
 	ParokiID     uuid.UUID `json:"parokiId"`
 	WilayahID    uuid.UUID `json:"wilayahId"`
-	Kode         string    `json:"kode"`
+	Kode         int       `json:"kode"`
+	Slug         string    `json:"slug"`
 	Nama         string    `json:"nama"`
 	Pelindung    *string   `json:"pelindung,omitempty"`
 	Ketua        *string   `json:"ketua,omitempty"`
@@ -180,7 +185,8 @@ type TenantLingkunganResponse struct {
 // TenantLingkunganSearchFilter filters lingkungan search results.
 type TenantLingkunganSearchFilter struct {
 	WilayahID *uuid.UUID `json:"wilayahId,omitempty"`
-	Kode      string     `json:"kode,omitempty"`
+	Kode      *int       `json:"kode,omitempty"`
+	Slug      string     `json:"slug,omitempty"`
 	Active    *bool      `json:"active,omitempty"`
 }
 
@@ -195,7 +201,8 @@ type TenantSearchLingkunganRequest struct {
 // TenantCreateLingkunganRequest creates a new Lingkungan in the active paroki.
 type TenantCreateLingkunganRequest struct {
 	WilayahID    uuid.UUID `json:"wilayahId" validate:"required"`
-	Kode         string    `json:"kode" validate:"required"`
+	Kode         int       `json:"kode" validate:"required,gt=0"`
+	Slug         string    `json:"slug" validate:"required"`
 	Nama         string    `json:"nama" validate:"required,min=1"`
 	Pelindung    *string   `json:"pelindung,omitempty"`
 	Ketua        *string   `json:"ketua,omitempty"`
@@ -205,7 +212,8 @@ type TenantCreateLingkunganRequest struct {
 // TenantUpdateLingkunganRequest updates an existing Lingkungan.
 type TenantUpdateLingkunganRequest struct {
 	WilayahID    *uuid.UUID `json:"wilayahId,omitempty"`
-	Kode         *string    `json:"kode,omitempty"`
+	Kode         *int       `json:"kode,omitempty" validate:"omitempty,gt=0"`
+	Slug         *string    `json:"slug,omitempty"`
 	Nama         *string    `json:"nama,omitempty" validate:"omitempty,min=1"`
 	Pelindung    *string    `json:"pelindung,omitempty"`
 	Ketua        *string    `json:"ketua,omitempty"`

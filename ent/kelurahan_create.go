@@ -101,8 +101,14 @@ func (_c *KelurahanCreate) SetKecamatanID(v uuid.UUID) *KelurahanCreate {
 }
 
 // SetKode sets the "kode" field.
-func (_c *KelurahanCreate) SetKode(v string) *KelurahanCreate {
+func (_c *KelurahanCreate) SetKode(v int) *KelurahanCreate {
 	_c.mutation.SetKode(v)
+	return _c
+}
+
+// SetSlug sets the "slug" field.
+func (_c *KelurahanCreate) SetSlug(v string) *KelurahanCreate {
+	_c.mutation.SetSlug(v)
 	return _c
 }
 
@@ -273,6 +279,14 @@ func (_c *KelurahanCreate) check() error {
 			return &ValidationError{Name: "kode", err: fmt.Errorf(`ent: validator failed for field "Kelurahan.kode": %w`, err)}
 		}
 	}
+	if _, ok := _c.mutation.Slug(); !ok {
+		return &ValidationError{Name: "slug", err: errors.New(`ent: missing required field "Kelurahan.slug"`)}
+	}
+	if v, ok := _c.mutation.Slug(); ok {
+		if err := kelurahan.SlugValidator(v); err != nil {
+			return &ValidationError{Name: "slug", err: fmt.Errorf(`ent: validator failed for field "Kelurahan.slug": %w`, err)}
+		}
+	}
 	if _, ok := _c.mutation.Nama(); !ok {
 		return &ValidationError{Name: "nama", err: errors.New(`ent: missing required field "Kelurahan.nama"`)}
 	}
@@ -343,8 +357,12 @@ func (_c *KelurahanCreate) createSpec() (*Kelurahan, *sqlgraph.CreateSpec) {
 		_node.DeletedAt = &value
 	}
 	if value, ok := _c.mutation.Kode(); ok {
-		_spec.SetField(kelurahan.FieldKode, field.TypeString, value)
+		_spec.SetField(kelurahan.FieldKode, field.TypeInt, value)
 		_node.Kode = value
+	}
+	if value, ok := _c.mutation.Slug(); ok {
+		_spec.SetField(kelurahan.FieldSlug, field.TypeString, value)
+		_node.Slug = value
 	}
 	if value, ok := _c.mutation.Nama(); ok {
 		_spec.SetField(kelurahan.FieldNama, field.TypeString, value)

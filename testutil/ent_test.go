@@ -242,7 +242,8 @@ func TestRefSchemas_TerritoryHierarchyAndUniqueness(t *testing.T) {
 	client := testutil.NewEntClient(t)
 
 	keuskupan, err := client.Keuskupan.Create().
-		SetKode("KAJ").
+		SetKode(1).
+		SetSlug("kaj").
 		SetNama("Keuskupan Agung Jakarta").
 		Save(ctx)
 	require.NoError(t, err)
@@ -251,7 +252,8 @@ func TestRefSchemas_TerritoryHierarchyAndUniqueness(t *testing.T) {
 
 	p1, err := client.Paroki.Create().
 		SetKeuskupan(keuskupan).
-		SetKode("P001").
+		SetKode(1).
+		SetSlug("p001").
 		SetNama("Paroki Katedral").
 		Save(ctx)
 	require.NoError(t, err)
@@ -259,14 +261,16 @@ func TestRefSchemas_TerritoryHierarchyAndUniqueness(t *testing.T) {
 
 	p2, err := client.Paroki.Create().
 		SetKeuskupan(keuskupan).
-		SetKode("P002").
+		SetKode(2).
+		SetSlug("p002").
 		SetNama("Paroki Blok B").
 		Save(ctx)
 	require.NoError(t, err)
 
 	w1, err := client.Wilayah.Create().
 		SetParokiID(p1.ID).
-		SetKode("WIL-01").
+		SetKode(1).
+		SetSlug("wil-01").
 		SetNama("Wilayah 1").
 		Save(ctx)
 	require.NoError(t, err)
@@ -275,7 +279,8 @@ func TestRefSchemas_TerritoryHierarchyAndUniqueness(t *testing.T) {
 	// Same (paroki_id, kode) on Wilayah fails; different paroki succeeds.
 	_, err = client.Wilayah.Create().
 		SetParokiID(p1.ID).
-		SetKode("WIL-01").
+		SetKode(1).
+		SetSlug("wil-dup").
 		SetNama("Wilayah Duplikat").
 		Save(ctx)
 	require.Error(t, err)
@@ -284,7 +289,8 @@ func TestRefSchemas_TerritoryHierarchyAndUniqueness(t *testing.T) {
 	w2, err := client.Wilayah.Create().
 		SetParokiID(p2.ID).
 		SetJenis(wilayah.JenisStasi).
-		SetKode("WIL-01").
+		SetKode(1).
+		SetSlug("wil-01").
 		SetNama("Stasi 1").
 		Save(ctx)
 	require.NoError(t, err)
@@ -293,7 +299,8 @@ func TestRefSchemas_TerritoryHierarchyAndUniqueness(t *testing.T) {
 	l1, err := client.Lingkungan.Create().
 		SetParokiID(p1.ID).
 		SetWilayah(w1).
-		SetKode("LING-01").
+		SetKode(1).
+		SetSlug("ling-01").
 		SetNama("Lingkungan 1").
 		Save(ctx)
 	require.NoError(t, err)
@@ -304,7 +311,8 @@ func TestRefSchemas_TerritoryHierarchyAndUniqueness(t *testing.T) {
 	_, err = client.Lingkungan.Create().
 		SetParokiID(p1.ID).
 		SetWilayah(w1).
-		SetKode("LING-01").
+		SetKode(1).
+		SetSlug("ling-dup").
 		SetNama("Lingkungan Duplikat").
 		Save(ctx)
 	require.Error(t, err)
@@ -325,9 +333,9 @@ func TestLookupAndPeriodSchemas_GlobalVsTenantAndPersistence(t *testing.T) {
 	ctx := context.Background()
 	client := testutil.NewEntClient(t)
 
-	keuskupan, err := client.Keuskupan.Create().SetKode("KBD").SetNama("Keuskupan Bandung").Save(ctx)
+	keuskupan, err := client.Keuskupan.Create().SetKode(1).SetSlug("kbd").SetNama("Keuskupan Bandung").Save(ctx)
 	require.NoError(t, err)
-	paroki, err := client.Paroki.Create().SetKeuskupan(keuskupan).SetKode("P-KBD-01").SetNama("Paroki Katedral Bandung").Save(ctx)
+	paroki, err := client.Paroki.Create().SetKeuskupan(keuskupan).SetKode(1).SetSlug("p-kbd-01").SetNama("Paroki Katedral Bandung").Save(ctx)
 	require.NoError(t, err)
 
 	// Global lookup (paroki_id = nil)

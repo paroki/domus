@@ -113,15 +113,36 @@ func (_u *KelurahanUpdate) SetNillableKecamatanID(v *uuid.UUID) *KelurahanUpdate
 }
 
 // SetKode sets the "kode" field.
-func (_u *KelurahanUpdate) SetKode(v string) *KelurahanUpdate {
+func (_u *KelurahanUpdate) SetKode(v int) *KelurahanUpdate {
+	_u.mutation.ResetKode()
 	_u.mutation.SetKode(v)
 	return _u
 }
 
 // SetNillableKode sets the "kode" field if the given value is not nil.
-func (_u *KelurahanUpdate) SetNillableKode(v *string) *KelurahanUpdate {
+func (_u *KelurahanUpdate) SetNillableKode(v *int) *KelurahanUpdate {
 	if v != nil {
 		_u.SetKode(*v)
+	}
+	return _u
+}
+
+// AddKode adds value to the "kode" field.
+func (_u *KelurahanUpdate) AddKode(v int) *KelurahanUpdate {
+	_u.mutation.AddKode(v)
+	return _u
+}
+
+// SetSlug sets the "slug" field.
+func (_u *KelurahanUpdate) SetSlug(v string) *KelurahanUpdate {
+	_u.mutation.SetSlug(v)
+	return _u
+}
+
+// SetNillableSlug sets the "slug" field if the given value is not nil.
+func (_u *KelurahanUpdate) SetNillableSlug(v *string) *KelurahanUpdate {
+	if v != nil {
+		_u.SetSlug(*v)
 	}
 	return _u
 }
@@ -311,6 +332,11 @@ func (_u *KelurahanUpdate) check() error {
 			return &ValidationError{Name: "kode", err: fmt.Errorf(`ent: validator failed for field "Kelurahan.kode": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.Slug(); ok {
+		if err := kelurahan.SlugValidator(v); err != nil {
+			return &ValidationError{Name: "slug", err: fmt.Errorf(`ent: validator failed for field "Kelurahan.slug": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.Nama(); ok {
 		if err := kelurahan.NamaValidator(v); err != nil {
 			return &ValidationError{Name: "nama", err: fmt.Errorf(`ent: validator failed for field "Kelurahan.nama": %w`, err)}
@@ -356,7 +382,13 @@ func (_u *KelurahanUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		_spec.ClearField(kelurahan.FieldDeletedAt, field.TypeTime)
 	}
 	if value, ok := _u.mutation.Kode(); ok {
-		_spec.SetField(kelurahan.FieldKode, field.TypeString, value)
+		_spec.SetField(kelurahan.FieldKode, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedKode(); ok {
+		_spec.AddField(kelurahan.FieldKode, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.Slug(); ok {
+		_spec.SetField(kelurahan.FieldSlug, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.Nama(); ok {
 		_spec.SetField(kelurahan.FieldNama, field.TypeString, value)
@@ -590,15 +622,36 @@ func (_u *KelurahanUpdateOne) SetNillableKecamatanID(v *uuid.UUID) *KelurahanUpd
 }
 
 // SetKode sets the "kode" field.
-func (_u *KelurahanUpdateOne) SetKode(v string) *KelurahanUpdateOne {
+func (_u *KelurahanUpdateOne) SetKode(v int) *KelurahanUpdateOne {
+	_u.mutation.ResetKode()
 	_u.mutation.SetKode(v)
 	return _u
 }
 
 // SetNillableKode sets the "kode" field if the given value is not nil.
-func (_u *KelurahanUpdateOne) SetNillableKode(v *string) *KelurahanUpdateOne {
+func (_u *KelurahanUpdateOne) SetNillableKode(v *int) *KelurahanUpdateOne {
 	if v != nil {
 		_u.SetKode(*v)
+	}
+	return _u
+}
+
+// AddKode adds value to the "kode" field.
+func (_u *KelurahanUpdateOne) AddKode(v int) *KelurahanUpdateOne {
+	_u.mutation.AddKode(v)
+	return _u
+}
+
+// SetSlug sets the "slug" field.
+func (_u *KelurahanUpdateOne) SetSlug(v string) *KelurahanUpdateOne {
+	_u.mutation.SetSlug(v)
+	return _u
+}
+
+// SetNillableSlug sets the "slug" field if the given value is not nil.
+func (_u *KelurahanUpdateOne) SetNillableSlug(v *string) *KelurahanUpdateOne {
+	if v != nil {
+		_u.SetSlug(*v)
 	}
 	return _u
 }
@@ -801,6 +854,11 @@ func (_u *KelurahanUpdateOne) check() error {
 			return &ValidationError{Name: "kode", err: fmt.Errorf(`ent: validator failed for field "Kelurahan.kode": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.Slug(); ok {
+		if err := kelurahan.SlugValidator(v); err != nil {
+			return &ValidationError{Name: "slug", err: fmt.Errorf(`ent: validator failed for field "Kelurahan.slug": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.Nama(); ok {
 		if err := kelurahan.NamaValidator(v); err != nil {
 			return &ValidationError{Name: "nama", err: fmt.Errorf(`ent: validator failed for field "Kelurahan.nama": %w`, err)}
@@ -863,7 +921,13 @@ func (_u *KelurahanUpdateOne) sqlSave(ctx context.Context) (_node *Kelurahan, er
 		_spec.ClearField(kelurahan.FieldDeletedAt, field.TypeTime)
 	}
 	if value, ok := _u.mutation.Kode(); ok {
-		_spec.SetField(kelurahan.FieldKode, field.TypeString, value)
+		_spec.SetField(kelurahan.FieldKode, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedKode(); ok {
+		_spec.AddField(kelurahan.FieldKode, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.Slug(); ok {
+		_spec.SetField(kelurahan.FieldSlug, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.Nama(); ok {
 		_spec.SetField(kelurahan.FieldNama, field.TypeString, value)

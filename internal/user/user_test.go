@@ -187,9 +187,9 @@ func (s *UserFeatureSuite) TestMiddleware_CookieBearerTenantAndDisabled() {
 	s.Equal("BAD_REQUEST", s.GetErrorResponse().Error.Code)
 
 	// Valid X-Paroki-Id -> 200 with ParokiID
-	kTest, err := s.client.Keuskupan.Create().SetKode("kaj-mw").SetNama("KAJ MW").Save(ctx)
+	kTest, err := s.client.Keuskupan.Create().SetKode(1).SetSlug("kaj-mw").SetNama("KAJ MW").Save(ctx)
 	s.Require().NoError(err)
-	pTest, err := s.client.Paroki.Create().SetKeuskupanID(kTest.ID).SetKode("p-mw").SetNama("Paroki MW").Save(ctx)
+	pTest, err := s.client.Paroki.Create().SetKeuskupanID(kTest.ID).SetKode(1).SetSlug("p-mw").SetNama("Paroki MW").Save(ctx)
 	s.Require().NoError(err)
 	_, err = s.client.Tenant.Create().SetScopeType(tenant.ScopeTypeParoki).SetKeuskupanID(kTest.ID).SetParokiID(pTest.ID).SetStatus(tenant.StatusActive).Save(ctx)
 	s.Require().NoError(err)
@@ -453,19 +453,22 @@ func (s *UserFeatureSuite) TestAuthRolesAndMeOrgAdminResolution() {
 	s.Require().NoError(err)
 
 	keuskupan, err := s.client.Keuskupan.Create().
-		SetKode("KAJ").
+		SetKode(1).
+		SetSlug("kaj").
 		SetNama("Keuskupan Agung Jakarta").
 		Save(ctx)
 	s.Require().NoError(err)
 	paroki1, err := s.client.Paroki.Create().
 		SetKeuskupanID(keuskupan.ID).
-		SetKode("P1").
+		SetKode(1).
+		SetSlug("p1").
 		SetNama("Paroki 1").
 		Save(ctx)
 	s.Require().NoError(err)
 	paroki2, err := s.client.Paroki.Create().
 		SetKeuskupanID(keuskupan.ID).
-		SetKode("P2").
+		SetKode(2).
+		SetSlug("p2").
 		SetNama("Paroki 2").
 		Save(ctx)
 	s.Require().NoError(err)
@@ -1015,14 +1018,16 @@ func (s *UserFeatureSuite) TestCantusAdmin_CreateUpdateDeleteReactivateAndSearch
 func (s *UserFeatureSuite) TestResolveByChannel_AutoResolveAndLazyHeal() {
 	ctx := context.Background()
 	keuskupan, err := s.client.Keuskupan.Create().
-		SetKode("KAJ").
+		SetKode(1).
+		SetSlug("kaj").
 		SetNama("Keuskupan Agung Jakarta").
 		Save(ctx)
 	s.Require().NoError(err)
 
 	p1, err := s.client.Paroki.Create().
 		SetKeuskupanID(keuskupan.ID).
-		SetKode("P1").
+		SetKode(1).
+		SetSlug("p1").
 		SetNama("Paroki 1").
 		SetActive(true).
 		SetCreatedAt(time.Now().UTC().Add(-2 * time.Hour)).
@@ -1031,7 +1036,8 @@ func (s *UserFeatureSuite) TestResolveByChannel_AutoResolveAndLazyHeal() {
 
 	p2, err := s.client.Paroki.Create().
 		SetKeuskupanID(keuskupan.ID).
-		SetKode("P2").
+		SetKode(2).
+		SetSlug("p2").
 		SetNama("Paroki 2").
 		SetActive(true).
 		SetCreatedAt(time.Now().UTC().Add(-1 * time.Hour)).

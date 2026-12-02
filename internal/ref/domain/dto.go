@@ -9,7 +9,8 @@ import (
 // KeuskupanResponse is the public API representation of a Keuskupan.
 type KeuskupanResponse struct {
 	ID          uuid.UUID  `json:"id"`
-	Kode        string     `json:"kode"`
+	Kode        int        `json:"kode"`
+	Slug        string     `json:"slug"`
 	Nama        string     `json:"nama"`
 	Uskup       *string    `json:"uskup,omitempty"`
 	Alamat      *string    `json:"alamat,omitempty"`
@@ -29,7 +30,8 @@ type KeuskupanResponse struct {
 
 // KeuskupanSearchFilter filters keuskupan search results.
 type KeuskupanSearchFilter struct {
-	Kode   string `json:"kode,omitempty"`
+	Kode   *int   `json:"kode,omitempty"`
+	Slug   string `json:"slug,omitempty"`
 	Active *bool  `json:"active,omitempty"`
 }
 
@@ -43,7 +45,8 @@ type SearchKeuskupanRequest struct {
 
 // CreateKeuskupanRequest creates a new Keuskupan.
 type CreateKeuskupanRequest struct {
-	Kode        string     `json:"kode" validate:"required"`
+	Kode        int        `json:"kode" validate:"required,gt=0"`
+	Slug        string     `json:"slug" validate:"required"`
 	Nama        string     `json:"nama" validate:"required,min=1"`
 	Uskup       *string    `json:"uskup,omitempty"`
 	Alamat      *string    `json:"alamat,omitempty"`
@@ -61,7 +64,8 @@ type CreateKeuskupanRequest struct {
 
 // UpdateKeuskupanRequest updates an existing Keuskupan.
 type UpdateKeuskupanRequest struct {
-	Kode             *string    `json:"kode,omitempty"`
+	Kode             *int       `json:"kode,omitempty" validate:"omitempty,gt=0"`
+	Slug             *string    `json:"slug,omitempty"`
 	Nama             *string    `json:"nama,omitempty" validate:"omitempty,min=1"`
 	Uskup            *string    `json:"uskup,omitempty"`
 	Alamat           *string    `json:"alamat,omitempty"`
@@ -84,7 +88,8 @@ type ParokiResponse struct {
 	KeuskupanID  uuid.UUID  `json:"keuskupanId"`
 	KevikepanID  *uuid.UUID `json:"kevikepanId,omitempty"`
 	IndukID      *uuid.UUID `json:"indukId,omitempty"`
-	Kode         string     `json:"kode"`
+	Kode         int        `json:"kode"`
+	Slug         string     `json:"slug"`
 	KodeResmi    *string    `json:"kodeResmi,omitempty"`
 	Nama         string     `json:"nama"`
 	Pelindung    *string    `json:"pelindung,omitempty"`
@@ -109,7 +114,8 @@ type ParokiResponse struct {
 type ParokiSearchFilter struct {
 	KeuskupanID *uuid.UUID `json:"keuskupanId,omitempty"`
 	KevikepanID *uuid.UUID `json:"kevikepanId,omitempty"`
-	Kode        string     `json:"kode,omitempty"`
+	Kode        *int       `json:"kode,omitempty"`
+	Slug        string     `json:"slug,omitempty"`
 	Active      *bool      `json:"active,omitempty"`
 	MemberOnly  *bool      `json:"memberOnly,omitempty"`
 }
@@ -127,7 +133,8 @@ type CreateParokiRequest struct {
 	KeuskupanID  uuid.UUID  `json:"keuskupanId" validate:"required"`
 	KevikepanID  *uuid.UUID `json:"kevikepanId,omitempty"`
 	IndukID      *uuid.UUID `json:"indukId,omitempty"`
-	Kode         string     `json:"kode" validate:"required"`
+	Kode         int        `json:"kode" validate:"required,gt=0"`
+	Slug         string     `json:"slug" validate:"required"`
 	KodeResmi    *string    `json:"kodeResmi,omitempty"`
 	Nama         string     `json:"nama" validate:"required,min=1"`
 	Pelindung    *string    `json:"pelindung,omitempty"`
@@ -151,7 +158,8 @@ type UpdateParokiRequest struct {
 	KeuskupanID      *uuid.UUID `json:"keuskupanId,omitempty"`
 	KevikepanID      *uuid.UUID `json:"kevikepanId,omitempty"`
 	IndukID          *uuid.UUID `json:"indukId,omitempty"`
-	Kode             *string    `json:"kode,omitempty"`
+	Kode             *int       `json:"kode,omitempty" validate:"omitempty,gt=0"`
+	Slug             *string    `json:"slug,omitempty"`
 	KodeResmi        *string    `json:"kodeResmi,omitempty"`
 	Nama             *string    `json:"nama,omitempty" validate:"omitempty,min=1"`
 	Pelindung        *string    `json:"pelindung,omitempty"`
@@ -222,7 +230,8 @@ type UpdateLookupRequest struct {
 type KevikepanResponse struct {
 	ID          uuid.UUID `json:"id"`
 	KeuskupanID uuid.UUID `json:"keuskupanId"`
-	Kode        string    `json:"kode"`
+	Kode        int       `json:"kode"`
+	Slug        string    `json:"slug"`
 	Nama        string    `json:"nama"`
 	Vikep       *string   `json:"vikep,omitempty"`
 	Alamat      *string   `json:"alamat,omitempty"`
@@ -236,7 +245,8 @@ type KevikepanResponse struct {
 // KevikepanSearchFilter filters kevikepan search results.
 type KevikepanSearchFilter struct {
 	KeuskupanID *uuid.UUID `json:"keuskupanId,omitempty"`
-	Kode        string     `json:"kode,omitempty"`
+	Kode        *int       `json:"kode,omitempty"`
+	Slug        string     `json:"slug,omitempty"`
 	Active      *bool      `json:"active,omitempty"`
 }
 
@@ -251,7 +261,8 @@ type SearchKevikepanRequest struct {
 // CreateKevikepanRequest creates a new Kevikepan.
 type CreateKevikepanRequest struct {
 	KeuskupanID uuid.UUID `json:"keuskupanId" validate:"required"`
-	Kode        string    `json:"kode" validate:"required"`
+	Kode        int       `json:"kode" validate:"required,gt=0"`
+	Slug        string    `json:"slug" validate:"required"`
 	Nama        string    `json:"nama" validate:"required,min=1"`
 	Vikep       *string   `json:"vikep,omitempty"`
 	Alamat      *string   `json:"alamat,omitempty"`
@@ -263,7 +274,8 @@ type CreateKevikepanRequest struct {
 // UpdateKevikepanRequest updates an existing Kevikepan.
 type UpdateKevikepanRequest struct {
 	KeuskupanID *uuid.UUID `json:"keuskupanId,omitempty"`
-	Kode        *string    `json:"kode,omitempty"`
+	Kode        *int       `json:"kode,omitempty" validate:"omitempty,gt=0"`
+	Slug        *string    `json:"slug,omitempty"`
 	Nama        *string    `json:"nama,omitempty" validate:"omitempty,min=1"`
 	Vikep       *string    `json:"vikep,omitempty"`
 	Alamat      *string    `json:"alamat,omitempty"`
@@ -275,7 +287,8 @@ type UpdateKevikepanRequest struct {
 // KotaResponse is the public API representation of a Kota.
 type KotaResponse struct {
 	ID        uuid.UUID `json:"id"`
-	Kode      string    `json:"kode"`
+	Kode      int       `json:"kode"`
+	Slug      string    `json:"slug"`
 	Nama      string    `json:"nama"`
 	Active    bool      `json:"active"`
 	CreatedAt time.Time `json:"createdAt"`
@@ -284,7 +297,8 @@ type KotaResponse struct {
 
 // KotaSearchFilter filters kota search results.
 type KotaSearchFilter struct {
-	Kode   string `json:"kode,omitempty"`
+	Kode   *int   `json:"kode,omitempty"`
+	Slug   string `json:"slug,omitempty"`
 	Active *bool  `json:"active,omitempty"`
 }
 
@@ -298,14 +312,16 @@ type SearchKotaRequest struct {
 
 // CreateKotaRequest creates a new Kota.
 type CreateKotaRequest struct {
-	Kode   string `json:"kode" validate:"required"`
+	Kode   int    `json:"kode" validate:"required,gt=0"`
+	Slug   string `json:"slug" validate:"required"`
 	Nama   string `json:"nama" validate:"required,min=1"`
 	Active *bool  `json:"active,omitempty"`
 }
 
 // UpdateKotaRequest updates an existing Kota.
 type UpdateKotaRequest struct {
-	Kode   *string `json:"kode,omitempty"`
+	Kode   *int    `json:"kode,omitempty" validate:"omitempty,gt=0"`
+	Slug   *string `json:"slug,omitempty"`
 	Nama   *string `json:"nama,omitempty" validate:"omitempty,min=1"`
 	Active *bool   `json:"active,omitempty"`
 }
@@ -314,7 +330,8 @@ type UpdateKotaRequest struct {
 type KecamatanResponse struct {
 	ID        uuid.UUID `json:"id"`
 	KotaID    uuid.UUID `json:"kotaId"`
-	Kode      string    `json:"kode"`
+	Kode      int       `json:"kode"`
+	Slug      string    `json:"slug"`
 	Nama      string    `json:"nama"`
 	Active    bool      `json:"active"`
 	CreatedAt time.Time `json:"createdAt"`
@@ -324,7 +341,8 @@ type KecamatanResponse struct {
 // KecamatanSearchFilter filters kecamatan search results.
 type KecamatanSearchFilter struct {
 	KotaID *uuid.UUID `json:"kotaId,omitempty"`
-	Kode   string     `json:"kode,omitempty"`
+	Kode   *int       `json:"kode,omitempty"`
+	Slug   string     `json:"slug,omitempty"`
 	Active *bool      `json:"active,omitempty"`
 }
 
@@ -339,7 +357,8 @@ type SearchKecamatanRequest struct {
 // CreateKecamatanRequest creates a new Kecamatan.
 type CreateKecamatanRequest struct {
 	KotaID uuid.UUID `json:"kotaId" validate:"required"`
-	Kode   string    `json:"kode" validate:"required"`
+	Kode   int       `json:"kode" validate:"required,gt=0"`
+	Slug   string    `json:"slug" validate:"required"`
 	Nama   string    `json:"nama" validate:"required,min=1"`
 	Active *bool     `json:"active,omitempty"`
 }
@@ -347,7 +366,8 @@ type CreateKecamatanRequest struct {
 // UpdateKecamatanRequest updates an existing Kecamatan.
 type UpdateKecamatanRequest struct {
 	KotaID *uuid.UUID `json:"kotaId,omitempty"`
-	Kode   *string    `json:"kode,omitempty"`
+	Kode   *int       `json:"kode,omitempty" validate:"omitempty,gt=0"`
+	Slug   *string    `json:"slug,omitempty"`
 	Nama   *string    `json:"nama,omitempty" validate:"omitempty,min=1"`
 	Active *bool      `json:"active,omitempty"`
 }
@@ -356,7 +376,8 @@ type UpdateKecamatanRequest struct {
 type KelurahanResponse struct {
 	ID          uuid.UUID `json:"id"`
 	KecamatanID uuid.UUID `json:"kecamatanId"`
-	Kode        string    `json:"kode"`
+	Kode        int       `json:"kode"`
+	Slug        string    `json:"slug"`
 	Nama        string    `json:"nama"`
 	KodePos     *string   `json:"kodePos,omitempty"`
 	Active      bool      `json:"active"`
@@ -367,7 +388,8 @@ type KelurahanResponse struct {
 // KelurahanSearchFilter filters kelurahan search results.
 type KelurahanSearchFilter struct {
 	KecamatanID *uuid.UUID `json:"kecamatanId,omitempty"`
-	Kode        string     `json:"kode,omitempty"`
+	Kode        *int       `json:"kode,omitempty"`
+	Slug        string     `json:"slug,omitempty"`
 	Active      *bool      `json:"active,omitempty"`
 }
 
@@ -382,7 +404,8 @@ type SearchKelurahanRequest struct {
 // CreateKelurahanRequest creates a new Kelurahan.
 type CreateKelurahanRequest struct {
 	KecamatanID uuid.UUID `json:"kecamatanId" validate:"required"`
-	Kode        string    `json:"kode" validate:"required"`
+	Kode        int       `json:"kode" validate:"required,gt=0"`
+	Slug        string    `json:"slug" validate:"required"`
 	Nama        string    `json:"nama" validate:"required,min=1"`
 	KodePos     *string   `json:"kodePos,omitempty"`
 	Active      *bool     `json:"active,omitempty"`
@@ -391,7 +414,8 @@ type CreateKelurahanRequest struct {
 // UpdateKelurahanRequest updates an existing Kelurahan.
 type UpdateKelurahanRequest struct {
 	KecamatanID *uuid.UUID `json:"kecamatanId,omitempty"`
-	Kode        *string    `json:"kode,omitempty"`
+	Kode        *int       `json:"kode,omitempty" validate:"omitempty,gt=0"`
+	Slug        *string    `json:"slug,omitempty"`
 	Nama        *string    `json:"nama,omitempty" validate:"omitempty,min=1"`
 	KodePos     *string    `json:"kodePos,omitempty"`
 	Active      *bool      `json:"active,omitempty"`

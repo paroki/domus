@@ -35,7 +35,8 @@ func (Kelurahan) Mixin() []ent.Mixin {
 func (Kelurahan) Fields() []ent.Field {
 	return []ent.Field{
 		field.UUID("kecamatan_id", uuid.UUID{}),
-		field.String("kode").NotEmpty(),
+		field.Int("kode").Positive(),
+		field.String("slug").NotEmpty(),
 		field.String("nama").NotEmpty(),
 		field.String("kode_pos").Optional().Nillable(),
 		field.Bool("active").Default(true),
@@ -59,6 +60,7 @@ func (Kelurahan) Edges() []ent.Edge {
 func (Kelurahan) Indexes() []ent.Index {
 	return []ent.Index{
 		index.Fields("kecamatan_id", "kode").Unique(),
+		index.Fields("kecamatan_id", "slug").Unique(),
 		index.Fields("kecamatan_id", "active"),
 	}
 }

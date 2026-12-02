@@ -14,7 +14,8 @@ import (
 
 // KeuskupanInput holds mutable fields for creating or reactivating a Keuskupan.
 type KeuskupanInput struct {
-	Kode        string
+	Kode        int
+	Slug        string
 	Nama        string
 	Uskup       *string
 	Alamat      *string
@@ -32,7 +33,8 @@ type KeuskupanInput struct {
 
 // KeuskupanUpdate holds optional fields for updating a Keuskupan.
 type KeuskupanUpdate struct {
-	Kode             *string
+	Kode             *int
+	Slug             *string
 	Nama             *string
 	Uskup            *string
 	Alamat           *string
@@ -53,7 +55,8 @@ type KeuskupanUpdate struct {
 func (r *Repository) SearchKeuskupan(
 	ctx context.Context,
 	q string,
-	kode string,
+	kode *int,
+	slug string,
 	active *bool,
 	cursorCreatedAt *time.Time,
 	cursorID *uuid.UUID,
@@ -62,12 +65,15 @@ func (r *Repository) SearchKeuskupan(
 	query := r.client.Keuskupan.Query().Where(keuskupan.DeletedAtIsNil())
 	if q != "" {
 		query = query.Where(keuskupan.Or(
-			keuskupan.KodeContainsFold(q),
+			keuskupan.SlugContainsFold(q),
 			keuskupan.NamaContainsFold(q),
 		))
 	}
-	if kode != "" {
-		query = query.Where(keuskupan.KodeEqualFold(kode))
+	if kode != nil {
+		query = query.Where(keuskupan.KodeEQ(*kode))
+	}
+	if slug != "" {
+		query = query.Where(keuskupan.SlugEqualFold(slug))
 	}
 	if active != nil {
 		query = query.Where(keuskupan.ActiveEQ(*active))
@@ -95,9 +101,16 @@ func (r *Repository) FindKeuskupanByID(ctx context.Context, id uuid.UUID) (*ent.
 }
 
 // FindKeuskupanByKodeIncludeDeleted returns a Keuskupan by kode, including soft-deleted rows.
-func (r *Repository) FindKeuskupanByKodeIncludeDeleted(ctx context.Context, kode string) (*ent.Keuskupan, error) {
+func (r *Repository) FindKeuskupanByKodeIncludeDeleted(ctx context.Context, kode int) (*ent.Keuskupan, error) {
 	return r.client.Keuskupan.Query().
 		Where(keuskupan.KodeEQ(kode)).
+		Only(ctx)
+}
+
+// FindKeuskupanBySlugIncludeDeleted returns a Keuskupan by slug, including soft-deleted rows.
+func (r *Repository) FindKeuskupanBySlugIncludeDeleted(ctx context.Context, slug string) (*ent.Keuskupan, error) {
+	return r.client.Keuskupan.Query().
+		Where(keuskupan.SlugEQ(slug)).
 		Only(ctx)
 }
 
@@ -105,6 +118,7 @@ func (r *Repository) FindKeuskupanByKodeIncludeDeleted(ctx context.Context, kode
 func (r *Repository) CreateKeuskupan(ctx context.Context, in KeuskupanInput) (*ent.Keuskupan, error) {
 	return r.client.Keuskupan.Create().
 		SetKode(in.Kode).
+		SetSlug(in.Slug).
 		SetNama(in.Nama).
 		SetNillableUskup(in.Uskup).
 		SetNillableAlamat(in.Alamat).
@@ -126,6 +140,7 @@ func (r *Repository) ReactivateKeuskupan(ctx context.Context, id uuid.UUID, in K
 	upd := r.client.Keuskupan.UpdateOneID(id).
 		ClearDeletedAt().
 		SetKode(in.Kode).
+		SetSlug(in.Slug).
 		SetNama(in.Nama).
 		SetActive(in.Active)
 	setOrClearString(in.Uskup, upd.SetUskup, upd.ClearUskup)
@@ -150,6 +165,9 @@ func (r *Repository) UpdateKeuskupan(ctx context.Context, id uuid.UUID, in Keusk
 	upd := r.client.Keuskupan.UpdateOneID(id)
 	if in.Kode != nil {
 		upd.SetKode(*in.Kode)
+	}
+	if in.Slug != nil {
+		upd.SetSlug(*in.Slug)
 	}
 	if in.Nama != nil {
 		upd.SetNama(*in.Nama)

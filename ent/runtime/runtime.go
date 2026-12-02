@@ -339,13 +339,17 @@ func init() {
 	// kecamatanDescKode is the schema descriptor for kode field.
 	kecamatanDescKode := kecamatanFields[1].Descriptor()
 	// kecamatan.KodeValidator is a validator for the "kode" field. It is called by the builders before save.
-	kecamatan.KodeValidator = kecamatanDescKode.Validators[0].(func(string) error)
+	kecamatan.KodeValidator = kecamatanDescKode.Validators[0].(func(int) error)
+	// kecamatanDescSlug is the schema descriptor for slug field.
+	kecamatanDescSlug := kecamatanFields[2].Descriptor()
+	// kecamatan.SlugValidator is a validator for the "slug" field. It is called by the builders before save.
+	kecamatan.SlugValidator = kecamatanDescSlug.Validators[0].(func(string) error)
 	// kecamatanDescNama is the schema descriptor for nama field.
-	kecamatanDescNama := kecamatanFields[2].Descriptor()
+	kecamatanDescNama := kecamatanFields[3].Descriptor()
 	// kecamatan.NamaValidator is a validator for the "nama" field. It is called by the builders before save.
 	kecamatan.NamaValidator = kecamatanDescNama.Validators[0].(func(string) error)
 	// kecamatanDescActive is the schema descriptor for active field.
-	kecamatanDescActive := kecamatanFields[3].Descriptor()
+	kecamatanDescActive := kecamatanFields[4].Descriptor()
 	// kecamatan.DefaultActive holds the default value on creation for the active field.
 	kecamatan.DefaultActive = kecamatanDescActive.Default.(bool)
 	// kecamatanDescID is the schema descriptor for id field.
@@ -409,13 +413,17 @@ func init() {
 	// kelurahanDescKode is the schema descriptor for kode field.
 	kelurahanDescKode := kelurahanFields[1].Descriptor()
 	// kelurahan.KodeValidator is a validator for the "kode" field. It is called by the builders before save.
-	kelurahan.KodeValidator = kelurahanDescKode.Validators[0].(func(string) error)
+	kelurahan.KodeValidator = kelurahanDescKode.Validators[0].(func(int) error)
+	// kelurahanDescSlug is the schema descriptor for slug field.
+	kelurahanDescSlug := kelurahanFields[2].Descriptor()
+	// kelurahan.SlugValidator is a validator for the "slug" field. It is called by the builders before save.
+	kelurahan.SlugValidator = kelurahanDescSlug.Validators[0].(func(string) error)
 	// kelurahanDescNama is the schema descriptor for nama field.
-	kelurahanDescNama := kelurahanFields[2].Descriptor()
+	kelurahanDescNama := kelurahanFields[3].Descriptor()
 	// kelurahan.NamaValidator is a validator for the "nama" field. It is called by the builders before save.
 	kelurahan.NamaValidator = kelurahanDescNama.Validators[0].(func(string) error)
 	// kelurahanDescActive is the schema descriptor for active field.
-	kelurahanDescActive := kelurahanFields[4].Descriptor()
+	kelurahanDescActive := kelurahanFields[5].Descriptor()
 	// kelurahan.DefaultActive holds the default value on creation for the active field.
 	kelurahan.DefaultActive = kelurahanDescActive.Default.(bool)
 	// kelurahanDescID is the schema descriptor for id field.
@@ -444,13 +452,17 @@ func init() {
 	// keuskupanDescKode is the schema descriptor for kode field.
 	keuskupanDescKode := keuskupanFields[0].Descriptor()
 	// keuskupan.KodeValidator is a validator for the "kode" field. It is called by the builders before save.
-	keuskupan.KodeValidator = keuskupanDescKode.Validators[0].(func(string) error)
+	keuskupan.KodeValidator = keuskupanDescKode.Validators[0].(func(int) error)
+	// keuskupanDescSlug is the schema descriptor for slug field.
+	keuskupanDescSlug := keuskupanFields[1].Descriptor()
+	// keuskupan.SlugValidator is a validator for the "slug" field. It is called by the builders before save.
+	keuskupan.SlugValidator = keuskupanDescSlug.Validators[0].(func(string) error)
 	// keuskupanDescNama is the schema descriptor for nama field.
-	keuskupanDescNama := keuskupanFields[1].Descriptor()
+	keuskupanDescNama := keuskupanFields[2].Descriptor()
 	// keuskupan.NamaValidator is a validator for the "nama" field. It is called by the builders before save.
 	keuskupan.NamaValidator = keuskupanDescNama.Validators[0].(func(string) error)
 	// keuskupanDescActive is the schema descriptor for active field.
-	keuskupanDescActive := keuskupanFields[13].Descriptor()
+	keuskupanDescActive := keuskupanFields[14].Descriptor()
 	// keuskupan.DefaultActive holds the default value on creation for the active field.
 	keuskupan.DefaultActive = keuskupanDescActive.Default.(bool)
 	// keuskupanDescID is the schema descriptor for id field.
@@ -479,13 +491,17 @@ func init() {
 	// kevikepanDescKode is the schema descriptor for kode field.
 	kevikepanDescKode := kevikepanFields[1].Descriptor()
 	// kevikepan.KodeValidator is a validator for the "kode" field. It is called by the builders before save.
-	kevikepan.KodeValidator = kevikepanDescKode.Validators[0].(func(string) error)
+	kevikepan.KodeValidator = kevikepanDescKode.Validators[0].(func(int) error)
+	// kevikepanDescSlug is the schema descriptor for slug field.
+	kevikepanDescSlug := kevikepanFields[2].Descriptor()
+	// kevikepan.SlugValidator is a validator for the "slug" field. It is called by the builders before save.
+	kevikepan.SlugValidator = kevikepanDescSlug.Validators[0].(func(string) error)
 	// kevikepanDescNama is the schema descriptor for nama field.
-	kevikepanDescNama := kevikepanFields[2].Descriptor()
+	kevikepanDescNama := kevikepanFields[3].Descriptor()
 	// kevikepan.NamaValidator is a validator for the "nama" field. It is called by the builders before save.
 	kevikepan.NamaValidator = kevikepanDescNama.Validators[0].(func(string) error)
 	// kevikepanDescActive is the schema descriptor for active field.
-	kevikepanDescActive := kevikepanFields[7].Descriptor()
+	kevikepanDescActive := kevikepanFields[8].Descriptor()
 	// kevikepan.DefaultActive holds the default value on creation for the active field.
 	kevikepan.DefaultActive = kevikepanDescActive.Default.(bool)
 	// kevikepanDescID is the schema descriptor for id field.
@@ -572,13 +588,17 @@ func init() {
 	// kotaDescKode is the schema descriptor for kode field.
 	kotaDescKode := kotaFields[0].Descriptor()
 	// kota.KodeValidator is a validator for the "kode" field. It is called by the builders before save.
-	kota.KodeValidator = kotaDescKode.Validators[0].(func(string) error)
+	kota.KodeValidator = kotaDescKode.Validators[0].(func(int) error)
+	// kotaDescSlug is the schema descriptor for slug field.
+	kotaDescSlug := kotaFields[1].Descriptor()
+	// kota.SlugValidator is a validator for the "slug" field. It is called by the builders before save.
+	kota.SlugValidator = kotaDescSlug.Validators[0].(func(string) error)
 	// kotaDescNama is the schema descriptor for nama field.
-	kotaDescNama := kotaFields[1].Descriptor()
+	kotaDescNama := kotaFields[2].Descriptor()
 	// kota.NamaValidator is a validator for the "nama" field. It is called by the builders before save.
 	kota.NamaValidator = kotaDescNama.Validators[0].(func(string) error)
 	// kotaDescActive is the schema descriptor for active field.
-	kotaDescActive := kotaFields[2].Descriptor()
+	kotaDescActive := kotaFields[3].Descriptor()
 	// kota.DefaultActive holds the default value on creation for the active field.
 	kota.DefaultActive = kotaDescActive.Default.(bool)
 	// kotaDescID is the schema descriptor for id field.
@@ -607,13 +627,17 @@ func init() {
 	// lingkunganDescKode is the schema descriptor for kode field.
 	lingkunganDescKode := lingkunganFields[2].Descriptor()
 	// lingkungan.KodeValidator is a validator for the "kode" field. It is called by the builders before save.
-	lingkungan.KodeValidator = lingkunganDescKode.Validators[0].(func(string) error)
+	lingkungan.KodeValidator = lingkunganDescKode.Validators[0].(func(int) error)
+	// lingkunganDescSlug is the schema descriptor for slug field.
+	lingkunganDescSlug := lingkunganFields[3].Descriptor()
+	// lingkungan.SlugValidator is a validator for the "slug" field. It is called by the builders before save.
+	lingkungan.SlugValidator = lingkunganDescSlug.Validators[0].(func(string) error)
 	// lingkunganDescNama is the schema descriptor for nama field.
-	lingkunganDescNama := lingkunganFields[3].Descriptor()
+	lingkunganDescNama := lingkunganFields[4].Descriptor()
 	// lingkungan.NamaValidator is a validator for the "nama" field. It is called by the builders before save.
 	lingkungan.NamaValidator = lingkunganDescNama.Validators[0].(func(string) error)
 	// lingkunganDescActive is the schema descriptor for active field.
-	lingkunganDescActive := lingkunganFields[7].Descriptor()
+	lingkunganDescActive := lingkunganFields[8].Descriptor()
 	// lingkungan.DefaultActive holds the default value on creation for the active field.
 	lingkungan.DefaultActive = lingkunganDescActive.Default.(bool)
 	// lingkunganDescID is the schema descriptor for id field.
@@ -937,13 +961,17 @@ func init() {
 	// parokiDescKode is the schema descriptor for kode field.
 	parokiDescKode := parokiFields[3].Descriptor()
 	// paroki.KodeValidator is a validator for the "kode" field. It is called by the builders before save.
-	paroki.KodeValidator = parokiDescKode.Validators[0].(func(string) error)
+	paroki.KodeValidator = parokiDescKode.Validators[0].(func(int) error)
+	// parokiDescSlug is the schema descriptor for slug field.
+	parokiDescSlug := parokiFields[4].Descriptor()
+	// paroki.SlugValidator is a validator for the "slug" field. It is called by the builders before save.
+	paroki.SlugValidator = parokiDescSlug.Validators[0].(func(string) error)
 	// parokiDescNama is the schema descriptor for nama field.
-	parokiDescNama := parokiFields[5].Descriptor()
+	parokiDescNama := parokiFields[6].Descriptor()
 	// paroki.NamaValidator is a validator for the "nama" field. It is called by the builders before save.
 	paroki.NamaValidator = parokiDescNama.Validators[0].(func(string) error)
 	// parokiDescActive is the schema descriptor for active field.
-	parokiDescActive := parokiFields[19].Descriptor()
+	parokiDescActive := parokiFields[20].Descriptor()
 	// paroki.DefaultActive holds the default value on creation for the active field.
 	paroki.DefaultActive = parokiDescActive.Default.(bool)
 	// parokiDescID is the schema descriptor for id field.
@@ -1470,13 +1498,17 @@ func init() {
 	// wilayahDescKode is the schema descriptor for kode field.
 	wilayahDescKode := wilayahFields[2].Descriptor()
 	// wilayah.KodeValidator is a validator for the "kode" field. It is called by the builders before save.
-	wilayah.KodeValidator = wilayahDescKode.Validators[0].(func(string) error)
+	wilayah.KodeValidator = wilayahDescKode.Validators[0].(func(int) error)
+	// wilayahDescSlug is the schema descriptor for slug field.
+	wilayahDescSlug := wilayahFields[3].Descriptor()
+	// wilayah.SlugValidator is a validator for the "slug" field. It is called by the builders before save.
+	wilayah.SlugValidator = wilayahDescSlug.Validators[0].(func(string) error)
 	// wilayahDescNama is the schema descriptor for nama field.
-	wilayahDescNama := wilayahFields[3].Descriptor()
+	wilayahDescNama := wilayahFields[4].Descriptor()
 	// wilayah.NamaValidator is a validator for the "nama" field. It is called by the builders before save.
 	wilayah.NamaValidator = wilayahDescNama.Validators[0].(func(string) error)
 	// wilayahDescActive is the schema descriptor for active field.
-	wilayahDescActive := wilayahFields[6].Descriptor()
+	wilayahDescActive := wilayahFields[7].Descriptor()
 	// wilayah.DefaultActive holds the default value on creation for the active field.
 	wilayah.DefaultActive = wilayahDescActive.Default.(bool)
 	// wilayahDescID is the schema descriptor for id field.

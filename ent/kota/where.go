@@ -82,8 +82,13 @@ func DeletedAt(v time.Time) predicate.Kota {
 }
 
 // Kode applies equality check predicate on the "kode" field. It's identical to KodeEQ.
-func Kode(v string) predicate.Kota {
+func Kode(v int) predicate.Kota {
 	return predicate.Kota(sql.FieldEQ(FieldKode, v))
+}
+
+// Slug applies equality check predicate on the "slug" field. It's identical to SlugEQ.
+func Slug(v string) predicate.Kota {
+	return predicate.Kota(sql.FieldEQ(FieldSlug, v))
 }
 
 // Nama applies equality check predicate on the "nama" field. It's identical to NamaEQ.
@@ -327,68 +332,108 @@ func DeletedAtNotNil() predicate.Kota {
 }
 
 // KodeEQ applies the EQ predicate on the "kode" field.
-func KodeEQ(v string) predicate.Kota {
+func KodeEQ(v int) predicate.Kota {
 	return predicate.Kota(sql.FieldEQ(FieldKode, v))
 }
 
 // KodeNEQ applies the NEQ predicate on the "kode" field.
-func KodeNEQ(v string) predicate.Kota {
+func KodeNEQ(v int) predicate.Kota {
 	return predicate.Kota(sql.FieldNEQ(FieldKode, v))
 }
 
 // KodeIn applies the In predicate on the "kode" field.
-func KodeIn(vs ...string) predicate.Kota {
+func KodeIn(vs ...int) predicate.Kota {
 	return predicate.Kota(sql.FieldIn(FieldKode, vs...))
 }
 
 // KodeNotIn applies the NotIn predicate on the "kode" field.
-func KodeNotIn(vs ...string) predicate.Kota {
+func KodeNotIn(vs ...int) predicate.Kota {
 	return predicate.Kota(sql.FieldNotIn(FieldKode, vs...))
 }
 
 // KodeGT applies the GT predicate on the "kode" field.
-func KodeGT(v string) predicate.Kota {
+func KodeGT(v int) predicate.Kota {
 	return predicate.Kota(sql.FieldGT(FieldKode, v))
 }
 
 // KodeGTE applies the GTE predicate on the "kode" field.
-func KodeGTE(v string) predicate.Kota {
+func KodeGTE(v int) predicate.Kota {
 	return predicate.Kota(sql.FieldGTE(FieldKode, v))
 }
 
 // KodeLT applies the LT predicate on the "kode" field.
-func KodeLT(v string) predicate.Kota {
+func KodeLT(v int) predicate.Kota {
 	return predicate.Kota(sql.FieldLT(FieldKode, v))
 }
 
 // KodeLTE applies the LTE predicate on the "kode" field.
-func KodeLTE(v string) predicate.Kota {
+func KodeLTE(v int) predicate.Kota {
 	return predicate.Kota(sql.FieldLTE(FieldKode, v))
 }
 
-// KodeContains applies the Contains predicate on the "kode" field.
-func KodeContains(v string) predicate.Kota {
-	return predicate.Kota(sql.FieldContains(FieldKode, v))
+// SlugEQ applies the EQ predicate on the "slug" field.
+func SlugEQ(v string) predicate.Kota {
+	return predicate.Kota(sql.FieldEQ(FieldSlug, v))
 }
 
-// KodeHasPrefix applies the HasPrefix predicate on the "kode" field.
-func KodeHasPrefix(v string) predicate.Kota {
-	return predicate.Kota(sql.FieldHasPrefix(FieldKode, v))
+// SlugNEQ applies the NEQ predicate on the "slug" field.
+func SlugNEQ(v string) predicate.Kota {
+	return predicate.Kota(sql.FieldNEQ(FieldSlug, v))
 }
 
-// KodeHasSuffix applies the HasSuffix predicate on the "kode" field.
-func KodeHasSuffix(v string) predicate.Kota {
-	return predicate.Kota(sql.FieldHasSuffix(FieldKode, v))
+// SlugIn applies the In predicate on the "slug" field.
+func SlugIn(vs ...string) predicate.Kota {
+	return predicate.Kota(sql.FieldIn(FieldSlug, vs...))
 }
 
-// KodeEqualFold applies the EqualFold predicate on the "kode" field.
-func KodeEqualFold(v string) predicate.Kota {
-	return predicate.Kota(sql.FieldEqualFold(FieldKode, v))
+// SlugNotIn applies the NotIn predicate on the "slug" field.
+func SlugNotIn(vs ...string) predicate.Kota {
+	return predicate.Kota(sql.FieldNotIn(FieldSlug, vs...))
 }
 
-// KodeContainsFold applies the ContainsFold predicate on the "kode" field.
-func KodeContainsFold(v string) predicate.Kota {
-	return predicate.Kota(sql.FieldContainsFold(FieldKode, v))
+// SlugGT applies the GT predicate on the "slug" field.
+func SlugGT(v string) predicate.Kota {
+	return predicate.Kota(sql.FieldGT(FieldSlug, v))
+}
+
+// SlugGTE applies the GTE predicate on the "slug" field.
+func SlugGTE(v string) predicate.Kota {
+	return predicate.Kota(sql.FieldGTE(FieldSlug, v))
+}
+
+// SlugLT applies the LT predicate on the "slug" field.
+func SlugLT(v string) predicate.Kota {
+	return predicate.Kota(sql.FieldLT(FieldSlug, v))
+}
+
+// SlugLTE applies the LTE predicate on the "slug" field.
+func SlugLTE(v string) predicate.Kota {
+	return predicate.Kota(sql.FieldLTE(FieldSlug, v))
+}
+
+// SlugContains applies the Contains predicate on the "slug" field.
+func SlugContains(v string) predicate.Kota {
+	return predicate.Kota(sql.FieldContains(FieldSlug, v))
+}
+
+// SlugHasPrefix applies the HasPrefix predicate on the "slug" field.
+func SlugHasPrefix(v string) predicate.Kota {
+	return predicate.Kota(sql.FieldHasPrefix(FieldSlug, v))
+}
+
+// SlugHasSuffix applies the HasSuffix predicate on the "slug" field.
+func SlugHasSuffix(v string) predicate.Kota {
+	return predicate.Kota(sql.FieldHasSuffix(FieldSlug, v))
+}
+
+// SlugEqualFold applies the EqualFold predicate on the "slug" field.
+func SlugEqualFold(v string) predicate.Kota {
+	return predicate.Kota(sql.FieldEqualFold(FieldSlug, v))
+}
+
+// SlugContainsFold applies the ContainsFold predicate on the "slug" field.
+func SlugContainsFold(v string) predicate.Kota {
+	return predicate.Kota(sql.FieldContainsFold(FieldSlug, v))
 }
 
 // NamaEQ applies the EQ predicate on the "nama" field.

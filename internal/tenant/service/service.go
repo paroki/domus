@@ -183,11 +183,11 @@ func (s *Service) canManageTenant(p authx.Principal, t *ent.Tenant) (bool, error
 	return false, nil
 }
 
-func normalizeKode(raw string) (string, error) {
+func normalizeSlug(raw string) (string, error) {
 	s := strings.ToLower(strings.TrimSpace(raw))
 	s = strings.ReplaceAll(s, " ", "-")
 	if !codeRe.MatchString(s) {
-		return "", domain.ValidationError("kode", "INVALID_FORMAT", "Kode must be 2-64 lowercase alphanumeric characters, hyphens, or underscores.")
+		return "", domain.ValidationError("slug", "INVALID_FORMAT", "Slug must be 2-64 lowercase alphanumeric characters, hyphens, or underscores.")
 	}
 	return s, nil
 }

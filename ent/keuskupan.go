@@ -32,7 +32,9 @@ type Keuskupan struct {
 	// DeletedAt holds the value of the "deleted_at" field.
 	DeletedAt *time.Time `json:"deleted_at,omitempty"`
 	// Kode holds the value of the "kode" field.
-	Kode string `json:"kode,omitempty"`
+	Kode int `json:"kode,omitempty"`
+	// Slug holds the value of the "slug" field.
+	Slug string `json:"slug,omitempty"`
 	// Nama holds the value of the "nama" field.
 	Nama string `json:"nama,omitempty"`
 	// Uskup holds the value of the "uskup" field.
@@ -144,7 +146,9 @@ func (*Keuskupan) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullBool)
 		case keuskupan.FieldLatitude, keuskupan.FieldLongitude:
 			values[i] = new(sql.NullFloat64)
-		case keuskupan.FieldKode, keuskupan.FieldNama, keuskupan.FieldUskup, keuskupan.FieldAlamat, keuskupan.FieldTelepon, keuskupan.FieldFax, keuskupan.FieldEmail, keuskupan.FieldWebsite:
+		case keuskupan.FieldKode:
+			values[i] = new(sql.NullInt64)
+		case keuskupan.FieldSlug, keuskupan.FieldNama, keuskupan.FieldUskup, keuskupan.FieldAlamat, keuskupan.FieldTelepon, keuskupan.FieldFax, keuskupan.FieldEmail, keuskupan.FieldWebsite:
 			values[i] = new(sql.NullString)
 		case keuskupan.FieldCreatedAt, keuskupan.FieldUpdatedAt, keuskupan.FieldDeletedAt:
 			values[i] = new(sql.NullTime)
@@ -205,10 +209,16 @@ func (_m *Keuskupan) assignValues(columns []string, values []any) error {
 				*_m.DeletedAt = value.Time
 			}
 		case keuskupan.FieldKode:
-			if value, ok := values[i].(*sql.NullString); !ok {
+			if value, ok := values[i].(*sql.NullInt64); !ok {
 				return fmt.Errorf("unexpected type %T for field kode", values[i])
 			} else if value.Valid {
-				_m.Kode = value.String
+				_m.Kode = int(value.Int64)
+			}
+		case keuskupan.FieldSlug:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field slug", values[i])
+			} else if value.Valid {
+				_m.Slug = value.String
 			}
 		case keuskupan.FieldNama:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -382,7 +392,10 @@ func (_m *Keuskupan) String() string {
 	}
 	builder.WriteString(", ")
 	builder.WriteString("kode=")
-	builder.WriteString(_m.Kode)
+	builder.WriteString(fmt.Sprintf("%v", _m.Kode))
+	builder.WriteString(", ")
+	builder.WriteString("slug=")
+	builder.WriteString(_m.Slug)
 	builder.WriteString(", ")
 	builder.WriteString("nama=")
 	builder.WriteString(_m.Nama)

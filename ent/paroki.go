@@ -40,7 +40,9 @@ type Paroki struct {
 	// IndukID holds the value of the "induk_id" field.
 	IndukID *uuid.UUID `json:"induk_id,omitempty"`
 	// Kode holds the value of the "kode" field.
-	Kode string `json:"kode,omitempty"`
+	Kode int `json:"kode,omitempty"`
+	// Slug holds the value of the "slug" field.
+	Slug string `json:"slug,omitempty"`
 	// KodeResmi holds the value of the "kode_resmi" field.
 	KodeResmi *string `json:"kode_resmi,omitempty"`
 	// Nama holds the value of the "nama" field.
@@ -197,7 +199,9 @@ func (*Paroki) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullBool)
 		case paroki.FieldLatitude, paroki.FieldLongitude:
 			values[i] = new(sql.NullFloat64)
-		case paroki.FieldKode, paroki.FieldKodeResmi, paroki.FieldNama, paroki.FieldPelindung, paroki.FieldPastor, paroki.FieldAlamat, paroki.FieldTelepon, paroki.FieldFax, paroki.FieldEmail, paroki.FieldWebsite, paroki.FieldStatusParoki:
+		case paroki.FieldKode:
+			values[i] = new(sql.NullInt64)
+		case paroki.FieldSlug, paroki.FieldKodeResmi, paroki.FieldNama, paroki.FieldPelindung, paroki.FieldPastor, paroki.FieldAlamat, paroki.FieldTelepon, paroki.FieldFax, paroki.FieldEmail, paroki.FieldWebsite, paroki.FieldStatusParoki:
 			values[i] = new(sql.NullString)
 		case paroki.FieldCreatedAt, paroki.FieldUpdatedAt, paroki.FieldDeletedAt:
 			values[i] = new(sql.NullTime)
@@ -278,10 +282,16 @@ func (_m *Paroki) assignValues(columns []string, values []any) error {
 				*_m.IndukID = *value.S.(*uuid.UUID)
 			}
 		case paroki.FieldKode:
-			if value, ok := values[i].(*sql.NullString); !ok {
+			if value, ok := values[i].(*sql.NullInt64); !ok {
 				return fmt.Errorf("unexpected type %T for field kode", values[i])
 			} else if value.Valid {
-				_m.Kode = value.String
+				_m.Kode = int(value.Int64)
+			}
+		case paroki.FieldSlug:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field slug", values[i])
+			} else if value.Valid {
+				_m.Slug = value.String
 			}
 		case paroki.FieldKodeResmi:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -504,7 +514,10 @@ func (_m *Paroki) String() string {
 	}
 	builder.WriteString(", ")
 	builder.WriteString("kode=")
-	builder.WriteString(_m.Kode)
+	builder.WriteString(fmt.Sprintf("%v", _m.Kode))
+	builder.WriteString(", ")
+	builder.WriteString("slug=")
+	builder.WriteString(_m.Slug)
 	builder.WriteString(", ")
 	if v := _m.KodeResmi; v != nil {
 		builder.WriteString("kode_resmi=")

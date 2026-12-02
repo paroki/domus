@@ -35,7 +35,8 @@ type MCPRefParoki struct {
 	KeuskupanID  string    `json:"keuskupanId"`
 	KevikepanID  *string   `json:"kevikepanId,omitempty"`
 	IndukID      *string   `json:"indukId,omitempty"`
-	Kode         string    `json:"kode"`
+	Kode         int       `json:"kode"`
+	Slug         string    `json:"slug"`
 	KodeResmi    *string   `json:"kodeResmi,omitempty"`
 	Nama         string    `json:"nama"`
 	Pelindung    *string   `json:"pelindung,omitempty"`
@@ -94,7 +95,8 @@ type RefListKevikepanInput struct {
 type MCPRefKevikepan struct {
 	ID          string    `json:"id"`
 	KeuskupanID string    `json:"keuskupanId"`
-	Kode        string    `json:"kode"`
+	Kode        int       `json:"kode"`
+	Slug        string    `json:"slug"`
 	Nama        string    `json:"nama"`
 	Vikep       *string   `json:"vikep,omitempty"`
 	Active      bool      `json:"active"`
@@ -149,6 +151,7 @@ func toMCPRefParoki(res domain.ParokiResponse) MCPRefParoki {
 		KevikepanID:  optUUIDString(res.KevikepanID),
 		IndukID:      optUUIDString(res.IndukID),
 		Kode:         res.Kode,
+		Slug:         res.Slug,
 		KodeResmi:    res.KodeResmi,
 		Nama:         res.Nama,
 		Pelindung:    res.Pelindung,
@@ -317,6 +320,7 @@ func (f *Feature) mcpRefListKevikepan(ctx context.Context, _ *mcp.CallToolReques
 			ID:          k.ID.String(),
 			KeuskupanID: k.KeuskupanID.String(),
 			Kode:        k.Kode,
+			Slug:        k.Slug,
 			Nama:        k.Nama,
 			Vikep:       k.Vikep,
 			Active:      k.Active,

@@ -23,19 +23,21 @@ func (s *Service) SearchParoki(
 	limit int,
 ) ([]domain.ParokiResponse, bool, error) {
 	var keuskupanID, kevikepanID, memberUserID *uuid.UUID
-	var kode string
+	var kode *int
+	var slug string
 	var active *bool
 	if req.Filter != nil {
 		keuskupanID = req.Filter.KeuskupanID
 		kevikepanID = req.Filter.KevikepanID
-		kode = strings.TrimSpace(req.Filter.Kode)
+		kode = req.Filter.Kode
+		slug = strings.TrimSpace(req.Filter.Slug)
 		active = req.Filter.Active
 		if req.Filter.MemberOnly != nil && *req.Filter.MemberOnly {
 			uid := p.UserID
 			memberUserID = &uid
 		}
 	}
-	rows, err := s.repo.SearchParoki(ctx, strings.TrimSpace(req.Q), kode, keuskupanID, kevikepanID, active, memberUserID, cursorCreatedAt, cursorID, limit+1)
+	rows, err := s.repo.SearchParoki(ctx, strings.TrimSpace(req.Q), kode, slug, keuskupanID, kevikepanID, active, memberUserID, cursorCreatedAt, cursorID, limit+1)
 	if err != nil {
 		return nil, false, err
 	}
@@ -63,9 +65,9 @@ func (s *Service) GetParoki(ctx context.Context, id uuid.UUID) (*domain.ParokiRe
 	return &res, nil
 }
 
-// GetParokiByCode returns an active, non-deleted Paroki by kode.
-func (s *Service) GetParokiByCode(ctx context.Context, kode string) (*domain.ParokiResponse, error) {
-	row, err := s.repo.FindParokiByKode(ctx, kode)
+// GetParokiByCode returns an active, non-deleted Paroki by slug.
+func (s *Service) GetParokiByCode(ctx context.Context, slug string) (*domain.ParokiResponse, error) {
+	row, err := s.repo.FindParokiBySlug(ctx, slug)
 	if ent.IsNotFound(err) {
 		return nil, domain.ErrParokiNotFound
 	}
@@ -81,7 +83,10 @@ func (s *Service) CreateParoki(ctx context.Context, p authx.Principal, req domai
 	if err := s.requireKeuskupanDirectoryWrite(p, req.KeuskupanID); err != nil {
 		return domain.ParokiResponse{}, err
 	}
-	kode, err := normalizeKode(req.Kode)
+	if req.Kode <= 0 {
+		return domain.ParokiResponse{}, domain.ValidationError("kode", "INVALID_CODE", "Kode must be a positive integer.")
+	}
+	slug, err := normalizeSlug(req.Slug)
 	if err != nil {
 		return domain.ParokiResponse{}, err
 	}
@@ -141,7 +146,8 @@ func (s *Service) CreateParoki(ctx context.Context, p authx.Principal, req domai
 		KeuskupanID:  req.KeuskupanID,
 		KevikepanID:  kevikepanID,
 		IndukID:      indukID,
-		Kode:         kode,
+		Kode:         req.Kode,
+		Slug:         slug,
 		KodeResmi:    kodeResmi,
 		Nama:         nama,
 		Pelindung:    trimOptString(req.Pelindung),
@@ -162,14 +168,24 @@ func (s *Service) CreateParoki(ctx context.Context, p authx.Principal, req domai
 
 	var out *ent.Paroki
 	err = s.repo.WithTx(ctx, func(txRepo *repo.Repository) error {
-		existing, findErr := txRepo.FindParokiByKodeIncludeDeleted(ctx, kode)
+		existing, findErr := txRepo.FindParokiByKodeIncludeDeleted(ctx, req.Kode)
 		switch {
 		case findErr == nil && existing.DeletedAt == nil:
 			return domain.ErrCodeConflict
 		case findErr == nil && existing.DeletedAt != nil:
+			if slugExisting, slugErr := txRepo.FindParokiBySlugIncludeDeleted(ctx, slug); slugErr == nil && slugExisting.ID != existing.ID {
+				return domain.ErrCodeConflict
+			} else if slugErr != nil && !ent.IsNotFound(slugErr) {
+				return slugErr
+			}
 			out, findErr = txRepo.ReactivateParoki(ctx, existing.ID, in)
 			return findErr
 		case ent.IsNotFound(findErr):
+			if _, slugErr := txRepo.FindParokiBySlugIncludeDeleted(ctx, slug); slugErr == nil {
+				return domain.ErrCodeConflict
+			} else if !ent.IsNotFound(slugErr) {
+				return slugErr
+			}
 			out, findErr = txRepo.CreateParoki(ctx, in)
 			if findErr != nil && ent.IsConstraintError(findErr) {
 				return domain.ErrCodeConflict
@@ -211,7 +227,7 @@ func (s *Service) UpdateParoki(ctx context.Context, p authx.Principal, id uuid.U
 				return domain.ParokiResponse{}, domain.ErrRefForbidden
 			}
 			if req.KeuskupanID != nil || req.KevikepanID != nil || req.IndukID != nil ||
-				req.Kode != nil || req.KodeResmi != nil || req.StatusParoki != nil || req.Active != nil {
+				req.Kode != nil || req.Slug != nil || req.KodeResmi != nil || req.StatusParoki != nil || req.Active != nil {
 				return domain.ParokiResponse{}, domain.ErrRefForbidden
 			}
 		} else if req.KeuskupanID != nil && *req.KeuskupanID != existing.KeuskupanID {
@@ -229,20 +245,35 @@ func (s *Service) UpdateParoki(ctx context.Context, p authx.Principal, id uuid.U
 		effKeuskupanID = *req.KeuskupanID
 	}
 
-	var kodePtr *string
+	var kodePtr *int
 	if req.Kode != nil {
-		normKode, err := normalizeKode(*req.Kode)
-		if err != nil {
-			return domain.ParokiResponse{}, err
+		if *req.Kode <= 0 {
+			return domain.ParokiResponse{}, domain.ValidationError("kode", "INVALID_CODE", "Kode must be a positive integer.")
 		}
-		if normKode != existing.Kode {
-			if _, findErr := s.repo.FindParokiByKodeIncludeDeleted(ctx, normKode); findErr == nil {
+		if *req.Kode != existing.Kode {
+			if _, findErr := s.repo.FindParokiByKodeIncludeDeleted(ctx, *req.Kode); findErr == nil {
 				return domain.ParokiResponse{}, domain.ErrCodeConflict
 			} else if !ent.IsNotFound(findErr) {
 				return domain.ParokiResponse{}, findErr
 			}
 		}
-		kodePtr = &normKode
+		kodePtr = req.Kode
+	}
+
+	var slugPtr *string
+	if req.Slug != nil {
+		normSlug, err := normalizeSlug(*req.Slug)
+		if err != nil {
+			return domain.ParokiResponse{}, err
+		}
+		if normSlug != existing.Slug {
+			if _, findErr := s.repo.FindParokiBySlugIncludeDeleted(ctx, normSlug); findErr == nil {
+				return domain.ParokiResponse{}, domain.ErrCodeConflict
+			} else if !ent.IsNotFound(findErr) {
+				return domain.ParokiResponse{}, findErr
+			}
+		}
+		slugPtr = &normSlug
 	}
 
 	var namaPtr *string
@@ -302,6 +333,7 @@ func (s *Service) UpdateParoki(ctx context.Context, p authx.Principal, id uuid.U
 		KevikepanID:      req.KevikepanID,
 		IndukID:          req.IndukID,
 		Kode:             kodePtr,
+		Slug:             slugPtr,
 		KodeResmi:        kodeResmiPtr,
 		Nama:             namaPtr,
 		Pelindung:        trimOptString(req.Pelindung),
@@ -479,7 +511,7 @@ func normalizeOptStatusParoki(raw *string, keepEmpty bool) (*string, error) {
 		}
 		return nil, nil
 	}
-	norm, err := normalizeKode(trimmed)
+	norm, err := normalizeCode(trimmed)
 	if err != nil {
 		return nil, domain.ValidationError("statusParoki", "INVALID_CODE", "Status paroki must be 2-64 lowercase alphanumeric characters, hyphens, or underscores.")
 	}
@@ -565,6 +597,7 @@ func toParokiResponse(p *ent.Paroki) domain.ParokiResponse {
 		KevikepanID:  p.KevikepanID,
 		IndukID:      p.IndukID,
 		Kode:         p.Kode,
+		Slug:         p.Slug,
 		KodeResmi:    p.KodeResmi,
 		Nama:         p.Nama,
 		Pelindung:    p.Pelindung,

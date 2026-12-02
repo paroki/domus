@@ -99,15 +99,36 @@ func (_u *KotaUpdate) ClearDeletedAt() *KotaUpdate {
 }
 
 // SetKode sets the "kode" field.
-func (_u *KotaUpdate) SetKode(v string) *KotaUpdate {
+func (_u *KotaUpdate) SetKode(v int) *KotaUpdate {
+	_u.mutation.ResetKode()
 	_u.mutation.SetKode(v)
 	return _u
 }
 
 // SetNillableKode sets the "kode" field if the given value is not nil.
-func (_u *KotaUpdate) SetNillableKode(v *string) *KotaUpdate {
+func (_u *KotaUpdate) SetNillableKode(v *int) *KotaUpdate {
 	if v != nil {
 		_u.SetKode(*v)
+	}
+	return _u
+}
+
+// AddKode adds value to the "kode" field.
+func (_u *KotaUpdate) AddKode(v int) *KotaUpdate {
+	_u.mutation.AddKode(v)
+	return _u
+}
+
+// SetSlug sets the "slug" field.
+func (_u *KotaUpdate) SetSlug(v string) *KotaUpdate {
+	_u.mutation.SetSlug(v)
+	return _u
+}
+
+// SetNillableSlug sets the "slug" field if the given value is not nil.
+func (_u *KotaUpdate) SetNillableSlug(v *string) *KotaUpdate {
+	if v != nil {
+		_u.SetSlug(*v)
 	}
 	return _u
 }
@@ -302,6 +323,11 @@ func (_u *KotaUpdate) check() error {
 			return &ValidationError{Name: "kode", err: fmt.Errorf(`ent: validator failed for field "Kota.kode": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.Slug(); ok {
+		if err := kota.SlugValidator(v); err != nil {
+			return &ValidationError{Name: "slug", err: fmt.Errorf(`ent: validator failed for field "Kota.slug": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.Nama(); ok {
 		if err := kota.NamaValidator(v); err != nil {
 			return &ValidationError{Name: "nama", err: fmt.Errorf(`ent: validator failed for field "Kota.nama": %w`, err)}
@@ -344,7 +370,13 @@ func (_u *KotaUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		_spec.ClearField(kota.FieldDeletedAt, field.TypeTime)
 	}
 	if value, ok := _u.mutation.Kode(); ok {
-		_spec.SetField(kota.FieldKode, field.TypeString, value)
+		_spec.SetField(kota.FieldKode, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedKode(); ok {
+		_spec.AddField(kota.FieldKode, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.Slug(); ok {
+		_spec.SetField(kota.FieldSlug, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.Nama(); ok {
 		_spec.SetField(kota.FieldNama, field.TypeString, value)
@@ -574,15 +606,36 @@ func (_u *KotaUpdateOne) ClearDeletedAt() *KotaUpdateOne {
 }
 
 // SetKode sets the "kode" field.
-func (_u *KotaUpdateOne) SetKode(v string) *KotaUpdateOne {
+func (_u *KotaUpdateOne) SetKode(v int) *KotaUpdateOne {
+	_u.mutation.ResetKode()
 	_u.mutation.SetKode(v)
 	return _u
 }
 
 // SetNillableKode sets the "kode" field if the given value is not nil.
-func (_u *KotaUpdateOne) SetNillableKode(v *string) *KotaUpdateOne {
+func (_u *KotaUpdateOne) SetNillableKode(v *int) *KotaUpdateOne {
 	if v != nil {
 		_u.SetKode(*v)
+	}
+	return _u
+}
+
+// AddKode adds value to the "kode" field.
+func (_u *KotaUpdateOne) AddKode(v int) *KotaUpdateOne {
+	_u.mutation.AddKode(v)
+	return _u
+}
+
+// SetSlug sets the "slug" field.
+func (_u *KotaUpdateOne) SetSlug(v string) *KotaUpdateOne {
+	_u.mutation.SetSlug(v)
+	return _u
+}
+
+// SetNillableSlug sets the "slug" field if the given value is not nil.
+func (_u *KotaUpdateOne) SetNillableSlug(v *string) *KotaUpdateOne {
+	if v != nil {
+		_u.SetSlug(*v)
 	}
 	return _u
 }
@@ -790,6 +843,11 @@ func (_u *KotaUpdateOne) check() error {
 			return &ValidationError{Name: "kode", err: fmt.Errorf(`ent: validator failed for field "Kota.kode": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.Slug(); ok {
+		if err := kota.SlugValidator(v); err != nil {
+			return &ValidationError{Name: "slug", err: fmt.Errorf(`ent: validator failed for field "Kota.slug": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.Nama(); ok {
 		if err := kota.NamaValidator(v); err != nil {
 			return &ValidationError{Name: "nama", err: fmt.Errorf(`ent: validator failed for field "Kota.nama": %w`, err)}
@@ -849,7 +907,13 @@ func (_u *KotaUpdateOne) sqlSave(ctx context.Context) (_node *Kota, err error) {
 		_spec.ClearField(kota.FieldDeletedAt, field.TypeTime)
 	}
 	if value, ok := _u.mutation.Kode(); ok {
-		_spec.SetField(kota.FieldKode, field.TypeString, value)
+		_spec.SetField(kota.FieldKode, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedKode(); ok {
+		_spec.AddField(kota.FieldKode, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.Slug(); ok {
+		_spec.SetField(kota.FieldSlug, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.Nama(); ok {
 		_spec.SetField(kota.FieldNama, field.TypeString, value)

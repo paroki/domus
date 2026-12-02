@@ -9504,7 +9504,9 @@ type KecamatanMutation struct {
 	created_by       *uuid.UUID
 	updated_by       *uuid.UUID
 	deleted_at       *time.Time
-	kode             *string
+	kode             *int
+	addkode          *int
+	slug             *string
 	nama             *string
 	active           *bool
 	clearedFields    map[string]struct{}
@@ -9884,12 +9886,13 @@ func (m *KecamatanMutation) ResetKotaID() {
 }
 
 // SetKode sets the "kode" field.
-func (m *KecamatanMutation) SetKode(s string) {
-	m.kode = &s
+func (m *KecamatanMutation) SetKode(i int) {
+	m.kode = &i
+	m.addkode = nil
 }
 
 // Kode returns the value of the "kode" field in the mutation.
-func (m *KecamatanMutation) Kode() (r string, exists bool) {
+func (m *KecamatanMutation) Kode() (r int, exists bool) {
 	v := m.kode
 	if v == nil {
 		return
@@ -9900,7 +9903,7 @@ func (m *KecamatanMutation) Kode() (r string, exists bool) {
 // OldKode returns the old "kode" field's value of the Kecamatan entity.
 // If the Kecamatan object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *KecamatanMutation) OldKode(ctx context.Context) (v string, err error) {
+func (m *KecamatanMutation) OldKode(ctx context.Context) (v int, err error) {
 	if !m.op.Is(OpUpdateOne) {
 		return v, errors.New("OldKode is only allowed on UpdateOne operations")
 	}
@@ -9914,9 +9917,64 @@ func (m *KecamatanMutation) OldKode(ctx context.Context) (v string, err error) {
 	return oldValue.Kode, nil
 }
 
+// AddKode adds i to the "kode" field.
+func (m *KecamatanMutation) AddKode(i int) {
+	if m.addkode != nil {
+		*m.addkode += i
+	} else {
+		m.addkode = &i
+	}
+}
+
+// AddedKode returns the value that was added to the "kode" field in this mutation.
+func (m *KecamatanMutation) AddedKode() (r int, exists bool) {
+	v := m.addkode
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
 // ResetKode resets all changes to the "kode" field.
 func (m *KecamatanMutation) ResetKode() {
 	m.kode = nil
+	m.addkode = nil
+}
+
+// SetSlug sets the "slug" field.
+func (m *KecamatanMutation) SetSlug(s string) {
+	m.slug = &s
+}
+
+// Slug returns the value of the "slug" field in the mutation.
+func (m *KecamatanMutation) Slug() (r string, exists bool) {
+	v := m.slug
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSlug returns the old "slug" field's value of the Kecamatan entity.
+// If the Kecamatan object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KecamatanMutation) OldSlug(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSlug is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSlug requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSlug: %w", err)
+	}
+	return oldValue.Slug, nil
+}
+
+// ResetSlug resets all changes to the "slug" field.
+func (m *KecamatanMutation) ResetSlug() {
+	m.slug = nil
 }
 
 // SetNama sets the "nama" field.
@@ -10214,7 +10272,7 @@ func (m *KecamatanMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *KecamatanMutation) Fields() []string {
-	fields := make([]string, 0, 9)
+	fields := make([]string, 0, 10)
 	if m.created_at != nil {
 		fields = append(fields, kecamatan.FieldCreatedAt)
 	}
@@ -10235,6 +10293,9 @@ func (m *KecamatanMutation) Fields() []string {
 	}
 	if m.kode != nil {
 		fields = append(fields, kecamatan.FieldKode)
+	}
+	if m.slug != nil {
+		fields = append(fields, kecamatan.FieldSlug)
 	}
 	if m.nama != nil {
 		fields = append(fields, kecamatan.FieldNama)
@@ -10264,6 +10325,8 @@ func (m *KecamatanMutation) Field(name string) (ent.Value, bool) {
 		return m.KotaID()
 	case kecamatan.FieldKode:
 		return m.Kode()
+	case kecamatan.FieldSlug:
+		return m.Slug()
 	case kecamatan.FieldNama:
 		return m.Nama()
 	case kecamatan.FieldActive:
@@ -10291,6 +10354,8 @@ func (m *KecamatanMutation) OldField(ctx context.Context, name string) (ent.Valu
 		return m.OldKotaID(ctx)
 	case kecamatan.FieldKode:
 		return m.OldKode(ctx)
+	case kecamatan.FieldSlug:
+		return m.OldSlug(ctx)
 	case kecamatan.FieldNama:
 		return m.OldNama(ctx)
 	case kecamatan.FieldActive:
@@ -10347,11 +10412,18 @@ func (m *KecamatanMutation) SetField(name string, value ent.Value) error {
 		m.SetKotaID(v)
 		return nil
 	case kecamatan.FieldKode:
-		v, ok := value.(string)
+		v, ok := value.(int)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetKode(v)
+		return nil
+	case kecamatan.FieldSlug:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSlug(v)
 		return nil
 	case kecamatan.FieldNama:
 		v, ok := value.(string)
@@ -10374,13 +10446,21 @@ func (m *KecamatanMutation) SetField(name string, value ent.Value) error {
 // AddedFields returns all numeric fields that were incremented/decremented during
 // this mutation.
 func (m *KecamatanMutation) AddedFields() []string {
-	return nil
+	var fields []string
+	if m.addkode != nil {
+		fields = append(fields, kecamatan.FieldKode)
+	}
+	return fields
 }
 
 // AddedField returns the numeric value that was incremented/decremented on a field
 // with the given name. The second boolean return value indicates that this field
 // was not set, or was not defined in the schema.
 func (m *KecamatanMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case kecamatan.FieldKode:
+		return m.AddedKode()
+	}
 	return nil, false
 }
 
@@ -10389,6 +10469,13 @@ func (m *KecamatanMutation) AddedField(name string) (ent.Value, bool) {
 // type.
 func (m *KecamatanMutation) AddField(name string, value ent.Value) error {
 	switch name {
+	case kecamatan.FieldKode:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddKode(v)
+		return nil
 	}
 	return fmt.Errorf("unknown Kecamatan numeric field %s", name)
 }
@@ -10457,6 +10544,9 @@ func (m *KecamatanMutation) ResetField(name string) error {
 		return nil
 	case kecamatan.FieldKode:
 		m.ResetKode()
+		return nil
+	case kecamatan.FieldSlug:
+		m.ResetSlug()
 		return nil
 	case kecamatan.FieldNama:
 		m.ResetNama()
@@ -12509,7 +12599,9 @@ type KelurahanMutation struct {
 	created_by       *uuid.UUID
 	updated_by       *uuid.UUID
 	deleted_at       *time.Time
-	kode             *string
+	kode             *int
+	addkode          *int
+	slug             *string
 	nama             *string
 	kode_pos         *string
 	active           *bool
@@ -12887,12 +12979,13 @@ func (m *KelurahanMutation) ResetKecamatanID() {
 }
 
 // SetKode sets the "kode" field.
-func (m *KelurahanMutation) SetKode(s string) {
-	m.kode = &s
+func (m *KelurahanMutation) SetKode(i int) {
+	m.kode = &i
+	m.addkode = nil
 }
 
 // Kode returns the value of the "kode" field in the mutation.
-func (m *KelurahanMutation) Kode() (r string, exists bool) {
+func (m *KelurahanMutation) Kode() (r int, exists bool) {
 	v := m.kode
 	if v == nil {
 		return
@@ -12903,7 +12996,7 @@ func (m *KelurahanMutation) Kode() (r string, exists bool) {
 // OldKode returns the old "kode" field's value of the Kelurahan entity.
 // If the Kelurahan object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *KelurahanMutation) OldKode(ctx context.Context) (v string, err error) {
+func (m *KelurahanMutation) OldKode(ctx context.Context) (v int, err error) {
 	if !m.op.Is(OpUpdateOne) {
 		return v, errors.New("OldKode is only allowed on UpdateOne operations")
 	}
@@ -12917,9 +13010,64 @@ func (m *KelurahanMutation) OldKode(ctx context.Context) (v string, err error) {
 	return oldValue.Kode, nil
 }
 
+// AddKode adds i to the "kode" field.
+func (m *KelurahanMutation) AddKode(i int) {
+	if m.addkode != nil {
+		*m.addkode += i
+	} else {
+		m.addkode = &i
+	}
+}
+
+// AddedKode returns the value that was added to the "kode" field in this mutation.
+func (m *KelurahanMutation) AddedKode() (r int, exists bool) {
+	v := m.addkode
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
 // ResetKode resets all changes to the "kode" field.
 func (m *KelurahanMutation) ResetKode() {
 	m.kode = nil
+	m.addkode = nil
+}
+
+// SetSlug sets the "slug" field.
+func (m *KelurahanMutation) SetSlug(s string) {
+	m.slug = &s
+}
+
+// Slug returns the value of the "slug" field in the mutation.
+func (m *KelurahanMutation) Slug() (r string, exists bool) {
+	v := m.slug
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSlug returns the old "slug" field's value of the Kelurahan entity.
+// If the Kelurahan object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KelurahanMutation) OldSlug(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSlug is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSlug requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSlug: %w", err)
+	}
+	return oldValue.Slug, nil
+}
+
+// ResetSlug resets all changes to the "slug" field.
+func (m *KelurahanMutation) ResetSlug() {
+	m.slug = nil
 }
 
 // SetNama sets the "nama" field.
@@ -13212,7 +13360,7 @@ func (m *KelurahanMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *KelurahanMutation) Fields() []string {
-	fields := make([]string, 0, 10)
+	fields := make([]string, 0, 11)
 	if m.created_at != nil {
 		fields = append(fields, kelurahan.FieldCreatedAt)
 	}
@@ -13233,6 +13381,9 @@ func (m *KelurahanMutation) Fields() []string {
 	}
 	if m.kode != nil {
 		fields = append(fields, kelurahan.FieldKode)
+	}
+	if m.slug != nil {
+		fields = append(fields, kelurahan.FieldSlug)
 	}
 	if m.nama != nil {
 		fields = append(fields, kelurahan.FieldNama)
@@ -13265,6 +13416,8 @@ func (m *KelurahanMutation) Field(name string) (ent.Value, bool) {
 		return m.KecamatanID()
 	case kelurahan.FieldKode:
 		return m.Kode()
+	case kelurahan.FieldSlug:
+		return m.Slug()
 	case kelurahan.FieldNama:
 		return m.Nama()
 	case kelurahan.FieldKodePos:
@@ -13294,6 +13447,8 @@ func (m *KelurahanMutation) OldField(ctx context.Context, name string) (ent.Valu
 		return m.OldKecamatanID(ctx)
 	case kelurahan.FieldKode:
 		return m.OldKode(ctx)
+	case kelurahan.FieldSlug:
+		return m.OldSlug(ctx)
 	case kelurahan.FieldNama:
 		return m.OldNama(ctx)
 	case kelurahan.FieldKodePos:
@@ -13352,11 +13507,18 @@ func (m *KelurahanMutation) SetField(name string, value ent.Value) error {
 		m.SetKecamatanID(v)
 		return nil
 	case kelurahan.FieldKode:
-		v, ok := value.(string)
+		v, ok := value.(int)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetKode(v)
+		return nil
+	case kelurahan.FieldSlug:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSlug(v)
 		return nil
 	case kelurahan.FieldNama:
 		v, ok := value.(string)
@@ -13386,13 +13548,21 @@ func (m *KelurahanMutation) SetField(name string, value ent.Value) error {
 // AddedFields returns all numeric fields that were incremented/decremented during
 // this mutation.
 func (m *KelurahanMutation) AddedFields() []string {
-	return nil
+	var fields []string
+	if m.addkode != nil {
+		fields = append(fields, kelurahan.FieldKode)
+	}
+	return fields
 }
 
 // AddedField returns the numeric value that was incremented/decremented on a field
 // with the given name. The second boolean return value indicates that this field
 // was not set, or was not defined in the schema.
 func (m *KelurahanMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case kelurahan.FieldKode:
+		return m.AddedKode()
+	}
 	return nil, false
 }
 
@@ -13401,6 +13571,13 @@ func (m *KelurahanMutation) AddedField(name string) (ent.Value, bool) {
 // type.
 func (m *KelurahanMutation) AddField(name string, value ent.Value) error {
 	switch name {
+	case kelurahan.FieldKode:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddKode(v)
+		return nil
 	}
 	return fmt.Errorf("unknown Kelurahan numeric field %s", name)
 }
@@ -13475,6 +13652,9 @@ func (m *KelurahanMutation) ResetField(name string) error {
 		return nil
 	case kelurahan.FieldKode:
 		m.ResetKode()
+		return nil
+	case kelurahan.FieldSlug:
+		m.ResetSlug()
 		return nil
 	case kelurahan.FieldNama:
 		m.ResetNama()
@@ -13628,7 +13808,9 @@ type KeuskupanMutation struct {
 	created_by       *uuid.UUID
 	updated_by       *uuid.UUID
 	deleted_at       *time.Time
-	kode             *string
+	kode             *int
+	addkode          *int
+	slug             *string
 	nama             *string
 	uskup            *string
 	alamat           *string
@@ -13983,12 +14165,13 @@ func (m *KeuskupanMutation) ResetDeletedAt() {
 }
 
 // SetKode sets the "kode" field.
-func (m *KeuskupanMutation) SetKode(s string) {
-	m.kode = &s
+func (m *KeuskupanMutation) SetKode(i int) {
+	m.kode = &i
+	m.addkode = nil
 }
 
 // Kode returns the value of the "kode" field in the mutation.
-func (m *KeuskupanMutation) Kode() (r string, exists bool) {
+func (m *KeuskupanMutation) Kode() (r int, exists bool) {
 	v := m.kode
 	if v == nil {
 		return
@@ -13999,7 +14182,7 @@ func (m *KeuskupanMutation) Kode() (r string, exists bool) {
 // OldKode returns the old "kode" field's value of the Keuskupan entity.
 // If the Keuskupan object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *KeuskupanMutation) OldKode(ctx context.Context) (v string, err error) {
+func (m *KeuskupanMutation) OldKode(ctx context.Context) (v int, err error) {
 	if !m.op.Is(OpUpdateOne) {
 		return v, errors.New("OldKode is only allowed on UpdateOne operations")
 	}
@@ -14013,9 +14196,64 @@ func (m *KeuskupanMutation) OldKode(ctx context.Context) (v string, err error) {
 	return oldValue.Kode, nil
 }
 
+// AddKode adds i to the "kode" field.
+func (m *KeuskupanMutation) AddKode(i int) {
+	if m.addkode != nil {
+		*m.addkode += i
+	} else {
+		m.addkode = &i
+	}
+}
+
+// AddedKode returns the value that was added to the "kode" field in this mutation.
+func (m *KeuskupanMutation) AddedKode() (r int, exists bool) {
+	v := m.addkode
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
 // ResetKode resets all changes to the "kode" field.
 func (m *KeuskupanMutation) ResetKode() {
 	m.kode = nil
+	m.addkode = nil
+}
+
+// SetSlug sets the "slug" field.
+func (m *KeuskupanMutation) SetSlug(s string) {
+	m.slug = &s
+}
+
+// Slug returns the value of the "slug" field in the mutation.
+func (m *KeuskupanMutation) Slug() (r string, exists bool) {
+	v := m.slug
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSlug returns the old "slug" field's value of the Keuskupan entity.
+// If the Keuskupan object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KeuskupanMutation) OldSlug(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSlug is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSlug requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSlug: %w", err)
+	}
+	return oldValue.Slug, nil
+}
+
+// ResetSlug resets all changes to the "slug" field.
+func (m *KeuskupanMutation) ResetSlug() {
+	m.slug = nil
 }
 
 // SetNama sets the "nama" field.
@@ -14894,7 +15132,7 @@ func (m *KeuskupanMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *KeuskupanMutation) Fields() []string {
-	fields := make([]string, 0, 19)
+	fields := make([]string, 0, 20)
 	if m.created_at != nil {
 		fields = append(fields, keuskupan.FieldCreatedAt)
 	}
@@ -14912,6 +15150,9 @@ func (m *KeuskupanMutation) Fields() []string {
 	}
 	if m.kode != nil {
 		fields = append(fields, keuskupan.FieldKode)
+	}
+	if m.slug != nil {
+		fields = append(fields, keuskupan.FieldSlug)
 	}
 	if m.nama != nil {
 		fields = append(fields, keuskupan.FieldNama)
@@ -14972,6 +15213,8 @@ func (m *KeuskupanMutation) Field(name string) (ent.Value, bool) {
 		return m.DeletedAt()
 	case keuskupan.FieldKode:
 		return m.Kode()
+	case keuskupan.FieldSlug:
+		return m.Slug()
 	case keuskupan.FieldNama:
 		return m.Nama()
 	case keuskupan.FieldUskup:
@@ -15019,6 +15262,8 @@ func (m *KeuskupanMutation) OldField(ctx context.Context, name string) (ent.Valu
 		return m.OldDeletedAt(ctx)
 	case keuskupan.FieldKode:
 		return m.OldKode(ctx)
+	case keuskupan.FieldSlug:
+		return m.OldSlug(ctx)
 	case keuskupan.FieldNama:
 		return m.OldNama(ctx)
 	case keuskupan.FieldUskup:
@@ -15090,11 +15335,18 @@ func (m *KeuskupanMutation) SetField(name string, value ent.Value) error {
 		m.SetDeletedAt(v)
 		return nil
 	case keuskupan.FieldKode:
-		v, ok := value.(string)
+		v, ok := value.(int)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetKode(v)
+		return nil
+	case keuskupan.FieldSlug:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSlug(v)
 		return nil
 	case keuskupan.FieldNama:
 		v, ok := value.(string)
@@ -15195,6 +15447,9 @@ func (m *KeuskupanMutation) SetField(name string, value ent.Value) error {
 // this mutation.
 func (m *KeuskupanMutation) AddedFields() []string {
 	var fields []string
+	if m.addkode != nil {
+		fields = append(fields, keuskupan.FieldKode)
+	}
 	if m.addlatitude != nil {
 		fields = append(fields, keuskupan.FieldLatitude)
 	}
@@ -15209,6 +15464,8 @@ func (m *KeuskupanMutation) AddedFields() []string {
 // was not set, or was not defined in the schema.
 func (m *KeuskupanMutation) AddedField(name string) (ent.Value, bool) {
 	switch name {
+	case keuskupan.FieldKode:
+		return m.AddedKode()
 	case keuskupan.FieldLatitude:
 		return m.AddedLatitude()
 	case keuskupan.FieldLongitude:
@@ -15222,6 +15479,13 @@ func (m *KeuskupanMutation) AddedField(name string) (ent.Value, bool) {
 // type.
 func (m *KeuskupanMutation) AddField(name string, value ent.Value) error {
 	switch name {
+	case keuskupan.FieldKode:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddKode(v)
+		return nil
 	case keuskupan.FieldLatitude:
 		v, ok := value.(float64)
 		if !ok {
@@ -15367,6 +15631,9 @@ func (m *KeuskupanMutation) ResetField(name string) error {
 		return nil
 	case keuskupan.FieldKode:
 		m.ResetKode()
+		return nil
+	case keuskupan.FieldSlug:
+		m.ResetSlug()
 		return nil
 	case keuskupan.FieldNama:
 		m.ResetNama()
@@ -15586,7 +15853,9 @@ type KevikepanMutation struct {
 	created_by       *uuid.UUID
 	updated_by       *uuid.UUID
 	deleted_at       *time.Time
-	kode             *string
+	kode             *int
+	addkode          *int
+	slug             *string
 	nama             *string
 	vikep            *string
 	alamat           *string
@@ -15964,12 +16233,13 @@ func (m *KevikepanMutation) ResetKeuskupanID() {
 }
 
 // SetKode sets the "kode" field.
-func (m *KevikepanMutation) SetKode(s string) {
-	m.kode = &s
+func (m *KevikepanMutation) SetKode(i int) {
+	m.kode = &i
+	m.addkode = nil
 }
 
 // Kode returns the value of the "kode" field in the mutation.
-func (m *KevikepanMutation) Kode() (r string, exists bool) {
+func (m *KevikepanMutation) Kode() (r int, exists bool) {
 	v := m.kode
 	if v == nil {
 		return
@@ -15980,7 +16250,7 @@ func (m *KevikepanMutation) Kode() (r string, exists bool) {
 // OldKode returns the old "kode" field's value of the Kevikepan entity.
 // If the Kevikepan object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *KevikepanMutation) OldKode(ctx context.Context) (v string, err error) {
+func (m *KevikepanMutation) OldKode(ctx context.Context) (v int, err error) {
 	if !m.op.Is(OpUpdateOne) {
 		return v, errors.New("OldKode is only allowed on UpdateOne operations")
 	}
@@ -15994,9 +16264,64 @@ func (m *KevikepanMutation) OldKode(ctx context.Context) (v string, err error) {
 	return oldValue.Kode, nil
 }
 
+// AddKode adds i to the "kode" field.
+func (m *KevikepanMutation) AddKode(i int) {
+	if m.addkode != nil {
+		*m.addkode += i
+	} else {
+		m.addkode = &i
+	}
+}
+
+// AddedKode returns the value that was added to the "kode" field in this mutation.
+func (m *KevikepanMutation) AddedKode() (r int, exists bool) {
+	v := m.addkode
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
 // ResetKode resets all changes to the "kode" field.
 func (m *KevikepanMutation) ResetKode() {
 	m.kode = nil
+	m.addkode = nil
+}
+
+// SetSlug sets the "slug" field.
+func (m *KevikepanMutation) SetSlug(s string) {
+	m.slug = &s
+}
+
+// Slug returns the value of the "slug" field in the mutation.
+func (m *KevikepanMutation) Slug() (r string, exists bool) {
+	v := m.slug
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSlug returns the old "slug" field's value of the Kevikepan entity.
+// If the Kevikepan object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KevikepanMutation) OldSlug(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSlug is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSlug requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSlug: %w", err)
+	}
+	return oldValue.Slug, nil
+}
+
+// ResetSlug resets all changes to the "slug" field.
+func (m *KevikepanMutation) ResetSlug() {
+	m.slug = nil
 }
 
 // SetNama sets the "nama" field.
@@ -16382,7 +16707,7 @@ func (m *KevikepanMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *KevikepanMutation) Fields() []string {
-	fields := make([]string, 0, 13)
+	fields := make([]string, 0, 14)
 	if m.created_at != nil {
 		fields = append(fields, kevikepan.FieldCreatedAt)
 	}
@@ -16403,6 +16728,9 @@ func (m *KevikepanMutation) Fields() []string {
 	}
 	if m.kode != nil {
 		fields = append(fields, kevikepan.FieldKode)
+	}
+	if m.slug != nil {
+		fields = append(fields, kevikepan.FieldSlug)
 	}
 	if m.nama != nil {
 		fields = append(fields, kevikepan.FieldNama)
@@ -16444,6 +16772,8 @@ func (m *KevikepanMutation) Field(name string) (ent.Value, bool) {
 		return m.KeuskupanID()
 	case kevikepan.FieldKode:
 		return m.Kode()
+	case kevikepan.FieldSlug:
+		return m.Slug()
 	case kevikepan.FieldNama:
 		return m.Nama()
 	case kevikepan.FieldVikep:
@@ -16479,6 +16809,8 @@ func (m *KevikepanMutation) OldField(ctx context.Context, name string) (ent.Valu
 		return m.OldKeuskupanID(ctx)
 	case kevikepan.FieldKode:
 		return m.OldKode(ctx)
+	case kevikepan.FieldSlug:
+		return m.OldSlug(ctx)
 	case kevikepan.FieldNama:
 		return m.OldNama(ctx)
 	case kevikepan.FieldVikep:
@@ -16543,11 +16875,18 @@ func (m *KevikepanMutation) SetField(name string, value ent.Value) error {
 		m.SetKeuskupanID(v)
 		return nil
 	case kevikepan.FieldKode:
-		v, ok := value.(string)
+		v, ok := value.(int)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetKode(v)
+		return nil
+	case kevikepan.FieldSlug:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSlug(v)
 		return nil
 	case kevikepan.FieldNama:
 		v, ok := value.(string)
@@ -16598,13 +16937,21 @@ func (m *KevikepanMutation) SetField(name string, value ent.Value) error {
 // AddedFields returns all numeric fields that were incremented/decremented during
 // this mutation.
 func (m *KevikepanMutation) AddedFields() []string {
-	return nil
+	var fields []string
+	if m.addkode != nil {
+		fields = append(fields, kevikepan.FieldKode)
+	}
+	return fields
 }
 
 // AddedField returns the numeric value that was incremented/decremented on a field
 // with the given name. The second boolean return value indicates that this field
 // was not set, or was not defined in the schema.
 func (m *KevikepanMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case kevikepan.FieldKode:
+		return m.AddedKode()
+	}
 	return nil, false
 }
 
@@ -16613,6 +16960,13 @@ func (m *KevikepanMutation) AddedField(name string) (ent.Value, bool) {
 // type.
 func (m *KevikepanMutation) AddField(name string, value ent.Value) error {
 	switch name {
+	case kevikepan.FieldKode:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddKode(v)
+		return nil
 	}
 	return fmt.Errorf("unknown Kevikepan numeric field %s", name)
 }
@@ -16705,6 +17059,9 @@ func (m *KevikepanMutation) ResetField(name string) error {
 		return nil
 	case kevikepan.FieldKode:
 		m.ResetKode()
+		return nil
+	case kevikepan.FieldSlug:
+		m.ResetSlug()
 		return nil
 	case kevikepan.FieldNama:
 		m.ResetNama()
@@ -19912,7 +20269,9 @@ type KotaMutation struct {
 	created_by       *uuid.UUID
 	updated_by       *uuid.UUID
 	deleted_at       *time.Time
-	kode             *string
+	kode             *int
+	addkode          *int
+	slug             *string
 	nama             *string
 	active           *bool
 	clearedFields    map[string]struct{}
@@ -20254,12 +20613,13 @@ func (m *KotaMutation) ResetDeletedAt() {
 }
 
 // SetKode sets the "kode" field.
-func (m *KotaMutation) SetKode(s string) {
-	m.kode = &s
+func (m *KotaMutation) SetKode(i int) {
+	m.kode = &i
+	m.addkode = nil
 }
 
 // Kode returns the value of the "kode" field in the mutation.
-func (m *KotaMutation) Kode() (r string, exists bool) {
+func (m *KotaMutation) Kode() (r int, exists bool) {
 	v := m.kode
 	if v == nil {
 		return
@@ -20270,7 +20630,7 @@ func (m *KotaMutation) Kode() (r string, exists bool) {
 // OldKode returns the old "kode" field's value of the Kota entity.
 // If the Kota object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *KotaMutation) OldKode(ctx context.Context) (v string, err error) {
+func (m *KotaMutation) OldKode(ctx context.Context) (v int, err error) {
 	if !m.op.Is(OpUpdateOne) {
 		return v, errors.New("OldKode is only allowed on UpdateOne operations")
 	}
@@ -20284,9 +20644,64 @@ func (m *KotaMutation) OldKode(ctx context.Context) (v string, err error) {
 	return oldValue.Kode, nil
 }
 
+// AddKode adds i to the "kode" field.
+func (m *KotaMutation) AddKode(i int) {
+	if m.addkode != nil {
+		*m.addkode += i
+	} else {
+		m.addkode = &i
+	}
+}
+
+// AddedKode returns the value that was added to the "kode" field in this mutation.
+func (m *KotaMutation) AddedKode() (r int, exists bool) {
+	v := m.addkode
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
 // ResetKode resets all changes to the "kode" field.
 func (m *KotaMutation) ResetKode() {
 	m.kode = nil
+	m.addkode = nil
+}
+
+// SetSlug sets the "slug" field.
+func (m *KotaMutation) SetSlug(s string) {
+	m.slug = &s
+}
+
+// Slug returns the value of the "slug" field in the mutation.
+func (m *KotaMutation) Slug() (r string, exists bool) {
+	v := m.slug
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSlug returns the old "slug" field's value of the Kota entity.
+// If the Kota object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *KotaMutation) OldSlug(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSlug is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSlug requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSlug: %w", err)
+	}
+	return oldValue.Slug, nil
+}
+
+// ResetSlug resets all changes to the "slug" field.
+func (m *KotaMutation) ResetSlug() {
+	m.slug = nil
 }
 
 // SetNama sets the "nama" field.
@@ -20557,7 +20972,7 @@ func (m *KotaMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *KotaMutation) Fields() []string {
-	fields := make([]string, 0, 8)
+	fields := make([]string, 0, 9)
 	if m.created_at != nil {
 		fields = append(fields, kota.FieldCreatedAt)
 	}
@@ -20575,6 +20990,9 @@ func (m *KotaMutation) Fields() []string {
 	}
 	if m.kode != nil {
 		fields = append(fields, kota.FieldKode)
+	}
+	if m.slug != nil {
+		fields = append(fields, kota.FieldSlug)
 	}
 	if m.nama != nil {
 		fields = append(fields, kota.FieldNama)
@@ -20602,6 +21020,8 @@ func (m *KotaMutation) Field(name string) (ent.Value, bool) {
 		return m.DeletedAt()
 	case kota.FieldKode:
 		return m.Kode()
+	case kota.FieldSlug:
+		return m.Slug()
 	case kota.FieldNama:
 		return m.Nama()
 	case kota.FieldActive:
@@ -20627,6 +21047,8 @@ func (m *KotaMutation) OldField(ctx context.Context, name string) (ent.Value, er
 		return m.OldDeletedAt(ctx)
 	case kota.FieldKode:
 		return m.OldKode(ctx)
+	case kota.FieldSlug:
+		return m.OldSlug(ctx)
 	case kota.FieldNama:
 		return m.OldNama(ctx)
 	case kota.FieldActive:
@@ -20676,11 +21098,18 @@ func (m *KotaMutation) SetField(name string, value ent.Value) error {
 		m.SetDeletedAt(v)
 		return nil
 	case kota.FieldKode:
-		v, ok := value.(string)
+		v, ok := value.(int)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetKode(v)
+		return nil
+	case kota.FieldSlug:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSlug(v)
 		return nil
 	case kota.FieldNama:
 		v, ok := value.(string)
@@ -20703,13 +21132,21 @@ func (m *KotaMutation) SetField(name string, value ent.Value) error {
 // AddedFields returns all numeric fields that were incremented/decremented during
 // this mutation.
 func (m *KotaMutation) AddedFields() []string {
-	return nil
+	var fields []string
+	if m.addkode != nil {
+		fields = append(fields, kota.FieldKode)
+	}
+	return fields
 }
 
 // AddedField returns the numeric value that was incremented/decremented on a field
 // with the given name. The second boolean return value indicates that this field
 // was not set, or was not defined in the schema.
 func (m *KotaMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case kota.FieldKode:
+		return m.AddedKode()
+	}
 	return nil, false
 }
 
@@ -20718,6 +21155,13 @@ func (m *KotaMutation) AddedField(name string) (ent.Value, bool) {
 // type.
 func (m *KotaMutation) AddField(name string, value ent.Value) error {
 	switch name {
+	case kota.FieldKode:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddKode(v)
+		return nil
 	}
 	return fmt.Errorf("unknown Kota numeric field %s", name)
 }
@@ -20783,6 +21227,9 @@ func (m *KotaMutation) ResetField(name string) error {
 		return nil
 	case kota.FieldKode:
 		m.ResetKode()
+		return nil
+	case kota.FieldSlug:
+		m.ResetSlug()
 		return nil
 	case kota.FieldNama:
 		m.ResetNama()
@@ -20942,7 +21389,9 @@ type LingkunganMutation struct {
 	updated_by     *uuid.UUID
 	deleted_at     *time.Time
 	paroki_id      *uuid.UUID
-	kode           *string
+	kode           *int
+	addkode        *int
+	slug           *string
 	nama           *string
 	pelindung      *string
 	ketua          *string
@@ -21352,12 +21801,13 @@ func (m *LingkunganMutation) ResetWilayahID() {
 }
 
 // SetKode sets the "kode" field.
-func (m *LingkunganMutation) SetKode(s string) {
-	m.kode = &s
+func (m *LingkunganMutation) SetKode(i int) {
+	m.kode = &i
+	m.addkode = nil
 }
 
 // Kode returns the value of the "kode" field in the mutation.
-func (m *LingkunganMutation) Kode() (r string, exists bool) {
+func (m *LingkunganMutation) Kode() (r int, exists bool) {
 	v := m.kode
 	if v == nil {
 		return
@@ -21368,7 +21818,7 @@ func (m *LingkunganMutation) Kode() (r string, exists bool) {
 // OldKode returns the old "kode" field's value of the Lingkungan entity.
 // If the Lingkungan object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *LingkunganMutation) OldKode(ctx context.Context) (v string, err error) {
+func (m *LingkunganMutation) OldKode(ctx context.Context) (v int, err error) {
 	if !m.op.Is(OpUpdateOne) {
 		return v, errors.New("OldKode is only allowed on UpdateOne operations")
 	}
@@ -21382,9 +21832,64 @@ func (m *LingkunganMutation) OldKode(ctx context.Context) (v string, err error) 
 	return oldValue.Kode, nil
 }
 
+// AddKode adds i to the "kode" field.
+func (m *LingkunganMutation) AddKode(i int) {
+	if m.addkode != nil {
+		*m.addkode += i
+	} else {
+		m.addkode = &i
+	}
+}
+
+// AddedKode returns the value that was added to the "kode" field in this mutation.
+func (m *LingkunganMutation) AddedKode() (r int, exists bool) {
+	v := m.addkode
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
 // ResetKode resets all changes to the "kode" field.
 func (m *LingkunganMutation) ResetKode() {
 	m.kode = nil
+	m.addkode = nil
+}
+
+// SetSlug sets the "slug" field.
+func (m *LingkunganMutation) SetSlug(s string) {
+	m.slug = &s
+}
+
+// Slug returns the value of the "slug" field in the mutation.
+func (m *LingkunganMutation) Slug() (r string, exists bool) {
+	v := m.slug
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSlug returns the old "slug" field's value of the Lingkungan entity.
+// If the Lingkungan object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *LingkunganMutation) OldSlug(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSlug is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSlug requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSlug: %w", err)
+	}
+	return oldValue.Slug, nil
+}
+
+// ResetSlug resets all changes to the "slug" field.
+func (m *LingkunganMutation) ResetSlug() {
+	m.slug = nil
 }
 
 // SetNama sets the "nama" field.
@@ -21667,7 +22172,7 @@ func (m *LingkunganMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *LingkunganMutation) Fields() []string {
-	fields := make([]string, 0, 13)
+	fields := make([]string, 0, 14)
 	if m.created_at != nil {
 		fields = append(fields, lingkungan.FieldCreatedAt)
 	}
@@ -21691,6 +22196,9 @@ func (m *LingkunganMutation) Fields() []string {
 	}
 	if m.kode != nil {
 		fields = append(fields, lingkungan.FieldKode)
+	}
+	if m.slug != nil {
+		fields = append(fields, lingkungan.FieldSlug)
 	}
 	if m.nama != nil {
 		fields = append(fields, lingkungan.FieldNama)
@@ -21731,6 +22239,8 @@ func (m *LingkunganMutation) Field(name string) (ent.Value, bool) {
 		return m.WilayahID()
 	case lingkungan.FieldKode:
 		return m.Kode()
+	case lingkungan.FieldSlug:
+		return m.Slug()
 	case lingkungan.FieldNama:
 		return m.Nama()
 	case lingkungan.FieldPelindung:
@@ -21766,6 +22276,8 @@ func (m *LingkunganMutation) OldField(ctx context.Context, name string) (ent.Val
 		return m.OldWilayahID(ctx)
 	case lingkungan.FieldKode:
 		return m.OldKode(ctx)
+	case lingkungan.FieldSlug:
+		return m.OldSlug(ctx)
 	case lingkungan.FieldNama:
 		return m.OldNama(ctx)
 	case lingkungan.FieldPelindung:
@@ -21835,11 +22347,18 @@ func (m *LingkunganMutation) SetField(name string, value ent.Value) error {
 		m.SetWilayahID(v)
 		return nil
 	case lingkungan.FieldKode:
-		v, ok := value.(string)
+		v, ok := value.(int)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetKode(v)
+		return nil
+	case lingkungan.FieldSlug:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSlug(v)
 		return nil
 	case lingkungan.FieldNama:
 		v, ok := value.(string)
@@ -21883,13 +22402,21 @@ func (m *LingkunganMutation) SetField(name string, value ent.Value) error {
 // AddedFields returns all numeric fields that were incremented/decremented during
 // this mutation.
 func (m *LingkunganMutation) AddedFields() []string {
-	return nil
+	var fields []string
+	if m.addkode != nil {
+		fields = append(fields, lingkungan.FieldKode)
+	}
+	return fields
 }
 
 // AddedField returns the numeric value that was incremented/decremented on a field
 // with the given name. The second boolean return value indicates that this field
 // was not set, or was not defined in the schema.
 func (m *LingkunganMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case lingkungan.FieldKode:
+		return m.AddedKode()
+	}
 	return nil, false
 }
 
@@ -21898,6 +22425,13 @@ func (m *LingkunganMutation) AddedField(name string) (ent.Value, bool) {
 // type.
 func (m *LingkunganMutation) AddField(name string, value ent.Value) error {
 	switch name {
+	case lingkungan.FieldKode:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddKode(v)
+		return nil
 	}
 	return fmt.Errorf("unknown Lingkungan numeric field %s", name)
 }
@@ -21987,6 +22521,9 @@ func (m *LingkunganMutation) ResetField(name string) error {
 		return nil
 	case lingkungan.FieldKode:
 		m.ResetKode()
+		return nil
+	case lingkungan.FieldSlug:
+		m.ResetSlug()
 		return nil
 	case lingkungan.FieldNama:
 		m.ResetNama()
@@ -33087,7 +33624,9 @@ type ParokiMutation struct {
 	created_by       *uuid.UUID
 	updated_by       *uuid.UUID
 	deleted_at       *time.Time
-	kode             *string
+	kode             *int
+	addkode          *int
+	slug             *string
 	kode_resmi       *string
 	nama             *string
 	pelindung        *string
@@ -33585,12 +34124,13 @@ func (m *ParokiMutation) ResetIndukID() {
 }
 
 // SetKode sets the "kode" field.
-func (m *ParokiMutation) SetKode(s string) {
-	m.kode = &s
+func (m *ParokiMutation) SetKode(i int) {
+	m.kode = &i
+	m.addkode = nil
 }
 
 // Kode returns the value of the "kode" field in the mutation.
-func (m *ParokiMutation) Kode() (r string, exists bool) {
+func (m *ParokiMutation) Kode() (r int, exists bool) {
 	v := m.kode
 	if v == nil {
 		return
@@ -33601,7 +34141,7 @@ func (m *ParokiMutation) Kode() (r string, exists bool) {
 // OldKode returns the old "kode" field's value of the Paroki entity.
 // If the Paroki object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *ParokiMutation) OldKode(ctx context.Context) (v string, err error) {
+func (m *ParokiMutation) OldKode(ctx context.Context) (v int, err error) {
 	if !m.op.Is(OpUpdateOne) {
 		return v, errors.New("OldKode is only allowed on UpdateOne operations")
 	}
@@ -33615,9 +34155,64 @@ func (m *ParokiMutation) OldKode(ctx context.Context) (v string, err error) {
 	return oldValue.Kode, nil
 }
 
+// AddKode adds i to the "kode" field.
+func (m *ParokiMutation) AddKode(i int) {
+	if m.addkode != nil {
+		*m.addkode += i
+	} else {
+		m.addkode = &i
+	}
+}
+
+// AddedKode returns the value that was added to the "kode" field in this mutation.
+func (m *ParokiMutation) AddedKode() (r int, exists bool) {
+	v := m.addkode
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
 // ResetKode resets all changes to the "kode" field.
 func (m *ParokiMutation) ResetKode() {
 	m.kode = nil
+	m.addkode = nil
+}
+
+// SetSlug sets the "slug" field.
+func (m *ParokiMutation) SetSlug(s string) {
+	m.slug = &s
+}
+
+// Slug returns the value of the "slug" field in the mutation.
+func (m *ParokiMutation) Slug() (r string, exists bool) {
+	v := m.slug
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSlug returns the old "slug" field's value of the Paroki entity.
+// If the Paroki object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ParokiMutation) OldSlug(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSlug is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSlug requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSlug: %w", err)
+	}
+	return oldValue.Slug, nil
+}
+
+// ResetSlug resets all changes to the "slug" field.
+func (m *ParokiMutation) ResetSlug() {
+	m.slug = nil
 }
 
 // SetKodeResmi sets the "kode_resmi" field.
@@ -34724,7 +35319,7 @@ func (m *ParokiMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ParokiMutation) Fields() []string {
-	fields := make([]string, 0, 25)
+	fields := make([]string, 0, 26)
 	if m.created_at != nil {
 		fields = append(fields, paroki.FieldCreatedAt)
 	}
@@ -34751,6 +35346,9 @@ func (m *ParokiMutation) Fields() []string {
 	}
 	if m.kode != nil {
 		fields = append(fields, paroki.FieldKode)
+	}
+	if m.slug != nil {
+		fields = append(fields, paroki.FieldSlug)
 	}
 	if m.kode_resmi != nil {
 		fields = append(fields, paroki.FieldKodeResmi)
@@ -34826,6 +35424,8 @@ func (m *ParokiMutation) Field(name string) (ent.Value, bool) {
 		return m.IndukID()
 	case paroki.FieldKode:
 		return m.Kode()
+	case paroki.FieldSlug:
+		return m.Slug()
 	case paroki.FieldKodeResmi:
 		return m.KodeResmi()
 	case paroki.FieldNama:
@@ -34885,6 +35485,8 @@ func (m *ParokiMutation) OldField(ctx context.Context, name string) (ent.Value, 
 		return m.OldIndukID(ctx)
 	case paroki.FieldKode:
 		return m.OldKode(ctx)
+	case paroki.FieldSlug:
+		return m.OldSlug(ctx)
 	case paroki.FieldKodeResmi:
 		return m.OldKodeResmi(ctx)
 	case paroki.FieldNama:
@@ -34983,11 +35585,18 @@ func (m *ParokiMutation) SetField(name string, value ent.Value) error {
 		m.SetIndukID(v)
 		return nil
 	case paroki.FieldKode:
-		v, ok := value.(string)
+		v, ok := value.(int)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetKode(v)
+		return nil
+	case paroki.FieldSlug:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSlug(v)
 		return nil
 	case paroki.FieldKodeResmi:
 		v, ok := value.(string)
@@ -35109,6 +35718,9 @@ func (m *ParokiMutation) SetField(name string, value ent.Value) error {
 // this mutation.
 func (m *ParokiMutation) AddedFields() []string {
 	var fields []string
+	if m.addkode != nil {
+		fields = append(fields, paroki.FieldKode)
+	}
 	if m.addlatitude != nil {
 		fields = append(fields, paroki.FieldLatitude)
 	}
@@ -35123,6 +35735,8 @@ func (m *ParokiMutation) AddedFields() []string {
 // was not set, or was not defined in the schema.
 func (m *ParokiMutation) AddedField(name string) (ent.Value, bool) {
 	switch name {
+	case paroki.FieldKode:
+		return m.AddedKode()
 	case paroki.FieldLatitude:
 		return m.AddedLatitude()
 	case paroki.FieldLongitude:
@@ -35136,6 +35750,13 @@ func (m *ParokiMutation) AddedField(name string) (ent.Value, bool) {
 // type.
 func (m *ParokiMutation) AddField(name string, value ent.Value) error {
 	switch name {
+	case paroki.FieldKode:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddKode(v)
+		return nil
 	case paroki.FieldLatitude:
 		v, ok := value.(float64)
 		if !ok {
@@ -35320,6 +35941,9 @@ func (m *ParokiMutation) ResetField(name string) error {
 		return nil
 	case paroki.FieldKode:
 		m.ResetKode()
+		return nil
+	case paroki.FieldSlug:
+		m.ResetSlug()
 		return nil
 	case paroki.FieldKodeResmi:
 		m.ResetKodeResmi()
@@ -53142,7 +53766,9 @@ type WilayahMutation struct {
 	deleted_at          *time.Time
 	paroki_id           *uuid.UUID
 	jenis               *wilayah.Jenis
-	kode                *string
+	kode                *int
+	addkode             *int
+	slug                *string
 	nama                *string
 	koordinator         *string
 	telepon_koordinator *string
@@ -53552,12 +54178,13 @@ func (m *WilayahMutation) ResetJenis() {
 }
 
 // SetKode sets the "kode" field.
-func (m *WilayahMutation) SetKode(s string) {
-	m.kode = &s
+func (m *WilayahMutation) SetKode(i int) {
+	m.kode = &i
+	m.addkode = nil
 }
 
 // Kode returns the value of the "kode" field in the mutation.
-func (m *WilayahMutation) Kode() (r string, exists bool) {
+func (m *WilayahMutation) Kode() (r int, exists bool) {
 	v := m.kode
 	if v == nil {
 		return
@@ -53568,7 +54195,7 @@ func (m *WilayahMutation) Kode() (r string, exists bool) {
 // OldKode returns the old "kode" field's value of the Wilayah entity.
 // If the Wilayah object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *WilayahMutation) OldKode(ctx context.Context) (v string, err error) {
+func (m *WilayahMutation) OldKode(ctx context.Context) (v int, err error) {
 	if !m.op.Is(OpUpdateOne) {
 		return v, errors.New("OldKode is only allowed on UpdateOne operations")
 	}
@@ -53582,9 +54209,64 @@ func (m *WilayahMutation) OldKode(ctx context.Context) (v string, err error) {
 	return oldValue.Kode, nil
 }
 
+// AddKode adds i to the "kode" field.
+func (m *WilayahMutation) AddKode(i int) {
+	if m.addkode != nil {
+		*m.addkode += i
+	} else {
+		m.addkode = &i
+	}
+}
+
+// AddedKode returns the value that was added to the "kode" field in this mutation.
+func (m *WilayahMutation) AddedKode() (r int, exists bool) {
+	v := m.addkode
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
 // ResetKode resets all changes to the "kode" field.
 func (m *WilayahMutation) ResetKode() {
 	m.kode = nil
+	m.addkode = nil
+}
+
+// SetSlug sets the "slug" field.
+func (m *WilayahMutation) SetSlug(s string) {
+	m.slug = &s
+}
+
+// Slug returns the value of the "slug" field in the mutation.
+func (m *WilayahMutation) Slug() (r string, exists bool) {
+	v := m.slug
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSlug returns the old "slug" field's value of the Wilayah entity.
+// If the Wilayah object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *WilayahMutation) OldSlug(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSlug is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSlug requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSlug: %w", err)
+	}
+	return oldValue.Slug, nil
+}
+
+// ResetSlug resets all changes to the "slug" field.
+func (m *WilayahMutation) ResetSlug() {
+	m.slug = nil
 }
 
 // SetNama sets the "nama" field.
@@ -53845,7 +54527,7 @@ func (m *WilayahMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *WilayahMutation) Fields() []string {
-	fields := make([]string, 0, 12)
+	fields := make([]string, 0, 13)
 	if m.created_at != nil {
 		fields = append(fields, wilayah.FieldCreatedAt)
 	}
@@ -53869,6 +54551,9 @@ func (m *WilayahMutation) Fields() []string {
 	}
 	if m.kode != nil {
 		fields = append(fields, wilayah.FieldKode)
+	}
+	if m.slug != nil {
+		fields = append(fields, wilayah.FieldSlug)
 	}
 	if m.nama != nil {
 		fields = append(fields, wilayah.FieldNama)
@@ -53906,6 +54591,8 @@ func (m *WilayahMutation) Field(name string) (ent.Value, bool) {
 		return m.Jenis()
 	case wilayah.FieldKode:
 		return m.Kode()
+	case wilayah.FieldSlug:
+		return m.Slug()
 	case wilayah.FieldNama:
 		return m.Nama()
 	case wilayah.FieldKoordinator:
@@ -53939,6 +54626,8 @@ func (m *WilayahMutation) OldField(ctx context.Context, name string) (ent.Value,
 		return m.OldJenis(ctx)
 	case wilayah.FieldKode:
 		return m.OldKode(ctx)
+	case wilayah.FieldSlug:
+		return m.OldSlug(ctx)
 	case wilayah.FieldNama:
 		return m.OldNama(ctx)
 	case wilayah.FieldKoordinator:
@@ -54006,11 +54695,18 @@ func (m *WilayahMutation) SetField(name string, value ent.Value) error {
 		m.SetJenis(v)
 		return nil
 	case wilayah.FieldKode:
-		v, ok := value.(string)
+		v, ok := value.(int)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetKode(v)
+		return nil
+	case wilayah.FieldSlug:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSlug(v)
 		return nil
 	case wilayah.FieldNama:
 		v, ok := value.(string)
@@ -54047,13 +54743,21 @@ func (m *WilayahMutation) SetField(name string, value ent.Value) error {
 // AddedFields returns all numeric fields that were incremented/decremented during
 // this mutation.
 func (m *WilayahMutation) AddedFields() []string {
-	return nil
+	var fields []string
+	if m.addkode != nil {
+		fields = append(fields, wilayah.FieldKode)
+	}
+	return fields
 }
 
 // AddedField returns the numeric value that was incremented/decremented on a field
 // with the given name. The second boolean return value indicates that this field
 // was not set, or was not defined in the schema.
 func (m *WilayahMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case wilayah.FieldKode:
+		return m.AddedKode()
+	}
 	return nil, false
 }
 
@@ -54062,6 +54766,13 @@ func (m *WilayahMutation) AddedField(name string) (ent.Value, bool) {
 // type.
 func (m *WilayahMutation) AddField(name string, value ent.Value) error {
 	switch name {
+	case wilayah.FieldKode:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddKode(v)
+		return nil
 	}
 	return fmt.Errorf("unknown Wilayah numeric field %s", name)
 }
@@ -54145,6 +54856,9 @@ func (m *WilayahMutation) ResetField(name string) error {
 		return nil
 	case wilayah.FieldKode:
 		m.ResetKode()
+		return nil
+	case wilayah.FieldSlug:
+		m.ResetSlug()
 		return nil
 	case wilayah.FieldNama:
 		m.ResetNama()

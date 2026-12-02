@@ -87,8 +87,13 @@ func ParokiID(v uuid.UUID) predicate.Wilayah {
 }
 
 // Kode applies equality check predicate on the "kode" field. It's identical to KodeEQ.
-func Kode(v string) predicate.Wilayah {
+func Kode(v int) predicate.Wilayah {
 	return predicate.Wilayah(sql.FieldEQ(FieldKode, v))
+}
+
+// Slug applies equality check predicate on the "slug" field. It's identical to SlugEQ.
+func Slug(v string) predicate.Wilayah {
+	return predicate.Wilayah(sql.FieldEQ(FieldSlug, v))
 }
 
 // Nama applies equality check predicate on the "nama" field. It's identical to NamaEQ.
@@ -402,68 +407,108 @@ func JenisNotIn(vs ...Jenis) predicate.Wilayah {
 }
 
 // KodeEQ applies the EQ predicate on the "kode" field.
-func KodeEQ(v string) predicate.Wilayah {
+func KodeEQ(v int) predicate.Wilayah {
 	return predicate.Wilayah(sql.FieldEQ(FieldKode, v))
 }
 
 // KodeNEQ applies the NEQ predicate on the "kode" field.
-func KodeNEQ(v string) predicate.Wilayah {
+func KodeNEQ(v int) predicate.Wilayah {
 	return predicate.Wilayah(sql.FieldNEQ(FieldKode, v))
 }
 
 // KodeIn applies the In predicate on the "kode" field.
-func KodeIn(vs ...string) predicate.Wilayah {
+func KodeIn(vs ...int) predicate.Wilayah {
 	return predicate.Wilayah(sql.FieldIn(FieldKode, vs...))
 }
 
 // KodeNotIn applies the NotIn predicate on the "kode" field.
-func KodeNotIn(vs ...string) predicate.Wilayah {
+func KodeNotIn(vs ...int) predicate.Wilayah {
 	return predicate.Wilayah(sql.FieldNotIn(FieldKode, vs...))
 }
 
 // KodeGT applies the GT predicate on the "kode" field.
-func KodeGT(v string) predicate.Wilayah {
+func KodeGT(v int) predicate.Wilayah {
 	return predicate.Wilayah(sql.FieldGT(FieldKode, v))
 }
 
 // KodeGTE applies the GTE predicate on the "kode" field.
-func KodeGTE(v string) predicate.Wilayah {
+func KodeGTE(v int) predicate.Wilayah {
 	return predicate.Wilayah(sql.FieldGTE(FieldKode, v))
 }
 
 // KodeLT applies the LT predicate on the "kode" field.
-func KodeLT(v string) predicate.Wilayah {
+func KodeLT(v int) predicate.Wilayah {
 	return predicate.Wilayah(sql.FieldLT(FieldKode, v))
 }
 
 // KodeLTE applies the LTE predicate on the "kode" field.
-func KodeLTE(v string) predicate.Wilayah {
+func KodeLTE(v int) predicate.Wilayah {
 	return predicate.Wilayah(sql.FieldLTE(FieldKode, v))
 }
 
-// KodeContains applies the Contains predicate on the "kode" field.
-func KodeContains(v string) predicate.Wilayah {
-	return predicate.Wilayah(sql.FieldContains(FieldKode, v))
+// SlugEQ applies the EQ predicate on the "slug" field.
+func SlugEQ(v string) predicate.Wilayah {
+	return predicate.Wilayah(sql.FieldEQ(FieldSlug, v))
 }
 
-// KodeHasPrefix applies the HasPrefix predicate on the "kode" field.
-func KodeHasPrefix(v string) predicate.Wilayah {
-	return predicate.Wilayah(sql.FieldHasPrefix(FieldKode, v))
+// SlugNEQ applies the NEQ predicate on the "slug" field.
+func SlugNEQ(v string) predicate.Wilayah {
+	return predicate.Wilayah(sql.FieldNEQ(FieldSlug, v))
 }
 
-// KodeHasSuffix applies the HasSuffix predicate on the "kode" field.
-func KodeHasSuffix(v string) predicate.Wilayah {
-	return predicate.Wilayah(sql.FieldHasSuffix(FieldKode, v))
+// SlugIn applies the In predicate on the "slug" field.
+func SlugIn(vs ...string) predicate.Wilayah {
+	return predicate.Wilayah(sql.FieldIn(FieldSlug, vs...))
 }
 
-// KodeEqualFold applies the EqualFold predicate on the "kode" field.
-func KodeEqualFold(v string) predicate.Wilayah {
-	return predicate.Wilayah(sql.FieldEqualFold(FieldKode, v))
+// SlugNotIn applies the NotIn predicate on the "slug" field.
+func SlugNotIn(vs ...string) predicate.Wilayah {
+	return predicate.Wilayah(sql.FieldNotIn(FieldSlug, vs...))
 }
 
-// KodeContainsFold applies the ContainsFold predicate on the "kode" field.
-func KodeContainsFold(v string) predicate.Wilayah {
-	return predicate.Wilayah(sql.FieldContainsFold(FieldKode, v))
+// SlugGT applies the GT predicate on the "slug" field.
+func SlugGT(v string) predicate.Wilayah {
+	return predicate.Wilayah(sql.FieldGT(FieldSlug, v))
+}
+
+// SlugGTE applies the GTE predicate on the "slug" field.
+func SlugGTE(v string) predicate.Wilayah {
+	return predicate.Wilayah(sql.FieldGTE(FieldSlug, v))
+}
+
+// SlugLT applies the LT predicate on the "slug" field.
+func SlugLT(v string) predicate.Wilayah {
+	return predicate.Wilayah(sql.FieldLT(FieldSlug, v))
+}
+
+// SlugLTE applies the LTE predicate on the "slug" field.
+func SlugLTE(v string) predicate.Wilayah {
+	return predicate.Wilayah(sql.FieldLTE(FieldSlug, v))
+}
+
+// SlugContains applies the Contains predicate on the "slug" field.
+func SlugContains(v string) predicate.Wilayah {
+	return predicate.Wilayah(sql.FieldContains(FieldSlug, v))
+}
+
+// SlugHasPrefix applies the HasPrefix predicate on the "slug" field.
+func SlugHasPrefix(v string) predicate.Wilayah {
+	return predicate.Wilayah(sql.FieldHasPrefix(FieldSlug, v))
+}
+
+// SlugHasSuffix applies the HasSuffix predicate on the "slug" field.
+func SlugHasSuffix(v string) predicate.Wilayah {
+	return predicate.Wilayah(sql.FieldHasSuffix(FieldSlug, v))
+}
+
+// SlugEqualFold applies the EqualFold predicate on the "slug" field.
+func SlugEqualFold(v string) predicate.Wilayah {
+	return predicate.Wilayah(sql.FieldEqualFold(FieldSlug, v))
+}
+
+// SlugContainsFold applies the ContainsFold predicate on the "slug" field.
+func SlugContainsFold(v string) predicate.Wilayah {
+	return predicate.Wilayah(sql.FieldContainsFold(FieldSlug, v))
 }
 
 // NamaEQ applies the EQ predicate on the "nama" field.

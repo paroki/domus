@@ -125,15 +125,36 @@ func (_u *WilayahUpdate) SetNillableJenis(v *wilayah.Jenis) *WilayahUpdate {
 }
 
 // SetKode sets the "kode" field.
-func (_u *WilayahUpdate) SetKode(v string) *WilayahUpdate {
+func (_u *WilayahUpdate) SetKode(v int) *WilayahUpdate {
+	_u.mutation.ResetKode()
 	_u.mutation.SetKode(v)
 	return _u
 }
 
 // SetNillableKode sets the "kode" field if the given value is not nil.
-func (_u *WilayahUpdate) SetNillableKode(v *string) *WilayahUpdate {
+func (_u *WilayahUpdate) SetNillableKode(v *int) *WilayahUpdate {
 	if v != nil {
 		_u.SetKode(*v)
+	}
+	return _u
+}
+
+// AddKode adds value to the "kode" field.
+func (_u *WilayahUpdate) AddKode(v int) *WilayahUpdate {
+	_u.mutation.AddKode(v)
+	return _u
+}
+
+// SetSlug sets the "slug" field.
+func (_u *WilayahUpdate) SetSlug(v string) *WilayahUpdate {
+	_u.mutation.SetSlug(v)
+	return _u
+}
+
+// SetNillableSlug sets the "slug" field if the given value is not nil.
+func (_u *WilayahUpdate) SetNillableSlug(v *string) *WilayahUpdate {
+	if v != nil {
+		_u.SetSlug(*v)
 	}
 	return _u
 }
@@ -301,6 +322,11 @@ func (_u *WilayahUpdate) check() error {
 			return &ValidationError{Name: "kode", err: fmt.Errorf(`ent: validator failed for field "Wilayah.kode": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.Slug(); ok {
+		if err := wilayah.SlugValidator(v); err != nil {
+			return &ValidationError{Name: "slug", err: fmt.Errorf(`ent: validator failed for field "Wilayah.slug": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.Nama(); ok {
 		if err := wilayah.NamaValidator(v); err != nil {
 			return &ValidationError{Name: "nama", err: fmt.Errorf(`ent: validator failed for field "Wilayah.nama": %w`, err)}
@@ -349,7 +375,13 @@ func (_u *WilayahUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		_spec.SetField(wilayah.FieldJenis, field.TypeEnum, value)
 	}
 	if value, ok := _u.mutation.Kode(); ok {
-		_spec.SetField(wilayah.FieldKode, field.TypeString, value)
+		_spec.SetField(wilayah.FieldKode, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedKode(); ok {
+		_spec.AddField(wilayah.FieldKode, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.Slug(); ok {
+		_spec.SetField(wilayah.FieldSlug, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.Nama(); ok {
 		_spec.SetField(wilayah.FieldNama, field.TypeString, value)
@@ -529,15 +561,36 @@ func (_u *WilayahUpdateOne) SetNillableJenis(v *wilayah.Jenis) *WilayahUpdateOne
 }
 
 // SetKode sets the "kode" field.
-func (_u *WilayahUpdateOne) SetKode(v string) *WilayahUpdateOne {
+func (_u *WilayahUpdateOne) SetKode(v int) *WilayahUpdateOne {
+	_u.mutation.ResetKode()
 	_u.mutation.SetKode(v)
 	return _u
 }
 
 // SetNillableKode sets the "kode" field if the given value is not nil.
-func (_u *WilayahUpdateOne) SetNillableKode(v *string) *WilayahUpdateOne {
+func (_u *WilayahUpdateOne) SetNillableKode(v *int) *WilayahUpdateOne {
 	if v != nil {
 		_u.SetKode(*v)
+	}
+	return _u
+}
+
+// AddKode adds value to the "kode" field.
+func (_u *WilayahUpdateOne) AddKode(v int) *WilayahUpdateOne {
+	_u.mutation.AddKode(v)
+	return _u
+}
+
+// SetSlug sets the "slug" field.
+func (_u *WilayahUpdateOne) SetSlug(v string) *WilayahUpdateOne {
+	_u.mutation.SetSlug(v)
+	return _u
+}
+
+// SetNillableSlug sets the "slug" field if the given value is not nil.
+func (_u *WilayahUpdateOne) SetNillableSlug(v *string) *WilayahUpdateOne {
+	if v != nil {
+		_u.SetSlug(*v)
 	}
 	return _u
 }
@@ -718,6 +771,11 @@ func (_u *WilayahUpdateOne) check() error {
 			return &ValidationError{Name: "kode", err: fmt.Errorf(`ent: validator failed for field "Wilayah.kode": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.Slug(); ok {
+		if err := wilayah.SlugValidator(v); err != nil {
+			return &ValidationError{Name: "slug", err: fmt.Errorf(`ent: validator failed for field "Wilayah.slug": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.Nama(); ok {
 		if err := wilayah.NamaValidator(v); err != nil {
 			return &ValidationError{Name: "nama", err: fmt.Errorf(`ent: validator failed for field "Wilayah.nama": %w`, err)}
@@ -783,7 +841,13 @@ func (_u *WilayahUpdateOne) sqlSave(ctx context.Context) (_node *Wilayah, err er
 		_spec.SetField(wilayah.FieldJenis, field.TypeEnum, value)
 	}
 	if value, ok := _u.mutation.Kode(); ok {
-		_spec.SetField(wilayah.FieldKode, field.TypeString, value)
+		_spec.SetField(wilayah.FieldKode, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedKode(); ok {
+		_spec.AddField(wilayah.FieldKode, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.Slug(); ok {
+		_spec.SetField(wilayah.FieldSlug, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.Nama(); ok {
 		_spec.SetField(wilayah.FieldNama, field.TypeString, value)

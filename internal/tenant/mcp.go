@@ -51,7 +51,8 @@ type MCPTenantWilayah struct {
 	ID                 string    `json:"id"`
 	ParokiID           string    `json:"parokiId"`
 	Jenis              string    `json:"jenis"`
-	Kode               string    `json:"kode"`
+	Kode               int       `json:"kode"`
+	Slug               string    `json:"slug"`
 	Nama               string    `json:"nama"`
 	Koordinator        *string   `json:"koordinator,omitempty"`
 	TeleponKoordinator *string   `json:"teleponKoordinator,omitempty"`
@@ -78,7 +79,8 @@ type MCPTenantLingkungan struct {
 	ID           string    `json:"id"`
 	ParokiID     string    `json:"parokiId"`
 	WilayahID    string    `json:"wilayahId"`
-	Kode         string    `json:"kode"`
+	Kode         int       `json:"kode"`
+	Slug         string    `json:"slug"`
 	Nama         string    `json:"nama"`
 	Pelindung    *string   `json:"pelindung,omitempty"`
 	Ketua        *string   `json:"ketua,omitempty"`
@@ -176,6 +178,7 @@ func (f *Feature) mcpTenantListWilayah(ctx context.Context, _ *mcp.CallToolReque
 			ParokiID:           r.ParokiID.String(),
 			Jenis:              r.Jenis,
 			Kode:               r.Kode,
+			Slug:               r.Slug,
 			Nama:               r.Nama,
 			Koordinator:        r.Koordinator,
 			TeleponKoordinator: r.TeleponKoordinator,
@@ -218,6 +221,7 @@ func (f *Feature) mcpTenantListLingkungan(ctx context.Context, _ *mcp.CallToolRe
 			ParokiID:     r.ParokiID.String(),
 			WilayahID:    r.WilayahID.String(),
 			Kode:         r.Kode,
+			Slug:         r.Slug,
 			Nama:         r.Nama,
 			Pelindung:    r.Pelindung,
 			Ketua:        r.Ketua,

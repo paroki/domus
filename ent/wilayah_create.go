@@ -113,8 +113,14 @@ func (_c *WilayahCreate) SetNillableJenis(v *wilayah.Jenis) *WilayahCreate {
 }
 
 // SetKode sets the "kode" field.
-func (_c *WilayahCreate) SetKode(v string) *WilayahCreate {
+func (_c *WilayahCreate) SetKode(v int) *WilayahCreate {
 	_c.mutation.SetKode(v)
+	return _c
+}
+
+// SetSlug sets the "slug" field.
+func (_c *WilayahCreate) SetSlug(v string) *WilayahCreate {
+	_c.mutation.SetSlug(v)
 	return _c
 }
 
@@ -291,6 +297,14 @@ func (_c *WilayahCreate) check() error {
 			return &ValidationError{Name: "kode", err: fmt.Errorf(`ent: validator failed for field "Wilayah.kode": %w`, err)}
 		}
 	}
+	if _, ok := _c.mutation.Slug(); !ok {
+		return &ValidationError{Name: "slug", err: errors.New(`ent: missing required field "Wilayah.slug"`)}
+	}
+	if v, ok := _c.mutation.Slug(); ok {
+		if err := wilayah.SlugValidator(v); err != nil {
+			return &ValidationError{Name: "slug", err: fmt.Errorf(`ent: validator failed for field "Wilayah.slug": %w`, err)}
+		}
+	}
 	if _, ok := _c.mutation.Nama(); !ok {
 		return &ValidationError{Name: "nama", err: errors.New(`ent: missing required field "Wilayah.nama"`)}
 	}
@@ -366,8 +380,12 @@ func (_c *WilayahCreate) createSpec() (*Wilayah, *sqlgraph.CreateSpec) {
 		_node.Jenis = value
 	}
 	if value, ok := _c.mutation.Kode(); ok {
-		_spec.SetField(wilayah.FieldKode, field.TypeString, value)
+		_spec.SetField(wilayah.FieldKode, field.TypeInt, value)
 		_node.Kode = value
+	}
+	if value, ok := _c.mutation.Slug(); ok {
+		_spec.SetField(wilayah.FieldSlug, field.TypeString, value)
+		_node.Slug = value
 	}
 	if value, ok := _c.mutation.Nama(); ok {
 		_spec.SetField(wilayah.FieldNama, field.TypeString, value)

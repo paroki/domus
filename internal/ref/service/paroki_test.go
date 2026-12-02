@@ -23,13 +23,13 @@ func TestDeleteParoki_AgentChildrenGuard(t *testing.T) {
 
 	svc := service.New(repo.New(db), enforcer)
 
-	keuskupan, err := db.Keuskupan.Create().SetKode("kaj").SetNama("KAJ").Save(ctx)
+	keuskupan, err := db.Keuskupan.Create().SetKode(1).SetSlug("kaj").SetNama("KAJ").Save(ctx)
 	require.NoError(t, err)
 
 	userID := uuid.New()
 
 	// 1. Paroki with active AgentSession -> 409 REF_IN_USE
-	p1, err := db.Paroki.Create().SetKeuskupanID(keuskupan.ID).SetKode("p1").SetNama("Paroki 1").Save(ctx)
+	p1, err := db.Paroki.Create().SetKeuskupanID(keuskupan.ID).SetKode(101).SetSlug("p1").SetNama("Paroki 1").Save(ctx)
 	require.NoError(t, err)
 	sess, err := db.AgentSession.Create().
 		SetParokiID(p1.ID).
@@ -48,7 +48,7 @@ func TestDeleteParoki_AgentChildrenGuard(t *testing.T) {
 	require.NoError(t, svc.DeleteParoki(ctx, superAdmin, p1.ID))
 
 	// 2. Paroki with AgentMemory -> 409 REF_IN_USE
-	p2, err := db.Paroki.Create().SetKeuskupanID(keuskupan.ID).SetKode("p2").SetNama("Paroki 2").Save(ctx)
+	p2, err := db.Paroki.Create().SetKeuskupanID(keuskupan.ID).SetKode(102).SetSlug("p2").SetNama("Paroki 2").Save(ctx)
 	require.NoError(t, err)
 	_, err = db.AgentMemory.Create().
 		SetParokiID(p2.ID).
