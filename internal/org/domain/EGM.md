@@ -12,7 +12,7 @@ Defines request/response DTOs and sentinel domain errors for parish organization
 - `[errors.go:ErrOrgNotFound]`, `[errors.go:ErrCodeConflict]`, `[errors.go:ErrInUse]`, `[errors.go:ErrForbidden]`, `[errors.go:ErrMemberNotFound]`, `[errors.go:ErrMemberConflict]`, `[errors.go:ErrLastAdminRequired]`, `[errors.go:ErrInviteNotFound]`, `[errors.go:ErrInviteExpired]`, `[errors.go:ErrInviteRevoked]`, `[errors.go:ErrInviteMaxUsesReached]`, `[errors.go:ErrInviteCodeConflict]`, `[errors.go:ErrPeriodeNotFound]`, `[errors.go:ErrPeriodeOverlap]`, `[errors.go:ErrJabatanNotFound]`, `[errors.go:ValidationError]` — Sentinel errors and 422 field validation error constructor.
 
 ## Invariants
-- `[dto.go:CreateOrganizationRequest]` and `[dto.go:UpdateOrganizationRequest]` restrict `Kind` to `dpp`, `bgkp`, `section`, `categorical`, `wilayah`, `lingkungan`, or `community`.
+- `[dto.go:CreateOrganizationRequest]` and `[dto.go:UpdateOrganizationRequest]` restrict `Jenis` to `struktural`, `kategorial`, `komunitas`, or `panitia`.
 - `[dto.go:AddOrgMemberRequest]` and `[dto.go:UpdateOrgMemberRequest]` restrict `Role` to `admin|member` and `Status` to `active|inactive`.
 
 ## Side Effects
