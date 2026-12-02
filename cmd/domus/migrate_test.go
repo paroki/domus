@@ -19,8 +19,8 @@ func TestRootCmd_SubcommandsAndMigrateCLI(t *testing.T) {
 	for _, c := range root.Commands() {
 		names[c.Name()] = true
 	}
-	if !names["serve"] || !names["migrate"] {
-		t.Fatalf("expected serve and migrate subcommands, got %v", names)
+	if !names["serve"] || !names["migrate"] || !names["seed"] {
+		t.Fatalf("expected serve, migrate, and seed subcommands, got %v", names)
 	}
 
 	dsn := os.Getenv("TEST_DSN")

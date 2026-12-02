@@ -16,6 +16,7 @@ import (
 	"github.com/paroki/domus/internal/platform/mailx"
 	"github.com/paroki/domus/internal/platform/setting"
 	"github.com/paroki/domus/internal/ref"
+	"github.com/paroki/domus/internal/seed"
 	"github.com/paroki/domus/internal/tenant"
 	"github.com/paroki/domus/internal/umat"
 	"github.com/paroki/domus/internal/user"
@@ -118,7 +119,15 @@ func newServeCmd() *cobra.Command {
 			userFeature.SetIdentityExtractor(agentFeature)
 			userFeature.SetCensusVerifier(umatFeature)
 			cantusFeature.SetPartiturExtractor(agentFeature)
-			if err := authz.RegisterFeatures(ctx, enforcer, userFeature, refFeature, klerusFeature, tenantFeature, orgFeature, eventFeature, liturgiFeature, umatFeature, cantusFeature, agentFeature); err != nil {
+			seedFeature := seed.NewFeature(
+				sqlDB,
+				logger,
+				userFeature.AuthenticateMiddleware(),
+				userFeature.RequireAuth(),
+				userFeature.Require(seed.PermMasterData, authz.ActionRead),
+				userFeature.Require(seed.PermMasterData, authz.ActionWrite),
+			)
+			if err := authz.RegisterFeatures(ctx, enforcer, userFeature, refFeature, klerusFeature, tenantFeature, orgFeature, eventFeature, liturgiFeature, umatFeature, cantusFeature, agentFeature, seedFeature); err != nil {
 				return err
 			}
 			setting.RegisterFeatures(settingStore, userFeature, refFeature, orgFeature, eventFeature, cantusFeature, agentFeature)
@@ -141,7 +150,7 @@ func newServeCmd() *cobra.Command {
 			eventFeature.StartReminderScheduler(ctx, time.Minute, logger)
 			liturgiFeature.StartReminderScheduler(ctx, time.Minute, logger)
 
-			fiberApp := app.GetFiber(cfg, logger, userFeature, refFeature, klerusFeature, tenantFeature, orgFeature, eventFeature, liturgiFeature, umatFeature, cantusFeature, settingFeature, agentFeature)
+			fiberApp := app.GetFiber(cfg, logger, userFeature, refFeature, klerusFeature, tenantFeature, orgFeature, eventFeature, liturgiFeature, umatFeature, cantusFeature, settingFeature, agentFeature, seedFeature)
 			return app.New(cfg, fiberApp, logger).Serve(ctx)
 		},
 	}

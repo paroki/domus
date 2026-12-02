@@ -36,7 +36,7 @@ func newRootCmd() *cobra.Command {
 		SilenceUsage:  true,
 		SilenceErrors: true,
 	}
-	rootCmd.AddCommand(newServeCmd(), newMigrateCmd())
+	rootCmd.AddCommand(newServeCmd(), newMigrateCmd(), newSeedCmd())
 	return rootCmd
 }
 
