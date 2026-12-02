@@ -187,6 +187,11 @@ func (f *Feature) GetSelfProfile(ctx context.Context, parokiID, userID uuid.UUID
 	return f.service.GetSelfProfile(ctx, parokiID, userID)
 }
 
+// SetOrgInUseChecker registers a cross-feature callback checked before soft-deleting an Umat.
+func (f *Feature) SetOrgInUseChecker(fn func(ctx context.Context, parokiID, umatID uuid.UUID) (bool, error)) {
+	f.service.SetOrgInUseChecker(fn)
+}
+
 func requireTenantMiddleware() fiber.Handler {
 	return func(c fiber.Ctx) error {
 		if _, err := user.RequireTenant(c.Context()); err != nil {

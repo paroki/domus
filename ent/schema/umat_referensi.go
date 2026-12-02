@@ -45,5 +45,6 @@ func (UmatReferensi) Indexes() []ent.Index {
 	return []ent.Index{
 		index.Fields("category", "code").Unique(),
 		index.Fields("category", "sort_order"),
+		index.Fields("created_at", "id"),
 	}
 }

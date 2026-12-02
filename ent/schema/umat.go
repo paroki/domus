@@ -103,5 +103,6 @@ func (Umat) Indexes() []ent.Index {
 		index.Fields("paroki_id", "keluarga_id"),
 		index.Fields("paroki_id", "wilayah_id", "lingkungan_id", "almarhum"),
 		index.Fields("paroki_id", "nama"),
+		index.Fields("paroki_id", "created_at", "id"),
 	}
 }

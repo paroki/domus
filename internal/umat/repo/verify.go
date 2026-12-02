@@ -24,7 +24,7 @@ func (r *Repository) FindUmatByNIKHash(ctx context.Context, parokiID uuid.UUID, 
 		Only(ctx)
 }
 
-// FindUmatByNameAndBirthDate returns an active Umat matching case-insensitive nama and tanggalLahir in parokiID.
+// FindUmatByNameAndBirthDate returns the unique active Umat matching case-insensitive nama and tanggalLahir in parokiID.
 func (r *Repository) FindUmatByNameAndBirthDate(ctx context.Context, parokiID uuid.UUID, nama, tanggalLahir string) (*ent.Umat, error) {
 	return r.client.Umat.Query().
 		Where(
@@ -33,5 +33,5 @@ func (r *Repository) FindUmatByNameAndBirthDate(ctx context.Context, parokiID uu
 			umat.TanggalLahirEQ(strings.TrimSpace(tanggalLahir)),
 			umat.DeletedAtIsNil(),
 		).
-		First(ctx)
+		Only(ctx)
 }

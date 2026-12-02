@@ -222,6 +222,11 @@ func (f *Feature) RedeemInviteForUser(ctx context.Context, code string, userID, 
 	return f.service.RedeemInviteForUser(ctx, code, userID, sessionID)
 }
 
+// HasActiveJabatanByUmat reports whether any non-deleted OrgJabatan in parokiID references umatID.
+func (f *Feature) HasActiveJabatanByUmat(ctx context.Context, parokiID, umatID uuid.UUID) (bool, error) {
+	return f.service.HasActiveJabatanByUmat(ctx, parokiID, umatID)
+}
+
 func requireTenantMiddleware() fiber.Handler {
 	return func(c fiber.Ctx) error {
 		if _, err := user.RequireTenant(c.Context()); err != nil {

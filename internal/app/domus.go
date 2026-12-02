@@ -194,6 +194,7 @@ func wireFeatures(
 	umatFeature := umat.New(db, enforcer, userFeature, refFeature, rc.cipher, umat.WithTenant(tenantFeature))
 	cantusFeature := cantus.New(db, enforcer, userFeature)
 	orgFeature := org.New(db, enforcer, userFeature, refFeature, rc.orgCfg, org.WithUmat(umatFeature), org.WithTenant(tenantFeature))
+	umatFeature.SetOrgInUseChecker(orgFeature.HasActiveJabatanByUmat)
 	userFeature.SetInviteJoiner(orgFeature)
 	eventFeature := event.New(db, enforcer, userFeature, orgFeature, rc.eventCfg, event.WithRef(refFeature), event.WithTenant(tenantFeature))
 	liturgiFeature := liturgi.New(db, enforcer, userFeature, orgFeature, eventFeature, liturgi.WithCantus(cantusFeature), liturgi.WithRef(refFeature), liturgi.WithTenant(tenantFeature))

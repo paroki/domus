@@ -118,6 +118,13 @@ func (r *Repository) HasOrgJabatanByPeriode(ctx context.Context, orgID, periodeI
 		Exist(ctx)
 }
 
+// HasActiveJabatanByUmat reports whether any non-deleted OrgJabatan in parokiID references umatID.
+func (r *Repository) HasActiveJabatanByUmat(ctx context.Context, parokiID, umatID uuid.UUID) (bool, error) {
+	return r.client.OrgJabatan.Query().
+		Where(orgjabatan.ParokiIDEQ(parokiID), orgjabatan.UmatIDEQ(umatID), orgjabatan.DeletedAtIsNil()).
+		Exist(ctx)
+}
+
 // CreateOrgJabatan inserts a new OrgJabatan.
 func (r *Repository) CreateOrgJabatan(ctx context.Context, in OrgJabatanInput) (*ent.OrgJabatan, error) {
 	q := r.client.OrgJabatan.Create().

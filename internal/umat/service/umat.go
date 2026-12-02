@@ -576,12 +576,14 @@ func (s *Service) DeleteUmat(ctx context.Context, parokiID, id uuid.UUID) error 
 	} else if err != nil {
 		return err
 	}
-	inUse, err := s.repo.HasOrgJabatanByUmat(ctx, parokiID, id)
-	if err != nil {
-		return err
-	}
-	if inUse {
-		return domain.ErrInUse
+	if s.orgInUseChecker != nil {
+		inUse, err := s.orgInUseChecker(ctx, parokiID, id)
+		if err != nil {
+			return err
+		}
+		if inUse {
+			return domain.ErrInUse
+		}
 	}
 	return s.repo.SoftDeleteUmat(ctx, id, time.Now().UTC())
 }

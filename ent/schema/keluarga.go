@@ -74,5 +74,6 @@ func (Keluarga) Indexes() []ent.Index {
 			StorageKey("keluarga_paroki_nomor_kk_hash_active"),
 		index.Fields("paroki_id", "wilayah_id", "lingkungan_id", "aktif"),
 		index.Fields("paroki_id", "nama_keluarga"),
+		index.Fields("paroki_id", "created_at", "id"),
 	}
 }

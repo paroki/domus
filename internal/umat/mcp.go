@@ -257,18 +257,24 @@ func (f *Feature) authorizeMCP(ctx context.Context, perm string) (user.Principal
 	if !ok || p.UserID == uuid.Nil {
 		return user.Principal{}, httpx.Unauthorized("Authentication is required.")
 	}
+	if f.enforcer == nil {
+		return user.Principal{}, httpx.Forbidden("Forbidden.")
+	}
+	if perm == PermReferensi {
+		allowed, err := f.enforcer.Enforce(authz.UserSubject(p.UserID), authz.DomainGlobal, perm, authz.ActionRead)
+		if err != nil {
+			return user.Principal{}, err
+		}
+		if !allowed {
+			return user.Principal{}, httpx.Forbidden("Forbidden.")
+		}
+		return p, nil
+	}
 	tp, err := user.RequireTenant(ctx)
 	if err != nil {
 		return user.Principal{}, err
 	}
-	if f.enforcer == nil {
-		return user.Principal{}, httpx.Forbidden("Forbidden.")
-	}
-	dom := authz.ParokiDomain(tp.ParokiID)
-	if perm == PermReferensi {
-		dom = authz.DomainGlobal
-	}
-	allowed, err := f.enforcer.Enforce(authz.UserSubject(tp.UserID), dom, perm, authz.ActionRead)
+	allowed, err := f.enforcer.Enforce(authz.UserSubject(tp.UserID), authz.ParokiDomain(tp.ParokiID), perm, authz.ActionRead)
 	if err != nil {
 		return user.Principal{}, err
 	}

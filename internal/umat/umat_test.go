@@ -15,6 +15,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/paroki/domus/ent"
+	"github.com/paroki/domus/ent/orgjabatan"
 	entumat "github.com/paroki/domus/ent/umat"
 	"github.com/paroki/domus/internal/platform/authz"
 	"github.com/paroki/domus/internal/platform/crypt"
@@ -78,6 +79,11 @@ func (s *UmatSuite) SetupTest() {
 	s.refFeature = ref.New(s.client, s.enforcer, s.userFeature)
 	s.tenantFeature = tenant.New(s.client, s.enforcer, s.userFeature, s.refFeature)
 	s.umatFeature = umat.New(s.client, s.enforcer, s.userFeature, s.refFeature, cipher, umat.WithTenant(s.tenantFeature))
+	s.umatFeature.SetOrgInUseChecker(func(ctx context.Context, parokiID, umatID uuid.UUID) (bool, error) {
+		return s.client.OrgJabatan.Query().
+			Where(orgjabatan.ParokiIDEQ(parokiID), orgjabatan.UmatIDEQ(umatID), orgjabatan.DeletedAtIsNil()).
+			Exist(ctx)
+	})
 
 	ctx := context.Background()
 	s.Require().NoError(authz.RegisterFeatures(ctx, s.enforcer, s.userFeature, s.refFeature, s.tenantFeature, s.umatFeature))

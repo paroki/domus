@@ -420,6 +420,11 @@ var (
 				Unique:  false,
 				Columns: []*schema.Column{KeluargaColumns[6], KeluargaColumns[12]},
 			},
+			{
+				Name:    "keluarga_paroki_id_created_at_id",
+				Unique:  false,
+				Columns: []*schema.Column{KeluargaColumns[6], KeluargaColumns[1], KeluargaColumns[0]},
+			},
 		},
 	}
 	// KelurahanColumns holds the columns for the "kelurahan" table.
@@ -1576,6 +1581,11 @@ var (
 				Unique:  false,
 				Columns: []*schema.Column{UmatColumns[6], UmatColumns[11]},
 			},
+			{
+				Name:    "umat_paroki_id_created_at_id",
+				Unique:  false,
+				Columns: []*schema.Column{UmatColumns[6], UmatColumns[1], UmatColumns[0]},
+			},
 		},
 	}
 	// UmatDokumenColumns holds the columns for the "umat_dokumen" table.
@@ -1661,6 +1671,11 @@ var (
 				Name:    "umatreferensi_category_sort_order",
 				Unique:  false,
 				Columns: []*schema.Column{UmatReferensiColumns[6], UmatReferensiColumns[9]},
+			},
+			{
+				Name:    "umatreferensi_created_at_id",
+				Unique:  false,
+				Columns: []*schema.Column{UmatReferensiColumns[1], UmatReferensiColumns[0]},
 			},
 		},
 	}

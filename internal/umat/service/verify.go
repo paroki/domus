@@ -279,6 +279,9 @@ func (s *Service) matchUmat(ctx context.Context, r *repo.Repository, parokiID uu
 		if err == nil {
 			return row, nil
 		}
+		if ent.IsNotSingular(err) {
+			return nil, domain.ErrAmbiguousMatch
+		}
 		if !ent.IsNotFound(err) {
 			return nil, err
 		}

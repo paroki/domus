@@ -10,7 +10,6 @@ import (
 	"github.com/google/uuid"
 	"github.com/paroki/domus/ent"
 	"github.com/paroki/domus/ent/keluarga"
-	"github.com/paroki/domus/ent/orgjabatan"
 	"github.com/paroki/domus/ent/orgmember"
 	"github.com/paroki/domus/ent/umat"
 	"github.com/paroki/domus/ent/umatsakramen"
@@ -316,17 +315,6 @@ func (r *Repository) HasActiveOrgAdminInParoki(ctx context.Context, parokiID, us
 			orgmember.UserIDEQ(userID),
 			orgmember.RoleEQ(orgmember.RoleAdmin),
 			orgmember.StatusEQ(orgmember.StatusActive),
-		).
-		Exist(ctx)
-}
-
-// HasOrgJabatanByUmat reports whether any non-deleted OrgJabatan in parokiID references umatID.
-func (r *Repository) HasOrgJabatanByUmat(ctx context.Context, parokiID, umatID uuid.UUID) (bool, error) {
-	return r.client.OrgJabatan.Query().
-		Where(
-			orgjabatan.ParokiIDEQ(parokiID),
-			orgjabatan.UmatIDEQ(umatID),
-			orgjabatan.DeletedAtIsNil(),
 		).
 		Exist(ctx)
 }

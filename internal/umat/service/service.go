@@ -25,10 +25,11 @@ type RefReader interface {
 
 // Service implements business logic for the umat feature.
 type Service struct {
-	repo     *repo.Repository
-	enforcer *authz.Enforcer
-	refs     RefReader
-	cipher   *crypt.Cipher
+	repo            *repo.Repository
+	enforcer        *authz.Enforcer
+	refs            RefReader
+	cipher          *crypt.Cipher
+	orgInUseChecker func(ctx context.Context, parokiID, umatID uuid.UUID) (bool, error)
 }
 
 // New constructs a umat Service.
@@ -39,4 +40,9 @@ func New(r *repo.Repository, enforcer *authz.Enforcer, refs RefReader, cipher *c
 		refs:     refs,
 		cipher:   cipher,
 	}
+}
+
+// SetOrgInUseChecker registers an optional callback checked before soft-deleting an Umat.
+func (s *Service) SetOrgInUseChecker(fn func(ctx context.Context, parokiID, umatID uuid.UUID) (bool, error)) {
+	s.orgInUseChecker = fn
 }

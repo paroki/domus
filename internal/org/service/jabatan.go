@@ -482,6 +482,11 @@ func validateOptionalJabatanDates(rawStart, rawEnd *string) (*string, *string, e
 	return startPtr, endPtr, nil
 }
 
+// HasActiveJabatanByUmat reports whether any non-deleted OrgJabatan in parokiID references umatID.
+func (s *Service) HasActiveJabatanByUmat(ctx context.Context, parokiID, umatID uuid.UUID) (bool, error) {
+	return s.repo.HasActiveJabatanByUmat(ctx, parokiID, umatID)
+}
+
 func toOrgJabatanResponse(j *ent.OrgJabatan) domain.OrgJabatanResponse {
 	return domain.OrgJabatanResponse{
 		ID:        j.ID,

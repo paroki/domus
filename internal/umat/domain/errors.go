@@ -18,6 +18,7 @@ var (
 	ErrSakramenConflict   = errx.Conflict("UMAT_SAKRAMEN_CONFLICT", "Sakramen of this type already exists for this umat.")
 	ErrReferensiNotFound  = errx.NotFound("UMAT_REFERENSI_NOT_FOUND", "Umat referensi not found.")
 	ErrReferensiConflict  = errx.Conflict("UMAT_REFERENSI_CONFLICT", "Code is already in use for this category and scope.")
+	ErrAmbiguousMatch     = errx.Conflict("UMAT_AMBIGUOUS_MATCH", "Multiple parishioner records match the provided name and birth date.")
 )
 
 // ValidationError constructs a 422 VALIDATION_ERROR domain error for a single field.
