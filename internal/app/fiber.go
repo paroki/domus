@@ -134,7 +134,7 @@ func mountSPA(app *fiber.App, distFS fs.FS) {
 		}
 		if strings.HasPrefix(p, "/assets/") {
 			c.Set(fiber.HeaderCacheControl, "public, max-age=31536000, immutable")
-		} else if path.Ext(p) == "" {
+		} else if p == "/sw.js" || p == "/manifest.webmanifest" || path.Ext(p) == "" {
 			c.Set(fiber.HeaderCacheControl, "no-cache, no-store, must-revalidate")
 		}
 		return c.Next()

@@ -20,6 +20,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	webpush "github.com/SherClockHolmes/webpush-go"
 )
 
 const (
@@ -38,6 +40,8 @@ var (
 	ErrFCMNotConfigured = errors.New("pushx: fcm not configured")
 	// ErrAPNsNotConfigured indicates APNs credentials are not configured on the sender.
 	ErrAPNsNotConfigured = errors.New("pushx: apns not configured")
+	// ErrWebPushNotConfigured indicates VAPID credentials are not configured on the sender.
+	ErrWebPushNotConfigured = errors.New("pushx: web push not configured")
 )
 
 // Message represents a native push notification payload.
@@ -59,6 +63,10 @@ type Config struct {
 	APNSPrivateKey string
 	APNSSandbox    bool
 	APNSBaseURL    string // optional override for tests
+
+	VAPIDPublicKey  string
+	VAPIDPrivateKey string
+	VAPIDSubject    string
 
 	HTTPClient *http.Client
 }
@@ -94,11 +102,14 @@ type apnsClient struct {
 	issuedAt time.Time
 }
 
-// Sender delivers native push notifications via FCM HTTP v1 and APNs HTTP/2.
+// Sender delivers native push notifications via FCM HTTP v1, APNs HTTP/2, and W3C Web Push.
 type Sender struct {
-	fcm        *fcmClient
-	apns       *apnsClient
-	httpClient *http.Client
+	fcm             *fcmClient
+	apns            *apnsClient
+	vapidPublicKey  string
+	vapidPrivateKey string
+	vapidSubject    string
+	httpClient      *http.Client
 }
 
 // New constructs a Sender from FCM and/or APNs configuration.
@@ -176,6 +187,21 @@ func New(cfg Config) (*Sender, error) {
 		}
 	}
 
+	vapidPub := strings.TrimSpace(cfg.VAPIDPublicKey)
+	vapidPriv := strings.TrimSpace(cfg.VAPIDPrivateKey)
+	vapidSub := strings.TrimSpace(cfg.VAPIDSubject)
+	if vapidPub != "" || vapidPriv != "" || vapidSub != "" {
+		if vapidPub == "" || vapidPriv == "" || vapidSub == "" {
+			return nil, errors.New("pushx: incomplete vapid credentials")
+		}
+		if !strings.HasPrefix(vapidSub, "mailto:") && !strings.HasPrefix(vapidSub, "https://") {
+			return nil, errors.New("pushx: vapid subject must start with mailto: or https://")
+		}
+		s.vapidPublicKey = vapidPub
+		s.vapidPrivateKey = vapidPriv
+		s.vapidSubject = vapidSub
+	}
+
 	return s, nil
 }
 
@@ -187,6 +213,11 @@ func (s *Sender) HasFCM() bool {
 // HasAPNs reports whether APNs delivery is configured.
 func (s *Sender) HasAPNs() bool {
 	return s != nil && s.apns != nil
+}
+
+// HasWebPush reports whether W3C Web Push (VAPID) delivery is configured.
+func (s *Sender) HasWebPush() bool {
+	return s != nil && s.vapidPublicKey != "" && s.vapidPrivateKey != "" && s.vapidSubject != ""
 }
 
 // SendFCM delivers msg to an Android/FCM registration token via FCM HTTP v1.
@@ -304,6 +335,50 @@ func (s *Sender) SendAPNs(ctx context.Context, token string, msg Message) error 
 		return ErrTokenInvalid
 	}
 	return fmt.Errorf("pushx: apns returned status %d: %s", resp.StatusCode, strings.TrimSpace(string(respBody)))
+}
+
+// SendWebPush delivers msg to a serialized W3C PushSubscription JSON payload using VAPID.
+func (s *Sender) SendWebPush(ctx context.Context, subJSON string, msg Message) error {
+	if !s.HasWebPush() {
+		return ErrWebPushNotConfigured
+	}
+	var sub webpush.Subscription
+	if err := json.Unmarshal([]byte(strings.TrimSpace(subJSON)), &sub); err != nil {
+		return fmt.Errorf("%w: invalid web push subscription json", ErrTokenInvalid)
+	}
+	if strings.TrimSpace(sub.Endpoint) == "" || strings.TrimSpace(sub.Keys.P256dh) == "" || strings.TrimSpace(sub.Keys.Auth) == "" {
+		return fmt.Errorf("%w: incomplete web push subscription", ErrTokenInvalid)
+	}
+
+	payload, err := json.Marshal(map[string]string{
+		"title": msg.Title,
+		"body":  msg.Body,
+		"url":   msg.Data["url"],
+	})
+	if err != nil {
+		return err
+	}
+
+	resp, err := webpush.SendNotificationWithContext(ctx, payload, &sub, &webpush.Options{
+		Subscriber:      s.vapidSubject,
+		VAPIDPublicKey:  s.vapidPublicKey,
+		VAPIDPrivateKey: s.vapidPrivateKey,
+		TTL:             86400,
+		HTTPClient:      s.httpClient,
+	})
+	if err != nil {
+		return err
+	}
+	defer func() { _ = resp.Body.Close() }()
+	respBody, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
+
+	if resp.StatusCode >= 200 && resp.StatusCode < 300 {
+		return nil
+	}
+	if resp.StatusCode == http.StatusNotFound || resp.StatusCode == http.StatusGone {
+		return ErrTokenInvalid
+	}
+	return fmt.Errorf("pushx: web push returned status %d: %s", resp.StatusCode, strings.TrimSpace(string(respBody)))
 }
 
 func (s *Sender) getFCMAccessToken(ctx context.Context) (string, error) {

@@ -66,6 +66,8 @@ func (n *PushNotification) SendNotification(ctx context.Context, target string, 
 		return n.sender.SendFCM(ctx, t.Token, msg)
 	case string(userdevicetoken.PlatformIos):
 		return n.sender.SendAPNs(ctx, t.Token, msg)
+	case string(userdevicetoken.PlatformWeb):
+		return n.sender.SendWebPush(ctx, t.Token, msg)
 	default:
 		return fmt.Errorf("push notification: unsupported platform %q", t.Platform)
 	}
@@ -195,13 +197,22 @@ func (s *Service) UpsertDeviceToken(ctx context.Context, p authx.Principal, req 
 		platform = userdevicetoken.PlatformAndroid
 	case string(userdevicetoken.PlatformIos):
 		platform = userdevicetoken.PlatformIos
+	case string(userdevicetoken.PlatformWeb):
+		platform = userdevicetoken.PlatformWeb
 	default:
-		return domain.DeviceTokenResponse{}, domain.ValidationError("platform", "INVALID_PLATFORM", "Platform must be android or ios.")
+		return domain.DeviceTokenResponse{}, domain.ValidationError("platform", "INVALID_PLATFORM", "Platform must be android, ios, or web.")
 	}
 
 	token := strings.TrimSpace(req.Token)
 	if token == "" {
 		return domain.DeviceTokenResponse{}, domain.ValidationError("token", "REQUIRED", "Device token is required.")
+	}
+	if platform == userdevicetoken.PlatformWeb {
+		canonical, err := canonicalizeWebPushSubscription(token)
+		if err != nil {
+			return domain.DeviceTokenResponse{}, domain.ValidationError("token", "INVALID_WEB_PUSH_SUBSCRIPTION", "Invalid Web Push subscription JSON.")
+		}
+		token = canonical
 	}
 	deviceName := strings.TrimSpace(req.DeviceName)
 
@@ -415,4 +426,30 @@ func (s *Service) getNotificationChannel(channel string) (domain.NotificationSen
 		return nil, false
 	}
 	return s.compositeNotification.GetChannel(channel)
+}
+
+type webPushSubscriptionPayload struct {
+	Endpoint string `json:"endpoint"`
+	Keys     struct {
+		P256dh string `json:"p256dh"`
+		Auth   string `json:"auth"`
+	} `json:"keys"`
+}
+
+func canonicalizeWebPushSubscription(raw string) (string, error) {
+	var sub webPushSubscriptionPayload
+	if err := json.Unmarshal([]byte(raw), &sub); err != nil {
+		return "", err
+	}
+	sub.Endpoint = strings.TrimSpace(sub.Endpoint)
+	sub.Keys.P256dh = strings.TrimSpace(sub.Keys.P256dh)
+	sub.Keys.Auth = strings.TrimSpace(sub.Keys.Auth)
+	if sub.Endpoint == "" || sub.Keys.P256dh == "" || sub.Keys.Auth == "" {
+		return "", errors.New("incomplete web push subscription")
+	}
+	b, err := json.Marshal(sub)
+	if err != nil {
+		return "", err
+	}
+	return string(b), nil
 }

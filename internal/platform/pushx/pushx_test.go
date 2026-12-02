@@ -20,6 +20,7 @@ import (
 	"sync/atomic"
 	"testing"
 
+	"github.com/SherClockHolmes/webpush-go"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -188,4 +189,67 @@ func TestSender_SendAPNs_SuccessAndInvalidToken(t *testing.T) {
 	apnsRespBody = `{"reason":"BadDeviceToken"}`
 	err = sender.SendAPNs(context.Background(), "bad-apns-token", Message{Title: "Domus", Body: "Test"})
 	assert.ErrorIs(t, err, ErrTokenInvalid)
+}
+
+func TestSender_SendWebPush_SuccessAndGone(t *testing.T) {
+	privVAPID, pubVAPID, err := webpush.GenerateVAPIDKeys()
+	require.NoError(t, err)
+
+	// Generate a valid P-256 subscription key pair for encryption.
+	subKey, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	require.NoError(t, err)
+	ecdhKey, err := subKey.ECDH()
+	require.NoError(t, err)
+	p256dh := base64.RawURLEncoding.EncodeToString(ecdhKey.PublicKey().Bytes())
+	authBytes := make([]byte, 16)
+	_, err = rand.Read(authBytes)
+	require.NoError(t, err)
+	authSecret := base64.RawURLEncoding.EncodeToString(authBytes)
+
+	var status int32 = http.StatusCreated
+	var gotAuth string
+	var gotTTL string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotAuth = r.Header.Get("Authorization")
+		gotTTL = r.Header.Get("TTL")
+		w.WriteHeader(int(atomic.LoadInt32(&status)))
+	}))
+	defer srv.Close()
+
+	subJSON, err := json.Marshal(map[string]any{
+		"endpoint": srv.URL + "/push/sub-1",
+		"keys": map[string]string{
+			"p256dh": p256dh,
+			"auth":   authSecret,
+		},
+	})
+	require.NoError(t, err)
+
+	sender, err := New(Config{
+		VAPIDPublicKey:  pubVAPID,
+		VAPIDPrivateKey: privVAPID,
+		VAPIDSubject:    "mailto:admin@domus.local",
+		HTTPClient:      srv.Client(),
+	})
+	require.NoError(t, err)
+	assert.True(t, sender.HasWebPush())
+
+	err = sender.SendWebPush(context.Background(), string(subJSON), Message{
+		Title: "Domus",
+		Body:  "Jadwal tugas baru",
+		Data:  map[string]string{"url": "/liturgi"},
+	})
+	require.NoError(t, err)
+	assert.True(t, strings.HasPrefix(gotAuth, "vapid "))
+	assert.Equal(t, "86400", gotTTL)
+
+	atomic.StoreInt32(&status, http.StatusGone)
+	err = sender.SendWebPush(context.Background(), string(subJSON), Message{Title: "Domus", Body: "Test"})
+	assert.ErrorIs(t, err, ErrTokenInvalid)
+
+	unconfigured, err := New(Config{})
+	require.NoError(t, err)
+	assert.False(t, unconfigured.HasWebPush())
+	err = unconfigured.SendWebPush(context.Background(), string(subJSON), Message{Title: "Domus", Body: "Test"})
+	assert.ErrorIs(t, err, ErrWebPushNotConfigured)
 }

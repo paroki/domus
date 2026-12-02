@@ -17,6 +17,8 @@ import (
 func TestSPACachingAndFallback(t *testing.T) {
 	distFS := fstest.MapFS{
 		"index.html":            {Data: []byte("<!doctype html><html><body>domus</body></html>")},
+		"manifest.webmanifest":  {Data: []byte(`{"name":"Domus"}`)},
+		"sw.js":                 {Data: []byte("self.addEventListener('install', () => {});")},
 		"assets/app-123.js":     {Data: []byte("console.log('ok');")},
 		"assets/pdf.worker.mjs": {Data: []byte("export default {};")},
 	}
@@ -84,6 +86,17 @@ func TestSPACachingAndFallback(t *testing.T) {
 
 		assert.Equal(t, fiber.StatusOK, resp.StatusCode)
 		assert.Contains(t, resp.Header.Get(fiber.HeaderContentType), "javascript")
+	})
+
+	t.Run("sw.js and manifest.webmanifest are never cached", func(t *testing.T) {
+		for _, path := range []string{"/sw.js", "/manifest.webmanifest"} {
+			resp, err := app.Test(httptest.NewRequest(http.MethodGet, path, nil))
+			require.NoError(t, err)
+			_ = resp.Body.Close()
+
+			assert.Equal(t, fiber.StatusOK, resp.StatusCode)
+			assert.Equal(t, "no-cache, no-store, must-revalidate", resp.Header.Get(fiber.HeaderCacheControl))
+		}
 	})
 }
 

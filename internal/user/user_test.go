@@ -773,7 +773,7 @@ func (s *UserFeatureSuite) TestDeviceTokens_UpsertDeleteAndSessionCleanup() {
 
 	// Validation rejections (422)
 	invalidReqs := []domain.RegisterDeviceTokenRequest{
-		{Platform: "web", Token: "tok-1"},
+		{Platform: "desktop", Token: "tok-1"},
 		{Platform: "android", Token: "   "},
 	}
 	for _, req := range invalidReqs {
@@ -848,6 +848,56 @@ func (s *UserFeatureSuite) TestDeviceTokens_UpsertDeleteAndSessionCleanup() {
 	s.True(reactivated.NotifyPush)
 	s.True(reactivated.NotifyWhatsapp)
 	s.True(reactivated.NotifyTelegram)
+}
+
+func (s *UserFeatureSuite) TestWebPushSubscriptionAndVapidKey() {
+	ctx := context.Background()
+	_, err := s.feature.EnsureUser(ctx, "webpush@paroki.org", "Web Push User", "", "email", "webpush@paroki.org")
+	s.Require().NoError(err)
+
+	// Unauthenticated GET /api/me/push/vapid-key -> 401
+	s.ClearCookies()
+	s.Request("/api/me/push/vapid-key", http.MethodGet, nil)
+	s.Unauthorized()
+
+	// Authenticated GET /api/me/push/vapid-key (unconfigured -> enabled=false)
+	s.SetCookie(s.issueSessionFor("webpush@paroki.org"))
+	s.Request("/api/me/push/vapid-key", http.MethodGet, nil)
+	s.OK()
+	vapidRes := testutil.DecodeAs[domain.VapidPublicKeyResponse](&s.ApiTestSuite).Data
+	s.False(vapidRes.Enabled)
+	s.Equal("", vapidRes.PublicKey)
+
+	// Invalid web push JSON -> 422
+	s.Request("/api/me/push/devices", http.MethodPost, domain.RegisterDeviceTokenRequest{
+		Platform: "web",
+		Token:    `{"endpoint":""}`,
+	})
+	s.UnprocessableEntity()
+
+	// Valid web push subscription -> 200 canonicalized
+	s.Request("/api/me/push/devices", http.MethodPost, domain.RegisterDeviceTokenRequest{
+		Platform:   "web",
+		Token:      `{ "endpoint": "https://push.example.com/sub-1", "keys": { "auth": "auth-key", "p256dh": "p256-key" } }`,
+		DeviceName: "Mobile Safari",
+	})
+	s.OK()
+	webDev := testutil.DecodeAs[domain.DeviceTokenResponse](&s.ApiTestSuite).Data
+	s.Equal("web", webDev.Platform)
+
+	// Token conflict with another user reassigns ownership cleanly
+	_, err = s.feature.EnsureUser(ctx, "webpush2@paroki.org", "Web Push User 2", "", "email", "webpush2@paroki.org")
+	s.Require().NoError(err)
+	s.SetCookie(s.issueSessionFor("webpush2@paroki.org"))
+	s.Request("/api/me/push/devices", http.MethodPost, domain.RegisterDeviceTokenRequest{
+		Platform:   "web",
+		Token:      `{"endpoint":"https://push.example.com/sub-1","keys":{"p256dh":"p256-key","auth":"auth-key"}}`,
+		DeviceName: "Mobile Safari 2",
+	})
+	s.OK()
+	webDev2 := testutil.DecodeAs[domain.DeviceTokenResponse](&s.ApiTestSuite).Data
+	s.Equal(webDev.ID, webDev2.ID)
+	s.Equal("Mobile Safari 2", webDev2.DeviceName)
 }
 
 func (s *UserFeatureSuite) TestPushTestEndpoint_ChannelsAndAutoPruneInvalidToken() {

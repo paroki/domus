@@ -1868,7 +1868,7 @@ var (
 		{Name: "updated_at", Type: field.TypeTime},
 		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
 		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
-		{Name: "platform", Type: field.TypeEnum, Enums: []string{"android", "ios"}},
+		{Name: "platform", Type: field.TypeEnum, Enums: []string{"android", "ios", "web"}},
 		{Name: "token", Type: field.TypeString, Unique: true},
 		{Name: "device_name", Type: field.TypeString, Default: ""},
 		{Name: "last_used_at", Type: field.TypeTime, Nullable: true},

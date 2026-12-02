@@ -8,10 +8,10 @@ import (
 	"github.com/paroki/domus/internal/user/domain"
 )
 
-// UpsertDeviceToken registers or updates a native push device token for the authenticated user.
+// UpsertDeviceToken registers or updates a native or web push device token for the authenticated user.
 //
-//	@Summary		Register native push device token
-//	@Description	Idempotently upserts an FCM (android) or APNs (ios) device token bound to the authenticated user and current session.
+//	@Summary		Register push device token
+//	@Description	Idempotently upserts an FCM (android), APNs (ios), or W3C Web Push (web) device token bound to the authenticated user and current session.
 //	@ID				upsertMePushDevice
 //	@Tags			Me
 //	@Accept			json
@@ -85,4 +85,27 @@ func (h *Handler) TestPushNotification(c fiber.Ctx) error {
 		return err
 	}
 	return httpx.NoContent(c)
+}
+
+// GetVapidPublicKey returns the active VAPID public key for Web Push subscriptions.
+//
+//	@Summary		Get Web Push VAPID public key
+//	@Description	Returns the active VAPID public key and whether Web Push is enabled for the authenticated user.
+//	@ID				getMePushVapidKey
+//	@Tags			Me
+//	@Produce		json
+//	@Success		200	{object}	httpx.Envelope[domain.VapidPublicKeyResponse]
+//	@Failure		401	{object}	httpx.Envelope[any]
+//	@Router			/me/push/vapid-key [get]
+func (h *Handler) GetVapidPublicKey(c fiber.Ctx) error {
+	if _, ok := authx.FromContext(c.Context()); !ok {
+		return httpx.Unauthorized("Authentication is required.")
+	}
+	h.vapidMu.RLock()
+	pubKey := h.vapidPublicKey
+	h.vapidMu.RUnlock()
+	return httpx.OK(c, domain.VapidPublicKeyResponse{
+		PublicKey: pubKey,
+		Enabled:   pubKey != "",
+	})
 }

@@ -26,7 +26,7 @@ func (UserDeviceToken) Fields() []ent.Field {
 	return []ent.Field{
 		field.UUID("user_id", uuid.UUID{}),
 		field.UUID("session_id", uuid.UUID{}).Optional().Nillable(),
-		field.Enum("platform").Values("android", "ios"),
+		field.Enum("platform").Values("android", "ios", "web"),
 		field.String("token").NotEmpty().Unique(),
 		field.String("device_name").Default(""),
 		field.Time("last_used_at").Optional().Nillable(),

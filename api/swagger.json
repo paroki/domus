@@ -3684,7 +3684,8 @@
                     "platform": {
                         "enum": [
                             "android",
-                            "ios"
+                            "ios",
+                            "web"
                         ],
                         "type": "string"
                     },
@@ -6878,6 +6879,17 @@
                 },
                 "type": "object"
             },
+            "domain.VapidPublicKeyResponse": {
+                "properties": {
+                    "enabled": {
+                        "type": "boolean"
+                    },
+                    "publicKey": {
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
             "domain.VerifyConfirmResult": {
                 "properties": {
                     "jenisKelamin": {
@@ -8362,6 +8374,20 @@
                 "properties": {
                     "data": {
                         "$ref": "#/components/schemas/domain.UserResponse"
+                    },
+                    "error": {
+                        "$ref": "#/components/schemas/httpx.ErrorPayload"
+                    },
+                    "meta": {
+                        "$ref": "#/components/schemas/httpx.Meta"
+                    }
+                },
+                "type": "object"
+            },
+            "httpx.Envelope-domain_VapidPublicKeyResponse": {
+                "properties": {
+                    "data": {
+                        "$ref": "#/components/schemas/domain.VapidPublicKeyResponse"
                     },
                     "error": {
                         "$ref": "#/components/schemas/httpx.ErrorPayload"
@@ -14089,7 +14115,7 @@
         },
         "/me/push/devices": {
             "post": {
-                "description": "Idempotently upserts an FCM (android) or APNs (ios) device token bound to the authenticated user and current session.",
+                "description": "Idempotently upserts an FCM (android), APNs (ios), or W3C Web Push (web) device token bound to the authenticated user and current session.",
                 "operationId": "upsertMePushDevice",
                 "requestBody": {
                     "content": {
@@ -14136,7 +14162,7 @@
                         "description": "Unprocessable Entity"
                     }
                 },
-                "summary": "Register native push device token",
+                "summary": "Register push device token",
                 "tags": [
                     "Me"
                 ]
@@ -14228,6 +14254,38 @@
                     }
                 },
                 "summary": "Send test notification",
+                "tags": [
+                    "Me"
+                ]
+            }
+        },
+        "/me/push/vapid-key": {
+            "get": {
+                "description": "Returns the active VAPID public key and whether Web Push is enabled for the authenticated user.",
+                "operationId": "getMePushVapidKey",
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-domain_VapidPublicKeyResponse"
+                                }
+                            }
+                        },
+                        "description": "OK"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    }
+                },
+                "summary": "Get Web Push VAPID public key",
                 "tags": [
                     "Me"
                 ]

@@ -77,6 +77,9 @@ var (
 	SettingPushAPNSBundleID          = setting.Key("user", "push.apns_bundle_id")
 	SettingPushAPNSPrivateKey        = setting.Key("user", "push.apns_private_key")
 	SettingPushAPNSSandbox           = setting.Key("user", "push.apns_sandbox")
+	SettingPushVAPIDPublicKey        = setting.Key("user", "push.vapid_public_key")
+	SettingPushVAPIDPrivateKey       = setting.Key("user", "push.vapid_private_key")
+	SettingPushVAPIDSubject          = setting.Key("user", "push.vapid_subject")
 )
 
 type options struct {
@@ -344,6 +347,31 @@ func (f *Feature) RegisterSettings(s *setting.Store) {
 		DefaultValue: "false",
 	})
 	s.Register(setting.Descriptor{
+		Key:          SettingPushVAPIDPublicKey,
+		Group:        "Web Push (VAPID)",
+		Label:        "VAPID Public Key",
+		Description:  "Kunci publik VAPID (Base64URL) untuk langganan W3C Web Push browser/PWA.",
+		Secret:       false,
+		DefaultValue: "",
+	})
+	s.Register(setting.Descriptor{
+		Key:          SettingPushVAPIDPrivateKey,
+		Group:        "Web Push (VAPID)",
+		Label:        "VAPID Private Key",
+		Description:  "Kunci privat VAPID (Base64URL) untuk menandatangani payload Web Push.",
+		Secret:       true,
+		DefaultValue: "",
+	})
+	s.Register(setting.Descriptor{
+		Key:          SettingPushVAPIDSubject,
+		Group:        "Web Push (VAPID)",
+		Label:        "VAPID Subject",
+		Description:  "Identitas kontak VAPID (format mailto:... atau https://...).",
+		Secret:       false,
+		Placeholder:  "mailto:admin@paroki.org",
+		DefaultValue: "",
+	})
+	s.Register(setting.Descriptor{
 		Key:         SettingTelegramBotToken,
 		Group:       "Telegram Bot",
 		Label:       "Bot Token",
@@ -471,8 +499,20 @@ func (f *Feature) RegisterSettings(s *setting.Store) {
 		apnsBundleID := strings.TrimSpace(values[SettingPushAPNSBundleID])
 		apnsPrivKey := strings.TrimSpace(values[SettingPushAPNSPrivateKey])
 		apnsSandbox := strings.EqualFold(strings.TrimSpace(values[SettingPushAPNSSandbox]), "true")
+		vapidPub := strings.TrimSpace(values[SettingPushVAPIDPublicKey])
+		vapidPriv := strings.TrimSpace(values[SettingPushVAPIDPrivateKey])
+		vapidSub := strings.TrimSpace(values[SettingPushVAPIDSubject])
 
-		if fcmSA != "" || apnsPrivKey != "" {
+		if vapidPub != "" || vapidPriv != "" || vapidSub != "" {
+			if vapidPub == "" || vapidPriv == "" || vapidSub == "" {
+				return errors.New("VAPID Public Key, Private Key, dan Subject wajib diisi lengkap")
+			}
+			if !strings.HasPrefix(vapidSub, "mailto:") && !strings.HasPrefix(vapidSub, "https://") {
+				return errors.New("VAPID Subject harus diawali mailto: atau https://")
+			}
+		}
+
+		if fcmSA != "" || apnsPrivKey != "" || vapidPub != "" {
 			pushSender, err := pushx.New(pushx.Config{
 				FCMProjectID:          fcmProjectID,
 				FCMServiceAccountJSON: fcmSA,
@@ -481,6 +521,9 @@ func (f *Feature) RegisterSettings(s *setting.Store) {
 				APNSBundleID:          apnsBundleID,
 				APNSPrivateKey:        apnsPrivKey,
 				APNSSandbox:           apnsSandbox,
+				VAPIDPublicKey:        vapidPub,
+				VAPIDPrivateKey:       vapidPriv,
+				VAPIDSubject:          vapidSub,
 			})
 			if err != nil {
 				return err
@@ -491,6 +534,7 @@ func (f *Feature) RegisterSettings(s *setting.Store) {
 				f.compositeNotification.RemoveChannel(service.ChannelPush)
 			}
 		}
+		f.handler.SetVAPIDPublicKey(vapidPub)
 		return nil
 	})
 }

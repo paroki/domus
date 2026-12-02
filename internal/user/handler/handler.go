@@ -23,6 +23,8 @@ type Handler struct {
 	tgMu             sync.RWMutex
 	telegramClient   *telegram.Client
 	telegramFallback func(context.Context, telegram.Update) error
+	vapidMu          sync.RWMutex
+	vapidPublicKey   string
 }
 
 // New constructs a Handler backed by svc and session cookie configuration.
@@ -42,6 +44,13 @@ func (h *Handler) SetTelegramClient(c *telegram.Client) {
 	h.tgMu.Lock()
 	defer h.tgMu.Unlock()
 	h.telegramClient = c
+}
+
+// SetVAPIDPublicKey stores the active VAPID public key for Web Push opt-in.
+func (h *Handler) SetVAPIDPublicKey(pubKey string) {
+	h.vapidMu.Lock()
+	defer h.vapidMu.Unlock()
+	h.vapidPublicKey = pubKey
 }
 
 func (h *Handler) getTelegramClient() *telegram.Client {
@@ -88,6 +97,7 @@ func (h *Handler) Register(
 	me.Post("/accounts/verify", h.VerifyLinkAccount)
 	me.Post("/accounts/telegram/token", h.CreateTelegramLinkToken)
 	me.Delete("/accounts/:id", h.UnlinkMyAccount)
+	me.Get("/push/vapid-key", h.GetVapidPublicKey)
 	me.Post("/push/devices", h.UpsertDeviceToken)
 	me.Delete("/push/devices/:id", h.DeleteDeviceToken)
 	me.Post("/push/test", h.TestPushNotification)

@@ -228,11 +228,17 @@ type AdminUpdateUserRequest struct {
 	IsCantusAdmin *bool   `json:"isCantusAdmin,omitempty"`
 }
 
-// RegisterDeviceTokenRequest registers or updates a native push device token (FCM/APNs) for the current user.
+// RegisterDeviceTokenRequest registers or updates a native or web push device token for the current user.
 type RegisterDeviceTokenRequest struct {
-	Platform   string `json:"platform" validate:"required,oneof=android ios"`
+	Platform   string `json:"platform" validate:"required,oneof=android ios web"`
 	Token      string `json:"token" validate:"required,min=1"`
 	DeviceName string `json:"deviceName"`
+}
+
+// VapidPublicKeyResponse exposes the active VAPID public key for W3C Web Push opt-in.
+type VapidPublicKeyResponse struct {
+	PublicKey string `json:"publicKey"`
+	Enabled   bool   `json:"enabled"`
 }
 
 // DeviceTokenResponse is the public API representation of a registered push device token.

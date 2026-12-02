@@ -112,6 +112,7 @@ type Platform string
 const (
 	PlatformAndroid Platform = "android"
 	PlatformIos     Platform = "ios"
+	PlatformWeb     Platform = "web"
 )
 
 func (pl Platform) String() string {
@@ -121,7 +122,7 @@ func (pl Platform) String() string {
 // PlatformValidator is a validator for the "platform" field enum values. It is called by the builders before save.
 func PlatformValidator(pl Platform) error {
 	switch pl {
-	case PlatformAndroid, PlatformIos:
+	case PlatformAndroid, PlatformIos, PlatformWeb:
 		return nil
 	default:
 		return fmt.Errorf("userdevicetoken: invalid enum value for platform field: %q", pl)
