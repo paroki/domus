@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { ApiError } from "~/shared/api/client";
 import { Button } from "~/shared/ui/Button";
+import { DateInput } from "~/shared/ui/DateInput";
 import { getTimezoneOptions } from "~/shared/util/timezone";
 import { useUpdateMe } from "../api/actions";
 import {
@@ -296,9 +297,8 @@ export function OnboardingBiodataForm({
               *
             </span>
           </label>
-          <input
+          <DateInput
             id="ob-birthdate"
-            type="date"
             required
             aria-invalid={Boolean(fieldErrors.birthDate)}
             aria-describedby={
@@ -308,8 +308,8 @@ export function OnboardingBiodataForm({
             min={birthDateBounds.min}
             max={birthDateBounds.max}
             value={birthDate}
-            onChange={(e) => {
-              setBirthDate(e.target.value);
+            onChange={(iso) => {
+              setBirthDate(iso);
               setFieldErrors((f) => ({ ...f, birthDate: undefined }));
             }}
             className={INPUT_CLASS}

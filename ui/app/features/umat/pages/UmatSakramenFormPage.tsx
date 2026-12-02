@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { useMe } from "~/shared/api/session";
 import { Button } from "~/shared/ui/Button";
 import { Card } from "~/shared/ui/Card";
+import { DateInput } from "~/shared/ui/DateInput";
 import { InductiveFormSection, InductivePageHeader } from "~/shared/ui/iui";
 import { useUpdateSakramen, useUpsertSakramen } from "../api/actions";
 import { resolveUmatErrorMessage } from "../api/errors";
@@ -192,12 +193,15 @@ export default function UmatSakramenFormPage() {
                   ))}
                 </select>
               </label>
-              <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
+              <label
+                htmlFor="umat-sakramen-tanggal"
+                className="flex flex-col gap-1.5 text-sm font-medium text-fg"
+              >
                 Tanggal Sakramen
-                <input
-                  type="date"
+                <DateInput
+                  id="umat-sakramen-tanggal"
                   value={tanggal}
-                  onChange={(e) => setTanggal(e.target.value)}
+                  onChange={setTanggal}
                   className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
                 />
               </label>

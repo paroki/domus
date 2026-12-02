@@ -5,6 +5,7 @@ import { Badge } from "~/shared/ui/Badge";
 import { Button } from "~/shared/ui/Button";
 import { Card } from "~/shared/ui/Card";
 import { ConfirmDialog } from "~/shared/ui/ConfirmDialog";
+import { DateInput } from "~/shared/ui/DateInput";
 import { InductiveDangerZone } from "~/shared/ui/iui";
 import {
   useDeleteSakramen,
@@ -481,12 +482,15 @@ export function UmatSectionCards({
                   className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
                 />
               </label>
-              <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
+              <label
+                htmlFor="umat-edit-tanggal-lahir"
+                className="flex flex-col gap-1.5 text-sm font-medium text-fg"
+              >
                 Tanggal Lahir
-                <input
-                  type="date"
+                <DateInput
+                  id="umat-edit-tanggal-lahir"
                   value={tanggalLahir}
-                  onChange={(e) => setTanggalLahir(e.target.value)}
+                  onChange={setTanggalLahir}
                   className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
                 />
               </label>
@@ -743,12 +747,15 @@ export function UmatSectionCards({
                 Almarhum
               </label>
               {almarhum ? (
-                <label className="flex flex-col gap-1 text-sm font-medium text-fg">
+                <label
+                  htmlFor="umat-edit-tanggal-meninggal"
+                  className="flex flex-col gap-1 text-sm font-medium text-fg"
+                >
                   Tanggal Meninggal
-                  <input
-                    type="date"
+                  <DateInput
+                    id="umat-edit-tanggal-meninggal"
                     value={tanggalMeninggal}
-                    onChange={(e) => setTanggalMeninggal(e.target.value)}
+                    onChange={setTanggalMeninggal}
                     className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
                   />
                 </label>

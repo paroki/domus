@@ -6,6 +6,7 @@ import { ApiError } from "~/shared/api/client";
 import i18n from "~/shared/i18n";
 import { Button } from "~/shared/ui/Button";
 import { Card } from "~/shared/ui/Card";
+import { DateInput } from "~/shared/ui/DateInput";
 import { InductivePageHeader } from "~/shared/ui/iui";
 import { DEFAULT_TIMEZONE, getTimezoneOptions } from "~/shared/util/timezone";
 import { useLogout, useUpdateMe } from "../api/actions";
@@ -214,15 +215,18 @@ export default function MePage() {
                 ))}
               </select>
             </label>
-            <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
+            <label
+              htmlFor="me-birthdate"
+              className="flex flex-col gap-1.5 text-sm font-medium text-fg"
+            >
               {t("me.birthDateLabel")}
-              <input
-                type="date"
+              <DateInput
+                id="me-birthdate"
                 required
                 min={birthDateBounds.min}
                 max={birthDateBounds.max}
                 value={birthDate}
-                onChange={(e) => setBirthDate(e.target.value)}
+                onChange={setBirthDate}
                 className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
               />
             </label>

@@ -7,6 +7,7 @@ import { Badge } from "~/shared/ui/Badge";
 import { Button, buttonClass } from "~/shared/ui/Button";
 import { Card } from "~/shared/ui/Card";
 import { ConfirmDialog } from "~/shared/ui/ConfirmDialog";
+import { DateInput } from "~/shared/ui/DateInput";
 import {
   InductiveDangerZone,
   InductiveFormSection,
@@ -444,11 +445,10 @@ export default function KlerusDetailPage() {
                 >
                   Tanggal Tahbisan
                 </label>
-                <input
+                <DateInput
                   id="edit-tanggal-tahbisan"
-                  type="date"
                   value={tanggalTahbisan}
-                  onChange={(e) => setTanggalTahbisan(e.target.value)}
+                  onChange={setTanggalTahbisan}
                   className={inputCls}
                 />
               </div>
@@ -476,11 +476,10 @@ export default function KlerusDetailPage() {
                 >
                   Tanggal Lahir
                 </label>
-                <input
+                <DateInput
                   id="edit-tanggal-lahir"
-                  type="date"
                   value={tanggalLahir}
-                  onChange={(e) => setTanggalLahir(e.target.value)}
+                  onChange={setTanggalLahir}
                   className={inputCls}
                 />
               </div>

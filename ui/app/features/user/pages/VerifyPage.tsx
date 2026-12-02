@@ -13,6 +13,7 @@ import { ApiError } from "~/shared/api/client";
 import { Badge } from "~/shared/ui/Badge";
 import { Button } from "~/shared/ui/Button";
 import { Card } from "~/shared/ui/Card";
+import { DateInput } from "~/shared/ui/DateInput";
 import { InductiveFormSection, InductivePageHeader } from "~/shared/ui/iui";
 import { compressImage } from "~/shared/util/image";
 import { useVerifyConfirm, useVerifyExtract } from "../api/actions";
@@ -526,14 +527,15 @@ export default function VerifyPage() {
                     className={INPUT_CLASS}
                   />
                 </label>
-                <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
+                <label
+                  htmlFor="verify-ktp-tanggal-lahir"
+                  className="flex flex-col gap-1.5 text-sm font-medium text-fg"
+                >
                   Tanggal Lahir
-                  <input
-                    type="date"
+                  <DateInput
+                    id="verify-ktp-tanggal-lahir"
                     value={extraction.ktp?.tanggalLahir ?? ""}
-                    onChange={(e) =>
-                      updateKtpField("tanggalLahir", e.target.value)
-                    }
+                    onChange={(iso) => updateKtpField("tanggalLahir", iso)}
                     className={INPUT_CLASS}
                   />
                 </label>

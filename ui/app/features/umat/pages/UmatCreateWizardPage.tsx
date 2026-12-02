@@ -4,6 +4,7 @@ import { ApiError } from "~/shared/api/client";
 import { useMe } from "~/shared/api/session";
 import { Button } from "~/shared/ui/Button";
 import { Card } from "~/shared/ui/Card";
+import { DateInput } from "~/shared/ui/DateInput";
 import { InductiveFormSection, InductivePageHeader } from "~/shared/ui/iui";
 import { useCreateUmat } from "../api/actions";
 import { resolveUmatErrorMessage } from "../api/errors";
@@ -387,12 +388,15 @@ export default function UmatCreateWizardPage() {
                 className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
               />
             </label>
-            <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
+            <label
+              htmlFor="umat-create-tanggal-lahir"
+              className="flex flex-col gap-1.5 text-sm font-medium text-fg"
+            >
               Tanggal Lahir
-              <input
-                type="date"
+              <DateInput
+                id="umat-create-tanggal-lahir"
                 value={tanggalLahir}
-                onChange={(e) => setTanggalLahir(e.target.value)}
+                onChange={setTanggalLahir}
                 className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
               />
             </label>
@@ -710,12 +714,15 @@ export default function UmatCreateWizardPage() {
               Almarhum
             </label>
             {almarhum ? (
-              <label className="flex flex-col gap-1 text-sm font-medium text-fg">
+              <label
+                htmlFor="umat-create-tanggal-meninggal"
+                className="flex flex-col gap-1 text-sm font-medium text-fg"
+              >
                 Tanggal Meninggal
-                <input
-                  type="date"
+                <DateInput
+                  id="umat-create-tanggal-meninggal"
                   value={tanggalMeninggal}
-                  onChange={(e) => setTanggalMeninggal(e.target.value)}
+                  onChange={setTanggalMeninggal}
                   className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
                 />
               </label>

@@ -6,6 +6,7 @@ import { getActiveKeuskupanId, useMe } from "~/shared/api/session";
 import { Button, buttonClass } from "~/shared/ui/Button";
 import { Card } from "~/shared/ui/Card";
 import { ConfirmDialog } from "~/shared/ui/ConfirmDialog";
+import { DateInput } from "~/shared/ui/DateInput";
 import {
   InductiveDangerZone,
   InductiveFormSection,
@@ -388,12 +389,11 @@ export default function KlerusPenugasanFormPage() {
               >
                 Tanggal Mulai *
               </label>
-              <input
+              <DateInput
                 id="penugasan-mulai"
-                type="date"
                 required
                 value={tanggalMulai}
-                onChange={(e) => setTanggalMulai(e.target.value)}
+                onChange={setTanggalMulai}
                 className={inputCls}
               />
             </div>
@@ -405,11 +405,10 @@ export default function KlerusPenugasanFormPage() {
               >
                 Tanggal Selesai
               </label>
-              <input
+              <DateInput
                 id="penugasan-selesai"
-                type="date"
                 value={tanggalSelesai}
-                onChange={(e) => setTanggalSelesai(e.target.value)}
+                onChange={setTanggalSelesai}
                 className={inputCls}
               />
             </div>

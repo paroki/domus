@@ -5,6 +5,7 @@ import { Link, useNavigate } from "react-router";
 import { getActiveKeuskupanId, useMe } from "~/shared/api/session";
 import { Button, buttonClass } from "~/shared/ui/Button";
 import { Card } from "~/shared/ui/Card";
+import { DateInput } from "~/shared/ui/DateInput";
 import { InductiveFormSection, InductivePageHeader } from "~/shared/ui/iui";
 import { useCreateKlerus, useCreateKlerusPenugasan } from "../api/actions";
 import { resolveKlerusErrorMessage } from "../api/errors";
@@ -386,11 +387,10 @@ export default function KlerusCreatePage() {
               >
                 Tanggal Tahbisan
               </label>
-              <input
+              <DateInput
                 id="klerus-tanggal-tahbisan"
-                type="date"
                 value={tanggalTahbisan}
-                onChange={(e) => setTanggalTahbisan(e.target.value)}
+                onChange={setTanggalTahbisan}
                 className={inputCls}
               />
             </div>
@@ -418,11 +418,10 @@ export default function KlerusCreatePage() {
               >
                 Tanggal Lahir
               </label>
-              <input
+              <DateInput
                 id="klerus-tanggal-lahir"
-                type="date"
                 value={tanggalLahir}
-                onChange={(e) => setTanggalLahir(e.target.value)}
+                onChange={setTanggalLahir}
                 className={inputCls}
               />
             </div>
@@ -660,12 +659,11 @@ export default function KlerusCreatePage() {
                 >
                   Tanggal Mulai *
                 </label>
-                <input
+                <DateInput
                   id="awal-tanggal-mulai"
-                  type="date"
                   required={withInitialPenugasan}
                   value={tanggalMulai}
-                  onChange={(e) => setTanggalMulai(e.target.value)}
+                  onChange={setTanggalMulai}
                   className={inputCls}
                 />
               </div>
@@ -677,11 +675,10 @@ export default function KlerusCreatePage() {
                 >
                   Tanggal Selesai
                 </label>
-                <input
+                <DateInput
                   id="awal-tanggal-selesai"
-                  type="date"
                   value={tanggalSelesai}
-                  onChange={(e) => setTanggalSelesai(e.target.value)}
+                  onChange={setTanggalSelesai}
                   className={inputCls}
                 />
               </div>
