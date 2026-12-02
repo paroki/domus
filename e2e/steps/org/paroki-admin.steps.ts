@@ -102,9 +102,19 @@ Then(
 Given(
   "a wilayah with code {string} and name {string} exists in the active paroki",
   async function (this: DomusWorld, code: string, name: string) {
+    const kodeNum = /^\d+$/.test(code)
+      ? Number(code)
+      : (Math.floor(Date.now() / 1000) % 1_000_000) + 200;
+    const slug = /^\d+$/.test(code)
+      ? name
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-|-$/g, "")
+      : code;
     const res = await this.client.post("/tenant/wilayah", {
       jenis: "wilayah",
-      kode: code,
+      kode: kodeNum,
+      slug,
       nama: name,
     });
     assert.ok(

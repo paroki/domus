@@ -103,11 +103,13 @@ Then(
 Given(
   "a keuskupan {string} and paroki {string} exist",
   async function (this: DomusWorld, keuskupanName: string, parokiName: string) {
+    const baseCode = Math.floor(Date.now() / 1000) % 1_000_000;
     const suffix = Date.now().toString(36);
     const keuskupanRes = await this.client.post<{ data?: { id?: string } }>(
       "/ref/keuskupan",
       {
-        kode: `e2e-d-${suffix}`,
+        kode: baseCode,
+        slug: `e2e-d-${suffix}`,
         nama: keuskupanName,
       },
     );
@@ -119,7 +121,8 @@ Given(
       "/ref/paroki",
       {
         keuskupanId,
-        kode: `e2e-p-${suffix}`,
+        kode: baseCode + 1,
+        slug: `e2e-p-${suffix}`,
         nama: parokiName,
       },
     );

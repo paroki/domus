@@ -43,10 +43,15 @@ async function ensureParokiOrg(
   name: string,
   code: string,
 ): Promise<string> {
+  const codeNum = /^\d+$/.test(code)
+    ? Number(code)
+    : (Math.floor(Date.now() / 1000) % 1_000_000) + 100;
+  const slug = /^\d+$/.test(code) ? `org-${code}` : code;
   const res = await client.post<{ data?: { id?: string } }>("/orgs", {
     kind: "section",
     name,
-    code,
+    code: codeNum,
+    slug,
   });
   assert.equal(
     res.status,

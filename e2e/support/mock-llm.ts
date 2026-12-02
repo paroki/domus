@@ -179,8 +179,8 @@ function pickToolCall(
       arguments: JSON.stringify({ q: "Puji" }),
     };
   }
-  if (names.includes("liturgi_list_tugas")) {
-    return { name: "liturgi_list_tugas", arguments: "{}" };
+  if (names.includes("liturgi_list_misa")) {
+    return { name: "liturgi_list_misa", arguments: "{}" };
   }
   if (names.includes("event_list")) {
     return { name: "event_list", arguments: "{}" };

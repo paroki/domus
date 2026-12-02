@@ -21,19 +21,14 @@ When(
     if ((await scopeSelect.count()) > 0) {
       await scopeSelect.selectOption(scopeType);
     }
-    if (scopeType === "keuskupan") {
-      const sel = this.page.locator("#create-keuskupan");
-      await sel
-        .locator("option", { hasText: entityLabel })
-        .waitFor({ state: "attached", timeout: 10_000 });
-      await sel.selectOption({ label: entityLabel });
-    } else {
-      const sel = this.page.locator("#create-paroki");
-      await sel
-        .locator("option", { hasText: entityLabel })
-        .waitFor({ state: "attached", timeout: 10_000 });
-      await sel.selectOption({ label: entityLabel });
-    }
+    const combobox = this.page.locator(
+      scopeType === "keuskupan" ? "#create-keuskupan" : "#create-paroki",
+    );
+    await combobox.click();
+    await combobox.fill(entityLabel);
+    const option = this.page.getByRole("option", { name: entityLabel }).first();
+    await option.waitFor({ state: "visible", timeout: 10_000 });
+    await option.click();
     await this.page.locator("#create-tz").selectOption(timezone);
     await this.page.getByRole("button", { name: "Aktifkan Tenant" }).click();
     await this.page.waitForURL(
@@ -85,11 +80,14 @@ When(
     name: string,
     keuskupanKode: string,
   ) {
+    const searchBody = /^\d+$/.test(keuskupanKode)
+      ? { filter: { kode: Number(keuskupanKode) }, limit: 20 }
+      : { q: keuskupanKode, limit: 20 };
     const searchRes = await this.client.post<{
-      data?: Array<{ id?: string; kode?: string }>;
-    }>("/ref/keuskupan/search", { q: keuskupanKode, limit: 20 });
+      data?: Array<{ id?: string; kode?: number; slug?: string }>;
+    }>("/ref/keuskupan/search", searchBody);
     const keuskupanId = searchRes.data?.data?.find(
-      (k) => k.kode === keuskupanKode,
+      (k) => String(k.kode) === keuskupanKode || k.slug === keuskupanKode,
     )?.id;
     assert.ok(keuskupanId, `Expected keuskupanId for ${keuskupanKode}`);
     this.activeKeuskupanId = keuskupanId;

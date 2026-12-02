@@ -144,7 +144,7 @@ export class OrgsPage extends BasePage {
     );
     if (options?.code) {
       await card
-        .getByText(options.code, { exact: true })
+        .getByText(`#${options.code}`, { exact: true })
         .waitFor({ state: "visible", timeout: 10_000 });
     }
     if (options?.kindBadge) {

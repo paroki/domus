@@ -111,6 +111,13 @@ export async function loginAsSuperAdmin(options?: {
 
 let parokiBootstrapCounter = 0;
 
+function nextIntCode(): number {
+  parokiBootstrapCounter += 1;
+  return (
+    (Math.floor(Date.now() / 1000) % 1_000_000) * 1000 + parokiBootstrapCounter
+  );
+}
+
 export async function bootstrapParokiAdminSession(
   client: TestClient,
   options?: {
@@ -120,10 +127,10 @@ export async function bootstrapParokiAdminSession(
   },
 ): Promise<{
   session: AuthSession;
-  keuskupan: { id: string; kode: string; nama: string };
-  paroki: { id: string; kode: string; nama: string };
+  keuskupan: { id: string; kode: number; slug: string; nama: string };
+  paroki: { id: string; kode: number; slug: string; nama: string };
 }> {
-  parokiBootstrapCounter += 1;
+  const keuskupanKode = nextIntCode();
   const suffix =
     options?.parokiCodeSuffix ??
     `${Date.now().toString(36)}-${parokiBootstrapCounter}`;
@@ -131,12 +138,13 @@ export async function bootstrapParokiAdminSession(
   const superAdmin = await loginAsSuperAdmin();
   client.setToken(superAdmin.rawToken);
 
-  const keuskupanKode = `e2e-d-${suffix}`;
+  const keuskupanSlug = `e2e-d-${suffix}`;
   const keuskupanNama = `Keuskupan E2E ${suffix}`;
   const keuskupanRes = await client.post<{
-    data?: { id?: string; kode?: string; nama?: string };
+    data?: { id?: string; kode?: number; slug?: string; nama?: string };
   }>("/ref/keuskupan", {
     kode: keuskupanKode,
+    slug: keuskupanSlug,
     nama: keuskupanNama,
   });
   if (keuskupanRes.status !== 201 || !keuskupanRes.data?.data?.id) {
@@ -146,13 +154,15 @@ export async function bootstrapParokiAdminSession(
   }
   const keuskupanId = keuskupanRes.data.data.id;
 
-  const parokiKode = `e2e-p-${suffix}`;
+  const parokiKode = nextIntCode();
+  const parokiSlug = `e2e-p-${suffix}`;
   const parokiNama = `Paroki E2E ${suffix}`;
   const parokiRes = await client.post<{
-    data?: { id?: string; kode?: string; nama?: string };
+    data?: { id?: string; kode?: number; slug?: string; nama?: string };
   }>("/ref/paroki", {
     keuskupanId,
     kode: parokiKode,
+    slug: parokiSlug,
     nama: parokiNama,
   });
   if (parokiRes.status !== 201 || !parokiRes.data?.data?.id) {
@@ -200,8 +210,18 @@ export async function bootstrapParokiAdminSession(
 
   return {
     session,
-    keuskupan: { id: keuskupanId, kode: keuskupanKode, nama: keuskupanNama },
-    paroki: { id: parokiId, kode: parokiKode, nama: parokiNama },
+    keuskupan: {
+      id: keuskupanId,
+      kode: keuskupanKode,
+      slug: keuskupanSlug,
+      nama: keuskupanNama,
+    },
+    paroki: {
+      id: parokiId,
+      kode: parokiKode,
+      slug: parokiSlug,
+      nama: parokiNama,
+    },
   };
 }
 
@@ -247,14 +267,15 @@ export async function bootstrapOrgAdminSession(
   },
 ): Promise<{
   session: AuthSession;
-  paroki: { id: string; kode: string; nama: string };
-  org: { id: string; code: string; name: string };
+  paroki: { id: string; kode: number; slug: string; nama: string };
+  org: { id: string; code: number; slug: string; name: string };
   period: { id: string; name: string };
   parokiAdminToken: string;
 }> {
   const { session: parokiAdminSession, paroki } =
     await bootstrapParokiAdminSession(client);
   client.setParokiId(paroki.id);
+  const orgCode = nextIntCode();
   const suffix = `${Date.now().toString(36)}-${parokiBootstrapCounter}`;
 
   const lookupRes = await client.post("/ref/lookups", {
@@ -270,13 +291,14 @@ export async function bootstrapOrgAdminSession(
     );
   }
 
-  const orgCode = `liturgi-e2e-${suffix}`;
+  const orgSlug = `liturgi-e2e-${suffix}`;
   const orgName = options?.orgName ?? "Seksi Liturgi E2E";
   const orgRes = await client.post<{
-    data?: { id?: string; code?: string; name?: string };
+    data?: { id?: string; code?: number; slug?: string; name?: string };
   }>("/orgs", {
     kind: "section",
     code: orgCode,
+    slug: orgSlug,
     name: orgName,
   });
   if (orgRes.status !== 201 || !orgRes.data?.data?.id) {
@@ -326,7 +348,7 @@ export async function bootstrapOrgAdminSession(
   return {
     session,
     paroki,
-    org: { id: orgId, code: orgCode, name: orgName },
+    org: { id: orgId, code: orgCode, slug: orgSlug, name: orgName },
     period: { id: periodRes.data.data.id, name: periodName },
     parokiAdminToken: parokiAdminSession.rawToken,
   };
@@ -342,9 +364,9 @@ export async function bootstrapOrgMemberSession(
   },
 ): Promise<{
   session: AuthSession;
-  paroki: { id: string; kode: string; nama: string };
-  orgA: { id: string; code: string; name: string };
-  orgB: { id: string; code: string; name: string };
+  paroki: { id: string; kode: number; slug: string; nama: string };
+  orgA: { id: string; code: number; slug: string; name: string };
+  orgB: { id: string; code: number; slug: string; name: string };
   orgAdminToken: string;
   parokiAdminToken: string;
 }> {
@@ -371,14 +393,16 @@ export async function bootstrapOrgMemberSession(
   }
 
   client.setToken(parokiAdminToken);
+  const orgBCode = nextIntCode();
   const suffix = `${Date.now().toString(36)}-${parokiBootstrapCounter}`;
-  const orgBCode = `katekese-e2e-${suffix}`;
+  const orgBSlug = `katekese-e2e-${suffix}`;
   const orgBName = options?.otherOrgName ?? "Seksi Katekese E2E";
   const orgBRes = await client.post<{
-    data?: { id?: string; code?: string; name?: string };
+    data?: { id?: string; code?: number; slug?: string; name?: string };
   }>("/orgs", {
     kind: "section",
     code: orgBCode,
+    slug: orgBSlug,
     name: orgBName,
   });
   if (orgBRes.status !== 201 || !orgBRes.data?.data?.id) {
@@ -411,7 +435,7 @@ export async function bootstrapOrgMemberSession(
     session,
     paroki: adminBoot.paroki,
     orgA: adminBoot.org,
-    orgB: { id: orgBId, code: orgBCode, name: orgBName },
+    orgB: { id: orgBId, code: orgBCode, slug: orgBSlug, name: orgBName },
     orgAdminToken,
     parokiAdminToken,
   };

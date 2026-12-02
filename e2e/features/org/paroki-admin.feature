@@ -29,16 +29,16 @@ Feature: Paroki Admin launcher visibility, paroki members, and org bootstrap
 
   @paroki-admin
   Scenario: Paroki Admin bootstraps organizations at /org and appoints Org Admin via /users
-    Given a wilayah with code "wil-1-e2e" and name "Wilayah I E2E" exists in the active paroki
+    Given a wilayah with code "9501" and name "Wilayah I E2E" exists in the active paroki
     And a paroki member with email "ketua.liturgi.e2e@domus.test" name "Ketua Liturgi E2E" exists in the active paroki
     When I open "/org"
     Then I see the orgs directory page
-    When I create organization with kind "DPP" name "DPP Katedral E2E" code "dpp-e2e"
-    And I create organization with kind "Bidang / Seksi" name "Seksi Liturgi E2E" code "liturgi-e2e" parent "DPP Katedral E2E (dpp-e2e)"
-    And I create organization with kind "Wilayah / Stasi" name "Pengurus Wilayah I E2E" code "peng-wil-1-e2e" wilayah "Wilayah I E2E (wil-1-e2e)"
+    When I create organization with kind "DPP" name "DPP Katedral E2E" code "9502"
+    And I create organization with kind "Bidang / Seksi" name "Seksi Liturgi E2E" code "9503" parent "DPP Katedral E2E (9502)"
+    And I create organization with kind "Wilayah / Stasi" name "Pengurus Wilayah I E2E" code "9504" wilayah "Wilayah I E2E (9501)"
     And I filter organizations by kind "Bidang / Seksi"
     And I search organizations for "Liturgi"
-    Then I see organization card "Seksi Liturgi E2E" with code "liturgi-e2e" and kind "Bidang / Seksi"
+    Then I see organization card "Seksi Liturgi E2E" with code "9503" and kind "Bidang / Seksi"
     When I open "/users"
     And I open user detail "Admin Paroki E2E"
     And I switch user detail tab to "Organisasi"

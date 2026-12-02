@@ -68,7 +68,7 @@ Before({ tags: "@paroki-admin" }, async function (this: DomusWorld) {
   this.activeKeuskupanId = result.keuskupan.id;
   this.activeParokiId = result.paroki.id;
   this.activeParokiName = result.paroki.nama;
-  this.activeParokiCode = result.paroki.kode;
+  this.activeParokiCode = String(result.paroki.kode);
 });
 
 Before({ tags: "@org-admin" }, async function (this: DomusWorld) {
@@ -78,10 +78,10 @@ Before({ tags: "@org-admin" }, async function (this: DomusWorld) {
   this.client.setParokiId(result.paroki.id);
   this.activeParokiId = result.paroki.id;
   this.activeParokiName = result.paroki.nama;
-  this.activeParokiCode = result.paroki.kode;
+  this.activeParokiCode = String(result.paroki.kode);
   this.activeOrgId = result.org.id;
   this.activeOrgName = result.org.name;
-  this.activeOrgCode = result.org.code;
+  this.activeOrgCode = String(result.org.code);
   this.activePeriodName = result.period.name;
   this.parokiAdminToken = result.parokiAdminToken;
 });
@@ -93,7 +93,7 @@ Before({ tags: "@org-member" }, async function (this: DomusWorld) {
   this.client.setParokiId(result.paroki.id);
   this.activeParokiId = result.paroki.id;
   this.activeParokiName = result.paroki.nama;
-  this.activeParokiCode = result.paroki.kode;
+  this.activeParokiCode = String(result.paroki.kode);
   this.activeOrgId = result.orgA.id;
   this.activeOrgName = result.orgA.name;
   this.otherOrgId = result.orgB.id;

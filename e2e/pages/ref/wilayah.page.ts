@@ -23,13 +23,12 @@ export class WilayahPage extends BasePage {
     await this.page.locator("#wilayah-nama").fill(input.name);
     if (input.expectedAutoCode !== undefined) {
       assert.equal(
-        await this.page.locator("#wilayah-kode").inputValue(),
+        await this.page.locator("#wilayah-slug").inputValue(),
         input.expectedAutoCode,
       );
     }
-    if (input.code) {
-      await this.page.locator("#wilayah-kode").fill(input.code);
-    }
+    const kode = input.code ?? "901";
+    await this.page.locator("#wilayah-kode").fill(kode);
     if (input.coordinatorName) {
       await this.page
         .locator("#wilayah-koordinator")
@@ -101,13 +100,12 @@ export class WilayahPage extends BasePage {
     await this.page.locator("#lingkungan-nama").fill(input.name);
     if (input.expectedAutoCode !== undefined) {
       assert.equal(
-        await this.page.locator("#lingkungan-kode").inputValue(),
+        await this.page.locator("#lingkungan-slug").inputValue(),
         input.expectedAutoCode,
       );
     }
-    if (input.code) {
-      await this.page.locator("#lingkungan-kode").fill(input.code);
-    }
+    const kode = input.code ?? "902";
+    await this.page.locator("#lingkungan-kode").fill(kode);
     if (input.patronSaint) {
       await this.page.locator("#lingkungan-pelindung").fill(input.patronSaint);
     }
