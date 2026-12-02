@@ -481,6 +481,17 @@ func (s *CantusFeatureSuite) TestCantusS3KeyValidationAndURLHydration() {
 		},
 	})
 	s.UnprocessableEntity()
+
+	// Disallowed prefix in media s3Key -> 422 INVALID_S3_KEY
+	s.Request("/api/cantus", http.MethodPost, map[string]any{
+		"slug":  "ps-bad-key-prefix",
+		"jenis": "lagu",
+		"judul": "Bad Key Prefix",
+		"media": []map[string]any{
+			{"type": "pdf", "s3Key": "agent/other/secret.pdf"},
+		},
+	})
+	s.UnprocessableEntity()
 	s.Equal("INVALID_S3_KEY", s.GetErrorResponse().Error.Details[0].Code)
 
 	// Configure S3 with PublicBaseURL and verify URL hydration on Create & Get

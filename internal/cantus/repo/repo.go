@@ -180,8 +180,10 @@ func (r *Repository) Create(ctx context.Context, p CreateParams) (*ent.Cantus, e
 }
 
 // Reactivate restores a soft-deleted Cantus row in-place with fresh payload fields.
+// Guards WHERE deleted_at IS NOT NULL so concurrent reactivation returns 0 rows.
 func (r *Repository) Reactivate(ctx context.Context, id uuid.UUID, p CreateParams) (*ent.Cantus, error) {
-	upd := r.client.Cantus.UpdateOneID(id).
+	upd := r.client.Cantus.Update().
+		Where(cantus.IDEQ(id), cantus.DeletedAtNotNil()).
 		ClearDeletedAt().
 		SetSlug(p.Slug).
 		SetJenis(p.Jenis).
@@ -232,7 +234,14 @@ func (r *Repository) Reactivate(ctx context.Context, id uuid.UUID, p CreateParam
 	if p.CreatedBy != nil && *p.CreatedBy != uuid.Nil {
 		upd.SetCreatedBy(*p.CreatedBy)
 	}
-	return upd.Save(ctx)
+	n, err := upd.Save(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if n == 0 {
+		return nil, domain.ErrCantusCodeConflict
+	}
+	return r.FindByID(ctx, id)
 }
 
 // UpdateParams holds optional normalized fields for updating a Cantus row.

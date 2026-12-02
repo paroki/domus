@@ -95,13 +95,8 @@ func (s *Service) ExtractPartiturPDF(ctx context.Context, actorID uuid.UUID, req
 }
 
 func (s *Service) fetchPDFFromS3(ctx context.Context, actorID uuid.UUID, s3Key string) ([]byte, error) {
-	if err := validateRelativeS3Key(s3Key); err != nil {
+	if err := validateCantusOrAgentS3Key(actorID, s3Key); err != nil {
 		return nil, err
-	}
-	if strings.HasPrefix(s3Key, "agent/") {
-		if err := validateAgentS3Ownership(actorID, s3Key); err != nil {
-			return nil, err
-		}
 	}
 	client := s.getS3Client()
 	if client == nil {
@@ -116,11 +111,11 @@ func (s *Service) fetchPDFFromS3(ctx context.Context, actorID uuid.UUID, s3Key s
 
 func (s *Service) promoteSourceS3Key(ctx context.Context, actorID uuid.UUID, rawKey, title string) (schema.CantusMediaItem, error) {
 	key := strings.TrimSpace(rawKey)
-	if err := validateRelativeS3Key(key); err != nil {
+	if err := validateCantusOrAgentS3Key(actorID, key); err != nil {
 		return schema.CantusMediaItem{}, err
 	}
 
-	if !strings.HasPrefix(key, "agent/") {
+	if strings.HasPrefix(key, "cantus/") {
 		var viewURL, downloadURL string
 		if client := s.getS3Client(); client != nil {
 			viewURL, downloadURL, _ = client.ResolveURLs(key, time.Hour)
@@ -134,9 +129,6 @@ func (s *Service) promoteSourceS3Key(ctx context.Context, actorID uuid.UUID, raw
 		}, nil
 	}
 
-	if err := validateAgentS3Ownership(actorID, key); err != nil {
-		return schema.CantusMediaItem{}, err
-	}
 	client := s.getS3Client()
 	if client == nil {
 		return schema.CantusMediaItem{}, domain.ErrCantusStorageUnconfigured
@@ -168,6 +160,20 @@ func (s *Service) promoteSourceS3Key(ctx context.Context, actorID uuid.UUID, raw
 		ViewURL:     viewURL,
 		DownloadURL: downloadURL,
 	}, nil
+}
+
+func validateCantusOrAgentS3Key(actorID uuid.UUID, key string) error {
+	if err := validateRelativeS3Key(key); err != nil {
+		return err
+	}
+	switch {
+	case strings.HasPrefix(key, "agent/"):
+		return validateAgentS3Ownership(actorID, key)
+	case strings.HasPrefix(key, "cantus/"):
+		return nil
+	default:
+		return domain.ValidationError("s3Key", "INVALID_S3_KEY", "s3Key must be under agent/ or cantus/ prefix.")
+	}
 }
 
 func validateRelativeS3Key(key string) error {
@@ -217,7 +223,7 @@ func decodeBase64PDF(raw string) ([]byte, error) {
 }
 
 func fetchPDFFromURL(ctx context.Context, rawURL string) ([]byte, error) {
-	if err := validatePublicHTTPURL(ctx, rawURL); err != nil {
+	if err := validatePublicHTTPURL(rawURL); err != nil {
 		return nil, err
 	}
 
@@ -254,7 +260,7 @@ func fetchPDFFromURL(ctx context.Context, rawURL string) ([]byte, error) {
 			if len(via) >= 5 {
 				return errors.New("too many redirects")
 			}
-			return validatePublicHTTPURL(req.Context(), req.URL.String())
+			return validatePublicHTTPURL(req.URL.String())
 		},
 	}
 
@@ -288,10 +294,13 @@ func fetchPDFFromURL(ctx context.Context, rawURL string) ([]byte, error) {
 
 var errSSRFBlocked = errors.New("ssrf blocked")
 
-func validatePublicHTTPURL(ctx context.Context, rawURL string) error {
+func validatePublicHTTPURL(rawURL string) error {
 	u, err := url.Parse(rawURL)
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" {
 		return domain.ValidationError("pdfUrl", "INVALID_URL", "pdfUrl must use http:// or https:// with a valid host.")
+	}
+	if port := u.Port(); port != "" && port != "80" && port != "443" {
+		return domain.ValidationError("pdfUrl", "SSRF_BLOCKED", "PDF URL port is restricted to 80 or 443.")
 	}
 	host := strings.ToLower(strings.TrimSpace(u.Hostname()))
 	if host == "localhost" || strings.HasSuffix(host, ".local") || strings.HasSuffix(host, ".internal") {
@@ -299,16 +308,6 @@ func validatePublicHTTPURL(ctx context.Context, rawURL string) error {
 	}
 	if ip := net.ParseIP(host); ip != nil {
 		if !isPublicIP(ip) {
-			return domain.ValidationError("pdfUrl", "SSRF_BLOCKED", "PDF URL points to a restricted or private IP address.")
-		}
-		return nil
-	}
-	ips, err := net.DefaultResolver.LookupIPAddr(ctx, host)
-	if err != nil || len(ips) == 0 {
-		return domain.ValidationError("pdfUrl", "DNS_FAILED", "Failed to resolve PDF URL host.")
-	}
-	for _, ipAddr := range ips {
-		if !isPublicIP(ipAddr.IP) {
 			return domain.ValidationError("pdfUrl", "SSRF_BLOCKED", "PDF URL points to a restricted or private IP address.")
 		}
 	}
@@ -321,8 +320,14 @@ func isPublicIP(ip net.IP) bool {
 	}
 	if ip4 := ip.To4(); ip4 != nil {
 		ip = ip4
-		// Block 100.64.0.0/10 (CGNAT) and 0.0.0.0/8 ("this network") in addition to stdlib checks.
-		if ip[0] == 0 || (ip[0] == 100 && ip[1] >= 64 && ip[1] <= 127) {
+		// Block 0.0.0.0/8, 100.64.0.0/10 (CGNAT), 192.0.2.0/24 (TEST-NET-1),
+		// 198.18.0.0/15 (benchmarking), 198.51.100.0/24 (TEST-NET-2), 203.0.113.0/24 (TEST-NET-3).
+		if ip[0] == 0 ||
+			(ip[0] == 100 && ip[1] >= 64 && ip[1] <= 127) ||
+			(ip[0] == 192 && ip[1] == 0 && ip[2] == 2) ||
+			(ip[0] == 198 && (ip[1] == 18 || ip[1] == 19)) ||
+			(ip[0] == 198 && ip[1] == 51 && ip[2] == 100) ||
+			(ip[0] == 203 && ip[1] == 0 && ip[2] == 113) {
 			return false
 		}
 	}

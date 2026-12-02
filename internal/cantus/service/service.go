@@ -174,8 +174,15 @@ func (s *Service) Create(ctx context.Context, actorID uuid.UUID, req domain.Crea
 	if err != nil {
 		return domain.CantusResponse{}, err
 	}
+	if existing, findErr := s.repo.FindBySlugIncludeDeleted(ctx, normSlug); findErr == nil && existing.DeletedAt == nil {
+		return domain.CantusResponse{}, domain.ErrCantusCodeConflict
+	} else if findErr != nil && !ent.IsNotFound(findErr) {
+		return domain.CantusResponse{}, findErr
+	}
+
 	if req.SourceS3Key != nil && strings.TrimSpace(*req.SourceS3Key) != "" {
-		promoted, promErr := s.promoteSourceS3Key(ctx, actorID, *req.SourceS3Key, mediaTitleOrFallback(req.MediaTitle, judul))
+		rawSource := strings.TrimSpace(*req.SourceS3Key)
+		promoted, promErr := s.promoteSourceS3Key(ctx, actorID, rawSource, mediaTitleOrFallback(req.MediaTitle, judul))
 		if promErr != nil {
 			return domain.CantusResponse{}, promErr
 		}
@@ -317,11 +324,12 @@ func (s *Service) Update(ctx context.Context, actorID, id uuid.UUID, req domain.
 		params.Media = mediaItems
 	}
 	if req.SourceS3Key != nil && strings.TrimSpace(*req.SourceS3Key) != "" {
+		rawSource := strings.TrimSpace(*req.SourceS3Key)
 		fallbackTitle := current.Judul
 		if params.Judul != nil {
 			fallbackTitle = *params.Judul
 		}
-		promoted, promErr := s.promoteSourceS3Key(ctx, actorID, *req.SourceS3Key, mediaTitleOrFallback(req.MediaTitle, fallbackTitle))
+		promoted, promErr := s.promoteSourceS3Key(ctx, actorID, rawSource, mediaTitleOrFallback(req.MediaTitle, fallbackTitle))
 		if promErr != nil {
 			return domain.CantusResponse{}, promErr
 		}
@@ -503,8 +511,8 @@ func validateAndConvertMedia(items []domain.CantusMedia) ([]schema.CantusMediaIt
 		}
 		s3Key := strings.TrimSpace(m.S3Key)
 		if s3Key != "" {
-			if strings.HasPrefix(s3Key, "/") || strings.Contains(s3Key, "..") {
-				return nil, domain.ValidationError("media", "INVALID_S3_KEY", "s3Key must be a relative key without leading slash or path traversal.")
+			if strings.HasPrefix(s3Key, "/") || strings.Contains(s3Key, "..") || !strings.HasPrefix(s3Key, "cantus/") {
+				return nil, domain.ValidationError("media", "INVALID_S3_KEY", "s3Key must be a relative key under cantus/ without path traversal.")
 			}
 		}
 		if s3Key == "" && viewURL == "" && downloadURL == "" {

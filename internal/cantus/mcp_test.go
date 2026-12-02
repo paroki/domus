@@ -341,11 +341,13 @@ func TestCantusMCPTools_ExtractPDFAndDeleteAndPromote(t *testing.T) {
 	require.Equal(t, callerKey, extractOut.SourceS3Key)
 	require.Equal(t, pdfBytes, stub.lastInput.Data)
 
-	// 3. cantus_extract_pdf SSRF rejection on pdfUrl
+	// 3. cantus_extract_pdf SSRF rejection on pdfUrl and disallowed s3Key prefix
 	for _, blockedURL := range []string{
 		"http://127.0.0.1/partitur.pdf",
 		"http://169.254.169.254/latest/meta-data/",
 		"http://10.0.0.1/internal.pdf",
+		"http://198.18.0.1/bench.pdf",
+		"https://example.com:6379/redis.pdf",
 	} {
 		ssrfRes, ssrfErr := adminSess.CallTool(adminCtx, &mcp.CallToolParams{
 			Name:      "cantus_extract_pdf",
@@ -354,6 +356,13 @@ func TestCantusMCPTools_ExtractPDFAndDeleteAndPromote(t *testing.T) {
 		require.NoError(t, ssrfErr)
 		require.True(t, ssrfRes.IsError, "expected SSRF rejection for %s", blockedURL)
 	}
+
+	badPrefixRes, err := adminSess.CallTool(adminCtx, &mcp.CallToolParams{
+		Name:      "cantus_extract_pdf",
+		Arguments: map[string]any{"s3Key": "paroki/private/secret.pdf"},
+	})
+	require.NoError(t, err)
+	require.True(t, badPrefixRes.IsError, "expected rejection for non-agent/non-cantus s3Key")
 
 	// 4. cantus_extract_pdf invalid %PDF- magic header and >20 MiB rejection
 	badMagicRes, err := adminSess.CallTool(adminCtx, &mcp.CallToolParams{
