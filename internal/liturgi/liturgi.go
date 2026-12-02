@@ -209,6 +209,11 @@ func (f *Feature) IsCantusInUse(ctx context.Context, cantusID uuid.UUID) (bool, 
 	return f.service.IsCantusInUse(ctx, cantusID)
 }
 
+// IsOrgInUse reports whether orgID is referenced by any liturgi_bidang or active-event liturgi_petugas row.
+func (f *Feature) IsOrgInUse(ctx context.Context, orgID uuid.UUID) (bool, error) {
+	return f.service.IsOrgInUse(ctx, orgID)
+}
+
 // ListActivePetugasRecipients returns distinct non-declined user IDs assigned to eventID.
 func (f *Feature) ListActivePetugasRecipients(ctx context.Context, eventID uuid.UUID) ([]uuid.UUID, error) {
 	return f.service.ListActivePetugasRecipients(ctx, eventID)

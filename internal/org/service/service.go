@@ -4,6 +4,7 @@ import (
 	"context"
 	"regexp"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
@@ -59,13 +60,40 @@ type InviteConfig struct {
 
 // Service implements business logic for organizations, members, invites, and facade helpers.
 type Service struct {
-	repo     *repo.Repository
-	enforcer *authz.Enforcer
-	users    UserEnsurer
-	refs     RefValidator
-	umats    UmatReader
-	sessions SessionSwitcher
-	cfg      InviteConfig
+	repo          *repo.Repository
+	enforcer      *authz.Enforcer
+	users         UserEnsurer
+	refs          RefValidator
+	umats         UmatReader
+	sessions      SessionSwitcher
+	cfg           InviteConfig
+	inUseMu       sync.RWMutex
+	inUseCheckers []func(ctx context.Context, orgID uuid.UUID) (bool, error)
+}
+
+// RegisterInUseChecker registers a cross-feature callback checked before soft-deleting an organization.
+func (s *Service) RegisterInUseChecker(fn func(ctx context.Context, orgID uuid.UUID) (bool, error)) {
+	if fn == nil {
+		return
+	}
+	s.inUseMu.Lock()
+	s.inUseCheckers = append(s.inUseCheckers, fn)
+	s.inUseMu.Unlock()
+}
+
+func (s *Service) checkInUse(ctx context.Context, orgID uuid.UUID) (bool, error) {
+	s.inUseMu.RLock()
+	checkers := make([]func(ctx context.Context, orgID uuid.UUID) (bool, error), len(s.inUseCheckers))
+	copy(checkers, s.inUseCheckers)
+	s.inUseMu.RUnlock()
+
+	for _, fn := range checkers {
+		used, err := fn(ctx, orgID)
+		if err != nil || used {
+			return used, err
+		}
+	}
+	return false, nil
 }
 
 // SetUmatReader attaches an optional UmatReader to the org Service.

@@ -178,3 +178,8 @@ func (s *Service) isLiturgiAdmin(ctx context.Context, p authx.Principal) (bool, 
 	}
 	return s.enforcer.HasRoleInDomain(authz.UserSubject(p.UserID), roleLiturgiAdmin, authz.ParokiDomain(p.ParokiID))
 }
+
+// IsOrgInUse reports whether any non-deleted Event references orgID.
+func (s *Service) IsOrgInUse(ctx context.Context, orgID uuid.UUID) (bool, error) {
+	return s.repo.IsOrgInUse(ctx, orgID)
+}

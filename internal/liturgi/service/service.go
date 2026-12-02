@@ -448,15 +448,21 @@ func (s *Service) ListMyTugas(
 	if err != nil {
 		return nil, err
 	}
-	ministries, err := s.ListBidang(ctx, p)
+	bidangRows, err := s.repo.ListBidang(ctx, p.ParokiID)
 	if err != nil {
 		return nil, err
 	}
-	canManageRole := make(map[string]bool, len(ministries))
-	bidangOrgByRole := make(map[string]*uuid.UUID, len(ministries))
-	for _, m := range ministries {
-		canManageRole[m.RoleSlug] = m.CanManage
-		bidangOrgByRole[m.RoleSlug] = m.OrgID
+	bidangOrgByRole := make(map[string]*uuid.UUID, len(bidangRows))
+	for _, m := range bidangRows {
+		bidangOrgByRole[string(m.RoleSlug)] = m.OrgID
+	}
+	canManageRole := make(map[string]bool, len(domain.BidangRoles))
+	for _, roleSlug := range domain.BidangRoles {
+		can, mErr := s.canManageRole(ctx, p, roleSlug)
+		if mErr != nil {
+			return nil, mErr
+		}
+		canManageRole[roleSlug] = can
 	}
 
 	type tugasItem struct {
@@ -879,4 +885,9 @@ func toLaguResponse(row *ent.LiturgiLagu) domain.LiturgiLaguResponse {
 		CreatedAt: row.CreatedAt,
 		UpdatedAt: row.UpdatedAt,
 	}
+}
+
+// IsOrgInUse reports whether orgID is referenced by any liturgi_bidang or active-event liturgi_petugas row.
+func (s *Service) IsOrgInUse(ctx context.Context, orgID uuid.UUID) (bool, error) {
+	return s.repo.IsOrgInUse(ctx, orgID)
 }

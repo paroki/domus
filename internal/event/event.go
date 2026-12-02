@@ -341,6 +341,11 @@ func (f *Feature) SetLiturgiRecipientReader(fn func(ctx context.Context, eventID
 	f.service.SetLiturgiRecipientReader(fn)
 }
 
+// IsOrgInUse reports whether any non-deleted Event references orgID.
+func (f *Feature) IsOrgInUse(ctx context.Context, orgID uuid.UUID) (bool, error) {
+	return f.service.IsOrgInUse(ctx, orgID)
+}
+
 // RegisterSettings registers S3 Storage descriptors and a hot-reload listener on s.
 func (f *Feature) RegisterSettings(s *setting.Store) {
 	s.Register(setting.Descriptor{

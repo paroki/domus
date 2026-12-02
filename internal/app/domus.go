@@ -200,6 +200,8 @@ func wireFeatures(
 	liturgiFeature := liturgi.New(db, enforcer, userFeature, orgFeature, eventFeature, liturgi.WithCantus(cantusFeature), liturgi.WithRef(refFeature), liturgi.WithTenant(tenantFeature))
 	eventFeature.SetLiturgiRecipientReader(liturgiFeature.ListActivePetugasRecipients)
 	cantusFeature.SetInUseChecker(liturgiFeature.IsCantusInUse)
+	orgFeature.RegisterInUseChecker(eventFeature.IsOrgInUse)
+	orgFeature.RegisterInUseChecker(liturgiFeature.IsOrgInUse)
 
 	settingStore := setting.NewStore(db, setting.WithCipher(rc.cipher))
 	agentFeature := agent.New(

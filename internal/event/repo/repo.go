@@ -4,7 +4,9 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/google/uuid"
 	"github.com/paroki/domus/ent"
+	"github.com/paroki/domus/ent/event"
 )
 
 // Repository provides Ent-backed persistence for event entities.
@@ -31,4 +33,11 @@ func (r *Repository) WithTx(ctx context.Context, fn func(txRepo *Repository) err
 		return err
 	}
 	return tx.Commit()
+}
+
+// IsOrgInUse reports whether any non-deleted Event has org_id == orgID.
+func (r *Repository) IsOrgInUse(ctx context.Context, orgID uuid.UUID) (bool, error) {
+	return r.client.Event.Query().
+		Where(event.OrgIDEQ(orgID), event.DeletedAtIsNil()).
+		Exist(ctx)
 }

@@ -383,7 +383,7 @@ func (s *Service) DeleteOrganization(ctx context.Context, p authx.Principal, id 
 			return err
 		}
 		if !inUse {
-			inUse, err = txRepo.HasOrgEvents(ctx, id)
+			inUse, err = s.checkInUse(ctx, id)
 			if err != nil {
 				return err
 			}

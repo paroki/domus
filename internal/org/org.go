@@ -139,6 +139,11 @@ func New(db *ent.Client, enforcer *authz.Enforcer, users *user.Feature, _ any, c
 	return f
 }
 
+// RegisterInUseChecker registers a cross-feature callback checked before soft-deleting an organization.
+func (f *Feature) RegisterInUseChecker(fn func(ctx context.Context, orgID uuid.UUID) (bool, error)) {
+	f.service.RegisterInUseChecker(fn)
+}
+
 // Register mounts /orgs routes under /api.
 func (f *Feature) Register(api fiber.Router) {
 	f.handler.Register(

@@ -14,6 +14,8 @@ import (
 	"github.com/paroki/domus/ent"
 	"github.com/paroki/domus/ent/orginvite"
 	"github.com/paroki/domus/ent/orgmember"
+	"github.com/paroki/domus/internal/event"
+	"github.com/paroki/domus/internal/liturgi"
 	"github.com/paroki/domus/internal/org"
 	"github.com/paroki/domus/internal/org/domain"
 	orgrepo "github.com/paroki/domus/internal/org/repo"
@@ -86,6 +88,10 @@ func (s *OrgFeatureSuite) SetupTest() {
 	s.tenantFeature = tenant.New(s.client, s.enforcer, s.userFeature, s.refFeature)
 	s.umatFeature = umat.New(s.client, s.enforcer, s.userFeature, s.refFeature, cipher, umat.WithTenant(s.tenantFeature))
 	s.orgFeature = org.New(s.client, s.enforcer, s.userFeature, s.refFeature, orgCfg, org.WithUmat(s.umatFeature), org.WithTenant(s.tenantFeature))
+	eventFeature := event.New(s.client, s.enforcer, s.userFeature, s.orgFeature, event.Config{})
+	liturgiFeature := liturgi.New(s.client, s.enforcer, s.userFeature, s.orgFeature, eventFeature)
+	s.orgFeature.RegisterInUseChecker(eventFeature.IsOrgInUse)
+	s.orgFeature.RegisterInUseChecker(liturgiFeature.IsOrgInUse)
 	s.userFeature.SetInviteJoiner(s.orgFeature)
 
 	ctx := context.Background()

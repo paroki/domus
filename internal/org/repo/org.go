@@ -7,9 +7,6 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"github.com/google/uuid"
 	"github.com/paroki/domus/ent"
-	"github.com/paroki/domus/ent/event"
-	"github.com/paroki/domus/ent/liturgibidang"
-	"github.com/paroki/domus/ent/liturgipetugas"
 	"github.com/paroki/domus/ent/organization"
 	"github.com/paroki/domus/ent/orgmember"
 	"github.com/paroki/domus/ent/orgperiode"
@@ -197,40 +194,6 @@ func (r *Repository) SoftDeleteOrg(ctx context.Context, id uuid.UUID, at time.Ti
 func (r *Repository) HasChildOrgs(ctx context.Context, orgID uuid.UUID) (bool, error) {
 	return r.client.Organization.Query().
 		Where(organization.ParentIDEQ(orgID), organization.DeletedAtIsNil()).
-		Exist(ctx)
-}
-
-// HasOrgEvents reports whether any non-deleted Event, LiturgiBidang, or active-event LiturgiPetugas references orgID.
-func (r *Repository) HasOrgEvents(ctx context.Context, orgID uuid.UUID) (bool, error) {
-	hasOwned, err := r.client.Event.Query().
-		Where(event.OrgIDEQ(orgID), event.DeletedAtIsNil()).
-		Exist(ctx)
-	if err != nil || hasOwned {
-		return hasOwned, err
-	}
-	hasBidang, err := r.client.LiturgiBidang.Query().
-		Where(liturgibidang.OrgIDEQ(orgID)).
-		Exist(ctx)
-	if err != nil || hasBidang {
-		return hasBidang, err
-	}
-	return r.client.Event.Query().
-		Where(
-			event.DeletedAtIsNil(),
-			func(s *sql.Selector) {
-				lp := sql.Table(liturgipetugas.Table)
-				sub := sql.Select("*").From(lp).Where(
-					sql.And(
-						sql.ColumnsEQ(lp.C(liturgipetugas.FieldEventID), s.C(event.FieldID)),
-						sql.Or(
-							sql.EQ(lp.C(liturgipetugas.FieldOrgID), orgID),
-							sql.EQ(lp.C(liturgipetugas.FieldSubstituteOrgID), orgID),
-						),
-					),
-				)
-				s.Where(sql.Exists(sub))
-			},
-		).
 		Exist(ctx)
 }
 

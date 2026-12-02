@@ -7,6 +7,7 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"github.com/google/uuid"
 	"github.com/paroki/domus/ent"
+	"github.com/paroki/domus/ent/event"
 	"github.com/paroki/domus/ent/liturgibidang"
 	"github.com/paroki/domus/ent/liturgilagu"
 	"github.com/paroki/domus/ent/liturgipetugas"
@@ -258,4 +259,32 @@ func (r *Repository) ListLaguForEvents(ctx context.Context, eventIDs []uuid.UUID
 			liturgilagu.ByCreatedAt(sql.OrderAsc()),
 		).
 		All(ctx)
+}
+
+// IsOrgInUse reports whether orgID is referenced by any LiturgiBidang or active-event LiturgiPetugas row.
+func (r *Repository) IsOrgInUse(ctx context.Context, orgID uuid.UUID) (bool, error) {
+	hasBidang, err := r.client.LiturgiBidang.Query().
+		Where(liturgibidang.OrgIDEQ(orgID)).
+		Exist(ctx)
+	if err != nil || hasBidang {
+		return hasBidang, err
+	}
+	return r.client.Event.Query().
+		Where(
+			event.DeletedAtIsNil(),
+			func(s *sql.Selector) {
+				lp := sql.Table(liturgipetugas.Table)
+				sub := sql.Select("*").From(lp).Where(
+					sql.And(
+						sql.ColumnsEQ(lp.C(liturgipetugas.FieldEventID), s.C(event.FieldID)),
+						sql.Or(
+							sql.EQ(lp.C(liturgipetugas.FieldOrgID), orgID),
+							sql.EQ(lp.C(liturgipetugas.FieldSubstituteOrgID), orgID),
+						),
+					),
+				)
+				s.Where(sql.Exists(sub))
+			},
+		).
+		Exist(ctx)
 }
