@@ -181,7 +181,7 @@ See [internal/tenant/EGM.md](../../internal/tenant/EGM.md) for the full contract
 | `400` | `TENANT_REQUIRED` | Active `paroki`/`keuskupan`-scoped endpoint called without a tenant context |
 | `400` | `BAD_REQUEST` / `INVALID_CURSOR` | Invalid JSON payload or malformed cursor pagination token |
 | `403` | `TENANT_FORBIDDEN` | Caller attempts to mutate a tenant, member, or territory outside their `keuskupan`/`paroki` authority |
-| `403` | `TENANT_SUSPENDED` / `FORBIDDEN` | `ErrTenantSuspended` defined in `domain/errors.go`; session/header resolution currently returns `403 FORBIDDEN` for inactive tenants |
+| `403` | `TENANT_SUSPENDED` | Tenant workspace is in `suspended` status (enforced on `GET /api/tenant/current` and session/channel guards) |
 | `404` | `TENANT_NOT_FOUND` | Tenant not found or soft-deleted |
 | `404` | `TENANT_MEMBER_NOT_FOUND` | Tenant member not found |
 | `404` | `TENANT_WILAYAH_NOT_FOUND` | `Wilayah` not found in the active `paroki` |
@@ -222,8 +222,7 @@ See [internal/tenant/EGM.md](../../internal/tenant/EGM.md) for the full contract
 
 ## Risks & Mitigations
 
-*   **Non-Transactional DB-to-Casbin Sync & Soft-Delete Reactivation**: `AddTenantMember`, `UpdateTenantMember`, and `RemoveTenantMember` commit the `tenant_members` DB transaction before updating Casbin, and `DeleteTenant` soft-deletes the `Tenant` without revoking Casbin roles or purging `tenant_members` (which can resurface if the tenant is later reactivated). *Mitigation*: Re-save or reconcile `tenant_members` on Casbin failure, and revoke Casbin roles / clean up stale `tenant_members` when deleting or reactivating a tenant.
-*   **`403 TENANT_SUSPENDED` Enforcement Gap**: `domain.ErrTenantSuspended` is defined in `internal/tenant/domain/errors.go`, while active session/header resolution in `internal/user/service/session.go` returns `403 FORBIDDEN` for inactive tenants and channel-override helpers (`ResolveByChannel`, `SwitchChannelParoki`) bypass `guardParokiAccessWithKeuskupan`. *Mitigation*: Enforce `ErrTenantSuspended` consistently in tenant/session guards and wire `guardParokiAccessWithKeuskupan` into channel-switching paths.
+*   **Non-Transactional DB-to-Casbin Sync**: `AddTenantMember`, `UpdateTenantMember`, and `RemoveTenantMember` commit the `tenant_members` DB transaction before updating Casbin (`DeleteTenant` purges `tenant_members` in `WithTx` and then revokes Casbin roles). *Mitigation*: Re-save or reconcile `tenant_members` on Casbin failure.
 *   **Global `tenant:manage:read` Visibility & Unbounded `settings` JSONB**: `user:user` holds `tenant:manage:read` on `authz.DomainGlobal`, allowing any authenticated user to read tenant records (including `settings` JSONB) via `POST /api/tenant/tenants/search` and `GET /api/tenant/tenants/:id`. *Mitigation*: Keep `settings` restricted to non-sensitive UI/letterhead preferences or scope tenant read responses to members if sensitive fields are introduced.
 *   **Non-Partial Territory Unique Indexes & Lazy `EnsureActiveParokiTenant`**: `(paroki_id, kode)` and `(paroki_id, slug)` on `wilayah` and `lingkungan` are non-partial unique indexes (soft-deleted records reserve their `kode` and `slug` unless reactivated with the same `kode`), and `EnsureParokiTenantMember` lazily inserts an active `paroki` `Tenant` row for any valid `ref.Paroki` when invoked by `internal/org`. *Mitigation*: Reactivate soft-deleted territory records by matching `kode`, and keep `EnsureActiveParokiTenant` scoped to trusted cross-feature membership flows.
 
