@@ -4,7 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation, useNavigate } from "react-router";
 import { ApiError } from "~/shared/api/client";
+import { resolveErrorMessage } from "~/shared/api/errors";
 import { useMe } from "~/shared/api/session";
+import { AGENT_ERRORS } from "../api/errors";
 import { agentKeys } from "../api/keys";
 import { agentSessionQueryOptions, useAgentSession } from "../api/queries";
 import { streamAgentChat } from "../api/stream";
@@ -32,6 +34,7 @@ const PAGE_LABELS: [string, string][] = [
   ["/event", "apps.event.name"],
   ["/liturgi", "apps.liturgi.name"],
   ["/cantus", "apps.cantus.name"],
+  ["/klerus", "apps.klerus.name"],
   ["/umat", "apps.umat.name"],
   ["/users", "apps.user.name"],
   ["/settings", "apps.settings.name"],
@@ -245,7 +248,13 @@ export function AgentBottomDock() {
               break;
             }
             case "error": {
-              setErrorMsg(frame.data.message);
+              setErrorMsg(
+                resolveErrorMessage(
+                  frame.data.code,
+                  frame.data.message,
+                  AGENT_ERRORS,
+                ),
+              );
               setLastFailedMsg(message);
               break;
             }
