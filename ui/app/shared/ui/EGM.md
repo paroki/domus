@@ -13,6 +13,7 @@ Shared design-system primitives (buttons, cards, badges, confirmation modal, pla
 - `UnderConstruction` [UnderConstruction.tsx:UnderConstruction] — Placeholder view for unfinished routes.
 - `BreadcrumbItem`, `InductivePageHeader`, `InductiveStepCard`, `InductiveHubGrid`, `InductiveFilterBar`, `InductiveFormSection`, `InductiveDangerZone`, `InductiveEmptyState` [iui.tsx:InductivePageHeader] — Standardized page header, hub grid, step card, filter bar, form section, danger zone, and empty state components.
 - `plateBg` [plate.ts:plateBg] — Mapping from plate token numbers `1..6` to CSS background classes.
+- `MediaViewer` [./media-viewer/EGM.md] — Shared client-side PDF (`pdfjs-dist`) and image viewer with zoom, two-tier fullscreen, and cross-platform download.
 
 ## Invariants
 
