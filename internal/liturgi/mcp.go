@@ -12,19 +12,6 @@ import (
 	"github.com/paroki/domus/internal/user"
 )
 
-// MCPLiturgiBidang is the MCP-safe representation of a liturgical bidang configuration.
-type MCPLiturgiBidang struct {
-	ID           *string `json:"id,omitempty"`
-	ParokiID     string  `json:"parokiId"`
-	RoleSlug     string  `json:"roleSlug"`
-	OrgID        *string `json:"orgId,omitempty"`
-	OrgName      *string `json:"orgName,omitempty"`
-	LeaderUserID *string `json:"leaderUserId,omitempty"`
-	LeaderName   *string `json:"leaderName,omitempty"`
-	LeaderEmail  *string `json:"leaderEmail,omitempty"`
-	CanManage    bool    `json:"canManage"`
-}
-
 // MCPLiturgiPetugas is the MCP-safe representation of a liturgical officer assignment.
 type MCPLiturgiPetugas struct {
 	ID                   string  `json:"id"`
@@ -93,30 +80,58 @@ type MCPLiturgiJadwal struct {
 	UpdatedAt         string              `json:"updatedAt"`
 }
 
-// LiturgiListJadwalInput is the input schema for liturgi_list_tugas.
+// LiturgiListJadwalInput is the input schema for liturgi_list_misa.
 type LiturgiListJadwalInput struct {
 	Query         string `json:"query,omitempty" jsonschema:"Optional text search query matching title, description, or location"`
 	From          string `json:"from,omitempty" jsonschema:"Optional inclusive start timestamp in parish local wall-clock YYYY-MM-DDTHH:MM:SS, YYYY-MM-DD, or RFC3339"`
 	To            string `json:"to,omitempty" jsonschema:"Optional inclusive end timestamp in parish local wall-clock YYYY-MM-DDTHH:MM:SS, YYYY-MM-DD, or RFC3339"`
 	Status        string `json:"status,omitempty" jsonschema:"Optional status filter: scheduled or cancelled"`
 	Role          string `json:"role,omitempty" jsonschema:"Optional bidang role filter (lektor, mazmur, pembagi-komuni, misdinar, organis, kor)"`
-	AssignedToMe  *bool  `json:"assignedToMe,omitempty"`
 	AssignedOrgID string `json:"assignedOrgId,omitempty"`
 	HasDeclined   *bool  `json:"hasDeclined,omitempty"`
 	Limit         int    `json:"limit,omitempty" jsonschema:"Maximum number of schedules to return (default 20, max 100)"`
 }
 
-// LiturgiListJadwalOutput is the output schema for liturgi_list_tugas.
+// LiturgiListJadwalOutput is the output schema for liturgi_list_misa.
 type LiturgiListJadwalOutput struct {
 	Schedules []MCPLiturgiJadwal `json:"jadwal"`
 }
 
-// LiturgiGetJadwalInput is the input schema for liturgi_get_tugas.
-type LiturgiGetJadwalInput struct {
-	EventID string `json:"eventId"`
+// MCPLiturgiTugas is the MCP-safe representation of a caller's personal liturgical duty.
+type MCPLiturgiTugas struct {
+	PetugasID       string  `json:"petugasId"`
+	EventID         string  `json:"eventId"`
+	EventTitle      string  `json:"eventTitle"`
+	StartAt         string  `json:"startAt"`
+	EndAt           string  `json:"endAt"`
+	Location        *string `json:"location,omitempty"`
+	Role            string  `json:"role"`
+	SlotLabel       *string `json:"slotLabel,omitempty"`
+	Status          string  `json:"status"`
+	AssignmentScope string  `json:"assignmentScope"`
+	AssignedName    string  `json:"assignedName"`
+	BidangOrgID     *string `json:"bidangOrgId,omitempty"`
+	SubstituteName  *string `json:"substituteName,omitempty"`
+	CanRespond      bool    `json:"canRespond"`
+	Note            *string `json:"note,omitempty"`
 }
 
-// LiturgiCreateJadwalInput is the input schema for liturgi_create_tugas.
+// LiturgiListTugasInput is the input schema for liturgi_list_tugas.
+type LiturgiListTugasInput struct {
+	From        string `json:"from,omitempty" jsonschema:"Optional inclusive start timestamp in parish local wall-clock YYYY-MM-DDTHH:MM:SS, YYYY-MM-DD, or RFC3339 (defaults to now)"`
+	To          string `json:"to,omitempty" jsonschema:"Optional inclusive end timestamp in parish local wall-clock YYYY-MM-DDTHH:MM:SS, YYYY-MM-DD, or RFC3339"`
+	Role        string `json:"role,omitempty" jsonschema:"Optional bidang role filter (lektor, mazmur, pembagi-komuni, misdinar, organis, kor)"`
+	Status      string `json:"status,omitempty" jsonschema:"Optional assignment status filter: assigned, confirmed, or declined"`
+	EventStatus string `json:"eventStatus,omitempty" jsonschema:"Optional Mass schedule status filter: scheduled (default) or cancelled"`
+	Limit       int    `json:"limit,omitempty" jsonschema:"Maximum number of duties to return (default 20, max 50)"`
+}
+
+// LiturgiListTugasOutput is the output schema for liturgi_list_tugas.
+type LiturgiListTugasOutput struct {
+	Tugas []MCPLiturgiTugas `json:"tugas"`
+}
+
+// LiturgiCreateJadwalInput is the input schema for liturgi_create_misa.
 type LiturgiCreateJadwalInput struct {
 	Title        string  `json:"title"`
 	Description  *string `json:"description,omitempty"`
@@ -127,7 +142,7 @@ type LiturgiCreateJadwalInput struct {
 	RsvpDeadline *string `json:"rsvpDeadline,omitempty" jsonschema:"Optional RSVP deadline in parish local wall-clock YYYY-MM-DDTHH:MM:SS or RFC3339"`
 }
 
-// LiturgiUpdateJadwalInput is the input schema for liturgi_update_tugas.
+// LiturgiUpdateJadwalInput is the input schema for liturgi_update_misa.
 type LiturgiUpdateJadwalInput struct {
 	EventID           string  `json:"eventId"`
 	Title             *string `json:"title,omitempty"`
@@ -139,15 +154,6 @@ type LiturgiUpdateJadwalInput struct {
 	RsvpDeadline      *string `json:"rsvpDeadline,omitempty"`
 	ClearRsvpDeadline *bool   `json:"clearRsvpDeadline,omitempty"`
 	Status            *string `json:"status,omitempty"`
-}
-
-// LiturgiSetBidangInput is the input schema for liturgi_set_bidang.
-type LiturgiSetBidangInput struct {
-	RoleSlug          string `json:"roleSlug" jsonschema:"Bidang role slug: lektor, mazmur, pembagi-komuni, misdinar, organis, or kor"`
-	OrgID             string `json:"orgId,omitempty"`
-	ClearOrgID        *bool  `json:"clearOrgId,omitempty"`
-	LeaderUserID      string `json:"leaderUserId,omitempty"`
-	ClearLeaderUserID *bool  `json:"clearLeaderUserId,omitempty"`
 }
 
 // LiturgiSetPetugasInput is the input schema for liturgi_set_petugas.
@@ -171,8 +177,8 @@ type LiturgiDeleteOutput struct {
 	Deleted bool `json:"deleted"`
 }
 
-// LiturgiRespondPetugasInput is the input schema for liturgi_respond_petugas.
-type LiturgiRespondPetugasInput struct {
+// LiturgiRespondTugasInput is the input schema for liturgi_respond_tugas.
+type LiturgiRespondTugasInput struct {
 	EventID          string  `json:"eventId"`
 	PetugasID        string  `json:"petugasId"`
 	Status           string  `json:"status" jsonschema:"Response status: confirmed or declined"`
@@ -205,32 +211,27 @@ type LiturgiSetLaguInput struct {
 	Note          *string `json:"note,omitempty"`
 }
 
-// RegisterMCP registers all 9 liturgi_* tools on the MCP server.
+// RegisterMCP registers all 8 liturgi_* tools on the MCP server.
 func (f *Feature) RegisterMCP(s *mcp.Server) {
 	mcp.AddTool(s, &mcp.Tool{
-		Name:        "liturgi_list_tugas",
+		Name:        "liturgi_list_misa",
 		Description: "List parish Mass schedules in the caller's active parish with officer assignments and song lists.",
 	}, f.mcpListJadwal)
 
 	mcp.AddTool(s, &mcp.Tool{
-		Name:        "liturgi_get_tugas",
-		Description: "Get a single parish Mass schedule by eventId with officers, songs, and permissions.",
-	}, f.mcpGetJadwal)
+		Name:        "liturgi_list_tugas",
+		Description: "List the caller's own upcoming liturgical duty assignments across parish Masses (flat list without song lists).",
+	}, f.mcpListTugas)
 
 	mcp.AddTool(s, &mcp.Tool{
-		Name:        "liturgi_create_tugas",
+		Name:        "liturgi_create_misa",
 		Description: "Create a new parish Mass schedule (requires liturgi:admin or tenant:paroki-admin).",
 	}, f.mcpCreateJadwal)
 
 	mcp.AddTool(s, &mcp.Tool{
-		Name:        "liturgi_update_tugas",
+		Name:        "liturgi_update_misa",
 		Description: "Update or cancel a parish Mass schedule (requires liturgi:admin or tenant:paroki-admin).",
 	}, f.mcpUpdateJadwal)
-
-	mcp.AddTool(s, &mcp.Tool{
-		Name:        "liturgi_set_bidang",
-		Description: "Configure the organization and/or leader user for a liturgical bidang role (requires liturgi:admin or tenant:paroki-admin).",
-	}, f.mcpSetBidang)
 
 	mcp.AddTool(s, &mcp.Tool{
 		Name:        "liturgi_set_petugas",
@@ -238,9 +239,9 @@ func (f *Feature) RegisterMCP(s *mcp.Server) {
 	}, f.mcpSetPetugas)
 
 	mcp.AddTool(s, &mcp.Tool{
-		Name:        "liturgi_respond_petugas",
-		Description: "Confirm or decline a liturgical officer assignment, optionally proposing a substitute.",
-	}, f.mcpRespondPetugas)
+		Name:        "liturgi_respond_tugas",
+		Description: "Confirm or decline a liturgical duty assignment (also for a proposed substitute), optionally proposing a substitute.",
+	}, f.mcpRespondTugas)
 
 	mcp.AddTool(s, &mcp.Tool{
 		Name:        "liturgi_approve_pengganti",
@@ -299,7 +300,6 @@ func (f *Feature) mcpListJadwal(ctx context.Context, _ *mcp.CallToolRequest, in 
 			To:            toT,
 			Status:        in.Status,
 			Role:          in.Role,
-			AssignedToMe:  in.AssignedToMe,
 			AssignedOrgID: assignedOrgID,
 			HasDeclined:   in.HasDeclined,
 		},
@@ -316,21 +316,71 @@ func (f *Feature) mcpListJadwal(ctx context.Context, _ *mcp.CallToolRequest, in 
 	return nil, LiturgiListJadwalOutput{Schedules: out}, nil
 }
 
-func (f *Feature) mcpGetJadwal(ctx context.Context, _ *mcp.CallToolRequest, in LiturgiGetJadwalInput) (*mcp.CallToolResult, MCPLiturgiJadwal, error) {
+func (f *Feature) mcpListTugas(ctx context.Context, _ *mcp.CallToolRequest, in LiturgiListTugasInput) (*mcp.CallToolResult, LiturgiListTugasOutput, error) {
 	p, err := user.RequireTenant(ctx)
 	if err != nil {
-		return nil, MCPLiturgiJadwal{}, err
-	}
-	eventID, err := uuid.Parse(strings.TrimSpace(in.EventID))
-	if err != nil {
-		return nil, MCPLiturgiJadwal{}, httpx.BadRequest("Invalid eventId.")
-	}
-	item, err := f.service.GetJadwal(ctx, p, eventID)
-	if err != nil {
-		return nil, MCPLiturgiJadwal{}, err
+		return nil, LiturgiListTugasOutput{}, err
 	}
 	loc := f.service.ResolveParokiLocation(ctx, p.ParokiID)
-	return nil, toMCPLiturgiJadwal(item, loc), nil
+
+	var fromT, toT *time.Time
+	if strings.TrimSpace(in.From) != "" {
+		t, err := parseMCPTimestampInLocation(strings.TrimSpace(in.From), loc, false)
+		if err != nil {
+			return nil, LiturgiListTugasOutput{}, httpx.BadRequest("Invalid from timestamp.")
+		}
+		fromT = &t
+	}
+	if strings.TrimSpace(in.To) != "" {
+		t, err := parseMCPTimestampInLocation(strings.TrimSpace(in.To), loc, true)
+		if err != nil {
+			return nil, LiturgiListTugasOutput{}, httpx.BadRequest("Invalid to timestamp.")
+		}
+		toT = &t
+	}
+
+	items, err := f.service.ListMyTugas(ctx, p, domain.ListLiturgiTugasRequest{
+		From:        fromT,
+		To:          toT,
+		Role:        strings.TrimSpace(in.Role),
+		Status:      strings.TrimSpace(in.Status),
+		EventStatus: strings.TrimSpace(in.EventStatus),
+		Limit:       in.Limit,
+	})
+	if err != nil {
+		return nil, LiturgiListTugasOutput{}, err
+	}
+
+	out := make([]MCPLiturgiTugas, 0, len(items))
+	for _, item := range items {
+		out = append(out, toMCPLiturgiTugas(item, loc))
+	}
+	return nil, LiturgiListTugasOutput{Tugas: out}, nil
+}
+
+func toMCPLiturgiTugas(in domain.LiturgiTugasResponse, loc *time.Location) MCPLiturgiTugas {
+	var bidangOrgID *string
+	if in.BidangOrgID != nil {
+		s := in.BidangOrgID.String()
+		bidangOrgID = &s
+	}
+	return MCPLiturgiTugas{
+		PetugasID:       in.PetugasID.String(),
+		EventID:         in.EventID.String(),
+		EventTitle:      in.EventTitle,
+		StartAt:         in.StartAt.In(loc).Format(time.RFC3339),
+		EndAt:           in.EndAt.In(loc).Format(time.RFC3339),
+		Location:        in.Location,
+		Role:            in.Role,
+		SlotLabel:       in.SlotLabel,
+		Status:          in.Status,
+		AssignmentScope: in.AssignmentScope,
+		AssignedName:    in.AssignedName,
+		BidangOrgID:     bidangOrgID,
+		SubstituteName:  in.SubstituteName,
+		CanRespond:      in.CanRespond,
+		Note:            in.Note,
+	}
 }
 
 func (f *Feature) mcpCreateJadwal(ctx context.Context, _ *mcp.CallToolRequest, in LiturgiCreateJadwalInput) (*mcp.CallToolResult, MCPLiturgiJadwal, error) {
@@ -416,36 +466,6 @@ func (f *Feature) mcpUpdateJadwal(ctx context.Context, _ *mcp.CallToolRequest, i
 	return nil, toMCPLiturgiJadwal(updated, loc), nil
 }
 
-func (f *Feature) mcpSetBidang(ctx context.Context, _ *mcp.CallToolRequest, in LiturgiSetBidangInput) (*mcp.CallToolResult, MCPLiturgiBidang, error) {
-	p, err := user.RequireTenant(ctx)
-	if err != nil {
-		return nil, MCPLiturgiBidang{}, err
-	}
-	req := domain.UpdateLiturgiBidangRequest{
-		ClearOrgID:        in.ClearOrgID,
-		ClearLeaderUserID: in.ClearLeaderUserID,
-	}
-	if strings.TrimSpace(in.OrgID) != "" {
-		id, err := uuid.Parse(strings.TrimSpace(in.OrgID))
-		if err != nil {
-			return nil, MCPLiturgiBidang{}, httpx.BadRequest("Invalid orgId.")
-		}
-		req.OrgID = &id
-	}
-	if strings.TrimSpace(in.LeaderUserID) != "" {
-		id, err := uuid.Parse(strings.TrimSpace(in.LeaderUserID))
-		if err != nil {
-			return nil, MCPLiturgiBidang{}, httpx.BadRequest("Invalid leaderUserId.")
-		}
-		req.LeaderUserID = &id
-	}
-	res, err := f.service.UpdateBidang(ctx, p, strings.TrimSpace(in.RoleSlug), req)
-	if err != nil {
-		return nil, MCPLiturgiBidang{}, err
-	}
-	return nil, toMCPLiturgiBidang(res), nil
-}
-
 func (f *Feature) mcpSetPetugas(ctx context.Context, _ *mcp.CallToolRequest, in LiturgiSetPetugasInput) (*mcp.CallToolResult, any, error) {
 	p, err := user.RequireTenant(ctx)
 	if err != nil {
@@ -529,7 +549,7 @@ func (f *Feature) mcpSetPetugas(ctx context.Context, _ *mcp.CallToolRequest, in 
 	}
 }
 
-func (f *Feature) mcpRespondPetugas(ctx context.Context, _ *mcp.CallToolRequest, in LiturgiRespondPetugasInput) (*mcp.CallToolResult, MCPLiturgiPetugas, error) {
+func (f *Feature) mcpRespondTugas(ctx context.Context, _ *mcp.CallToolRequest, in LiturgiRespondTugasInput) (*mcp.CallToolResult, MCPLiturgiPetugas, error) {
 	p, err := user.RequireTenant(ctx)
 	if err != nil {
 		return nil, MCPLiturgiPetugas{}, err
@@ -664,20 +684,6 @@ func (f *Feature) mcpSetLagu(ctx context.Context, _ *mcp.CallToolRequest, in Lit
 		return nil, toMCPLiturgiLagu(res), nil
 	default:
 		return nil, nil, httpx.BadRequest("action must be 'set' or 'remove'.")
-	}
-}
-
-func toMCPLiturgiBidang(m domain.LiturgiBidangResponse) MCPLiturgiBidang {
-	return MCPLiturgiBidang{
-		ID:           uuidPtrStr(m.ID),
-		ParokiID:     m.ParokiID.String(),
-		RoleSlug:     m.RoleSlug,
-		OrgID:        uuidPtrStr(m.OrgID),
-		OrgName:      m.OrgName,
-		LeaderUserID: uuidPtrStr(m.LeaderUserID),
-		LeaderName:   m.LeaderName,
-		LeaderEmail:  m.LeaderEmail,
-		CanManage:    m.CanManage,
 	}
 }
 

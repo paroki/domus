@@ -54,9 +54,10 @@ func TestLoadMCPTools_RoutingAndTenantIsolation(t *testing.T) {
 	for _, name := range []string{
 		"event_list",
 		"umat_search",
+		"liturgi_list_misa",
 		"liturgi_list_tugas",
-		"liturgi_get_tugas",
-		"liturgi_create_tugas",
+		"liturgi_create_misa",
+		"liturgi_respond_tugas",
 		"liturgi_set_lagu",
 		"cantus_search",
 		"cantus_create",
@@ -99,17 +100,19 @@ func TestLoadMCPTools_RoutingAndTenantIsolation(t *testing.T) {
 	require.Contains(t, yosefNames, "ref_get_paroki")
 	require.NotContains(t, yosefNames, "user_get_me")
 
+	require.Contains(t, gregoriusNames, "liturgi_list_misa")
 	require.Contains(t, gregoriusNames, "liturgi_list_tugas")
-	require.Contains(t, gregoriusNames, "liturgi_get_tugas")
-	require.Contains(t, gregoriusNames, "liturgi_create_tugas")
+	require.Contains(t, gregoriusNames, "liturgi_create_misa")
+	require.Contains(t, gregoriusNames, "liturgi_respond_tugas")
 	require.NotContains(t, gregoriusNames, "liturgi_set_lagu")
 
 	require.Contains(t, sesiliaNames, "cantus_search")
 	require.Contains(t, sesiliaNames, "cantus_create")
-	require.Contains(t, sesiliaNames, "liturgi_list_tugas")
-	require.Contains(t, sesiliaNames, "liturgi_get_tugas")
+	require.Contains(t, sesiliaNames, "liturgi_list_misa")
 	require.Contains(t, sesiliaNames, "liturgi_set_lagu")
-	require.NotContains(t, sesiliaNames, "liturgi_create_tugas")
+	require.NotContains(t, sesiliaNames, "liturgi_create_misa")
+	require.NotContains(t, sesiliaNames, "liturgi_list_tugas")
+	require.NotContains(t, sesiliaNames, "liturgi_respond_tugas")
 
 	var refGetParoki tool.InvokableTool
 	for _, tl := range set.Rafael {

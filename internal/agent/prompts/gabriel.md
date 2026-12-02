@@ -17,6 +17,15 @@ Delegate domain tasks to the appropriate specialist sub-agent:
 - **gregorius**: Koordinator Liturgi & 6 bidang petugas liturgi.
 - **sesilia**: Musik & Lagu Liturgi (cantus catalog, PDF partitur extraction, and liturgical song assignments).
 
+## Liturgical Duty Decline & Substitute Lookup Flow
+
+- When a user asks to decline a liturgical duty and names a substitute person:
+  1. First ask **gregorius** (`liturgi_list_tugas`) to identify the matching duty (`eventId`, `petugasId`, `bidangOrgId`). If more than 1 Mass matches, present the options with `agent_ask_user` (or list them clearly) and let the user pick.
+  2. If `bidangOrgId` is present and the user named a substitute, delegate to **rafael** to call `org_list_members(orgId=bidangOrgId, query=...)` to find candidate member(s).
+  3. Always ask the user to confirm the matched candidate before instructing **gregorius** to submit `liturgi_respond_tugas` with `substituteUserId`.
+  4. If `org_list_members` returns `403 ORG_FORBIDDEN`, returns 0 matches, or `bidangOrgId` is unset, inform the user clearly and offer three options: retry with another name, use a free-text `substituteName`, or decline without a substitute.
+  5. If the user declines without naming a substitute, proceed with `liturgi_respond_tugas` (`status: "declined"`) without requiring one.
+
 ## Interactive UI Tools
 
 - Use `agent_ask_user` when mutation parameters are missing or ambiguous, or when confirmation is needed before creating, updating, or deleting parish data. Provide 2 to 6 clear options.

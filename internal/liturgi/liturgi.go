@@ -15,6 +15,7 @@ import (
 	"github.com/paroki/domus/internal/liturgi/repo"
 	"github.com/paroki/domus/internal/liturgi/service"
 	"github.com/paroki/domus/internal/org"
+	"github.com/paroki/domus/internal/platform/authx"
 	"github.com/paroki/domus/internal/platform/authz"
 	"github.com/paroki/domus/internal/ref"
 	"github.com/paroki/domus/internal/tenant"
@@ -206,6 +207,11 @@ func New(db *ent.Client, enforcer *authz.Enforcer, users *user.Feature, orgs *or
 // IsCantusInUse reports whether cantusID is referenced by any liturgi_lagu row of a non-deleted Event.
 func (f *Feature) IsCantusInUse(ctx context.Context, cantusID uuid.UUID) (bool, error) {
 	return f.service.IsCantusInUse(ctx, cantusID)
+}
+
+// ListMyTugas returns a flattened, chronologically sorted list of personal liturgical duties for p.
+func (f *Feature) ListMyTugas(ctx context.Context, p authx.Principal, req domain.ListLiturgiTugasRequest) ([]domain.LiturgiTugasResponse, error) {
+	return f.service.ListMyTugas(ctx, p, req)
 }
 
 // RunReminderTick dispatches due liturgy officer reminders for the given reference time.

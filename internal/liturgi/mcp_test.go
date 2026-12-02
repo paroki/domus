@@ -302,20 +302,9 @@ func (s *LiturgiMCPSuite) TestLiturgiMCP_All9ToolsAndTimezoneNormalization() {
 
 	adminSession := s.initMCPSession(adminCookies, parokiID)
 
-	// 1. liturgi_set_bidang
-	var minOut liturgi.MCPLiturgiBidang
-	s.callTool(adminSession, adminCookies, parokiID, 10, "liturgi_set_bidang", map[string]any{
-		"roleSlug":     "lektor",
-		"orgId":        orgEnv.Data.ID.String(),
-		"leaderUserId": lektorEnv.Data.UserID.String(),
-	}, &minOut)
-	s.Equal("lektor", minOut.RoleSlug)
-	s.Require().NotNil(minOut.LeaderUserID)
-	s.Equal(lektorEnv.Data.UserID.String(), *minOut.LeaderUserID)
-
-	// 2. liturgi_create_tugas (wall-clock in Asia/Jakarta -> +07:00)
+	// 2. liturgi_create_misa (wall-clock in Asia/Jakarta -> +07:00)
 	var sched liturgi.MCPLiturgiJadwal
-	s.callTool(adminSession, adminCookies, parokiID, 11, "liturgi_create_tugas", map[string]any{
+	s.callTool(adminSession, adminCookies, parokiID, 11, "liturgi_create_misa", map[string]any{
 		"title":   "Misa Minggu Pagi",
 		"startAt": "2030-07-07T08:00:00",
 		"endAt":   "2030-07-07T09:30:00",
@@ -323,17 +312,17 @@ func (s *LiturgiMCPSuite) TestLiturgiMCP_All9ToolsAndTimezoneNormalization() {
 	s.Equal("Asia/Jakarta", sched.Timezone)
 	s.Equal("2030-07-07T08:00:00+07:00", sched.StartAt)
 
-	// 3. liturgi_update_tugas
+	// 3. liturgi_update_misa
 	var updatedSched liturgi.MCPLiturgiJadwal
-	s.callTool(adminSession, adminCookies, parokiID, 12, "liturgi_update_tugas", map[string]any{
+	s.callTool(adminSession, adminCookies, parokiID, 12, "liturgi_update_misa", map[string]any{
 		"eventId": sched.ID,
 		"title":   "Misa Minggu Pagi II",
 	}, &updatedSched)
 	s.Equal("Misa Minggu Pagi II", updatedSched.Title)
 
-	// 4. liturgi_list_tugas
+	// 4. liturgi_list_misa
 	var listOut liturgi.LiturgiListJadwalOutput
-	s.callTool(adminSession, adminCookies, parokiID, 13, "liturgi_list_tugas", map[string]any{
+	s.callTool(adminSession, adminCookies, parokiID, 13, "liturgi_list_misa", map[string]any{
 		"query": "Pagi II",
 	}, &listOut)
 	s.Require().Len(listOut.Schedules, 1)
@@ -349,11 +338,11 @@ func (s *LiturgiMCPSuite) TestLiturgiMCP_All9ToolsAndTimezoneNormalization() {
 	}, &petOut)
 	s.Equal("Lektor Satu", petOut.Name)
 
-	// 6. liturgi_respond_petugas (lektor declines with substitute)
+	// 6. liturgi_respond_tugas (lektor declines with substitute)
 	lektorCookies := s.loginCookies("lektor@paroki.org")
 	lektorSession := s.initMCPSession(lektorCookies, parokiID)
 	var respOut liturgi.MCPLiturgiPetugas
-	s.callTool(lektorSession, lektorCookies, parokiID, 15, "liturgi_respond_petugas", map[string]any{
+	s.callTool(lektorSession, lektorCookies, parokiID, 15, "liturgi_respond_tugas", map[string]any{
 		"eventId":          sched.ID,
 		"petugasId":        petOut.ID,
 		"status":           "declined",
@@ -383,13 +372,14 @@ func (s *LiturgiMCPSuite) TestLiturgiMCP_All9ToolsAndTimezoneNormalization() {
 	}, &laguOut)
 	s.Equal("Datanglah Ya Roh Pencipta", laguOut.Judul)
 
-	// 9. liturgi_get_tugas
-	var getOut liturgi.MCPLiturgiJadwal
-	s.callTool(adminSession, adminCookies, parokiID, 18, "liturgi_get_tugas", map[string]any{
-		"eventId": sched.ID,
+	// Verify populated petugas & lagu via liturgi_list_misa
+	var getOut liturgi.LiturgiListJadwalOutput
+	s.callTool(adminSession, adminCookies, parokiID, 18, "liturgi_list_misa", map[string]any{
+		"query": "Pagi II",
 	}, &getOut)
-	s.Require().Len(getOut.Petugas, 1)
-	s.Require().Len(getOut.Lagu, 1)
+	s.Require().Len(getOut.Schedules, 1)
+	s.Require().Len(getOut.Schedules[0].Petugas, 1)
+	s.Require().Len(getOut.Schedules[0].Lagu, 1)
 
 	// Remove lagu & petugas via action="remove"
 	var delOut liturgi.LiturgiDeleteOutput
@@ -406,4 +396,169 @@ func (s *LiturgiMCPSuite) TestLiturgiMCP_All9ToolsAndTimezoneNormalization() {
 		"petugasId": petOut.ID,
 	}, &delOut)
 	s.True(delOut.Deleted)
+}
+
+func (s *LiturgiMCPSuite) TestLiturgiMCP_ListTugasAndRespondTugasSubstitute() {
+	superCookies := s.loginCookies("super@paroki.org")
+
+	var dioEnv struct{ Data refdomain.KeuskupanResponse }
+	s.Equal(http.StatusCreated, s.apiJSON(http.MethodPost, "/api/ref/keuskupan", refdomain.CreateKeuskupanRequest{
+		Kode: 2,
+		Slug: "kaj-tugas",
+		Nama: "Keuskupan Agung Jakarta",
+	}, superCookies, "", &dioEnv))
+
+	var parEnv struct{ Data refdomain.ParokiResponse }
+	s.Equal(http.StatusCreated, s.apiJSON(http.MethodPost, "/api/ref/paroki", refdomain.CreateParokiRequest{
+		KeuskupanID: dioEnv.Data.ID,
+		Kode:        2,
+		Slug:        "p-kaj-02",
+		Nama:        "Paroki Blok B",
+	}, superCookies, "", &parEnv))
+	parokiID := parEnv.Data.ID.String()
+
+	var tenantEnv struct{ Data tenantdomain.TenantResponse }
+	s.Equal(http.StatusCreated, s.apiJSON(http.MethodPost, "/api/tenant/tenants", tenantdomain.CreateTenantRequest{
+		ScopeType:   "paroki",
+		KeuskupanID: dioEnv.Data.ID,
+		ParokiID:    &parEnv.Data.ID,
+		Timezone:    new("Asia/Jakarta"),
+	}, superCookies, "", &tenantEnv))
+	tenantID := tenantEnv.Data.ID.String()
+
+	s.Equal(http.StatusCreated, s.apiJSON(http.MethodPost, "/api/tenant/tenants/"+tenantID+"/members", tenantdomain.AddTenantMemberRequest{
+		Email: "padmin2@paroki.org",
+		Name:  "Paroki Admin 2",
+		Role:  "admin",
+	}, superCookies, "", nil))
+
+	var lektorEnv struct {
+		Data tenantdomain.TenantMemberResponse
+	}
+	s.Equal(http.StatusCreated, s.apiJSON(http.MethodPost, "/api/tenant/tenants/"+tenantID+"/members", tenantdomain.AddTenantMemberRequest{
+		Email: "lektor2@paroki.org",
+		Name:  "Lektor Dua",
+		Role:  "member",
+	}, superCookies, "", &lektorEnv))
+
+	var subEnv struct {
+		Data tenantdomain.TenantMemberResponse
+	}
+	s.Equal(http.StatusCreated, s.apiJSON(http.MethodPost, "/api/tenant/tenants/"+tenantID+"/members", tenantdomain.AddTenantMemberRequest{
+		Email: "sub2@paroki.org",
+		Name:  "Pengganti Dua",
+		Role:  "member",
+	}, superCookies, "", &subEnv))
+
+	adminCookies := s.loginCookies("padmin2@paroki.org")
+	adminSession := s.initMCPSession(adminCookies, parokiID)
+
+	lektorCookies := s.loginCookies("lektor2@paroki.org")
+	lektorSession := s.initMCPSession(lektorCookies, parokiID)
+
+	subCookies := s.loginCookies("sub2@paroki.org")
+	subSession := s.initMCPSession(subCookies, parokiID)
+
+	// 1. Verify tools/list contract: liturgi_list_tugas & liturgi_respond_tugas present, liturgi_respond_petugas removed, assignedToMe omitted from liturgi_list_misa.
+	listResp, listRaw := s.mcpPost(adminSession, adminCookies, parokiID, map[string]any{
+		"jsonrpc": "2.0",
+		"id":      100,
+		"method":  "tools/list",
+	})
+	s.Require().Equal(http.StatusOK, listResp.StatusCode, listRaw)
+	var toolsList struct {
+		Result struct {
+			Tools []struct {
+				Name        string `json:"name"`
+				InputSchema struct {
+					Properties map[string]any `json:"properties"`
+				} `json:"inputSchema"`
+			} `json:"tools"`
+		} `json:"result"`
+	}
+	s.Require().NoError(json.Unmarshal([]byte(listRaw), &toolsList), listRaw)
+
+	toolMap := make(map[string]map[string]any)
+	for _, t := range toolsList.Result.Tools {
+		toolMap[t.Name] = t.InputSchema.Properties
+	}
+	s.Contains(toolMap, "liturgi_list_tugas")
+	s.Contains(toolMap, "liturgi_respond_tugas")
+	s.NotContains(toolMap, "liturgi_respond_petugas")
+	s.NotContains(toolMap["liturgi_list_misa"], "assignedToMe")
+
+	// Seed a past, cancelled, and future Mass schedule.
+	now := time.Now().UTC()
+	createMisa := func(title string, start, end time.Time) liturgi.MCPLiturgiJadwal {
+		var out liturgi.MCPLiturgiJadwal
+		s.callTool(adminSession, adminCookies, parokiID, 101, "liturgi_create_misa", map[string]any{
+			"title":   title,
+			"startAt": start.Format(time.RFC3339),
+			"endAt":   end.Format(time.RFC3339),
+		}, &out)
+		return out
+	}
+
+	past := createMisa("Misa Lampau", now.Add(-48*time.Hour), now.Add(-47*time.Hour))
+	cancelled := createMisa("Misa Dibatalkan", now.Add(24*time.Hour), now.Add(25*time.Hour))
+	future := createMisa("Misa Minggu Depan", now.Add(72*time.Hour), now.Add(73*time.Hour))
+
+	s.callTool(adminSession, adminCookies, parokiID, 102, "liturgi_update_misa", map[string]any{
+		"eventId": cancelled.ID,
+		"status":  "cancelled",
+	}, nil)
+
+	lektorID := lektorEnv.Data.UserID.String()
+	subID := subEnv.Data.UserID.String()
+
+	// Assign lektor to past, cancelled, and future; also assign sub as mazmur on future (unrelated to lektor).
+	for _, evID := range []string{past.ID, cancelled.ID, future.ID} {
+		s.callTool(adminSession, adminCookies, parokiID, 103, "liturgi_set_petugas", map[string]any{
+			"action":  "set",
+			"eventId": evID,
+			"role":    "lektor",
+			"userId":  lektorID,
+		}, nil)
+	}
+	s.callTool(adminSession, adminCookies, parokiID, 104, "liturgi_set_petugas", map[string]any{
+		"action":  "set",
+		"eventId": future.ID,
+		"role":    "mazmur",
+		"userId":  subID,
+	}, nil)
+
+	// 2. liturgi_list_tugas for lektor: defaults from=now, eventStatus="scheduled", omits lagu & unrelated petugas.
+	var tugasRaw map[string]any
+	s.callTool(lektorSession, lektorCookies, parokiID, 105, "liturgi_list_tugas", map[string]any{
+		"limit": 100,
+	}, &tugasRaw)
+	tugasSlice, ok := tugasRaw["tugas"].([]any)
+	s.Require().True(ok)
+	s.Require().Len(tugasSlice, 1)
+	firstMap := tugasSlice[0].(map[string]any)
+	s.NotContains(firstMap, "lagu")
+	s.NotContains(firstMap, "petugas")
+	s.Equal(future.ID, firstMap["eventId"])
+	s.Equal("lektor", firstMap["role"])
+	s.Equal(true, firstMap["canRespond"])
+	petugasID := firstMap["petugasId"].(string)
+
+	// 3. Lektor declines proposing subID, then subID confirms via liturgi_respond_tugas and is promoted.
+	s.callTool(lektorSession, lektorCookies, parokiID, 106, "liturgi_respond_tugas", map[string]any{
+		"eventId":          future.ID,
+		"petugasId":        petugasID,
+		"status":           "declined",
+		"substituteUserId": subID,
+	}, nil)
+
+	var promoted liturgi.MCPLiturgiPetugas
+	s.callTool(subSession, subCookies, parokiID, 107, "liturgi_respond_tugas", map[string]any{
+		"eventId":   future.ID,
+		"petugasId": petugasID,
+		"status":    "confirmed",
+	}, &promoted)
+	s.Equal("confirmed", promoted.Status)
+	s.Require().NotNil(promoted.UserID)
+	s.Equal(subID, *promoted.UserID)
+	s.Nil(promoted.SubstituteUserID)
 }

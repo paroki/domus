@@ -3,6 +3,8 @@ package service
 import (
 	"context"
 	"errors"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -349,6 +351,208 @@ func (s *Service) SearchJadwal(
 		return nil, false, err
 	}
 	return out, hasMore, nil
+}
+
+// ListMyTugas returns a flattened, chronologically sorted list of personal liturgical duties for the caller.
+func (s *Service) ListMyTugas(
+	ctx context.Context,
+	p authx.Principal,
+	req domain.ListLiturgiTugasRequest,
+) ([]domain.LiturgiTugasResponse, error) {
+	if req.Role != "" && !domain.IsValidBidangRole(req.Role) {
+		return nil, domain.ValidationError("role", "INVALID_ROLE", "Role must be one of the 6 canonical liturgical bidang roles.")
+	}
+	if req.Status != "" && req.Status != "assigned" && req.Status != "confirmed" && req.Status != "declined" {
+		return nil, domain.ValidationError("status", "INVALID_STATUS", "Status must be assigned, confirmed, or declined.")
+	}
+	eventStatus := req.EventStatus
+	if eventStatus == "" {
+		eventStatus = "scheduled"
+	}
+	if eventStatus != "scheduled" && eventStatus != "cancelled" {
+		return nil, domain.ValidationError("eventStatus", "INVALID_EVENT_STATUS", "Event status must be scheduled or cancelled.")
+	}
+
+	from := time.Now().UTC()
+	if req.From != nil {
+		from = *req.From
+	}
+	if req.To != nil && from.After(*req.To) {
+		return nil, domain.ErrInvalidTimeRange
+	}
+
+	limit := req.Limit
+	if limit <= 0 {
+		limit = 20
+	} else if limit > 50 {
+		limit = 50
+	}
+
+	var memberOrgIDs []uuid.UUID
+	memberOrgSet := make(map[uuid.UUID]bool)
+	if s.orgs != nil {
+		myOrgs, err := s.orgs.ListUserOrgs(ctx, p.ParokiID, p.UserID)
+		if err != nil {
+			return nil, err
+		}
+		for _, o := range myOrgs {
+			memberOrgIDs = append(memberOrgIDs, o.ID)
+			memberOrgSet[o.ID] = true
+		}
+	}
+
+	matchingIDs, err := s.repo.ListMatchingEventIDsForPetugas(ctx, repo.PetugasEventFilter{
+		ParokiID:       p.ParokiID,
+		Role:           req.Role,
+		Status:         req.Status,
+		AssignedToMe:   true,
+		AssignedUserID: p.UserID,
+		MemberOrgIDs:   memberOrgIDs,
+	})
+	if err != nil {
+		return nil, err
+	}
+	if len(matchingIDs) == 0 {
+		return []domain.LiturgiTugasResponse{}, nil
+	}
+
+	parokiWide := true
+	events, _, err := s.events.SearchEvents(ctx, p, event.SearchEventsRequest{
+		Filter: &event.EventSearchFilter{
+			ParokiWideOnly: &parokiWide,
+			Jenis:          "misa",
+			From:           &from,
+			To:             req.To,
+			Status:         eventStatus,
+			EventIDs:       matchingIDs,
+		},
+	}, nil, nil, limit)
+	if err != nil {
+		return nil, mapEventError(err)
+	}
+	if len(events) == 0 {
+		return []domain.LiturgiTugasResponse{}, nil
+	}
+
+	eventByID := make(map[uuid.UUID]event.Event, len(events))
+	eventIDs := make([]uuid.UUID, 0, len(events))
+	for _, ev := range events {
+		eventByID[ev.ID] = ev
+		eventIDs = append(eventIDs, ev.ID)
+	}
+
+	petugasRows, err := s.repo.ListPetugasForEvents(ctx, eventIDs)
+	if err != nil {
+		return nil, err
+	}
+	ministries, err := s.ListBidang(ctx, p)
+	if err != nil {
+		return nil, err
+	}
+	canManageRole := make(map[string]bool, len(ministries))
+	bidangOrgByRole := make(map[string]*uuid.UUID, len(ministries))
+	for _, m := range ministries {
+		canManageRole[m.RoleSlug] = m.CanManage
+		bidangOrgByRole[m.RoleSlug] = m.OrgID
+	}
+
+	type tugasItem struct {
+		resp      domain.LiturgiTugasResponse
+		createdAt time.Time
+	}
+
+	orgAdminCache := make(map[uuid.UUID]bool)
+	items := make([]tugasItem, 0, len(petugasRows))
+	for _, row := range petugasRows {
+		if req.Role != "" && string(row.Role) != req.Role {
+			continue
+		}
+		if req.Status != "" && string(row.Status) != req.Status {
+			continue
+		}
+		ev, ok := eventByID[row.EventID]
+		if !ok {
+			continue
+		}
+
+		isDirect := row.UserID != nil && *row.UserID == p.UserID
+		isOrg := row.OrgID != nil && memberOrgSet[*row.OrgID]
+		isSub := (row.SubstituteUserID != nil && *row.SubstituteUserID == p.UserID) ||
+			(row.SubstituteOrgID != nil && memberOrgSet[*row.SubstituteOrgID])
+
+		var scope string
+		switch {
+		case isDirect:
+			scope = "direct"
+		case isOrg:
+			scope = "org"
+		case isSub:
+			scope = "substitute"
+		default:
+			continue
+		}
+
+		assignedName := row.Name
+		if scope == "substitute" && row.SubstituteName != nil && strings.TrimSpace(*row.SubstituteName) != "" {
+			assignedName = strings.TrimSpace(*row.SubstituteName)
+		}
+
+		canRespond := canManageRole[string(row.Role)] || isDirect || (row.SubstituteUserID != nil && *row.SubstituteUserID == p.UserID)
+		if !canRespond && row.OrgID != nil {
+			adm, err := s.isOrgAdminCached(ctx, p.UserID, *row.OrgID, orgAdminCache)
+			if err != nil {
+				return nil, err
+			}
+			canRespond = adm
+		}
+		if !canRespond && row.SubstituteOrgID != nil {
+			adm, err := s.isOrgAdminCached(ctx, p.UserID, *row.SubstituteOrgID, orgAdminCache)
+			if err != nil {
+				return nil, err
+			}
+			canRespond = adm
+		}
+
+		items = append(items, tugasItem{
+			resp: domain.LiturgiTugasResponse{
+				PetugasID:       row.ID,
+				EventID:         ev.ID,
+				EventTitle:      ev.Title,
+				StartAt:         ev.StartAt,
+				EndAt:           ev.EndAt,
+				Location:        ev.Location,
+				Role:            string(row.Role),
+				SlotLabel:       row.SlotLabel,
+				Status:          string(row.Status),
+				AssignmentScope: scope,
+				AssignedName:    assignedName,
+				BidangOrgID:     bidangOrgByRole[string(row.Role)],
+				SubstituteName:  row.SubstituteName,
+				CanRespond:      canRespond,
+				Note:            row.Note,
+			},
+			createdAt: row.CreatedAt,
+		})
+	}
+
+	slices.SortFunc(items, func(a, b tugasItem) int {
+		if c := a.resp.StartAt.Compare(b.resp.StartAt); c != 0 {
+			return c
+		}
+		if c := strings.Compare(a.resp.Role, b.resp.Role); c != 0 {
+			return c
+		}
+		return a.createdAt.Compare(b.createdAt)
+	})
+
+	if len(items) > limit {
+		items = items[:limit]
+	}
+	out := make([]domain.LiturgiTugasResponse, len(items))
+	for i, it := range items {
+		out[i] = it.resp
+	}
+	return out, nil
 }
 
 // GetJadwal returns a single parish-level Mass schedule by eventId.

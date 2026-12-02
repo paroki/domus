@@ -172,6 +172,35 @@ type SearchLiturgiJadwalRequest struct {
 	Limit  int                        `json:"limit,omitempty" validate:"omitempty,min=1,max=100"`
 }
 
+// ListLiturgiTugasRequest filters the caller's personal liturgical duties.
+type ListLiturgiTugasRequest struct {
+	From        *time.Time `json:"from,omitempty"`
+	To          *time.Time `json:"to,omitempty"`
+	Role        string     `json:"role,omitempty"`
+	Status      string     `json:"status,omitempty"`
+	EventStatus string     `json:"eventStatus,omitempty"`
+	Limit       int        `json:"limit,omitempty"`
+}
+
+// LiturgiTugasResponse represents a single flattened liturgical duty assigned to the caller.
+type LiturgiTugasResponse struct {
+	PetugasID       uuid.UUID  `json:"petugasId"`
+	EventID         uuid.UUID  `json:"eventId"`
+	EventTitle      string     `json:"eventTitle"`
+	StartAt         time.Time  `json:"startAt"`
+	EndAt           time.Time  `json:"endAt"`
+	Location        *string    `json:"location,omitempty"`
+	Role            string     `json:"role"`
+	SlotLabel       *string    `json:"slotLabel,omitempty"`
+	Status          string     `json:"status"`
+	AssignmentScope string     `json:"assignmentScope"`
+	AssignedName    string     `json:"assignedName"`
+	BidangOrgID     *uuid.UUID `json:"bidangOrgId,omitempty"`
+	SubstituteName  *string    `json:"substituteName,omitempty"`
+	CanRespond      bool       `json:"canRespond"`
+	Note            *string    `json:"note,omitempty"`
+}
+
 // CreateLiturgiJadwalRequest creates a new parish-level Mass schedule.
 type CreateLiturgiJadwalRequest struct {
 	Title        string     `json:"title" validate:"required,min=1"`

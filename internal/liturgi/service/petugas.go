@@ -320,29 +320,6 @@ func (s *Service) RespondPetugas(
 	if err != nil {
 		return domain.LiturgiPetugasResponse{}, err
 	}
-	existing, err := s.repo.FindPetugasByID(ctx, p.ParokiID, eventID, petugasID)
-	if err != nil {
-		if ent.IsNotFound(err) {
-			return domain.LiturgiPetugasResponse{}, domain.ErrPetugasNotFound
-		}
-		return domain.LiturgiPetugasResponse{}, err
-	}
-
-	canEdit, err := s.canManageRole(ctx, p, string(existing.Role))
-	if err != nil {
-		return domain.LiturgiPetugasResponse{}, err
-	}
-	canRespond := canEdit || (existing.UserID != nil && *existing.UserID == p.UserID)
-	if !canRespond && existing.OrgID != nil && s.orgs != nil {
-		canRespond, err = s.orgs.IsAdmin(ctx, *existing.OrgID, p.UserID)
-		if err != nil {
-			return domain.LiturgiPetugasResponse{}, err
-		}
-	}
-	if !canRespond {
-		return domain.LiturgiPetugasResponse{}, domain.ErrForbidden
-	}
-
 	if req.Status != "confirmed" && req.Status != "declined" {
 		return domain.LiturgiPetugasResponse{}, domain.ValidationError("status", "INVALID_STATUS", "Status must be confirmed or declined.")
 	}
@@ -350,74 +327,162 @@ func (s *Service) RespondPetugas(
 		return domain.LiturgiPetugasResponse{}, domain.ValidationError("substituteOrgId", "MUTUALLY_EXCLUSIVE", "substituteUserId and substituteOrgId cannot both be provided.")
 	}
 
-	now := time.Now().UTC()
-	by := p.UserID
-	st := liturgipetugas.Status(req.Status)
-	upd := repo.UpdatePetugasInput{
-		Status:      &st,
-		RespondedAt: &now,
-		RespondedBy: &by,
-	}
-	if req.Note != nil {
-		if strings.TrimSpace(*req.Note) == "" {
-			upd.ClearNote = true
-		} else {
-			v := strings.TrimSpace(*req.Note)
-			upd.Note = &v
-		}
-	}
+	var (
+		existingSnapshot     *ent.LiturgiPetugas
+		updated              *ent.LiturgiPetugas
+		canEdit              bool
+		isPrimaryOrManager   bool
+		isProposedSubstitute bool
+	)
 
-	if req.Status == "confirmed" {
-		upd.ClearSubstituteUserID = true
-		upd.ClearSubstituteOrgID = true
-		upd.ClearSubstituteName = true
-	} else {
-		hasSubUser := req.SubstituteUserID != nil && *req.SubstituteUserID != uuid.Nil
-		hasSubOrg := req.SubstituteOrgID != nil && *req.SubstituteOrgID != uuid.Nil
-		subName := ""
-		if req.SubstituteName != nil {
-			subName = strings.TrimSpace(*req.SubstituteName)
-		}
-		if hasSubUser || hasSubOrg || subName != "" {
-			subUser, subOrg, resolvedSubName, err := s.resolveTargetAssignee(
-				ctx,
-				p.ParokiID,
-				req.SubstituteUserID,
-				req.SubstituteOrgID,
-				subName,
-				"substituteUserId",
-				"substituteOrgId",
-				"substituteName",
-			)
-			if err != nil {
-				return domain.LiturgiPetugasResponse{}, err
+	err = s.repo.WithTx(ctx, func(txRepo *repo.Repository) error {
+		existing, err := txRepo.FindPetugasByID(ctx, p.ParokiID, eventID, petugasID)
+		if err != nil {
+			if ent.IsNotFound(err) {
+				return domain.ErrPetugasNotFound
 			}
-			if subUser != nil {
-				upd.SubstituteUserID = subUser
+			return err
+		}
+		existingSnapshot = existing
+
+		canEdit, err = s.canManageRole(ctx, p, string(existing.Role))
+		if err != nil {
+			return err
+		}
+		isPrimaryOrgAdmin := false
+		if existing.OrgID != nil && s.orgs != nil {
+			isPrimaryOrgAdmin, err = s.orgs.IsAdmin(ctx, *existing.OrgID, p.UserID)
+			if err != nil {
+				return err
+			}
+		}
+		isPrimaryOrManager = canEdit || (existing.UserID != nil && *existing.UserID == p.UserID) || isPrimaryOrgAdmin
+
+		if !isPrimaryOrManager {
+			isSubOrgAdmin := false
+			if existing.SubstituteOrgID != nil && s.orgs != nil {
+				isSubOrgAdmin, err = s.orgs.IsAdmin(ctx, *existing.SubstituteOrgID, p.UserID)
+				if err != nil {
+					return err
+				}
+			}
+			isProposedSubstitute = (existing.SubstituteUserID != nil && *existing.SubstituteUserID == p.UserID) || isSubOrgAdmin
+			if !isProposedSubstitute {
+				return domain.ErrForbidden
+			}
+		}
+
+		now := time.Now().UTC()
+		by := p.UserID
+		st := liturgipetugas.Status(req.Status)
+		var upd repo.UpdatePetugasInput
+
+		if isProposedSubstitute {
+			if req.Status == "confirmed" {
+				upd = buildPromoteSubstituteUpdate(existing)
 			} else {
 				upd.ClearSubstituteUserID = true
-			}
-			if subOrg != nil {
-				upd.SubstituteOrgID = subOrg
-			} else {
 				upd.ClearSubstituteOrgID = true
+				upd.ClearSubstituteName = true
 			}
-			upd.SubstituteName = &resolvedSubName
 		} else {
-			upd.ClearSubstituteUserID = true
-			upd.ClearSubstituteOrgID = true
-			upd.ClearSubstituteName = true
+			if req.Status == "confirmed" {
+				upd.ClearSubstituteUserID = true
+				upd.ClearSubstituteOrgID = true
+				upd.ClearSubstituteName = true
+			} else {
+				hasSubUser := req.SubstituteUserID != nil && *req.SubstituteUserID != uuid.Nil
+				hasSubOrg := req.SubstituteOrgID != nil && *req.SubstituteOrgID != uuid.Nil
+				subName := ""
+				if req.SubstituteName != nil {
+					subName = strings.TrimSpace(*req.SubstituteName)
+				}
+				if hasSubUser || hasSubOrg || subName != "" {
+					subUser, subOrg, resolvedSubName, err := s.resolveTargetAssignee(
+						ctx,
+						p.ParokiID,
+						req.SubstituteUserID,
+						req.SubstituteOrgID,
+						subName,
+						"substituteUserId",
+						"substituteOrgId",
+						"substituteName",
+					)
+					if err != nil {
+						return err
+					}
+					if subUser != nil {
+						upd.SubstituteUserID = subUser
+					} else {
+						upd.ClearSubstituteUserID = true
+					}
+					if subOrg != nil {
+						upd.SubstituteOrgID = subOrg
+					} else {
+						upd.ClearSubstituteOrgID = true
+					}
+					upd.SubstituteName = &resolvedSubName
+				} else {
+					upd.ClearSubstituteUserID = true
+					upd.ClearSubstituteOrgID = true
+					upd.ClearSubstituteName = true
+				}
+			}
 		}
-	}
 
-	updated, err := s.repo.UpdatePetugas(ctx, existing.ID, upd)
+		upd.Status = &st
+		upd.RespondedAt = &now
+		upd.RespondedBy = &by
+		if req.Note != nil {
+			if strings.TrimSpace(*req.Note) == "" {
+				upd.ClearNote = true
+			} else {
+				v := strings.TrimSpace(*req.Note)
+				upd.Note = &v
+			}
+		}
+
+		updated, err = txRepo.UpdatePetugas(ctx, existing.ID, upd)
+		return err
+	})
 	if err != nil {
 		return domain.LiturgiPetugasResponse{}, err
 	}
-	if req.Status == "declined" {
+
+	if isPrimaryOrManager && req.Status == "declined" {
 		s.notifySubstituteProposed(ctx, p.UserID, ev, updated)
+	} else if isProposedSubstitute && req.Status == "confirmed" {
+		s.notifySubstituteApproved(ctx, p.UserID, ev, existingSnapshot, updated)
 	}
-	return toPetugasResponse(updated, true, canEdit, true, canEdit && hasProposedSubstitute(updated)), nil
+
+	canRespondAfter := isPrimaryOrManager || req.Status == "confirmed"
+	return toPetugasResponse(updated, canRespondAfter, canEdit, canRespondAfter, canEdit && hasProposedSubstitute(updated)), nil
+}
+
+func buildPromoteSubstituteUpdate(existing *ent.LiturgiPetugas) repo.UpdatePetugasInput {
+	nextName := existing.Name
+	if existing.SubstituteName != nil && strings.TrimSpace(*existing.SubstituteName) != "" {
+		nextName = strings.TrimSpace(*existing.SubstituteName)
+	}
+	upd := repo.UpdatePetugasInput{
+		Name:                  &nextName,
+		ClearSubstituteUserID: true,
+		ClearSubstituteOrgID:  true,
+		ClearSubstituteName:   true,
+	}
+	if existing.SubstituteUserID != nil {
+		uid := *existing.SubstituteUserID
+		upd.UserID = &uid
+		upd.ClearOrgID = true
+	} else if existing.SubstituteOrgID != nil {
+		oid := *existing.SubstituteOrgID
+		upd.OrgID = &oid
+		upd.ClearUserID = true
+	} else {
+		upd.ClearUserID = true
+		upd.ClearOrgID = true
+	}
+	return upd
 }
 
 // ApprovePengganti atomically promotes a proposed substitute onto the active assignment.
@@ -450,28 +515,7 @@ func (s *Service) ApprovePengganti(
 		return domain.LiturgiPetugasResponse{}, domain.ValidationError("substitute", "SUBSTITUTE_REQUIRED", "No proposed substitute exists for this assignment.")
 	}
 
-	nextName := existing.Name
-	if existing.SubstituteName != nil && strings.TrimSpace(*existing.SubstituteName) != "" {
-		nextName = strings.TrimSpace(*existing.SubstituteName)
-	}
-	upd := repo.UpdatePetugasInput{
-		Name:                  &nextName,
-		ClearSubstituteUserID: true,
-		ClearSubstituteOrgID:  true,
-		ClearSubstituteName:   true,
-	}
-	if existing.SubstituteUserID != nil {
-		uid := *existing.SubstituteUserID
-		upd.UserID = &uid
-		upd.ClearOrgID = true
-	} else if existing.SubstituteOrgID != nil {
-		oid := *existing.SubstituteOrgID
-		upd.OrgID = &oid
-		upd.ClearUserID = true
-	} else {
-		upd.ClearUserID = true
-		upd.ClearOrgID = true
-	}
+	upd := buildPromoteSubstituteUpdate(existing)
 
 	if req.MarkConfirmed {
 		st := liturgipetugas.StatusConfirmed

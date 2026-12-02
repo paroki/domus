@@ -2,6 +2,7 @@ package repo
 
 import (
 	"context"
+	"fmt"
 
 	"entgo.io/ent/dialect/sql"
 	"github.com/google/uuid"
@@ -24,6 +25,22 @@ type Repository struct {
 // New constructs a liturgi Repository.
 func New(client *ent.Client) *Repository {
 	return &Repository{client: client}
+}
+
+// WithTx executes fn inside a database transaction.
+func (r *Repository) WithTx(ctx context.Context, fn func(txRepo *Repository) error) error {
+	tx, err := r.client.Tx(ctx)
+	if err != nil {
+		return err
+	}
+	txRepo := &Repository{client: tx.Client()}
+	if err := fn(txRepo); err != nil {
+		if rerr := tx.Rollback(); rerr != nil {
+			return fmt.Errorf("%w (rollback failed: %v)", err, rerr)
+		}
+		return err
+	}
+	return tx.Commit()
 }
 
 // ListBidang returns all LiturgiBidang rows for parokiID.
@@ -145,6 +162,7 @@ func (r *Repository) IsActiveUserInParoki(ctx context.Context, parokiID, userID 
 type PetugasEventFilter struct {
 	ParokiID       uuid.UUID
 	Role           string
+	Status         string
 	AssignedToMe   bool
 	AssignedUserID uuid.UUID
 	MemberOrgIDs   []uuid.UUID
@@ -159,6 +177,9 @@ func (r *Repository) ListMatchingEventIDsForPetugas(ctx context.Context, in Petu
 	}
 	if in.Role != "" {
 		preds = append(preds, liturgipetugas.RoleEQ(liturgipetugas.Role(in.Role)))
+	}
+	if in.Status != "" {
+		preds = append(preds, liturgipetugas.StatusEQ(liturgipetugas.Status(in.Status)))
 	}
 	if in.AssignedToMe {
 		mePreds := []predicate.LiturgiPetugas{
