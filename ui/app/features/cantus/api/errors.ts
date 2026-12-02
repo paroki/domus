@@ -12,6 +12,10 @@ const CANTUS_ERROR_MESSAGES: Record<string, string> = {
     "Format berkas tidak didukung. Gunakan JPG, PNG, WebP, PDF, MP3, M4A, OGG, WAV, MP4, atau WebM.",
   FILE_TOO_LARGE: "Ukuran berkas melebihi batas maksimum 20 MiB.",
   INVALID_S3_KEY: "Kunci S3 tidak valid.",
+  INVALID_URL:
+    "URL media harus menggunakan http:// atau https:// dengan host yang valid.",
+  MEDIA_URL_OR_KEY_REQUIRED:
+    "Item media harus memiliki s3Key, viewUrl, atau downloadUrl.",
   INVALID_CURSOR: "Kursor halaman tidak valid.",
 };
 
