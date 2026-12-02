@@ -17,6 +17,7 @@ import {
 import type { components } from "~/shared/api/schema";
 import { resolveApiUrl } from "~/shared/api/serverUrl";
 import { clearAuthToken, setAuthToken } from "~/shared/platform/authStorage";
+import { clearPersistedQueryCache } from "./query-client";
 
 type SearchParokiRequest = components["schemas"]["domain.SearchParokiRequest"];
 type SearchTenantsRequest =
@@ -92,6 +93,7 @@ export function meQueryOptions() {
   return queryOptions({
     queryKey: sessionKeys.me,
     queryFn: () => unwrap(api.GET("/me")),
+    networkMode: "offlineFirst",
     retry: false,
   });
 }
@@ -142,7 +144,16 @@ export function useLogout() {
       await clearAuthToken();
       setActiveParoki(null);
       clearActiveKeuskupanId();
-      qc.clear();
+      clearPersistedQueryCache(qc);
+      if (typeof navigator !== "undefined" && "serviceWorker" in navigator) {
+        try {
+          const reg = await navigator.serviceWorker.ready;
+          const sub = await reg.pushManager?.getSubscription();
+          await sub?.unsubscribe();
+        } catch {
+          // Best-effort unsubscribe on logout.
+        }
+      }
     },
   });
 }

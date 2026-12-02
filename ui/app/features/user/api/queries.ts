@@ -45,6 +45,15 @@ export function useAuthProviders() {
   return useQuery(authProvidersQueryOptions());
 }
 
+export function useVapidPublicKey(enabled = true) {
+  return useQuery({
+    queryKey: userKeys.vapidKey(),
+    enabled,
+    queryFn: () => unwrap(api.GET("/me/push/vapid-key"), USER_ERRORS),
+    staleTime: 5 * 60_000,
+  });
+}
+
 export function useAgentStatus(enabled = true) {
   return useQuery({
     queryKey: userKeys.agentStatus(),

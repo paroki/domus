@@ -13,6 +13,7 @@ export function liturgiBidangOptions(enabled = true) {
   return queryOptions({
     queryKey: liturgiKeys.bidang(),
     enabled,
+    networkMode: "offlineFirst",
     queryFn: () => unwrap(api.GET("/liturgi/bidang")),
   });
 }
@@ -29,6 +30,7 @@ export function liturgiJadwalInfiniteOptions(
     queryKey: liturgiKeys.jadwalList(params),
     initialPageParam: undefined as string | undefined,
     enabled,
+    networkMode: "offlineFirst",
     queryFn: ({ pageParam }) =>
       unwrapMeta(
         api.POST("/liturgi/jadwal/search", {
@@ -51,6 +53,7 @@ export function liturgiJadwalDetailOptions(eventId: string, enabled = true) {
   return queryOptions({
     queryKey: liturgiKeys.jadwal(eventId),
     enabled: Boolean(eventId) && enabled,
+    networkMode: "offlineFirst",
     queryFn: () =>
       unwrap(
         api.GET("/liturgi/jadwal/{eventId}", {

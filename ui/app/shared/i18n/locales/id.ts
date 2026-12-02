@@ -178,6 +178,9 @@ const id = {
     subtitle: "Administrasi paroki tanpa kata sandi.",
     loading: "Memuat sesi…",
     continueWith: "Masuk dengan {{provider}}",
+    iosStandaloneOauthWarning:
+      "Login Google/OAuth di aplikasi Layar Utama iOS dapat gagal karena sesi Safari terpisah. Disarankan masuk dengan kode OTP.",
+    iosStandaloneOauthToggle: "Masuk dengan akun eksternal (OAuth)",
     orEmail: "atau masuk dengan email",
     orOtp: "atau masuk dengan kode OTP",
     channelEmail: "Email",
@@ -1245,6 +1248,17 @@ const id = {
     deviceCountBadge: "{{count}} perangkat terdaftar",
     nativeOnlyHint:
       "Pendaftaran token perangkat push native (FCM/APNs) tersedia melalui aplikasi seluler Domus (Android/iOS).",
+    webPushHint:
+      "Aktifkan notifikasi push browser untuk menerima pengingat jadwal langsung di perangkat ini.",
+    webPushIosInstallHint:
+      "Untuk menerima notifikasi push di iOS, pasang Domus ke Layar Utama terlebih dahulu melalui ikon Bagikan.",
+    webPushEnable: "Aktifkan Notifikasi Perangkat Ini",
+    webPushDisable: "Nonaktifkan Notifikasi Perangkat Ini",
+    webPushEnabledSuccess: "Notifikasi Web Push berhasil diaktifkan.",
+    webPushDisabledSuccess:
+      "Notifikasi Web Push dinonaktifkan untuk perangkat ini.",
+    webPushDeniedError:
+      "Izin notifikasi ditolak browser. Aktifkan izin notifikasi di pengaturan situs.",
     pushTitle: "Notifikasi Perangkat & Kanal",
     testPushButton: "Kirim Tes Notifikasi",
     testPushSuccess: "Tes notifikasi telah dikirim.",
@@ -1310,6 +1324,15 @@ const id = {
       "Dokumen dilindungi kata sandi dan tidak dapat dibuka di sini.",
     errorRender: "Gagal merender halaman dokumen.",
     unsupportedType: "Format file ini belum mendukung pratinjau langsung.",
+  },
+  pwa: {
+    installPromptTitle: "Pasang Domus di layar utama untuk akses lebih cepat.",
+    installAction: "Pasang",
+    iosInstallHint:
+      'Ketuk ikon Bagikan di Safari lalu pilih "Tambahkan ke Layar Utama".',
+    dismissInstall: "Tutup panduan pasang",
+    offlineBanner:
+      "Anda sedang offline. Menampilkan data Event & Tugas tersimpan (hanya baca).",
   },
 } as const;
 

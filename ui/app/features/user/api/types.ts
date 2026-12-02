@@ -33,6 +33,7 @@ export type RequestOTPRequest = Schemas["domain.RequestOTPRequest"];
 export type RequestOTPResponse = Schemas["domain.RequestOTPResponse"];
 export type VerifyOTPRequest = Schemas["domain.VerifyOTPRequest"];
 export type UpdateMeRequest = Schemas["domain.UpdateMeRequest"];
+export type VapidPublicKeyResponse = Schemas["domain.VapidPublicKeyResponse"];
 export type SwitchSessionParokiRequest =
   Schemas["domain.SwitchSessionParokiRequest"];
 export type UserSession = Schemas["domain.UserSessionResponse"];

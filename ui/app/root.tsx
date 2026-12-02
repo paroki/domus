@@ -1,4 +1,5 @@
 import { QueryClientProvider } from "@tanstack/react-query";
+import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { useEffect, useState } from "react";
 import {
   isRouteErrorResponse,
@@ -13,13 +14,19 @@ import {
 import type { Route } from "./+types/root";
 import "./app.css";
 import "~/shared/i18n";
-import { createQueryClient } from "~/shared/api/query-client";
+import {
+  createQueryClient,
+  createQueryPersister,
+  OFFLINE_CACHE_MAX_AGE_MS,
+  shouldDehydrateOfflineQuery,
+} from "~/shared/api/query-client";
 import { exchangeOAuthCode, sessionKeys } from "~/shared/api/session";
 import { hydrateAuthToken } from "~/shared/platform/authStorage";
-import { isTauri } from "~/shared/platform/runtime";
+import { initPwaInstallCapture, isTauri } from "~/shared/platform/runtime";
 import { ThemeProvider, themeInitScript } from "~/shared/theme/theme";
 
 export const links: Route.LinksFunction = () => [
+  { rel: "manifest", href: "/manifest.webmanifest" },
   { rel: "icon", type: "image/svg+xml", href: "/logo.svg" },
   { rel: "icon", type: "image/png", sizes: "192x192", href: "/logo-192.png" },
   { rel: "apple-touch-icon", href: "/logo-192.png" },
@@ -50,7 +57,11 @@ export function Layout({ children }: { children: React.ReactNode }) {
           name="viewport"
           content="width=device-width, initial-scale=1, viewport-fit=cover"
         />
-        <meta name="theme-color" content="#1e40af" />
+        <meta name="theme-color" content="#1f4d3a" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+        <meta name="apple-mobile-web-app-title" content="Domus" />
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
         <Meta />
         <Links />
@@ -66,8 +77,38 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
 export default function App() {
   const [queryClient] = useState(() => createQueryClient());
+  const [persister] = useState(() => createQueryPersister());
   const [tauriReady, setTauriReady] = useState(() => !isTauri());
   const navigate = useNavigate();
+
+  useEffect(() => {
+    if (isTauri()) return;
+    initPwaInstallCapture();
+
+    if ("serviceWorker" in navigator) {
+      void navigator.serviceWorker.register("/sw.js").catch(() => {
+        // Ignore registration failures in unsupported contexts.
+      });
+    }
+
+    const onPreloadError = () => {
+      if (!navigator.onLine) return;
+      try {
+        const key = "domus:preload-reload-at";
+        const last = Number(window.sessionStorage.getItem(key) ?? "0");
+        const now = Date.now();
+        if (now - last < 10_000) return;
+        window.sessionStorage.setItem(key, String(now));
+      } catch {
+        // Ignore sessionStorage errors and proceed with reload.
+      }
+      window.location.reload();
+    };
+    window.addEventListener("vite:preloadError", onPreloadError);
+    return () => {
+      window.removeEventListener("vite:preloadError", onPreloadError);
+    };
+  }, []);
 
   useEffect(() => {
     if (!isTauri()) return;
@@ -135,10 +176,27 @@ export default function App() {
     };
   }, [navigate, queryClient]);
 
+  if (isTauri()) {
+    return (
+      <QueryClientProvider client={queryClient}>
+        <ThemeProvider>{tauriReady ? <Outlet /> : null}</ThemeProvider>
+      </QueryClientProvider>
+    );
+  }
+
   return (
-    <QueryClientProvider client={queryClient}>
+    <PersistQueryClientProvider
+      client={queryClient}
+      persistOptions={{
+        persister,
+        maxAge: OFFLINE_CACHE_MAX_AGE_MS,
+        dehydrateOptions: {
+          shouldDehydrateQuery: shouldDehydrateOfflineQuery,
+        },
+      }}
+    >
       <ThemeProvider>{tauriReady ? <Outlet /> : null}</ThemeProvider>
-    </QueryClientProvider>
+    </PersistQueryClientProvider>
   );
 }
 

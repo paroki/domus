@@ -1,7 +1,9 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Navigate, Outlet, useLocation } from "react-router";
 import { ApiError, setActiveParoki } from "~/shared/api/client";
+import { clearPersistedQueryCache } from "~/shared/api/query-client";
 import {
   clearActiveKeuskupanId,
   setActiveKeuskupanId,
@@ -12,6 +14,7 @@ import { shouldRedirectToOnboarding } from "../model";
 export default function RequireAuth() {
   const { t } = useTranslation();
   const location = useLocation();
+  const qc = useQueryClient();
   const { data: me, isLoading, error } = useMe();
 
   useEffect(() => {
@@ -21,10 +24,11 @@ export default function RequireAuth() {
     } else if (error instanceof ApiError && error.status === 401) {
       setActiveParoki(null);
       clearActiveKeuskupanId();
+      clearPersistedQueryCache(qc);
     }
-  }, [me, error]);
+  }, [me, error, qc]);
 
-  if (isLoading) {
+  if (isLoading && !me) {
     return (
       <div
         role="status"
@@ -36,7 +40,8 @@ export default function RequireAuth() {
     );
   }
 
-  if (error || !me) {
+  const isUnauthorized = error instanceof ApiError && error.status === 401;
+  if (!me || isUnauthorized) {
     const redirectTarget = encodeURIComponent(
       `${location.pathname}${location.search}`,
     );

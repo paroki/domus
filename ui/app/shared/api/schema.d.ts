@@ -1183,8 +1183,8 @@ export interface paths {
     get?: never;
     put?: never;
     /**
-     * Register native push device token
-     * @description Idempotently upserts an FCM (android) or APNs (ios) device token bound to the authenticated user and current session.
+     * Register push device token
+     * @description Idempotently upserts an FCM (android), APNs (ios), or W3C Web Push (web) device token bound to the authenticated user and current session.
      */
     post: operations["upsertMePushDevice"];
     delete?: never;
@@ -1227,6 +1227,26 @@ export interface paths {
      * @description Dispatches a test notification to the authenticated user's enabled push, WhatsApp, or Telegram channels.
      */
     post: operations["testMePush"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/me/push/vapid-key": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Web Push VAPID public key
+     * @description Returns the active VAPID public key and whether Web Push is enabled for the authenticated user.
+     */
+    get: operations["getMePushVapidKey"];
+    put?: never;
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -4199,7 +4219,7 @@ export interface components {
     "domain.RegisterDeviceTokenRequest": {
       deviceName?: string;
       /** @enum {string} */
-      platform: "android" | "ios";
+      platform: "android" | "ios" | "web";
       token: string;
     };
     "domain.RequestOTPRequest": {
@@ -5261,6 +5281,10 @@ export interface components {
       name?: string;
       tokenPrefix?: string;
     };
+    "domain.VapidPublicKeyResponse": {
+      enabled?: boolean;
+      publicKey?: string;
+    };
     "domain.VerifyConfirmResult": {
       jenisKelamin?: string;
       keluargaId?: string;
@@ -5736,6 +5760,11 @@ export interface components {
     };
     "httpx.Envelope-domain_UserResponse": {
       data?: components["schemas"]["domain.UserResponse"];
+      error?: components["schemas"]["httpx.ErrorPayload"];
+      meta?: components["schemas"]["httpx.Meta"];
+    };
+    "httpx.Envelope-domain_VapidPublicKeyResponse": {
+      data?: components["schemas"]["domain.VapidPublicKeyResponse"];
       error?: components["schemas"]["httpx.ErrorPayload"];
       meta?: components["schemas"]["httpx.Meta"];
     };
@@ -10311,6 +10340,35 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+    };
+  };
+  getMePushVapidKey: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-domain_VapidPublicKeyResponse"];
         };
       };
       /** @description Unauthorized */

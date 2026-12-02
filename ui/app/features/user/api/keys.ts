@@ -48,4 +48,5 @@ export const userKeys = {
   lingkunganOptions: (parokiId: string, wilayahId?: string) =>
     [...userKeys.all, "lingkunganOptions", parokiId, wilayahId ?? ""] as const,
   agentStatus: () => [...userKeys.all, "agentStatus"] as const,
+  vapidKey: () => [...userKeys.all, "vapidKey"] as const,
 };

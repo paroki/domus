@@ -16,6 +16,7 @@ export function eventsInfiniteOptions(
     queryKey: eventKeys.events(params),
     initialPageParam: undefined as string | undefined,
     enabled,
+    networkMode: "offlineFirst",
     queryFn: ({ pageParam }) =>
       unwrapMeta(
         api.POST("/events/search", {
@@ -38,6 +39,7 @@ export function eventDetailOptions(eventId: string, enabled = true) {
   return queryOptions({
     queryKey: eventKeys.event(eventId),
     enabled: Boolean(eventId) && enabled,
+    networkMode: "offlineFirst",
     queryFn: () =>
       unwrap(api.GET("/events/{id}", { params: { path: { id: eventId } } })),
   });
@@ -51,6 +53,7 @@ export function eventRSVPSummaryOptions(eventId: string, enabled = true) {
   return queryOptions({
     queryKey: eventKeys.rsvpSummary(eventId),
     enabled: Boolean(eventId) && enabled,
+    networkMode: "offlineFirst",
     queryFn: () =>
       unwrap(
         api.GET("/events/{id}/rsvps/summary", {

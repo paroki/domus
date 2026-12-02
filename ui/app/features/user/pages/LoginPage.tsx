@@ -20,7 +20,11 @@ import { ApiError } from "~/shared/api/client";
 import { openNativeOAuth } from "~/shared/api/session";
 import i18n from "~/shared/i18n";
 import { setAuthToken } from "~/shared/platform/authStorage";
-import { isTauri } from "~/shared/platform/runtime";
+import {
+  isIosDevice,
+  isStandalonePwa,
+  isTauri,
+} from "~/shared/platform/runtime";
 import { Button, buttonClass } from "~/shared/ui/Button";
 import { Card } from "~/shared/ui/Card";
 import { formatPhone, PhoneInput } from "~/shared/ui/PhoneInput";
@@ -60,6 +64,13 @@ function ProviderIcon({ provider }: { provider: string }) {
     );
   }
   return <KeyRound aria-hidden className="size-4 shrink-0" />;
+}
+
+export function shouldDemoteOAuthInIosStandalone(
+  iosStandalone: boolean,
+  otpChannelCount: number,
+): boolean {
+  return iosStandalone && otpChannelCount > 0;
 }
 
 export function meta({}: Route.MetaArgs) {
@@ -425,6 +436,44 @@ export default function LoginPage() {
   );
 
   const hasAnyAuthMethod = providers.length > 0 || otpChannels.length > 0;
+  const iosStandalone = !isTauri() && isStandalonePwa() && isIosDevice();
+  const demoteOAuth = shouldDemoteOAuthInIosStandalone(
+    iosStandalone,
+    otpChannels.length,
+  );
+  const oauthBlock =
+    providers.length > 0 && step === "target" ? (
+      <div className="flex flex-col gap-2.5">
+        {iosStandalone ? (
+          <p
+            role="note"
+            className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-fg"
+          >
+            {t("auth.iosStandaloneOauthWarning")}
+          </p>
+        ) : null}
+        {providers.map((provider) => {
+          const oauthPath = `/api/auth/${encodeURIComponent(provider)}?redirect=${encodeURIComponent(redirectTo)}${normalizedInviteCode ? `&inviteCode=${encodeURIComponent(normalizedInviteCode)}` : ""}`;
+          return (
+            <a
+              key={provider}
+              href={oauthPath}
+              onClick={(e) => {
+                if (!isTauri()) return;
+                e.preventDefault();
+                void openNativeOAuth(oauthPath);
+              }}
+              className={buttonClass("outline")}
+            >
+              <ProviderIcon provider={provider} />
+              {t("auth.continueWith", {
+                provider: providerLabel(provider),
+              })}
+            </a>
+          );
+        })}
+      </div>
+    ) : null;
 
   return (
     <main className="flex min-h-dvh items-center justify-center bg-canvas px-4 pt-[calc(2.5rem+env(safe-area-inset-top))] pb-[calc(2.5rem+env(safe-area-inset-bottom))]">
@@ -486,32 +535,10 @@ export default function LoginPage() {
 
         {!isProvidersLoading && !isProvidersError && hasAnyAuthMethod && (
           <div className="flex flex-col gap-5">
-            {providers.length > 0 && step === "target" && (
-              <div className="flex flex-col gap-2.5">
-                {providers.map((provider) => {
-                  const oauthPath = `/api/auth/${encodeURIComponent(provider)}?redirect=${encodeURIComponent(redirectTo)}${normalizedInviteCode ? `&inviteCode=${encodeURIComponent(normalizedInviteCode)}` : ""}`;
-                  return (
-                    <a
-                      key={provider}
-                      href={oauthPath}
-                      onClick={(e) => {
-                        if (!isTauri()) return;
-                        e.preventDefault();
-                        void openNativeOAuth(oauthPath);
-                      }}
-                      className={buttonClass("outline")}
-                    >
-                      <ProviderIcon provider={provider} />
-                      {t("auth.continueWith", {
-                        provider: providerLabel(provider),
-                      })}
-                    </a>
-                  );
-                })}
-              </div>
-            )}
+            {!demoteOAuth ? oauthBlock : null}
 
-            {providers.length > 0 &&
+            {!demoteOAuth &&
+              providers.length > 0 &&
               otpChannels.length > 0 &&
               step === "target" && (
                 <div className="flex items-center gap-3">
@@ -581,6 +608,15 @@ export default function LoginPage() {
                 )}
               </div>
             )}
+
+            {demoteOAuth && oauthBlock ? (
+              <details className="rounded-lg border border-line bg-canvas/50 p-3">
+                <summary className="cursor-pointer text-xs font-medium text-muted">
+                  {t("auth.iosStandaloneOauthToggle")}
+                </summary>
+                <div className="mt-3">{oauthBlock}</div>
+              </details>
+            ) : null}
 
             {step === "target" && (
               <div className="border-t border-line pt-4">
