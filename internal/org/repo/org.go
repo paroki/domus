@@ -214,25 +214,23 @@ func (r *Repository) HasOrgEvents(ctx context.Context, orgID uuid.UUID) (bool, e
 	if err != nil || hasBidang {
 		return hasBidang, err
 	}
-	rows, err := r.client.LiturgiPetugas.Query().
-		Where(liturgipetugas.Or(
-			liturgipetugas.OrgIDEQ(orgID),
-			liturgipetugas.SubstituteOrgIDEQ(orgID),
-		)).
-		Select(liturgipetugas.FieldEventID).
-		All(ctx)
-	if err != nil {
-		return false, err
-	}
-	if len(rows) == 0 {
-		return false, nil
-	}
-	evIDs := make([]uuid.UUID, 0, len(rows))
-	for _, row := range rows {
-		evIDs = append(evIDs, row.EventID)
-	}
 	return r.client.Event.Query().
-		Where(event.IDIn(evIDs...), event.DeletedAtIsNil()).
+		Where(
+			event.DeletedAtIsNil(),
+			func(s *sql.Selector) {
+				lp := sql.Table(liturgipetugas.Table)
+				sub := sql.Select("*").From(lp).Where(
+					sql.And(
+						sql.ColumnsEQ(lp.C(liturgipetugas.FieldEventID), s.C(event.FieldID)),
+						sql.Or(
+							sql.EQ(lp.C(liturgipetugas.FieldOrgID), orgID),
+							sql.EQ(lp.C(liturgipetugas.FieldSubstituteOrgID), orgID),
+						),
+					),
+				)
+				s.Where(sql.Exists(sub))
+			},
+		).
 		Exist(ctx)
 }
 

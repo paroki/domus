@@ -371,32 +371,34 @@ func (s *Service) DeleteOrganization(ctx context.Context, p authx.Principal, id 
 		return domain.ErrForbidden
 	}
 
-	if _, err := s.repo.FindOrgInParoki(ctx, p.ParokiID, id); ent.IsNotFound(err) {
-		return domain.ErrOrgNotFound
-	} else if err != nil {
-		return err
-	}
+	return s.repo.WithTx(ctx, func(txRepo *repo.Repository) error {
+		if _, err := txRepo.FindOrgInParoki(ctx, p.ParokiID, id); ent.IsNotFound(err) {
+			return domain.ErrOrgNotFound
+		} else if err != nil {
+			return err
+		}
 
-	inUse, err := s.repo.HasChildOrgs(ctx, id)
-	if err != nil {
-		return err
-	}
-	if !inUse {
-		inUse, err = s.repo.HasOrgEvents(ctx, id)
+		inUse, err := txRepo.HasChildOrgs(ctx, id)
 		if err != nil {
 			return err
 		}
-	}
-	if !inUse {
-		inUse, err = s.repo.HasOrgPeriode(ctx, id)
-		if err != nil {
-			return err
+		if !inUse {
+			inUse, err = txRepo.HasOrgEvents(ctx, id)
+			if err != nil {
+				return err
+			}
 		}
-	}
-	if inUse {
-		return domain.ErrInUse
-	}
-	return s.repo.SoftDeleteOrg(ctx, id, time.Now().UTC())
+		if !inUse {
+			inUse, err = txRepo.HasOrgPeriode(ctx, id)
+			if err != nil {
+				return err
+			}
+		}
+		if inUse {
+			return domain.ErrInUse
+		}
+		return txRepo.SoftDeleteOrg(ctx, id, time.Now().UTC())
+	})
 }
 
 func (s *Service) validateOrgRefs(ctx context.Context, parokiID, selfID uuid.UUID, parentID, wilayahID, lingkunganID *uuid.UUID) error {

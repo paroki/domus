@@ -2,6 +2,7 @@ package repo
 
 import (
 	"context"
+	"strings"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
@@ -31,19 +32,26 @@ func (r *Repository) SearchOrgMembers(
 ) ([]*ent.OrgMember, map[uuid.UUID]*ent.User, error) {
 	query := r.client.OrgMember.Query().Where(orgmember.OrgIDEQ(orgID))
 	if q != "" {
-		userIDs, err := r.client.User.Query().
-			Where(user.DeletedAtIsNil(), user.Or(
-				user.NameContainsFold(q),
-				user.EmailContainsFold(q),
-			)).
-			IDs(ctx)
-		if err != nil {
-			return nil, nil, err
-		}
-		if len(userIDs) == 0 {
-			return []*ent.OrgMember{}, map[uuid.UUID]*ent.User{}, nil
-		}
-		query = query.Where(orgmember.UserIDIn(userIDs...))
+		esc := strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(strings.ToLower(q))
+		pattern := "%" + esc + "%"
+		query = query.Where(func(s *sql.Selector) {
+			ut := sql.Table(user.Table)
+			sub := sql.Select("*").From(ut).Where(
+				sql.And(
+					sql.ColumnsEQ(ut.C(user.FieldID), s.C(orgmember.FieldUserID)),
+					sql.IsNull(ut.C(user.FieldDeletedAt)),
+					sql.Or(
+						sql.P(func(b *sql.Builder) {
+							b.WriteString("LOWER(").WriteString(ut.C(user.FieldName)).WriteString(`) LIKE `).Arg(pattern).WriteString(` ESCAPE '\'`)
+						}),
+						sql.P(func(b *sql.Builder) {
+							b.WriteString("LOWER(").WriteString(ut.C(user.FieldEmail)).WriteString(`) LIKE `).Arg(pattern).WriteString(` ESCAPE '\'`)
+						}),
+					),
+				),
+			)
+			s.Where(sql.Exists(sub))
+		})
 	}
 	if role != "" {
 		query = query.Where(orgmember.RoleEQ(orgmember.Role(role)))

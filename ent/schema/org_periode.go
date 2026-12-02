@@ -62,6 +62,9 @@ func (OrgPeriode) Indexes() []ent.Index {
 	return []ent.Index{
 		index.Fields("org_id", "kode").Unique(),
 		index.Fields("org_id", "is_current"),
+		index.Fields("org_id").
+			Unique().
+			Annotations(entsql.IndexWhere("is_current = true AND deleted_at IS NULL")),
 		index.Fields("paroki_id", "org_id"),
 	}
 }

@@ -1205,6 +1205,14 @@ var (
 				Columns: []*schema.Column{OrgPeriodeColumns[13], OrgPeriodeColumns[12]},
 			},
 			{
+				Name:    "orgperiode_org_id",
+				Unique:  true,
+				Columns: []*schema.Column{OrgPeriodeColumns[13]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "is_current = true AND deleted_at IS NULL",
+				},
+			},
+			{
 				Name:    "orgperiode_paroki_id_org_id",
 				Unique:  false,
 				Columns: []*schema.Column{OrgPeriodeColumns[6], OrgPeriodeColumns[13]},

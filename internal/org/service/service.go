@@ -16,10 +16,10 @@ import (
 	"github.com/paroki/domus/internal/umat"
 )
 
-const (
-	roleParokiAdmin = "tenant:paroki-admin"
-	roleOrgAdmin    = "org:admin"
-	roleOrgMember   = "org:member"
+var (
+	roleParokiAdmin = authz.Role("tenant", "paroki-admin")
+	roleOrgAdmin    = authz.Role("org", "admin")
+	roleOrgMember   = authz.Role("org", "member")
 )
 
 var (
