@@ -30,27 +30,27 @@ colors:
   plate-6: "#a0522d"
 typography:
   display:
-    fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "IBM Plex Sans, ui-sans-serif, system-ui, sans-serif"
     fontSize: "1.75rem"
     fontWeight: 700
     lineHeight: 1.25
   headline:
-    fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "IBM Plex Sans, ui-sans-serif, system-ui, sans-serif"
     fontSize: "1.5rem"
     fontWeight: 700
     lineHeight: 1.33
   title:
-    fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "IBM Plex Sans, ui-sans-serif, system-ui, sans-serif"
     fontSize: "1rem"
     fontWeight: 600
     lineHeight: 1.5
   body:
-    fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "IBM Plex Sans, ui-sans-serif, system-ui, sans-serif"
     fontSize: "0.875rem"
     fontWeight: 400
     lineHeight: 1.5
   label:
-    fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "IBM Plex Sans, ui-sans-serif, system-ui, sans-serif"
     fontSize: "0.75rem"
     fontWeight: 600
     lineHeight: 1.33
@@ -142,7 +142,7 @@ components:
 <!-- impeccable:design-map -->
 Name: Domus
 Colors: primary: primary #1f4d3a; secondary: accent #8a5f12; tertiary: danger #a8342a; neutral: canvas #f3f5f1; primary: on-primary #ffffff; secondary: terracotta-primary #b4492e (+20 more in the sidecar)
-Fonts: Inter (display, headline, title, body, label)
+Fonts: IBM Plex Sans (display, headline, title, body, label)
 Spacing: xs 4px, sm 8px, md 12px, base 16px, lg 20px, xl 24px, 2xl 48px
 Radius: md 6px, lg 8px, xl 12px, 2xl 16px, tile 18px, plate 20px, full 9999px
 North Star: "The Digital Sacristy"
