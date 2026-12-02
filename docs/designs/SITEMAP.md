@@ -10,7 +10,7 @@ This directory contains the canonical Elephant-Goldfish Model (EGM) design speci
 | [conventions.md](conventions.md) | 2026-12-01 | Anthonius Munthi | `internal/`, `ent/`, `ui/app/`, `ui/src-tauri/` | Monolith architecture, Ent schema rules, Casbin v3 RBAC, Inductive UI patterns, and Tauri v2 client conventions |
 | [media_viewer.md](media_viewer.md) | 2026-12-02 | Anthonius | `ui/app/shared/ui/media-viewer/` | Shared client-side PDF (`pdfjs-dist` canvas) and image viewer for web and Tauri desktop/mobile WebViews |
 | [tauri.md](tauri.md) | 2026-12-01 | Anthonius Munthi | `ui/src-tauri/`, `ui/app/shared/platform/`, `internal/platform/pushx` | Tauri v2 desktop/mobile wrapper, native keyring auth, and planned self-updater and native push milestones |
-| [pwa.md](pwa.md) | 2026-12-01 | Anthonius Munthi | `internal/platform/pushx`, `internal/user/` | Superseded historical PWA and Web Push (VAPID) record replaced by [tauri.md](tauri.md) |
+| [pwa.md](pwa.md) | 2026-12-02 | Anthonius | `ui/public/`, `ui/app/`, `internal/app/fiber.go`, `internal/platform/pushx`, `internal/user/` | Installable iOS/Android PWA, offline read-only Event & Tugas, and W3C Web Push (VAPID) |
 
 ## Feature Specifications
 

@@ -1,143 +1,227 @@
-# Domus PWA, Install Prompt, and Multi-Channel Push Notifications
+# Installable iOS/Android PWA for Domus
 
-*   **Author:** Anthonius Munthi
-*   **Status:** Superseded
-*   **Date:** 2026-12-01
+*   **Author:** Anthonius
+*   **Status:** Proposed
+*   **Date:** 2026-12-02
 
 --------------------------------------------------------------------------------
 
 ## Overview
 
-This document is a superseded historical record. All Progressive Web App (PWA), Service Worker (`ui/public/sw.js`), Web App Manifest (`ui/public/manifest.webmanifest`), install prompt (`ui/app/shared/pwa/*`, `PwaDeviceCard.tsx`, `PwaInstallBanner`, `IosInstallDialog`), and VAPID Web Push (`user_push_subscriptions`, `/api/auth/push/vapid-public-key`, `/api/me/push/subscribe`, `/api/me/push/unsubscribe`, `user.push.vapid_*`) artifacts have been removed from `/home/toni/code/domus` and replaced by the Tauri v2 Native Client and Native Push (FCM/APNs) architecture in [tauri.md](./tauri.md).
-
-The non-PWA multi-channel notification architecture originally defined alongside this spec (composite push/Telegram/WhatsApp dispatch, instant triggers, scheduled reminders, quiet hours, deduplication logs, and the test endpoint) remains active and implemented in the codebase.
+Domus is a single-binary Go modular monolith serving an embedded React Router v8 SPA (`ssr: false`). This design supersedes the prior PWA retirement note in [tauri.md](./tauri.md) so Domus can be installed as a standalone Progressive Web App (PWA) on iOS Safari and Android Chrome—avoiding the $99 USD/year Apple Developer fee for iOS App Store distribution—while existing Tauri desktop and Android builds continue unchanged (a follow-up cross-reference update to `tauri.md` will be made upon acceptance). It also adds offline read-only access for Event and Tugas (liturgical/parish assignment, backed by `internal/liturgi` and `ui/app/features/liturgi/`) data and enables standard W3C Web Push notifications.
 
 ## The Problem
 
-Domus originally attempted to deliver installable mobile/desktop experiences and push reminders through a browser PWA layer (Service Worker + Web App Manifest + VAPID Web Push). In production usage across multi-tenant parishes and iOS Safari, Service Worker caching introduced multi-tenant cache drift, interrupted Server-Sent Events (SSE) streams, and suffered from fragile iOS Web Push enrollment. Those client delivery concerns are now solved by Tauri v2 ([tauri.md](./tauri.md)), while the server-side multi-channel notification pipeline remains required.
+Parish administrators and umat (parishioners) need an app-like mobile experience on iOS and Android (home-screen icon, standalone window without browser chrome, push notifications, and read-only access to schedules/tasks when signal drops in church buildings). Distributing an iOS app through the Apple App Store requires a $99 USD/year Apple Developer account, which is outside budget. Meanwhile, unconstrained PWA setups introduce four failure modes for Domus:
+
+1.  **Stale-Asset Rolling Deploy Failure**: Cache-First or unvalidated precaching of `index.html` in a Service Worker causes version skew against rotated `/assets/*.js` hashes embedded via `ui/embed.go` during rolling Kubernetes deploys on the `olympus` cluster.
+2.  **Multi-Tenant Cache Drift & SSE Interruption**: Intercepting `/api/*` or `EventSource` requests in a Service Worker risks interrupting AI Agent Server-Sent Events (SSE) streams and leaking cached data across tenants (`keuskupan` [diocese] / `paroki` [parish]) or users.
+3.  **iOS Standalone Cookie Isolation**: iOS Home Screen PWAs isolate WebKit cookies from Safari, breaking external OAuth2 logins (Google/GitHub).
+4.  **iOS Discovery & Permission Traps**: iOS Safari never shows an automatic install prompt and blocks Web Push permission requests outside a user gesture inside an installed Home Screen PWA (iOS 16.4+).
 
 ## Goals
 
-*   Preserve an accurate historical record of the retired PWA and VAPID Web Push artifacts and why they were removed.
-*   Document the retained multi-channel notification contracts (`CompositeNotification`, `NotifyUser`/`NotifyUsers`, instant triggers, `ReminderScheduler`, Quiet Hours, `user_notification_logs`, and `POST /api/me/push/test`) that remain active in production.
+*   **App-Store-Free Mobile Installability**: Enable standalone home-screen installation on iOS Safari and Android Chrome using `manifest.webmanifest`, iOS standalone meta tags, and Deep Sacristy Green splash colors (`#f3f5f1` background, `#1f4d3a` theme).
+*   **Safe Offline Read-Only (Event & Tugas)**: Allow users to view previously loaded Event and Tugas data while offline, including cold-starting the installed PWA, without risking stale asset hashes during online rolling deploys and without leaking cached data across tenants or after logout.
+*   **Cross-Platform Web Push**: Deliver W3C Web Push notifications (VAPID) to Android Chrome and iOS 16.4+ installed PWAs, reusing `internal/user` and `internal/platform/pushx` with automatic pruning of expired (`404`/`410`) subscriptions.
+*   **iOS Standalone Login Reliability**: Prevent failed OAuth2 logins in iOS standalone mode by prioritizing Email/WhatsApp/Telegram OTP when available and displaying an inline Safari cookie-isolation warning.
+*   **Non-Intrusive Install Discovery**: Guide mobile web users via a dismissible top install banner (avoiding collision with `AgentBottomDock`, the bottom chat/navigation bar in `ui/app/shell/`) while remaining hidden in Tauri (`isTauri()`) and already-installed standalone mode.
 
 ## Non-Goals
 
-*   Re-introducing Service Workers (`sw.js`), Web App Manifests (`manifest.webmanifest`), PWA install banners, or VAPID Web Push subscriptions.
-*   Specifying native Tauri v2 client packaging, FCM/APNs device tokens, or updater flows (owned by [tauri.md](./tauri.md)).
+*   **iOS App Store Distribution**: Publishing or signing `.ipa` builds through an Apple Developer account.
+*   **Offline Writes & Sync Queues**: Creating, editing, or deleting events, tasks, or admin records while offline.
+*   **Broad Offline Caching**: Caching AI Agent SSE streams, Cantus (liturgical songbook) media, member directories, or administrative mutations.
+*   **Tauri Runtime Changes**: Modifying desktop or mobile Tauri packaging, deep links, or keyring storage ([tauri.md](./tauri.md)).
 
 ## Open Questions
 
-None.
+None. (Resolved: Web Push extends `internal/user`, `UserDeviceToken`, `internal/platform/setting`, and `internal/platform/pushx` rather than creating a separate `internal/push` feature.)
 
 ## Critical User Journeys (CUJs)
 
-### CUJ 1: Retained Multi-Channel Instant Notification Dispatch
+### CUJ 1: Install Domus on iOS Safari or Android Chrome
 
-*   **Given**: A user has one or more notification channels enabled (`users.notify_push`, `users.notify_telegram`, `users.notify_whatsapp`).
-*   **When**: A liturgy assignment/substitution event (`liturgi_assigned`, `liturgi_substitute_proposed`, `liturgi_substitute_approved`) or organization event (`event_created`, `event_updated`, `event_cancelled`) occurs.
-*   **Then**: `CompositeNotification` dispatches the `NotificationPayload` across active channels (native FCM/APNs push via `internal/platform/pushx`, `TelegramNotification`, and `GowaNotification`) with target links `/liturgi/:eventId` or `/event/:eventId`.
+*   **Given**: A user opens Domus in mobile Safari (iOS) or Chrome (Android), not inside Tauri and not yet in standalone mode.
+*   **When**: The user sees the dismissible top install banner below `<Header />` and taps "Install" (Android `beforeinstallprompt`) or follows the two-step Share -> "Tambahkan ke Layar Utama" guide (iOS).
+*   **Then**: Domus installs to the home screen with its 192px/512px icon, launches into standalone mode with `#f3f5f1` / `#1f4d3a` splash styling, and no longer shows the install banner.
 
-### CUJ 2: Scheduled Reminders with Quiet Hours and Idempotent Deduplication
+### CUJ 2: Sign In Inside iOS Standalone PWA
 
-*   **Given**: Upcoming parish events or liturgy schedules fall within the `h-24h` or `h-1h` reminder windows.
-*   **When**: `eventFeature.StartReminderScheduler` or `liturgiFeature.StartReminderScheduler` executes in `cmd/domus/serve.go`.
-*   **Then**: Reminders respect Quiet Hours (`22:00-06:00` in `users.timezone`, fallback `"Asia/Makassar"`) and record deliveries in `user_notification_logs` keyed uniquely by `(user_id, kind, ref_id, window)` to guarantee idempotency across scheduler ticks.
+*   **Given**: A user launches Domus from the iOS Home Screen (`isStandalonePwa() && isIosDevice()`) and is unauthenticated.
+*   **When**: `LoginPage` renders available authentication methods.
+*   **Then**: If OTP channels (Email/WhatsApp/Telegram) are configured, OAuth2 buttons are demoted/collapsed behind an inline Safari cookie-isolation warning so OTP is primary without locking out OAuth-only accounts; if zero OTP channels exist, OAuth2 buttons remain prominent with the inline warning.
 
-### CUJ 3: User-Initiated Test Notification
+### CUJ 3: View Event and Tugas Data Offline
 
-*   **Given**: An authenticated user clicks test notification in `/me` (`DeviceNotificationCard.tsx`).
-*   **When**: The client calls `POST /api/me/push/test`.
-*   **Then**: `TestPushNotification` in `internal/user/handler/push.go` dispatches a test message across the caller's enabled channels and returns `204 No Content`.
+*   **Given**: An authenticated user has previously loaded Event and Tugas pages while online, then loses network connectivity and reopens the installed PWA.
+*   **When**: `sw.js` serves the Network-First HTML shell (with bounded timeout fallback) and cached hashed `/assets/*` bundles, while `@tanstack/react-query-persist-client` hydrates persisted `sessionKeys.me`, Event (`eventKeys`), and Tugas (`liturgiKeys`) queries.
+*   **Then**: `RequireAuth` permits rendering from cached `me`, the user sees their cached Event and Tugas lists alongside an offline indicator strip below `<Header />` in `AppShell`, and all persisted offline cache is wiped immediately on logout, `401` on reconnect, or tenant/paroki switch.
+
+### CUJ 4: Opt In to and Receive Web Push Notifications
+
+*   **Given**: A user is running Domus in Android Chrome or an iOS 16.4+ Home Screen-installed PWA (`!isTauri()`).
+*   **When**: The user taps the notification opt-in control in `DeviceNotificationCard`, grants browser permission, and the frontend sends the `PushSubscription` to `POST /api/me/push/devices`.
+*   **Then**: The backend stores the canonicalized subscription in PostgreSQL (`user_device_token` with `platform = "web"`), dispatches VAPID-signed payloads via `NotifyUser -> PushNotification -> DispatchPushToUser` (calling `pushx.SendWebPush` and recording deliveries in `UserNotificationLog`), `sw.js` renders the notification (`push` + `notificationclick`), and `404`/`410 Gone` responses prune the dead token.
 
 ## Technical Plan (Architecture)
 
-### Retired and Removed Artifacts (Superseded by [tauri.md](./tauri.md))
+### System Architecture Diagram
 
-*   **PWA Assets and SPA Hooks:** `ui/public/sw.js`, `ui/public/manifest.webmanifest`, and `/sw.js` / `/manifest.webmanifest` no-cache special cases in `mountSPA` (`internal/app/fiber.go`) have been removed.
-*   **PWA UI Components:** `ui/app/shared/pwa/*`, `PwaInstallBanner`, `IosInstallDialog`, and `PwaDeviceCard.tsx` have been removed and replaced by `DeviceNotificationCard.tsx` and `ServerUrlSwitcher.tsx`.
-*   **VAPID Web Push:** `user_push_subscriptions`, VAPID auto-bootstrap settings (`user.push.vapid_*`), `/api/auth/push/vapid-public-key`, `/api/me/push/subscribe`, and `/api/me/push/unsubscribe` have been removed and replaced by native FCM/APNs (`user_device_tokens` and `/api/me/push/devices`).
+```text
++-----------------------------------------------------------------------+
+| Mobile Browser / Installed PWA (!isTauri)                             |
+|  - root.tsx: manifest + #1f4d3a / #f3f5f1 + sw.js + preloadError      |
+|  - AppShell.tsx: top PwaInstallBanner + offline indicator + wipe hook |
+|  - LoginPage.tsx: iOS standalone -> OTP-first + demoted OAuth warning |
+|  - query-client.ts: PersistQueryClientProvider (me, event, liturgi)   |
+|  - DeviceNotificationCard.tsx: Web Push opt-in / unsubscribe          |
++------------------------------+----------------------------------------+
+                               |
+          +--------------------+--------------------+
+          v                                         v
++-------------------+                     +-----------------------------+
+| ui/public/sw.js   |                     | internal/app/fiber.go       |
+| - Network-First   |                     | - no-cache on /sw.js &      |
+|   navigate (4s)   |                     |   /manifest.webmanifest     |
+| - Stable /assets  |                     +--------------+--------------+
+| - push & click    |                                    |
++---------+---------+                                    v
+          ^                               +-----------------------------+
+          | VAPID Push (410 -> prune)     | internal/user + pushx       |
++---------+---------+                     | - setting.Store user.push.* |
+| Push Gateway      | <------------------ | - GET /me/push/vapid-key    |
+| (FCM / APNs Web)  |                     | - POST /me/push/devices     |
++-------------------+                     | - UserDeviceToken (web)     |
+                                          +-----------------------------+
+```
 
-### Retained Multi-Channel Notification Contracts
+### 1. PWA Manifest, Meta Tags & Static Cache Headers
 
-*   **Composite Dispatcher (`internal/user/service/notification.go`):** `CompositeNotification` dispatches across `push` (now Native FCM/APNs via `internal/platform/pushx`), `telegram` (`TelegramNotification`), and `whatsapp` (`GowaNotification`), respecting `users.notify_push`, `users.notify_telegram`, and `users.notify_whatsapp`.
-*   **Cross-Feature Facade (`internal/user/user.go`):** `NotifyUser` and `NotifyUsers` accept `NotificationPayload` (`UserID`, `ParokiID`, `Kind`, `RefID`, `Window`, `Title`, `Body`, `URL`).
-*   **Instant Triggers:**
-    *   `liturgi`: `liturgi_assigned`, `liturgi_substitute_proposed`, `liturgi_substitute_approved` -> `/liturgi/:eventId` (`internal/liturgi/service/notification.go`).
-    *   `event`: `event_created` (org events only), `event_updated`, `event_cancelled` -> `/event/:eventId` (`internal/event/`).
-*   **Scheduled Reminders and Quiet Hours:** `eventFeature.StartReminderScheduler` and `liturgiFeature.StartReminderScheduler` wired in `cmd/domus/serve.go` run `h-24h` and `h-1h` windows with Quiet Hours (`22:00-06:00` in `users.timezone`, fallback `"Asia/Makassar"`) and idempotent deduplication in `user_notification_logs` (`ent/schema/user_notification_log.go`, unique `(user_id, kind, ref_id, window)`, 7-day retention via `CleanupExpiredNotificationLogs`).
-*   **Test Endpoint:** `POST /api/me/push/test` (`internal/user/handler/push.go`, `TestPushNotification`) returns `204 No Content`.
+*   **Manifest (`ui/public/manifest.webmanifest`)**: Declares `name` (`Domus`), `short_name` (`Domus`), `start_url` (`/`), `display` (`standalone`), `background_color` (`#f3f5f1` matching `--canvas`), `theme_color` (`#1f4d3a` matching Deep Sacristy Green `--primary`), and icons (`/logo-192.png`, `/logo-512.png`, `/logo-maskable-512.png`, all already present in `ui/public/`).
+*   **Root HTML (`ui/app/root.tsx`)**: Updates `theme-color` from `#1e40af` to `#1f4d3a`, links `/manifest.webmanifest`, adds iOS standalone meta tags (`apple-mobile-web-app-capable`, `mobile-web-app-capable`, `apple-mobile-web-app-status-bar-style` set to `"default"`, `apple-mobile-web-app-title`), adds a `vite:preloadError` reload recovery listener guarded by `navigator.onLine` and a 10-second `sessionStorage` cooldown, and registers `/sw.js` when `!isTauri()`.
+*   **Go Static Headers (`internal/app/fiber.go`)**: Updates `mountSPA` to set `Cache-Control: no-cache, no-store, must-revalidate` on `/sw.js` and `/manifest.webmanifest` before `static.New`.
 
-### Historical Acceptance Criteria Status
+### 2. Service Worker & Offline Read-Only (Event & Tugas)
 
-*   **AC-1 (Removed -- Superseded by `tauri.md`):** `/manifest.webmanifest`, `/sw.js`, and `mountSPA` no-cache special cases were removed from `ui/public/` and `internal/app/fiber.go`.
-*   **AC-2 (Removed -- Superseded by `tauri.md`):** `PwaInstallBanner`, `IosInstallDialog`, and `PwaDeviceCard` were removed and replaced by `DeviceNotificationCard.tsx` and `ServerUrlSwitcher.tsx`.
-*   **AC-3 (Removed -- Superseded by `tauri.md`):** VAPID auto-bootstrap (`user.push.vapid_*`), `user_push_subscriptions`, and `/api/me/push/{subscribe,unsubscribe}` were removed and replaced by FCM/APNs (`user_device_tokens`, `/api/me/push/devices`).
-*   **AC-4 (Retained and Implemented):** Multi-channel instant triggers, `ReminderScheduler` (`eventFeature.StartReminderScheduler` & `liturgiFeature.StartReminderScheduler` in `cmd/domus/serve.go`), `CompositeNotification` (`internal/user/service/notification.go`), Quiet Hours (`22:00-06:00`), and `user_notification_logs` deduplication are live.
-*   **AC-5 (Removed -- Superseded by `tauri.md`):** PWA install UI components removed; mobile touch target standards (`>= 44px`) continue in `DeviceNotificationCard.tsx`.
+*   **Service Worker (`ui/public/sw.js`)**:
+    *   **Install & Activate**: Pre-caches `"/"` on `install` (`skipWaiting()`) and calls `clients.claim()` on `activate` (retaining the stable `/assets/*` cache across rolling deploys so open tabs do not lose lazy chunks).
+    *   **Navigation (`request.mode === "navigate"`)**: Network-First with a 4-second `AbortController` timeout, updating the cached `"/"` shell on success and falling back to cached `"/"` when offline or timed out.
+    *   **Immutable Assets (`/assets/*`)**: Stable cache (`domus-assets-v1`), Cache-First for `200 OK` responses bounded to 100 entries with FIFO eviction so iOS HTTP cache eviction or unvisited lazy chunks do not break offline cold-start.
+    *   `/api/*` and SSE streams are never intercepted or cached in `sw.js`.
+*   **TanStack Query Persistence (`ui/app/shared/api/query-client.ts`, `ui/app/root.tsx`, `ui/app/features/user/components/RequireAuth.tsx`)**:
+    *   Uses `@tanstack/react-query-persist-client` + `@tanstack/query-sync-storage-persister` (`PersistQueryClientProvider` in `root.tsx`) with `shouldDehydrateQuery` allowlisting `sessionKeys.me`, `eventKeys`, and `liturgiKeys` (excluding `cantusSearch` and member-directory lookup keys `parokiMembers` / `orgMembers`), `maxAge: 24h`, and `try/catch` quota protection.
+    *   Event and Tugas read queries use `networkMode: "offlineFirst"` so cached data renders offline. `AppShell` tracks `navigator.onLine` and window `online`/`offline` events to render a slim offline indicator strip below `<Header />`.
+    *   `RequireAuth` permits rendering from cached `sessionKeys.me` when offline and redirects to `/login` only on `ApiError` `401`.
+*   **Logout, `401` & Tenant-Switch Cleanup (`ui/app/shared/api/query-client.ts`, `ui/app/shared/api/session.ts`, `ui/app/shell/AppShell.tsx`)**:
+    *   Exposes `clearPersistedQueryCache(qc)` in `query-client.ts` (calling `persister.removeClient()` + `qc.removeQueries` / `qc.clear()`).
+    *   Invoked on `ApiError` `401` (via `QueryCache.onError` / `RequireAuth`), on `useLogout` (alongside best-effort `subscription.unsubscribe()` on `PushManager`), and in `AppShell` when `activeKeuskupanId` or `activeParokiId` changes (handling `useSwitchParoki` / `useSwitchTenant` in one place).
+
+### 3. Platform Detection, Install Banner & iOS Standalone Login
+
+*   **Runtime Helpers (`ui/app/shared/platform/runtime.ts`)**: Exposes `isStandalonePwa()`, `isIosDevice()` (including iPadOS), and a module-level store for the deferred `beforeinstallprompt` event, leaving `isTauri()` and `getPlatform()` unchanged.
+*   **Top Install Hint Banner (`ui/app/shell/PwaInstallBanner.tsx`, `ui/app/shell/AppShell.tsx`)**: Renders a compact dismissible strip below `<Header />` (avoiding `AgentBottomDock`) gated on `!isTauri() && !isStandalonePwa()` and dismissal persisted in `localStorage`. Shows an "Install" button on Android Chrome or Share-icon instructions on iOS Safari in Bahasa Indonesia (`ui/app/shared/i18n/locales/id.ts`).
+*   **iOS Standalone Login Fallback (`ui/app/features/user/pages/LoginPage.tsx`)**: In iOS standalone mode, demotes/collapses external OAuth2 buttons behind an inline Safari cookie-isolation warning when OTP channels exist (or keeps them prominent with the warning if zero OTP channels are configured).
+
+### 4. W3C Web Push (Extending `internal/user`, `setting.Store` & `pushx`)
+
+*   **Runtime Settings (`internal/user/user.go`)**: Registers `user.push.vapid_public_key`, `user.push.vapid_private_key` (`Secret: true`), and `user.push.vapid_subject` via `internal/platform/setting.Descriptor` (matching existing `user.push.fcm_*` and `user.push.apns_*` keys). `RegisterSettings` `OnChange` validates that all three VAPID fields are present and valid (`mailto:` or `https://` subject) whenever any VAPID field is set, constructs `pushx.New(...)` even if FCM/APNs are empty, and stores the active VAPID public key for `Handler`.
+*   **Ent Schema (`ent/schema/user_device_token.go`)**: Adds `"web"` to `platform` enum (`"android"`, `"ios"`, `"web"`).
+*   **Web Push Sender (`internal/platform/pushx/pushx.go`)**: Adds `SendWebPush(ctx context.Context, subJSON string, msg Message) error` using `github.com/SherClockHolmes/webpush-go` and reusing `s.httpClient` (10-second timeout + `cfg.HTTPClient` test injection) via `webpush.Options.HTTPClient`. Serializes wire payload `{ "title": ..., "body": ..., "url": ... }` and maps `404`/`410 Gone` to `pushx.ErrTokenInvalid` so `DispatchPushToUser` prunes dead tokens.
+*   **User Feature API (`internal/user/domain/dto.go`, `internal/user/service/notification.go`, `internal/user/handler/push.go`)**:
+    *   Allows `platform = "web"` (`PlatformWeb`) in `RegisterDeviceTokenRequest` and `Service.UpsertDeviceToken`; unmarshals and re-marshals `{ endpoint, keys: { p256dh, auth } }` into canonical JSON (returning `422` if invalid) so `.Unique()` on `token` deduplicates, and reassigns `user_id`/`session_id` on token conflict if another user previously registered the same browser endpoint.
+    *   Adds authenticated `GET /api/me/push/vapid-key` returning `VapidPublicKeyResponse` (`publicKey`, `enabled`).
+    *   Reuses `NotifyUser -> PushNotification -> DispatchPushToUser -> UserNotificationLog` (where `DispatchPushToUser` in `internal/user/service/notification.go` dispatches `SendWebPush` for `PlatformWeb`) and `POST /api/me/push/test`.
+*   **Frontend Opt-In (`ui/app/features/user/components/DeviceNotificationCard.tsx`)**: Extends `DeviceNotificationCard` (updating i18n key `notifications.nativeOnlyHint` in `id.ts` when `!isTauri()`) with an explicit user-tap subscribe/unsubscribe toggle gated on `!isTauri() && "Notification" in window && "serviceWorker" in navigator` (and `isStandalonePwa()` on iOS). Persists the returned `DeviceTokenResponse.id` in `localStorage` keyed by subscription endpoint so unsubscribe calls `DELETE /api/me/push/devices/:id` (when stored) and `subscription.unsubscribe()`.
 
 ## Alternatives Considered
 
-### Alternative A: Retaining Browser PWA + VAPID Web Push Alongside Tauri v2
+### Alternative A: Strictly Zero-Cache No-Op `sw.js`
 
-*   **Pros**: Allows browser-only mobile users to receive push notifications without installing the native app.
-*   **Cons**: Doubles push delivery maintenance (VAPID keys + `user_push_subscriptions` + FCM/APNs), keeps Service Worker cache-invalidation hazards in multi-tenant sessions, and still fails on non-installed iOS Safari browsers.
-*   **Reason for Rejection**: Rejected by author: retiring PWA and VAPID completely simplifies the transport layer to native FCM/APNs in Tauri v2 while Telegram and WhatsApp remain universal fallback channels for browser users.
+*   **Pros**: Zero risk of stale HTML/JS cache across deploys; minimal code.
+*   **Cons**: Cold-starting the installed PWA while offline fails with a browser offline error page.
+*   **Reason for Rejection**: Offline read-only Event and Tugas access requires a Network-First navigation shell and bounded `/assets/*` fallback in `sw.js`.
+
+### Alternative B: Service Worker API Response Caching
+
+*   **Pros**: Intercepts GET requests transparently without client query persistence.
+*   **Cons**: Creates two sources of truth alongside TanStack Query, risks caching authenticated/SSE endpoints, and complicates logout/tenant-switch data wiping.
+*   **Reason for Rejection**: Scoped `@tanstack/react-query-persist-client` persistence for `sessionKeys.me`, Event, and Tugas queries is simpler to scope by tenant and wipe on logout.
+
+### Alternative C: Deferring Web Push (WhatsApp/Telegram Only)
+
+*   **Pros**: Keeps PWA scope purely frontend with no VAPID settings or backend push changes.
+*   **Cons**: No browser/home-screen push notifications on Android or iOS 16.4+.
+*   **Reason for Rejection**: Web Push is included now to deliver notifications on both Android Chrome and iOS 16.4+ installed PWAs.
+
+### Alternative D: Separate `internal/push` Feature and `push_subscription` Schema
+
+*   **Pros**: Separate schema isolation for W3C `PushSubscription` fields (`endpoint`, `p256dh`, `auth`) and VAPID config.
+*   **Cons**: Duplicates `NotifyUser`, `TestPushNotification`, `UserNotificationLog`, and `ErrTokenInvalid` pruning already built in `internal/user`.
+*   **Reason for Rejection**: Extending `internal/user`, `UserDeviceToken` (`platform = "web"`), `setting.Store`, and `internal/platform/pushx` reuses existing notification infrastructure.
+
+### Alternative E: Keep OAuth2 Buttons Prominent in iOS Standalone
+
+*   **Pros**: No conditional login UI code.
+*   **Cons**: External OAuth2 redirects break out into Safari with an isolated cookie jar, leaving the iOS standalone PWA unauthenticated.
+*   **Reason for Rejection**: Demoting OAuth2 behind an inline warning when OTP channels exist guides users to in-app OTP without locking out OAuth-only accounts.
 
 --------------------------------------------------------------------------------
 
 ## Non-Functional Requirements
 
-*   **Security & Privacy**: Removing `user_push_subscriptions` and `user.push.vapid_*` eliminates browser push endpoint secret storage. Notification dispatch respects per-user channel opt-in flags (`notify_push`, `notify_telegram`, `notify_whatsapp`).
-*   **Performance & Latency**: `user_notification_logs` maintains a 7-day retention window via `CleanupExpiredNotificationLogs` to prevent unbounded table growth while guaranteeing idempotent reminder delivery.
-*   **Rollout & Rollback**: Superseded. Rollback to PWA is not supported; all native push and client distribution changes are managed under [tauri.md](./tauri.md).
+*   **Security & Privacy**:
+    *   Wipe persisted offline query cache immediately on logout (`useLogout`), `401` on reconnect (`QueryCache.onError` / `RequireAuth`), or tenant switch (`AppShell`), and call `subscription.unsubscribe()` on logout.
+    *   Store `user.push.vapid_private_key` encrypted via `internal/platform/setting.Store` (`Secret: true`); never generate ephemeral VAPID keys on startup.
+*   **Performance & Rolling Deploys**:
+    *   Serve `/sw.js` and `/manifest.webmanifest` with `Cache-Control: no-cache, no-store, must-revalidate` in `internal/app/fiber.go` so browsers do not serve stale Service Worker or manifest files from HTTP cache.
+    *   Keep `navigate` Network-First (4s timeout), retain stable `/assets/*` cache across `activate`, and never cache `/api/*` in `sw.js`, preventing hash mismatch errors and SSE interruptions during rolling deploys.
+*   **Rollout & Rollback**:
+    *   Adding `"web"` to `UserDeviceToken.platform` enum requires Ent client regeneration (`mise run ent`) and `APP_AUTO_MIGRATE=true` (automatic schema migration on startup) in dev/staging, with manual SQL migration by a human maintainer before release.
 
---------------------------------------------------------------------------------
+### Risks & Mitigations
 
-### Additional Resources
-
-*   [Domus EGM Overview](../../EGM.md)
-*   [Design Sitemap](./SITEMAP.md)
-*   [Tauri v2 Native Client](./tauri.md)
-*   [Global Conventions](./conventions.md)
-*   [User Feature](./user.md)
-*   [Event Feature](./event.md)
-*   [Liturgi Feature](./liturgi.md)
+*   **`localStorage` ~5 MB Quota & Synchronous I/O**: Mitigated by allowlisting only `sessionKeys.me`, `eventKeys`, and `liturgiKeys` (excluding `cantusSearch`, `parokiMembers`, `orgMembers`, and `maxAge: 24h`) and wrapping storage writes in `try/catch` to ignore `QuotaExceededError`.
+*   **iOS Safari Storage Eviction**: Safari may evict `localStorage` and `CacheStorage` after ~7 days of inactivity; mitigated by treating offline storage as a best-effort read cache that re-hydrates automatically on the next online visit.
+*   **VAPID Key Loss or Rotation**: Rotating `user.push.vapid_*` in `setting.Store` invalidates existing browser subscriptions; push gateway `404`/`410` responses trigger automatic pruning via `ErrTokenInvalid`, and users re-subscribe on next visit.
 
 --------------------------------------------------------------------------------
 
 ## Detailed Implementation Plan
 
-### Target Files to Create/Modify
+### Phase 1: Manifest, Service Worker, Static Headers & Install Banner
 
-#### 1. `internal/user/service/notification.go` and `internal/user/user.go` (Implemented)
+1.  **`ui/public/manifest.webmanifest` (Create)**: Define `Domus` standalone manifest (`background_color: "#f3f5f1"`, `theme_color: "#1f4d3a"`, icons `/logo-192.png`, `/logo-512.png`, `/logo-maskable-512.png` — all three PNGs already exist in `ui/public/`).
+2.  **`ui/public/sw.js` (Create)**: Pre-cache `"/"` on `install` (`skipWaiting()`), call `clients.claim()` on `activate` (preserving stable `domus-assets-v1`), handle Network-First `navigate` (4s `AbortController` timeout, updating `"/"`), bounded Cache-First `/assets/*` (`200 OK` only, max 100 entries FIFO), and `push` / `notificationclick` handlers expecting `{ title, body, url }`.
+3.  **`internal/app/fiber.go` & `internal/app/fiber_test.go` (Modify)**: Set `Cache-Control: no-cache, no-store, must-revalidate` for `/sw.js` and `/manifest.webmanifest` in `mountSPA`, and test header responses in `fiber_test.go`.
+4.  **`ui/app/root.tsx` & `ui/app/shared/platform/runtime.ts` (Modify)**: Update `theme-color` to `#1f4d3a`, add manifest link + iOS meta tags (`apple-mobile-web-app-status-bar-style` = `"default"`), add `vite:preloadError` reload handler (guarded by `navigator.onLine` + 10s `sessionStorage` cooldown), register `/sw.js` (`!isTauri()`), and add `isStandalonePwa()`, `isIosDevice()`, and a module-level `beforeinstallprompt` store in `runtime.ts`.
+5.  **`ui/app/shell/PwaInstallBanner.tsx` (Create), `ui/app/shell/AppShell.tsx` & `ui/app/shared/i18n/locales/id.ts` (Modify)**: Render dismissible top install strip below `<Header />` (dismissal persisted in `localStorage`) with Android install CTA / iOS Share steps, plus a slim offline status strip below `<Header />` driven by `navigator.onLine` and window `online`/`offline` events in `AppShell.tsx`.
+*   **Phase 1 Checkpoint**: `mise run qc:ui && go test -race ./internal/app/...`
 
-*   **Type / Scope**: Go Retained Multi-Channel Notification Dispatcher and Facade
-*   **Proposed Changes**: Provides `CompositeNotification` (Native Push via `pushx`, `TelegramNotification`, `GowaNotification`) and cross-feature `NotifyUser` / `NotifyUsers` facade accepting `NotificationPayload`.
+### Phase 2: Offline Read-Only (Event & Tugas) & iOS Standalone Login
 
-#### 2. `internal/user/handler/push.go` (Implemented)
+6.  **`ui/package.json` (Modify)**: Add `@tanstack/react-query-persist-client` and `@tanstack/query-sync-storage-persister`.
+7.  **`ui/app/shared/api/query-client.ts`, `ui/app/root.tsx`, `ui/app/shared/api/session.ts`, `ui/app/shell/AppShell.tsx`, `ui/app/features/user/components/RequireAuth.tsx` (Modify)**: Wire `PersistQueryClientProvider` in `root.tsx` (`shouldDehydrateQuery` allowlisting `sessionKeys.me`, `eventKeys`, `liturgiKeys` excluding `cantusSearch` and member lists; `maxAge: 24h`, `try/catch` quota guard); add `clearPersistedQueryCache(qc)` called on `ApiError` `401` (`QueryCache.onError` / `RequireAuth`), on `useLogout` (plus `subscription.unsubscribe()`), and in `AppShell` on `activeKeuskupanId`/`activeParokiId` change; update `RequireAuth` to allow cached `me` when offline.
+8.  **`ui/app/features/event/api/queries.ts` & `ui/app/features/liturgi/api/queries.ts` (Modify)**: Set `networkMode: "offlineFirst"` on read-only Event and Tugas queries.
+9.  **`ui/app/features/user/pages/LoginPage.tsx` & `ui/app/shared/i18n/locales/id.ts` (Modify)**: In iOS standalone mode, demote/collapse OAuth2 buttons behind an inline Safari cookie-isolation warning when OTP channels are configured (or keep prominent with warning when none are configured).
+10. **Tests (`ui/app/shared/platform/runtime.test.ts`, `ui/app/shared/api/query-client.test.ts`, `ui/app/features/user/pages/LoginPage.test.tsx`) (Create/Modify)**: Cover `isStandalonePwa` / iPadOS detection, logout/`401`/tenant-switch offline cache wipe, and `LoginPage` iOS standalone behavior.
+*   **Phase 2 Checkpoint**: `mise run qc:ui`
 
-*   **Type / Scope**: Go User Notification Handler
-*   **Proposed Changes**: Retains `POST /api/me/push/test` (`TestPushNotification` returning `204 No Content`) while replacing VAPID subscribe/unsubscribe endpoints with native device token endpoints.
+### Phase 3: Ent Schema, `pushx` Web Push, User API & `DeviceNotificationCard`
 
-#### 3. `ent/schema/user_notification_log.go` and `cmd/domus/serve.go` (Implemented)
-
-*   **Type / Scope**: Go Ent Schema and Reminder Schedulers
-*   **Proposed Changes**: Stores `(user_id, kind, ref_id, window)` deduplication logs with 7-day cleanup (`CleanupExpiredNotificationLogs`) and wires `eventFeature.StartReminderScheduler` and `liturgiFeature.StartReminderScheduler` with `h-24h` / `h-1h` windows and `22:00-06:00` Quiet Hours.
-
-#### 4. `internal/liturgi/service/notification.go` and `internal/event/` (Implemented)
-
-*   **Type / Scope**: Go Feature Instant Notification Triggers
-*   **Proposed Changes**: Emits instant notifications for `liturgi_assigned`, `liturgi_substitute_proposed`, `liturgi_substitute_approved`, `event_created` (org events only), `event_updated`, and `event_cancelled`.
+11. **Ent Schema (`ent/schema/user_device_token.go`) (Modify)**: Add `"web"` to `platform` enum (`"android"`, `"ios"`, `"web"`) and run `mise run ent`.
+12. **Web Push Sender (`go.mod`, `internal/platform/pushx/pushx.go`, `internal/platform/pushx/pushx_test.go`) (Modify)**: Add `github.com/SherClockHolmes/webpush-go`; add VAPID config fields and `SendWebPush(ctx context.Context, subJSON string, msg Message) error` reusing `s.httpClient` via `webpush.Options.HTTPClient`, serializing `{ title, body, url }`, and mapping `404`/`410 Gone` -> `ErrTokenInvalid` + unit tests.
+13. **User Feature Backend (`internal/user/user.go`, `internal/user/domain/dto.go`, `internal/user/service/notification.go`, `internal/user/handler/push.go`, `internal/user/handler/handler.go`, `internal/user/user_test.go`) (Modify)**: Register `user.push.vapid_*` in `setting.Descriptor`, validate partial/complete VAPID config and construct `pushx` in `s.OnChange` when VAPID keys exist, add `VapidPublicKeyResponse` (`publicKey`, `enabled`) and authenticated `GET /api/me/push/vapid-key` with Swag annotations, validate/canonicalize `PushSubscription` JSON (`422` on invalid), reassign `user_id`/`session_id` on token conflict and allow `PlatformWeb` in `UpsertDeviceToken`, wire `SendWebPush` into `DispatchPushToUser`, and add API tests. Run `mise run api`.
+14. **Web Push Opt-In UI (`ui/app/features/user/components/DeviceNotificationCard.tsx`, `ui/app/features/user/api/keys.ts`, `ui/app/features/user/api/queries.ts`, `ui/app/features/user/api/actions.ts`, `ui/app/features/user/api/types.ts`, `ui/app/shared/i18n/locales/id.ts`) (Modify)**: Add `userKeys.vapidKey()` in `keys.ts`, `useVapidPublicKey` in `queries.ts`, reuse `useRegisterDeviceToken`/`useDeleteDeviceToken` in `actions.ts`, persist `DeviceTokenResponse.id` in `localStorage` keyed by subscription endpoint for `DELETE /api/me/push/devices/:id` on unsubscribe, and add user-tap Web Push toggle in `DeviceNotificationCard` (updating `notifications.nativeOnlyHint` in `id.ts` when `!isTauri()`).
+*   **Phase 3 Checkpoint**: `mise run ent && mise run api && mise run qc:api && mise run qc:ui`
 
 ### Verification Plan
 
-*   **Compilation/Build**: `go build ./...`.
-*   **Unit Tests**: `go test ./internal/user/... ./internal/event/... ./internal/liturgi/...`.
-*   **E2E/Integration**: Verify `CompositeNotification` channel filtering, Quiet Hours (`22:00-06:00`), `user_notification_logs` deduplication, and `POST /api/me/push/test` returning `204 No Content`, and confirm zero references to `sw.js`, `manifest.webmanifest`, or `user_push_subscriptions`.
+*   **Code Generation**: `mise run ent` and `mise run api` (`git diff --exit-code` on generated files).
+*   **Backend QC**: `mise run qc:api` (`gofmt`, `go vet`, lint, `govulncheck`, `go test -race ./...`).
+*   **Frontend QC**: `mise run qc:ui` (Biome check, `react-router typegen && tsc`, `bun test`, `vite build`).
+*   **Manual Mobile Smoke Test**: Verify iOS Safari Share -> Add to Home Screen, Android Chrome install prompt, offline Event/Tugas cold-start read, and Web Push delivery on Android Chrome + iOS 16.4+ installed PWA.
 
 --------------------------------------------------------------------------------
-
-<!-- Provenance: Indicates initial structural drafting via EGM. -->
 
 *Drafted with EGM*
