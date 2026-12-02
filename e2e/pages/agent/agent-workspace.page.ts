@@ -31,10 +31,23 @@ export class AgentWorkspacePage extends BasePage {
   }
 
   async expectToolBadge(toolName: string): Promise<void> {
-    await this.page
-      .getByText(toolName, { exact: true })
-      .first()
-      .waitFor({ state: "visible", timeout: 15_000 });
+    const badge = this.page.getByText(toolName, { exact: true }).first();
+    const collapsedCards = this.page
+      .locator('button[aria-expanded="false"]')
+      .filter({ hasText: "aktivitas" });
+
+    await Promise.race([
+      badge.waitFor({ state: "visible", timeout: 15_000 }),
+      collapsedCards.last().waitFor({ state: "visible", timeout: 15_000 }),
+    ]);
+
+    if (!(await badge.isVisible())) {
+      const count = await collapsedCards.count();
+      for (let i = 0; i < count; i++) {
+        await collapsedCards.first().click();
+      }
+      await badge.waitFor({ state: "visible", timeout: 10_000 });
+    }
   }
 
   async expectAssistantReply(textIncludes: string): Promise<void> {
