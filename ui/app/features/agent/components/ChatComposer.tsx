@@ -45,6 +45,11 @@ interface ChatComposerProps {
   disabled?: boolean;
   compact?: boolean;
   focusKey?: string;
+  draftRestore?: {
+    key: number;
+    text: string;
+    attachments?: UploadAgentFileResponse[];
+  } | null;
   onSend: (message: string, attachments?: UploadAgentFileResponse[]) => void;
   onStop: () => void;
 }
@@ -54,6 +59,7 @@ export const ChatComposer = memo(function ChatComposer({
   disabled,
   compact = false,
   focusKey,
+  draftRestore,
   onSend,
   onStop,
 }: ChatComposerProps) {
@@ -66,6 +72,7 @@ export const ChatComposer = memo(function ChatComposer({
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const resizeRafRef = useRef<number | null>(null);
+  const lastRestoreKeyRef = useRef<number | null>(null);
 
   useEffect(() => {
     return () => {
@@ -74,6 +81,32 @@ export const ChatComposer = memo(function ChatComposer({
       }
     };
   }, []);
+
+  useEffect(() => {
+    if (!draftRestore || lastRestoreKeyRef.current === draftRestore.key) return;
+    lastRestoreKeyRef.current = draftRestore.key;
+    setText((prev) => (prev.trim() ? prev : draftRestore.text));
+    if (draftRestore.attachments && draftRestore.attachments.length > 0) {
+      const restored: PendingUploadItem[] = draftRestore.attachments.map(
+        (att, idx) => ({
+          id: `restored-${draftRestore.key}-${idx}`,
+          filename: att.filename,
+          mimeType: att.mimeType,
+          sizeBytes: att.sizeBytes,
+          status: "done",
+          progress: 100,
+          uploaded: att,
+        }),
+      );
+      setItems((prev) => (prev.length > 0 ? prev : restored));
+    }
+    requestAnimationFrame(() => {
+      const el = textareaRef.current;
+      if (!el) return;
+      el.style.height = "auto";
+      el.style.height = `${Math.min(el.scrollHeight, 144)}px`;
+    });
+  }, [draftRestore]);
 
   useEffect(() => {
     if (disabled) return;
@@ -261,7 +294,7 @@ export const ChatComposer = memo(function ChatComposer({
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
-      className="border-t border-line bg-surface px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:px-5 sm:py-2.5"
+      className="border-t border-line bg-surface px-3 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] sm:px-5 sm:py-2"
     >
       <div className="mx-auto flex max-w-3xl flex-col gap-1">
         {err ? (
@@ -319,7 +352,7 @@ export const ChatComposer = memo(function ChatComposer({
                       onClick={() => removeItem(item.id)}
                       aria-label={t("agent.removeAttachment")}
                       title={t("agent.removeAttachment")}
-                      className="inline-flex size-6 shrink-0 items-center justify-center rounded-md text-muted transition-colors hover:bg-fg/10 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                      className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-md text-muted transition-colors hover:bg-fg/10 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:min-h-8 sm:min-w-8"
                     >
                       <X aria-hidden className="size-3.5" />
                     </button>
@@ -364,16 +397,17 @@ export const ChatComposer = memo(function ChatComposer({
             onKeyDown={handleKeyDown}
             onPaste={handlePaste}
             placeholder={t("agent.composerPlaceholder")}
-            className="min-h-9 max-h-36 w-full resize-none bg-transparent px-3 pt-2.5 pb-1 text-base leading-6 text-fg placeholder:text-muted/85 focus:outline-none focus-visible:outline-none disabled:opacity-60 sm:text-sm sm:leading-5"
+            className="min-h-11 max-h-36 w-full resize-none bg-transparent px-3 pt-2 pb-1 text-base leading-6 text-fg placeholder:text-muted focus:outline-none focus-visible:outline-none disabled:opacity-60 sm:min-h-9 sm:text-sm sm:leading-5"
           />
 
           <div className="flex items-center justify-between gap-2 px-2 pb-1.5">
-            <div className="flex items-center gap-2 text-[11px] text-muted">
+            <div className="flex items-center gap-2 text-xs text-muted">
               <button
                 type="button"
                 disabled={disabled || streaming}
+                title={t("agent.attachFileHint")}
                 onClick={() => fileInputRef.current?.click()}
-                className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg border border-line bg-surface px-2.5 text-xs font-medium text-fg transition-colors hover:bg-fg/6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-45 sm:h-8"
+                className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border border-line bg-surface px-2.5 text-xs font-medium text-fg transition-colors hover:bg-fg/6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-9"
               >
                 <Paperclip aria-hidden className="size-3.5 text-muted" />
                 {t("agent.attachFile")}
@@ -394,7 +428,7 @@ export const ChatComposer = memo(function ChatComposer({
               <button
                 type="button"
                 onClick={onStop}
-                className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg border border-primary/30 bg-primary/10 px-3 text-xs font-semibold text-primary transition-colors hover:bg-primary/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:h-8"
+                className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border border-primary/30 bg-primary/10 px-3 text-xs font-semibold text-primary transition-colors hover:bg-primary/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:min-h-9"
               >
                 <Square aria-hidden className="size-3 fill-current" />
                 {t("agent.stop")}
@@ -403,7 +437,7 @@ export const ChatComposer = memo(function ChatComposer({
               <button
                 type="submit"
                 disabled={!canSend}
-                className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-semibold text-on-primary transition-all hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:bg-fg/10 disabled:text-muted/45 sm:h-8"
+                className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-semibold text-on-primary transition-all hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:bg-fg/10 disabled:text-muted/45 sm:min-h-9"
               >
                 <Send aria-hidden className="size-3.5" />
                 {t("agent.send")}

@@ -1,5 +1,11 @@
 import { Check, Copy } from "lucide-react";
-import { isValidElement, type ReactNode, useRef, useState } from "react";
+import {
+  isValidElement,
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import Markdown from "react-markdown";
 import { Link } from "react-router";
@@ -20,8 +26,15 @@ function extractLanguage(children: ReactNode): string | null {
 function CodeBlock({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
   const preRef = useRef<HTMLPreElement>(null);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [copied, setCopied] = useState(false);
   const lang = extractLanguage(children);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, []);
 
   function handleCopy() {
     const text = preRef.current?.textContent ?? "";
@@ -30,7 +43,8 @@ function CodeBlock({ children }: { children: ReactNode }) {
     }
     void navigator.clipboard.writeText(text).then(() => {
       setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      if (timerRef.current) clearTimeout(timerRef.current);
+      timerRef.current = setTimeout(() => setCopied(false), 2000);
     });
   }
 
@@ -44,7 +58,7 @@ function CodeBlock({ children }: { children: ReactNode }) {
           type="button"
           onClick={handleCopy}
           aria-label={t("agent.copyCode")}
-          className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium text-muted transition-colors hover:bg-fg/8 hover:text-fg"
+          className="inline-flex min-h-8 min-w-8 items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-medium text-muted transition-colors hover:bg-fg/8 hover:text-fg"
         >
           {copied ? (
             <>

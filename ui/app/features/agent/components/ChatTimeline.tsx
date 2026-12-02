@@ -10,8 +10,8 @@ import {
   FileText,
   Image as ImageIcon,
   Loader2,
+  MessageSquareText,
   RotateCcw,
-  Sparkles,
   XCircle,
 } from "lucide-react";
 import { memo, useEffect, useRef, useState } from "react";
@@ -30,6 +30,8 @@ import {
   formatAgentLabel,
   formatFileSize,
   formatToolJSON,
+  type GabrielTurnItem,
+  groupRenderEntries,
   isSubAgentName,
   isToolErrorContent,
   safeUrlTransform,
@@ -64,9 +66,18 @@ interface ChatTimelineProps {
   liveQuestion?: QuestionPayload | null;
   liveNavigation?: NavigationPayload | null;
   verbose?: boolean;
+  compact?: boolean;
+  starterPrompts?: string[];
   onRetry?: (message: string) => void;
   onSelectPrompt?: (prompt: string) => void;
   onSendMessage?: (message: string) => void;
+}
+
+function formatToolLabel(name: string): string {
+  return name
+    .replace(/[_-]+/g, " ")
+    .trim()
+    .replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
 function formatMessageTime(iso?: string, locale?: string): string {
@@ -96,33 +107,39 @@ const SPECIALIST_AGENTS = [
   {
     id: "mikael",
     nameKey: "agent.teamMikaelName",
-    roleKey: "agent.teamMikaelRole",
+    titleKey: "agent.teamMikaelTitle",
+    promptKey: "agent.specialistPromptMikael",
   },
   {
     id: "rafael",
     nameKey: "agent.teamRafaelName",
-    roleKey: "agent.teamRafaelRole",
+    titleKey: "agent.teamRafaelTitle",
+    promptKey: "agent.specialistPromptRafael",
   },
   {
     id: "yosef",
     nameKey: "agent.teamYosefName",
-    roleKey: "agent.teamYosefRole",
+    titleKey: "agent.teamYosefTitle",
+    promptKey: "agent.specialistPromptYosef",
   },
   {
     id: "gregorius",
     nameKey: "agent.teamGregoriusName",
-    roleKey: "agent.teamGregoriusRole",
+    titleKey: "agent.teamGregoriusTitle",
+    promptKey: "agent.specialistPromptGregorius",
   },
   {
     id: "sesilia",
     nameKey: "agent.teamSesiliaName",
-    roleKey: "agent.teamSesiliaRole",
+    titleKey: "agent.teamSesiliaTitle",
+    promptKey: "agent.specialistPromptSesilia",
   },
 ] as const;
 
 const AVATAR_SIZE_CLASSES = {
   sm: "size-8",
   md: "size-9",
+  team: "size-12",
   lg: "size-20 shadow-xs",
 } as const;
 
@@ -273,7 +290,7 @@ function CopyMessageButton({ content }: { content: string }) {
       type="button"
       onClick={handleCopy}
       aria-label={copied ? t("agent.copiedMessage") : t("agent.copyMessage")}
-      className="pointer-events-auto inline-flex min-h-11 items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium text-muted opacity-100 transition-opacity hover:bg-fg/8 hover:text-fg focus:pointer-events-auto focus:opacity-100 sm:pointer-events-none sm:min-h-9 sm:opacity-0 sm:group-hover/msg:pointer-events-auto sm:group-hover/msg:opacity-100"
+      className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium text-muted opacity-100 transition-opacity hover:bg-fg/8 hover:text-fg focus-visible:opacity-100 sm:min-h-9 sm:opacity-60 sm:group-hover/msg:opacity-100 sm:group-focus-within/msg:opacity-100"
     >
       {copied ? (
         <>
@@ -346,7 +363,13 @@ function CollapsibleToolItem({
           className={pillClass}
         >
           {icon}
-          <span className="font-mono text-[11px]">{name}</span>
+          <span
+            className={
+              verbose ? "font-mono text-[11px]" : "text-xs font-medium"
+            }
+          >
+            {verbose ? name : formatToolLabel(name)}
+          </span>
           {verbose && agentName ? (
             <span className="opacity-60">({formatAgentLabel(agentName)})</span>
           ) : null}
@@ -359,7 +382,13 @@ function CollapsibleToolItem({
       ) : (
         <span className={pillClass}>
           {icon}
-          <span className="font-mono text-[11px]">{name}</span>
+          <span
+            className={
+              verbose ? "font-mono text-[11px]" : "text-xs font-medium"
+            }
+          >
+            {verbose ? name : formatToolLabel(name)}
+          </span>
           {verbose && agentName ? (
             <span className="opacity-60">({formatAgentLabel(agentName)})</span>
           ) : null}
@@ -439,126 +468,125 @@ function UserAttachments({
   );
 }
 
-interface MessageRowProps {
+interface UserMessageRowProps {
   msg: MessageResponse;
   locale: string;
   isLastUserMessage: boolean;
-  questionMeta: QuestionPayload | null;
-  verbose: boolean;
   streaming: boolean;
   onRetry?: (message: string) => void;
-  onSendMessage?: (message: string) => void;
 }
 
-const MessageRow = memo(function MessageRow({
+const UserMessageRow = memo(function UserMessageRow({
   msg,
   locale,
   isLastUserMessage,
-  questionMeta,
-  verbose,
   streaming,
   onRetry,
-  onSendMessage,
-}: MessageRowProps) {
+}: UserMessageRowProps) {
   const { t } = useTranslation();
   const timeLabel = formatMessageTime(msg.createdAt, locale);
-
-  if (msg.role === "user") {
-    const userAttachments = extractAttachmentsMeta(msg.meta);
-    return (
-      <div className="group/msg flex flex-col items-end gap-1.5">
-        <UserAttachments attachments={userAttachments} />
-        {msg.content ? (
-          <div className="max-w-[85%] rounded-2xl rounded-br-sm bg-primary px-4 py-2.5 text-sm leading-relaxed whitespace-pre-wrap text-on-primary">
-            {msg.content}
-          </div>
-        ) : null}
-        <div className="flex items-center gap-2 px-1">
-          {timeLabel ? (
-            <span className="text-[11px] text-muted/80">{timeLabel}</span>
-          ) : null}
-          {isLastUserMessage && !streaming && onRetry ? (
-            <button
-              type="button"
-              onClick={() => onRetry(msg.content)}
-              className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium text-muted opacity-100 transition-opacity hover:bg-fg/8 hover:text-fg focus:opacity-100 sm:min-h-9 sm:opacity-0 sm:group-hover/msg:opacity-100"
-            >
-              <RotateCcw aria-hidden className="size-3" />
-              {t("agent.retry")}
-            </button>
-          ) : null}
-        </div>
-      </div>
-    );
-  }
-
-  if (msg.role === "tool") {
-    const isError = isToolErrorContent(msg.content);
-    return (
-      <div className="pl-11">
-        <CollapsibleToolItem
-          name={msg.toolName || "tool"}
-          agentName={msg.agentName}
-          status={isError ? "error" : "done"}
-          output={msg.content || undefined}
-          verbose={verbose}
-        />
-      </div>
-    );
-  }
-
-  const agent = msg.agentName || "gabriel";
-  const navMeta = extractNavigationMeta(msg.meta);
+  const userAttachments = extractAttachmentsMeta(msg.meta);
 
   return (
-    <div className="flex flex-col gap-2">
-      {msg.toolCalls && msg.toolCalls.length > 0 ? (
-        <div className="flex flex-col gap-1.5 pl-11">
-          {msg.toolCalls.map((tc) => (
-            <CollapsibleToolItem
-              key={tc.id}
-              name={tc.name}
-              agentName={msg.agentName}
-              status="done"
-              args={tc.arguments}
-              verbose={verbose}
-            />
-          ))}
+    <div className="group/msg flex flex-col items-end gap-1.5">
+      <UserAttachments attachments={userAttachments} />
+      {msg.content ? (
+        <div className="max-w-[85%] rounded-2xl rounded-br-sm bg-primary px-4 py-2.5 text-sm leading-relaxed whitespace-pre-wrap text-on-primary">
+          {msg.content}
         </div>
       ) : null}
+      <div className="flex items-center gap-2 px-1">
+        {timeLabel ? (
+          <span className="text-[11px] text-muted">{timeLabel}</span>
+        ) : null}
+        {isLastUserMessage && !streaming && onRetry ? (
+          <button
+            type="button"
+            onClick={() => onRetry(msg.content)}
+            className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium text-muted opacity-100 transition-opacity hover:bg-fg/8 hover:text-fg focus-visible:opacity-100 sm:min-h-9 sm:opacity-60 sm:group-hover/msg:opacity-100 sm:group-focus-within/msg:opacity-100"
+          >
+            <RotateCcw aria-hidden className="size-3" />
+            {t("agent.retry")}
+          </button>
+        ) : null}
+      </div>
+    </div>
+  );
+});
 
-      {msg.content || navMeta || questionMeta ? (
-        <div className="group/msg flex items-start gap-2.5">
-          <AgentAvatar agent={agent} />
-          <div className="flex min-w-0 flex-1 flex-col items-start gap-1.5">
-            <div className="flex items-center gap-2 px-0.5">
-              <span className="text-xs font-semibold text-fg">
-                {formatAgentLabel(agent)}
-              </span>
-              {timeLabel ? (
-                <span className="text-[11px] text-muted/80">{timeLabel}</span>
-              ) : null}
-            </div>
-            {msg.content ? (
-              <div className="max-w-full rounded-2xl rounded-tl-sm border border-line bg-surface px-4 py-3">
-                <SafeMarkdown content={msg.content} />
-              </div>
-            ) : questionMeta?.question ? (
-              <div className="max-w-full rounded-2xl rounded-tl-sm border border-line bg-surface px-4 py-3">
-                <SafeMarkdown content={questionMeta.question} />
-              </div>
-            ) : null}
-            {navMeta ? <NavigationCard nav={navMeta} /> : null}
-            {questionMeta && onSendMessage ? (
-              <QuestionChips
-                payload={questionMeta}
-                onSendMessage={onSendMessage}
-              />
-            ) : null}
-            {msg.content ? <CopyMessageButton content={msg.content} /> : null}
-          </div>
+const GabrielTurnRow = memo(function GabrielTurnRow({
+  items,
+  locale,
+  verbose,
+  onSendMessage,
+}: {
+  items: GabrielTurnItem[];
+  locale: string;
+  verbose: boolean;
+  onSendMessage?: (message: string) => void;
+}) {
+  const firstMsg = items.find((i) => i.kind === "message")?.msg;
+  const firstTool = items.find((i) => i.kind === "tool");
+  const createdAt = firstMsg?.createdAt ?? firstTool?.createdAt;
+  const timeLabel = formatMessageTime(createdAt, locale);
+
+  return (
+    <div className="flex items-start gap-2.5">
+      <AgentAvatar agent="gabriel" />
+      <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
+        <div className="flex items-center gap-2 px-0.5">
+          <span className="text-xs font-semibold text-fg">
+            {formatAgentLabel("gabriel")}
+          </span>
+          {timeLabel ? (
+            <span className="text-[11px] text-muted">{timeLabel}</span>
+          ) : null}
         </div>
-      ) : null}
+
+        {items.map((item) => {
+          if (item.kind === "tool") {
+            return (
+              <CollapsibleToolItem
+                key={item.id}
+                name={item.name}
+                agentName={item.agentName}
+                status={item.isError ? "error" : "done"}
+                args={item.args}
+                output={item.output}
+                verbose={verbose}
+              />
+            );
+          }
+
+          const { msg, questionMeta } = item;
+          const navMeta = extractNavigationMeta(msg.meta);
+
+          return (
+            <div
+              key={msg.id}
+              className="group/msg flex w-full flex-col items-start gap-1.5"
+            >
+              {msg.content ? (
+                <div className="max-w-full rounded-2xl rounded-tl-sm border border-line bg-surface px-4 py-3">
+                  <SafeMarkdown content={msg.content} />
+                </div>
+              ) : questionMeta?.question ? (
+                <div className="max-w-full rounded-2xl rounded-tl-sm border border-line bg-surface px-4 py-3">
+                  <SafeMarkdown content={questionMeta.question} />
+                </div>
+              ) : null}
+              {navMeta ? <NavigationCard nav={navMeta} /> : null}
+              {questionMeta && onSendMessage ? (
+                <QuestionChips
+                  payload={questionMeta}
+                  onSendMessage={onSendMessage}
+                />
+              ) : null}
+              {msg.content ? <CopyMessageButton content={msg.content} /> : null}
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 });
@@ -608,7 +636,7 @@ const SubAgentGroupCard = memo(function SubAgentGroupCard({
                 {formatAgentLabel(group.agent)}
               </span>
               {timeLabel ? (
-                <span className="text-[11px] text-muted/80">{timeLabel}</span>
+                <span className="text-[11px] text-muted">{timeLabel}</span>
               ) : null}
               {activityCount > 0 ? (
                 <span className="text-xs text-muted tabular-nums">
@@ -718,6 +746,8 @@ export function ChatTimeline({
   liveQuestion,
   liveNavigation,
   verbose = false,
+  compact = false,
+  starterPrompts: customStarterPrompts,
   onRetry,
   onSelectPrompt,
   onSendMessage,
@@ -803,51 +833,83 @@ export function ChatTimeline({
   }
 
   if (!hasContent) {
-    const starterPrompts = [
-      t("agent.starterPrompt1"),
-      t("agent.starterPrompt2"),
-      t("agent.starterPrompt3"),
-    ];
+    const starterPrompts =
+      customStarterPrompts && customStarterPrompts.length > 0
+        ? customStarterPrompts
+        : [
+            t("agent.starterPrompt1"),
+            t("agent.starterPrompt2"),
+            t("agent.starterPrompt3"),
+          ];
     return (
-      <div className="flex flex-1 overflow-y-auto px-4 py-6 sm:px-6">
-        <div className="m-auto flex w-full max-w-2xl flex-col items-center gap-5 text-center">
-          <AgentAvatar agent="gabriel" size="lg" />
+      <div
+        className={`flex flex-1 overflow-y-auto ${compact ? "px-3 py-4" : "px-4 py-6 sm:px-6"}`}
+      >
+        <div
+          className={`m-auto flex w-full max-w-2xl flex-col items-center text-center ${compact ? "gap-3.5" : "gap-5"}`}
+        >
+          <AgentAvatar agent="gabriel" size={compact ? "md" : "lg"} />
           <div className="space-y-1.5">
-            <h2 className="text-lg font-semibold text-fg">
+            <h2
+              className={`font-semibold text-fg ${compact ? "text-base" : "text-lg"}`}
+            >
               {t("agent.emptyChatTitle")}
             </h2>
             <p className="mx-auto max-w-lg text-sm text-muted">
-              {t("agent.emptyChatDescription")}
+              {compact ? t("agent.subtitle") : t("agent.emptyChatDescription")}
             </p>
           </div>
-          <ul className="grid w-full grid-cols-2 gap-2 sm:grid-cols-5">
-            {SPECIALIST_AGENTS.map((member) => (
-              <li
-                key={member.id}
-                className="flex flex-col items-center rounded-xl border border-line bg-surface px-2 py-2.5 text-center"
-              >
-                <AgentAvatar agent={member.id} size="lg" />
-                <p className="mt-2 text-xs font-semibold text-fg">
-                  {t(member.nameKey)}
-                </p>
-                <p className="mt-0.5 text-[11px] leading-tight text-muted">
-                  {t(member.roleKey)}
-                </p>
-              </li>
-            ))}
-          </ul>
+          {!compact ? (
+            <ul className="flex w-full flex-wrap justify-center gap-2">
+              {SPECIALIST_AGENTS.map((member) => (
+                <li key={member.id}>
+                  {onSelectPrompt ? (
+                    <button
+                      type="button"
+                      onClick={() => onSelectPrompt(t(member.promptKey))}
+                      className="flex min-h-11 items-center gap-2.5 rounded-full border border-line bg-surface py-1.5 pl-1.5 pr-4 text-left transition-colors hover:border-primary/40 hover:bg-primary/5"
+                    >
+                      <AgentAvatar agent={member.id} size="team" />
+                      <div className="leading-tight">
+                        <p className="text-xs font-semibold text-fg">
+                          {t(member.nameKey)}
+                        </p>
+                        <p className="text-[11px] font-medium text-primary">
+                          {t(member.titleKey)}
+                        </p>
+                      </div>
+                    </button>
+                  ) : (
+                    <div className="flex items-center gap-2.5 rounded-full border border-line bg-surface py-1.5 pl-1.5 pr-4 text-left">
+                      <AgentAvatar agent={member.id} size="team" />
+                      <div className="leading-tight">
+                        <p className="text-xs font-semibold text-fg">
+                          {t(member.nameKey)}
+                        </p>
+                        <p className="text-[11px] font-medium text-primary">
+                          {t(member.titleKey)}
+                        </p>
+                      </div>
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ul>
+          ) : null}
           {onSelectPrompt ? (
-            <div className="grid w-full grid-cols-1 gap-2.5 sm:grid-cols-3">
+            <div
+              className={`grid w-full grid-cols-1 gap-2 ${compact ? "" : "sm:grid-cols-3 sm:gap-2.5"}`}
+            >
               {starterPrompts.map((prompt) => (
                 <button
                   key={prompt}
                   type="button"
                   onClick={() => onSelectPrompt(prompt)}
-                  className="group flex flex-col items-start gap-2 rounded-2xl border border-line bg-surface p-3.5 text-left text-xs font-medium text-fg transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:bg-primary/5 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+                  className={`group flex min-h-11 items-center gap-2.5 rounded-2xl border border-line bg-surface text-left text-xs font-medium text-fg transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:bg-primary/5 motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${compact ? "flex-row px-3.5 py-2.5" : "flex-col items-start p-3.5"}`}
                 >
-                  <Sparkles
+                  <MessageSquareText
                     aria-hidden
-                    className="size-4 text-primary transition-transform group-hover:scale-110 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+                    className="size-4 shrink-0 text-primary transition-transform group-hover:scale-110 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
                   />
                   <span className="leading-snug">{prompt}</span>
                 </button>
@@ -859,10 +921,12 @@ export function ChatTimeline({
     );
   }
 
-  const timelineEntries = buildTimelineEntries(messages, {
-    streaming,
-    liveQuestion,
-  });
+  const timelineEntries = groupRenderEntries(
+    buildTimelineEntries(messages, {
+      streaming,
+      liveQuestion,
+    }),
+  );
   const runningSubAgentTool = liveTools.find(
     (tl) =>
       tl.status === "running" &&
@@ -883,34 +947,39 @@ export function ChatTimeline({
       <div
         ref={scrollContainerRef}
         onScroll={handleScroll}
-        className="flex-1 overflow-y-auto px-4 py-6 sm:px-6"
+        className="flex-1 overflow-y-auto scroll-pt-5 px-4 pt-5 pb-6 sm:px-6"
       >
         <div
           role="log"
           aria-live={streaming ? "off" : "polite"}
           aria-busy={streaming}
-          className="mx-auto flex max-w-3xl flex-col gap-5"
+          className={`mx-auto flex max-w-3xl flex-col gap-5 ${showScrollBtn ? "pb-10" : ""}`}
         >
           {timelineEntries.map((entry) =>
             entry.kind === "subagent_group" ? (
               <SubAgentGroupCard
+                key={entry.group.id}
+                group={entry.group}
+                locale={i18n.language}
+                verbose={verbose}
+                onSendMessage={onSendMessage}
+              />
+            ) : entry.kind === "gabriel_turn" ? (
+              <GabrielTurnRow
                 key={entry.id}
-                group={entry}
+                items={entry.items}
                 locale={i18n.language}
                 verbose={verbose}
                 onSendMessage={onSendMessage}
               />
             ) : (
-              <MessageRow
+              <UserMessageRow
                 key={entry.msg.id}
                 msg={entry.msg}
                 locale={i18n.language}
                 isLastUserMessage={entry.isLastUserMessage}
-                questionMeta={entry.questionMeta}
-                verbose={verbose}
                 streaming={streaming}
                 onRetry={onRetry}
-                onSendMessage={onSendMessage}
               />
             ),
           )}
@@ -1000,10 +1069,40 @@ export function ChatTimeline({
                           )}
                         </>
                       ) : (
-                        <div className="flex items-center gap-1 py-1">
-                          <span className="size-1.5 animate-pulse rounded-full bg-muted [animation-delay:-0.3s] motion-reduce:animate-none" />
-                          <span className="size-1.5 animate-pulse rounded-full bg-muted [animation-delay:-0.15s] motion-reduce:animate-none" />
-                          <span className="size-1.5 animate-pulse rounded-full bg-muted motion-reduce:animate-none" />
+                        <div className="flex flex-col gap-2">
+                          {liveTools.length > 0 ? (
+                            <div className="flex flex-wrap gap-1.5">
+                              {liveTools.map((tl) => (
+                                <span
+                                  key={tl.toolCallId}
+                                  className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-1 text-[11px] font-medium text-fg"
+                                >
+                                  {tl.status === "running" ? (
+                                    <span
+                                      aria-hidden
+                                      className="size-1.5 animate-pulse rounded-full bg-primary motion-reduce:animate-none"
+                                    />
+                                  ) : tl.status === "error" ? (
+                                    <span
+                                      aria-hidden
+                                      className="size-1.5 rounded-full bg-danger-fg"
+                                    />
+                                  ) : (
+                                    <Check
+                                      aria-hidden
+                                      className="size-3 text-success-fg"
+                                    />
+                                  )}
+                                  {formatToolLabel(tl.toolName)}
+                                </span>
+                              ))}
+                            </div>
+                          ) : null}
+                          <div className="flex items-center gap-1 py-1">
+                            <span className="size-1.5 animate-pulse rounded-full bg-muted [animation-delay:-0.3s] motion-reduce:animate-none" />
+                            <span className="size-1.5 animate-pulse rounded-full bg-muted [animation-delay:-0.15s] motion-reduce:animate-none" />
+                            <span className="size-1.5 animate-pulse rounded-full bg-muted motion-reduce:animate-none" />
+                          </div>
                         </div>
                       )}
 
@@ -1029,25 +1128,9 @@ export function ChatTimeline({
                   </div>
                 ))}
 
-                {liveTools.length > 0 ? (
-                  <div className="flex flex-col gap-1.5 pl-11">
-                    {liveTools.map((tl) => (
-                      <CollapsibleToolItem
-                        key={tl.toolCallId}
-                        name={tl.toolName}
-                        agentName={tl.agent}
-                        status={tl.status}
-                        args={tl.args}
-                        output={tl.output}
-                        verbose={verbose}
-                      />
-                    ))}
-                  </div>
-                ) : null}
-
                 <div className="flex items-start gap-2.5">
                   <AgentAvatar agent={streamingAgent} />
-                  <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
+                  <div className="flex min-w-0 flex-1 flex-col items-start gap-1.5">
                     <div className="flex items-center gap-2 px-0.5">
                       <span className="text-xs font-semibold text-fg">
                         {formatAgentLabel(streamingAgent)}
@@ -1064,6 +1147,21 @@ export function ChatTimeline({
                         {t("agent.typingLabel")}
                       </span>
                     </div>
+                    {liveTools.length > 0 ? (
+                      <div className="flex flex-col gap-1.5">
+                        {liveTools.map((tl) => (
+                          <CollapsibleToolItem
+                            key={tl.toolCallId}
+                            name={tl.toolName}
+                            agentName={tl.agent}
+                            status={tl.status}
+                            args={tl.args}
+                            output={tl.output}
+                            verbose={verbose}
+                          />
+                        ))}
+                      </div>
+                    ) : null}
                     <div className="max-w-full rounded-2xl rounded-tl-sm border border-line bg-surface px-4 py-3">
                       {streamingText ? (
                         <div className="relative">
@@ -1074,10 +1172,40 @@ export function ChatTimeline({
                           />
                         </div>
                       ) : (
-                        <div className="flex items-center gap-1 py-1">
-                          <span className="size-1.5 animate-pulse rounded-full bg-muted [animation-delay:-0.3s] motion-reduce:animate-none" />
-                          <span className="size-1.5 animate-pulse rounded-full bg-muted [animation-delay:-0.15s] motion-reduce:animate-none" />
-                          <span className="size-1.5 animate-pulse rounded-full bg-muted motion-reduce:animate-none" />
+                        <div className="flex flex-col gap-2">
+                          {liveTools.length > 0 ? (
+                            <div className="flex flex-wrap gap-1.5">
+                              {liveTools.map((tl) => (
+                                <span
+                                  key={tl.toolCallId}
+                                  className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-1 text-[11px] font-medium text-fg"
+                                >
+                                  {tl.status === "running" ? (
+                                    <span
+                                      aria-hidden
+                                      className="size-1.5 animate-pulse rounded-full bg-primary motion-reduce:animate-none"
+                                    />
+                                  ) : tl.status === "error" ? (
+                                    <span
+                                      aria-hidden
+                                      className="size-1.5 rounded-full bg-danger-fg"
+                                    />
+                                  ) : (
+                                    <Check
+                                      aria-hidden
+                                      className="size-3 text-success-fg"
+                                    />
+                                  )}
+                                  {formatToolLabel(tl.toolName)}
+                                </span>
+                              ))}
+                            </div>
+                          ) : null}
+                          <div className="flex items-center gap-1 py-1">
+                            <span className="size-1.5 animate-pulse rounded-full bg-muted [animation-delay:-0.3s] motion-reduce:animate-none" />
+                            <span className="size-1.5 animate-pulse rounded-full bg-muted [animation-delay:-0.15s] motion-reduce:animate-none" />
+                            <span className="size-1.5 animate-pulse rounded-full bg-muted motion-reduce:animate-none" />
+                          </div>
                         </div>
                       )}
                     </div>

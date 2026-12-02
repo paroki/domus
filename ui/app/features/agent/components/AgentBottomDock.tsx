@@ -25,6 +25,7 @@ import type {
 } from "../api/types";
 import {
   buildPageContext,
+  getContextualPromptKeys,
   getDockSessionKey,
   performAgentNavigate,
 } from "../model";
@@ -51,12 +52,21 @@ export function AgentBottomDock() {
 
   const [expanded, setExpanded] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
+  const [confirmNewSession, setConfirmNewSession] = useState(false);
   const panelId = useId();
   const [sessionId, setSessionId] = useState<string | undefined>(() =>
     readStoredDockSession(parokiId),
   );
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [lastFailedMsg, setLastFailedMsg] = useState<string | null>(null);
+  const [lastFailedPayload, setLastFailedPayload] = useState<{
+    message: string;
+    attachments?: UploadAgentFileResponse[];
+  } | null>(null);
+  const [draftRestore, setDraftRestore] = useState<{
+    key: number;
+    text: string;
+    attachments?: UploadAgentFileResponse[];
+  } | null>(null);
 
   const [streaming, setStreaming] = useState(false);
   const [pendingUserMsg, setPendingUserMsg] = useState<string | null>(null);
@@ -84,7 +94,19 @@ export function AgentBottomDock() {
       ? window.matchMedia("(max-width: 639px)").matches
       : false,
   );
+  const isMobileRef = useRef(isMobile);
+  isMobileRef.current = isMobile;
   const isModalOverlay = expanded && (fullscreen || isMobile);
+
+  useEffect(() => {
+    if (!isModalOverlay) return;
+    if (
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(pointer: coarse)").matches
+    ) {
+      requestAnimationFrame(() => panelRef.current?.focus());
+    }
+  }, [isModalOverlay]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -104,6 +126,27 @@ export function AgentBottomDock() {
     };
   }, []);
 
+  const handleCollapse = useCallback(() => {
+    setExpanded(false);
+    setFullscreen(false);
+    requestAnimationFrame(() => expandBtnRef.current?.focus());
+  }, []);
+
+  useEffect(() => {
+    function onGlobalToggle(e: KeyboardEvent) {
+      if ((e.metaKey || e.ctrlKey) && e.key === ".") {
+        e.preventDefault();
+        if (expanded) {
+          handleCollapse();
+        } else {
+          setExpanded(true);
+        }
+      }
+    }
+    document.addEventListener("keydown", onGlobalToggle);
+    return () => document.removeEventListener("keydown", onGlobalToggle);
+  }, [expanded, handleCollapse]);
+
   useEffect(() => {
     if (!expanded) return;
     function onKeyDown(e: KeyboardEvent) {
@@ -112,8 +155,7 @@ export function AgentBottomDock() {
           setFullscreen(false);
           return;
         }
-        setExpanded(false);
-        requestAnimationFrame(() => expandBtnRef.current?.focus());
+        handleCollapse();
         return;
       }
       if (e.key !== "Tab" || !isModalOverlay || !panelRef.current) return;
@@ -135,18 +177,44 @@ export function AgentBottomDock() {
     }
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
-  }, [expanded, fullscreen, isModalOverlay]);
+  }, [expanded, fullscreen, isModalOverlay, handleCollapse]);
+
+  const resetStreamUI = useCallback(() => {
+    if (rafTokenRef.current !== null) {
+      cancelAnimationFrame(rafTokenRef.current);
+      rafTokenRef.current = null;
+    }
+    pendingTokenRef.current = "";
+    setStreaming(false);
+    setPendingUserMsg(null);
+    setPendingUserAttachments([]);
+    setStreamingAgent("gabriel");
+    setStreamingText("");
+    setLiveTransfers([]);
+    setLiveTools([]);
+    setLiveNavigation(null);
+    abortRef.current = null;
+  }, []);
 
   useEffect(() => {
+    abortRef.current?.abort();
+    resetStreamUI();
     const stored = readStoredDockSession(parokiId);
     setSessionId(stored);
     activeStreamSessionRef.current = stored;
     setErrorMsg(null);
-    setLastFailedMsg(null);
-  }, [parokiId]);
+    setLastFailedPayload(null);
+    setLiveQuestion(null);
+    setConfirmNewSession(false);
+  }, [parokiId, resetStreamUI]);
 
   const hasParish = Boolean(parokiId);
-  const { data: sessionDetail, isLoading: isLoadingSession } = useAgentSession(
+  const {
+    data: sessionDetail,
+    isLoading: isLoadingSession,
+    isError: isSessionError,
+    refetch: refetchSession,
+  } = useAgentSession(
     sessionId,
     hasParish && expanded && Boolean(sessionId) && !streaming,
   );
@@ -173,24 +241,7 @@ export function AgentBottomDock() {
     return null;
   }
 
-  function resetStreamUI() {
-    if (rafTokenRef.current !== null) {
-      cancelAnimationFrame(rafTokenRef.current);
-      rafTokenRef.current = null;
-    }
-    pendingTokenRef.current = "";
-    setStreaming(false);
-    setPendingUserMsg(null);
-    setPendingUserAttachments([]);
-    setStreamingAgent("gabriel");
-    setStreamingText("");
-    setLiveTransfers([]);
-    setLiveTools([]);
-    setLiveNavigation(null);
-    abortRef.current = null;
-  }
-
-  function handleNewSession() {
+  function performNewSession() {
     abortRef.current?.abort();
     if (typeof window !== "undefined" && parokiId) {
       window.localStorage.removeItem(getDockSessionKey(parokiId));
@@ -198,9 +249,22 @@ export function AgentBottomDock() {
     setSessionId(undefined);
     activeStreamSessionRef.current = undefined;
     setErrorMsg(null);
-    setLastFailedMsg(null);
+    setLastFailedPayload(null);
     setLiveQuestion(null);
+    setConfirmNewSession(false);
     resetStreamUI();
+  }
+
+  function handleNewSession() {
+    const hasActiveChat =
+      streaming ||
+      Boolean(pendingUserMsg) ||
+      Boolean(sessionId && (sessionDetail?.messages?.length ?? 0) > 0);
+    if (hasActiveChat) {
+      setConfirmNewSession(true);
+      return;
+    }
+    performNewSession();
   }
 
   async function handleSend(
@@ -210,7 +274,7 @@ export function AgentBottomDock() {
     const atts = opts?.attachments;
     const isRetry = opts?.retry ?? false;
     setErrorMsg(null);
-    setLastFailedMsg(null);
+    setLastFailedPayload(null);
     setPendingUserMsg(message);
     setPendingUserAttachments(atts ?? []);
     setStreaming(true);
@@ -223,6 +287,7 @@ export function AgentBottomDock() {
 
     const controller = new AbortController();
     abortRef.current = controller;
+    let gotAssistantFrame = false;
 
     try {
       await streamAgentChat({
@@ -256,11 +321,13 @@ export function AgentBottomDock() {
               break;
             }
             case "agent_transfer": {
+              gotAssistantFrame = true;
               setLiveTransfers((prev) => [...prev, frame.data]);
               setStreamingAgent(frame.data.to);
               break;
             }
             case "tool_start": {
+              gotAssistantFrame = true;
               setLiveTools((prev) => [
                 ...prev,
                 {
@@ -288,6 +355,7 @@ export function AgentBottomDock() {
               break;
             }
             case "token": {
+              gotAssistantFrame = true;
               setStreamingAgent(frame.data.agent || "gabriel");
               pendingTokenRef.current += frame.data.delta;
               if (rafTokenRef.current === null) {
@@ -303,6 +371,7 @@ export function AgentBottomDock() {
               break;
             }
             case "question": {
+              gotAssistantFrame = true;
               setLiveQuestion(frame.data);
               break;
             }
@@ -318,6 +387,10 @@ export function AgentBottomDock() {
                   location.pathname,
                   navigate,
                 );
+                if (isMobileRef.current) {
+                  setExpanded(false);
+                  setFullscreen(false);
+                }
               }
               break;
             }
@@ -329,7 +402,7 @@ export function AgentBottomDock() {
                   AGENT_ERRORS,
                 ),
               );
-              setLastFailedMsg(message);
+              setLastFailedPayload({ message, attachments: atts });
               break;
             }
             case "done": {
@@ -340,13 +413,19 @@ export function AgentBottomDock() {
       });
     } catch (err) {
       if (err instanceof DOMException && err.name === "AbortError") {
-        // User stopped stream
+        if (!gotAssistantFrame) {
+          setDraftRestore({
+            key: Date.now(),
+            text: message,
+            attachments: atts,
+          });
+        }
       } else if (err instanceof ApiError || err instanceof Error) {
         setErrorMsg(err.message);
-        setLastFailedMsg(message);
+        setLastFailedPayload({ message, attachments: atts });
       } else {
         setErrorMsg(t("agent.genericError"));
-        setLastFailedMsg(message);
+        setLastFailedPayload({ message, attachments: atts });
       }
     } finally {
       const targetSid = activeStreamSessionRef.current ?? sessionId;
@@ -402,9 +481,13 @@ export function AgentBottomDock() {
           <span className="max-w-44 truncate">
             {streaming ? t("agent.typingLabel") : t("agent.title")}
           </span>
+          {!streaming && errorMsg ? (
+            <span className="rounded-full bg-danger-bg px-2 py-0.5 text-xs font-medium text-danger-fg">
+              {t("agent.dockErrorShort")}
+            </span>
+          ) : null}
           <span className="sr-only">
             {` — ${t("agent.dockQuickPlaceholder")}`}
-            {!streaming && errorMsg ? ` (${t("agent.dockErrorBadge")})` : ""}
           </span>
         </button>
       </div>
@@ -430,22 +513,28 @@ export function AgentBottomDock() {
         <div
           ref={panelRef}
           id={panelId}
+          tabIndex={-1}
           role="dialog"
           aria-modal={isModalOverlay}
           aria-label={t("agent.title")}
           className={
             fullscreen
-              ? "pointer-events-auto flex h-full w-full flex-col overflow-hidden bg-canvas pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] shadow-2xl transition-all duration-200 ease-out sm:rounded-2xl sm:border sm:border-line sm:pt-0 sm:pb-0 motion-reduce:transition-none"
-              : "pointer-events-auto flex h-full w-full flex-col overflow-hidden bg-canvas pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] shadow-2xl transition-all duration-200 ease-out sm:h-[min(680px,calc(100dvh-2.5rem))] sm:w-[min(440px,calc(100vw-2.5rem))] sm:rounded-2xl sm:border sm:border-line sm:pt-0 sm:pb-0 motion-reduce:transition-none"
+              ? "pointer-events-auto flex h-full w-full flex-col overflow-hidden bg-canvas pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] shadow-2xl outline-none transition-all duration-200 ease-out sm:rounded-2xl sm:border sm:border-line sm:pt-0 sm:pb-0 motion-reduce:transition-none"
+              : "pointer-events-auto flex h-full w-full flex-col overflow-hidden bg-canvas pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] shadow-2xl outline-none transition-all duration-200 ease-out sm:h-[min(680px,calc(100dvh-2.5rem))] sm:w-[min(440px,calc(100vw-2.5rem))] sm:rounded-2xl sm:border sm:border-line sm:pt-0 sm:pb-0 motion-reduce:transition-none"
           }
         >
           <header className="flex items-center justify-between gap-2 border-b border-line bg-surface px-3 py-2 sm:px-4">
             <div className="flex min-w-0 items-center gap-2.5">
               <AgentAvatar agent={streaming ? streamingAgent : "gabriel"} />
-              <div className="flex min-w-0 items-center gap-2">
+              <div className="min-w-0">
                 <h2 className="truncate text-sm font-semibold text-fg">
                   {sessionDetail?.title || t("agent.title")}
                 </h2>
+                {!sessionDetail?.title ? (
+                  <p className="truncate text-xs text-muted">
+                    {t("agent.dockQuickPlaceholder")}
+                  </p>
+                ) : null}
               </div>
             </div>
 
@@ -455,9 +544,12 @@ export function AgentBottomDock() {
                 onClick={handleNewSession}
                 aria-label={t("agent.newSession")}
                 title={t("agent.newSession")}
-                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-line bg-canvas text-fg transition-colors hover:bg-fg/6 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-xl text-xs font-medium text-muted transition-colors hover:bg-fg/6 hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:min-w-0 sm:px-2.5"
               >
-                <Plus aria-hidden className="size-4" />
+                <Plus aria-hidden className="size-4 shrink-0" />
+                <span className="hidden sm:inline">
+                  {t("agent.dockNewShort")}
+                </span>
               </button>
               <button
                 type="button"
@@ -472,7 +564,7 @@ export function AgentBottomDock() {
                     ? t("agent.dockRestore")
                     : t("agent.dockFullscreen")
                 }
-                className="hidden min-h-11 min-w-11 items-center justify-center rounded-xl border border-line bg-canvas text-fg transition-colors hover:bg-fg/6 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:inline-flex"
+                className="hidden min-h-11 min-w-11 items-center justify-center rounded-xl text-muted transition-colors hover:bg-fg/6 hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:inline-flex"
               >
                 {fullscreen ? (
                   <Minimize2 aria-hidden className="size-4" />
@@ -480,41 +572,80 @@ export function AgentBottomDock() {
                   <Maximize2 aria-hidden className="size-4" />
                 )}
               </button>
-              <Link
-                to={sessionId ? `/agent/sessions/${sessionId}` : "/agent"}
-                onClick={() => {
-                  setExpanded(false);
-                  setFullscreen(false);
-                }}
-                aria-label={t("agent.dockOpenFull")}
-                title={t("agent.dockOpenFull")}
-                className={
-                  fullscreen
-                    ? "inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-canvas px-3 text-xs font-medium text-fg transition-colors hover:bg-fg/6 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                    : "inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-line bg-canvas text-fg transition-colors hover:bg-fg/6 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                }
-              >
-                <ArrowUpRight aria-hidden className="size-4 text-primary" />
-                {fullscreen ? (
+              {streaming ? (
+                <button
+                  type="button"
+                  disabled
+                  aria-label={t("agent.dockOpenFull")}
+                  title={t("agent.dockOpenFullStreamingHint")}
+                  className="inline-flex min-h-11 min-w-11 cursor-not-allowed items-center justify-center gap-1 rounded-xl text-xs font-medium text-muted opacity-45 sm:min-w-0 sm:px-2.5"
+                >
+                  <ArrowUpRight aria-hidden className="size-4 text-primary" />
                   <span className="hidden sm:inline">
-                    {t("agent.dockOpenFull")}
+                    {fullscreen
+                      ? t("agent.dockOpenFull")
+                      : t("agent.dockOpenFullShort")}
                   </span>
-                ) : null}
-              </Link>
+                </button>
+              ) : (
+                <Link
+                  to={sessionId ? `/agent/sessions/${sessionId}` : "/agent"}
+                  onClick={() => {
+                    setExpanded(false);
+                    setFullscreen(false);
+                  }}
+                  aria-label={t("agent.dockOpenFull")}
+                  title={t("agent.dockOpenFull")}
+                  className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-xl text-xs font-medium text-muted transition-colors hover:bg-fg/6 hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:min-w-0 sm:px-2.5"
+                >
+                  <ArrowUpRight aria-hidden className="size-4 text-primary" />
+                  <span className="hidden sm:inline">
+                    {fullscreen
+                      ? t("agent.dockOpenFull")
+                      : t("agent.dockOpenFullShort")}
+                  </span>
+                </Link>
+              )}
               <button
                 type="button"
-                onClick={() => {
-                  setExpanded(false);
-                  setFullscreen(false);
-                }}
+                onClick={handleCollapse}
                 aria-label={t("agent.dockMinimize")}
                 title={t("agent.dockMinimize")}
-                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-line bg-canvas text-muted transition-colors hover:bg-fg/6 hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                className="inline-flex min-h-11 items-center justify-center gap-1 rounded-xl px-2.5 text-xs font-medium text-fg transition-colors hover:bg-fg/6 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
-                <ChevronDown aria-hidden className="size-4" />
+                <ChevronDown aria-hidden className="size-4 shrink-0" />
+                <span>{t("agent.dockMinimize")}</span>
               </button>
             </div>
           </header>
+
+          {confirmNewSession ? (
+            <div
+              role="region"
+              aria-label={t("agent.newSession")}
+              className="mx-3 mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface px-3 py-2 text-xs text-fg"
+            >
+              <span className="min-w-0 flex-1">
+                {t("agent.dockConfirmNewMessage")}
+              </span>
+              <div className="flex shrink-0 items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setConfirmNewSession(false)}
+                  className="inline-flex min-h-11 items-center rounded-lg border border-line bg-canvas px-2.5 font-medium text-fg hover:bg-fg/6 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                >
+                  {t("agent.cancel")}
+                </button>
+                <button
+                  type="button"
+                  onClick={performNewSession}
+                  className="inline-flex min-h-11 items-center rounded-lg bg-primary px-3 font-semibold text-on-primary hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                >
+                  {t("agent.dockConfirmNewAction")}
+                </button>
+              </div>
+            </div>
+          ) : null}
 
           {errorMsg ? (
             <div
@@ -522,11 +653,14 @@ export function AgentBottomDock() {
               className="mx-3 mt-2 flex items-center justify-between gap-2 rounded-xl border border-danger/30 bg-danger-bg px-3 py-2 text-xs text-danger-fg"
             >
               <span className="min-w-0 flex-1">{errorMsg}</span>
-              {lastFailedMsg !== null && !streaming ? (
+              {lastFailedPayload !== null && !streaming ? (
                 <button
                   type="button"
                   onClick={() =>
-                    void handleSend(lastFailedMsg, { retry: true })
+                    void handleSend(lastFailedPayload.message, {
+                      attachments: lastFailedPayload.attachments,
+                      retry: true,
+                    })
                   }
                   className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg border border-danger/30 bg-danger/10 px-2.5 py-1 font-medium text-danger-fg hover:bg-danger/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                 >
@@ -535,11 +669,41 @@ export function AgentBottomDock() {
                 </button>
               ) : null}
             </div>
+          ) : isSessionError && sessionId && !streaming ? (
+            <div
+              role="alert"
+              className="mx-3 mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-danger/30 bg-danger-bg px-3 py-2 text-xs text-danger-fg"
+            >
+              <span className="min-w-0 flex-1">
+                {t("agent.dockSessionLoadError")}
+              </span>
+              <div className="flex shrink-0 items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => void refetchSession()}
+                  className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-danger/30 bg-danger/10 px-2.5 font-medium text-danger-fg hover:bg-danger/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                >
+                  <RotateCcw aria-hidden className="size-3" />
+                  {t("agent.retry")}
+                </button>
+                <button
+                  type="button"
+                  onClick={performNewSession}
+                  className="inline-flex min-h-11 items-center rounded-lg border border-danger/30 bg-surface px-2.5 font-medium text-fg hover:bg-fg/6 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                >
+                  {t("agent.dockNewShort")}
+                </button>
+              </div>
+            </div>
           ) : null}
 
           <ChatTimeline
             messages={sessionDetail?.messages ?? []}
             loading={Boolean(sessionId) && isLoadingSession}
+            compact={!fullscreen}
+            starterPrompts={getContextualPromptKeys(location.pathname).map(
+              (k) => t(k),
+            )}
             pendingUserMessage={pendingUserMsg}
             pendingUserAttachments={pendingUserAttachments}
             streaming={streaming}
@@ -567,6 +731,7 @@ export function AgentBottomDock() {
             disabled={!hasParish}
             compact={!fullscreen}
             focusKey={expanded ? (sessionId ?? "dock-new") : "dock-closed"}
+            draftRestore={draftRestore}
             onSend={handleComposerSend}
             onStop={handleStop}
           />
