@@ -160,3 +160,10 @@ func TestMemorySearch_BM25_RRF_And_Isolation(t *testing.T) {
 	require.Equal(t, m1.ID, rrfRes[0].ID)
 	require.Greater(t, rrfRes[0].Score, 0.0)
 }
+
+func TestSearchMemories_NilSQLDB(t *testing.T) {
+	r := repo.New(nil, nil)
+	_, _, err := r.SearchMemories(context.Background(), uuid.New(), uuid.New(), "paroki", "", nil, nil, nil, 10)
+	require.Error(t, err)
+	require.Contains(t, err.Error(), "SQL DB")
+}

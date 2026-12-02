@@ -285,3 +285,27 @@ func TestBuildUserChatMessage(t *testing.T) {
 		require.Contains(t, msg.Content, pdfKey)
 	})
 }
+
+func TestValidateChatAttachments_TotalSizeCap(t *testing.T) {
+	p := authx.Principal{
+		ParokiID: uuid.New(),
+		UserID:   uuid.New(),
+	}
+	prefix := "agent/" + p.ParokiID.String() + "/" + p.UserID.String() + "/"
+
+	okAtts, err := validateChatAttachments(p, []domain.ChatAttachmentInput{
+		{Filename: "a.png", MimeType: "image/png", SizeBytes: 10 * 1024 * 1024, S3Key: prefix + "a.png"},
+		{Filename: "b.png", MimeType: "image/png", SizeBytes: 10 * 1024 * 1024, S3Key: prefix + "b.png"},
+	})
+	require.NoError(t, err)
+	require.Len(t, okAtts, 2)
+
+	_, err = validateChatAttachments(p, []domain.ChatAttachmentInput{
+		{Filename: "a.png", MimeType: "image/png", SizeBytes: 15 * 1024 * 1024, S3Key: prefix + "a.png"},
+		{Filename: "b.png", MimeType: "image/png", SizeBytes: 15 * 1024 * 1024, S3Key: prefix + "b.png"},
+	})
+	require.Error(t, err)
+	var de *errx.Error
+	require.ErrorAs(t, err, &de)
+	require.Equal(t, errx.KindValidation, de.Kind)
+}

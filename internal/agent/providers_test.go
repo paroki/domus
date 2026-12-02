@@ -106,3 +106,27 @@ func TestSyncProviderModels_Preserves4xxSentinels(t *testing.T) {
 	require.True(t, errors.As(err, &de))
 	require.Equal(t, errx.KindRateLimited, de.Kind)
 }
+
+func TestUpdateProvider_WhitespaceNameRejected(t *testing.T) {
+	ctx := context.Background()
+	db := testutil.NewEntClient(t)
+	cipher, err := crypt.New("0123456789abcdef0123456789abcdef")
+	require.NoError(t, err)
+	feat := agent.New(nil, slog.New(slog.DiscardHandler), agent.WithDB(db), agent.WithCipher(cipher))
+
+	prov, err := feat.CreateProvider(ctx, domain.CreateAgentProviderRequest{
+		Name:     "OpenAI Main",
+		Provider: "openai",
+		APIKey:   "sk-test",
+	})
+	require.NoError(t, err)
+
+	blank := "   "
+	_, err = feat.UpdateProvider(ctx, prov.ID, domain.UpdateAgentProviderRequest{
+		Name: &blank,
+	})
+	require.Error(t, err)
+	var de *errx.Error
+	require.ErrorAs(t, err, &de)
+	require.Equal(t, errx.KindValidation, de.Kind)
+}
