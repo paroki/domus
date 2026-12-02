@@ -1,5 +1,5 @@
 import { createSyncStoragePersister } from "@tanstack/query-sync-storage-persister";
-import { type Query, QueryCache, QueryClient } from "@tanstack/react-query";
+import { QueryCache, QueryClient } from "@tanstack/react-query";
 import type { Persister } from "@tanstack/react-query-persist-client";
 import { ApiError } from "./client";
 
@@ -46,7 +46,10 @@ export function createQueryPersister(): Persister {
   });
 }
 
-export function shouldDehydrateOfflineQuery(query: Query): boolean {
+export function shouldDehydrateOfflineQuery(query: {
+  queryKey: readonly unknown[];
+  state: { status: string };
+}): boolean {
   if (query.state.status !== "success") {
     return false;
   }

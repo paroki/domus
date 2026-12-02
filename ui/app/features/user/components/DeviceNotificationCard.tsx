@@ -149,13 +149,15 @@ export function DeviceNotificationCard() {
         token: JSON.stringify(sub.toJSON()),
         deviceName: navigator.userAgent.slice(0, 120),
       });
-      try {
-        window.localStorage.setItem(
-          `${WEB_PUSH_DEVICE_ID_PREFIX}${sub.endpoint}`,
-          res.id,
-        );
-      } catch {
-        // Ignore storage quota error
+      if (res.id) {
+        try {
+          window.localStorage.setItem(
+            `${WEB_PUSH_DEVICE_ID_PREFIX}${sub.endpoint}`,
+            res.id,
+          );
+        } catch {
+          // Ignore storage quota error
+        }
       }
       setWebSubscribed(true);
       setStatusMsg(t("notifications.webPushEnabledSuccess"));

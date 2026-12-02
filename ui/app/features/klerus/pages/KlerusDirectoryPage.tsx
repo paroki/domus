@@ -22,6 +22,7 @@ import {
   KLERUS_JENIS_OPTIONS,
   KLERUS_STATUS_OPTIONS,
   KLERUS_TAHBISAN_OPTIONS,
+  type KlerusJabatan,
   type KlerusJenis,
   type KlerusStatus,
   type KlerusTahbisan,
@@ -52,7 +53,7 @@ export default function KlerusDirectoryPage() {
   }, [activeParokiId]);
 
   const [q, setQ] = useState("");
-  const [jabatan, setJabatan] = useState("");
+  const [jabatan, setJabatan] = useState<KlerusJabatan | "">("");
   const [tahbisan, setTahbisan] = useState<KlerusTahbisan | "">("");
   const [jenis, setJenis] = useState<KlerusJenis | "">("");
   const [kongregasi, setKongregasi] = useState("");
@@ -170,7 +171,7 @@ export default function KlerusDirectoryPage() {
           <select
             id="klerus-filter-jabatan"
             value={jabatan}
-            onChange={(e) => setJabatan(e.target.value)}
+            onChange={(e) => setJabatan(e.target.value as KlerusJabatan | "")}
             className={inputCls}
           >
             <option value="">Semua Jabatan</option>
