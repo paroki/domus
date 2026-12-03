@@ -129,7 +129,9 @@ var (
 		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
 		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
 		{Name: "paroki_id", Type: field.TypeUUID},
-		{Name: "user_id", Type: field.TypeUUID},
+		{Name: "user_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "channel", Type: field.TypeEnum, Enums: []string{"web", "whatsapp_group"}, Default: "web"},
+		{Name: "org_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "title", Type: field.TypeString, Default: "Percakapan Baru"},
 		{Name: "model_id", Type: field.TypeString, Nullable: true},
 		{Name: "last_message_at", Type: field.TypeTime},
@@ -143,7 +145,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "agent_sessions_agent_providers_sessions",
-				Columns:    []*schema.Column{AgentSessionsColumns[11]},
+				Columns:    []*schema.Column{AgentSessionsColumns[13]},
 				RefColumns: []*schema.Column{AgentProvidersColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
@@ -152,12 +154,25 @@ var (
 			{
 				Name:    "agentsession_paroki_id_user_id_last_message_at",
 				Unique:  false,
-				Columns: []*schema.Column{AgentSessionsColumns[6], AgentSessionsColumns[7], AgentSessionsColumns[10]},
+				Columns: []*schema.Column{AgentSessionsColumns[6], AgentSessionsColumns[7], AgentSessionsColumns[12]},
 			},
 			{
 				Name:    "agentsession_provider_id",
 				Unique:  false,
-				Columns: []*schema.Column{AgentSessionsColumns[11]},
+				Columns: []*schema.Column{AgentSessionsColumns[13]},
+			},
+			{
+				Name:    "agentsession_paroki_id_org_id_channel",
+				Unique:  false,
+				Columns: []*schema.Column{AgentSessionsColumns[6], AgentSessionsColumns[9], AgentSessionsColumns[8]},
+			},
+			{
+				Name:    "agent_sessions_paroki_org_wa_group_active_uq",
+				Unique:  true,
+				Columns: []*schema.Column{AgentSessionsColumns[6], AgentSessionsColumns[9]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "channel = 'whatsapp_group' AND deleted_at IS NULL",
+				},
 			},
 		},
 	}
@@ -1329,6 +1344,39 @@ var (
 			},
 		},
 	}
+	// OrgNotificationLogsColumns holds the columns for the "org_notification_logs" table.
+	OrgNotificationLogsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "org_id", Type: field.TypeUUID},
+		{Name: "paroki_id", Type: field.TypeUUID},
+		{Name: "kind", Type: field.TypeString},
+		{Name: "ref_id", Type: field.TypeUUID},
+		{Name: "event_start_at", Type: field.TypeTime},
+		{Name: "window", Type: field.TypeString},
+		{Name: "sent_at", Type: field.TypeTime},
+	}
+	// OrgNotificationLogsTable holds the schema information for the "org_notification_logs" table.
+	OrgNotificationLogsTable = &schema.Table{
+		Name:       "org_notification_logs",
+		Columns:    OrgNotificationLogsColumns,
+		PrimaryKey: []*schema.Column{OrgNotificationLogsColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "orgnotificationlog_org_id_kind_ref_id_event_start_at_window",
+				Unique:  true,
+				Columns: []*schema.Column{OrgNotificationLogsColumns[5], OrgNotificationLogsColumns[7], OrgNotificationLogsColumns[8], OrgNotificationLogsColumns[9], OrgNotificationLogsColumns[10]},
+			},
+			{
+				Name:    "orgnotificationlog_sent_at",
+				Unique:  false,
+				Columns: []*schema.Column{OrgNotificationLogsColumns[11]},
+			},
+		},
+	}
 	// OrgPeriodeColumns holds the columns for the "org_periode" table.
 	OrgPeriodeColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
@@ -1405,6 +1453,11 @@ var (
 		{Name: "name", Type: field.TypeString},
 		{Name: "description", Type: field.TypeString, Nullable: true},
 		{Name: "active", Type: field.TypeBool, Default: true},
+		{Name: "whatsapp_group_jid", Type: field.TypeString, Nullable: true},
+		{Name: "whatsapp_linked_at", Type: field.TypeTime, Nullable: true},
+		{Name: "whatsapp_bind_code", Type: field.TypeString, Nullable: true},
+		{Name: "whatsapp_bind_code_expires_at", Type: field.TypeTime, Nullable: true},
+		{Name: "whatsapp_agent_prompt", Type: field.TypeString, Nullable: true, Size: 2147483647},
 		{Name: "parent_id", Type: field.TypeUUID, Nullable: true},
 	}
 	// OrgsTable holds the schema information for the "orgs" table.
@@ -1415,7 +1468,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "orgs_orgs_children",
-				Columns:    []*schema.Column{OrgsColumns[15]},
+				Columns:    []*schema.Column{OrgsColumns[20]},
 				RefColumns: []*schema.Column{OrgsColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
@@ -1445,12 +1498,12 @@ var (
 			{
 				Name:    "organization_paroki_id_parent_id",
 				Unique:  false,
-				Columns: []*schema.Column{OrgsColumns[6], OrgsColumns[15]},
+				Columns: []*schema.Column{OrgsColumns[6], OrgsColumns[20]},
 			},
 			{
 				Name:    "organization_parent_id",
 				Unique:  false,
-				Columns: []*schema.Column{OrgsColumns[15]},
+				Columns: []*schema.Column{OrgsColumns[20]},
 			},
 			{
 				Name:    "organization_paroki_id_wilayah_id",
@@ -1466,6 +1519,22 @@ var (
 				Name:    "organization_paroki_id_created_at_id",
 				Unique:  false,
 				Columns: []*schema.Column{OrgsColumns[6], OrgsColumns[1], OrgsColumns[0]},
+			},
+			{
+				Name:    "orgs_whatsapp_group_jid_active_uq",
+				Unique:  true,
+				Columns: []*schema.Column{OrgsColumns[15]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "deleted_at IS NULL",
+				},
+			},
+			{
+				Name:    "orgs_whatsapp_bind_code_active_uq",
+				Unique:  true,
+				Columns: []*schema.Column{OrgsColumns[17]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "whatsapp_bind_code IS NOT NULL AND deleted_at IS NULL",
+				},
 			},
 		},
 	}
@@ -2299,6 +2368,7 @@ var (
 		OrgInvitesTable,
 		OrgJabatanTable,
 		OrgMembersTable,
+		OrgNotificationLogsTable,
 		OrgPeriodeTable,
 		OrgsTable,
 		RefParokiTable,
@@ -2419,6 +2489,9 @@ func init() {
 	OrgMembersTable.ForeignKeys[0].RefTable = OrgsTable
 	OrgMembersTable.Annotation = &entsql.Annotation{
 		Table: "org_members",
+	}
+	OrgNotificationLogsTable.Annotation = &entsql.Annotation{
+		Table: "org_notification_logs",
 	}
 	OrgPeriodeTable.ForeignKeys[0].RefTable = OrgsTable
 	OrgPeriodeTable.Annotation = &entsql.Annotation{

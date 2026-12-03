@@ -91,6 +91,11 @@ func UserID(v uuid.UUID) predicate.AgentSession {
 	return predicate.AgentSession(sql.FieldEQ(FieldUserID, v))
 }
 
+// OrgID applies equality check predicate on the "org_id" field. It's identical to OrgIDEQ.
+func OrgID(v uuid.UUID) predicate.AgentSession {
+	return predicate.AgentSession(sql.FieldEQ(FieldOrgID, v))
+}
+
 // Title applies equality check predicate on the "title" field. It's identical to TitleEQ.
 func Title(v string) predicate.AgentSession {
 	return predicate.AgentSession(sql.FieldEQ(FieldTitle, v))
@@ -419,6 +424,86 @@ func UserIDLT(v uuid.UUID) predicate.AgentSession {
 // UserIDLTE applies the LTE predicate on the "user_id" field.
 func UserIDLTE(v uuid.UUID) predicate.AgentSession {
 	return predicate.AgentSession(sql.FieldLTE(FieldUserID, v))
+}
+
+// UserIDIsNil applies the IsNil predicate on the "user_id" field.
+func UserIDIsNil() predicate.AgentSession {
+	return predicate.AgentSession(sql.FieldIsNull(FieldUserID))
+}
+
+// UserIDNotNil applies the NotNil predicate on the "user_id" field.
+func UserIDNotNil() predicate.AgentSession {
+	return predicate.AgentSession(sql.FieldNotNull(FieldUserID))
+}
+
+// ChannelEQ applies the EQ predicate on the "channel" field.
+func ChannelEQ(v Channel) predicate.AgentSession {
+	return predicate.AgentSession(sql.FieldEQ(FieldChannel, v))
+}
+
+// ChannelNEQ applies the NEQ predicate on the "channel" field.
+func ChannelNEQ(v Channel) predicate.AgentSession {
+	return predicate.AgentSession(sql.FieldNEQ(FieldChannel, v))
+}
+
+// ChannelIn applies the In predicate on the "channel" field.
+func ChannelIn(vs ...Channel) predicate.AgentSession {
+	return predicate.AgentSession(sql.FieldIn(FieldChannel, vs...))
+}
+
+// ChannelNotIn applies the NotIn predicate on the "channel" field.
+func ChannelNotIn(vs ...Channel) predicate.AgentSession {
+	return predicate.AgentSession(sql.FieldNotIn(FieldChannel, vs...))
+}
+
+// OrgIDEQ applies the EQ predicate on the "org_id" field.
+func OrgIDEQ(v uuid.UUID) predicate.AgentSession {
+	return predicate.AgentSession(sql.FieldEQ(FieldOrgID, v))
+}
+
+// OrgIDNEQ applies the NEQ predicate on the "org_id" field.
+func OrgIDNEQ(v uuid.UUID) predicate.AgentSession {
+	return predicate.AgentSession(sql.FieldNEQ(FieldOrgID, v))
+}
+
+// OrgIDIn applies the In predicate on the "org_id" field.
+func OrgIDIn(vs ...uuid.UUID) predicate.AgentSession {
+	return predicate.AgentSession(sql.FieldIn(FieldOrgID, vs...))
+}
+
+// OrgIDNotIn applies the NotIn predicate on the "org_id" field.
+func OrgIDNotIn(vs ...uuid.UUID) predicate.AgentSession {
+	return predicate.AgentSession(sql.FieldNotIn(FieldOrgID, vs...))
+}
+
+// OrgIDGT applies the GT predicate on the "org_id" field.
+func OrgIDGT(v uuid.UUID) predicate.AgentSession {
+	return predicate.AgentSession(sql.FieldGT(FieldOrgID, v))
+}
+
+// OrgIDGTE applies the GTE predicate on the "org_id" field.
+func OrgIDGTE(v uuid.UUID) predicate.AgentSession {
+	return predicate.AgentSession(sql.FieldGTE(FieldOrgID, v))
+}
+
+// OrgIDLT applies the LT predicate on the "org_id" field.
+func OrgIDLT(v uuid.UUID) predicate.AgentSession {
+	return predicate.AgentSession(sql.FieldLT(FieldOrgID, v))
+}
+
+// OrgIDLTE applies the LTE predicate on the "org_id" field.
+func OrgIDLTE(v uuid.UUID) predicate.AgentSession {
+	return predicate.AgentSession(sql.FieldLTE(FieldOrgID, v))
+}
+
+// OrgIDIsNil applies the IsNil predicate on the "org_id" field.
+func OrgIDIsNil() predicate.AgentSession {
+	return predicate.AgentSession(sql.FieldIsNull(FieldOrgID))
+}
+
+// OrgIDNotNil applies the NotNil predicate on the "org_id" field.
+func OrgIDNotNil() predicate.AgentSession {
+	return predicate.AgentSession(sql.FieldNotNull(FieldOrgID))
 }
 
 // TitleEQ applies the EQ predicate on the "title" field.

@@ -264,10 +264,14 @@ func (r *Repository) ListMessages(ctx context.Context, parokiID, userID, session
 }
 
 func toSessionResponse(row *ent.AgentSession) domain.SessionResponse {
+	var userID uuid.UUID
+	if row.UserID != nil {
+		userID = *row.UserID
+	}
 	return domain.SessionResponse{
 		ID:            row.ID,
 		ParokiID:      row.ParokiID,
-		UserID:        row.UserID,
+		UserID:        userID,
 		Title:         row.Title,
 		ProviderID:    row.ProviderID,
 		ModelID:       row.ModelID,

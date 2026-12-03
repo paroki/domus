@@ -48,6 +48,16 @@ type Organization struct {
 	Description *string `json:"description,omitempty"`
 	// Active holds the value of the "active" field.
 	Active bool `json:"active,omitempty"`
+	// WhatsappGroupJid holds the value of the "whatsapp_group_jid" field.
+	WhatsappGroupJid *string `json:"whatsapp_group_jid,omitempty"`
+	// WhatsappLinkedAt holds the value of the "whatsapp_linked_at" field.
+	WhatsappLinkedAt *time.Time `json:"whatsapp_linked_at,omitempty"`
+	// WhatsappBindCode holds the value of the "whatsapp_bind_code" field.
+	WhatsappBindCode *string `json:"whatsapp_bind_code,omitempty"`
+	// WhatsappBindCodeExpiresAt holds the value of the "whatsapp_bind_code_expires_at" field.
+	WhatsappBindCodeExpiresAt *time.Time `json:"whatsapp_bind_code_expires_at,omitempty"`
+	// WhatsappAgentPrompt holds the value of the "whatsapp_agent_prompt" field.
+	WhatsappAgentPrompt *string `json:"whatsapp_agent_prompt,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the OrganizationQuery when eager-loading is set.
 	Edges        OrganizationEdges `json:"edges"`
@@ -140,9 +150,9 @@ func (*Organization) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullBool)
 		case organization.FieldCode:
 			values[i] = new(sql.NullInt64)
-		case organization.FieldJenis, organization.FieldSlug, organization.FieldName, organization.FieldDescription:
+		case organization.FieldJenis, organization.FieldSlug, organization.FieldName, organization.FieldDescription, organization.FieldWhatsappGroupJid, organization.FieldWhatsappBindCode, organization.FieldWhatsappAgentPrompt:
 			values[i] = new(sql.NullString)
-		case organization.FieldCreatedAt, organization.FieldUpdatedAt, organization.FieldDeletedAt:
+		case organization.FieldCreatedAt, organization.FieldUpdatedAt, organization.FieldDeletedAt, organization.FieldWhatsappLinkedAt, organization.FieldWhatsappBindCodeExpiresAt:
 			values[i] = new(sql.NullTime)
 		case organization.FieldID, organization.FieldParokiID:
 			values[i] = new(uuid.UUID)
@@ -263,6 +273,41 @@ func (_m *Organization) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field active", values[i])
 			} else if value.Valid {
 				_m.Active = value.Bool
+			}
+		case organization.FieldWhatsappGroupJid:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field whatsapp_group_jid", values[i])
+			} else if value.Valid {
+				_m.WhatsappGroupJid = new(string)
+				*_m.WhatsappGroupJid = value.String
+			}
+		case organization.FieldWhatsappLinkedAt:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field whatsapp_linked_at", values[i])
+			} else if value.Valid {
+				_m.WhatsappLinkedAt = new(time.Time)
+				*_m.WhatsappLinkedAt = value.Time
+			}
+		case organization.FieldWhatsappBindCode:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field whatsapp_bind_code", values[i])
+			} else if value.Valid {
+				_m.WhatsappBindCode = new(string)
+				*_m.WhatsappBindCode = value.String
+			}
+		case organization.FieldWhatsappBindCodeExpiresAt:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field whatsapp_bind_code_expires_at", values[i])
+			} else if value.Valid {
+				_m.WhatsappBindCodeExpiresAt = new(time.Time)
+				*_m.WhatsappBindCodeExpiresAt = value.Time
+			}
+		case organization.FieldWhatsappAgentPrompt:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field whatsapp_agent_prompt", values[i])
+			} else if value.Valid {
+				_m.WhatsappAgentPrompt = new(string)
+				*_m.WhatsappAgentPrompt = value.String
 			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
@@ -388,6 +433,31 @@ func (_m *Organization) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("active=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Active))
+	builder.WriteString(", ")
+	if v := _m.WhatsappGroupJid; v != nil {
+		builder.WriteString("whatsapp_group_jid=")
+		builder.WriteString(*v)
+	}
+	builder.WriteString(", ")
+	if v := _m.WhatsappLinkedAt; v != nil {
+		builder.WriteString("whatsapp_linked_at=")
+		builder.WriteString(v.Format(time.ANSIC))
+	}
+	builder.WriteString(", ")
+	if v := _m.WhatsappBindCode; v != nil {
+		builder.WriteString("whatsapp_bind_code=")
+		builder.WriteString(*v)
+	}
+	builder.WriteString(", ")
+	if v := _m.WhatsappBindCodeExpiresAt; v != nil {
+		builder.WriteString("whatsapp_bind_code_expires_at=")
+		builder.WriteString(v.Format(time.ANSIC))
+	}
+	builder.WriteString(", ")
+	if v := _m.WhatsappAgentPrompt; v != nil {
+		builder.WriteString("whatsapp_agent_prompt=")
+		builder.WriteString(*v)
+	}
 	builder.WriteByte(')')
 	return builder.String()
 }

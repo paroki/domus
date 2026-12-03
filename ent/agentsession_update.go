@@ -126,6 +126,46 @@ func (_u *AgentSessionUpdate) SetNillableUserID(v *uuid.UUID) *AgentSessionUpdat
 	return _u
 }
 
+// ClearUserID clears the value of the "user_id" field.
+func (_u *AgentSessionUpdate) ClearUserID() *AgentSessionUpdate {
+	_u.mutation.ClearUserID()
+	return _u
+}
+
+// SetChannel sets the "channel" field.
+func (_u *AgentSessionUpdate) SetChannel(v agentsession.Channel) *AgentSessionUpdate {
+	_u.mutation.SetChannel(v)
+	return _u
+}
+
+// SetNillableChannel sets the "channel" field if the given value is not nil.
+func (_u *AgentSessionUpdate) SetNillableChannel(v *agentsession.Channel) *AgentSessionUpdate {
+	if v != nil {
+		_u.SetChannel(*v)
+	}
+	return _u
+}
+
+// SetOrgID sets the "org_id" field.
+func (_u *AgentSessionUpdate) SetOrgID(v uuid.UUID) *AgentSessionUpdate {
+	_u.mutation.SetOrgID(v)
+	return _u
+}
+
+// SetNillableOrgID sets the "org_id" field if the given value is not nil.
+func (_u *AgentSessionUpdate) SetNillableOrgID(v *uuid.UUID) *AgentSessionUpdate {
+	if v != nil {
+		_u.SetOrgID(*v)
+	}
+	return _u
+}
+
+// ClearOrgID clears the value of the "org_id" field.
+func (_u *AgentSessionUpdate) ClearOrgID() *AgentSessionUpdate {
+	_u.mutation.ClearOrgID()
+	return _u
+}
+
 // SetTitle sets the "title" field.
 func (_u *AgentSessionUpdate) SetTitle(v string) *AgentSessionUpdate {
 	_u.mutation.SetTitle(v)
@@ -324,7 +364,20 @@ func (_u *AgentSessionUpdate) defaults() error {
 	return nil
 }
 
+// check runs all checks and user-defined validators on the builder.
+func (_u *AgentSessionUpdate) check() error {
+	if v, ok := _u.mutation.Channel(); ok {
+		if err := agentsession.ChannelValidator(v); err != nil {
+			return &ValidationError{Name: "channel", err: fmt.Errorf(`ent: validator failed for field "AgentSession.channel": %w`, err)}
+		}
+	}
+	return nil
+}
+
 func (_u *AgentSessionUpdate) sqlSave(ctx context.Context) (_node int, err error) {
+	if err := _u.check(); err != nil {
+		return _node, err
+	}
 	_spec := sqlgraph.NewUpdateSpec(agentsession.Table, agentsession.Columns, sqlgraph.NewFieldSpec(agentsession.FieldID, field.TypeUUID))
 	if ps := _u.mutation.predicates; len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
@@ -359,6 +412,18 @@ func (_u *AgentSessionUpdate) sqlSave(ctx context.Context) (_node int, err error
 	}
 	if value, ok := _u.mutation.UserID(); ok {
 		_spec.SetField(agentsession.FieldUserID, field.TypeUUID, value)
+	}
+	if _u.mutation.UserIDCleared() {
+		_spec.ClearField(agentsession.FieldUserID, field.TypeUUID)
+	}
+	if value, ok := _u.mutation.Channel(); ok {
+		_spec.SetField(agentsession.FieldChannel, field.TypeEnum, value)
+	}
+	if value, ok := _u.mutation.OrgID(); ok {
+		_spec.SetField(agentsession.FieldOrgID, field.TypeUUID, value)
+	}
+	if _u.mutation.OrgIDCleared() {
+		_spec.ClearField(agentsession.FieldOrgID, field.TypeUUID)
 	}
 	if value, ok := _u.mutation.Title(); ok {
 		_spec.SetField(agentsession.FieldTitle, field.TypeString, value)
@@ -605,6 +670,46 @@ func (_u *AgentSessionUpdateOne) SetNillableUserID(v *uuid.UUID) *AgentSessionUp
 	return _u
 }
 
+// ClearUserID clears the value of the "user_id" field.
+func (_u *AgentSessionUpdateOne) ClearUserID() *AgentSessionUpdateOne {
+	_u.mutation.ClearUserID()
+	return _u
+}
+
+// SetChannel sets the "channel" field.
+func (_u *AgentSessionUpdateOne) SetChannel(v agentsession.Channel) *AgentSessionUpdateOne {
+	_u.mutation.SetChannel(v)
+	return _u
+}
+
+// SetNillableChannel sets the "channel" field if the given value is not nil.
+func (_u *AgentSessionUpdateOne) SetNillableChannel(v *agentsession.Channel) *AgentSessionUpdateOne {
+	if v != nil {
+		_u.SetChannel(*v)
+	}
+	return _u
+}
+
+// SetOrgID sets the "org_id" field.
+func (_u *AgentSessionUpdateOne) SetOrgID(v uuid.UUID) *AgentSessionUpdateOne {
+	_u.mutation.SetOrgID(v)
+	return _u
+}
+
+// SetNillableOrgID sets the "org_id" field if the given value is not nil.
+func (_u *AgentSessionUpdateOne) SetNillableOrgID(v *uuid.UUID) *AgentSessionUpdateOne {
+	if v != nil {
+		_u.SetOrgID(*v)
+	}
+	return _u
+}
+
+// ClearOrgID clears the value of the "org_id" field.
+func (_u *AgentSessionUpdateOne) ClearOrgID() *AgentSessionUpdateOne {
+	_u.mutation.ClearOrgID()
+	return _u
+}
+
 // SetTitle sets the "title" field.
 func (_u *AgentSessionUpdateOne) SetTitle(v string) *AgentSessionUpdateOne {
 	_u.mutation.SetTitle(v)
@@ -816,7 +921,20 @@ func (_u *AgentSessionUpdateOne) defaults() error {
 	return nil
 }
 
+// check runs all checks and user-defined validators on the builder.
+func (_u *AgentSessionUpdateOne) check() error {
+	if v, ok := _u.mutation.Channel(); ok {
+		if err := agentsession.ChannelValidator(v); err != nil {
+			return &ValidationError{Name: "channel", err: fmt.Errorf(`ent: validator failed for field "AgentSession.channel": %w`, err)}
+		}
+	}
+	return nil
+}
+
 func (_u *AgentSessionUpdateOne) sqlSave(ctx context.Context) (_node *AgentSession, err error) {
+	if err := _u.check(); err != nil {
+		return _node, err
+	}
 	_spec := sqlgraph.NewUpdateSpec(agentsession.Table, agentsession.Columns, sqlgraph.NewFieldSpec(agentsession.FieldID, field.TypeUUID))
 	id, ok := _u.mutation.ID()
 	if !ok {
@@ -868,6 +986,18 @@ func (_u *AgentSessionUpdateOne) sqlSave(ctx context.Context) (_node *AgentSessi
 	}
 	if value, ok := _u.mutation.UserID(); ok {
 		_spec.SetField(agentsession.FieldUserID, field.TypeUUID, value)
+	}
+	if _u.mutation.UserIDCleared() {
+		_spec.ClearField(agentsession.FieldUserID, field.TypeUUID)
+	}
+	if value, ok := _u.mutation.Channel(); ok {
+		_spec.SetField(agentsession.FieldChannel, field.TypeEnum, value)
+	}
+	if value, ok := _u.mutation.OrgID(); ok {
+		_spec.SetField(agentsession.FieldOrgID, field.TypeUUID, value)
+	}
+	if _u.mutation.OrgIDCleared() {
+		_spec.ClearField(agentsession.FieldOrgID, field.TypeUUID)
 	}
 	if value, ok := _u.mutation.Title(); ok {
 		_spec.SetField(agentsession.FieldTitle, field.TypeString, value)

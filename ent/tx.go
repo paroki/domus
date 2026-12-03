@@ -62,6 +62,8 @@ type Tx struct {
 	OrgJabatan *OrgJabatanClient
 	// OrgMember is the client for interacting with the OrgMember builders.
 	OrgMember *OrgMemberClient
+	// OrgNotificationLog is the client for interacting with the OrgNotificationLog builders.
+	OrgNotificationLog *OrgNotificationLogClient
 	// OrgPeriode is the client for interacting with the OrgPeriode builders.
 	OrgPeriode *OrgPeriodeClient
 	// Organization is the client for interacting with the Organization builders.
@@ -252,6 +254,7 @@ func (tx *Tx) init() {
 	tx.OrgInvite = NewOrgInviteClient(tx.config)
 	tx.OrgJabatan = NewOrgJabatanClient(tx.config)
 	tx.OrgMember = NewOrgMemberClient(tx.config)
+	tx.OrgNotificationLog = NewOrgNotificationLogClient(tx.config)
 	tx.OrgPeriode = NewOrgPeriodeClient(tx.config)
 	tx.Organization = NewOrganizationClient(tx.config)
 	tx.Paroki = NewParokiClient(tx.config)

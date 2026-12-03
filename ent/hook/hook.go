@@ -309,6 +309,18 @@ func (f OrgMemberFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, e
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.OrgMemberMutation", m)
 }
 
+// The OrgNotificationLogFunc type is an adapter to allow the use of ordinary
+// function as OrgNotificationLog mutator.
+type OrgNotificationLogFunc func(context.Context, *ent.OrgNotificationLogMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f OrgNotificationLogFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.OrgNotificationLogMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.OrgNotificationLogMutation", m)
+}
+
 // The OrgPeriodeFunc type is an adapter to allow the use of ordinary
 // function as OrgPeriode mutator.
 type OrgPeriodeFunc func(context.Context, *ent.OrgPeriodeMutation) (ent.Value, error)

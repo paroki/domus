@@ -47,6 +47,16 @@ const (
 	FieldDescription = "description"
 	// FieldActive holds the string denoting the active field in the database.
 	FieldActive = "active"
+	// FieldWhatsappGroupJid holds the string denoting the whatsapp_group_jid field in the database.
+	FieldWhatsappGroupJid = "whatsapp_group_jid"
+	// FieldWhatsappLinkedAt holds the string denoting the whatsapp_linked_at field in the database.
+	FieldWhatsappLinkedAt = "whatsapp_linked_at"
+	// FieldWhatsappBindCode holds the string denoting the whatsapp_bind_code field in the database.
+	FieldWhatsappBindCode = "whatsapp_bind_code"
+	// FieldWhatsappBindCodeExpiresAt holds the string denoting the whatsapp_bind_code_expires_at field in the database.
+	FieldWhatsappBindCodeExpiresAt = "whatsapp_bind_code_expires_at"
+	// FieldWhatsappAgentPrompt holds the string denoting the whatsapp_agent_prompt field in the database.
+	FieldWhatsappAgentPrompt = "whatsapp_agent_prompt"
 	// EdgeParent holds the string denoting the parent edge name in mutations.
 	EdgeParent = "parent"
 	// EdgeChildren holds the string denoting the children edge name in mutations.
@@ -117,6 +127,11 @@ var Columns = []string{
 	FieldName,
 	FieldDescription,
 	FieldActive,
+	FieldWhatsappGroupJid,
+	FieldWhatsappLinkedAt,
+	FieldWhatsappBindCode,
+	FieldWhatsappBindCodeExpiresAt,
+	FieldWhatsappAgentPrompt,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -263,6 +278,31 @@ func ByDescription(opts ...sql.OrderTermOption) OrderOption {
 // ByActive orders the results by the active field.
 func ByActive(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldActive, opts...).ToFunc()
+}
+
+// ByWhatsappGroupJid orders the results by the whatsapp_group_jid field.
+func ByWhatsappGroupJid(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldWhatsappGroupJid, opts...).ToFunc()
+}
+
+// ByWhatsappLinkedAt orders the results by the whatsapp_linked_at field.
+func ByWhatsappLinkedAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldWhatsappLinkedAt, opts...).ToFunc()
+}
+
+// ByWhatsappBindCode orders the results by the whatsapp_bind_code field.
+func ByWhatsappBindCode(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldWhatsappBindCode, opts...).ToFunc()
+}
+
+// ByWhatsappBindCodeExpiresAt orders the results by the whatsapp_bind_code_expires_at field.
+func ByWhatsappBindCodeExpiresAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldWhatsappBindCodeExpiresAt, opts...).ToFunc()
+}
+
+// ByWhatsappAgentPrompt orders the results by the whatsapp_agent_prompt field.
+func ByWhatsappAgentPrompt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldWhatsappAgentPrompt, opts...).ToFunc()
 }
 
 // ByParentField orders the results by parent field.

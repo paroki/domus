@@ -270,6 +270,106 @@ func (_u *OrganizationUpdate) SetNillableActive(v *bool) *OrganizationUpdate {
 	return _u
 }
 
+// SetWhatsappGroupJid sets the "whatsapp_group_jid" field.
+func (_u *OrganizationUpdate) SetWhatsappGroupJid(v string) *OrganizationUpdate {
+	_u.mutation.SetWhatsappGroupJid(v)
+	return _u
+}
+
+// SetNillableWhatsappGroupJid sets the "whatsapp_group_jid" field if the given value is not nil.
+func (_u *OrganizationUpdate) SetNillableWhatsappGroupJid(v *string) *OrganizationUpdate {
+	if v != nil {
+		_u.SetWhatsappGroupJid(*v)
+	}
+	return _u
+}
+
+// ClearWhatsappGroupJid clears the value of the "whatsapp_group_jid" field.
+func (_u *OrganizationUpdate) ClearWhatsappGroupJid() *OrganizationUpdate {
+	_u.mutation.ClearWhatsappGroupJid()
+	return _u
+}
+
+// SetWhatsappLinkedAt sets the "whatsapp_linked_at" field.
+func (_u *OrganizationUpdate) SetWhatsappLinkedAt(v time.Time) *OrganizationUpdate {
+	_u.mutation.SetWhatsappLinkedAt(v)
+	return _u
+}
+
+// SetNillableWhatsappLinkedAt sets the "whatsapp_linked_at" field if the given value is not nil.
+func (_u *OrganizationUpdate) SetNillableWhatsappLinkedAt(v *time.Time) *OrganizationUpdate {
+	if v != nil {
+		_u.SetWhatsappLinkedAt(*v)
+	}
+	return _u
+}
+
+// ClearWhatsappLinkedAt clears the value of the "whatsapp_linked_at" field.
+func (_u *OrganizationUpdate) ClearWhatsappLinkedAt() *OrganizationUpdate {
+	_u.mutation.ClearWhatsappLinkedAt()
+	return _u
+}
+
+// SetWhatsappBindCode sets the "whatsapp_bind_code" field.
+func (_u *OrganizationUpdate) SetWhatsappBindCode(v string) *OrganizationUpdate {
+	_u.mutation.SetWhatsappBindCode(v)
+	return _u
+}
+
+// SetNillableWhatsappBindCode sets the "whatsapp_bind_code" field if the given value is not nil.
+func (_u *OrganizationUpdate) SetNillableWhatsappBindCode(v *string) *OrganizationUpdate {
+	if v != nil {
+		_u.SetWhatsappBindCode(*v)
+	}
+	return _u
+}
+
+// ClearWhatsappBindCode clears the value of the "whatsapp_bind_code" field.
+func (_u *OrganizationUpdate) ClearWhatsappBindCode() *OrganizationUpdate {
+	_u.mutation.ClearWhatsappBindCode()
+	return _u
+}
+
+// SetWhatsappBindCodeExpiresAt sets the "whatsapp_bind_code_expires_at" field.
+func (_u *OrganizationUpdate) SetWhatsappBindCodeExpiresAt(v time.Time) *OrganizationUpdate {
+	_u.mutation.SetWhatsappBindCodeExpiresAt(v)
+	return _u
+}
+
+// SetNillableWhatsappBindCodeExpiresAt sets the "whatsapp_bind_code_expires_at" field if the given value is not nil.
+func (_u *OrganizationUpdate) SetNillableWhatsappBindCodeExpiresAt(v *time.Time) *OrganizationUpdate {
+	if v != nil {
+		_u.SetWhatsappBindCodeExpiresAt(*v)
+	}
+	return _u
+}
+
+// ClearWhatsappBindCodeExpiresAt clears the value of the "whatsapp_bind_code_expires_at" field.
+func (_u *OrganizationUpdate) ClearWhatsappBindCodeExpiresAt() *OrganizationUpdate {
+	_u.mutation.ClearWhatsappBindCodeExpiresAt()
+	return _u
+}
+
+// SetWhatsappAgentPrompt sets the "whatsapp_agent_prompt" field.
+func (_u *OrganizationUpdate) SetWhatsappAgentPrompt(v string) *OrganizationUpdate {
+	_u.mutation.SetWhatsappAgentPrompt(v)
+	return _u
+}
+
+// SetNillableWhatsappAgentPrompt sets the "whatsapp_agent_prompt" field if the given value is not nil.
+func (_u *OrganizationUpdate) SetNillableWhatsappAgentPrompt(v *string) *OrganizationUpdate {
+	if v != nil {
+		_u.SetWhatsappAgentPrompt(*v)
+	}
+	return _u
+}
+
+// ClearWhatsappAgentPrompt clears the value of the "whatsapp_agent_prompt" field.
+func (_u *OrganizationUpdate) ClearWhatsappAgentPrompt() *OrganizationUpdate {
+	_u.mutation.ClearWhatsappAgentPrompt()
+	return _u
+}
+
 // SetParent sets the "parent" edge to the Organization entity.
 func (_u *OrganizationUpdate) SetParent(v *Organization) *OrganizationUpdate {
 	return _u.SetParentID(v.ID)
@@ -604,6 +704,36 @@ func (_u *OrganizationUpdate) sqlSave(ctx context.Context) (_node int, err error
 	}
 	if value, ok := _u.mutation.Active(); ok {
 		_spec.SetField(organization.FieldActive, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.WhatsappGroupJid(); ok {
+		_spec.SetField(organization.FieldWhatsappGroupJid, field.TypeString, value)
+	}
+	if _u.mutation.WhatsappGroupJidCleared() {
+		_spec.ClearField(organization.FieldWhatsappGroupJid, field.TypeString)
+	}
+	if value, ok := _u.mutation.WhatsappLinkedAt(); ok {
+		_spec.SetField(organization.FieldWhatsappLinkedAt, field.TypeTime, value)
+	}
+	if _u.mutation.WhatsappLinkedAtCleared() {
+		_spec.ClearField(organization.FieldWhatsappLinkedAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.WhatsappBindCode(); ok {
+		_spec.SetField(organization.FieldWhatsappBindCode, field.TypeString, value)
+	}
+	if _u.mutation.WhatsappBindCodeCleared() {
+		_spec.ClearField(organization.FieldWhatsappBindCode, field.TypeString)
+	}
+	if value, ok := _u.mutation.WhatsappBindCodeExpiresAt(); ok {
+		_spec.SetField(organization.FieldWhatsappBindCodeExpiresAt, field.TypeTime, value)
+	}
+	if _u.mutation.WhatsappBindCodeExpiresAtCleared() {
+		_spec.ClearField(organization.FieldWhatsappBindCodeExpiresAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.WhatsappAgentPrompt(); ok {
+		_spec.SetField(organization.FieldWhatsappAgentPrompt, field.TypeString, value)
+	}
+	if _u.mutation.WhatsappAgentPromptCleared() {
+		_spec.ClearField(organization.FieldWhatsappAgentPrompt, field.TypeString)
 	}
 	if _u.mutation.ParentCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -1116,6 +1246,106 @@ func (_u *OrganizationUpdateOne) SetNillableActive(v *bool) *OrganizationUpdateO
 	return _u
 }
 
+// SetWhatsappGroupJid sets the "whatsapp_group_jid" field.
+func (_u *OrganizationUpdateOne) SetWhatsappGroupJid(v string) *OrganizationUpdateOne {
+	_u.mutation.SetWhatsappGroupJid(v)
+	return _u
+}
+
+// SetNillableWhatsappGroupJid sets the "whatsapp_group_jid" field if the given value is not nil.
+func (_u *OrganizationUpdateOne) SetNillableWhatsappGroupJid(v *string) *OrganizationUpdateOne {
+	if v != nil {
+		_u.SetWhatsappGroupJid(*v)
+	}
+	return _u
+}
+
+// ClearWhatsappGroupJid clears the value of the "whatsapp_group_jid" field.
+func (_u *OrganizationUpdateOne) ClearWhatsappGroupJid() *OrganizationUpdateOne {
+	_u.mutation.ClearWhatsappGroupJid()
+	return _u
+}
+
+// SetWhatsappLinkedAt sets the "whatsapp_linked_at" field.
+func (_u *OrganizationUpdateOne) SetWhatsappLinkedAt(v time.Time) *OrganizationUpdateOne {
+	_u.mutation.SetWhatsappLinkedAt(v)
+	return _u
+}
+
+// SetNillableWhatsappLinkedAt sets the "whatsapp_linked_at" field if the given value is not nil.
+func (_u *OrganizationUpdateOne) SetNillableWhatsappLinkedAt(v *time.Time) *OrganizationUpdateOne {
+	if v != nil {
+		_u.SetWhatsappLinkedAt(*v)
+	}
+	return _u
+}
+
+// ClearWhatsappLinkedAt clears the value of the "whatsapp_linked_at" field.
+func (_u *OrganizationUpdateOne) ClearWhatsappLinkedAt() *OrganizationUpdateOne {
+	_u.mutation.ClearWhatsappLinkedAt()
+	return _u
+}
+
+// SetWhatsappBindCode sets the "whatsapp_bind_code" field.
+func (_u *OrganizationUpdateOne) SetWhatsappBindCode(v string) *OrganizationUpdateOne {
+	_u.mutation.SetWhatsappBindCode(v)
+	return _u
+}
+
+// SetNillableWhatsappBindCode sets the "whatsapp_bind_code" field if the given value is not nil.
+func (_u *OrganizationUpdateOne) SetNillableWhatsappBindCode(v *string) *OrganizationUpdateOne {
+	if v != nil {
+		_u.SetWhatsappBindCode(*v)
+	}
+	return _u
+}
+
+// ClearWhatsappBindCode clears the value of the "whatsapp_bind_code" field.
+func (_u *OrganizationUpdateOne) ClearWhatsappBindCode() *OrganizationUpdateOne {
+	_u.mutation.ClearWhatsappBindCode()
+	return _u
+}
+
+// SetWhatsappBindCodeExpiresAt sets the "whatsapp_bind_code_expires_at" field.
+func (_u *OrganizationUpdateOne) SetWhatsappBindCodeExpiresAt(v time.Time) *OrganizationUpdateOne {
+	_u.mutation.SetWhatsappBindCodeExpiresAt(v)
+	return _u
+}
+
+// SetNillableWhatsappBindCodeExpiresAt sets the "whatsapp_bind_code_expires_at" field if the given value is not nil.
+func (_u *OrganizationUpdateOne) SetNillableWhatsappBindCodeExpiresAt(v *time.Time) *OrganizationUpdateOne {
+	if v != nil {
+		_u.SetWhatsappBindCodeExpiresAt(*v)
+	}
+	return _u
+}
+
+// ClearWhatsappBindCodeExpiresAt clears the value of the "whatsapp_bind_code_expires_at" field.
+func (_u *OrganizationUpdateOne) ClearWhatsappBindCodeExpiresAt() *OrganizationUpdateOne {
+	_u.mutation.ClearWhatsappBindCodeExpiresAt()
+	return _u
+}
+
+// SetWhatsappAgentPrompt sets the "whatsapp_agent_prompt" field.
+func (_u *OrganizationUpdateOne) SetWhatsappAgentPrompt(v string) *OrganizationUpdateOne {
+	_u.mutation.SetWhatsappAgentPrompt(v)
+	return _u
+}
+
+// SetNillableWhatsappAgentPrompt sets the "whatsapp_agent_prompt" field if the given value is not nil.
+func (_u *OrganizationUpdateOne) SetNillableWhatsappAgentPrompt(v *string) *OrganizationUpdateOne {
+	if v != nil {
+		_u.SetWhatsappAgentPrompt(*v)
+	}
+	return _u
+}
+
+// ClearWhatsappAgentPrompt clears the value of the "whatsapp_agent_prompt" field.
+func (_u *OrganizationUpdateOne) ClearWhatsappAgentPrompt() *OrganizationUpdateOne {
+	_u.mutation.ClearWhatsappAgentPrompt()
+	return _u
+}
+
 // SetParent sets the "parent" edge to the Organization entity.
 func (_u *OrganizationUpdateOne) SetParent(v *Organization) *OrganizationUpdateOne {
 	return _u.SetParentID(v.ID)
@@ -1480,6 +1710,36 @@ func (_u *OrganizationUpdateOne) sqlSave(ctx context.Context) (_node *Organizati
 	}
 	if value, ok := _u.mutation.Active(); ok {
 		_spec.SetField(organization.FieldActive, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.WhatsappGroupJid(); ok {
+		_spec.SetField(organization.FieldWhatsappGroupJid, field.TypeString, value)
+	}
+	if _u.mutation.WhatsappGroupJidCleared() {
+		_spec.ClearField(organization.FieldWhatsappGroupJid, field.TypeString)
+	}
+	if value, ok := _u.mutation.WhatsappLinkedAt(); ok {
+		_spec.SetField(organization.FieldWhatsappLinkedAt, field.TypeTime, value)
+	}
+	if _u.mutation.WhatsappLinkedAtCleared() {
+		_spec.ClearField(organization.FieldWhatsappLinkedAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.WhatsappBindCode(); ok {
+		_spec.SetField(organization.FieldWhatsappBindCode, field.TypeString, value)
+	}
+	if _u.mutation.WhatsappBindCodeCleared() {
+		_spec.ClearField(organization.FieldWhatsappBindCode, field.TypeString)
+	}
+	if value, ok := _u.mutation.WhatsappBindCodeExpiresAt(); ok {
+		_spec.SetField(organization.FieldWhatsappBindCodeExpiresAt, field.TypeTime, value)
+	}
+	if _u.mutation.WhatsappBindCodeExpiresAtCleared() {
+		_spec.ClearField(organization.FieldWhatsappBindCodeExpiresAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.WhatsappAgentPrompt(); ok {
+		_spec.SetField(organization.FieldWhatsappAgentPrompt, field.TypeString, value)
+	}
+	if _u.mutation.WhatsappAgentPromptCleared() {
+		_spec.ClearField(organization.FieldWhatsappAgentPrompt, field.TypeString)
 	}
 	if _u.mutation.ParentCleared() {
 		edge := &sqlgraph.EdgeSpec{

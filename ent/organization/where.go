@@ -126,6 +126,31 @@ func Active(v bool) predicate.Organization {
 	return predicate.Organization(sql.FieldEQ(FieldActive, v))
 }
 
+// WhatsappGroupJid applies equality check predicate on the "whatsapp_group_jid" field. It's identical to WhatsappGroupJidEQ.
+func WhatsappGroupJid(v string) predicate.Organization {
+	return predicate.Organization(sql.FieldEQ(FieldWhatsappGroupJid, v))
+}
+
+// WhatsappLinkedAt applies equality check predicate on the "whatsapp_linked_at" field. It's identical to WhatsappLinkedAtEQ.
+func WhatsappLinkedAt(v time.Time) predicate.Organization {
+	return predicate.Organization(sql.FieldEQ(FieldWhatsappLinkedAt, v))
+}
+
+// WhatsappBindCode applies equality check predicate on the "whatsapp_bind_code" field. It's identical to WhatsappBindCodeEQ.
+func WhatsappBindCode(v string) predicate.Organization {
+	return predicate.Organization(sql.FieldEQ(FieldWhatsappBindCode, v))
+}
+
+// WhatsappBindCodeExpiresAt applies equality check predicate on the "whatsapp_bind_code_expires_at" field. It's identical to WhatsappBindCodeExpiresAtEQ.
+func WhatsappBindCodeExpiresAt(v time.Time) predicate.Organization {
+	return predicate.Organization(sql.FieldEQ(FieldWhatsappBindCodeExpiresAt, v))
+}
+
+// WhatsappAgentPrompt applies equality check predicate on the "whatsapp_agent_prompt" field. It's identical to WhatsappAgentPromptEQ.
+func WhatsappAgentPrompt(v string) predicate.Organization {
+	return predicate.Organization(sql.FieldEQ(FieldWhatsappAgentPrompt, v))
+}
+
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
 func CreatedAtEQ(v time.Time) predicate.Organization {
 	return predicate.Organization(sql.FieldEQ(FieldCreatedAt, v))
@@ -799,6 +824,331 @@ func ActiveEQ(v bool) predicate.Organization {
 // ActiveNEQ applies the NEQ predicate on the "active" field.
 func ActiveNEQ(v bool) predicate.Organization {
 	return predicate.Organization(sql.FieldNEQ(FieldActive, v))
+}
+
+// WhatsappGroupJidEQ applies the EQ predicate on the "whatsapp_group_jid" field.
+func WhatsappGroupJidEQ(v string) predicate.Organization {
+	return predicate.Organization(sql.FieldEQ(FieldWhatsappGroupJid, v))
+}
+
+// WhatsappGroupJidNEQ applies the NEQ predicate on the "whatsapp_group_jid" field.
+func WhatsappGroupJidNEQ(v string) predicate.Organization {
+	return predicate.Organization(sql.FieldNEQ(FieldWhatsappGroupJid, v))
+}
+
+// WhatsappGroupJidIn applies the In predicate on the "whatsapp_group_jid" field.
+func WhatsappGroupJidIn(vs ...string) predicate.Organization {
+	return predicate.Organization(sql.FieldIn(FieldWhatsappGroupJid, vs...))
+}
+
+// WhatsappGroupJidNotIn applies the NotIn predicate on the "whatsapp_group_jid" field.
+func WhatsappGroupJidNotIn(vs ...string) predicate.Organization {
+	return predicate.Organization(sql.FieldNotIn(FieldWhatsappGroupJid, vs...))
+}
+
+// WhatsappGroupJidGT applies the GT predicate on the "whatsapp_group_jid" field.
+func WhatsappGroupJidGT(v string) predicate.Organization {
+	return predicate.Organization(sql.FieldGT(FieldWhatsappGroupJid, v))
+}
+
+// WhatsappGroupJidGTE applies the GTE predicate on the "whatsapp_group_jid" field.
+func WhatsappGroupJidGTE(v string) predicate.Organization {
+	return predicate.Organization(sql.FieldGTE(FieldWhatsappGroupJid, v))
+}
+
+// WhatsappGroupJidLT applies the LT predicate on the "whatsapp_group_jid" field.
+func WhatsappGroupJidLT(v string) predicate.Organization {
+	return predicate.Organization(sql.FieldLT(FieldWhatsappGroupJid, v))
+}
+
+// WhatsappGroupJidLTE applies the LTE predicate on the "whatsapp_group_jid" field.
+func WhatsappGroupJidLTE(v string) predicate.Organization {
+	return predicate.Organization(sql.FieldLTE(FieldWhatsappGroupJid, v))
+}
+
+// WhatsappGroupJidContains applies the Contains predicate on the "whatsapp_group_jid" field.
+func WhatsappGroupJidContains(v string) predicate.Organization {
+	return predicate.Organization(sql.FieldContains(FieldWhatsappGroupJid, v))
+}
+
+// WhatsappGroupJidHasPrefix applies the HasPrefix predicate on the "whatsapp_group_jid" field.
+func WhatsappGroupJidHasPrefix(v string) predicate.Organization {
+	return predicate.Organization(sql.FieldHasPrefix(FieldWhatsappGroupJid, v))
+}
+
+// WhatsappGroupJidHasSuffix applies the HasSuffix predicate on the "whatsapp_group_jid" field.
+func WhatsappGroupJidHasSuffix(v string) predicate.Organization {
+	return predicate.Organization(sql.FieldHasSuffix(FieldWhatsappGroupJid, v))
+}
+
+// WhatsappGroupJidIsNil applies the IsNil predicate on the "whatsapp_group_jid" field.
+func WhatsappGroupJidIsNil() predicate.Organization {
+	return predicate.Organization(sql.FieldIsNull(FieldWhatsappGroupJid))
+}
+
+// WhatsappGroupJidNotNil applies the NotNil predicate on the "whatsapp_group_jid" field.
+func WhatsappGroupJidNotNil() predicate.Organization {
+	return predicate.Organization(sql.FieldNotNull(FieldWhatsappGroupJid))
+}
+
+// WhatsappGroupJidEqualFold applies the EqualFold predicate on the "whatsapp_group_jid" field.
+func WhatsappGroupJidEqualFold(v string) predicate.Organization {
+	return predicate.Organization(sql.FieldEqualFold(FieldWhatsappGroupJid, v))
+}
+
+// WhatsappGroupJidContainsFold applies the ContainsFold predicate on the "whatsapp_group_jid" field.
+func WhatsappGroupJidContainsFold(v string) predicate.Organization {
+	return predicate.Organization(sql.FieldContainsFold(FieldWhatsappGroupJid, v))
+}
+
+// WhatsappLinkedAtEQ applies the EQ predicate on the "whatsapp_linked_at" field.
+func WhatsappLinkedAtEQ(v time.Time) predicate.Organization {
+	return predicate.Organization(sql.FieldEQ(FieldWhatsappLinkedAt, v))
+}
+
+// WhatsappLinkedAtNEQ applies the NEQ predicate on the "whatsapp_linked_at" field.
+func WhatsappLinkedAtNEQ(v time.Time) predicate.Organization {
+	return predicate.Organization(sql.FieldNEQ(FieldWhatsappLinkedAt, v))
+}
+
+// WhatsappLinkedAtIn applies the In predicate on the "whatsapp_linked_at" field.
+func WhatsappLinkedAtIn(vs ...time.Time) predicate.Organization {
+	return predicate.Organization(sql.FieldIn(FieldWhatsappLinkedAt, vs...))
+}
+
+// WhatsappLinkedAtNotIn applies the NotIn predicate on the "whatsapp_linked_at" field.
+func WhatsappLinkedAtNotIn(vs ...time.Time) predicate.Organization {
+	return predicate.Organization(sql.FieldNotIn(FieldWhatsappLinkedAt, vs...))
+}
+
+// WhatsappLinkedAtGT applies the GT predicate on the "whatsapp_linked_at" field.
+func WhatsappLinkedAtGT(v time.Time) predicate.Organization {
+	return predicate.Organization(sql.FieldGT(FieldWhatsappLinkedAt, v))
+}
+
+// WhatsappLinkedAtGTE applies the GTE predicate on the "whatsapp_linked_at" field.
+func WhatsappLinkedAtGTE(v time.Time) predicate.Organization {
+	return predicate.Organization(sql.FieldGTE(FieldWhatsappLinkedAt, v))
+}
+
+// WhatsappLinkedAtLT applies the LT predicate on the "whatsapp_linked_at" field.
+func WhatsappLinkedAtLT(v time.Time) predicate.Organization {
+	return predicate.Organization(sql.FieldLT(FieldWhatsappLinkedAt, v))
+}
+
+// WhatsappLinkedAtLTE applies the LTE predicate on the "whatsapp_linked_at" field.
+func WhatsappLinkedAtLTE(v time.Time) predicate.Organization {
+	return predicate.Organization(sql.FieldLTE(FieldWhatsappLinkedAt, v))
+}
+
+// WhatsappLinkedAtIsNil applies the IsNil predicate on the "whatsapp_linked_at" field.
+func WhatsappLinkedAtIsNil() predicate.Organization {
+	return predicate.Organization(sql.FieldIsNull(FieldWhatsappLinkedAt))
+}
+
+// WhatsappLinkedAtNotNil applies the NotNil predicate on the "whatsapp_linked_at" field.
+func WhatsappLinkedAtNotNil() predicate.Organization {
+	return predicate.Organization(sql.FieldNotNull(FieldWhatsappLinkedAt))
+}
+
+// WhatsappBindCodeEQ applies the EQ predicate on the "whatsapp_bind_code" field.
+func WhatsappBindCodeEQ(v string) predicate.Organization {
+	return predicate.Organization(sql.FieldEQ(FieldWhatsappBindCode, v))
+}
+
+// WhatsappBindCodeNEQ applies the NEQ predicate on the "whatsapp_bind_code" field.
+func WhatsappBindCodeNEQ(v string) predicate.Organization {
+	return predicate.Organization(sql.FieldNEQ(FieldWhatsappBindCode, v))
+}
+
+// WhatsappBindCodeIn applies the In predicate on the "whatsapp_bind_code" field.
+func WhatsappBindCodeIn(vs ...string) predicate.Organization {
+	return predicate.Organization(sql.FieldIn(FieldWhatsappBindCode, vs...))
+}
+
+// WhatsappBindCodeNotIn applies the NotIn predicate on the "whatsapp_bind_code" field.
+func WhatsappBindCodeNotIn(vs ...string) predicate.Organization {
+	return predicate.Organization(sql.FieldNotIn(FieldWhatsappBindCode, vs...))
+}
+
+// WhatsappBindCodeGT applies the GT predicate on the "whatsapp_bind_code" field.
+func WhatsappBindCodeGT(v string) predicate.Organization {
+	return predicate.Organization(sql.FieldGT(FieldWhatsappBindCode, v))
+}
+
+// WhatsappBindCodeGTE applies the GTE predicate on the "whatsapp_bind_code" field.
+func WhatsappBindCodeGTE(v string) predicate.Organization {
+	return predicate.Organization(sql.FieldGTE(FieldWhatsappBindCode, v))
+}
+
+// WhatsappBindCodeLT applies the LT predicate on the "whatsapp_bind_code" field.
+func WhatsappBindCodeLT(v string) predicate.Organization {
+	return predicate.Organization(sql.FieldLT(FieldWhatsappBindCode, v))
+}
+
+// WhatsappBindCodeLTE applies the LTE predicate on the "whatsapp_bind_code" field.
+func WhatsappBindCodeLTE(v string) predicate.Organization {
+	return predicate.Organization(sql.FieldLTE(FieldWhatsappBindCode, v))
+}
+
+// WhatsappBindCodeContains applies the Contains predicate on the "whatsapp_bind_code" field.
+func WhatsappBindCodeContains(v string) predicate.Organization {
+	return predicate.Organization(sql.FieldContains(FieldWhatsappBindCode, v))
+}
+
+// WhatsappBindCodeHasPrefix applies the HasPrefix predicate on the "whatsapp_bind_code" field.
+func WhatsappBindCodeHasPrefix(v string) predicate.Organization {
+	return predicate.Organization(sql.FieldHasPrefix(FieldWhatsappBindCode, v))
+}
+
+// WhatsappBindCodeHasSuffix applies the HasSuffix predicate on the "whatsapp_bind_code" field.
+func WhatsappBindCodeHasSuffix(v string) predicate.Organization {
+	return predicate.Organization(sql.FieldHasSuffix(FieldWhatsappBindCode, v))
+}
+
+// WhatsappBindCodeIsNil applies the IsNil predicate on the "whatsapp_bind_code" field.
+func WhatsappBindCodeIsNil() predicate.Organization {
+	return predicate.Organization(sql.FieldIsNull(FieldWhatsappBindCode))
+}
+
+// WhatsappBindCodeNotNil applies the NotNil predicate on the "whatsapp_bind_code" field.
+func WhatsappBindCodeNotNil() predicate.Organization {
+	return predicate.Organization(sql.FieldNotNull(FieldWhatsappBindCode))
+}
+
+// WhatsappBindCodeEqualFold applies the EqualFold predicate on the "whatsapp_bind_code" field.
+func WhatsappBindCodeEqualFold(v string) predicate.Organization {
+	return predicate.Organization(sql.FieldEqualFold(FieldWhatsappBindCode, v))
+}
+
+// WhatsappBindCodeContainsFold applies the ContainsFold predicate on the "whatsapp_bind_code" field.
+func WhatsappBindCodeContainsFold(v string) predicate.Organization {
+	return predicate.Organization(sql.FieldContainsFold(FieldWhatsappBindCode, v))
+}
+
+// WhatsappBindCodeExpiresAtEQ applies the EQ predicate on the "whatsapp_bind_code_expires_at" field.
+func WhatsappBindCodeExpiresAtEQ(v time.Time) predicate.Organization {
+	return predicate.Organization(sql.FieldEQ(FieldWhatsappBindCodeExpiresAt, v))
+}
+
+// WhatsappBindCodeExpiresAtNEQ applies the NEQ predicate on the "whatsapp_bind_code_expires_at" field.
+func WhatsappBindCodeExpiresAtNEQ(v time.Time) predicate.Organization {
+	return predicate.Organization(sql.FieldNEQ(FieldWhatsappBindCodeExpiresAt, v))
+}
+
+// WhatsappBindCodeExpiresAtIn applies the In predicate on the "whatsapp_bind_code_expires_at" field.
+func WhatsappBindCodeExpiresAtIn(vs ...time.Time) predicate.Organization {
+	return predicate.Organization(sql.FieldIn(FieldWhatsappBindCodeExpiresAt, vs...))
+}
+
+// WhatsappBindCodeExpiresAtNotIn applies the NotIn predicate on the "whatsapp_bind_code_expires_at" field.
+func WhatsappBindCodeExpiresAtNotIn(vs ...time.Time) predicate.Organization {
+	return predicate.Organization(sql.FieldNotIn(FieldWhatsappBindCodeExpiresAt, vs...))
+}
+
+// WhatsappBindCodeExpiresAtGT applies the GT predicate on the "whatsapp_bind_code_expires_at" field.
+func WhatsappBindCodeExpiresAtGT(v time.Time) predicate.Organization {
+	return predicate.Organization(sql.FieldGT(FieldWhatsappBindCodeExpiresAt, v))
+}
+
+// WhatsappBindCodeExpiresAtGTE applies the GTE predicate on the "whatsapp_bind_code_expires_at" field.
+func WhatsappBindCodeExpiresAtGTE(v time.Time) predicate.Organization {
+	return predicate.Organization(sql.FieldGTE(FieldWhatsappBindCodeExpiresAt, v))
+}
+
+// WhatsappBindCodeExpiresAtLT applies the LT predicate on the "whatsapp_bind_code_expires_at" field.
+func WhatsappBindCodeExpiresAtLT(v time.Time) predicate.Organization {
+	return predicate.Organization(sql.FieldLT(FieldWhatsappBindCodeExpiresAt, v))
+}
+
+// WhatsappBindCodeExpiresAtLTE applies the LTE predicate on the "whatsapp_bind_code_expires_at" field.
+func WhatsappBindCodeExpiresAtLTE(v time.Time) predicate.Organization {
+	return predicate.Organization(sql.FieldLTE(FieldWhatsappBindCodeExpiresAt, v))
+}
+
+// WhatsappBindCodeExpiresAtIsNil applies the IsNil predicate on the "whatsapp_bind_code_expires_at" field.
+func WhatsappBindCodeExpiresAtIsNil() predicate.Organization {
+	return predicate.Organization(sql.FieldIsNull(FieldWhatsappBindCodeExpiresAt))
+}
+
+// WhatsappBindCodeExpiresAtNotNil applies the NotNil predicate on the "whatsapp_bind_code_expires_at" field.
+func WhatsappBindCodeExpiresAtNotNil() predicate.Organization {
+	return predicate.Organization(sql.FieldNotNull(FieldWhatsappBindCodeExpiresAt))
+}
+
+// WhatsappAgentPromptEQ applies the EQ predicate on the "whatsapp_agent_prompt" field.
+func WhatsappAgentPromptEQ(v string) predicate.Organization {
+	return predicate.Organization(sql.FieldEQ(FieldWhatsappAgentPrompt, v))
+}
+
+// WhatsappAgentPromptNEQ applies the NEQ predicate on the "whatsapp_agent_prompt" field.
+func WhatsappAgentPromptNEQ(v string) predicate.Organization {
+	return predicate.Organization(sql.FieldNEQ(FieldWhatsappAgentPrompt, v))
+}
+
+// WhatsappAgentPromptIn applies the In predicate on the "whatsapp_agent_prompt" field.
+func WhatsappAgentPromptIn(vs ...string) predicate.Organization {
+	return predicate.Organization(sql.FieldIn(FieldWhatsappAgentPrompt, vs...))
+}
+
+// WhatsappAgentPromptNotIn applies the NotIn predicate on the "whatsapp_agent_prompt" field.
+func WhatsappAgentPromptNotIn(vs ...string) predicate.Organization {
+	return predicate.Organization(sql.FieldNotIn(FieldWhatsappAgentPrompt, vs...))
+}
+
+// WhatsappAgentPromptGT applies the GT predicate on the "whatsapp_agent_prompt" field.
+func WhatsappAgentPromptGT(v string) predicate.Organization {
+	return predicate.Organization(sql.FieldGT(FieldWhatsappAgentPrompt, v))
+}
+
+// WhatsappAgentPromptGTE applies the GTE predicate on the "whatsapp_agent_prompt" field.
+func WhatsappAgentPromptGTE(v string) predicate.Organization {
+	return predicate.Organization(sql.FieldGTE(FieldWhatsappAgentPrompt, v))
+}
+
+// WhatsappAgentPromptLT applies the LT predicate on the "whatsapp_agent_prompt" field.
+func WhatsappAgentPromptLT(v string) predicate.Organization {
+	return predicate.Organization(sql.FieldLT(FieldWhatsappAgentPrompt, v))
+}
+
+// WhatsappAgentPromptLTE applies the LTE predicate on the "whatsapp_agent_prompt" field.
+func WhatsappAgentPromptLTE(v string) predicate.Organization {
+	return predicate.Organization(sql.FieldLTE(FieldWhatsappAgentPrompt, v))
+}
+
+// WhatsappAgentPromptContains applies the Contains predicate on the "whatsapp_agent_prompt" field.
+func WhatsappAgentPromptContains(v string) predicate.Organization {
+	return predicate.Organization(sql.FieldContains(FieldWhatsappAgentPrompt, v))
+}
+
+// WhatsappAgentPromptHasPrefix applies the HasPrefix predicate on the "whatsapp_agent_prompt" field.
+func WhatsappAgentPromptHasPrefix(v string) predicate.Organization {
+	return predicate.Organization(sql.FieldHasPrefix(FieldWhatsappAgentPrompt, v))
+}
+
+// WhatsappAgentPromptHasSuffix applies the HasSuffix predicate on the "whatsapp_agent_prompt" field.
+func WhatsappAgentPromptHasSuffix(v string) predicate.Organization {
+	return predicate.Organization(sql.FieldHasSuffix(FieldWhatsappAgentPrompt, v))
+}
+
+// WhatsappAgentPromptIsNil applies the IsNil predicate on the "whatsapp_agent_prompt" field.
+func WhatsappAgentPromptIsNil() predicate.Organization {
+	return predicate.Organization(sql.FieldIsNull(FieldWhatsappAgentPrompt))
+}
+
+// WhatsappAgentPromptNotNil applies the NotNil predicate on the "whatsapp_agent_prompt" field.
+func WhatsappAgentPromptNotNil() predicate.Organization {
+	return predicate.Organization(sql.FieldNotNull(FieldWhatsappAgentPrompt))
+}
+
+// WhatsappAgentPromptEqualFold applies the EqualFold predicate on the "whatsapp_agent_prompt" field.
+func WhatsappAgentPromptEqualFold(v string) predicate.Organization {
+	return predicate.Organization(sql.FieldEqualFold(FieldWhatsappAgentPrompt, v))
+}
+
+// WhatsappAgentPromptContainsFold applies the ContainsFold predicate on the "whatsapp_agent_prompt" field.
+func WhatsappAgentPromptContainsFold(v string) predicate.Organization {
+	return predicate.Organization(sql.FieldContainsFold(FieldWhatsappAgentPrompt, v))
 }
 
 // HasParent applies the HasEdge predicate on the "parent" edge.

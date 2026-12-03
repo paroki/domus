@@ -3,6 +3,7 @@
 package agentsession
 
 import (
+	"fmt"
 	"time"
 
 	"entgo.io/ent"
@@ -30,6 +31,10 @@ const (
 	FieldParokiID = "paroki_id"
 	// FieldUserID holds the string denoting the user_id field in the database.
 	FieldUserID = "user_id"
+	// FieldChannel holds the string denoting the channel field in the database.
+	FieldChannel = "channel"
+	// FieldOrgID holds the string denoting the org_id field in the database.
+	FieldOrgID = "org_id"
 	// FieldTitle holds the string denoting the title field in the database.
 	FieldTitle = "title"
 	// FieldProviderID holds the string denoting the provider_id field in the database.
@@ -79,6 +84,8 @@ var Columns = []string{
 	FieldDeletedAt,
 	FieldParokiID,
 	FieldUserID,
+	FieldChannel,
+	FieldOrgID,
 	FieldTitle,
 	FieldProviderID,
 	FieldModelID,
@@ -115,6 +122,32 @@ var (
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() uuid.UUID
 )
+
+// Channel defines the type for the "channel" enum field.
+type Channel string
+
+// ChannelWeb is the default value of the Channel enum.
+const DefaultChannel = ChannelWeb
+
+// Channel values.
+const (
+	ChannelWeb           Channel = "web"
+	ChannelWhatsappGroup Channel = "whatsapp_group"
+)
+
+func (c Channel) String() string {
+	return string(c)
+}
+
+// ChannelValidator is a validator for the "channel" field enum values. It is called by the builders before save.
+func ChannelValidator(c Channel) error {
+	switch c {
+	case ChannelWeb, ChannelWhatsappGroup:
+		return nil
+	default:
+		return fmt.Errorf("agentsession: invalid enum value for channel field: %q", c)
+	}
+}
 
 // OrderOption defines the ordering options for the AgentSession queries.
 type OrderOption func(*sql.Selector)
@@ -157,6 +190,16 @@ func ByParokiID(opts ...sql.OrderTermOption) OrderOption {
 // ByUserID orders the results by the user_id field.
 func ByUserID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldUserID, opts...).ToFunc()
+}
+
+// ByChannel orders the results by the channel field.
+func ByChannel(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldChannel, opts...).ToFunc()
+}
+
+// ByOrgID orders the results by the org_id field.
+func ByOrgID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldOrgID, opts...).ToFunc()
 }
 
 // ByTitle orders the results by the title field.

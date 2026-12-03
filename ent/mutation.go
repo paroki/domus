@@ -38,6 +38,7 @@ import (
 	"github.com/paroki/domus/ent/orginvite"
 	"github.com/paroki/domus/ent/orgjabatan"
 	"github.com/paroki/domus/ent/orgmember"
+	"github.com/paroki/domus/ent/orgnotificationlog"
 	"github.com/paroki/domus/ent/orgperiode"
 	"github.com/paroki/domus/ent/paroki"
 	"github.com/paroki/domus/ent/predicate"
@@ -92,6 +93,7 @@ const (
 	TypeOrgInvite                        = "OrgInvite"
 	TypeOrgJabatan                       = "OrgJabatan"
 	TypeOrgMember                        = "OrgMember"
+	TypeOrgNotificationLog               = "OrgNotificationLog"
 	TypeOrgPeriode                       = "OrgPeriode"
 	TypeOrganization                     = "Organization"
 	TypeParoki                           = "Paroki"
@@ -3265,6 +3267,8 @@ type AgentSessionMutation struct {
 	deleted_at      *time.Time
 	paroki_id       *uuid.UUID
 	user_id         *uuid.UUID
+	channel         *agentsession.Channel
+	org_id          *uuid.UUID
 	title           *string
 	model_id        *string
 	last_message_at *time.Time
@@ -3658,7 +3662,7 @@ func (m *AgentSessionMutation) UserID() (r uuid.UUID, exists bool) {
 // OldUserID returns the old "user_id" field's value of the AgentSession entity.
 // If the AgentSession object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *AgentSessionMutation) OldUserID(ctx context.Context) (v uuid.UUID, err error) {
+func (m *AgentSessionMutation) OldUserID(ctx context.Context) (v *uuid.UUID, err error) {
 	if !m.op.Is(OpUpdateOne) {
 		return v, errors.New("OldUserID is only allowed on UpdateOne operations")
 	}
@@ -3672,9 +3676,107 @@ func (m *AgentSessionMutation) OldUserID(ctx context.Context) (v uuid.UUID, err 
 	return oldValue.UserID, nil
 }
 
+// ClearUserID clears the value of the "user_id" field.
+func (m *AgentSessionMutation) ClearUserID() {
+	m.user_id = nil
+	m.clearedFields[agentsession.FieldUserID] = struct{}{}
+}
+
+// UserIDCleared returns if the "user_id" field was cleared in this mutation.
+func (m *AgentSessionMutation) UserIDCleared() bool {
+	_, ok := m.clearedFields[agentsession.FieldUserID]
+	return ok
+}
+
 // ResetUserID resets all changes to the "user_id" field.
 func (m *AgentSessionMutation) ResetUserID() {
 	m.user_id = nil
+	delete(m.clearedFields, agentsession.FieldUserID)
+}
+
+// SetChannel sets the "channel" field.
+func (m *AgentSessionMutation) SetChannel(a agentsession.Channel) {
+	m.channel = &a
+}
+
+// Channel returns the value of the "channel" field in the mutation.
+func (m *AgentSessionMutation) Channel() (r agentsession.Channel, exists bool) {
+	v := m.channel
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldChannel returns the old "channel" field's value of the AgentSession entity.
+// If the AgentSession object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AgentSessionMutation) OldChannel(ctx context.Context) (v agentsession.Channel, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldChannel is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldChannel requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldChannel: %w", err)
+	}
+	return oldValue.Channel, nil
+}
+
+// ResetChannel resets all changes to the "channel" field.
+func (m *AgentSessionMutation) ResetChannel() {
+	m.channel = nil
+}
+
+// SetOrgID sets the "org_id" field.
+func (m *AgentSessionMutation) SetOrgID(u uuid.UUID) {
+	m.org_id = &u
+}
+
+// OrgID returns the value of the "org_id" field in the mutation.
+func (m *AgentSessionMutation) OrgID() (r uuid.UUID, exists bool) {
+	v := m.org_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOrgID returns the old "org_id" field's value of the AgentSession entity.
+// If the AgentSession object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AgentSessionMutation) OldOrgID(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOrgID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOrgID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOrgID: %w", err)
+	}
+	return oldValue.OrgID, nil
+}
+
+// ClearOrgID clears the value of the "org_id" field.
+func (m *AgentSessionMutation) ClearOrgID() {
+	m.org_id = nil
+	m.clearedFields[agentsession.FieldOrgID] = struct{}{}
+}
+
+// OrgIDCleared returns if the "org_id" field was cleared in this mutation.
+func (m *AgentSessionMutation) OrgIDCleared() bool {
+	_, ok := m.clearedFields[agentsession.FieldOrgID]
+	return ok
+}
+
+// ResetOrgID resets all changes to the "org_id" field.
+func (m *AgentSessionMutation) ResetOrgID() {
+	m.org_id = nil
+	delete(m.clearedFields, agentsession.FieldOrgID)
 }
 
 // SetTitle sets the "title" field.
@@ -4016,7 +4118,7 @@ func (m *AgentSessionMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *AgentSessionMutation) Fields() []string {
-	fields := make([]string, 0, 11)
+	fields := make([]string, 0, 13)
 	if m.created_at != nil {
 		fields = append(fields, agentsession.FieldCreatedAt)
 	}
@@ -4037,6 +4139,12 @@ func (m *AgentSessionMutation) Fields() []string {
 	}
 	if m.user_id != nil {
 		fields = append(fields, agentsession.FieldUserID)
+	}
+	if m.channel != nil {
+		fields = append(fields, agentsession.FieldChannel)
+	}
+	if m.org_id != nil {
+		fields = append(fields, agentsession.FieldOrgID)
 	}
 	if m.title != nil {
 		fields = append(fields, agentsession.FieldTitle)
@@ -4072,6 +4180,10 @@ func (m *AgentSessionMutation) Field(name string) (ent.Value, bool) {
 		return m.ParokiID()
 	case agentsession.FieldUserID:
 		return m.UserID()
+	case agentsession.FieldChannel:
+		return m.Channel()
+	case agentsession.FieldOrgID:
+		return m.OrgID()
 	case agentsession.FieldTitle:
 		return m.Title()
 	case agentsession.FieldProviderID:
@@ -4103,6 +4215,10 @@ func (m *AgentSessionMutation) OldField(ctx context.Context, name string) (ent.V
 		return m.OldParokiID(ctx)
 	case agentsession.FieldUserID:
 		return m.OldUserID(ctx)
+	case agentsession.FieldChannel:
+		return m.OldChannel(ctx)
+	case agentsession.FieldOrgID:
+		return m.OldOrgID(ctx)
 	case agentsession.FieldTitle:
 		return m.OldTitle(ctx)
 	case agentsession.FieldProviderID:
@@ -4168,6 +4284,20 @@ func (m *AgentSessionMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetUserID(v)
+		return nil
+	case agentsession.FieldChannel:
+		v, ok := value.(agentsession.Channel)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetChannel(v)
+		return nil
+	case agentsession.FieldOrgID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOrgID(v)
 		return nil
 	case agentsession.FieldTitle:
 		v, ok := value.(string)
@@ -4236,6 +4366,12 @@ func (m *AgentSessionMutation) ClearedFields() []string {
 	if m.FieldCleared(agentsession.FieldDeletedAt) {
 		fields = append(fields, agentsession.FieldDeletedAt)
 	}
+	if m.FieldCleared(agentsession.FieldUserID) {
+		fields = append(fields, agentsession.FieldUserID)
+	}
+	if m.FieldCleared(agentsession.FieldOrgID) {
+		fields = append(fields, agentsession.FieldOrgID)
+	}
 	if m.FieldCleared(agentsession.FieldProviderID) {
 		fields = append(fields, agentsession.FieldProviderID)
 	}
@@ -4264,6 +4400,12 @@ func (m *AgentSessionMutation) ClearField(name string) error {
 		return nil
 	case agentsession.FieldDeletedAt:
 		m.ClearDeletedAt()
+		return nil
+	case agentsession.FieldUserID:
+		m.ClearUserID()
+		return nil
+	case agentsession.FieldOrgID:
+		m.ClearOrgID()
 		return nil
 	case agentsession.FieldProviderID:
 		m.ClearProviderID()
@@ -4299,6 +4441,12 @@ func (m *AgentSessionMutation) ResetField(name string) error {
 		return nil
 	case agentsession.FieldUserID:
 		m.ResetUserID()
+		return nil
+	case agentsession.FieldChannel:
+		m.ResetChannel()
+		return nil
+	case agentsession.FieldOrgID:
+		m.ResetOrgID()
 		return nil
 	case agentsession.FieldTitle:
 		m.ResetTitle()
@@ -32154,6 +32302,919 @@ func (m *OrgMemberMutation) ResetEdge(name string) error {
 	return fmt.Errorf("unknown OrgMember edge %s", name)
 }
 
+// OrgNotificationLogMutation represents an operation that mutates the OrgNotificationLog nodes in the graph.
+type OrgNotificationLogMutation struct {
+	config
+	op             Op
+	typ            string
+	id             *uuid.UUID
+	created_at     *time.Time
+	updated_at     *time.Time
+	created_by     *uuid.UUID
+	updated_by     *uuid.UUID
+	org_id         *uuid.UUID
+	paroki_id      *uuid.UUID
+	kind           *string
+	ref_id         *uuid.UUID
+	event_start_at *time.Time
+	window         *string
+	sent_at        *time.Time
+	clearedFields  map[string]struct{}
+	done           bool
+	oldValue       func(context.Context) (*OrgNotificationLog, error)
+	predicates     []predicate.OrgNotificationLog
+}
+
+var _ ent.Mutation = (*OrgNotificationLogMutation)(nil)
+
+// orgnotificationlogOption allows management of the mutation configuration using functional options.
+type orgnotificationlogOption func(*OrgNotificationLogMutation)
+
+// newOrgNotificationLogMutation creates new mutation for the OrgNotificationLog entity.
+func newOrgNotificationLogMutation(c config, op Op, opts ...orgnotificationlogOption) *OrgNotificationLogMutation {
+	m := &OrgNotificationLogMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeOrgNotificationLog,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withOrgNotificationLogID sets the ID field of the mutation.
+func withOrgNotificationLogID(id uuid.UUID) orgnotificationlogOption {
+	return func(m *OrgNotificationLogMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *OrgNotificationLog
+		)
+		m.oldValue = func(ctx context.Context) (*OrgNotificationLog, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().OrgNotificationLog.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withOrgNotificationLog sets the old OrgNotificationLog of the mutation.
+func withOrgNotificationLog(node *OrgNotificationLog) orgnotificationlogOption {
+	return func(m *OrgNotificationLogMutation) {
+		m.oldValue = func(context.Context) (*OrgNotificationLog, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m OrgNotificationLogMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m OrgNotificationLogMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of OrgNotificationLog entities.
+func (m *OrgNotificationLogMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *OrgNotificationLogMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *OrgNotificationLogMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().OrgNotificationLog.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *OrgNotificationLogMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *OrgNotificationLogMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the OrgNotificationLog entity.
+// If the OrgNotificationLog object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *OrgNotificationLogMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *OrgNotificationLogMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *OrgNotificationLogMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *OrgNotificationLogMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the OrgNotificationLog entity.
+// If the OrgNotificationLog object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *OrgNotificationLogMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *OrgNotificationLogMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (m *OrgNotificationLogMutation) SetCreatedBy(u uuid.UUID) {
+	m.created_by = &u
+}
+
+// CreatedBy returns the value of the "created_by" field in the mutation.
+func (m *OrgNotificationLogMutation) CreatedBy() (r uuid.UUID, exists bool) {
+	v := m.created_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedBy returns the old "created_by" field's value of the OrgNotificationLog entity.
+// If the OrgNotificationLog object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *OrgNotificationLogMutation) OldCreatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedBy: %w", err)
+	}
+	return oldValue.CreatedBy, nil
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (m *OrgNotificationLogMutation) ClearCreatedBy() {
+	m.created_by = nil
+	m.clearedFields[orgnotificationlog.FieldCreatedBy] = struct{}{}
+}
+
+// CreatedByCleared returns if the "created_by" field was cleared in this mutation.
+func (m *OrgNotificationLogMutation) CreatedByCleared() bool {
+	_, ok := m.clearedFields[orgnotificationlog.FieldCreatedBy]
+	return ok
+}
+
+// ResetCreatedBy resets all changes to the "created_by" field.
+func (m *OrgNotificationLogMutation) ResetCreatedBy() {
+	m.created_by = nil
+	delete(m.clearedFields, orgnotificationlog.FieldCreatedBy)
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (m *OrgNotificationLogMutation) SetUpdatedBy(u uuid.UUID) {
+	m.updated_by = &u
+}
+
+// UpdatedBy returns the value of the "updated_by" field in the mutation.
+func (m *OrgNotificationLogMutation) UpdatedBy() (r uuid.UUID, exists bool) {
+	v := m.updated_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedBy returns the old "updated_by" field's value of the OrgNotificationLog entity.
+// If the OrgNotificationLog object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *OrgNotificationLogMutation) OldUpdatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedBy: %w", err)
+	}
+	return oldValue.UpdatedBy, nil
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (m *OrgNotificationLogMutation) ClearUpdatedBy() {
+	m.updated_by = nil
+	m.clearedFields[orgnotificationlog.FieldUpdatedBy] = struct{}{}
+}
+
+// UpdatedByCleared returns if the "updated_by" field was cleared in this mutation.
+func (m *OrgNotificationLogMutation) UpdatedByCleared() bool {
+	_, ok := m.clearedFields[orgnotificationlog.FieldUpdatedBy]
+	return ok
+}
+
+// ResetUpdatedBy resets all changes to the "updated_by" field.
+func (m *OrgNotificationLogMutation) ResetUpdatedBy() {
+	m.updated_by = nil
+	delete(m.clearedFields, orgnotificationlog.FieldUpdatedBy)
+}
+
+// SetOrgID sets the "org_id" field.
+func (m *OrgNotificationLogMutation) SetOrgID(u uuid.UUID) {
+	m.org_id = &u
+}
+
+// OrgID returns the value of the "org_id" field in the mutation.
+func (m *OrgNotificationLogMutation) OrgID() (r uuid.UUID, exists bool) {
+	v := m.org_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOrgID returns the old "org_id" field's value of the OrgNotificationLog entity.
+// If the OrgNotificationLog object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *OrgNotificationLogMutation) OldOrgID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOrgID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOrgID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOrgID: %w", err)
+	}
+	return oldValue.OrgID, nil
+}
+
+// ResetOrgID resets all changes to the "org_id" field.
+func (m *OrgNotificationLogMutation) ResetOrgID() {
+	m.org_id = nil
+}
+
+// SetParokiID sets the "paroki_id" field.
+func (m *OrgNotificationLogMutation) SetParokiID(u uuid.UUID) {
+	m.paroki_id = &u
+}
+
+// ParokiID returns the value of the "paroki_id" field in the mutation.
+func (m *OrgNotificationLogMutation) ParokiID() (r uuid.UUID, exists bool) {
+	v := m.paroki_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldParokiID returns the old "paroki_id" field's value of the OrgNotificationLog entity.
+// If the OrgNotificationLog object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *OrgNotificationLogMutation) OldParokiID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldParokiID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldParokiID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldParokiID: %w", err)
+	}
+	return oldValue.ParokiID, nil
+}
+
+// ResetParokiID resets all changes to the "paroki_id" field.
+func (m *OrgNotificationLogMutation) ResetParokiID() {
+	m.paroki_id = nil
+}
+
+// SetKind sets the "kind" field.
+func (m *OrgNotificationLogMutation) SetKind(s string) {
+	m.kind = &s
+}
+
+// Kind returns the value of the "kind" field in the mutation.
+func (m *OrgNotificationLogMutation) Kind() (r string, exists bool) {
+	v := m.kind
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldKind returns the old "kind" field's value of the OrgNotificationLog entity.
+// If the OrgNotificationLog object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *OrgNotificationLogMutation) OldKind(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldKind is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldKind requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldKind: %w", err)
+	}
+	return oldValue.Kind, nil
+}
+
+// ResetKind resets all changes to the "kind" field.
+func (m *OrgNotificationLogMutation) ResetKind() {
+	m.kind = nil
+}
+
+// SetRefID sets the "ref_id" field.
+func (m *OrgNotificationLogMutation) SetRefID(u uuid.UUID) {
+	m.ref_id = &u
+}
+
+// RefID returns the value of the "ref_id" field in the mutation.
+func (m *OrgNotificationLogMutation) RefID() (r uuid.UUID, exists bool) {
+	v := m.ref_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRefID returns the old "ref_id" field's value of the OrgNotificationLog entity.
+// If the OrgNotificationLog object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *OrgNotificationLogMutation) OldRefID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRefID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRefID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRefID: %w", err)
+	}
+	return oldValue.RefID, nil
+}
+
+// ResetRefID resets all changes to the "ref_id" field.
+func (m *OrgNotificationLogMutation) ResetRefID() {
+	m.ref_id = nil
+}
+
+// SetEventStartAt sets the "event_start_at" field.
+func (m *OrgNotificationLogMutation) SetEventStartAt(t time.Time) {
+	m.event_start_at = &t
+}
+
+// EventStartAt returns the value of the "event_start_at" field in the mutation.
+func (m *OrgNotificationLogMutation) EventStartAt() (r time.Time, exists bool) {
+	v := m.event_start_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEventStartAt returns the old "event_start_at" field's value of the OrgNotificationLog entity.
+// If the OrgNotificationLog object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *OrgNotificationLogMutation) OldEventStartAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEventStartAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEventStartAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEventStartAt: %w", err)
+	}
+	return oldValue.EventStartAt, nil
+}
+
+// ResetEventStartAt resets all changes to the "event_start_at" field.
+func (m *OrgNotificationLogMutation) ResetEventStartAt() {
+	m.event_start_at = nil
+}
+
+// SetWindow sets the "window" field.
+func (m *OrgNotificationLogMutation) SetWindow(s string) {
+	m.window = &s
+}
+
+// Window returns the value of the "window" field in the mutation.
+func (m *OrgNotificationLogMutation) Window() (r string, exists bool) {
+	v := m.window
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldWindow returns the old "window" field's value of the OrgNotificationLog entity.
+// If the OrgNotificationLog object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *OrgNotificationLogMutation) OldWindow(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldWindow is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldWindow requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldWindow: %w", err)
+	}
+	return oldValue.Window, nil
+}
+
+// ResetWindow resets all changes to the "window" field.
+func (m *OrgNotificationLogMutation) ResetWindow() {
+	m.window = nil
+}
+
+// SetSentAt sets the "sent_at" field.
+func (m *OrgNotificationLogMutation) SetSentAt(t time.Time) {
+	m.sent_at = &t
+}
+
+// SentAt returns the value of the "sent_at" field in the mutation.
+func (m *OrgNotificationLogMutation) SentAt() (r time.Time, exists bool) {
+	v := m.sent_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSentAt returns the old "sent_at" field's value of the OrgNotificationLog entity.
+// If the OrgNotificationLog object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *OrgNotificationLogMutation) OldSentAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSentAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSentAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSentAt: %w", err)
+	}
+	return oldValue.SentAt, nil
+}
+
+// ResetSentAt resets all changes to the "sent_at" field.
+func (m *OrgNotificationLogMutation) ResetSentAt() {
+	m.sent_at = nil
+}
+
+// Where appends a list predicates to the OrgNotificationLogMutation builder.
+func (m *OrgNotificationLogMutation) Where(ps ...predicate.OrgNotificationLog) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the OrgNotificationLogMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *OrgNotificationLogMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.OrgNotificationLog, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *OrgNotificationLogMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *OrgNotificationLogMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (OrgNotificationLog).
+func (m *OrgNotificationLogMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *OrgNotificationLogMutation) Fields() []string {
+	fields := make([]string, 0, 11)
+	if m.created_at != nil {
+		fields = append(fields, orgnotificationlog.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, orgnotificationlog.FieldUpdatedAt)
+	}
+	if m.created_by != nil {
+		fields = append(fields, orgnotificationlog.FieldCreatedBy)
+	}
+	if m.updated_by != nil {
+		fields = append(fields, orgnotificationlog.FieldUpdatedBy)
+	}
+	if m.org_id != nil {
+		fields = append(fields, orgnotificationlog.FieldOrgID)
+	}
+	if m.paroki_id != nil {
+		fields = append(fields, orgnotificationlog.FieldParokiID)
+	}
+	if m.kind != nil {
+		fields = append(fields, orgnotificationlog.FieldKind)
+	}
+	if m.ref_id != nil {
+		fields = append(fields, orgnotificationlog.FieldRefID)
+	}
+	if m.event_start_at != nil {
+		fields = append(fields, orgnotificationlog.FieldEventStartAt)
+	}
+	if m.window != nil {
+		fields = append(fields, orgnotificationlog.FieldWindow)
+	}
+	if m.sent_at != nil {
+		fields = append(fields, orgnotificationlog.FieldSentAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *OrgNotificationLogMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case orgnotificationlog.FieldCreatedAt:
+		return m.CreatedAt()
+	case orgnotificationlog.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case orgnotificationlog.FieldCreatedBy:
+		return m.CreatedBy()
+	case orgnotificationlog.FieldUpdatedBy:
+		return m.UpdatedBy()
+	case orgnotificationlog.FieldOrgID:
+		return m.OrgID()
+	case orgnotificationlog.FieldParokiID:
+		return m.ParokiID()
+	case orgnotificationlog.FieldKind:
+		return m.Kind()
+	case orgnotificationlog.FieldRefID:
+		return m.RefID()
+	case orgnotificationlog.FieldEventStartAt:
+		return m.EventStartAt()
+	case orgnotificationlog.FieldWindow:
+		return m.Window()
+	case orgnotificationlog.FieldSentAt:
+		return m.SentAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *OrgNotificationLogMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case orgnotificationlog.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case orgnotificationlog.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case orgnotificationlog.FieldCreatedBy:
+		return m.OldCreatedBy(ctx)
+	case orgnotificationlog.FieldUpdatedBy:
+		return m.OldUpdatedBy(ctx)
+	case orgnotificationlog.FieldOrgID:
+		return m.OldOrgID(ctx)
+	case orgnotificationlog.FieldParokiID:
+		return m.OldParokiID(ctx)
+	case orgnotificationlog.FieldKind:
+		return m.OldKind(ctx)
+	case orgnotificationlog.FieldRefID:
+		return m.OldRefID(ctx)
+	case orgnotificationlog.FieldEventStartAt:
+		return m.OldEventStartAt(ctx)
+	case orgnotificationlog.FieldWindow:
+		return m.OldWindow(ctx)
+	case orgnotificationlog.FieldSentAt:
+		return m.OldSentAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown OrgNotificationLog field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *OrgNotificationLogMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case orgnotificationlog.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case orgnotificationlog.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case orgnotificationlog.FieldCreatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedBy(v)
+		return nil
+	case orgnotificationlog.FieldUpdatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedBy(v)
+		return nil
+	case orgnotificationlog.FieldOrgID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOrgID(v)
+		return nil
+	case orgnotificationlog.FieldParokiID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetParokiID(v)
+		return nil
+	case orgnotificationlog.FieldKind:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetKind(v)
+		return nil
+	case orgnotificationlog.FieldRefID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRefID(v)
+		return nil
+	case orgnotificationlog.FieldEventStartAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEventStartAt(v)
+		return nil
+	case orgnotificationlog.FieldWindow:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetWindow(v)
+		return nil
+	case orgnotificationlog.FieldSentAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSentAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown OrgNotificationLog field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *OrgNotificationLogMutation) AddedFields() []string {
+	return nil
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *OrgNotificationLogMutation) AddedField(name string) (ent.Value, bool) {
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *OrgNotificationLogMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown OrgNotificationLog numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *OrgNotificationLogMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(orgnotificationlog.FieldCreatedBy) {
+		fields = append(fields, orgnotificationlog.FieldCreatedBy)
+	}
+	if m.FieldCleared(orgnotificationlog.FieldUpdatedBy) {
+		fields = append(fields, orgnotificationlog.FieldUpdatedBy)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *OrgNotificationLogMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *OrgNotificationLogMutation) ClearField(name string) error {
+	switch name {
+	case orgnotificationlog.FieldCreatedBy:
+		m.ClearCreatedBy()
+		return nil
+	case orgnotificationlog.FieldUpdatedBy:
+		m.ClearUpdatedBy()
+		return nil
+	}
+	return fmt.Errorf("unknown OrgNotificationLog nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *OrgNotificationLogMutation) ResetField(name string) error {
+	switch name {
+	case orgnotificationlog.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case orgnotificationlog.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case orgnotificationlog.FieldCreatedBy:
+		m.ResetCreatedBy()
+		return nil
+	case orgnotificationlog.FieldUpdatedBy:
+		m.ResetUpdatedBy()
+		return nil
+	case orgnotificationlog.FieldOrgID:
+		m.ResetOrgID()
+		return nil
+	case orgnotificationlog.FieldParokiID:
+		m.ResetParokiID()
+		return nil
+	case orgnotificationlog.FieldKind:
+		m.ResetKind()
+		return nil
+	case orgnotificationlog.FieldRefID:
+		m.ResetRefID()
+		return nil
+	case orgnotificationlog.FieldEventStartAt:
+		m.ResetEventStartAt()
+		return nil
+	case orgnotificationlog.FieldWindow:
+		m.ResetWindow()
+		return nil
+	case orgnotificationlog.FieldSentAt:
+		m.ResetSentAt()
+		return nil
+	}
+	return fmt.Errorf("unknown OrgNotificationLog field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *OrgNotificationLogMutation) AddedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *OrgNotificationLogMutation) AddedIDs(name string) []ent.Value {
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *OrgNotificationLogMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *OrgNotificationLogMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *OrgNotificationLogMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *OrgNotificationLogMutation) EdgeCleared(name string) bool {
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *OrgNotificationLogMutation) ClearEdge(name string) error {
+	return fmt.Errorf("unknown OrgNotificationLog unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *OrgNotificationLogMutation) ResetEdge(name string) error {
+	return fmt.Errorf("unknown OrgNotificationLog edge %s", name)
+}
+
 // OrgPeriodeMutation represents an operation that mutates the OrgPeriode nodes in the graph.
 type OrgPeriodeMutation struct {
 	config
@@ -33349,45 +34410,50 @@ func (m *OrgPeriodeMutation) ResetEdge(name string) error {
 // OrganizationMutation represents an operation that mutates the Organization nodes in the graph.
 type OrganizationMutation struct {
 	config
-	op              Op
-	typ             string
-	id              *uuid.UUID
-	created_at      *time.Time
-	updated_at      *time.Time
-	created_by      *uuid.UUID
-	updated_by      *uuid.UUID
-	deleted_at      *time.Time
-	paroki_id       *uuid.UUID
-	wilayah_id      *uuid.UUID
-	lingkungan_id   *uuid.UUID
-	jenis           *organization.Jenis
-	code            *int
-	addcode         *int
-	slug            *string
-	name            *string
-	description     *string
-	active          *bool
-	clearedFields   map[string]struct{}
-	parent          *uuid.UUID
-	clearedparent   bool
-	children        map[uuid.UUID]struct{}
-	removedchildren map[uuid.UUID]struct{}
-	clearedchildren bool
-	members         map[uuid.UUID]struct{}
-	removedmembers  map[uuid.UUID]struct{}
-	clearedmembers  bool
-	invites         map[uuid.UUID]struct{}
-	removedinvites  map[uuid.UUID]struct{}
-	clearedinvites  bool
-	periode         map[uuid.UUID]struct{}
-	removedperiode  map[uuid.UUID]struct{}
-	clearedperiode  bool
-	jabatan         map[uuid.UUID]struct{}
-	removedjabatan  map[uuid.UUID]struct{}
-	clearedjabatan  bool
-	done            bool
-	oldValue        func(context.Context) (*Organization, error)
-	predicates      []predicate.Organization
+	op                            Op
+	typ                           string
+	id                            *uuid.UUID
+	created_at                    *time.Time
+	updated_at                    *time.Time
+	created_by                    *uuid.UUID
+	updated_by                    *uuid.UUID
+	deleted_at                    *time.Time
+	paroki_id                     *uuid.UUID
+	wilayah_id                    *uuid.UUID
+	lingkungan_id                 *uuid.UUID
+	jenis                         *organization.Jenis
+	code                          *int
+	addcode                       *int
+	slug                          *string
+	name                          *string
+	description                   *string
+	active                        *bool
+	whatsapp_group_jid            *string
+	whatsapp_linked_at            *time.Time
+	whatsapp_bind_code            *string
+	whatsapp_bind_code_expires_at *time.Time
+	whatsapp_agent_prompt         *string
+	clearedFields                 map[string]struct{}
+	parent                        *uuid.UUID
+	clearedparent                 bool
+	children                      map[uuid.UUID]struct{}
+	removedchildren               map[uuid.UUID]struct{}
+	clearedchildren               bool
+	members                       map[uuid.UUID]struct{}
+	removedmembers                map[uuid.UUID]struct{}
+	clearedmembers                bool
+	invites                       map[uuid.UUID]struct{}
+	removedinvites                map[uuid.UUID]struct{}
+	clearedinvites                bool
+	periode                       map[uuid.UUID]struct{}
+	removedperiode                map[uuid.UUID]struct{}
+	clearedperiode                bool
+	jabatan                       map[uuid.UUID]struct{}
+	removedjabatan                map[uuid.UUID]struct{}
+	clearedjabatan                bool
+	done                          bool
+	oldValue                      func(context.Context) (*Organization, error)
+	predicates                    []predicate.Organization
 }
 
 var _ ent.Mutation = (*OrganizationMutation)(nil)
@@ -34145,6 +35211,251 @@ func (m *OrganizationMutation) ResetActive() {
 	m.active = nil
 }
 
+// SetWhatsappGroupJid sets the "whatsapp_group_jid" field.
+func (m *OrganizationMutation) SetWhatsappGroupJid(s string) {
+	m.whatsapp_group_jid = &s
+}
+
+// WhatsappGroupJid returns the value of the "whatsapp_group_jid" field in the mutation.
+func (m *OrganizationMutation) WhatsappGroupJid() (r string, exists bool) {
+	v := m.whatsapp_group_jid
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldWhatsappGroupJid returns the old "whatsapp_group_jid" field's value of the Organization entity.
+// If the Organization object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *OrganizationMutation) OldWhatsappGroupJid(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldWhatsappGroupJid is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldWhatsappGroupJid requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldWhatsappGroupJid: %w", err)
+	}
+	return oldValue.WhatsappGroupJid, nil
+}
+
+// ClearWhatsappGroupJid clears the value of the "whatsapp_group_jid" field.
+func (m *OrganizationMutation) ClearWhatsappGroupJid() {
+	m.whatsapp_group_jid = nil
+	m.clearedFields[organization.FieldWhatsappGroupJid] = struct{}{}
+}
+
+// WhatsappGroupJidCleared returns if the "whatsapp_group_jid" field was cleared in this mutation.
+func (m *OrganizationMutation) WhatsappGroupJidCleared() bool {
+	_, ok := m.clearedFields[organization.FieldWhatsappGroupJid]
+	return ok
+}
+
+// ResetWhatsappGroupJid resets all changes to the "whatsapp_group_jid" field.
+func (m *OrganizationMutation) ResetWhatsappGroupJid() {
+	m.whatsapp_group_jid = nil
+	delete(m.clearedFields, organization.FieldWhatsappGroupJid)
+}
+
+// SetWhatsappLinkedAt sets the "whatsapp_linked_at" field.
+func (m *OrganizationMutation) SetWhatsappLinkedAt(t time.Time) {
+	m.whatsapp_linked_at = &t
+}
+
+// WhatsappLinkedAt returns the value of the "whatsapp_linked_at" field in the mutation.
+func (m *OrganizationMutation) WhatsappLinkedAt() (r time.Time, exists bool) {
+	v := m.whatsapp_linked_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldWhatsappLinkedAt returns the old "whatsapp_linked_at" field's value of the Organization entity.
+// If the Organization object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *OrganizationMutation) OldWhatsappLinkedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldWhatsappLinkedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldWhatsappLinkedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldWhatsappLinkedAt: %w", err)
+	}
+	return oldValue.WhatsappLinkedAt, nil
+}
+
+// ClearWhatsappLinkedAt clears the value of the "whatsapp_linked_at" field.
+func (m *OrganizationMutation) ClearWhatsappLinkedAt() {
+	m.whatsapp_linked_at = nil
+	m.clearedFields[organization.FieldWhatsappLinkedAt] = struct{}{}
+}
+
+// WhatsappLinkedAtCleared returns if the "whatsapp_linked_at" field was cleared in this mutation.
+func (m *OrganizationMutation) WhatsappLinkedAtCleared() bool {
+	_, ok := m.clearedFields[organization.FieldWhatsappLinkedAt]
+	return ok
+}
+
+// ResetWhatsappLinkedAt resets all changes to the "whatsapp_linked_at" field.
+func (m *OrganizationMutation) ResetWhatsappLinkedAt() {
+	m.whatsapp_linked_at = nil
+	delete(m.clearedFields, organization.FieldWhatsappLinkedAt)
+}
+
+// SetWhatsappBindCode sets the "whatsapp_bind_code" field.
+func (m *OrganizationMutation) SetWhatsappBindCode(s string) {
+	m.whatsapp_bind_code = &s
+}
+
+// WhatsappBindCode returns the value of the "whatsapp_bind_code" field in the mutation.
+func (m *OrganizationMutation) WhatsappBindCode() (r string, exists bool) {
+	v := m.whatsapp_bind_code
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldWhatsappBindCode returns the old "whatsapp_bind_code" field's value of the Organization entity.
+// If the Organization object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *OrganizationMutation) OldWhatsappBindCode(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldWhatsappBindCode is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldWhatsappBindCode requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldWhatsappBindCode: %w", err)
+	}
+	return oldValue.WhatsappBindCode, nil
+}
+
+// ClearWhatsappBindCode clears the value of the "whatsapp_bind_code" field.
+func (m *OrganizationMutation) ClearWhatsappBindCode() {
+	m.whatsapp_bind_code = nil
+	m.clearedFields[organization.FieldWhatsappBindCode] = struct{}{}
+}
+
+// WhatsappBindCodeCleared returns if the "whatsapp_bind_code" field was cleared in this mutation.
+func (m *OrganizationMutation) WhatsappBindCodeCleared() bool {
+	_, ok := m.clearedFields[organization.FieldWhatsappBindCode]
+	return ok
+}
+
+// ResetWhatsappBindCode resets all changes to the "whatsapp_bind_code" field.
+func (m *OrganizationMutation) ResetWhatsappBindCode() {
+	m.whatsapp_bind_code = nil
+	delete(m.clearedFields, organization.FieldWhatsappBindCode)
+}
+
+// SetWhatsappBindCodeExpiresAt sets the "whatsapp_bind_code_expires_at" field.
+func (m *OrganizationMutation) SetWhatsappBindCodeExpiresAt(t time.Time) {
+	m.whatsapp_bind_code_expires_at = &t
+}
+
+// WhatsappBindCodeExpiresAt returns the value of the "whatsapp_bind_code_expires_at" field in the mutation.
+func (m *OrganizationMutation) WhatsappBindCodeExpiresAt() (r time.Time, exists bool) {
+	v := m.whatsapp_bind_code_expires_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldWhatsappBindCodeExpiresAt returns the old "whatsapp_bind_code_expires_at" field's value of the Organization entity.
+// If the Organization object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *OrganizationMutation) OldWhatsappBindCodeExpiresAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldWhatsappBindCodeExpiresAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldWhatsappBindCodeExpiresAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldWhatsappBindCodeExpiresAt: %w", err)
+	}
+	return oldValue.WhatsappBindCodeExpiresAt, nil
+}
+
+// ClearWhatsappBindCodeExpiresAt clears the value of the "whatsapp_bind_code_expires_at" field.
+func (m *OrganizationMutation) ClearWhatsappBindCodeExpiresAt() {
+	m.whatsapp_bind_code_expires_at = nil
+	m.clearedFields[organization.FieldWhatsappBindCodeExpiresAt] = struct{}{}
+}
+
+// WhatsappBindCodeExpiresAtCleared returns if the "whatsapp_bind_code_expires_at" field was cleared in this mutation.
+func (m *OrganizationMutation) WhatsappBindCodeExpiresAtCleared() bool {
+	_, ok := m.clearedFields[organization.FieldWhatsappBindCodeExpiresAt]
+	return ok
+}
+
+// ResetWhatsappBindCodeExpiresAt resets all changes to the "whatsapp_bind_code_expires_at" field.
+func (m *OrganizationMutation) ResetWhatsappBindCodeExpiresAt() {
+	m.whatsapp_bind_code_expires_at = nil
+	delete(m.clearedFields, organization.FieldWhatsappBindCodeExpiresAt)
+}
+
+// SetWhatsappAgentPrompt sets the "whatsapp_agent_prompt" field.
+func (m *OrganizationMutation) SetWhatsappAgentPrompt(s string) {
+	m.whatsapp_agent_prompt = &s
+}
+
+// WhatsappAgentPrompt returns the value of the "whatsapp_agent_prompt" field in the mutation.
+func (m *OrganizationMutation) WhatsappAgentPrompt() (r string, exists bool) {
+	v := m.whatsapp_agent_prompt
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldWhatsappAgentPrompt returns the old "whatsapp_agent_prompt" field's value of the Organization entity.
+// If the Organization object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *OrganizationMutation) OldWhatsappAgentPrompt(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldWhatsappAgentPrompt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldWhatsappAgentPrompt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldWhatsappAgentPrompt: %w", err)
+	}
+	return oldValue.WhatsappAgentPrompt, nil
+}
+
+// ClearWhatsappAgentPrompt clears the value of the "whatsapp_agent_prompt" field.
+func (m *OrganizationMutation) ClearWhatsappAgentPrompt() {
+	m.whatsapp_agent_prompt = nil
+	m.clearedFields[organization.FieldWhatsappAgentPrompt] = struct{}{}
+}
+
+// WhatsappAgentPromptCleared returns if the "whatsapp_agent_prompt" field was cleared in this mutation.
+func (m *OrganizationMutation) WhatsappAgentPromptCleared() bool {
+	_, ok := m.clearedFields[organization.FieldWhatsappAgentPrompt]
+	return ok
+}
+
+// ResetWhatsappAgentPrompt resets all changes to the "whatsapp_agent_prompt" field.
+func (m *OrganizationMutation) ResetWhatsappAgentPrompt() {
+	m.whatsapp_agent_prompt = nil
+	delete(m.clearedFields, organization.FieldWhatsappAgentPrompt)
+}
+
 // ClearParent clears the "parent" edge to the Organization entity.
 func (m *OrganizationMutation) ClearParent() {
 	m.clearedparent = true
@@ -34476,7 +35787,7 @@ func (m *OrganizationMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *OrganizationMutation) Fields() []string {
-	fields := make([]string, 0, 15)
+	fields := make([]string, 0, 20)
 	if m.created_at != nil {
 		fields = append(fields, organization.FieldCreatedAt)
 	}
@@ -34522,6 +35833,21 @@ func (m *OrganizationMutation) Fields() []string {
 	if m.active != nil {
 		fields = append(fields, organization.FieldActive)
 	}
+	if m.whatsapp_group_jid != nil {
+		fields = append(fields, organization.FieldWhatsappGroupJid)
+	}
+	if m.whatsapp_linked_at != nil {
+		fields = append(fields, organization.FieldWhatsappLinkedAt)
+	}
+	if m.whatsapp_bind_code != nil {
+		fields = append(fields, organization.FieldWhatsappBindCode)
+	}
+	if m.whatsapp_bind_code_expires_at != nil {
+		fields = append(fields, organization.FieldWhatsappBindCodeExpiresAt)
+	}
+	if m.whatsapp_agent_prompt != nil {
+		fields = append(fields, organization.FieldWhatsappAgentPrompt)
+	}
 	return fields
 }
 
@@ -34560,6 +35886,16 @@ func (m *OrganizationMutation) Field(name string) (ent.Value, bool) {
 		return m.Description()
 	case organization.FieldActive:
 		return m.Active()
+	case organization.FieldWhatsappGroupJid:
+		return m.WhatsappGroupJid()
+	case organization.FieldWhatsappLinkedAt:
+		return m.WhatsappLinkedAt()
+	case organization.FieldWhatsappBindCode:
+		return m.WhatsappBindCode()
+	case organization.FieldWhatsappBindCodeExpiresAt:
+		return m.WhatsappBindCodeExpiresAt()
+	case organization.FieldWhatsappAgentPrompt:
+		return m.WhatsappAgentPrompt()
 	}
 	return nil, false
 }
@@ -34599,6 +35935,16 @@ func (m *OrganizationMutation) OldField(ctx context.Context, name string) (ent.V
 		return m.OldDescription(ctx)
 	case organization.FieldActive:
 		return m.OldActive(ctx)
+	case organization.FieldWhatsappGroupJid:
+		return m.OldWhatsappGroupJid(ctx)
+	case organization.FieldWhatsappLinkedAt:
+		return m.OldWhatsappLinkedAt(ctx)
+	case organization.FieldWhatsappBindCode:
+		return m.OldWhatsappBindCode(ctx)
+	case organization.FieldWhatsappBindCodeExpiresAt:
+		return m.OldWhatsappBindCodeExpiresAt(ctx)
+	case organization.FieldWhatsappAgentPrompt:
+		return m.OldWhatsappAgentPrompt(ctx)
 	}
 	return nil, fmt.Errorf("unknown Organization field %s", name)
 }
@@ -34713,6 +36059,41 @@ func (m *OrganizationMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetActive(v)
 		return nil
+	case organization.FieldWhatsappGroupJid:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetWhatsappGroupJid(v)
+		return nil
+	case organization.FieldWhatsappLinkedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetWhatsappLinkedAt(v)
+		return nil
+	case organization.FieldWhatsappBindCode:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetWhatsappBindCode(v)
+		return nil
+	case organization.FieldWhatsappBindCodeExpiresAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetWhatsappBindCodeExpiresAt(v)
+		return nil
+	case organization.FieldWhatsappAgentPrompt:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetWhatsappAgentPrompt(v)
+		return nil
 	}
 	return fmt.Errorf("unknown Organization field %s", name)
 }
@@ -34779,6 +36160,21 @@ func (m *OrganizationMutation) ClearedFields() []string {
 	if m.FieldCleared(organization.FieldDescription) {
 		fields = append(fields, organization.FieldDescription)
 	}
+	if m.FieldCleared(organization.FieldWhatsappGroupJid) {
+		fields = append(fields, organization.FieldWhatsappGroupJid)
+	}
+	if m.FieldCleared(organization.FieldWhatsappLinkedAt) {
+		fields = append(fields, organization.FieldWhatsappLinkedAt)
+	}
+	if m.FieldCleared(organization.FieldWhatsappBindCode) {
+		fields = append(fields, organization.FieldWhatsappBindCode)
+	}
+	if m.FieldCleared(organization.FieldWhatsappBindCodeExpiresAt) {
+		fields = append(fields, organization.FieldWhatsappBindCodeExpiresAt)
+	}
+	if m.FieldCleared(organization.FieldWhatsappAgentPrompt) {
+		fields = append(fields, organization.FieldWhatsappAgentPrompt)
+	}
 	return fields
 }
 
@@ -34813,6 +36209,21 @@ func (m *OrganizationMutation) ClearField(name string) error {
 		return nil
 	case organization.FieldDescription:
 		m.ClearDescription()
+		return nil
+	case organization.FieldWhatsappGroupJid:
+		m.ClearWhatsappGroupJid()
+		return nil
+	case organization.FieldWhatsappLinkedAt:
+		m.ClearWhatsappLinkedAt()
+		return nil
+	case organization.FieldWhatsappBindCode:
+		m.ClearWhatsappBindCode()
+		return nil
+	case organization.FieldWhatsappBindCodeExpiresAt:
+		m.ClearWhatsappBindCodeExpiresAt()
+		return nil
+	case organization.FieldWhatsappAgentPrompt:
+		m.ClearWhatsappAgentPrompt()
 		return nil
 	}
 	return fmt.Errorf("unknown Organization nullable field %s", name)
@@ -34866,6 +36277,21 @@ func (m *OrganizationMutation) ResetField(name string) error {
 		return nil
 	case organization.FieldActive:
 		m.ResetActive()
+		return nil
+	case organization.FieldWhatsappGroupJid:
+		m.ResetWhatsappGroupJid()
+		return nil
+	case organization.FieldWhatsappLinkedAt:
+		m.ResetWhatsappLinkedAt()
+		return nil
+	case organization.FieldWhatsappBindCode:
+		m.ResetWhatsappBindCode()
+		return nil
+	case organization.FieldWhatsappBindCodeExpiresAt:
+		m.ResetWhatsappBindCodeExpiresAt()
+		return nil
+	case organization.FieldWhatsappAgentPrompt:
+		m.ResetWhatsappAgentPrompt()
 		return nil
 	}
 	return fmt.Errorf("unknown Organization field %s", name)

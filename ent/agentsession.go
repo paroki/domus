@@ -32,7 +32,11 @@ type AgentSession struct {
 	// ParokiID holds the value of the "paroki_id" field.
 	ParokiID uuid.UUID `json:"paroki_id,omitempty"`
 	// UserID holds the value of the "user_id" field.
-	UserID uuid.UUID `json:"user_id,omitempty"`
+	UserID *uuid.UUID `json:"user_id,omitempty"`
+	// Channel holds the value of the "channel" field.
+	Channel agentsession.Channel `json:"channel,omitempty"`
+	// OrgID holds the value of the "org_id" field.
+	OrgID *uuid.UUID `json:"org_id,omitempty"`
 	// Title holds the value of the "title" field.
 	Title string `json:"title,omitempty"`
 	// ProviderID holds the value of the "provider_id" field.
@@ -94,13 +98,13 @@ func (*AgentSession) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case agentsession.FieldCreatedBy, agentsession.FieldUpdatedBy, agentsession.FieldProviderID:
+		case agentsession.FieldCreatedBy, agentsession.FieldUpdatedBy, agentsession.FieldUserID, agentsession.FieldOrgID, agentsession.FieldProviderID:
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
-		case agentsession.FieldTitle, agentsession.FieldModelID:
+		case agentsession.FieldChannel, agentsession.FieldTitle, agentsession.FieldModelID:
 			values[i] = new(sql.NullString)
 		case agentsession.FieldCreatedAt, agentsession.FieldUpdatedAt, agentsession.FieldDeletedAt, agentsession.FieldLastMessageAt:
 			values[i] = new(sql.NullTime)
-		case agentsession.FieldID, agentsession.FieldParokiID, agentsession.FieldUserID:
+		case agentsession.FieldID, agentsession.FieldParokiID:
 			values[i] = new(uuid.UUID)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -163,10 +167,24 @@ func (_m *AgentSession) assignValues(columns []string, values []any) error {
 				_m.ParokiID = *value
 			}
 		case agentsession.FieldUserID:
-			if value, ok := values[i].(*uuid.UUID); !ok {
+			if value, ok := values[i].(*sql.NullScanner); !ok {
 				return fmt.Errorf("unexpected type %T for field user_id", values[i])
-			} else if value != nil {
-				_m.UserID = *value
+			} else if value.Valid {
+				_m.UserID = new(uuid.UUID)
+				*_m.UserID = *value.S.(*uuid.UUID)
+			}
+		case agentsession.FieldChannel:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field channel", values[i])
+			} else if value.Valid {
+				_m.Channel = agentsession.Channel(value.String)
+			}
+		case agentsession.FieldOrgID:
+			if value, ok := values[i].(*sql.NullScanner); !ok {
+				return fmt.Errorf("unexpected type %T for field org_id", values[i])
+			} else if value.Valid {
+				_m.OrgID = new(uuid.UUID)
+				*_m.OrgID = *value.S.(*uuid.UUID)
 			}
 		case agentsession.FieldTitle:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -269,8 +287,18 @@ func (_m *AgentSession) String() string {
 	builder.WriteString("paroki_id=")
 	builder.WriteString(fmt.Sprintf("%v", _m.ParokiID))
 	builder.WriteString(", ")
-	builder.WriteString("user_id=")
-	builder.WriteString(fmt.Sprintf("%v", _m.UserID))
+	if v := _m.UserID; v != nil {
+		builder.WriteString("user_id=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	builder.WriteString("channel=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Channel))
+	builder.WriteString(", ")
+	if v := _m.OrgID; v != nil {
+		builder.WriteString("org_id=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
 	builder.WriteString(", ")
 	builder.WriteString("title=")
 	builder.WriteString(_m.Title)

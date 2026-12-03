@@ -32,6 +32,7 @@ import (
 	"github.com/paroki/domus/ent/orginvite"
 	"github.com/paroki/domus/ent/orgjabatan"
 	"github.com/paroki/domus/ent/orgmember"
+	"github.com/paroki/domus/ent/orgnotificationlog"
 	"github.com/paroki/domus/ent/orgperiode"
 	"github.com/paroki/domus/ent/paroki"
 	"github.com/paroki/domus/ent/schema"
@@ -180,11 +181,11 @@ func init() {
 	// agentsession.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
 	agentsession.UpdateDefaultUpdatedAt = agentsessionDescUpdatedAt.UpdateDefault.(func() time.Time)
 	// agentsessionDescTitle is the schema descriptor for title field.
-	agentsessionDescTitle := agentsessionFields[2].Descriptor()
+	agentsessionDescTitle := agentsessionFields[4].Descriptor()
 	// agentsession.DefaultTitle holds the default value on creation for the title field.
 	agentsession.DefaultTitle = agentsessionDescTitle.Default.(string)
 	// agentsessionDescLastMessageAt is the schema descriptor for last_message_at field.
-	agentsessionDescLastMessageAt := agentsessionFields[5].Descriptor()
+	agentsessionDescLastMessageAt := agentsessionFields[7].Descriptor()
 	// agentsession.DefaultLastMessageAt holds the default value on creation for the last_message_at field.
 	agentsession.DefaultLastMessageAt = agentsessionDescLastMessageAt.Default.(func() time.Time)
 	// agentsessionDescID is the schema descriptor for id field.
@@ -930,6 +931,37 @@ func init() {
 	orgmemberDescID := orgmemberMixinFields0[0].Descriptor()
 	// orgmember.DefaultID holds the default value on creation for the id field.
 	orgmember.DefaultID = orgmemberDescID.Default.(func() uuid.UUID)
+	orgnotificationlogMixin := schema.OrgNotificationLog{}.Mixin()
+	orgnotificationlogMixinHooks1 := orgnotificationlogMixin[1].Hooks()
+	orgnotificationlog.Hooks[0] = orgnotificationlogMixinHooks1[0]
+	orgnotificationlogMixinFields0 := orgnotificationlogMixin[0].Fields()
+	_ = orgnotificationlogMixinFields0
+	orgnotificationlogMixinFields1 := orgnotificationlogMixin[1].Fields()
+	_ = orgnotificationlogMixinFields1
+	orgnotificationlogFields := schema.OrgNotificationLog{}.Fields()
+	_ = orgnotificationlogFields
+	// orgnotificationlogDescCreatedAt is the schema descriptor for created_at field.
+	orgnotificationlogDescCreatedAt := orgnotificationlogMixinFields1[0].Descriptor()
+	// orgnotificationlog.DefaultCreatedAt holds the default value on creation for the created_at field.
+	orgnotificationlog.DefaultCreatedAt = orgnotificationlogDescCreatedAt.Default.(func() time.Time)
+	// orgnotificationlogDescUpdatedAt is the schema descriptor for updated_at field.
+	orgnotificationlogDescUpdatedAt := orgnotificationlogMixinFields1[1].Descriptor()
+	// orgnotificationlog.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	orgnotificationlog.DefaultUpdatedAt = orgnotificationlogDescUpdatedAt.Default.(func() time.Time)
+	// orgnotificationlog.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	orgnotificationlog.UpdateDefaultUpdatedAt = orgnotificationlogDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// orgnotificationlogDescKind is the schema descriptor for kind field.
+	orgnotificationlogDescKind := orgnotificationlogFields[2].Descriptor()
+	// orgnotificationlog.KindValidator is a validator for the "kind" field. It is called by the builders before save.
+	orgnotificationlog.KindValidator = orgnotificationlogDescKind.Validators[0].(func(string) error)
+	// orgnotificationlogDescWindow is the schema descriptor for window field.
+	orgnotificationlogDescWindow := orgnotificationlogFields[5].Descriptor()
+	// orgnotificationlog.WindowValidator is a validator for the "window" field. It is called by the builders before save.
+	orgnotificationlog.WindowValidator = orgnotificationlogDescWindow.Validators[0].(func(string) error)
+	// orgnotificationlogDescID is the schema descriptor for id field.
+	orgnotificationlogDescID := orgnotificationlogMixinFields0[0].Descriptor()
+	// orgnotificationlog.DefaultID holds the default value on creation for the id field.
+	orgnotificationlog.DefaultID = orgnotificationlogDescID.Default.(func() uuid.UUID)
 	orgperiodeMixin := schema.OrgPeriode{}.Mixin()
 	orgperiodeMixinHooks1 := orgperiodeMixin[1].Hooks()
 	orgperiode.Hooks[0] = orgperiodeMixinHooks1[0]

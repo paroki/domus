@@ -81,6 +81,9 @@ type OrgJabatan func(*sql.Selector)
 // OrgMember is the predicate function for orgmember builders.
 type OrgMember func(*sql.Selector)
 
+// OrgNotificationLog is the predicate function for orgnotificationlog builders.
+type OrgNotificationLog func(*sql.Selector)
+
 // OrgPeriode is the predicate function for orgperiode builders.
 type OrgPeriode func(*sql.Selector)
 

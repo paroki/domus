@@ -44,6 +44,11 @@ func (Organization) Fields() []ent.Field {
 		field.String("name").NotEmpty(),
 		field.String("description").Optional().Nillable(),
 		field.Bool("active").Default(true),
+		field.String("whatsapp_group_jid").Optional().Nillable(),
+		field.Time("whatsapp_linked_at").Optional().Nillable(),
+		field.String("whatsapp_bind_code").Optional().Nillable(),
+		field.Time("whatsapp_bind_code_expires_at").Optional().Nillable(),
+		field.Text("whatsapp_agent_prompt").Optional().Nillable(),
 	}
 }
 
@@ -83,5 +88,13 @@ func (Organization) Indexes() []ent.Index {
 		index.Fields("paroki_id", "wilayah_id"),
 		index.Fields("paroki_id", "lingkungan_id"),
 		index.Fields("paroki_id", "created_at", "id"),
+		index.Fields("whatsapp_group_jid").
+			Unique().
+			Annotations(entsql.IndexWhere("deleted_at IS NULL")).
+			StorageKey("orgs_whatsapp_group_jid_active_uq"),
+		index.Fields("whatsapp_bind_code").
+			Unique().
+			Annotations(entsql.IndexWhere("whatsapp_bind_code IS NOT NULL AND deleted_at IS NULL")).
+			StorageKey("orgs_whatsapp_bind_code_active_uq"),
 	}
 }

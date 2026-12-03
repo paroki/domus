@@ -35,7 +35,9 @@ func (AgentSession) Mixin() []ent.Mixin {
 func (AgentSession) Fields() []ent.Field {
 	return []ent.Field{
 		field.UUID("paroki_id", uuid.UUID{}),
-		field.UUID("user_id", uuid.UUID{}),
+		field.UUID("user_id", uuid.UUID{}).Optional().Nillable(),
+		field.Enum("channel").Values("web", "whatsapp_group").Default("web"),
+		field.UUID("org_id", uuid.UUID{}).Optional().Nillable(),
 		field.String("title").Default("Percakapan Baru"),
 		field.UUID("provider_id", uuid.UUID{}).Optional().Nillable(),
 		field.String("model_id").Optional().Nillable(),
@@ -62,5 +64,10 @@ func (AgentSession) Indexes() []ent.Index {
 	return []ent.Index{
 		index.Fields("paroki_id", "user_id", "last_message_at"),
 		index.Fields("provider_id"),
+		index.Fields("paroki_id", "org_id", "channel"),
+		index.Fields("paroki_id", "org_id").
+			Unique().
+			Annotations(entsql.IndexWhere("channel = 'whatsapp_group' AND deleted_at IS NULL")).
+			StorageKey("agent_sessions_paroki_org_wa_group_active_uq"),
 	}
 }

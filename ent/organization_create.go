@@ -203,6 +203,76 @@ func (_c *OrganizationCreate) SetNillableActive(v *bool) *OrganizationCreate {
 	return _c
 }
 
+// SetWhatsappGroupJid sets the "whatsapp_group_jid" field.
+func (_c *OrganizationCreate) SetWhatsappGroupJid(v string) *OrganizationCreate {
+	_c.mutation.SetWhatsappGroupJid(v)
+	return _c
+}
+
+// SetNillableWhatsappGroupJid sets the "whatsapp_group_jid" field if the given value is not nil.
+func (_c *OrganizationCreate) SetNillableWhatsappGroupJid(v *string) *OrganizationCreate {
+	if v != nil {
+		_c.SetWhatsappGroupJid(*v)
+	}
+	return _c
+}
+
+// SetWhatsappLinkedAt sets the "whatsapp_linked_at" field.
+func (_c *OrganizationCreate) SetWhatsappLinkedAt(v time.Time) *OrganizationCreate {
+	_c.mutation.SetWhatsappLinkedAt(v)
+	return _c
+}
+
+// SetNillableWhatsappLinkedAt sets the "whatsapp_linked_at" field if the given value is not nil.
+func (_c *OrganizationCreate) SetNillableWhatsappLinkedAt(v *time.Time) *OrganizationCreate {
+	if v != nil {
+		_c.SetWhatsappLinkedAt(*v)
+	}
+	return _c
+}
+
+// SetWhatsappBindCode sets the "whatsapp_bind_code" field.
+func (_c *OrganizationCreate) SetWhatsappBindCode(v string) *OrganizationCreate {
+	_c.mutation.SetWhatsappBindCode(v)
+	return _c
+}
+
+// SetNillableWhatsappBindCode sets the "whatsapp_bind_code" field if the given value is not nil.
+func (_c *OrganizationCreate) SetNillableWhatsappBindCode(v *string) *OrganizationCreate {
+	if v != nil {
+		_c.SetWhatsappBindCode(*v)
+	}
+	return _c
+}
+
+// SetWhatsappBindCodeExpiresAt sets the "whatsapp_bind_code_expires_at" field.
+func (_c *OrganizationCreate) SetWhatsappBindCodeExpiresAt(v time.Time) *OrganizationCreate {
+	_c.mutation.SetWhatsappBindCodeExpiresAt(v)
+	return _c
+}
+
+// SetNillableWhatsappBindCodeExpiresAt sets the "whatsapp_bind_code_expires_at" field if the given value is not nil.
+func (_c *OrganizationCreate) SetNillableWhatsappBindCodeExpiresAt(v *time.Time) *OrganizationCreate {
+	if v != nil {
+		_c.SetWhatsappBindCodeExpiresAt(*v)
+	}
+	return _c
+}
+
+// SetWhatsappAgentPrompt sets the "whatsapp_agent_prompt" field.
+func (_c *OrganizationCreate) SetWhatsappAgentPrompt(v string) *OrganizationCreate {
+	_c.mutation.SetWhatsappAgentPrompt(v)
+	return _c
+}
+
+// SetNillableWhatsappAgentPrompt sets the "whatsapp_agent_prompt" field if the given value is not nil.
+func (_c *OrganizationCreate) SetNillableWhatsappAgentPrompt(v *string) *OrganizationCreate {
+	if v != nil {
+		_c.SetWhatsappAgentPrompt(*v)
+	}
+	return _c
+}
+
 // SetID sets the "id" field.
 func (_c *OrganizationCreate) SetID(v uuid.UUID) *OrganizationCreate {
 	_c.mutation.SetID(v)
@@ -502,6 +572,26 @@ func (_c *OrganizationCreate) createSpec() (*Organization, *sqlgraph.CreateSpec)
 	if value, ok := _c.mutation.Active(); ok {
 		_spec.SetField(organization.FieldActive, field.TypeBool, value)
 		_node.Active = value
+	}
+	if value, ok := _c.mutation.WhatsappGroupJid(); ok {
+		_spec.SetField(organization.FieldWhatsappGroupJid, field.TypeString, value)
+		_node.WhatsappGroupJid = &value
+	}
+	if value, ok := _c.mutation.WhatsappLinkedAt(); ok {
+		_spec.SetField(organization.FieldWhatsappLinkedAt, field.TypeTime, value)
+		_node.WhatsappLinkedAt = &value
+	}
+	if value, ok := _c.mutation.WhatsappBindCode(); ok {
+		_spec.SetField(organization.FieldWhatsappBindCode, field.TypeString, value)
+		_node.WhatsappBindCode = &value
+	}
+	if value, ok := _c.mutation.WhatsappBindCodeExpiresAt(); ok {
+		_spec.SetField(organization.FieldWhatsappBindCodeExpiresAt, field.TypeTime, value)
+		_node.WhatsappBindCodeExpiresAt = &value
+	}
+	if value, ok := _c.mutation.WhatsappAgentPrompt(); ok {
+		_spec.SetField(organization.FieldWhatsappAgentPrompt, field.TypeString, value)
+		_node.WhatsappAgentPrompt = &value
 	}
 	if nodes := _c.mutation.ParentIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{

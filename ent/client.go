@@ -42,6 +42,7 @@ import (
 	"github.com/paroki/domus/ent/orginvite"
 	"github.com/paroki/domus/ent/orgjabatan"
 	"github.com/paroki/domus/ent/orgmember"
+	"github.com/paroki/domus/ent/orgnotificationlog"
 	"github.com/paroki/domus/ent/orgperiode"
 	"github.com/paroki/domus/ent/paroki"
 	"github.com/paroki/domus/ent/setting"
@@ -115,6 +116,8 @@ type Client struct {
 	OrgJabatan *OrgJabatanClient
 	// OrgMember is the client for interacting with the OrgMember builders.
 	OrgMember *OrgMemberClient
+	// OrgNotificationLog is the client for interacting with the OrgNotificationLog builders.
+	OrgNotificationLog *OrgNotificationLogClient
 	// OrgPeriode is the client for interacting with the OrgPeriode builders.
 	OrgPeriode *OrgPeriodeClient
 	// Organization is the client for interacting with the Organization builders.
@@ -185,6 +188,7 @@ func (c *Client) init() {
 	c.OrgInvite = NewOrgInviteClient(c.config)
 	c.OrgJabatan = NewOrgJabatanClient(c.config)
 	c.OrgMember = NewOrgMemberClient(c.config)
+	c.OrgNotificationLog = NewOrgNotificationLogClient(c.config)
 	c.OrgPeriode = NewOrgPeriodeClient(c.config)
 	c.Organization = NewOrganizationClient(c.config)
 	c.Paroki = NewParokiClient(c.config)
@@ -319,6 +323,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		OrgInvite:                        NewOrgInviteClient(cfg),
 		OrgJabatan:                       NewOrgJabatanClient(cfg),
 		OrgMember:                        NewOrgMemberClient(cfg),
+		OrgNotificationLog:               NewOrgNotificationLogClient(cfg),
 		OrgPeriode:                       NewOrgPeriodeClient(cfg),
 		Organization:                     NewOrganizationClient(cfg),
 		Paroki:                           NewParokiClient(cfg),
@@ -380,6 +385,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		OrgInvite:                        NewOrgInviteClient(cfg),
 		OrgJabatan:                       NewOrgJabatanClient(cfg),
 		OrgMember:                        NewOrgMemberClient(cfg),
+		OrgNotificationLog:               NewOrgNotificationLogClient(cfg),
 		OrgPeriode:                       NewOrgPeriodeClient(cfg),
 		Organization:                     NewOrganizationClient(cfg),
 		Paroki:                           NewParokiClient(cfg),
@@ -431,10 +437,10 @@ func (c *Client) Use(hooks ...Hook) {
 		c.Keuskupan, c.Kevikepan, c.Klerus, c.KlerusPenugasan, c.Kota, c.Lingkungan,
 		c.LiturgiBidang, c.LiturgiLagu, c.LiturgiPetugas,
 		c.LiturgiPetugasMemberConfirmation, c.Lookup, c.OrgInvite, c.OrgJabatan,
-		c.OrgMember, c.OrgPeriode, c.Organization, c.Paroki, c.Setting, c.Tenant,
-		c.TenantMember, c.Umat, c.UmatDokumen, c.UmatSakramen, c.User, c.UserAccount,
-		c.UserDeviceToken, c.UserNotificationLog, c.UserOTP, c.UserSession,
-		c.UserToken, c.Wilayah,
+		c.OrgMember, c.OrgNotificationLog, c.OrgPeriode, c.Organization, c.Paroki,
+		c.Setting, c.Tenant, c.TenantMember, c.Umat, c.UmatDokumen, c.UmatSakramen,
+		c.User, c.UserAccount, c.UserDeviceToken, c.UserNotificationLog, c.UserOTP,
+		c.UserSession, c.UserToken, c.Wilayah,
 	} {
 		n.Use(hooks...)
 	}
@@ -449,10 +455,10 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 		c.Keuskupan, c.Kevikepan, c.Klerus, c.KlerusPenugasan, c.Kota, c.Lingkungan,
 		c.LiturgiBidang, c.LiturgiLagu, c.LiturgiPetugas,
 		c.LiturgiPetugasMemberConfirmation, c.Lookup, c.OrgInvite, c.OrgJabatan,
-		c.OrgMember, c.OrgPeriode, c.Organization, c.Paroki, c.Setting, c.Tenant,
-		c.TenantMember, c.Umat, c.UmatDokumen, c.UmatSakramen, c.User, c.UserAccount,
-		c.UserDeviceToken, c.UserNotificationLog, c.UserOTP, c.UserSession,
-		c.UserToken, c.Wilayah,
+		c.OrgMember, c.OrgNotificationLog, c.OrgPeriode, c.Organization, c.Paroki,
+		c.Setting, c.Tenant, c.TenantMember, c.Umat, c.UmatDokumen, c.UmatSakramen,
+		c.User, c.UserAccount, c.UserDeviceToken, c.UserNotificationLog, c.UserOTP,
+		c.UserSession, c.UserToken, c.Wilayah,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -511,6 +517,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.OrgJabatan.mutate(ctx, m)
 	case *OrgMemberMutation:
 		return c.OrgMember.mutate(ctx, m)
+	case *OrgNotificationLogMutation:
+		return c.OrgNotificationLog.mutate(ctx, m)
 	case *OrgPeriodeMutation:
 		return c.OrgPeriode.mutate(ctx, m)
 	case *OrganizationMutation:
@@ -4523,6 +4531,140 @@ func (c *OrgMemberClient) mutate(ctx context.Context, m *OrgMemberMutation) (Val
 	}
 }
 
+// OrgNotificationLogClient is a client for the OrgNotificationLog schema.
+type OrgNotificationLogClient struct {
+	config
+}
+
+// NewOrgNotificationLogClient returns a client for the OrgNotificationLog from the given config.
+func NewOrgNotificationLogClient(c config) *OrgNotificationLogClient {
+	return &OrgNotificationLogClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `orgnotificationlog.Hooks(f(g(h())))`.
+func (c *OrgNotificationLogClient) Use(hooks ...Hook) {
+	c.hooks.OrgNotificationLog = append(c.hooks.OrgNotificationLog, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `orgnotificationlog.Intercept(f(g(h())))`.
+func (c *OrgNotificationLogClient) Intercept(interceptors ...Interceptor) {
+	c.inters.OrgNotificationLog = append(c.inters.OrgNotificationLog, interceptors...)
+}
+
+// Create returns a builder for creating a OrgNotificationLog entity.
+func (c *OrgNotificationLogClient) Create() *OrgNotificationLogCreate {
+	mutation := newOrgNotificationLogMutation(c.config, OpCreate)
+	return &OrgNotificationLogCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of OrgNotificationLog entities.
+func (c *OrgNotificationLogClient) CreateBulk(builders ...*OrgNotificationLogCreate) *OrgNotificationLogCreateBulk {
+	return &OrgNotificationLogCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *OrgNotificationLogClient) MapCreateBulk(slice any, setFunc func(*OrgNotificationLogCreate, int)) *OrgNotificationLogCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &OrgNotificationLogCreateBulk{err: fmt.Errorf("calling to OrgNotificationLogClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*OrgNotificationLogCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &OrgNotificationLogCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for OrgNotificationLog.
+func (c *OrgNotificationLogClient) Update() *OrgNotificationLogUpdate {
+	mutation := newOrgNotificationLogMutation(c.config, OpUpdate)
+	return &OrgNotificationLogUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *OrgNotificationLogClient) UpdateOne(_m *OrgNotificationLog) *OrgNotificationLogUpdateOne {
+	mutation := newOrgNotificationLogMutation(c.config, OpUpdateOne, withOrgNotificationLog(_m))
+	return &OrgNotificationLogUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *OrgNotificationLogClient) UpdateOneID(id uuid.UUID) *OrgNotificationLogUpdateOne {
+	mutation := newOrgNotificationLogMutation(c.config, OpUpdateOne, withOrgNotificationLogID(id))
+	return &OrgNotificationLogUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for OrgNotificationLog.
+func (c *OrgNotificationLogClient) Delete() *OrgNotificationLogDelete {
+	mutation := newOrgNotificationLogMutation(c.config, OpDelete)
+	return &OrgNotificationLogDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *OrgNotificationLogClient) DeleteOne(_m *OrgNotificationLog) *OrgNotificationLogDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *OrgNotificationLogClient) DeleteOneID(id uuid.UUID) *OrgNotificationLogDeleteOne {
+	builder := c.Delete().Where(orgnotificationlog.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &OrgNotificationLogDeleteOne{builder}
+}
+
+// Query returns a query builder for OrgNotificationLog.
+func (c *OrgNotificationLogClient) Query() *OrgNotificationLogQuery {
+	return &OrgNotificationLogQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeOrgNotificationLog},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a OrgNotificationLog entity by its id.
+func (c *OrgNotificationLogClient) Get(ctx context.Context, id uuid.UUID) (*OrgNotificationLog, error) {
+	return c.Query().Where(orgnotificationlog.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *OrgNotificationLogClient) GetX(ctx context.Context, id uuid.UUID) *OrgNotificationLog {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *OrgNotificationLogClient) Hooks() []Hook {
+	hooks := c.hooks.OrgNotificationLog
+	return append(hooks[:len(hooks):len(hooks)], orgnotificationlog.Hooks[:]...)
+}
+
+// Interceptors returns the client interceptors.
+func (c *OrgNotificationLogClient) Interceptors() []Interceptor {
+	return c.inters.OrgNotificationLog
+}
+
+func (c *OrgNotificationLogClient) mutate(ctx context.Context, m *OrgNotificationLogMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&OrgNotificationLogCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&OrgNotificationLogUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&OrgNotificationLogUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&OrgNotificationLogDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown OrgNotificationLog mutation op: %q", m.Op())
+	}
+}
+
 // OrgPeriodeClient is a client for the OrgPeriode schema.
 type OrgPeriodeClient struct {
 	config
@@ -7368,17 +7510,19 @@ type (
 		Event, EventRSVP, Kecamatan, Keluarga, Kelurahan, Keuskupan, Kevikepan, Klerus,
 		KlerusPenugasan, Kota, Lingkungan, LiturgiBidang, LiturgiLagu, LiturgiPetugas,
 		LiturgiPetugasMemberConfirmation, Lookup, OrgInvite, OrgJabatan, OrgMember,
-		OrgPeriode, Organization, Paroki, Setting, Tenant, TenantMember, Umat,
-		UmatDokumen, UmatSakramen, User, UserAccount, UserDeviceToken,
-		UserNotificationLog, UserOTP, UserSession, UserToken, Wilayah []ent.Hook
+		OrgNotificationLog, OrgPeriode, Organization, Paroki, Setting, Tenant,
+		TenantMember, Umat, UmatDokumen, UmatSakramen, User, UserAccount,
+		UserDeviceToken, UserNotificationLog, UserOTP, UserSession, UserToken,
+		Wilayah []ent.Hook
 	}
 	inters struct {
 		AgentMemory, AgentMessage, AgentProvider, AgentSession, Cantus, CasbinRule,
 		Event, EventRSVP, Kecamatan, Keluarga, Kelurahan, Keuskupan, Kevikepan, Klerus,
 		KlerusPenugasan, Kota, Lingkungan, LiturgiBidang, LiturgiLagu, LiturgiPetugas,
 		LiturgiPetugasMemberConfirmation, Lookup, OrgInvite, OrgJabatan, OrgMember,
-		OrgPeriode, Organization, Paroki, Setting, Tenant, TenantMember, Umat,
-		UmatDokumen, UmatSakramen, User, UserAccount, UserDeviceToken,
-		UserNotificationLog, UserOTP, UserSession, UserToken, Wilayah []ent.Interceptor
+		OrgNotificationLog, OrgPeriode, Organization, Paroki, Setting, Tenant,
+		TenantMember, Umat, UmatDokumen, UmatSakramen, User, UserAccount,
+		UserDeviceToken, UserNotificationLog, UserOTP, UserSession, UserToken,
+		Wilayah []ent.Interceptor
 	}
 )

@@ -106,6 +106,42 @@ func (_c *AgentSessionCreate) SetUserID(v uuid.UUID) *AgentSessionCreate {
 	return _c
 }
 
+// SetNillableUserID sets the "user_id" field if the given value is not nil.
+func (_c *AgentSessionCreate) SetNillableUserID(v *uuid.UUID) *AgentSessionCreate {
+	if v != nil {
+		_c.SetUserID(*v)
+	}
+	return _c
+}
+
+// SetChannel sets the "channel" field.
+func (_c *AgentSessionCreate) SetChannel(v agentsession.Channel) *AgentSessionCreate {
+	_c.mutation.SetChannel(v)
+	return _c
+}
+
+// SetNillableChannel sets the "channel" field if the given value is not nil.
+func (_c *AgentSessionCreate) SetNillableChannel(v *agentsession.Channel) *AgentSessionCreate {
+	if v != nil {
+		_c.SetChannel(*v)
+	}
+	return _c
+}
+
+// SetOrgID sets the "org_id" field.
+func (_c *AgentSessionCreate) SetOrgID(v uuid.UUID) *AgentSessionCreate {
+	_c.mutation.SetOrgID(v)
+	return _c
+}
+
+// SetNillableOrgID sets the "org_id" field if the given value is not nil.
+func (_c *AgentSessionCreate) SetNillableOrgID(v *uuid.UUID) *AgentSessionCreate {
+	if v != nil {
+		_c.SetOrgID(*v)
+	}
+	return _c
+}
+
 // SetTitle sets the "title" field.
 func (_c *AgentSessionCreate) SetTitle(v string) *AgentSessionCreate {
 	_c.mutation.SetTitle(v)
@@ -262,6 +298,10 @@ func (_c *AgentSessionCreate) defaults() error {
 		v := agentsession.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
 	}
+	if _, ok := _c.mutation.Channel(); !ok {
+		v := agentsession.DefaultChannel
+		_c.mutation.SetChannel(v)
+	}
 	if _, ok := _c.mutation.Title(); !ok {
 		v := agentsession.DefaultTitle
 		_c.mutation.SetTitle(v)
@@ -294,8 +334,13 @@ func (_c *AgentSessionCreate) check() error {
 	if _, ok := _c.mutation.ParokiID(); !ok {
 		return &ValidationError{Name: "paroki_id", err: errors.New(`ent: missing required field "AgentSession.paroki_id"`)}
 	}
-	if _, ok := _c.mutation.UserID(); !ok {
-		return &ValidationError{Name: "user_id", err: errors.New(`ent: missing required field "AgentSession.user_id"`)}
+	if _, ok := _c.mutation.Channel(); !ok {
+		return &ValidationError{Name: "channel", err: errors.New(`ent: missing required field "AgentSession.channel"`)}
+	}
+	if v, ok := _c.mutation.Channel(); ok {
+		if err := agentsession.ChannelValidator(v); err != nil {
+			return &ValidationError{Name: "channel", err: fmt.Errorf(`ent: validator failed for field "AgentSession.channel": %w`, err)}
+		}
 	}
 	if _, ok := _c.mutation.Title(); !ok {
 		return &ValidationError{Name: "title", err: errors.New(`ent: missing required field "AgentSession.title"`)}
@@ -364,7 +409,15 @@ func (_c *AgentSessionCreate) createSpec() (*AgentSession, *sqlgraph.CreateSpec)
 	}
 	if value, ok := _c.mutation.UserID(); ok {
 		_spec.SetField(agentsession.FieldUserID, field.TypeUUID, value)
-		_node.UserID = value
+		_node.UserID = &value
+	}
+	if value, ok := _c.mutation.Channel(); ok {
+		_spec.SetField(agentsession.FieldChannel, field.TypeEnum, value)
+		_node.Channel = value
+	}
+	if value, ok := _c.mutation.OrgID(); ok {
+		_spec.SetField(agentsession.FieldOrgID, field.TypeUUID, value)
+		_node.OrgID = &value
 	}
 	if value, ok := _c.mutation.Title(); ok {
 		_spec.SetField(agentsession.FieldTitle, field.TypeString, value)

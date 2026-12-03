@@ -38,6 +38,7 @@ import (
 	"github.com/paroki/domus/ent/orginvite"
 	"github.com/paroki/domus/ent/orgjabatan"
 	"github.com/paroki/domus/ent/orgmember"
+	"github.com/paroki/domus/ent/orgnotificationlog"
 	"github.com/paroki/domus/ent/orgperiode"
 	"github.com/paroki/domus/ent/paroki"
 	"github.com/paroki/domus/ent/setting"
@@ -139,6 +140,7 @@ func checkColumn(t, c string) error {
 			orginvite.Table:                        orginvite.ValidColumn,
 			orgjabatan.Table:                       orgjabatan.ValidColumn,
 			orgmember.Table:                        orgmember.ValidColumn,
+			orgnotificationlog.Table:               orgnotificationlog.ValidColumn,
 			orgperiode.Table:                       orgperiode.ValidColumn,
 			organization.Table:                     organization.ValidColumn,
 			paroki.Table:                           paroki.ValidColumn,
