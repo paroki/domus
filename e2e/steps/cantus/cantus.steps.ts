@@ -38,7 +38,7 @@ async function signInAsCantusAdmin(world: DomusWorld, email: string) {
   const sa = await loginAsSuperAdmin();
   const saClient = new TestClient();
   saClient.setToken(sa.rawToken);
-  await saClient.patch(`/users/${userId}`, { isCantusAdmin: true });
+  await saClient.patch(`/users/${userId}`, { globalRoles: ["cantus:admin"] });
 
   const session = await loginAsUser({ email, name: "Cantus Admin E2E" });
   await world.context.clearCookies();

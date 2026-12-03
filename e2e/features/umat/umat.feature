@@ -52,18 +52,18 @@ Feature: Umat administration, Kartu Keluarga, 3-step Umat wizard, and Sakramen
     Given I am signed in as umat admin on the active paroki
     Then the "Agama" picker on "/umat/new" includes "Katolik E2E"
     When I create an umat via wizard named "Budi Ref E2E" with nik "3174010101906666" and agama "Katolik E2E"
-    And I open "/umat/referensi?category=agama"
+    And I open "/settings/lookups?category=agama"
     Then umat referensi list is read-only without write controls
     When I sign in as super admin
-    And I open "/umat/referensi?category=agama"
+    And I open "/settings/lookups?category=agama"
     And I try to delete umat referensi "Katolik E2E"
-    Then I see umat error "Item referensi masih digunakan oleh data umat atau keluarga dan tidak dapat dihapus."
+    Then I see umat error "Item masih digunakan dan tidak dapat dihapus."
     Given I am signed in as umat admin on the active paroki
     When I open "/umat"
     And I open umat detail for "Budi Ref E2E"
     And I delete the umat
     When I sign in as super admin
-    And I open "/umat/referensi?category=agama"
+    And I open "/settings/lookups?category=agama"
     And I edit umat referensi "Katolik E2E" to label "Katolik E2E Updated"
     Then I see umat referensi "Katolik E2E Updated"
     When I toggle active state for umat referensi "Katolik E2E Updated"
@@ -71,5 +71,5 @@ Feature: Umat administration, Kartu Keluarga, 3-step Umat wizard, and Sakramen
     Then I do not see umat referensi "Katolik E2E Updated"
     Given a paroki member "umat-ro-e2e@domus.test" named "Member RO E2E" exists in the active paroki
     When I sign in as "umat-ro-e2e@domus.test" on the active paroki
-    And I open "/umat/referensi?category=agama"
+    And I open "/settings/lookups?category=agama"
     Then umat referensi list is read-only without write controls

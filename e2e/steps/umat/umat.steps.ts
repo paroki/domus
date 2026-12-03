@@ -26,7 +26,7 @@ async function ensureMemberAndUmatAdmin(
       email,
       name,
       role: "member",
-      ...(grantUmatAdmin ? { umatAdmin: true } : {}),
+      ...(grantUmatAdmin ? { roles: ["umat:admin"] } : {}),
     },
   );
   assert.ok(

@@ -342,16 +342,17 @@ export class UmatPage extends BasePage {
     sortOrder?: number;
   }): Promise<void> {
     await this.goto(
-      `/umat/referensi/new?category=${encodeURIComponent(input.category)}`,
+      `/settings/lookups/new?category=${encodeURIComponent(input.category)}`,
     );
-    await this.page.locator("#referensi-category").selectOption(input.category);
-    await this.page.locator("#referensi-label").fill(input.label);
-    await this.page.locator("#referensi-code").fill(input.code);
+    await this.page.locator("#lookup-category").selectOption(input.category);
+    await this.page.locator("#lookup-scope").selectOption("global");
+    await this.page.locator("#lookup-label").fill(input.label);
+    await this.page.locator("#lookup-code").fill(input.code);
     if (input.sortOrder !== undefined) {
-      await this.page.locator("#referensi-sort").fill(String(input.sortOrder));
+      await this.page.locator("#lookup-sort").fill(String(input.sortOrder));
     }
     await this.page.getByRole("button", { name: "Simpan Item" }).click();
-    await this.page.waitForURL(/\/umat\/referensi\?category=/, {
+    await this.page.waitForURL(/\/settings\/lookups\?category=/, {
       timeout: 10_000,
     });
   }
@@ -391,12 +392,12 @@ export class UmatPage extends BasePage {
       .filter({ has: this.page.getByText(currentLabel, { exact: true }) })
       .first();
     await card.getByRole("link", { name: "Ubah" }).click();
-    await this.page.locator("#referensi-label").fill(input.label);
+    await this.page.locator("#lookup-label").fill(input.label);
     if (input.sortOrder !== undefined) {
-      await this.page.locator("#referensi-sort").fill(String(input.sortOrder));
+      await this.page.locator("#lookup-sort").fill(String(input.sortOrder));
     }
     await this.page.getByRole("button", { name: "Simpan Item" }).click();
-    await this.page.waitForURL(/\/umat\/referensi\?category=/, {
+    await this.page.waitForURL(/\/settings\/lookups\?category=/, {
       timeout: 10_000,
     });
   }
@@ -409,7 +410,7 @@ export class UmatPage extends BasePage {
     await card.getByRole("link", { name: "Ubah" }).click();
     await this.page.getByLabel("Item Aktif").click();
     await this.page.getByRole("button", { name: "Simpan Item" }).click();
-    await this.page.waitForURL(/\/umat\/referensi\?category=/, {
+    await this.page.waitForURL(/\/settings\/lookups\?category=/, {
       timeout: 10_000,
     });
   }
@@ -429,7 +430,7 @@ export class UmatPage extends BasePage {
 
   async deleteReferensi(label: string): Promise<void> {
     await this.tryDeleteReferensi(label);
-    await this.page.waitForURL(/\/umat\/referensi\?category=/, {
+    await this.page.waitForURL(/\/settings\/lookups\?category=/, {
       timeout: 10_000,
     });
   }

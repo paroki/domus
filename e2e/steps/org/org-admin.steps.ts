@@ -346,7 +346,7 @@ Given(
         email: umatAdminEmail,
         name: "Umat Admin E2E",
         role: "member",
-        umatAdmin: true,
+        roles: ["umat:admin"],
       },
     );
     assert.ok(

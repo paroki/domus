@@ -12,7 +12,7 @@ async function ensureParokiMember(
   parokiId: string,
   email: string,
   name: string,
-  extra?: { liturgiAdmin?: boolean },
+  extra?: { roles?: string[] },
 ): Promise<string> {
   const sa = await loginAsSuperAdmin();
   const saClient = new TestClient();
@@ -110,7 +110,7 @@ Given(
 
     const litAdminEmail = "liturgi-setup.e2e@domus.test";
     await ensureParokiMember(parokiId, litAdminEmail, "Liturgi Setup E2E", {
-      liturgiAdmin: true,
+      roles: ["liturgi:admin"],
     });
 
     const session = await loginAsUser({
@@ -183,7 +183,7 @@ Given(
       litAdminEmail,
       "Liturgi Song Setup E2E",
       {
-        liturgiAdmin: true,
+        roles: ["liturgi:admin"],
       },
     );
     const litSession = await loginAsUser({
@@ -219,7 +219,9 @@ Given(
       "cantus-for-liturgi@domus.test",
       "Cantus Seed E2E",
     );
-    await saClient.patch(`/users/${cantusAdminId}`, { isCantusAdmin: true });
+    await saClient.patch(`/users/${cantusAdminId}`, {
+      globalRoles: ["cantus:admin"],
+    });
     const cantusSession = await loginAsUser({
       email: "cantus-for-liturgi@domus.test",
       name: "Cantus Seed E2E",

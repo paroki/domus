@@ -232,8 +232,7 @@ export async function ensureParokiTenantMember(
     email: string;
     name: string;
     role?: "admin" | "member";
-    umatAdmin?: boolean;
-    liturgiAdmin?: boolean;
+    roles?: string[];
   },
 ): Promise<number> {
   const searchRes = await client.post<{
