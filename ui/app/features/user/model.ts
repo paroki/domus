@@ -194,7 +194,8 @@ export function isSuperAdmin(user?: User | null): boolean {
 
 export function isCantusAdmin(user?: User | null): boolean {
   return Boolean(
-    user?.isCantusAdmin || user?.roles?.includes(ROLE_CANTUS_ADMIN),
+    user?.globalRoles?.includes(ROLE_CANTUS_ADMIN) ||
+      user?.roles?.includes(ROLE_CANTUS_ADMIN),
   );
 }
 

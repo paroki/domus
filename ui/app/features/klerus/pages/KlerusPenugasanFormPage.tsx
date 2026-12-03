@@ -31,7 +31,7 @@ import {
   type KlerusJabatan,
   type KlerusScopeType,
   toDateInputValue,
-  toRfc3339Date,
+  toDateOnly,
   validatePenugasanInput,
 } from "../model";
 import type { Route } from "./+types/KlerusPenugasanFormPage";
@@ -89,7 +89,7 @@ export default function KlerusPenugasanFormPage() {
       setNomorSk(existing.nomorSk ?? "");
       setTanggalMulai(toDateInputValue(existing.tanggalMulai));
       setTanggalSelesai(toDateInputValue(existing.tanggalSelesai));
-      setAktif(Boolean(existing.aktif));
+      setAktif(Boolean(existing.active));
       setCatatan(existing.catatan ?? "");
       setInitialized(true);
     }
@@ -149,9 +149,9 @@ export default function KlerusPenugasanFormPage() {
       jabatan,
       keteranganJabatan: keteranganJabatan.trim() || undefined,
       nomorSk: nomorSk.trim() || undefined,
-      tanggalMulai: toRfc3339Date(tanggalMulai) ?? tanggalMulai,
-      tanggalSelesai: toRfc3339Date(tanggalSelesai),
-      aktif,
+      tanggalMulai: toDateOnly(tanggalMulai) ?? tanggalMulai,
+      tanggalSelesai: toDateOnly(tanggalSelesai),
+      active: aktif,
       catatan: catatan.trim() || undefined,
     };
 

@@ -86,12 +86,15 @@ test("isSuperAdmin checks user:super-admin role", () => {
   assert.equal(isSuperAdmin(null), false);
 });
 
-test("isCantusAdmin checks isCantusAdmin flag and cantus:admin role without granting /users access", () => {
-  const byFlag = { isCantusAdmin: true, roles: [ROLE_USER] } as User;
+test("isCantusAdmin checks globalRoles and roles for cantus:admin without granting /users access", () => {
+  const byGlobal = {
+    globalRoles: [ROLE_CANTUS_ADMIN],
+    roles: [ROLE_USER],
+  } as User;
   const byRole = { roles: [ROLE_CANTUS_ADMIN, ROLE_USER] } as User;
-  const plain = { isCantusAdmin: false, roles: [ROLE_USER] } as User;
+  const plain = { globalRoles: [], roles: [ROLE_USER] } as User;
 
-  assert.equal(isCantusAdmin(byFlag), true);
+  assert.equal(isCantusAdmin(byGlobal), true);
   assert.equal(isCantusAdmin(byRole), true);
   assert.equal(isCantusAdmin(plain), false);
   assert.equal(isCantusAdmin(null), false);

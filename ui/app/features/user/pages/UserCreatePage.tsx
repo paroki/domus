@@ -25,6 +25,9 @@ import {
   isKeuskupanAdmin,
   isParokiAdmin,
   isSuperAdmin,
+  ROLE_CANTUS_ADMIN,
+  ROLE_LITURGI_ADMIN,
+  ROLE_UMAT_ADMIN,
   USER_ROUTES,
   type UserDirectoryScope,
 } from "../model";
@@ -204,7 +207,7 @@ export default function UserCreatePage() {
           name: trimmedName,
           ...(trimmedPhone ? { phone: trimmedPhone } : {}),
           ...(grantSuperAdmin ? { isSuperAdmin: true } : {}),
-          ...(grantCantusAdmin ? { isCantusAdmin: true } : {}),
+          ...(grantCantusAdmin ? { globalRoles: [ROLE_CANTUS_ADMIN] } : {}),
         });
         navigate(
           created.id ? USER_ROUTES.detail(created.id) : USER_ROUTES.index,
@@ -255,6 +258,12 @@ export default function UserCreatePage() {
           (item) =>
             item.scopeType === "paroki" && item.parokiId === targetParokiId,
         );
+        const specialistRoles = [
+          ...(umatAdmin ? [ROLE_UMAT_ADMIN] : []),
+          ...(canDelegateParokiRole && liturgiAdmin
+            ? [ROLE_LITURGI_ADMIN]
+            : []),
+        ];
         const created = await addTenantMember.mutateAsync({
           tenantId: matchingTenant?.id,
           scopeType: "paroki",
@@ -265,10 +274,7 @@ export default function UserCreatePage() {
             ...(trimmedName ? { name: trimmedName } : {}),
             ...(trimmedPhone ? { phone: trimmedPhone } : {}),
             role: canDelegateParokiRole ? parokiRole : "member",
-            ...(umatAdmin ? { umatAdmin: true } : {}),
-            ...(canDelegateParokiRole && liturgiAdmin
-              ? { liturgiAdmin: true }
-              : {}),
+            ...(specialistRoles.length > 0 ? { roles: specialistRoles } : {}),
           },
         });
         navigate(

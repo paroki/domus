@@ -56,9 +56,12 @@ export interface CantusDirectoryFilters {
 }
 
 export function isCantusAdmin(
-  me?: { isCantusAdmin?: boolean; roles?: string[] | null } | null,
+  me?: { globalRoles?: string[] | null; roles?: string[] | null } | null,
 ): boolean {
-  return Boolean(me?.isCantusAdmin || me?.roles?.includes(ROLE_CANTUS_ADMIN));
+  return Boolean(
+    me?.globalRoles?.includes(ROLE_CANTUS_ADMIN) ||
+      me?.roles?.includes(ROLE_CANTUS_ADMIN),
+  );
 }
 
 export function cantusJenisLabel(jenis?: string | null): string {

@@ -57,7 +57,9 @@ export default function KeluargaListPage() {
         ...(filters.nomorKk.trim() ? { nomorKk: filters.nomorKk.trim() } : {}),
         ...(filters.wilayahId ? { wilayahId: filters.wilayahId } : {}),
         ...(filters.lingkunganId ? { lingkunganId: filters.lingkunganId } : {}),
-        ...(filters.aktif !== "all" ? { aktif: filters.aktif === "true" } : {}),
+        ...(filters.aktif !== "all"
+          ? { active: filters.aktif === "true" }
+          : {}),
       },
       limit: 25,
     },
@@ -126,7 +128,7 @@ export default function KeluargaListPage() {
           description="Kembali ke daftar seluruh umat, pencarian NIK terenkripsi, dan profil sakramen"
         />
         <InductiveStepCard
-          to="/umat/referensi"
+          to="/settings/lookups"
           icon={BookOpen}
           plate={4}
           title="Kamus Referensi Umat"
@@ -278,8 +280,8 @@ export default function KeluargaListPage() {
                         <span className="font-mono">{k.nomorKkMasked}</span>
                       </Badge>
                     ) : null}
-                    <Badge tone={k.aktif ? "success" : "neutral"}>
-                      {k.aktif ? "Aktif" : "Nonaktif"}
+                    <Badge tone={k.active ? "success" : "neutral"}>
+                      {k.active ? "Aktif" : "Nonaktif"}
                     </Badge>
                   </div>
                   <p className="mt-1 truncate text-xs text-muted">

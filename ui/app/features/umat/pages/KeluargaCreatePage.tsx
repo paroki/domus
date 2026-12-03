@@ -129,7 +129,7 @@ export default function KeluargaCreatePage() {
         ...(nomorKk.trim() ? { nomorKk: nomorKk.trim() } : {}),
         ...(wilayahId ? { wilayahId } : {}),
         ...(lingkunganId ? { lingkunganId } : {}),
-        aktif,
+        active: aktif,
         ...(alamat.trim() ? { alamat: alamat.trim() } : {}),
         ...(kotaId ? { kotaId } : {}),
         ...(kecamatanId ? { kecamatanId } : {}),

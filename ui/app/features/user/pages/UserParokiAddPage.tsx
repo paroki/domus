@@ -14,6 +14,8 @@ import {
   isParokiAdmin,
   isSuperAdmin,
   isUmatAdmin,
+  ROLE_LITURGI_ADMIN,
+  ROLE_UMAT_ADMIN,
   USER_ROUTES,
 } from "../model";
 import type { Route } from "./+types/UserParokiAddPage";
@@ -122,6 +124,10 @@ export default function UserParokiAddPage() {
         item.scopeType === "paroki" && item.parokiId === selectedParokiId,
     );
     try {
+      const specialistRoles = [
+        ...(umatAdmin ? [ROLE_UMAT_ADMIN] : []),
+        ...(canDelegateParokiRole && liturgiAdmin ? [ROLE_LITURGI_ADMIN] : []),
+      ];
       await addParokiMember.mutateAsync({
         tenantId: matchingTenant?.id,
         scopeType: "paroki",
@@ -130,10 +136,7 @@ export default function UserParokiAddPage() {
         body: {
           userId: id,
           role: canDelegateParokiRole ? role : "member",
-          ...(umatAdmin ? { umatAdmin: true } : {}),
-          ...(canDelegateParokiRole && liturgiAdmin
-            ? { liturgiAdmin: true }
-            : {}),
+          ...(specialistRoles.length > 0 ? { roles: specialistRoles } : {}),
         },
       });
       navigate(detailUrl, { replace: true, state: location.state });

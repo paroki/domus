@@ -19,8 +19,8 @@ import {
   validateCantusSlug,
 } from "./model";
 
-test("isCantusAdmin checks isCantusAdmin flag and cantus:admin role", () => {
-  assert.equal(isCantusAdmin({ isCantusAdmin: true }), true);
+test("isCantusAdmin checks globalRoles and roles for cantus:admin", () => {
+  assert.equal(isCantusAdmin({ globalRoles: [ROLE_CANTUS_ADMIN] }), true);
   assert.equal(isCantusAdmin({ roles: [ROLE_CANTUS_ADMIN] }), true);
   assert.equal(isCantusAdmin({ roles: ["user:super-admin"] }), false);
   assert.equal(isCantusAdmin(null), false);

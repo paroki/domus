@@ -127,7 +127,7 @@ export function KeluargaSectionCards({
       setNomorKk(keluarga.nomorKk ?? "");
       setWilayahId(keluarga.wilayahId ?? "");
       setLingkunganId(keluarga.lingkunganId ?? "");
-      setAktif(keluarga.aktif ?? true);
+      setAktif(keluarga.active ?? true);
     } else if (section === "address") {
       setAlamat(keluarga.alamat ?? "");
       setKotaId(keluarga.kotaId ?? "");
@@ -159,7 +159,7 @@ export function KeluargaSectionCards({
           nomorKk: optionalStringForPatch(nomorKk),
           wilayahId: optionalUuidForPatch(wilayahId),
           lingkunganId: optionalUuidForPatch(lingkunganId),
-          aktif,
+          active: aktif,
         },
       });
       setEditing(null);
@@ -394,8 +394,8 @@ export function KeluargaSectionCards({
             <div className="flex flex-col gap-0.5">
               <dt className="text-xs font-medium text-muted">Status</dt>
               <dd>
-                <Badge tone={keluarga.aktif ? "success" : "neutral"}>
-                  {keluarga.aktif ? "Aktif" : "Nonaktif"}
+                <Badge tone={keluarga.active ? "success" : "neutral"}>
+                  {keluarga.active ? "Aktif" : "Nonaktif"}
                 </Badge>
               </dd>
             </div>

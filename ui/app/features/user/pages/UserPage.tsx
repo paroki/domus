@@ -28,6 +28,9 @@ import {
   isCantusAdmin,
   isSuperAdmin,
   providerLabel,
+  ROLE_CANTUS_ADMIN,
+  ROLE_LITURGI_ADMIN,
+  ROLE_UMAT_ADMIN,
   USER_ROUTES,
   type UserDirectoryScope,
 } from "../model";
@@ -113,7 +116,9 @@ export default function UserPage() {
       ? undefined
       : {
           ...(statusFilter !== "all" ? { status: statusFilter } : {}),
-          ...(cantusAdminFilter === "cantusAdmin" ? { cantusAdmin: true } : {}),
+          ...(cantusAdminFilter === "cantusAdmin"
+            ? { role: ROLE_CANTUS_ADMIN }
+            : {}),
         };
 
   const usersQuery = useUsersSearch(
@@ -155,9 +160,9 @@ export default function UserPage() {
         parokiRoleFilter === "all"
           ? undefined
           : parokiRoleFilter === "umatAdmin"
-            ? { umatAdmin: true }
+            ? { specialistRole: ROLE_UMAT_ADMIN }
             : parokiRoleFilter === "liturgiAdmin"
-              ? { liturgiAdmin: true }
+              ? { specialistRole: ROLE_LITURGI_ADMIN }
               : { role: parokiRoleFilter },
     },
     Boolean(me && allowed && activeScope === "paroki" && activeParokiId),
@@ -244,22 +249,25 @@ export default function UserPage() {
         parokiMembersQuery.data?.pages.flatMap((p) => p.data ?? []) ?? [];
       return members
         .filter((m): m is typeof m & { userId: string } => Boolean(m.userId))
-        .map((m) => ({
-          id: m.userId,
-          name: m.name ?? "",
-          email: m.email ?? "",
-          phone: m.phone,
-          highlight:
-            m.role === "admin" ||
-            Boolean(m.umatAdmin) ||
-            Boolean(m.liturgiAdmin),
-          parishRole: m.role,
-          umatAdmin: Boolean(m.umatAdmin),
-          liturgiAdmin: Boolean(m.liturgiAdmin),
-          metaLine: [m.email, m.phone ? formatPhone(m.phone) : undefined]
-            .filter(Boolean)
-            .join(" · "),
-        }));
+        .map((m) => {
+          const hasUmatAdmin = Boolean(m.roles?.includes(ROLE_UMAT_ADMIN));
+          const hasLiturgiAdmin = Boolean(
+            m.roles?.includes(ROLE_LITURGI_ADMIN),
+          );
+          return {
+            id: m.userId,
+            name: m.name ?? "",
+            email: m.email ?? "",
+            phone: m.phone,
+            highlight: m.role === "admin" || hasUmatAdmin || hasLiturgiAdmin,
+            parishRole: m.role,
+            umatAdmin: hasUmatAdmin,
+            liturgiAdmin: hasLiturgiAdmin,
+            metaLine: [m.email, m.phone ? formatPhone(m.phone) : undefined]
+              .filter(Boolean)
+              .join(" · "),
+          };
+        });
     }
 
     return orgUsersQuery.users.map((u) => ({

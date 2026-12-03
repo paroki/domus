@@ -2806,74 +2806,6 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/umat/referensi": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /**
-     * Create umat referensi
-     * @description Creates a global (super-admin or keuskupan-admin) umat referensi, reactivating soft-deleted matches.
-     */
-    post: operations["createUmatReferensi"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/umat/referensi/search": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /**
-     * Search umat referensi
-     * @description Searches global Data Umat referensi entries.
-     */
-    post: operations["searchUmatReferensi"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/umat/referensi/{id}": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * Get umat referensi
-     * @description Returns a single non-deleted global umat referensi.
-     */
-    get: operations["getUmatReferensi"];
-    put?: never;
-    post?: never;
-    /**
-     * Delete umat referensi
-     * @description Soft-deletes a global (super-admin or keuskupan-admin) umat referensi if not in use.
-     */
-    delete: operations["deleteUmatReferensi"];
-    options?: never;
-    head?: never;
-    /**
-     * Update umat referensi
-     * @description Updates mutable fields of a global (super-admin or keuskupan-admin) umat referensi.
-     */
-    patch: operations["updateUmatReferensi"];
-    trace?: never;
-  };
   "/umat/search": {
     parameters: {
       query?: never;
@@ -3061,23 +2993,22 @@ export interface components {
     };
     "domain.AddTenantMemberRequest": {
       email?: string;
-      liturgiAdmin?: boolean;
       name?: string;
       phone?: string;
       /** @enum {string} */
       role?: "admin" | "member";
-      umatAdmin?: boolean;
+      roles?: string[];
       userId?: string;
     };
     "domain.AdminCreateUserRequest": {
       email: string;
-      isCantusAdmin?: boolean;
+      globalRoles?: string[];
       isSuperAdmin?: boolean;
       name: string;
       phone?: string;
     };
     "domain.AdminUpdateUserRequest": {
-      isCantusAdmin?: boolean;
+      globalRoles?: string[];
       isSuperAdmin?: boolean;
       name?: string;
       phone?: string;
@@ -3229,7 +3160,7 @@ export interface components {
       slug: string;
     };
     "domain.CreateKeluargaRequest": {
-      aktif?: boolean;
+      active?: boolean;
       alamat?: string;
       catatan?: string;
       kecamatanId?: string;
@@ -3281,7 +3212,7 @@ export interface components {
       vikep?: string;
     };
     "domain.CreateKlerusPenugasanRequest": {
-      aktif?: boolean;
+      active?: boolean;
       catatan?: string;
       /** @enum {string} */
       jabatan:
@@ -3451,12 +3382,6 @@ export interface components {
       /** @enum {string} */
       status?: "active" | "suspended";
       timezone?: string;
-    };
-    "domain.CreateUmatReferensiRequest": {
-      category: string;
-      code: string;
-      label: string;
-      sortOrder?: number;
     };
     "domain.CreateUmatRequest": {
       agama?: string;
@@ -3672,7 +3597,7 @@ export interface components {
       nomorInduk?: string;
     };
     "domain.KeluargaDetailResponse": {
-      aktif?: boolean;
+      active?: boolean;
       alamat?: string;
       anggota?: components["schemas"]["domain.KeluargaAnggotaSummary"][];
       catatan?: string;
@@ -3694,7 +3619,7 @@ export interface components {
       wilayahId?: string;
     };
     "domain.KeluargaListItemResponse": {
-      aktif?: boolean;
+      active?: boolean;
       alamat?: string;
       catatan?: string;
       createdAt?: string;
@@ -3714,7 +3639,7 @@ export interface components {
       wilayahId?: string;
     };
     "domain.KeluargaSearchFilter": {
-      aktif?: boolean;
+      active?: boolean;
       lingkunganId?: string;
       namaKeluarga?: string;
       nomorKk?: string;
@@ -3783,7 +3708,7 @@ export interface components {
       slug?: string;
     };
     "domain.KlerusPenugasanResponse": {
-      aktif?: boolean;
+      active?: boolean;
       catatan?: string;
       createdAt?: string;
       id?: string;
@@ -3802,7 +3727,7 @@ export interface components {
       updatedAt?: string;
     };
     "domain.KlerusPenugasanSearchFilter": {
-      aktif?: boolean;
+      active?: boolean;
       /** @enum {string} */
       jabatan?:
         | "uskup"
@@ -4403,12 +4328,6 @@ export interface components {
       cursor?: string;
       limit?: number;
     };
-    "domain.SearchUmatReferensiRequest": {
-      cursor?: string;
-      filter?: components["schemas"]["domain.UmatReferensiSearchFilter"];
-      limit?: number;
-      q?: string;
-    };
     "domain.SearchUmatRequest": {
       cursor?: string;
       filter?: components["schemas"]["domain.UmatSearchFilter"];
@@ -4547,20 +4466,18 @@ export interface components {
       createdAt?: string;
       email?: string;
       id?: string;
-      liturgiAdmin?: boolean;
       name?: string;
       phone?: string;
       role?: string;
+      roles?: string[];
       tenantId?: string;
-      umatAdmin?: boolean;
       updatedAt?: string;
       userId?: string;
     };
     "domain.TenantMemberSearchFilter": {
-      liturgiAdmin?: boolean;
       /** @enum {string} */
       role?: "admin" | "member";
-      umatAdmin?: boolean;
+      specialistRole?: string;
     };
     "domain.TenantResponse": {
       alamat?: string;
@@ -4749,21 +4666,6 @@ export interface components {
       userId?: string;
       wilayahId?: string;
     };
-    "domain.UmatReferensiResponse": {
-      active?: boolean;
-      category?: string;
-      code?: string;
-      createdAt?: string;
-      id?: string;
-      label?: string;
-      sortOrder?: number;
-      updatedAt?: string;
-    };
-    "domain.UmatReferensiSearchFilter": {
-      active?: boolean;
-      category?: string;
-      code?: string;
-    };
     "domain.UmatSakramenResponse": {
       buku?: string;
       catatan?: string;
@@ -4857,7 +4759,7 @@ export interface components {
       slug?: string;
     };
     "domain.UpdateKeluargaRequest": {
-      aktif?: boolean;
+      active?: boolean;
       alamat?: string;
       catatan?: string;
       kecamatanId?: string;
@@ -4910,7 +4812,7 @@ export interface components {
       vikep?: string;
     };
     "domain.UpdateKlerusPenugasanRequest": {
-      aktif?: boolean;
+      active?: boolean;
       catatan?: string;
       /** @enum {string} */
       jabatan?:
@@ -5102,10 +5004,9 @@ export interface components {
       title?: string;
     };
     "domain.UpdateTenantMemberRequest": {
-      liturgiAdmin?: boolean;
       /** @enum {string} */
       role?: "admin" | "member";
-      umatAdmin?: boolean;
+      roles?: string[];
     };
     "domain.UpdateTenantRequest": {
       kopSurat?: string;
@@ -5116,13 +5017,6 @@ export interface components {
       /** @enum {string} */
       status?: "active" | "suspended";
       timezone?: string;
-    };
-    "domain.UpdateUmatReferensiRequest": {
-      active?: boolean;
-      category?: string;
-      code?: string;
-      label?: string;
-      sortOrder?: number;
     };
     "domain.UpdateUmatRequest": {
       agama?: string;
@@ -5252,8 +5146,8 @@ export interface components {
       defaultParokiId?: string;
       email?: string;
       gender?: string;
+      globalRoles?: string[];
       id?: string;
-      isCantusAdmin?: boolean;
       lastLoginAt?: string;
       linkedProviders?: string[];
       name?: string;
@@ -5274,7 +5168,7 @@ export interface components {
       verifiedAt?: string;
     };
     "domain.UserSearchFilter": {
-      cantusAdmin?: boolean;
+      role?: string;
       /** @enum {string} */
       status?: "active" | "disabled";
     };
@@ -5496,11 +5390,6 @@ export interface components {
     };
     "httpx.Envelope-array_domain_UmatLookupItemResponse": {
       data?: components["schemas"]["domain.UmatLookupItemResponse"][];
-      error?: components["schemas"]["httpx.ErrorPayload"];
-      meta?: components["schemas"]["httpx.Meta"];
-    };
-    "httpx.Envelope-array_domain_UmatReferensiResponse": {
-      data?: components["schemas"]["domain.UmatReferensiResponse"][];
       error?: components["schemas"]["httpx.ErrorPayload"];
       meta?: components["schemas"]["httpx.Meta"];
     };
@@ -5746,11 +5635,6 @@ export interface components {
     };
     "httpx.Envelope-domain_UmatDetailResponse": {
       data?: components["schemas"]["domain.UmatDetailResponse"];
-      error?: components["schemas"]["httpx.ErrorPayload"];
-      meta?: components["schemas"]["httpx.Meta"];
-    };
-    "httpx.Envelope-domain_UmatReferensiResponse": {
-      data?: components["schemas"]["domain.UmatReferensiResponse"];
       error?: components["schemas"]["httpx.ErrorPayload"];
       meta?: components["schemas"]["httpx.Meta"];
     };
@@ -17064,335 +16948,6 @@ export interface operations {
       };
       /** @description Forbidden */
       403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-    };
-  };
-  createUmatReferensi: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** @description Referensi creation payload */
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["domain.CreateUmatReferensiRequest"];
-      };
-    };
-    responses: {
-      /** @description Created */
-      201: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-domain_UmatReferensiResponse"];
-        };
-      };
-      /** @description Bad Request */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-    };
-  };
-  searchUmatReferensi: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** @description Search parameters */
-    requestBody?: {
-      content: {
-        "application/json": components["schemas"]["domain.SearchUmatReferensiRequest"];
-      };
-    };
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-array_domain_UmatReferensiResponse"];
-        };
-      };
-      /** @description Bad Request */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-    };
-  };
-  getUmatReferensi: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description Referensi UUID */
-        id: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-domain_UmatReferensiResponse"];
-        };
-      };
-      /** @description Bad Request */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Not Found */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-    };
-  };
-  deleteUmatReferensi: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description Referensi UUID */
-        id: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description No Content */
-      204: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-      /** @description Bad Request */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Not Found */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-    };
-  };
-  updateUmatReferensi: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description Referensi UUID */
-        id: string;
-      };
-      cookie?: never;
-    };
-    /** @description Referensi update payload */
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["domain.UpdateUmatReferensiRequest"];
-      };
-    };
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-domain_UmatReferensiResponse"];
-        };
-      };
-      /** @description Bad Request */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Not Found */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Unprocessable Entity */
-      422: {
         headers: {
           [name: string]: unknown;
         };

@@ -182,11 +182,10 @@ export function toDateInputValue(iso?: string | null): string {
   return iso.slice(0, 10);
 }
 
-export function toRfc3339Date(dateStr?: string | null): string | undefined {
+export function toDateOnly(dateStr?: string | null): string | undefined {
   const trimmed = dateStr?.trim();
   if (!trimmed) return undefined;
-  if (trimmed.includes("T")) return trimmed;
-  return `${trimmed}T00:00:00Z`;
+  return trimmed.slice(0, 10);
 }
 
 export function formatDateId(iso?: string | null): string {
@@ -203,7 +202,7 @@ export function formatDateId(iso?: string | null): string {
 export function activePenugasanList(
   list?: KlerusPenugasan[] | null,
 ): KlerusPenugasan[] {
-  return (list ?? []).filter((p) => p.aktif);
+  return (list ?? []).filter((p) => p.active);
 }
 
 export function validateKlerusCore(input: {

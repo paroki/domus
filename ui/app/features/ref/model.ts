@@ -17,6 +17,18 @@ export const LOOKUP_CATEGORIES = [
   "event_type",
   "liturgi_song_part",
   "kongregasi",
+  "agama",
+  "golongan_darah",
+  "suku",
+  "hubungan_keluarga",
+  "status_pernikahan",
+  "status_rumah",
+  "status_ekonomi",
+  "pendidikan",
+  "pekerjaan",
+  "profesi",
+  "disabilitas",
+  "aktivitas_sosial",
 ] as const;
 
 export type LookupCategory = (typeof LOOKUP_CATEGORIES)[number];
@@ -56,6 +68,68 @@ export const LOOKUP_CATEGORY_META: LookupCategoryMeta[] = [
     description:
       "Tarekat religius atau kongregasi klerus (mis. SJ, MSF, OFM, SVD, SCJ, OMI).",
   },
+  {
+    slug: "agama",
+    label: "Agama",
+    description: "Referensi agama untuk data individu umat.",
+  },
+  {
+    slug: "golongan_darah",
+    label: "Golongan Darah",
+    description: "Referensi golongan darah individu umat (A, B, AB, O).",
+  },
+  {
+    slug: "suku",
+    label: "Suku / Etnis",
+    description: "Referensi suku atau etnis individu umat.",
+  },
+  {
+    slug: "hubungan_keluarga",
+    label: "Hubungan Keluarga",
+    description:
+      "Status hubungan dalam Kartu Keluarga (Kepala Keluarga, Istri, Anak, dll.).",
+  },
+  {
+    slug: "status_pernikahan",
+    label: "Status Pernikahan",
+    description:
+      "Status perkawinan individu umat (Belum Menikah, Menikah, dll.).",
+  },
+  {
+    slug: "status_rumah",
+    label: "Status Rumah",
+    description: "Status kepemilikan tempat tinggal Kartu Keluarga.",
+  },
+  {
+    slug: "status_ekonomi",
+    label: "Status Ekonomi",
+    description: "Klasifikasi tingkat ekonomi rumah tangga / Kartu Keluarga.",
+  },
+  {
+    slug: "pendidikan",
+    label: "Pendidikan Terakhir",
+    description: "Jenjang pendidikan terakhir individu umat.",
+  },
+  {
+    slug: "pekerjaan",
+    label: "Pekerjaan",
+    description: "Bidang pekerjaan utama individu umat.",
+  },
+  {
+    slug: "profesi",
+    label: "Profesi",
+    description: "Profesi atau keahlian khusus individu umat.",
+  },
+  {
+    slug: "disabilitas",
+    label: "Disabilitas",
+    description: "Klasifikasi kebutuhan khusus atau disabilitas umat.",
+  },
+  {
+    slug: "aktivitas_sosial",
+    label: "Aktivitas Sosial",
+    description: "Keterlibatan sosial dan kemasyarakatan individu umat.",
+  },
 ];
 
 export function getLookupCategoryLabel(slug: string): string {
@@ -75,6 +149,10 @@ export function isParokiAdmin(roles?: string[]): boolean {
 }
 
 export function canManageGerejawi(roles?: string[]): boolean {
+  return isSuperAdmin(roles) || isKeuskupanAdmin(roles);
+}
+
+export function canManageGlobalLookups(roles?: string[]): boolean {
   return isSuperAdmin(roles) || isKeuskupanAdmin(roles);
 }
 

@@ -15,9 +15,9 @@ import {
 import { useDebouncedValue } from "~/shared/util/use-debounced-value";
 import { useLookupsSearch } from "../api/queries";
 import {
+  canManageGlobalLookups,
   getLookupCategoryLabel,
   hasAnyRefAdminRole,
-  isSuperAdmin,
   LOOKUP_CATEGORY_META,
 } from "../model";
 
@@ -28,7 +28,7 @@ export function meta() {
 export default function LookupsPage() {
   const { data: me, isLoading: meLoading } = useMe();
   const canManage = hasAnyRefAdminRole(me?.roles);
-  const superAdmin = isSuperAdmin(me?.roles);
+  const canWriteGlobal = canManageGlobalLookups(me?.roles);
 
   const [searchParams, setSearchParams] = useSearchParams();
   const category = searchParams.get("category") ?? "";
@@ -229,7 +229,7 @@ export default function LookupsPage() {
                       Urutan: {item.sortOrder}
                     </p>
                   </div>
-                  {item.parokiId || superAdmin ? (
+                  {item.parokiId || canWriteGlobal ? (
                     <Link
                       to={`/settings/lookups/${item.id}`}
                       className={buttonClass("outline")}

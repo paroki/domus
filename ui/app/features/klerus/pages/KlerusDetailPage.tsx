@@ -40,7 +40,7 @@ import {
   statusTone,
   tahbisanLabel,
   toDateInputValue,
-  toRfc3339Date,
+  toDateOnly,
   validateKlerusCore,
 } from "../model";
 import type { Route } from "./+types/KlerusDetailPage";
@@ -111,8 +111,8 @@ export default function KlerusDetailPage() {
   const sortedPenugasan = useMemo(() => {
     const list = [...(klerus?.penugasan ?? [])];
     return list.sort((a, b) => {
-      if (Boolean(a.aktif) !== Boolean(b.aktif)) {
-        return a.aktif ? -1 : 1;
+      if (Boolean(a.active) !== Boolean(b.active)) {
+        return a.active ? -1 : 1;
       }
       return (b.tanggalMulai ?? "").localeCompare(a.tanggalMulai ?? "");
     });
@@ -167,8 +167,8 @@ export default function KlerusDetailPage() {
           kode: kode.trim() || undefined,
           keuskupanId: keuskupanId || undefined,
           tempatLahir: tempatLahir.trim() || undefined,
-          tanggalLahir: toRfc3339Date(tanggalLahir),
-          tanggalTahbisan: toRfc3339Date(tanggalTahbisan),
+          tanggalLahir: toDateOnly(tanggalLahir),
+          tanggalTahbisan: toDateOnly(tanggalTahbisan),
         },
       });
       setEditingSection(null);
@@ -738,8 +738,8 @@ export default function KlerusDetailPage() {
                     <span className="text-base font-semibold text-fg">
                       {jabatanLabel(p.jabatan)}
                     </span>
-                    <Badge tone={p.aktif ? "success" : "neutral"}>
-                      {p.aktif ? "Aktif" : "Riwayat"}
+                    <Badge tone={p.active ? "success" : "neutral"}>
+                      {p.active ? "Aktif" : "Riwayat"}
                     </Badge>
                   </div>
                   <p className="mt-1 text-sm text-fg">

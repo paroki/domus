@@ -56,6 +56,9 @@ import {
   isUmatAdmin,
   parseUserDetailTab,
   providerLabel,
+  ROLE_CANTUS_ADMIN,
+  ROLE_LITURGI_ADMIN,
+  ROLE_UMAT_ADMIN,
   USER_ROUTES,
   type UserDetailTab,
 } from "../model";
@@ -72,8 +75,18 @@ type PendingConfirm =
   | { kind: "revokeCantusAdmin" }
   | { kind: "disableUser" }
   | { kind: "demoteParokiAdmin"; tenantId: string; parokiName: string }
-  | { kind: "revokeUmatAdmin"; tenantId: string; parokiName: string }
-  | { kind: "revokeLiturgiAdmin"; tenantId: string; parokiName: string }
+  | {
+      kind: "revokeUmatAdmin";
+      tenantId: string;
+      parokiName: string;
+      currentRoles: string[];
+    }
+  | {
+      kind: "revokeLiturgiAdmin";
+      tenantId: string;
+      parokiName: string;
+      currentRoles: string[];
+    }
   | { kind: "removeParokiMember"; tenantId: string; parokiName: string }
   | { kind: "demoteKeuskupanAdmin"; tenantId: string; keuskupanName: string }
   | { kind: "removeKeuskupanMember"; tenantId: string; keuskupanName: string };
@@ -373,8 +386,7 @@ export default function UserDetailPage() {
     tenantId: string,
     body: {
       role?: "admin" | "member";
-      umatAdmin?: boolean;
-      liturgiAdmin?: boolean;
+      roles?: string[];
     },
   ) {
     setFeedback(null);
@@ -418,9 +430,12 @@ export default function UserDetailPage() {
         return;
       }
       if (action.kind === "revokeCantusAdmin") {
+        const nextGlobalRoles = (fullUser?.globalRoles ?? []).filter(
+          (r) => r !== ROLE_CANTUS_ADMIN,
+        );
         await updateUser.mutateAsync({
           id: userId,
-          body: { isCantusAdmin: false },
+          body: { globalRoles: nextGlobalRoles },
         });
         setFeedback({
           tone: "success",
@@ -455,7 +470,9 @@ export default function UserDetailPage() {
         await updateParokiMember.mutateAsync({
           tenantId: action.tenantId,
           userId,
-          body: { umatAdmin: false },
+          body: {
+            roles: action.currentRoles.filter((r) => r !== ROLE_UMAT_ADMIN),
+          },
         });
         setFeedback({
           tone: "success",
@@ -467,7 +484,9 @@ export default function UserDetailPage() {
         await updateParokiMember.mutateAsync({
           tenantId: action.tenantId,
           userId,
-          body: { liturgiAdmin: false },
+          body: {
+            roles: action.currentRoles.filter((r) => r !== ROLE_LITURGI_ADMIN),
+          },
         });
         setFeedback({
           tone: "success",
@@ -935,9 +954,15 @@ export default function UserDetailPage() {
                   }
                   setFeedback(null);
                   try {
+                    const nextGlobalRoles = Array.from(
+                      new Set([
+                        ...(fullUser?.globalRoles ?? []),
+                        ROLE_CANTUS_ADMIN,
+                      ]),
+                    );
                     await updateUser.mutateAsync({
                       id: userId,
-                      body: { isCantusAdmin: true },
+                      body: { globalRoles: nextGlobalRoles },
                     });
                     setFeedback({
                       tone: "success",
@@ -1172,6 +1197,10 @@ export default function UserDetailPage() {
                 parokiMemberships.map(({ paroki, tenant, member }) => {
                   const isAdmin = member.role === "admin";
                   const tenantId = tenant.id ?? "";
+                  const memberRoles = member.roles ?? [];
+                  const hasUmatAdmin = memberRoles.includes(ROLE_UMAT_ADMIN);
+                  const hasLiturgiAdmin =
+                    memberRoles.includes(ROLE_LITURGI_ADMIN);
                   return (
                     <div
                       key={paroki.id}
@@ -1186,12 +1215,12 @@ export default function UserDetailPage() {
                             ? t("users.roleParishAdmin")
                             : t("users.roleMember")}
                         </Badge>
-                        {member.umatAdmin ? (
+                        {hasUmatAdmin ? (
                           <Badge tone="success">
                             {t("users.roleUmatAdmin")}
                           </Badge>
                         ) : null}
-                        {member.liturgiAdmin ? (
+                        {hasLiturgiAdmin ? (
                           <Badge tone="success">
                             {t("users.roleLiturgiAdmin")}
                           </Badge>
@@ -1199,7 +1228,7 @@ export default function UserDetailPage() {
                       </div>
 
                       <div className="flex flex-wrap items-center gap-2">
-                        {member.umatAdmin ? (
+                        {hasUmatAdmin ? (
                           <Button
                             variant="outline"
                             className="h-9 px-3 text-xs"
@@ -1210,6 +1239,7 @@ export default function UserDetailPage() {
                                 kind: "revokeUmatAdmin",
                                 tenantId,
                                 parokiName: paroki.nama ?? "",
+                                currentRoles: memberRoles,
                               })
                             }
                           >
@@ -1223,7 +1253,9 @@ export default function UserDetailPage() {
                             onClick={() =>
                               tenantId &&
                               executeUpdateParokiRole(tenantId, {
-                                umatAdmin: true,
+                                roles: Array.from(
+                                  new Set([...memberRoles, ROLE_UMAT_ADMIN]),
+                                ),
                               })
                             }
                           >
@@ -1233,7 +1265,7 @@ export default function UserDetailPage() {
                         )}
 
                         {canDelegateParokiRole &&
-                          (member.liturgiAdmin ? (
+                          (hasLiturgiAdmin ? (
                             <Button
                               variant="outline"
                               className="h-9 px-3 text-xs"
@@ -1244,6 +1276,7 @@ export default function UserDetailPage() {
                                   kind: "revokeLiturgiAdmin",
                                   tenantId,
                                   parokiName: paroki.nama ?? "",
+                                  currentRoles: memberRoles,
                                 })
                               }
                             >
@@ -1257,7 +1290,12 @@ export default function UserDetailPage() {
                               onClick={() =>
                                 tenantId &&
                                 executeUpdateParokiRole(tenantId, {
-                                  liturgiAdmin: true,
+                                  roles: Array.from(
+                                    new Set([
+                                      ...memberRoles,
+                                      ROLE_LITURGI_ADMIN,
+                                    ]),
+                                  ),
                                 })
                               }
                             >

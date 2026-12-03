@@ -13,7 +13,7 @@ import {
   statusTone,
   tahbisanLabel,
   toDateInputValue,
-  toRfc3339Date,
+  toDateOnly,
   validateKlerusCore,
   validatePenugasanInput,
 } from "./model";
@@ -68,8 +68,8 @@ test("label and formatting helpers produce expected Indonesian labels", () => {
   assert.equal(statusTone("emeritus"), "warning");
   assert.equal(jabatanLabel("pastor_kepala"), "Pastor Kepala Paroki");
   assert.equal(toDateInputValue("2025-08-15T00:00:00Z"), "2025-08-15");
-  assert.equal(toRfc3339Date("2025-08-15"), "2025-08-15T00:00:00Z");
-  assert.equal(toRfc3339Date(""), undefined);
+  assert.equal(toDateOnly("2025-08-15"), "2025-08-15");
+  assert.equal(toDateOnly(""), undefined);
 });
 
 test("validation helpers enforce nama, conditional kongregasi, and penugasan fields", () => {

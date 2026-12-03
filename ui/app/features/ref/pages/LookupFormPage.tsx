@@ -15,10 +15,10 @@ import {
 } from "../api/actions";
 import { useLookupDetail } from "../api/queries";
 import {
+  canManageGlobalLookups,
   getLookupCategoryLabel,
   hasAnyRefAdminRole,
   isParokiAdmin,
-  isSuperAdmin,
   LOOKUP_CATEGORY_META,
   slugifyCode,
 } from "../model";
@@ -34,7 +34,7 @@ export default function LookupFormPage() {
   const navigate = useNavigate();
   const { data: me, isLoading: meLoading } = useMe();
   const canManage = hasAnyRefAdminRole(me?.roles);
-  const superAdmin = isSuperAdmin(me?.roles);
+  const canWriteGlobal = canManageGlobalLookups(me?.roles);
   const parokiAdmin = isParokiAdmin(me?.roles);
 
   const detail = useLookupDetail(id ?? "", isEdit && canManage);
@@ -50,7 +50,7 @@ export default function LookupFormPage() {
   const [codeTouched, setCodeTouched] = useState(false);
   const [sortOrder, setSortOrder] = useState(0);
   const [scope, setScope] = useState<"global" | "paroki">(
-    superAdmin && !parokiAdmin ? "global" : "paroki",
+    canWriteGlobal && !parokiAdmin ? "global" : "paroki",
   );
   const [active, setActive] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -195,7 +195,7 @@ export default function LookupFormPage() {
                       {parokiAdmin ? (
                         <option value="paroki">Paroki Aktif</option>
                       ) : null}
-                      {superAdmin ? (
+                      {canWriteGlobal ? (
                         <option value="global">Global</option>
                       ) : null}
                     </select>

@@ -157,7 +157,7 @@ export default function UmatDirectoryPage() {
           description="Kelola Kartu Keluarga, alamat domisili, dan daftar anggota per Wilayah & Lingkungan"
         />
         <InductiveStepCard
-          to="/umat/referensi"
+          to="/settings/lookups"
           icon={BookOpen}
           plate={4}
           title="Kamus Referensi Umat"
