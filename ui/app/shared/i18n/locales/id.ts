@@ -817,6 +817,36 @@ const id = {
     tabAnggota: "Anggota",
     tabUndangan: "Undangan",
     tabProfil: "Profil",
+    whatsapp: {
+      title: "Grup WhatsApp & Gabriel",
+      description:
+        "Hubungkan grup WhatsApp organisasi agar anggota dapat berinteraksi dengan asisten AI Gabriel langsung di grup.",
+      statusLinked: "Terhubung",
+      statusUnlinked: "Belum Terhubung",
+      linkedAtLabel: "Terhubung sejak {{date}}",
+      generateBindCode: "Buat Kode Tautan",
+      generatingBindCode: "Membuat kode…",
+      regenerateBindCode: "Buat Ulang Kode",
+      bindCommandLabel: "Kirim perintah ini di grup WhatsApp tujuan:",
+      copyCommand: "Salin Perintah",
+      copiedCommand: "Perintah Tersalin",
+      countdownRemaining: "Berlaku selama {{time}}",
+      countdownExpired: "Kode kedaluwarsa. Buat kode baru untuk menautkan.",
+      promptLabel: "Instruksi Khusus Gabriel",
+      promptPlaceholder:
+        "Contoh: Fokus bantu pengumuman jadwal misa, rapat pengurus, dan koordinasi tugas seksi.",
+      promptHelp:
+        "Instruksi tambahan untuk memandu gaya dan fokus jawaban Gabriel di grup WhatsApp organisasi ini.",
+      promptCounter: "{{count}} / 2.000 karakter",
+      promptTooLong: "Instruksi Gabriel maksimal 2.000 karakter.",
+      savePrompt: "Simpan Instruksi",
+      savingPrompt: "Menyimpan…",
+      unlinkButton: "Putuskan Grup",
+      confirmUnlinkTitle: "Putuskan tautan grup WhatsApp?",
+      confirmUnlinkDesc:
+        "Gabriel tidak akan lagi merespons di grup WhatsApp organisasi ini dan riwayat percakapan grup akan direset.",
+      confirmUnlinkAction: "Putuskan Grup",
+    },
   },
   event: {
     breadcrumbHome: "Beranda",

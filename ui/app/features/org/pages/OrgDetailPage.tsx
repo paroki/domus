@@ -61,6 +61,7 @@ import { OrgJabatanSection } from "../components/OrgJabatanSection";
 import { OrgMembersSection } from "../components/OrgMembersSection";
 import { OrgPeriodeSection } from "../components/OrgPeriodeSection";
 import { OrgProfileSection } from "../components/OrgProfileSection";
+import { OrgWhatsAppSection } from "../components/OrgWhatsAppSection";
 import {
   buildJabatanTree,
   getAvailableOrgDetailTabs,
@@ -479,6 +480,14 @@ export default function OrgDetailPage() {
               onSave={(body) => updateOrg.mutateAsync(body)}
               onError={setPageError}
             />
+
+            {canManageOrg && (
+              <OrgWhatsAppSection
+                org={org}
+                canManageOrg={canManageOrg}
+                onError={setPageError}
+              />
+            )}
 
             {showDangerZone && (
               <InductiveDangerZone

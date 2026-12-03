@@ -10,6 +10,8 @@ export type CreateOrganizationRequest =
   components["schemas"]["domain.CreateOrganizationRequest"];
 export type UpdateOrganizationRequest =
   components["schemas"]["domain.UpdateOrganizationRequest"];
+export type WhatsAppBindCodeResponse =
+  components["schemas"]["domain.WhatsAppBindCodeResponse"];
 
 export type OrgMemberResponse =
   components["schemas"]["domain.OrgMemberResponse"];

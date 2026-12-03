@@ -30,6 +30,11 @@ export const ORG_ERRORS: Record<string, string> = {
   AUTH_OTP_RATE_LIMITED: "Terlalu banyak permintaan. Coba lagi sebentar.",
   USER_DISABLED: "Akun pengguna sedang dinonaktifkan.",
   USER_EMAIL_CONFLICT: "Alamat email sudah digunakan.",
+  WHATSAPP_BIND_CODE_INVALID:
+    "Kode tautan WhatsApp tidak valid atau sudah kedaluwarsa.",
+  WHATSAPP_GROUP_ALREADY_LINKED:
+    "Organisasi ini atau grup WhatsApp tersebut sudah terhubung.",
+  WHATSAPP_PROMPT_TOO_LONG: "Instruksi Gabriel maksimal 2.000 karakter.",
 };
 
 export function resolveOrgError(err: unknown, fallback?: string): string {

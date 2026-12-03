@@ -34,6 +34,40 @@ export function useUpdateOrg(orgId: string) {
   });
 }
 
+export function useGenerateWhatsAppBindCode(orgId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      unwrap(
+        api.POST("/orgs/{id}/whatsapp/bind-code", {
+          params: { path: { id: orgId } },
+        }),
+      ),
+    onSuccess: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: orgKeys.org(orgId) }),
+        qc.invalidateQueries({ queryKey: orgKeys.all }),
+      ]),
+  });
+}
+
+export function useUnlinkWhatsAppGroup(orgId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      unwrapVoid(
+        api.DELETE("/orgs/{id}/whatsapp", {
+          params: { path: { id: orgId } },
+        }),
+      ),
+    onSuccess: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: orgKeys.org(orgId) }),
+        qc.invalidateQueries({ queryKey: orgKeys.all }),
+      ]),
+  });
+}
+
 export function useDeleteOrg() {
   const qc = useQueryClient();
   return useMutation({
