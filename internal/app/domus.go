@@ -11,13 +11,16 @@ import (
 	"time"
 
 	"github.com/gofiber/fiber/v3"
+	"github.com/google/uuid"
 	"github.com/paroki/domus/ent"
 	"github.com/paroki/domus/internal/agent"
+	agentdomain "github.com/paroki/domus/internal/agent/domain"
 	"github.com/paroki/domus/internal/cantus"
 	"github.com/paroki/domus/internal/event"
 	"github.com/paroki/domus/internal/klerus"
 	"github.com/paroki/domus/internal/liturgi"
 	"github.com/paroki/domus/internal/org"
+	"github.com/paroki/domus/internal/platform/authx"
 	"github.com/paroki/domus/internal/platform/authz"
 	"github.com/paroki/domus/internal/platform/crypt"
 	"github.com/paroki/domus/internal/platform/gowa"
@@ -28,6 +31,7 @@ import (
 	"github.com/paroki/domus/internal/tenant"
 	"github.com/paroki/domus/internal/umat"
 	"github.com/paroki/domus/internal/user"
+	"github.com/paroki/domus/internal/whatsapp"
 )
 
 // ponytail: fixed 30s startup timeout; expose APP_STARTUP_TIMEOUT if large migrations need more time.
@@ -144,16 +148,24 @@ func Serve(ctx context.Context) error {
 		return fmt.Errorf("init authz enforcer: %w", err)
 	}
 
-	features, eventFeature, liturgiFeature, err := wireFeatures(bootCtx, rc, db, sqlDB, enforcer)
+	runCtx, cancelSchedulers := context.WithCancel(ctx)
+	features, eventFeature, liturgiFeature, waCoordinator, err := wireFeatures(bootCtx, runCtx, rc, db, sqlDB, enforcer)
 	if err != nil {
+		cancelSchedulers()
 		return err
 	}
 	bootCancel()
 
-	runCtx, cancelSchedulers := context.WithCancel(ctx)
 	var wg sync.WaitGroup
 	defer func() {
 		cancelSchedulers()
+		if waCoordinator != nil {
+			drainCtx, drainCancel := context.WithTimeout(context.Background(), 25*time.Second)
+			defer drainCancel()
+			if err := waCoordinator.Shutdown(drainCtx); err != nil && rc.logger != nil {
+				rc.logger.WarnContext(ctx, "whatsapp coordinator shutdown timed out", "error", err)
+			}
+		}
 		wg.Wait()
 	}()
 
@@ -166,11 +178,12 @@ func Serve(ctx context.Context) error {
 
 func wireFeatures(
 	ctx context.Context,
+	runCtx context.Context,
 	rc runtimeConfig,
 	db *ent.Client,
 	sqlDB *sql.DB,
 	enforcer *authz.Enforcer,
-) ([]Feature, *event.Feature, *liturgi.Feature, error) {
+) ([]Feature, *event.Feature, *liturgi.Feature, *whatsapp.Coordinator, error) {
 	var userOpts []user.Option
 	if strings.TrimSpace(rc.cfg.SMTPHost) != "" {
 		mailer, err := mailx.New(mailx.Config{
@@ -181,12 +194,14 @@ func wireFeatures(
 			From: rc.cfg.SMTPFrom,
 		})
 		if err != nil {
-			return nil, nil, nil, fmt.Errorf("init smtp mailer: %w", err)
+			return nil, nil, nil, nil, fmt.Errorf("init smtp mailer: %w", err)
 		}
 		userOpts = append(userOpts, user.WithOTPSender(user.NewMailOTPSender(mailer, rc.userCfg.OTPTTL)))
 	}
+	var gowaClient *gowa.Client
 	if strings.TrimSpace(rc.cfg.GowaBaseURL) != "" {
-		gowaClient, err := gowa.New(gowa.Config{
+		var err error
+		gowaClient, err = gowa.New(gowa.Config{
 			BaseURL:       rc.cfg.GowaBaseURL,
 			BasicUser:     rc.cfg.GowaBasicUser,
 			BasicPass:     rc.cfg.GowaBasicPass,
@@ -194,7 +209,7 @@ func wireFeatures(
 			WebhookSecret: rc.cfg.GowaWebhookSecret,
 		})
 		if err != nil {
-			return nil, nil, nil, fmt.Errorf("init gowa client: %w", err)
+			return nil, nil, nil, nil, fmt.Errorf("init gowa client: %w", err)
 		}
 		userOpts = append(userOpts, user.WithGowaClient(gowaClient))
 	}
@@ -209,11 +224,15 @@ func wireFeatures(
 	umatFeature := umat.New(db, enforcer, userFeature, refFeature, rc.cipher, umat.WithTenant(tenantFeature))
 	refFeature.RegisterLookupInUseChecker(umatFeature.IsLookupInUse)
 	cantusFeature := cantus.New(db, enforcer, userFeature)
-	orgFeature := org.New(db, enforcer, userFeature, refFeature, rc.orgCfg, org.WithUmat(umatFeature), org.WithTenant(tenantFeature))
+	orgOpts := []org.Option{org.WithUmat(umatFeature), org.WithTenant(tenantFeature)}
+	if gowaClient != nil {
+		orgOpts = append(orgOpts, org.WithGowaClient(gowaClient))
+	}
+	orgFeature := org.New(db, enforcer, userFeature, refFeature, rc.orgCfg, orgOpts...)
 	umatFeature.SetOrgInUseChecker(orgFeature.HasActiveJabatanByUmat)
 	userFeature.SetInviteJoiner(orgFeature)
-	eventFeature := event.New(db, enforcer, userFeature, orgFeature, rc.eventCfg, event.WithRef(refFeature), event.WithTenant(tenantFeature))
-	liturgiFeature := liturgi.New(db, enforcer, userFeature, orgFeature, eventFeature, liturgi.WithCantus(cantusFeature), liturgi.WithRef(refFeature), liturgi.WithTenant(tenantFeature))
+	eventFeature := event.New(db, enforcer, userFeature, orgFeature, rc.eventCfg, event.WithRef(refFeature), event.WithTenant(tenantFeature), event.WithPublicURL(rc.cfg.PublicURL))
+	liturgiFeature := liturgi.New(db, enforcer, userFeature, orgFeature, eventFeature, liturgi.WithCantus(cantusFeature), liturgi.WithRef(refFeature), liturgi.WithTenant(tenantFeature), liturgi.WithPublicURL(rc.cfg.PublicURL))
 	eventFeature.SetLiturgiRecipientReader(liturgiFeature.ListActivePetugasRecipients)
 	cantusFeature.SetInUseChecker(liturgiFeature.IsCantusInUse)
 	orgFeature.RegisterInUseChecker(eventFeature.IsOrgInUse)
@@ -229,6 +248,19 @@ func wireFeatures(
 		agent.WithCipher(rc.cipher),
 		agent.WithSettings(settingStore),
 	)
+	orgFeature.SetWhatsAppUnlinkHook(agentFeature.SoftDeleteOrgGroupSession)
+	var waCoordinator *whatsapp.Coordinator
+	if gowaClient != nil {
+		waCoordinator = whatsapp.NewCoordinator(
+			runCtx,
+			gowaClient,
+			userFeature,
+			whatsappOrgAdapter{orgs: orgFeature},
+			whatsappAgentAdapter{agent: agentFeature},
+			rc.logger,
+		)
+		userFeature.SetWhatsAppWebhookHandler(waCoordinator.HandleWebhook)
+	}
 	userFeature.SetIdentityExtractor(agentFeature)
 	userFeature.SetCensusVerifier(umatFeature)
 	cantusFeature.SetPartiturExtractor(agentFeature)
@@ -243,11 +275,11 @@ func wireFeatures(
 	)
 
 	if err := authz.RegisterFeatures(ctx, enforcer, userFeature, refFeature, klerusFeature, tenantFeature, orgFeature, eventFeature, liturgiFeature, umatFeature, cantusFeature, agentFeature, seedFeature); err != nil {
-		return nil, nil, nil, fmt.Errorf("register authz features: %w", err)
+		return nil, nil, nil, nil, fmt.Errorf("register authz features: %w", err)
 	}
 	setting.RegisterFeatures(settingStore, userFeature, refFeature, orgFeature, eventFeature, cantusFeature, umatFeature, agentFeature)
 	if err := settingStore.Load(ctx); err != nil {
-		return nil, nil, nil, fmt.Errorf("load settings: %w", err)
+		return nil, nil, nil, nil, fmt.Errorf("load settings: %w", err)
 	}
 
 	settingFeature := setting.NewFeature(
@@ -259,10 +291,10 @@ func wireFeatures(
 	)
 
 	if err := userFeature.Bootstrap(ctx); err != nil {
-		return nil, nil, nil, fmt.Errorf("bootstrap user feature: %w", err)
+		return nil, nil, nil, nil, fmt.Errorf("bootstrap user feature: %w", err)
 	}
 	if err := refFeature.Bootstrap(ctx); err != nil {
-		return nil, nil, nil, fmt.Errorf("bootstrap ref feature: %w", err)
+		return nil, nil, nil, nil, fmt.Errorf("bootstrap ref feature: %w", err)
 	}
 
 	features := []Feature{
@@ -279,7 +311,7 @@ func wireFeatures(
 		agentFeature,
 		seedFeature,
 	}
-	return features, eventFeature, liturgiFeature, nil
+	return features, eventFeature, liturgiFeature, waCoordinator, nil
 }
 
 func startTrackedScheduler(
@@ -318,4 +350,98 @@ func runSafeTick(ctx context.Context, name string, logger *slog.Logger, tick fun
 	if err := tick(ctx, tickAt); err != nil && logger != nil {
 		logger.WarnContext(ctx, "scheduler tick failed", "scheduler", name, "error", err)
 	}
+}
+
+type whatsappOrgAdapter struct {
+	orgs *org.Feature
+}
+
+func (a whatsappOrgAdapter) LookupActiveBindCode(ctx context.Context, code string) (uuid.UUID, uuid.UUID, error) {
+	return a.orgs.LookupActiveBindCode(ctx, code)
+}
+
+func (a whatsappOrgAdapter) RedeemWhatsAppBindCode(ctx context.Context, code, groupJID string, actorUserID uuid.UUID) (uuid.UUID, uuid.UUID, string, error) {
+	return a.orgs.RedeemWhatsAppBindCode(ctx, code, groupJID, actorUserID)
+}
+
+func (a whatsappOrgAdapter) GetByWhatsAppGroupJID(ctx context.Context, groupJID string) (*whatsapp.OrgInfo, error) {
+	o, err := a.orgs.GetByWhatsAppGroupJID(ctx, groupJID)
+	if err != nil || o == nil {
+		return nil, err
+	}
+	info := &whatsapp.OrgInfo{
+		ID:       o.ID,
+		ParokiID: o.ParokiID,
+		Jenis:    o.Jenis,
+		Name:     o.Name,
+	}
+	if o.Description != nil {
+		info.Description = *o.Description
+	}
+	if o.WhatsAppAgentPrompt != nil {
+		info.WhatsAppAgentPrompt = *o.WhatsAppAgentPrompt
+	}
+	return info, nil
+}
+
+func (a whatsappOrgAdapter) IsMember(ctx context.Context, orgID, userID uuid.UUID) (bool, error) {
+	return a.orgs.IsMember(ctx, orgID, userID)
+}
+
+type whatsappAgentAdapter struct {
+	agent *agent.Feature
+}
+
+func (a whatsappAgentAdapter) ExecuteGroupTurn(ctx context.Context, p authx.Principal, req whatsapp.GroupTurnRequest) (string, error) {
+	recent := make([]agentdomain.RecentGroupMessage, len(req.RecentMessages))
+	for i, m := range req.RecentMessages {
+		recent[i] = agentdomain.RecentGroupMessage{
+			SenderName: m.SenderName,
+			Content:    m.Content,
+			Timestamp:  m.Timestamp,
+			IsFromBot:  m.IsFromBot,
+		}
+	}
+	var quoted *agentdomain.QuotedMessage
+	if req.Quoted != nil {
+		quoted = &agentdomain.QuotedMessage{
+			SenderName: req.Quoted.SenderName,
+			Content:    req.Quoted.Content,
+		}
+	}
+	attachments := make([]agentdomain.ChatAttachmentInput, len(req.Attachments))
+	for i, att := range req.Attachments {
+		attachments[i] = agentdomain.ChatAttachmentInput{
+			Filename:  att.Filename,
+			MimeType:  att.MimeType,
+			SizeBytes: att.SizeBytes,
+			S3Key:     att.S3Key,
+		}
+	}
+	return a.agent.ExecuteGroupTurn(ctx, p, agentdomain.GroupTurnRequest{
+		OrgID:          req.OrgID,
+		OrgName:        req.OrgName,
+		OrgJenis:       req.OrgJenis,
+		OrgDescription: req.OrgDescription,
+		OrgAgentPrompt: req.OrgAgentPrompt,
+		SenderName:     req.SenderName,
+		MessageID:      req.MessageID,
+		Text:           req.Text,
+		Quoted:         quoted,
+		RecentMessages: recent,
+		Attachments:    attachments,
+	})
+}
+
+func (a whatsappAgentAdapter) UploadGroupFile(ctx context.Context, p authx.Principal, filename string, data []byte) (whatsapp.UploadedFile, error) {
+	res, err := a.agent.UploadGroupFile(ctx, p, filename, data)
+	if err != nil {
+		return whatsapp.UploadedFile{}, err
+	}
+	return whatsapp.UploadedFile{
+		Filename:  res.Filename,
+		MimeType:  res.MimeType,
+		SizeBytes: res.SizeBytes,
+		S3Key:     res.S3Key,
+	}, nil
 }

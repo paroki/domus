@@ -20,6 +20,7 @@ type Config struct {
 	AutoMigrate bool       `env:"APP_AUTO_MIGRATE, default=false"`
 	Secret      string     `env:"APP_SECRET"`
 	CORSOrigins string     `env:"APP_CORS_ORIGINS"`
+	PublicURL   string     `env:"APP_PUBLIC_URL"`
 
 	// Sentry is disabled when APP_SENTRY_DSN is empty.
 	SentryDSN         string `env:"APP_SENTRY_DSN"`
@@ -142,5 +143,6 @@ func validateGowaConfig(cfg Config, logger *slog.Logger) []error {
 func GetConfig(ctx context.Context) (Config, error) {
 	var cfg Config
 	err := envconfig.Process(ctx, &cfg)
+	cfg.PublicURL = strings.TrimRight(strings.TrimSpace(cfg.PublicURL), "/")
 	return cfg, err
 }

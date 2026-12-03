@@ -177,3 +177,17 @@ func TestValidateStartupEnv_CollectsAllErrorsAndHandlesNilLogger(t *testing.T) {
 		assert.Contains(t, msg, envVar)
 	}
 }
+
+func TestGetConfig_PublicURL(t *testing.T) {
+	t.Setenv("APP_CORS_ORIGINS", "https://cors.example.com")
+	t.Setenv("APP_PUBLIC_URL", " https://domus.pkrbt.id/// ")
+
+	cfg, err := GetConfig(context.Background())
+	require.NoError(t, err)
+	assert.Equal(t, "https://domus.pkrbt.id", cfg.PublicURL)
+
+	t.Setenv("APP_PUBLIC_URL", "")
+	cfg, err = GetConfig(context.Background())
+	require.NoError(t, err)
+	assert.Empty(t, cfg.PublicURL, "PublicURL must never fall back to APP_CORS_ORIGINS")
+}
