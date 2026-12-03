@@ -9,6 +9,14 @@ export class BasePage {
       await this.page
         .evaluate(() => {
           window.localStorage.removeItem("domus:query-cache:v1");
+          // Block throttled TanStack persister writes on the outgoing page before unload.
+          const origSetItem = window.localStorage.setItem.bind(
+            window.localStorage,
+          );
+          window.localStorage.setItem = (key: string, value: string) => {
+            if (key === "domus:query-cache:v1") return;
+            origSetItem(key, value);
+          };
         })
         .catch(() => undefined);
     }
