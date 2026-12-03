@@ -45,10 +45,14 @@ config:
     port: 587
     user: ""
     from: "Domus <no-reply@example.com>"
+  gowa:
+    # -- GOWA WhatsApp API base URL (APP_GOWA_BASE_URL). Empty disables WhatsApp OTP.
+    baseUrl: ""
+    deviceId: ""
 
 # -- Existing Secret holding keys: app-secret (APP_SECRET, required, min 32 bytes),
 # db-url (APP_DB_URL), google-id, google-secret, github-id, github-secret (AUTH_GOOGLE_*, AUTH_GITHUB_*),
-# smtp-pass (APP_SMTP_PASS).
+# smtp-pass (APP_SMTP_PASS), gowa-basic-user, gowa-basic-pass, gowa-webhook-secret (APP_GOWA_*).
 existingSecret: ""
 
 # -- Extra environment variables for container.
