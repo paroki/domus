@@ -471,7 +471,11 @@ test("LoginPage renders 2-step wizard path selection and WhatsApp-only OTP in St
     );
   };
 
-  const renderStep2 = (providers: string[], otpChannels: string[]) => {
+  const renderStep2 = (
+    providers: string[],
+    otpChannels: string[],
+    initialPath?: "new" | "existing",
+  ) => {
     const qc = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
@@ -483,14 +487,14 @@ test("LoginPage renders 2-step wizard path selection and WhatsApp-only OTP in St
         createElement(
           MemoryRouter,
           { initialEntries: ["/login"] },
-          createElement(LoginWizard, { initialStep: "auth" }),
+          createElement(LoginWizard, { initialStep: "auth", initialPath }),
         ),
       ),
     );
   };
 
-  // No whatsapp OTP (even with OAuth/email/telegram configured) -> empty notice banner
-  const emptyHtml = renderStep1(["google"], ["email", "telegram"]);
+  // No whatsapp OTP and no OAuth -> empty notice banner
+  const emptyHtml = renderStep1([], ["email", "telegram"]);
   assert.ok(emptyHtml.includes('role="status"'));
   assert.ok(emptyHtml.includes("Belum ada metode login yang dikonfigurasi"));
   assert.ok(!emptyHtml.includes('role="radiogroup"'));
@@ -521,14 +525,32 @@ test("LoginPage renders 2-step wizard path selection and WhatsApp-only OTP in St
   assert.ok(inviteHtml.includes("Kembali"));
   assert.ok(inviteHtml.includes("Lanjutkan"));
 
-  // Step 2: WhatsApp OTP only, ignoring OAuth and other OTP channels
-  const step2Html = renderStep2(["google"], ["email", "whatsapp", "telegram"]);
-  assert.ok(step2Html.includes("Langkah 2 dari 2"));
-  assert.ok(step2Html.includes("Verifikasi WhatsApp"));
-  assert.ok(step2Html.includes('type="tel"'));
-  assert.ok(!step2Html.includes('role="tablist"'));
-  assert.ok(!step2Html.includes("Google"));
-  assert.ok(!step2Html.includes("Telegram"));
+  // Step 2 (existing user): Google & GitHub OAuth + WhatsApp OTP, ignoring email/telegram OTP
+  const existingStep2Html = renderStep2(
+    ["google", "github"],
+    ["email", "whatsapp", "telegram"],
+    "existing",
+  );
+  assert.ok(existingStep2Html.includes("Langkah 2 dari 2"));
+  assert.ok(existingStep2Html.includes("Verifikasi WhatsApp"));
+  assert.ok(existingStep2Html.includes('type="tel"'));
+  assert.ok(!existingStep2Html.includes('role="tablist"'));
+  assert.ok(existingStep2Html.includes("Masuk dengan Google"));
+  assert.ok(existingStep2Html.includes("Masuk dengan GitHub"));
+  assert.ok(existingStep2Html.includes("/api/auth/google"));
+  assert.ok(existingStep2Html.includes("/api/auth/github"));
+  assert.ok(!existingStep2Html.includes("Telegram"));
+
+  // Step 2 (new user): WhatsApp OTP only, no OAuth
+  const newStep2Html = renderStep2(
+    ["google", "github"],
+    ["email", "whatsapp", "telegram"],
+    "new",
+  );
+  assert.ok(newStep2Html.includes("Langkah 2 dari 2"));
+  assert.ok(newStep2Html.includes('type="tel"'));
+  assert.ok(!newStep2Html.includes("Google"));
+  assert.ok(!newStep2Html.includes("GitHub"));
 });
 
 test("resolveInviteOtpChannels orders whatsapp before email and excludes telegram", () => {
