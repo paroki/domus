@@ -861,42 +861,6 @@ export function HomeEventFeeds({
         aria-label={t("home.feeds.unifiedTitle")}
         className="flex flex-col gap-3"
       >
-        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-muted">
-            {t("home.feeds.unifiedTitle")}
-          </h2>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-0 text-xs font-semibold">
-            {totalPendingDuties > 0 ? (
-              <>
-                <Link
-                  to="/liturgi?assignedToMe=1"
-                  className="inline-flex min-h-11 items-center rounded-sm text-primary no-underline hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                >
-                  {t("home.feeds.viewAllDuties", { count: totalPendingDuties })}
-                </Link>
-                <span aria-hidden className="hidden text-line sm:inline">
-                  ·
-                </span>
-              </>
-            ) : null}
-            <Link
-              to="/liturgi"
-              className="inline-flex min-h-11 items-center rounded-sm text-primary no-underline hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-            >
-              {t("home.feeds.viewSchedule")}
-            </Link>
-            <span aria-hidden className="hidden text-line sm:inline">
-              ·
-            </span>
-            <Link
-              to="/event"
-              className="inline-flex min-h-11 items-center rounded-sm text-primary no-underline hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-            >
-              {t("home.feeds.browseEvents")}
-            </Link>
-          </div>
-        </div>
-
         {failedParts.length > 0 ? (
           <div
             role="alert"

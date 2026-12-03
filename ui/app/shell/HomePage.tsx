@@ -170,7 +170,6 @@ export default function HomePage() {
   );
   const parokiList =
     parokiQuery.data?.pages.flatMap((page) => page.data ?? []) ?? [];
-  const activeParoki = parokiList.find((p) => p.id === me?.activeParokiId);
 
   const userRoles = me?.roles ?? [];
   const visible = apps.filter(
@@ -184,15 +183,6 @@ export default function HomePage() {
 
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-8 px-4 pt-8 pb-12 sm:px-6 sm:pt-12">
-      <div className="flex flex-col gap-1.5">
-        <h1 className="text-[26px] font-bold tracking-tight text-fg sm:text-[28px]">
-          {me?.name ? t("home.greeting", { name: me.name }) : t("home.title")}
-        </h1>
-        <p className="text-[15px] text-muted">
-          {activeParoki?.nama ?? t("home.subtitle")}
-        </p>
-      </div>
-
       {meError || parokiQuery.isError ? (
         <div
           role="alert"
