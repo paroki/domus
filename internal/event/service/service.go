@@ -43,6 +43,8 @@ type OrgReader interface {
 	IsMember(ctx context.Context, orgID, userID uuid.UUID) (bool, error)
 	IsAdmin(ctx context.Context, orgID, userID uuid.UUID) (bool, error)
 	ListUserOrgs(ctx context.Context, parokiID, userID uuid.UUID) ([]OrgInfo, error)
+	NotifyWhatsAppGroup(ctx context.Context, orgID uuid.UUID, kind string, refID uuid.UUID, eventStartAt time.Time, window, message string) (bool, error)
+	CleanupExpiredOrgNotificationLogs(ctx context.Context, before time.Time) (int, error)
 }
 
 // ParokiReader reads active parish metadata (including timezone) and lookups from the ref feature.
@@ -86,6 +88,20 @@ type Service struct {
 	s3Mu              sync.RWMutex
 	s3Client          *s3x.Client
 	cfg               Config
+	publicURL         string
+	orgSendDelay      time.Duration
+	lastOrgCleanupMu  sync.Mutex
+	lastOrgCleanup    time.Time
+}
+
+// SetPublicURL sets the public base URL used in event reminder RSVP links.
+func (s *Service) SetPublicURL(url string) {
+	s.publicURL = url
+}
+
+// SetOrgSendDelay overrides the spacing delay between outbound org WhatsApp group sends.
+func (s *Service) SetOrgSendDelay(d time.Duration) {
+	s.orgSendDelay = d
 }
 
 // SetNotifier wires the multi-channel Notifier into the event Service.
@@ -120,11 +136,12 @@ func New(r *repo.Repository, enforcer *authz.Enforcer, orgs OrgReader, parokis P
 		cfg.RSVPGracePeriod = 30 * time.Minute
 	}
 	return &Service{
-		repo:     r,
-		enforcer: enforcer,
-		orgs:     orgs,
-		parokis:  parokis,
-		cfg:      cfg,
+		repo:         r,
+		enforcer:     enforcer,
+		orgs:         orgs,
+		parokis:      parokis,
+		cfg:          cfg,
+		orgSendDelay: 1500 * time.Millisecond,
 	}
 }
 

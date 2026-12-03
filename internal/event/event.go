@@ -110,6 +110,14 @@ func (a orgReaderAdapter) ListUserOrgs(ctx context.Context, parokiID, userID uui
 	return out, nil
 }
 
+func (a orgReaderAdapter) NotifyWhatsAppGroup(ctx context.Context, orgID uuid.UUID, kind string, refID uuid.UUID, eventStartAt time.Time, window, message string) (bool, error) {
+	return a.orgs.NotifyWhatsAppGroup(ctx, orgID, kind, refID, eventStartAt, window, message)
+}
+
+func (a orgReaderAdapter) CleanupExpiredOrgNotificationLogs(ctx context.Context, before time.Time) (int, error) {
+	return a.orgs.CleanupExpiredOrgNotificationLogs(ctx, before)
+}
+
 type parokiReaderAdapter struct {
 	refs    *ref.Feature
 	tenants *tenant.Feature
@@ -182,8 +190,9 @@ func (a userNotifierAdapter) CleanupExpiredNotificationLogs(ctx context.Context,
 type Option func(*options)
 
 type options struct {
-	refs    *ref.Feature
-	tenants *tenant.Feature
+	refs      *ref.Feature
+	tenants   *tenant.Feature
+	publicURL string
 }
 
 // WithRef wires the ref.Feature for reading parish metadata and lookups.
@@ -197,6 +206,13 @@ func WithRef(refs *ref.Feature) Option {
 func WithTenant(tenants *tenant.Feature) Option {
 	return func(o *options) {
 		o.tenants = tenants
+	}
+}
+
+// WithPublicURL configures the public base URL used for event RSVP links in reminders.
+func WithPublicURL(url string) Option {
+	return func(o *options) {
+		o.publicURL = strings.TrimRight(strings.TrimSpace(url), "/")
 	}
 }
 
@@ -223,12 +239,15 @@ func New(db *ent.Client, enforcer *authz.Enforcer, users *user.Feature, orgs *or
 	}
 	var parokiReader service.ParokiReader
 	if o.refs != nil || o.tenants != nil {
-		parokiReader = parokiReaderAdapter(o)
+		parokiReader = parokiReaderAdapter{refs: o.refs, tenants: o.tenants}
 	}
 	svc := service.New(r, enforcer, orgReader, parokiReader, service.Config{
 		DefaultVisibility: cfg.DefaultVisibility,
 		RSVPGracePeriod:   cfg.RSVPGracePeriod,
 	})
+	if o.publicURL != "" {
+		svc.SetPublicURL(o.publicURL)
+	}
 	if users != nil {
 		svc.SetNotifier(userNotifierAdapter{users: users})
 	}
@@ -239,6 +258,11 @@ func New(db *ent.Client, enforcer *authz.Enforcer, users *user.Feature, orgs *or
 		users:   users,
 		cfg:     cfg,
 	}
+}
+
+// SetOrgSendDelay overrides the spacing delay between outbound org WhatsApp group sends.
+func (f *Feature) SetOrgSendDelay(d time.Duration) {
+	f.service.SetOrgSendDelay(d)
 }
 
 // RunReminderTick dispatches due event reminders for the given reference time.

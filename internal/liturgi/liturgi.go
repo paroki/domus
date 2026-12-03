@@ -3,6 +3,7 @@ package liturgi
 import (
 	"context"
 	"log/slog"
+	"strings"
 	"time"
 
 	"github.com/gofiber/fiber/v3"
@@ -63,6 +64,10 @@ func (a orgReaderAdapter) ListUserOrgs(ctx context.Context, parokiID, userID uui
 		})
 	}
 	return out, nil
+}
+
+func (a orgReaderAdapter) NotifyWhatsAppGroup(ctx context.Context, orgID uuid.UUID, kind string, refID uuid.UUID, eventStartAt time.Time, window, message string) (bool, error) {
+	return a.orgs.NotifyWhatsAppGroup(ctx, orgID, kind, refID, eventStartAt, window, message)
 }
 
 type cantusReaderAdapter struct {
@@ -140,9 +145,10 @@ func (a userNotifierAdapter) CleanupExpiredNotificationLogs(ctx context.Context,
 type Option func(*options)
 
 type options struct {
-	cantus  *cantus.Feature
-	refs    *ref.Feature
-	tenants *tenant.Feature
+	cantus    *cantus.Feature
+	refs      *ref.Feature
+	tenants   *tenant.Feature
+	publicURL string
 }
 
 // WithCantus wires the cantus.Feature for resolving cantusId song metadata.
@@ -163,6 +169,13 @@ func WithRef(r *ref.Feature) Option {
 func WithTenant(t *tenant.Feature) Option {
 	return func(o *options) {
 		o.tenants = t
+	}
+}
+
+// WithPublicURL configures the public base URL used for liturgy confirmation links in reminders.
+func WithPublicURL(url string) Option {
+	return func(o *options) {
+		o.publicURL = strings.TrimRight(strings.TrimSpace(url), "/")
 	}
 }
 
@@ -187,6 +200,9 @@ func New(db *ent.Client, enforcer *authz.Enforcer, users *user.Feature, orgs *or
 		orgReader = orgReaderAdapter{orgs: orgs}
 	}
 	svc := service.New(r, enforcer, orgReader, events)
+	if o.publicURL != "" {
+		svc.SetPublicURL(o.publicURL)
+	}
 	if o.cantus != nil {
 		svc.SetCantus(cantusReaderAdapter{cantus: o.cantus})
 	}
@@ -222,6 +238,11 @@ func (f *Feature) ListActivePetugasRecipients(ctx context.Context, eventID uuid.
 // ListMyTugas returns a flattened, chronologically sorted list of personal liturgical duties for p.
 func (f *Feature) ListMyTugas(ctx context.Context, p authx.Principal, req domain.ListLiturgiTugasRequest) ([]domain.LiturgiTugasResponse, error) {
 	return f.service.ListMyTugas(ctx, p, req)
+}
+
+// SetOrgSendDelay overrides the spacing delay between outbound org WhatsApp group sends.
+func (f *Feature) SetOrgSendDelay(d time.Duration) {
+	f.service.SetOrgSendDelay(d)
 }
 
 // RunReminderTick dispatches due liturgy officer reminders for the given reference time.

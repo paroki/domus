@@ -2,14 +2,18 @@ package liturgi_test
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"log/slog"
 	"net/http"
+	"net/http/httptest"
+	"sync"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/paroki/domus/ent"
+	"github.com/paroki/domus/ent/orgnotificationlog"
 	"github.com/paroki/domus/ent/usernotificationlog"
 	"github.com/paroki/domus/internal/cantus"
 	cantusdomain "github.com/paroki/domus/internal/cantus/domain"
@@ -21,6 +25,7 @@ import (
 	orgdomain "github.com/paroki/domus/internal/org/domain"
 	"github.com/paroki/domus/internal/platform/authx"
 	"github.com/paroki/domus/internal/platform/authz"
+	"github.com/paroki/domus/internal/platform/gowa"
 	"github.com/paroki/domus/internal/ref"
 	refdomain "github.com/paroki/domus/internal/ref/domain"
 	"github.com/paroki/domus/internal/tenant"
@@ -47,6 +52,7 @@ type LiturgiFeatureSuite struct {
 	sender         *stubOTPSender
 	userFeature    *user.Feature
 	refFeature     *ref.Feature
+	tenantFeature  *tenant.Feature
 	orgFeature     *org.Feature
 	cantusFeature  *cantus.Feature
 	eventFeature   *event.Feature
@@ -85,20 +91,20 @@ func (s *LiturgiFeatureSuite) SetupTest() {
 
 	s.userFeature = user.New(s.client, s.enforcer, userCfg, slog.New(slog.DiscardHandler), user.WithOTPSender(s.sender))
 	s.refFeature = ref.New(s.client, s.enforcer, s.userFeature)
-	tenantFeature := tenant.New(s.client, s.enforcer, s.userFeature, s.refFeature)
-	s.orgFeature = org.New(s.client, s.enforcer, s.userFeature, s.refFeature, orgCfg, org.WithTenant(tenantFeature))
+	s.tenantFeature = tenant.New(s.client, s.enforcer, s.userFeature, s.refFeature)
+	s.orgFeature = org.New(s.client, s.enforcer, s.userFeature, s.refFeature, orgCfg, org.WithTenant(s.tenantFeature))
 	s.userFeature.SetInviteJoiner(s.orgFeature)
 	s.cantusFeature = cantus.New(s.client, s.enforcer, s.userFeature)
-	s.eventFeature = event.New(s.client, s.enforcer, s.userFeature, s.orgFeature, eventCfg, event.WithRef(s.refFeature), event.WithTenant(tenantFeature))
-	s.liturgiFeature = liturgi.New(s.client, s.enforcer, s.userFeature, s.orgFeature, s.eventFeature, liturgi.WithCantus(s.cantusFeature), liturgi.WithRef(s.refFeature), liturgi.WithTenant(tenantFeature))
+	s.eventFeature = event.New(s.client, s.enforcer, s.userFeature, s.orgFeature, eventCfg, event.WithRef(s.refFeature), event.WithTenant(s.tenantFeature))
+	s.liturgiFeature = liturgi.New(s.client, s.enforcer, s.userFeature, s.orgFeature, s.eventFeature, liturgi.WithCantus(s.cantusFeature), liturgi.WithRef(s.refFeature), liturgi.WithTenant(s.tenantFeature))
 	s.eventFeature.SetLiturgiRecipientReader(s.liturgiFeature.ListActivePetugasRecipients)
 	s.cantusFeature.SetInUseChecker(s.liturgiFeature.IsCantusInUse)
 
 	ctx := context.Background()
-	s.Require().NoError(authz.RegisterFeatures(ctx, s.enforcer, s.userFeature, s.refFeature, tenantFeature, s.orgFeature, s.cantusFeature, s.eventFeature, s.liturgiFeature))
+	s.Require().NoError(authz.RegisterFeatures(ctx, s.enforcer, s.userFeature, s.refFeature, s.tenantFeature, s.orgFeature, s.cantusFeature, s.eventFeature, s.liturgiFeature))
 	s.Require().NoError(s.userFeature.Bootstrap(ctx))
 
-	s.WithFeatures(s.userFeature, s.refFeature, tenantFeature, s.orgFeature, s.cantusFeature, s.eventFeature, s.liturgiFeature)
+	s.WithFeatures(s.userFeature, s.refFeature, s.tenantFeature, s.orgFeature, s.cantusFeature, s.eventFeature, s.liturgiFeature)
 }
 
 func (s *LiturgiFeatureSuite) loginViaOTP(email string) {
@@ -1353,4 +1359,147 @@ func (s *LiturgiFeatureSuite) TestRespondPetugasMember_LifecycleAndCleanup() {
 	s.OK()
 	afterUpdate := testutil.DecodeAs[domain.LiturgiJadwalResponse](s).Data
 	s.Empty(afterUpdate.Petugas[0].MemberConfirmations)
+}
+
+func (s *LiturgiFeatureSuite) TestOrgWhatsAppGroupReminders_ConsolidatedRolesAndPublicURL() {
+	seed := s.seedParish()
+	ctx := context.Background()
+
+	type gowaSentMsg struct {
+		Phone   string `json:"phone"`
+		Message string `json:"message"`
+	}
+	var mu sync.Mutex
+	var sent []gowaSentMsg
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var msg gowaSentMsg
+		if err := json.NewDecoder(r.Body).Decode(&msg); err == nil {
+			mu.Lock()
+			sent = append(sent, msg)
+			mu.Unlock()
+		}
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte(`{"status":200}`))
+	}))
+	defer srv.Close()
+
+	gowaClient, err := gowa.New(gowa.Config{BaseURL: srv.URL})
+	s.Require().NoError(err)
+	org.WithGowaClient(gowaClient)(s.orgFeature)
+
+	const groupJID1 = "120363000000000010@g.us"
+	_, err = s.client.Organization.UpdateOneID(seed.orgID).
+		SetWhatsappGroupJid(groupJID1).
+		SetWhatsappLinkedAt(time.Now().UTC()).
+		Save(ctx)
+	s.Require().NoError(err)
+
+	makassarLoc, err := time.LoadLocation("Asia/Makassar")
+	s.Require().NoError(err)
+
+	// 1. s.notifier == nil + WithPublicURL -> consolidates multiple roles for same org_id into 1 message with Konfirmasi URL.
+	s.loginViaOTP("litadmin@paroki.org")
+	s.SetHeader("X-Paroki-Id", seed.parokiID.String())
+
+	start1 := time.Date(2030, 8, 10, 8, 0, 0, 0, makassarLoc).UTC()
+	s.Request("/api/liturgi/jadwal", http.MethodPost, domain.CreateLiturgiJadwalRequest{
+		Title:   "Misa Pagi",
+		StartAt: start1,
+		EndAt:   start1.Add(time.Hour),
+	})
+	s.Created()
+	sched1ID := testutil.DecodeAs[domain.LiturgiJadwalResponse](s).Data.ID
+
+	for _, role := range []string{"lektor", "mazmur", "lektor"} {
+		s.Request("/api/liturgi/jadwal/"+sched1ID.String()+"/petugas", http.MethodPost, domain.CreateLiturgiPetugasRequest{
+			Role:  role,
+			OrgID: &seed.orgID,
+		})
+		s.Created()
+	}
+
+	nilNotifierFeature := liturgi.New(
+		s.client,
+		s.enforcer,
+		nil,
+		s.orgFeature,
+		s.eventFeature,
+		liturgi.WithCantus(s.cantusFeature),
+		liturgi.WithRef(s.refFeature),
+		liturgi.WithTenant(s.tenantFeature),
+		liturgi.WithPublicURL("https://domus.example/"),
+	)
+	nilNotifierFeature.SetOrgSendDelay(0)
+
+	// 08:00 WITA Mass -> advance window is H-1 20:00 WITA.
+	tick1 := time.Date(2030, 8, 9, 20, 5, 0, 0, makassarLoc)
+	s.Require().NoError(nilNotifierFeature.RunReminderTick(ctx, tick1))
+
+	mu.Lock()
+	s.Require().Len(sent, 1)
+	s.Equal(groupJID1, sent[0].Phone)
+	s.Contains(sent[0].Message, "⛪ *Pengingat Tugas Liturgi: Misa Pagi*")
+	s.Contains(sent[0].Message, "Waktu: ")
+	s.Contains(sent[0].Message, "Tugas Seksi Paduan Suara: lektor, mazmur")
+	s.Contains(sent[0].Message, "Konfirmasi: https://domus.example/liturgi/"+sched1ID.String())
+	sent = nil
+	mu.Unlock()
+
+	logCount, err := s.client.OrgNotificationLog.Query().
+		Where(
+			orgnotificationlog.OrgIDEQ(seed.orgID),
+			orgnotificationlog.KindEQ("liturgi_whatsapp_group_reminder"),
+			orgnotificationlog.RefIDEQ(sched1ID),
+			orgnotificationlog.WindowEQ("advance"),
+		).Count(ctx)
+	s.Require().NoError(err)
+	s.Equal(1, logCount)
+
+	// 2. s.notifier != nil with len(recipients) == 0 (org with zero admins) and empty publicURL -> fires without Konfirmasi line.
+	s.loginViaOTP("padmin@paroki.org")
+	s.SetHeader("X-Paroki-Id", seed.parokiID.String())
+	s.Request("/api/orgs", http.MethodPost, orgdomain.CreateOrganizationRequest{
+		Jenis: "komunitas",
+		Code:  88,
+		Slug:  "paduan-suara-tanpa-admin",
+		Name:  "Paduan Suara",
+	})
+	s.Created()
+	org2ID := testutil.DecodeAs[orgdomain.OrganizationResponse](s).Data.ID
+
+	const groupJID2 = "120363000000000020@g.us"
+	_, err = s.client.Organization.UpdateOneID(org2ID).
+		SetWhatsappGroupJid(groupJID2).
+		SetWhatsappLinkedAt(time.Now().UTC()).
+		Save(ctx)
+	s.Require().NoError(err)
+
+	s.loginViaOTP("litadmin@paroki.org")
+	s.SetHeader("X-Paroki-Id", seed.parokiID.String())
+	start2 := time.Date(2030, 8, 12, 9, 0, 0, 0, makassarLoc).UTC()
+	s.Request("/api/liturgi/jadwal", http.MethodPost, domain.CreateLiturgiJadwalRequest{
+		Title:   "Misa Senin",
+		StartAt: start2,
+		EndAt:   start2.Add(time.Hour),
+	})
+	s.Created()
+	sched2ID := testutil.DecodeAs[domain.LiturgiJadwalResponse](s).Data.ID
+
+	s.Request("/api/liturgi/jadwal/"+sched2ID.String()+"/petugas", http.MethodPost, domain.CreateLiturgiPetugasRequest{
+		Role:  "lektor",
+		OrgID: &org2ID,
+	})
+	s.Created()
+
+	s.liturgiFeature.SetOrgSendDelay(0)
+	tick2 := time.Date(2030, 8, 12, 8, 15, 0, 0, makassarLoc)
+	s.Require().NoError(s.liturgiFeature.RunReminderTick(ctx, tick2))
+
+	mu.Lock()
+	s.Require().Len(sent, 1)
+	s.Equal(groupJID2, sent[0].Phone)
+	s.Contains(sent[0].Message, "⛪ *Pengingat Tugas Liturgi: Misa Senin*")
+	s.Contains(sent[0].Message, "Tugas Paduan Suara: lektor")
+	s.NotContains(sent[0].Message, "Konfirmasi:")
+	mu.Unlock()
 }

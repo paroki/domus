@@ -2,22 +2,26 @@ package event_test
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/paroki/domus/ent"
+	"github.com/paroki/domus/ent/orgnotificationlog"
 	"github.com/paroki/domus/internal/event"
 	"github.com/paroki/domus/internal/event/domain"
 	"github.com/paroki/domus/internal/org"
 	orgdomain "github.com/paroki/domus/internal/org/domain"
 	"github.com/paroki/domus/internal/platform/authz"
+	"github.com/paroki/domus/internal/platform/gowa"
 	"github.com/paroki/domus/internal/platform/s3x"
 	"github.com/paroki/domus/internal/ref"
 	refdomain "github.com/paroki/domus/internal/ref/domain"
@@ -40,14 +44,15 @@ func (s *stubOTPSender) SendOTP(_ context.Context, _, _, code string) error {
 
 type EventFeatureSuite struct {
 	testutil.ApiTestSuite[any]
-	client       *ent.Client
-	enforcer     *authz.Enforcer
-	sender       *stubOTPSender
-	waStub       *stubChannelNotif
-	userFeature  *user.Feature
-	refFeature   *ref.Feature
-	orgFeature   *org.Feature
-	eventFeature *event.Feature
+	client        *ent.Client
+	enforcer      *authz.Enforcer
+	sender        *stubOTPSender
+	waStub        *stubChannelNotif
+	userFeature   *user.Feature
+	refFeature    *ref.Feature
+	tenantFeature *tenant.Feature
+	orgFeature    *org.Feature
+	eventFeature  *event.Feature
 }
 
 func TestEventFeatureSuite(t *testing.T) {
@@ -83,16 +88,16 @@ func (s *EventFeatureSuite) SetupTest() {
 
 	s.userFeature = user.New(s.client, s.enforcer, userCfg, slog.New(slog.DiscardHandler), user.WithOTPSender(s.sender), user.WithChannelNotification("whatsapp", s.waStub))
 	s.refFeature = ref.New(s.client, s.enforcer, s.userFeature)
-	tenantFeature := tenant.New(s.client, s.enforcer, s.userFeature, s.refFeature)
-	s.orgFeature = org.New(s.client, s.enforcer, s.userFeature, s.refFeature, orgCfg, org.WithTenant(tenantFeature))
+	s.tenantFeature = tenant.New(s.client, s.enforcer, s.userFeature, s.refFeature)
+	s.orgFeature = org.New(s.client, s.enforcer, s.userFeature, s.refFeature, orgCfg, org.WithTenant(s.tenantFeature))
 	s.userFeature.SetInviteJoiner(s.orgFeature)
-	s.eventFeature = event.New(s.client, s.enforcer, s.userFeature, s.orgFeature, eventCfg, event.WithRef(s.refFeature), event.WithTenant(tenantFeature))
+	s.eventFeature = event.New(s.client, s.enforcer, s.userFeature, s.orgFeature, eventCfg, event.WithRef(s.refFeature), event.WithTenant(s.tenantFeature))
 
 	ctx := context.Background()
-	s.Require().NoError(authz.RegisterFeatures(ctx, s.enforcer, s.userFeature, s.refFeature, tenantFeature, s.orgFeature, s.eventFeature))
+	s.Require().NoError(authz.RegisterFeatures(ctx, s.enforcer, s.userFeature, s.refFeature, s.tenantFeature, s.orgFeature, s.eventFeature))
 	s.Require().NoError(s.userFeature.Bootstrap(ctx))
 
-	s.WithFeatures(s.userFeature, s.refFeature, tenantFeature, s.orgFeature, s.eventFeature)
+	s.WithFeatures(s.userFeature, s.refFeature, s.tenantFeature, s.orgFeature, s.eventFeature)
 }
 
 func (s *EventFeatureSuite) loginViaOTP(email string) {
@@ -1492,4 +1497,176 @@ func (s *EventFeatureSuite) TestSearchEventsEndFromFilter() {
 	s.NotContains(fromIDs, endedID)
 	s.NotContains(fromIDs, ongoingID)
 	s.Contains(fromIDs, futureID)
+}
+
+func (s *EventFeatureSuite) TestOrgWhatsAppGroupReminders_NotifierNilEmptyRecipientsAndCleanup() {
+	ctx := context.Background()
+	parokiID, orgID := s.seedParokiAndOrg()
+
+	type gowaSentMsg struct {
+		Phone   string `json:"phone"`
+		Message string `json:"message"`
+	}
+	var mu sync.Mutex
+	var sent []gowaSentMsg
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var msg gowaSentMsg
+		if err := json.NewDecoder(r.Body).Decode(&msg); err == nil {
+			mu.Lock()
+			sent = append(sent, msg)
+			mu.Unlock()
+		}
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte(`{"status":200}`))
+	}))
+	defer srv.Close()
+
+	gowaClient, err := gowa.New(gowa.Config{BaseURL: srv.URL})
+	s.Require().NoError(err)
+	org.WithGowaClient(gowaClient)(s.orgFeature)
+
+	const groupJID = "120363000000000001@g.us"
+	_, err = s.client.Organization.UpdateOneID(orgID).
+		SetWhatsappGroupJid(groupJID).
+		SetWhatsappLinkedAt(time.Now().UTC()).
+		Save(ctx)
+	s.Require().NoError(err)
+
+	makassarLoc, err := time.LoadLocation("Asia/Makassar")
+	s.Require().NoError(err)
+
+	// 1. s.notifier == nil + WithPublicURL -> org WhatsApp reminder fires with RSVP URL.
+	ev1Start := time.Date(2030, 7, 10, 14, 0, 0, 0, makassarLoc)
+	ev1, err := s.client.Event.Create().
+		SetParokiID(parokiID).
+		SetOrgID(orgID).
+		SetCreatedBy(uuid.New()).
+		SetTitle("Rapat Dewan OMK").
+		SetLocation("Aula Paroki").
+		SetStartAt(ev1Start.UTC()).
+		SetEndAt(ev1Start.Add(2 * time.Hour).UTC()).
+		SetVisibility("public").
+		SetStatus("scheduled").
+		Save(ctx)
+	s.Require().NoError(err)
+
+	nilNotifierFeature := event.New(
+		s.client,
+		s.enforcer,
+		nil,
+		s.orgFeature,
+		event.Config{DefaultVisibility: "public", RSVPGracePeriod: 30 * time.Minute},
+		event.WithRef(s.refFeature),
+		event.WithTenant(s.tenantFeature),
+		event.WithPublicURL("https://domus.example/"),
+	)
+	nilNotifierFeature.SetOrgSendDelay(0)
+
+	// Tick at 10:05 WITA -> inside advance window (>= 10:00, < 13:00) and within 15h lookahead.
+	tick1 := time.Date(2030, 7, 10, 10, 5, 0, 0, makassarLoc)
+	s.Require().NoError(nilNotifierFeature.RunReminderTick(ctx, tick1))
+
+	mu.Lock()
+	s.Require().Len(sent, 1)
+	s.Equal(groupJID, sent[0].Phone)
+	s.Contains(sent[0].Message, "📅 *Pengingat Kegiatan: Rapat Dewan OMK*")
+	s.Contains(sent[0].Message, "Waktu: ")
+	s.Contains(sent[0].Message, "Lokasi: Aula Paroki")
+	s.Contains(sent[0].Message, "RSVP: https://domus.example/event/"+ev1.ID.String())
+	sent = nil
+	mu.Unlock()
+
+	logCount, err := s.client.OrgNotificationLog.Query().
+		Where(
+			orgnotificationlog.OrgIDEQ(orgID),
+			orgnotificationlog.KindEQ("event_whatsapp_group_reminder"),
+			orgnotificationlog.RefIDEQ(ev1.ID),
+			orgnotificationlog.WindowEQ("advance"),
+		).Count(ctx)
+	s.Require().NoError(err)
+	s.Equal(1, logCount)
+
+	// 2. s.notifier != nil with len(recipients) == 0 and empty publicURL -> fires without RSVP URL line.
+	ev2Start := time.Date(2030, 7, 10, 15, 0, 0, 0, makassarLoc)
+	ev2, err := s.client.Event.Create().
+		SetParokiID(parokiID).
+		SetOrgID(orgID).
+		SetCreatedBy(uuid.New()).
+		SetTitle("Latihan Koor").
+		SetStartAt(ev2Start.UTC()).
+		SetEndAt(ev2Start.Add(time.Hour).UTC()).
+		SetVisibility("public").
+		SetStatus("scheduled").
+		Save(ctx)
+	s.Require().NoError(err)
+
+	s.eventFeature.SetOrgSendDelay(0)
+	// Tick at 14:15 WITA -> h-1h for ev2; ev1 already started so skipped.
+	tick2 := time.Date(2030, 7, 10, 14, 15, 0, 0, makassarLoc)
+	s.Require().NoError(s.eventFeature.RunReminderTick(ctx, tick2))
+
+	mu.Lock()
+	s.Require().Len(sent, 1)
+	s.Equal(groupJID, sent[0].Phone)
+	s.Contains(sent[0].Message, "📅 *Pengingat Kegiatan: Latihan Koor*")
+	s.NotContains(sent[0].Message, "Lokasi:")
+	s.NotContains(sent[0].Message, "RSVP:")
+	mu.Unlock()
+
+	_ = ev2
+
+	// 3. Hourly cleanup throttling (at most once per hour for 7-day expired org_notification_logs).
+	cleanupTick := time.Date(2030, 8, 1, 10, 0, 0, 0, time.UTC)
+	expiredID := uuid.New()
+	_, err = s.client.OrgNotificationLog.Create().
+		SetOrgID(orgID).
+		SetParokiID(parokiID).
+		SetKind("event_whatsapp_group_reminder").
+		SetRefID(expiredID).
+		SetEventStartAt(cleanupTick.Add(-8 * 24 * time.Hour)).
+		SetWindow("advance").
+		SetSentAt(cleanupTick.Add(-8 * 24 * time.Hour)).
+		Save(ctx)
+	s.Require().NoError(err)
+
+	cleanupFeature := event.New(
+		s.client,
+		s.enforcer,
+		nil,
+		s.orgFeature,
+		event.Config{DefaultVisibility: "public", RSVPGracePeriod: 30 * time.Minute},
+		event.WithRef(s.refFeature),
+		event.WithTenant(s.tenantFeature),
+	)
+	cleanupFeature.SetOrgSendDelay(0)
+
+	// First tick runs cleanup -> deletes expiredID.
+	s.Require().NoError(cleanupFeature.RunReminderTick(ctx, cleanupTick))
+	exists, err := s.client.OrgNotificationLog.Query().Where(orgnotificationlog.RefIDEQ(expiredID)).Exist(ctx)
+	s.Require().NoError(err)
+	s.False(exists)
+
+	// Insert another expired row; tick at +30m MUST NOT clean up (throttled).
+	expired2ID := uuid.New()
+	_, err = s.client.OrgNotificationLog.Create().
+		SetOrgID(orgID).
+		SetParokiID(parokiID).
+		SetKind("event_whatsapp_group_reminder").
+		SetRefID(expired2ID).
+		SetEventStartAt(cleanupTick.Add(-8 * 24 * time.Hour)).
+		SetWindow("advance").
+		SetSentAt(cleanupTick.Add(-8 * 24 * time.Hour)).
+		Save(ctx)
+	s.Require().NoError(err)
+
+	s.Require().NoError(cleanupFeature.RunReminderTick(ctx, cleanupTick.Add(30*time.Minute)))
+	exists, err = s.client.OrgNotificationLog.Query().Where(orgnotificationlog.RefIDEQ(expired2ID)).Exist(ctx)
+	s.Require().NoError(err)
+	s.True(exists)
+
+	// Tick at +61m -> >= 1h elapsed -> cleans up expired2ID.
+	s.Require().NoError(cleanupFeature.RunReminderTick(ctx, cleanupTick.Add(61*time.Minute)))
+	exists, err = s.client.OrgNotificationLog.Query().Where(orgnotificationlog.RefIDEQ(expired2ID)).Exist(ctx)
+	s.Require().NoError(err)
+	s.False(exists)
 }

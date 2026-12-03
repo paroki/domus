@@ -29,6 +29,7 @@ type OrgReader interface {
 	GetOrganization(ctx context.Context, parokiID, orgID uuid.UUID) (*OrgInfo, error)
 	IsAdmin(ctx context.Context, orgID, userID uuid.UUID) (bool, error)
 	ListUserOrgs(ctx context.Context, parokiID, userID uuid.UUID) ([]OrgInfo, error)
+	NotifyWhatsAppGroup(ctx context.Context, orgID uuid.UUID, kind string, refID uuid.UUID, eventStartAt time.Time, window, message string) (bool, error)
 }
 
 // CantusInfo holds minimal song catalog metadata needed by the liturgi service.
@@ -69,25 +70,38 @@ type UserNotifier interface {
 	CleanupExpiredNotificationLogs(ctx context.Context, before time.Time) (int, error)
 }
 
-// Service implements business logic for liturgical ministries and parish Mass schedules.
+// Service implements business logic for liturgical ministries and parish Mass schedule management.
 type Service struct {
-	repo     *repo.Repository
-	enforcer *authz.Enforcer
-	orgs     OrgReader
-	events   *event.Feature
-	cantus   CantusReader
-	refs     RefReader
-	notifier UserNotifier
+	repo         *repo.Repository
+	enforcer     *authz.Enforcer
+	orgs         OrgReader
+	events       *event.Feature
+	cantus       CantusReader
+	refs         RefReader
+	notifier     UserNotifier
+	publicURL    string
+	orgSendDelay time.Duration
 }
 
 // New constructs a liturgi Service.
 func New(r *repo.Repository, enforcer *authz.Enforcer, orgs OrgReader, events *event.Feature) *Service {
 	return &Service{
-		repo:     r,
-		enforcer: enforcer,
-		orgs:     orgs,
-		events:   events,
+		repo:         r,
+		enforcer:     enforcer,
+		orgs:         orgs,
+		events:       events,
+		orgSendDelay: 1500 * time.Millisecond,
 	}
+}
+
+// SetPublicURL sets the public base URL used in liturgy reminder confirmation links.
+func (s *Service) SetPublicURL(url string) {
+	s.publicURL = url
+}
+
+// SetOrgSendDelay overrides the spacing delay between outbound org WhatsApp group sends.
+func (s *Service) SetOrgSendDelay(d time.Duration) {
+	s.orgSendDelay = d
 }
 
 // SetCantus wires the CantusReader dependency.
