@@ -21,7 +21,7 @@ const id = {
     tabsLabel: "Navigasi beranda",
     tabs: {
       feeds: "Jadwal & Tugas",
-      menu: "Menu",
+      menu: "Layanan",
     },
     feeds: {
       loading: "Memuat jadwal dan kegiatan…",
@@ -180,7 +180,7 @@ const id = {
   },
   auth: {
     title: "Masuk ke Domus",
-    subtitle: "Administrasi paroki tanpa kata sandi.",
+    subtitle: "Portal Layanan dan Administrasi Paroki Terpadu",
     stepIndicator: "Langkah {{current}} dari {{total}}",
     step1Heading: "Pilih jenis akun",
     step2Heading: "Verifikasi WhatsApp",
@@ -190,6 +190,8 @@ const id = {
     pathExistingTitle: "Sudah Punya Akun",
     pathExistingDescription: "Masuk ke akun Domus Anda yang sudah terdaftar.",
     continueStep: "Lanjutkan",
+    validatingInviteCode: "Memeriksa kode…",
+    backStep: "Kembali",
     changePath: "Ubah",
     inviteCodeRequired: "Masukkan kode undangan untuk melanjutkan.",
     loading: "Memuat sesi…",
@@ -363,12 +365,11 @@ const id = {
     biodataDescription:
       "Informasi ini digunakan untuk pendataan umat paroki dan pengiriman pengingat sesuai zona waktu Anda.",
     biodataIdentityGroup: "Identitas Diri",
-    biodataContactGroup: "Kontak & Zona Waktu",
     privacyNote:
       "Data Anda hanya dipakai untuk pelayanan paroki dan tidak dibagikan ke pihak luar.",
     nameLabel: "Nama lengkap",
     namePlaceholder: "Masukkan nama lengkap Anda",
-    phoneLabel: "Nomor telepon (opsional)",
+    phoneLabel: "Nomor WhatsApp",
     phonePlaceholder: "08123456789 atau +628123456789",
     phoneHint:
       "Membantu sekretariat paroki menghubungi Anda bila belum menautkan WhatsApp.",
@@ -395,6 +396,7 @@ const id = {
     aiTyping: "Gabriel sedang mengetik…",
     aiReadyRedirect: "Profil Anda siap! Mengarahkan ke Domus…",
     aiInputLabel: "Balas Gabriel",
+    aiCustomOption: "Lainnya (tulis sendiri)",
     aiError:
       "Gabriel sedang tidak dapat dihubungi saat ini. Anda bisa mencoba lagi atau langsung masuk ke Domus.",
     aiFallbackSkip: "Lewati sementara & masuk ke Domus",

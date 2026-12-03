@@ -15,7 +15,12 @@ import { setAuthToken } from "~/shared/platform/authStorage";
 import { Button } from "~/shared/ui/Button";
 import { Card } from "~/shared/ui/Card";
 import { formatPhone, PhoneInput } from "~/shared/ui/PhoneInput";
-import { useRequestOTP, useVerifyOTP } from "../api/actions";
+import {
+  useRequestOTP,
+  useValidateInviteCode,
+  useVerifyOTP,
+} from "../api/actions";
+import { USER_ERRORS } from "../api/errors";
 import { useAuthProviders } from "../api/queries";
 import { ServerUrlSwitcher } from "../components/ServerUrlSwitcher";
 import { sanitizeRedirect } from "../model";
@@ -23,6 +28,12 @@ import type { Route } from "./+types/LoginPage";
 
 type WizardStep = "path" | "auth";
 type UserPathType = "new" | "existing";
+
+const INVITE_STATUS_ERROR_CODES: Record<string, string> = {
+  revoked: "ORG_INVITE_REVOKED",
+  expired: "ORG_INVITE_EXPIRED",
+  exhausted: "ORG_INVITE_MAX_USES_REACHED",
+};
 
 export function meta({}: Route.MetaArgs) {
   return [{ title: `${i18n.t("auth.title")} · Domus` }];
@@ -54,17 +65,18 @@ export function LoginWizard({
       (ch) => ch.trim().toLowerCase() === "whatsapp",
     ) ?? false;
 
+  const validateInviteCode = useValidateInviteCode();
   const requestOTP = useRequestOTP();
   const verifyOTP = useVerifyOTP();
 
+  const isInviteMode = Boolean(initialInviteCode.trim());
   const [wizardStep, setWizardStep] = useState<WizardStep>(initialStep);
-  const [userPath, setUserPath] = useState<UserPathType>(
-    initialInviteCode.trim() ? "new" : "existing",
+  const [userPath, setUserPath] = useState<UserPathType | null>(
+    isInviteMode ? "new" : null,
   );
   const [otpStep, setOtpStep] = useState<"target" | "code">("target");
   const [target, setTarget] = useState("");
   const [code, setCode] = useState("");
-  const [name, setName] = useState("");
   const [inviteCode, setInviteCode] = useState(initialInviteCode);
   const [cooldown, setCooldown] = useState(0);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -77,7 +89,6 @@ export function LoginWizard({
 
   const normalizedInviteCode = inviteCode.replace(/\s+/g, "").toLowerCase();
   const effectiveInviteCode = userPath === "new" ? normalizedInviteCode : "";
-  const effectiveName = userPath === "new" ? name.trim() : "";
 
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -111,27 +122,49 @@ export function LoginWizard({
   }, [otpStep, wizardStep]);
 
   function handleSelectPath(next: UserPathType) {
-    setUserPath(next);
     setErrorMsg(null);
-    if (next === "new") {
-      requestAnimationFrame(() => inviteInputRef.current?.focus());
+    if (next === "existing") {
+      setUserPath("existing");
+      setWizardStep("auth");
+      return;
     }
+    setUserPath("new");
+    requestAnimationFrame(() => inviteInputRef.current?.focus());
   }
 
-  function handleContinueFromPath(e: FormEvent) {
+  async function handleContinueFromInvite(e: FormEvent) {
     e.preventDefault();
-    if (userPath === "new" && !normalizedInviteCode) {
+    if (!normalizedInviteCode) {
       setErrorMsg(t("auth.inviteCodeRequired"));
       inviteInputRef.current?.focus();
       return;
     }
     setErrorMsg(null);
-    setWizardStep("auth");
+    try {
+      const preview =
+        await validateInviteCode.mutateAsync(normalizedInviteCode);
+      if (!preview.valid) {
+        const codeKey =
+          INVITE_STATUS_ERROR_CODES[preview.status ?? ""] ??
+          "ORG_INVITE_NOT_FOUND";
+        setErrorMsg(USER_ERRORS[codeKey] ?? t("auth.genericError"));
+        inviteInputRef.current?.focus();
+        return;
+      }
+      setUserPath("new");
+      setWizardStep("auth");
+    } catch (err) {
+      setErrorMsg(
+        err instanceof ApiError ? err.message : t("auth.genericError"),
+      );
+      inviteInputRef.current?.focus();
+    }
   }
 
   function handleBackToPath() {
     if (requestOTP.isPending || verifyOTP.isPending) return;
     setWizardStep("path");
+    setUserPath(isInviteMode ? "new" : null);
     setOtpStep("target");
     setCode("");
     setErrorMsg(null);
@@ -167,7 +200,6 @@ export function LoginWizard({
         channel: "whatsapp",
         target: target.trim(),
         code: code.trim(),
-        name: effectiveName || undefined,
         inviteCode: effectiveInviteCode || undefined,
       });
       if (session.token) {
@@ -284,17 +316,10 @@ export function LoginWizard({
             </div>
 
             {wizardStep === "path" ? (
-              <form
-                onSubmit={handleContinueFromPath}
-                className="flex flex-col gap-4"
-              >
+              <div className="flex flex-col gap-4">
                 {errorBanner}
 
-                <div
-                  role="radiogroup"
-                  aria-label={t("auth.step1Heading")}
-                  className="flex flex-col gap-2.5"
-                >
+                <div className="flex flex-col gap-2.5">
                   {/* Option 1: User Baru (Redeem Invite Code) */}
                   <div
                     className={`rounded-xl border transition-colors duration-150 motion-reduce:transition-none ${
@@ -305,13 +330,11 @@ export function LoginWizard({
                   >
                     <button
                       type="button"
-                      role="radio"
-                      aria-checked={userPath === "new"}
                       onClick={() => handleSelectPath("new")}
-                      className="flex min-h-11 w-full cursor-pointer items-start gap-3 rounded-xl p-3.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25"
+                      className="flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-xl p-3.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25"
                     >
                       <span
-                        className={`mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg border transition-colors ${
+                        className={`flex size-9 shrink-0 items-center justify-center rounded-lg border transition-colors ${
                           userPath === "new"
                             ? "border-primary/20 bg-primary text-on-primary"
                             : "border-line bg-surface text-muted"
@@ -327,22 +350,19 @@ export function LoginWizard({
                           {t("auth.pathNewDescription")}
                         </span>
                       </span>
-                      <span
-                        aria-hidden
-                        className={`mt-1 flex size-4 shrink-0 items-center justify-center rounded-full border transition-colors ${
-                          userPath === "new"
-                            ? "border-primary bg-primary"
-                            : "border-line-strong bg-surface"
-                        }`}
-                      >
-                        {userPath === "new" && (
-                          <span className="size-1.5 rounded-full bg-on-primary" />
-                        )}
-                      </span>
+                      {userPath !== "new" && (
+                        <ArrowRight
+                          aria-hidden
+                          className="size-4 shrink-0 text-muted"
+                        />
+                      )}
                     </button>
 
                     {userPath === "new" && (
-                      <div className="flex flex-col gap-3 border-t border-line/80 px-3.5 pt-3 pb-3.5">
+                      <form
+                        onSubmit={handleContinueFromInvite}
+                        className="flex flex-col gap-3 border-t border-line/80 px-3.5 pt-3 pb-3.5"
+                      >
                         <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
                           {t("auth.inviteCodeLabel")}
                           <input
@@ -365,73 +385,65 @@ export function LoginWizard({
                             className={`${inputBaseClass} bg-surface font-mono placeholder:font-sans`}
                           />
                         </label>
-                        <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-                          {t("auth.fullNameNewUserLabel")}
-                          <input
-                            type="text"
-                            autoComplete="name"
-                            value={name}
-                            onChange={(e) => {
-                              setName(e.target.value);
-                              if (errorMsg) setErrorMsg(null);
+                        <div className="grid grid-cols-2 gap-2">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            disabled={validateInviteCode.isPending}
+                            onClick={() => {
+                              setUserPath(null);
+                              setErrorMsg(null);
                             }}
-                            placeholder={t("auth.fullNamePlaceholder")}
-                            className={`${inputBaseClass} bg-surface`}
-                          />
-                        </label>
-                      </div>
+                            className="w-full gap-2"
+                          >
+                            <ArrowLeft aria-hidden className="size-4" />
+                            <span>{t("auth.backStep")}</span>
+                          </Button>
+                          <Button
+                            type="submit"
+                            disabled={validateInviteCode.isPending}
+                            className="w-full gap-2"
+                          >
+                            <span>
+                              {validateInviteCode.isPending
+                                ? t("auth.validatingInviteCode")
+                                : t("auth.continueStep")}
+                            </span>
+                            {!validateInviteCode.isPending && (
+                              <ArrowRight aria-hidden className="size-4" />
+                            )}
+                          </Button>
+                        </div>
+                      </form>
                     )}
                   </div>
 
-                  {/* Option 2: Existing User */}
-                  <button
-                    type="button"
-                    role="radio"
-                    aria-checked={userPath === "existing"}
-                    onClick={() => handleSelectPath("existing")}
-                    className={`flex min-h-11 w-full cursor-pointer items-start gap-3 rounded-xl border p-3.5 text-left transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25 motion-reduce:transition-none ${
-                      userPath === "existing"
-                        ? "border-primary bg-primary/[0.04]"
-                        : "border-line bg-canvas hover:border-line-strong"
-                    }`}
-                  >
-                    <span
-                      className={`mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg border transition-colors ${
-                        userPath === "existing"
-                          ? "border-primary/20 bg-primary text-on-primary"
-                          : "border-line bg-surface text-muted"
-                      }`}
+                  {userPath !== "new" && (
+                    /* Option 2: Existing User */
+                    <button
+                      type="button"
+                      onClick={() => handleSelectPath("existing")}
+                      className="flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-xl border border-line bg-canvas p-3.5 text-left transition-colors duration-150 hover:border-line-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25 motion-reduce:transition-none"
                     >
-                      <UserCheck aria-hidden className="size-4" />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-sm font-semibold text-fg">
-                        {t("auth.pathExistingTitle")}
+                      <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-line bg-surface text-muted">
+                        <UserCheck aria-hidden className="size-4" />
                       </span>
-                      <span className="mt-0.5 block text-xs leading-relaxed text-muted">
-                        {t("auth.pathExistingDescription")}
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-semibold text-fg">
+                          {t("auth.pathExistingTitle")}
+                        </span>
+                        <span className="mt-0.5 block text-xs leading-relaxed text-muted">
+                          {t("auth.pathExistingDescription")}
+                        </span>
                       </span>
-                    </span>
-                    <span
-                      aria-hidden
-                      className={`mt-1 flex size-4 shrink-0 items-center justify-center rounded-full border transition-colors ${
-                        userPath === "existing"
-                          ? "border-primary bg-primary"
-                          : "border-line-strong bg-surface"
-                      }`}
-                    >
-                      {userPath === "existing" && (
-                        <span className="size-1.5 rounded-full bg-on-primary" />
-                      )}
-                    </span>
-                  </button>
+                      <ArrowRight
+                        aria-hidden
+                        className="size-4 shrink-0 text-muted"
+                      />
+                    </button>
+                  )}
                 </div>
-
-                <Button type="submit" className="w-full gap-2">
-                  <span>{t("auth.continueStep")}</span>
-                  <ArrowRight aria-hidden className="size-4" />
-                </Button>
-              </form>
+              </div>
             ) : (
               <div className="flex flex-col gap-5">
                 {/* Selected path summary bar */}
@@ -449,7 +461,6 @@ export function LoginWizard({
                       {userPath === "new" && normalizedInviteCode && (
                         <p className="truncate font-mono text-xs text-muted">
                           {normalizedInviteCode}
-                          {effectiveName ? ` · ${effectiveName}` : ""}
                         </p>
                       )}
                     </div>
@@ -461,7 +472,7 @@ export function LoginWizard({
                     className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1 rounded-md px-2.5 text-xs font-semibold text-primary transition-colors hover:bg-primary/10 disabled:cursor-not-allowed disabled:text-muted disabled:hover:bg-transparent"
                   >
                     <ArrowLeft aria-hidden className="size-3.5" />
-                    <span>{t("auth.changePath")}</span>
+                    <span>{t("auth.backStep")}</span>
                   </button>
                 </div>
 
@@ -496,15 +507,27 @@ export function LoginWizard({
                         />
                       </div>
 
-                      <Button
-                        type="submit"
-                        disabled={requestOTP.isPending}
-                        className="w-full"
-                      >
-                        {requestOTP.isPending
-                          ? t("auth.sendingOtp")
-                          : t("auth.sendOtp")}
-                      </Button>
+                      <div className="grid grid-cols-2 gap-2">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          disabled={requestOTP.isPending}
+                          onClick={handleBackToPath}
+                          className="w-full gap-2"
+                        >
+                          <ArrowLeft aria-hidden className="size-4" />
+                          <span>{t("auth.backStep")}</span>
+                        </Button>
+                        <Button
+                          type="submit"
+                          disabled={requestOTP.isPending}
+                          className="w-full"
+                        >
+                          {requestOTP.isPending
+                            ? t("auth.sendingOtp")
+                            : t("auth.sendOtp")}
+                        </Button>
+                      </div>
                     </form>
                   ) : (
                     <form

@@ -20,6 +20,8 @@ export const USER_ERRORS: Record<string, string> = {
     "Akun WhatsApp atau Telegram ini sudah terhubung dengan akun Domus lain.",
   AUTH_CHANNEL_DISABLED:
     "Kanal verifikasi yang dipilih belum diaktifkan oleh administrator.",
+  AUTH_WHATSAPP_NOT_REGISTERED:
+    "Nomor WhatsApp tidak terdaftar atau tidak aktif.",
   REF_PAROKI_NOT_FOUND: "Paroki tidak ditemukan.",
   REF_PAROKI_MEMBER_NOT_FOUND: "Anggota paroki tidak ditemukan.",
   REF_LAST_PAROKI_ADMIN_REQUIRED:

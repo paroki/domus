@@ -12,3 +12,12 @@ export function resolveInviteOtpChannels(
 export function isPlaceholderEmail(email?: string | null): boolean {
   return Boolean(email?.trim().toLowerCase().endsWith("@pending.domus.local"));
 }
+
+export function isPlaceholderName(
+  name?: string | null,
+  phone?: string | null,
+): boolean {
+  const trimmedName = name?.trim();
+  const trimmedPhone = phone?.trim();
+  return Boolean(trimmedName && trimmedPhone && trimmedName === trimmedPhone);
+}

@@ -22,6 +22,16 @@ import type {
 
 export { useLogout, useSwitchParoki };
 
+export function useValidateInviteCode() {
+  return useMutation({
+    mutationFn: (code: string) =>
+      unwrap(
+        api.GET("/orgs/invites/{code}", { params: { path: { code } } }),
+        USER_ERRORS,
+      ),
+  });
+}
+
 export function useRequestOTP() {
   return useMutation({
     mutationFn: (body: RequestOTPRequest) =>
