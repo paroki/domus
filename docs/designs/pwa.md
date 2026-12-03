@@ -50,7 +50,7 @@ None. (Resolved: Web Push extends `internal/user`, `UserDeviceToken`, `internal/
 
 *   **Given**: A user launches Domus from the iOS Home Screen (`isStandalonePwa() && isIosDevice()`) and is unauthenticated.
 *   **When**: `LoginPage` renders available authentication methods.
-*   **Then**: If OTP channels (Email/WhatsApp/Telegram) are configured, OAuth2 buttons are demoted/collapsed behind an inline Safari cookie-isolation warning so OTP is primary without locking out OAuth-only accounts; if zero OTP channels exist, OAuth2 buttons remain prominent with the inline warning.
+*   **Then**: *(Superseded on `/login`)* `LoginPage.tsx` was subsequently simplified to a 2-step WhatsApp-only OTP wizard (removing OAuth2, Email OTP, and Telegram OTP from `/login`), avoiding iOS standalone OAuth2 cookie isolation entirely. Originally, if OTP channels were configured, OAuth2 buttons were demoted/collapsed behind an inline Safari cookie-isolation warning.
 
 ### CUJ 3: View Event and Tugas Data Offline
 
@@ -121,7 +121,7 @@ None. (Resolved: Web Push extends `internal/user`, `UserDeviceToken`, `internal/
 
 *   **Runtime Helpers (`ui/app/shared/platform/runtime.ts`)**: Exposes `isStandalonePwa()`, `isIosDevice()` (including iPadOS), and a module-level store for the deferred `beforeinstallprompt` event, leaving `isTauri()` and `getPlatform()` unchanged.
 *   **Top Install Hint Banner (`ui/app/shell/PwaInstallBanner.tsx`, `ui/app/shell/AppShell.tsx`)**: Renders a compact dismissible strip below `<Header />` (avoiding `AgentBottomDock`) gated on `!isTauri() && !isStandalonePwa()` and dismissal persisted in `localStorage`. Shows an "Install" button on Android Chrome or Share-icon instructions on iOS Safari in Bahasa Indonesia (`ui/app/shared/i18n/locales/id.ts`).
-*   **iOS Standalone Login Fallback (`ui/app/features/user/pages/LoginPage.tsx`)**: In iOS standalone mode, demotes/collapses external OAuth2 buttons behind an inline Safari cookie-isolation warning when OTP channels exist (or keeps them prominent with the warning if zero OTP channels are configured).
+*   **iOS Standalone Login Fallback (`ui/app/features/user/pages/LoginPage.tsx`)**: *(Superseded)* `/login` now uses a 2-step WhatsApp-only OTP wizard with no external OAuth2 buttons, eliminating Safari cookie-isolation issues in iOS standalone mode.
 
 ### 4. W3C Web Push (Extending `internal/user`, `setting.Store` & `pushx`)
 

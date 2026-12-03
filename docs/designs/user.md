@@ -122,16 +122,16 @@ None.
     *   Auth & tenant context: `Principal`, `UserContext`, `FromContext`, `WithPrincipal`, `AuthenticateMiddleware`, `RequireAuth`, `RequireTenant`, `Require`, `PrincipalResolver`.
     *   Cross-feature injection & user resolution: `EnsureUser`, `GetUser`, `ResolveByChannel`, `SwitchChannelParoki`, `SwitchSessionParoki`, `CompleteTelegramLink`, `SetInviteJoiner`, `SetTelegramMessageHandler`, `SetIdentityExtractor`, `SetCensusVerifier`, `SetParokiTenantDirectory`.
     *   Notifications & channel clients: `TelegramClient`, `GowaClient`, `NotifyUser`, `NotifyUsers`, `ResolveUserTimezones`, `CleanupExpiredNotificationLogs`.
-*   **Configuration (`USER_*` env prefix)**: Configured via `internal/user/config.go` (`USER_SUPER_ADMIN_EMAIL`, `USER_SUPER_ADMIN_NAME`, `AUTH_GOOGLE_*`, `AUTH_GITHUB_*`) following [conventions.md](conventions.md).
+*   **Configuration (`USER_*` env prefix & `APP_GOWA_*`)**: User module configured via `internal/user/config.go` (`USER_SUPER_ADMIN_EMAIL`, `USER_SUPER_ADMIN_NAME`, `AUTH_GOOGLE_*`, `AUTH_GITHUB_*`), while GOWA WhatsApp client is configured solely via `APP_GOWA_*` env vars (`APP_GOWA_BASE_URL`, `APP_GOWA_BASIC_USER`, `APP_GOWA_BASIC_PASS`, `APP_GOWA_DEVICE_ID`, `APP_GOWA_BOT_NUMBER`, `APP_GOWA_WEBHOOK_SECRET`) in `internal/app/config.go` and injected via `user.WithGowaClient`, following [conventions.md](conventions.md).
 *   **Casbin (`RegisterPermissions`)**: `user:super-admin` (`read`/`write` on `user:users`, domain `"*"`), `user:user` (base global role).
-*   **Runtime Settings (`RegisterSettings`)**: 13 keys across Telegram, GOWA (WhatsApp), and Push: `user.telegram.bot_token` (secret), `user.gowa.base_url`, `user.gowa.basic_user`, `user.gowa.basic_pass` (secret), `user.gowa.device_id`, `user.gowa.webhook_secret` (secret), `user.push.fcm_project_id`, `user.push.fcm_service_account_json` (secret), `user.push.apns_team_id`, `user.push.apns_key_id`, `user.push.apns_bundle_id`, `user.push.apns_private_key` (secret), `user.push.apns_sandbox`.
+*   **Runtime Settings (`RegisterSettings`)**: Telegram and Native/Web Push keys: `user.telegram.bot_token` (secret), `user.push.fcm_project_id`, `user.push.fcm_service_account_json` (secret), `user.push.apns_team_id`, `user.push.apns_key_id`, `user.push.apns_bundle_id`, `user.push.apns_private_key` (secret), `user.push.apns_sandbox`, `user.push.vapid_public_key`, `user.push.vapid_private_key` (secret), `user.push.vapid_subject` (GOWA is env-only, not stored in runtime settings).
 *   **MCP Tools (`internal/user/mcp.go`, `RegisterMCP`)**:
     *   `user_get_me` — returns `MCPUserMe` (`id`, `email`, `name`, `phone`, `gender`, `birthDate`, `timezone`, `activeKeuskupanId`, `activeParokiId`, `roles`; omits `linkedProviders`).
     *   `user_list_paroki_members` — authorized for `user:super-admin`, `tenant:keuskupan-admin`, `tenant:paroki-admin`, and `umat:admin`.
 
 ### UI Routes (`ui/app/routes.ts` & `ui/app/features/user/routes.ts`)
 
-*   **Root Auth & Onboarding (`ui/app/routes.ts`, outside `AppShell`)**: `/login` (`LoginPage.tsx`), `/onboarding` (`OnboardingPage.tsx`, wrapped in `RequireAuth`).
+*   **Root Auth & Onboarding (`ui/app/routes.ts`, outside `AppShell`)**: `/login` (`LoginPage.tsx` — 2-step wizard: Step 1 `User Baru` with inline `inviteCode` vs `Sudah Punya Akun`, Step 2 WhatsApp-only OTP), `/onboarding` (`OnboardingPage.tsx`, wrapped in `RequireAuth`).
 *   **Self-Service (`ui/app/features/user/routes.ts`)**: `/me`, `/me/verify`, `/me/tokens/new`, `/me/accounts/whatsapp`, `/me/accounts/telegram`.
 *   **Scoped User Directory (`ui/app/features/user/routes.ts`)**: `/users` (scoped by `user:super-admin`, `tenant:keuskupan-admin`, `tenant:paroki-admin`, `umat:admin`, `liturgi:admin`, `org:admin`), `/users/new` (calls `POST /api/users`, `POST /api/tenant/tenants/:id/members`, or `POST /api/orgs/:id/members`), `/users/:id`, `/users/:id/keuskupan/new`, `/users/:id/paroki/new`, `/users/:id/org/new`.
 
