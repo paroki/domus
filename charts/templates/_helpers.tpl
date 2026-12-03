@@ -73,6 +73,10 @@ Environment variables from values.config.
   value: {{ .Values.port | quote }}
 - name: APP_LOG_LEVEL
   value: {{ $c.logLevel | quote }}
+{{- with $c.logFile }}
+- name: APP_LOG_FILE
+  value: {{ . | quote }}
+{{- end }}
 - name: APP_AUTO_MIGRATE
   value: {{ $c.autoMigrate | quote }}
 {{- with $c.corsOrigins }}

@@ -25,6 +25,8 @@ port: 8080
 
 config:
   logLevel: info
+  # -- Optional log file path (APP_LOG_FILE).
+  logFile: ""
   # -- Enable Ent schema auto-migration on startup (APP_AUTO_MIGRATE). Set true only in pre-release/staging.
   autoMigrate: false
   # -- Optional comma-separated extra CORS origins (APP_CORS_ORIGINS).
