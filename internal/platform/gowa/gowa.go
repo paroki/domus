@@ -24,6 +24,9 @@ const (
 	DeviceIDHeader = "X-Device-Id"
 )
 
+// ErrInvalidJID indicates that GOWA rejected the target because it is not registered on WhatsApp.
+var ErrInvalidJID = errors.New("gowa: phone number is not registered on whatsapp")
+
 var e164Re = regexp.MustCompile(`^\+[1-9][0-9]{6,14}$`)
 
 // Config configures a GOWA (go-whatsapp-web-multidevice) REST Client.
@@ -157,7 +160,14 @@ func (c *Client) postJSON(ctx context.Context, path string, payload any) error {
 
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		body, _ := io.ReadAll(io.LimitReader(resp.Body, 512))
-		return fmt.Errorf("gowa: %s returned HTTP %d: %s", path, resp.StatusCode, strings.TrimSpace(string(body)))
+		trimmed := strings.TrimSpace(string(body))
+		var errResp struct {
+			Code string `json:"code"`
+		}
+		if json.Unmarshal(body, &errResp) == nil && strings.EqualFold(errResp.Code, "INVALID_JID") {
+			return fmt.Errorf("%w: gowa: %s returned HTTP %d: %s", ErrInvalidJID, path, resp.StatusCode, trimmed)
+		}
+		return fmt.Errorf("gowa: %s returned HTTP %d: %s", path, resp.StatusCode, trimmed)
 	}
 	return nil
 }

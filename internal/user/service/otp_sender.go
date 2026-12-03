@@ -50,9 +50,16 @@ func (s *GowaOTPSender) SendOTP(ctx context.Context, channel, target, code strin
 		return fmt.Errorf("gowa otp sender: unsupported channel %q", channel)
 	}
 	if err := s.client.SendMessage(ctx, target, intro); err != nil {
-		return err
+		return wrapGowaSendError(err)
 	}
-	return s.client.SendMessage(ctx, target, code)
+	return wrapGowaSendError(s.client.SendMessage(ctx, target, code))
+}
+
+func wrapGowaSendError(err error) error {
+	if errors.Is(err, gowa.ErrInvalidJID) {
+		return fmt.Errorf("%w: %w", domain.ErrWhatsAppNotRegistered, err)
+	}
+	return err
 }
 
 // TelegramOTPSender delivers Telegram OTP codes via Telegram Bot API.

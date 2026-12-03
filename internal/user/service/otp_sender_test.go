@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/paroki/domus/internal/platform/gowa"
+	"github.com/paroki/domus/internal/platform/httpx"
 	"github.com/paroki/domus/internal/user/domain"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -69,4 +70,21 @@ func TestGowaOTPSender_SendOTP_UnsupportedChannel(t *testing.T) {
 	err = sender.SendOTP(context.Background(), domain.ProviderEmail, "+6281234567890", "489201")
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "unsupported channel")
+}
+
+func TestGowaOTPSender_SendOTP_InvalidJID(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusBadRequest)
+		_, _ = w.Write([]byte(`{"code":"INVALID_JID","message":"Phone 6281234567890@s.whatsapp.net is not on whatsapp"}`))
+	}))
+	defer srv.Close()
+
+	client, err := gowa.New(gowa.Config{BaseURL: srv.URL, HTTPClient: srv.Client()})
+	require.NoError(t, err)
+
+	sender := NewGowaOTPSender(client, 5*time.Minute)
+	err = sender.SendOTP(context.Background(), domain.ProviderWhatsApp, "+6281234567890", "489201")
+	require.Error(t, err)
+	assert.ErrorIs(t, err, domain.ErrWhatsAppNotRegistered)
+	assert.Equal(t, http.StatusBadRequest, httpx.ErrorStatus(err))
 }

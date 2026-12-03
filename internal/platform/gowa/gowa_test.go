@@ -182,3 +182,18 @@ func TestFormatTargetJID_AndSendChatPresence(t *testing.T) {
 	assert.Equal(t, "/send/message", paths[1])
 	assert.Equal(t, "120363000111222@g.us", payloads[1]["phone"])
 }
+
+func TestClient_SendMessage_InvalidJID(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusBadRequest)
+		_, _ = w.Write([]byte(`{"code":"INVALID_JID","message":"Phone 6281234567890@s.whatsapp.net is not on whatsapp"}`))
+	}))
+	defer srv.Close()
+
+	c, err := gowa.New(gowa.Config{BaseURL: srv.URL, HTTPClient: srv.Client()})
+	require.NoError(t, err)
+
+	err = c.SendMessage(context.Background(), "+6281234567890", "hello")
+	require.Error(t, err)
+	assert.ErrorIs(t, err, gowa.ErrInvalidJID)
+}

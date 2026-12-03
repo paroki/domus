@@ -22,6 +22,7 @@ var (
 	ErrLastAccountRequired    = errx.Conflict("USER_LAST_ACCOUNT_REQUIRED", "Cannot unlink the last authentication account.")
 	ErrUserAccountConflict    = errx.Conflict("USER_ACCOUNT_CONFLICT", "Account is already linked to another user.")
 	ErrAuthChannelDisabled    = errx.Invalid("AUTH_CHANNEL_DISABLED", "Requested OTP channel is not configured.")
+	ErrWhatsAppNotRegistered  = errx.Invalid("AUTH_WHATSAPP_NOT_REGISTERED", "Phone number is not registered on WhatsApp.")
 	ErrPushNotConfigured      = errx.Invalid("PUSH_NOT_CONFIGURED", "Native push (FCM/APNs) is not configured.")
 	ErrDeviceTokenNotFound    = errx.NotFound("USER_DEVICE_TOKEN_NOT_FOUND", "Device token not found.")
 	ErrVerifyRateLimited      = errx.RateLimited("VERIFY_RATE_LIMITED", "Verification extraction rate limit exceeded. Please try again later.")
