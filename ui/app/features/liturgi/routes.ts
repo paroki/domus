@@ -12,6 +12,11 @@ export default [
     id: "liturgi-detail",
   }),
   route(
+    "liturgi/:eventId/edit",
+    "./features/liturgi/pages/LiturgiJadwalEditPage.tsx",
+    { id: "liturgi-edit" },
+  ),
+  route(
     "liturgi/:eventId/petugas/new",
     "./features/liturgi/pages/LiturgiPetugasFormPage.tsx",
     { id: "liturgi-petugas-new" },

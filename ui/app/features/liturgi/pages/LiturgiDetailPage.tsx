@@ -1,43 +1,25 @@
+import { ArrowLeft, Music, Pencil, Users } from "lucide-react";
 import {
-  ArrowLeft,
-  CalendarDays,
-  MapPin,
-  Music,
-  Pencil,
-  Trash2,
-  Users,
-} from "lucide-react";
-import {
-  type FormEvent,
   type KeyboardEvent as ReactKeyboardEvent,
-  useEffect,
   useRef,
   useState,
 } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  Link,
-  useLocation,
-  useNavigate,
-  useParams,
-  useSearchParams,
-} from "react-router";
+import { Link, useLocation, useParams, useSearchParams } from "react-router";
 import { useMe } from "~/shared/api/session";
 import i18n from "~/shared/i18n";
 import { Badge } from "~/shared/ui/Badge";
-import { Button, buttonClass } from "~/shared/ui/Button";
+import { buttonClass } from "~/shared/ui/Button";
 import { Card } from "~/shared/ui/Card";
 import { ConfirmDialog } from "~/shared/ui/ConfirmDialog";
-import { InductiveDangerZone, InductivePageHeader } from "~/shared/ui/iui";
+import { InductivePageHeader } from "~/shared/ui/iui";
 import {
   useApproveLiturgiPengganti,
-  useDeleteLiturgiJadwal,
   useDeleteLiturgiLagu,
   useDeleteLiturgiPetugas,
   useRespondLiturgiPetugas,
   useRespondLiturgiPetugasMember,
   useSyncLiturgiAutoRsvp,
-  useUpdateLiturgiJadwal,
 } from "../api/actions";
 import { resolveLiturgiError } from "../api/errors";
 import {
@@ -52,14 +34,10 @@ import {
   DEFAULT_PAROKI_TIMEZONE,
   deriveAutoRsvpStatus,
   formatLiturgiRange,
-  formatParokiTimezoneShort,
-  formatRespondedAt,
-  fromLocalDatetimeInputValue,
   groupPetugasByRole,
   type LiturgiDetailTab,
   parseLiturgiDetailTab,
   scheduleStatusMeta,
-  toLocalDatetimeInputValue,
 } from "../model";
 import type { Route } from "./+types/LiturgiDetailPage";
 
@@ -68,15 +46,12 @@ export function meta({}: Route.MetaArgs) {
 }
 
 type ConfirmTarget =
-  | { type: "cancel-toggle"; nextStatus: "cancelled" | "scheduled" }
-  | { type: "delete-schedule" }
   | { type: "delete-petugas"; petugas: LiturgiPetugas }
   | { type: "delete-lagu"; lagu: LiturgiLagu }
   | null;
 
 export default function LiturgiDetailPage() {
   const { t } = useTranslation();
-  const navigate = useNavigate();
   const locationRouter = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const { eventId = "" } = useParams();
@@ -92,7 +67,7 @@ export default function LiturgiDetailPage() {
     setSearchParams(
       (prev) => {
         const next = new URLSearchParams(prev);
-        if (tab === "ringkasan") {
+        if (tab === "petugas") {
           next.delete("tab");
         } else {
           next.set("tab", tab);
@@ -106,15 +81,12 @@ export default function LiturgiDetailPage() {
   const activeParokiQuery = useActiveParoki();
   const parokiTimezone =
     activeParokiQuery.data?.timezone || DEFAULT_PAROKI_TIMEZONE;
-  const tzShort = formatParokiTimezoneShort(parokiTimezone);
 
   const scheduleQuery = useLiturgiJadwal(eventId, hasParish);
   const schedule = scheduleQuery.data;
   const songPartLookupsQuery = useLiturgiSongPartLookups(hasParish);
   const songPartLookups = songPartLookupsQuery.data ?? [];
 
-  const updateSchedule = useUpdateLiturgiJadwal(eventId);
-  const deleteSchedule = useDeleteLiturgiJadwal();
   const respondPetugas = useRespondLiturgiPetugas(eventId);
   const respondPetugasMember = useRespondLiturgiPetugasMember(eventId);
   const syncAutoRsvp = useSyncLiturgiAutoRsvp(eventId);
@@ -122,32 +94,8 @@ export default function LiturgiDetailPage() {
   const deletePetugas = useDeleteLiturgiPetugas(eventId);
   const deleteLagu = useDeleteLiturgiLagu(eventId);
 
-  const [editingInfo, setEditingInfo] = useState(false);
-  const [title, setTitle] = useState("");
-  const [location, setLocation] = useState("");
-  const [startAt, setStartAt] = useState("");
-  const [endAt, setEndAt] = useState("");
-  const [description, setDescription] = useState("");
-  const [rsvpEnabled, setRsvpEnabled] = useState(true);
-  const [rsvpDeadline, setRsvpDeadline] = useState("");
-  const [clearRsvpDeadline, setClearRsvpDeadline] = useState(false);
-
   const [actionError, setActionError] = useState<string | null>(null);
   const [confirmTarget, setConfirmTarget] = useState<ConfirmTarget>(null);
-
-  useEffect(() => {
-    if (!schedule) return;
-    setTitle(schedule.title ?? "");
-    setLocation(schedule.location ?? "");
-    setStartAt(toLocalDatetimeInputValue(schedule.startAt, parokiTimezone));
-    setEndAt(toLocalDatetimeInputValue(schedule.endAt, parokiTimezone));
-    setDescription(schedule.description ?? "");
-    setRsvpEnabled(schedule.rsvpEnabled ?? true);
-    setRsvpDeadline(
-      toLocalDatetimeInputValue(schedule.rsvpDeadline, parokiTimezone),
-    );
-    setClearRsvpDeadline(false);
-  }, [schedule, parokiTimezone]);
 
   if (!hasParish) {
     return (
@@ -200,46 +148,6 @@ export default function LiturgiDetailPage() {
     | "not_going"
     | undefined;
 
-  async function handleSaveInfo(e: FormEvent) {
-    e.preventDefault();
-    setActionError(null);
-
-    const trimmedTitle = title.trim();
-    if (!trimmedTitle) {
-      setActionError(t("liturgi.validationTitleRequired"));
-      return;
-    }
-    if (!startAt || !endAt) {
-      setActionError(t("liturgi.validationStartEndRequired"));
-      return;
-    }
-    const startIso = fromLocalDatetimeInputValue(startAt, parokiTimezone);
-    const endIso = fromLocalDatetimeInputValue(endAt, parokiTimezone);
-    if (!startIso || !endIso || new Date(endIso) <= new Date(startIso)) {
-      setActionError(t("liturgi.validationEndAfterStart"));
-      return;
-    }
-
-    try {
-      await updateSchedule.mutateAsync({
-        title: trimmedTitle,
-        location: location.trim(),
-        startAt: startIso,
-        endAt: endIso,
-        description: description.trim(),
-        rsvpEnabled,
-        clearRsvpDeadline: clearRsvpDeadline || undefined,
-        rsvpDeadline:
-          rsvpEnabled && !clearRsvpDeadline && rsvpDeadline
-            ? fromLocalDatetimeInputValue(rsvpDeadline, parokiTimezone)
-            : undefined,
-      });
-      setEditingInfo(false);
-    } catch (err) {
-      setActionError(resolveLiturgiError(err));
-    }
-  }
-
   async function handleReadyPetugas(petugasId: string) {
     setActionError(null);
     try {
@@ -291,13 +199,7 @@ export default function LiturgiDetailPage() {
     if (!confirmTarget) return;
     setActionError(null);
     try {
-      if (confirmTarget.type === "cancel-toggle") {
-        await updateSchedule.mutateAsync({ status: confirmTarget.nextStatus });
-      } else if (confirmTarget.type === "delete-schedule") {
-        await deleteSchedule.mutateAsync(eventId);
-        navigate("/liturgi", { replace: true });
-        return;
-      } else if (confirmTarget.type === "delete-petugas") {
+      if (confirmTarget.type === "delete-petugas") {
         if (confirmTarget.petugas.id) {
           await deletePetugas.mutateAsync(confirmTarget.petugas.id);
         }
@@ -313,23 +215,14 @@ export default function LiturgiDetailPage() {
     }
   }
 
-  const confirmPending =
-    updateSchedule.isPending ||
-    deleteSchedule.isPending ||
-    deletePetugas.isPending ||
-    deleteLagu.isPending;
+  const confirmPending = deletePetugas.isPending || deleteLagu.isPending;
 
   const tabs: Array<{
     id: LiturgiDetailTab;
     label: string;
-    icon: typeof CalendarDays;
+    icon: typeof Users;
     count?: number;
   }> = [
-    {
-      id: "ringkasan",
-      label: t("liturgi.tabRingkasan"),
-      icon: CalendarDays,
-    },
     {
       id: "petugas",
       label: t("liturgi.tabPetugas"),
@@ -362,6 +255,17 @@ export default function LiturgiDetailPage() {
     tabRefs.current[nextTab.id]?.focus();
   }
 
+  const headerSubtitle = [
+    statusMeta.label,
+    formatLiturgiRange(schedule.startAt, schedule.endAt, parokiTimezone),
+    schedule.location,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
+  const hasHeaderAction =
+    Boolean(schedule.rsvpEnabled) || Boolean(schedule.canManageSchedule);
+
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-8 sm:px-6">
       <InductivePageHeader
@@ -371,50 +275,68 @@ export default function LiturgiDetailPage() {
           { label: schedule.title ?? t("liturgi.detailTitle") },
         ]}
         title={schedule.title ?? t("liturgi.detailTitle")}
-        subtitle={`${statusMeta.label} · ${formatLiturgiRange(schedule.startAt, schedule.endAt, parokiTimezone)}`}
+        subtitle={headerSubtitle}
         action={
-          schedule.rsvpEnabled ? (
+          hasHeaderAction ? (
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
-              <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
-                {myRsvpStatus && (
-                  <Badge
-                    tone={
-                      myRsvpStatus === "going"
-                        ? "success"
-                        : myRsvpStatus === "not_going"
-                          ? "danger"
-                          : "warning"
-                    }
+              {schedule.rsvpEnabled && (
+                <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
+                  {myRsvpStatus && (
+                    <Badge
+                      tone={
+                        myRsvpStatus === "going"
+                          ? "success"
+                          : myRsvpStatus === "not_going"
+                            ? "danger"
+                            : "warning"
+                      }
+                    >
+                      {myRsvpStatus === "going"
+                        ? t("liturgi.rsvpGoing")
+                        : myRsvpStatus === "maybe"
+                          ? t("liturgi.rsvpMaybe")
+                          : t("liturgi.rsvpNotGoing")}
+                    </Badge>
+                  )}
+                  <span className="tabular-nums">
+                    {`${schedule.rsvpSummary?.going ?? 0} ${t("liturgi.rsvpGoing")} · ${schedule.rsvpSummary?.maybe ?? 0} ${t("liturgi.rsvpMaybe")} · ${schedule.rsvpSummary?.notGoing ?? 0} ${t("liturgi.rsvpNotGoing")}`}
+                  </span>
+                </div>
+              )}
+              {schedule.rsvpEnabled &&
+                (schedule.canRsvp && schedule.rsvpOpen ? (
+                  <Link
+                    to={`/event/${schedule.id}/rsvp`}
+                    className={`${buttonClass(myRsvpStatus ? "outline" : "primary")} h-11 w-full shrink-0 sm:w-auto`}
                   >
-                    {myRsvpStatus === "going"
-                      ? t("liturgi.rsvpGoing")
-                      : myRsvpStatus === "maybe"
-                        ? t("liturgi.rsvpMaybe")
-                        : t("liturgi.rsvpNotGoing")}
-                  </Badge>
-                )}
-                <span className="tabular-nums">
-                  {`${schedule.rsvpSummary?.going ?? 0} ${t("liturgi.rsvpGoing")} · ${schedule.rsvpSummary?.maybe ?? 0} ${t("liturgi.rsvpMaybe")} · ${schedule.rsvpSummary?.notGoing ?? 0} ${t("liturgi.rsvpNotGoing")}`}
-                </span>
-              </div>
-              {schedule.canRsvp && schedule.rsvpOpen ? (
+                    {myRsvpStatus
+                      ? t("liturgi.rsvpEditCta")
+                      : t("liturgi.rsvpConfirmCta")}
+                  </Link>
+                ) : (
+                  <span className="text-xs text-muted">
+                    {t("liturgi.rsvpClosedShort")}
+                  </span>
+                ))}
+              {schedule.canManageSchedule && (
                 <Link
-                  to={`/event/${schedule.id}/rsvp`}
-                  className={`${buttonClass(myRsvpStatus ? "outline" : "primary")} h-11 w-full shrink-0 sm:w-auto`}
+                  to={`/liturgi/${schedule.id}/edit`}
+                  className={`${buttonClass("outline")} h-11 w-full shrink-0 sm:w-auto`}
                 >
-                  {myRsvpStatus
-                    ? t("liturgi.rsvpEditCta")
-                    : t("liturgi.rsvpConfirmCta")}
+                  <Pencil aria-hidden className="size-4" />
+                  {t("liturgi.scheduleEditCta")}
                 </Link>
-              ) : (
-                <span className="text-xs text-muted">
-                  {t("liturgi.rsvpClosedShort")}
-                </span>
               )}
             </div>
           ) : undefined
         }
       />
+
+      {schedule.description && (
+        <p className="whitespace-pre-line text-sm text-muted">
+          {schedule.description}
+        </p>
+      )}
 
       {actionError && (
         <Card
@@ -483,229 +405,7 @@ export default function LiturgiDetailPage() {
         aria-labelledby={`liturgi-tab-${activeTab}`}
         className="flex flex-col gap-6"
       >
-        {activeTab === "ringkasan" && (
-          <>
-            {/* Card 1: Informasi & Waktu Perayaan Misa */}
-            <Card className="space-y-4 p-4 sm:p-6">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="text-base font-semibold text-fg">
-                    {t("liturgi.scheduleInfoTitle")}
-                  </h2>
-                  <Badge tone={statusMeta.tone}>{statusMeta.label}</Badge>
-                </div>
-                {schedule.canManageSchedule && !editingInfo && (
-                  <Button
-                    variant="outline"
-                    onClick={() => setEditingInfo(true)}
-                    className="h-11 w-full sm:w-auto"
-                  >
-                    <Pencil aria-hidden className="size-4" />
-                    {t("liturgi.scheduleEditCta")}
-                  </Button>
-                )}
-              </div>
-
-              {!editingInfo ? (
-                <div className="space-y-3 text-sm text-fg">
-                  <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:gap-x-6">
-                    <span className="inline-flex items-center gap-1.5 text-muted">
-                      <CalendarDays aria-hidden className="size-4 shrink-0" />
-                      {formatLiturgiRange(
-                        schedule.startAt,
-                        schedule.endAt,
-                        parokiTimezone,
-                      )}
-                    </span>
-                    <span className="inline-flex items-center gap-1.5 text-muted">
-                      <MapPin aria-hidden className="size-4 shrink-0" />
-                      {schedule.location || t("liturgi.scheduleLocationEmpty")}
-                    </span>
-                  </div>
-                  {schedule.description && (
-                    <p className="whitespace-pre-line text-sm text-fg">
-                      {schedule.description}
-                    </p>
-                  )}
-                  <div className="flex flex-wrap items-center gap-2 pt-1 text-xs text-muted">
-                    <Badge tone={schedule.rsvpEnabled ? "success" : "neutral"}>
-                      {schedule.rsvpEnabled
-                        ? t("liturgi.scheduleRsvpEnabledLabel")
-                        : t("liturgi.scheduleRsvpDisabledLabel")}
-                    </Badge>
-                    {schedule.rsvpEnabled && schedule.rsvpDeadline && (
-                      <span>
-                        {t("liturgi.scheduleRsvpDeadlineLabel")}:{" "}
-                        {formatRespondedAt(
-                          schedule.rsvpDeadline,
-                          parokiTimezone,
-                        )}
-                      </span>
-                    )}
-                  </div>
-                </div>
-              ) : (
-                <form onSubmit={handleSaveInfo} className="space-y-4">
-                  <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-                    {t("liturgi.fieldTitle")}
-                    <input
-                      type="text"
-                      required
-                      value={title}
-                      onChange={(e) => setTitle(e.target.value)}
-                      className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-base text-fg sm:text-sm"
-                    />
-                  </label>
-
-                  <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-                    {t("liturgi.fieldLocation")}
-                    <input
-                      type="text"
-                      value={location}
-                      onChange={(e) => setLocation(e.target.value)}
-                      className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-base text-fg sm:text-sm"
-                    />
-                  </label>
-
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-                      {`${t("liturgi.fieldStartAt")} (${tzShort})`}
-                      <input
-                        type="datetime-local"
-                        required
-                        value={startAt}
-                        onChange={(e) => setStartAt(e.target.value)}
-                        className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-base text-fg sm:text-sm"
-                      />
-                    </label>
-
-                    <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-                      {`${t("liturgi.fieldEndAt")} (${tzShort})`}
-                      <input
-                        type="datetime-local"
-                        required
-                        value={endAt}
-                        onChange={(e) => setEndAt(e.target.value)}
-                        className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-base text-fg sm:text-sm"
-                      />
-                    </label>
-                  </div>
-
-                  <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-                    {t("liturgi.fieldDescription")}
-                    <textarea
-                      rows={3}
-                      value={description}
-                      onChange={(e) => setDescription(e.target.value)}
-                      className="w-full rounded-lg border border-line bg-canvas px-3.5 py-2.5 text-base text-fg sm:text-sm"
-                    />
-                  </label>
-
-                  <label className="flex min-h-11 items-center gap-2.5 text-sm font-medium text-fg">
-                    <input
-                      type="checkbox"
-                      checked={rsvpEnabled}
-                      onChange={(e) => setRsvpEnabled(e.target.checked)}
-                      className="size-4 rounded border-line"
-                    />
-                    {t("liturgi.fieldRsvpEnabled")}
-                  </label>
-
-                  {rsvpEnabled && (
-                    <div className="space-y-2">
-                      <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-                        {`${t("liturgi.fieldRsvpDeadline")} (${tzShort})`}
-                        <input
-                          type="datetime-local"
-                          disabled={clearRsvpDeadline}
-                          value={clearRsvpDeadline ? "" : rsvpDeadline}
-                          onChange={(e) => setRsvpDeadline(e.target.value)}
-                          className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-base text-fg disabled:opacity-50 sm:text-sm"
-                        />
-                      </label>
-                      {schedule.rsvpDeadline && (
-                        <label className="flex min-h-11 items-center gap-2 text-xs text-muted">
-                          <input
-                            type="checkbox"
-                            checked={clearRsvpDeadline}
-                            onChange={(e) =>
-                              setClearRsvpDeadline(e.target.checked)
-                            }
-                            className="size-4 rounded border-line"
-                          />
-                          {t("liturgi.scheduleClearRsvpDeadline")}
-                        </label>
-                      )}
-                    </div>
-                  )}
-
-                  <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => setEditingInfo(false)}
-                      className="h-11 w-full sm:w-auto"
-                    >
-                      {t("liturgi.ministriesCancel")}
-                    </Button>
-                    <Button
-                      type="submit"
-                      disabled={updateSchedule.isPending}
-                      className="h-11 w-full sm:w-auto"
-                    >
-                      {updateSchedule.isPending
-                        ? t("liturgi.scheduleSaving")
-                        : t("liturgi.scheduleSaveCta")}
-                    </Button>
-                  </div>
-                </form>
-              )}
-            </Card>
-
-            {/* Zona Bahaya (pada tab Ringkasan) */}
-            {schedule.canManageSchedule && (
-              <InductiveDangerZone
-                title={t("liturgi.dangerZoneTitle")}
-                description={t("liturgi.dangerZoneDescription")}
-                action={
-                  <div className="flex flex-col gap-2 sm:flex-row">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() =>
-                        setConfirmTarget({
-                          type: "cancel-toggle",
-                          nextStatus:
-                            schedule.status === "cancelled"
-                              ? "scheduled"
-                              : "cancelled",
-                        })
-                      }
-                      className="h-11 w-full sm:w-auto"
-                    >
-                      {schedule.status === "cancelled"
-                        ? t("liturgi.reopenScheduleCta")
-                        : t("liturgi.cancelScheduleCta")}
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="danger"
-                      onClick={() =>
-                        setConfirmTarget({ type: "delete-schedule" })
-                      }
-                      className="h-11 w-full sm:w-auto"
-                    >
-                      <Trash2 aria-hidden className="size-4" />
-                      {t("liturgi.deleteScheduleCta")}
-                    </Button>
-                  </div>
-                }
-              />
-            )}
-          </>
-        )}
-
-        {/* Tab 2: Petugas Liturgi */}
+        {/* Tab 1: Petugas Liturgi */}
         {activeTab === "petugas" && (
           <LiturgiPetugasTab
             scheduleId={schedule.id ?? eventId}
@@ -741,48 +441,23 @@ export default function LiturgiDetailPage() {
       <ConfirmDialog
         open={confirmTarget !== null}
         title={
-          confirmTarget?.type === "cancel-toggle"
-            ? confirmTarget.nextStatus === "cancelled"
-              ? t("liturgi.cancelScheduleTitle")
-              : t("liturgi.reopenScheduleTitle")
-            : confirmTarget?.type === "delete-schedule"
-              ? t("liturgi.deleteScheduleTitle")
-              : confirmTarget?.type === "delete-petugas"
-                ? t("liturgi.petugasDeleteTitle")
-                : t("liturgi.laguDeleteTitle")
+          confirmTarget?.type === "delete-petugas"
+            ? t("liturgi.petugasDeleteTitle")
+            : t("liturgi.laguDeleteTitle")
         }
         description={
-          confirmTarget?.type === "cancel-toggle"
-            ? confirmTarget.nextStatus === "cancelled"
-              ? t("liturgi.cancelScheduleDescription")
-              : t("liturgi.reopenScheduleDescription")
-            : confirmTarget?.type === "delete-schedule"
-              ? t("liturgi.deleteScheduleDescription", {
-                  title: schedule.title ?? "",
+          confirmTarget?.type === "delete-petugas"
+            ? t("liturgi.petugasDeleteDescription", {
+                name: confirmTarget.petugas.name ?? "",
+              })
+            : confirmTarget?.type === "delete-lagu"
+              ? t("liturgi.laguDeleteDescription", {
+                  title: confirmTarget.lagu.judul ?? "",
                 })
-              : confirmTarget?.type === "delete-petugas"
-                ? t("liturgi.petugasDeleteDescription", {
-                    name: confirmTarget.petugas.name ?? "",
-                  })
-                : confirmTarget?.type === "delete-lagu"
-                  ? t("liturgi.laguDeleteDescription", {
-                      title: confirmTarget.lagu.judul ?? "",
-                    })
-                  : ""
+              : ""
         }
-        confirmLabel={
-          confirmTarget?.type === "cancel-toggle"
-            ? confirmTarget.nextStatus === "cancelled"
-              ? t("liturgi.cancelScheduleCta")
-              : t("liturgi.reopenScheduleCta")
-            : t("liturgi.petugasDeleteCta")
-        }
-        confirmVariant={
-          confirmTarget?.type === "cancel-toggle" &&
-          confirmTarget.nextStatus === "scheduled"
-            ? "primary"
-            : "danger"
-        }
+        confirmLabel={t("liturgi.petugasDeleteCta")}
+        confirmVariant="danger"
         pending={confirmPending}
         onConfirm={handleConfirmDialog}
         onCancel={() => setConfirmTarget(null)}

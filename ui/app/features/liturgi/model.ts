@@ -409,10 +409,9 @@ export function deriveAutoRsvpStatus(
   return target;
 }
 
-export type LiturgiDetailTab = "ringkasan" | "petugas" | "lagu";
+export type LiturgiDetailTab = "petugas" | "lagu";
 
 export const LITURGI_DETAIL_TABS: readonly LiturgiDetailTab[] = [
-  "ringkasan",
   "petugas",
   "lagu",
 ];
@@ -421,5 +420,5 @@ export function parseLiturgiDetailTab(raw: string | null): LiturgiDetailTab {
   if (raw && LITURGI_DETAIL_TABS.includes(raw as LiturgiDetailTab)) {
     return raw as LiturgiDetailTab;
   }
-  return "ringkasan";
+  return "petugas";
 }
