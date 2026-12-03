@@ -58,27 +58,41 @@ type UpdateLiturgiBidangRequest struct {
 
 // LiturgiPetugasResponse is the public API representation of a liturgical officer assignment.
 type LiturgiPetugasResponse struct {
-	ID                   uuid.UUID  `json:"id"`
-	ParokiID             uuid.UUID  `json:"parokiId"`
-	EventID              uuid.UUID  `json:"eventId"`
-	Role                 string     `json:"role"`
-	SlotLabel            *string    `json:"slotLabel,omitempty"`
-	UserID               *uuid.UUID `json:"userId,omitempty"`
-	OrgID                *uuid.UUID `json:"orgId,omitempty"`
-	Name                 string     `json:"name"`
-	Status               string     `json:"status"`
-	Note                 *string    `json:"note,omitempty"`
-	RespondedAt          *time.Time `json:"respondedAt,omitempty"`
-	RespondedBy          *uuid.UUID `json:"respondedBy,omitempty"`
-	SubstituteUserID     *uuid.UUID `json:"substituteUserId,omitempty"`
-	SubstituteOrgID      *uuid.UUID `json:"substituteOrgId,omitempty"`
-	SubstituteName       *string    `json:"substituteName,omitempty"`
-	CanConfirm           bool       `json:"canConfirm"`
-	CanEdit              bool       `json:"canEdit"`
-	CanRespond           bool       `json:"canRespond"`
-	CanApproveSubstitute bool       `json:"canApproveSubstitute"`
-	CreatedAt            time.Time  `json:"createdAt"`
-	UpdatedAt            time.Time  `json:"updatedAt"`
+	ID                   uuid.UUID                                  `json:"id"`
+	ParokiID             uuid.UUID                                  `json:"parokiId"`
+	EventID              uuid.UUID                                  `json:"eventId"`
+	Role                 string                                     `json:"role"`
+	SlotLabel            *string                                    `json:"slotLabel,omitempty"`
+	UserID               *uuid.UUID                                 `json:"userId,omitempty"`
+	OrgID                *uuid.UUID                                 `json:"orgId,omitempty"`
+	Name                 string                                     `json:"name"`
+	Status               string                                     `json:"status"`
+	Note                 *string                                    `json:"note,omitempty"`
+	RespondedAt          *time.Time                                 `json:"respondedAt,omitempty"`
+	RespondedBy          *uuid.UUID                                 `json:"respondedBy,omitempty"`
+	SubstituteUserID     *uuid.UUID                                 `json:"substituteUserId,omitempty"`
+	SubstituteOrgID      *uuid.UUID                                 `json:"substituteOrgId,omitempty"`
+	SubstituteName       *string                                    `json:"substituteName,omitempty"`
+	CanConfirm           bool                                       `json:"canConfirm"`
+	CanEdit              bool                                       `json:"canEdit"`
+	CanRespond           bool                                       `json:"canRespond"`
+	CanApproveSubstitute bool                                       `json:"canApproveSubstitute"`
+	CanConfirmMember     bool                                       `json:"canConfirmMember"`
+	MyMemberConfirmation *LiturgiPetugasMemberConfirmationResponse  `json:"myMemberConfirmation,omitempty"`
+	MemberConfirmations  []LiturgiPetugasMemberConfirmationResponse `json:"memberConfirmations,omitempty"`
+	CreatedAt            time.Time                                  `json:"createdAt"`
+	UpdatedAt            time.Time                                  `json:"updatedAt"`
+}
+
+// LiturgiPetugasMemberConfirmationResponse represents an individual org member's personal attendance confirmation for an org liturgy assignment.
+type LiturgiPetugasMemberConfirmationResponse struct {
+	ID          uuid.UUID `json:"id"`
+	PetugasID   uuid.UUID `json:"petugasId"`
+	UserID      uuid.UUID `json:"userId"`
+	UserName    string    `json:"userName"`
+	Status      string    `json:"status"`
+	Note        *string   `json:"note,omitempty"`
+	RespondedAt time.Time `json:"respondedAt"`
 }
 
 // LiturgiLaguResponse is the public API representation of a liturgical song entry.
@@ -184,21 +198,24 @@ type ListLiturgiTugasRequest struct {
 
 // LiturgiTugasResponse represents a single flattened liturgical duty assigned to the caller.
 type LiturgiTugasResponse struct {
-	PetugasID       uuid.UUID  `json:"petugasId"`
-	EventID         uuid.UUID  `json:"eventId"`
-	EventTitle      string     `json:"eventTitle"`
-	StartAt         time.Time  `json:"startAt"`
-	EndAt           time.Time  `json:"endAt"`
-	Location        *string    `json:"location,omitempty"`
-	Role            string     `json:"role"`
-	SlotLabel       *string    `json:"slotLabel,omitempty"`
-	Status          string     `json:"status"`
-	AssignmentScope string     `json:"assignmentScope"`
-	AssignedName    string     `json:"assignedName"`
-	BidangOrgID     *uuid.UUID `json:"bidangOrgId,omitempty"`
-	SubstituteName  *string    `json:"substituteName,omitempty"`
-	CanRespond      bool       `json:"canRespond"`
-	Note            *string    `json:"note,omitempty"`
+	PetugasID            uuid.UUID                                  `json:"petugasId"`
+	EventID              uuid.UUID                                  `json:"eventId"`
+	EventTitle           string                                     `json:"eventTitle"`
+	StartAt              time.Time                                  `json:"startAt"`
+	EndAt                time.Time                                  `json:"endAt"`
+	Location             *string                                    `json:"location,omitempty"`
+	Role                 string                                     `json:"role"`
+	SlotLabel            *string                                    `json:"slotLabel,omitempty"`
+	Status               string                                     `json:"status"`
+	AssignmentScope      string                                     `json:"assignmentScope"`
+	AssignedName         string                                     `json:"assignedName"`
+	BidangOrgID          *uuid.UUID                                 `json:"bidangOrgId,omitempty"`
+	SubstituteName       *string                                    `json:"substituteName,omitempty"`
+	CanRespond           bool                                       `json:"canRespond"`
+	CanConfirmMember     bool                                       `json:"canConfirmMember"`
+	MyMemberConfirmation *LiturgiPetugasMemberConfirmationResponse  `json:"myMemberConfirmation,omitempty"`
+	MemberConfirmations  []LiturgiPetugasMemberConfirmationResponse `json:"memberConfirmations,omitempty"`
+	Note                 *string                                    `json:"note,omitempty"`
 }
 
 // CreateLiturgiJadwalRequest creates a new parish-level Mass schedule.
@@ -284,6 +301,12 @@ type RespondLiturgiPetugasRequest struct {
 	SubstituteUserID *uuid.UUID `json:"substituteUserId,omitempty"`
 	SubstituteOrgID  *uuid.UUID `json:"substituteOrgId,omitempty"`
 	SubstituteName   *string    `json:"substituteName,omitempty"`
+}
+
+// RespondLiturgiPetugasMemberRequest records an org member's personal attendance confirmation or decline.
+type RespondLiturgiPetugasMemberRequest struct {
+	Status string  `json:"status" validate:"required,oneof=confirmed declined"`
+	Note   *string `json:"note,omitempty"`
 }
 
 // ApproveLiturgiPenggantiRequest promotes a proposed substitute onto the active assignment.

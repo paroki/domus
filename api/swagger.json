@@ -2870,12 +2870,41 @@
                 },
                 "type": "object"
             },
+            "domain.LiturgiPetugasMemberConfirmationResponse": {
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "note": {
+                        "type": "string"
+                    },
+                    "petugasId": {
+                        "type": "string"
+                    },
+                    "respondedAt": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "type": "string"
+                    },
+                    "userId": {
+                        "type": "string"
+                    },
+                    "userName": {
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
             "domain.LiturgiPetugasResponse": {
                 "properties": {
                     "canApproveSubstitute": {
                         "type": "boolean"
                     },
                     "canConfirm": {
+                        "type": "boolean"
+                    },
+                    "canConfirmMember": {
                         "type": "boolean"
                     },
                     "canEdit": {
@@ -2892,6 +2921,16 @@
                     },
                     "id": {
                         "type": "string"
+                    },
+                    "memberConfirmations": {
+                        "items": {
+                            "$ref": "#/components/schemas/domain.LiturgiPetugasMemberConfirmationResponse"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    },
+                    "myMemberConfirmation": {
+                        "$ref": "#/components/schemas/domain.LiturgiPetugasMemberConfirmationResponse"
                     },
                     "name": {
                         "type": "string"
@@ -3720,6 +3759,24 @@
                         "type": "string"
                     }
                 },
+                "type": "object"
+            },
+            "domain.RespondLiturgiPetugasMemberRequest": {
+                "properties": {
+                    "note": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "enum": [
+                            "confirmed",
+                            "declined"
+                        ],
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "status"
+                ],
                 "type": "object"
             },
             "domain.RespondLiturgiPetugasRequest": {
@@ -7959,6 +8016,20 @@
                 "properties": {
                     "data": {
                         "$ref": "#/components/schemas/domain.LiturgiLaguResponse"
+                    },
+                    "error": {
+                        "$ref": "#/components/schemas/httpx.ErrorPayload"
+                    },
+                    "meta": {
+                        "$ref": "#/components/schemas/httpx.Meta"
+                    }
+                },
+                "type": "object"
+            },
+            "httpx.Envelope-domain_LiturgiPetugasMemberConfirmationResponse": {
+                "properties": {
+                    "data": {
+                        "$ref": "#/components/schemas/domain.LiturgiPetugasMemberConfirmationResponse"
                     },
                     "error": {
                         "$ref": "#/components/schemas/httpx.ErrorPayload"
@@ -13577,6 +13648,111 @@
                     }
                 },
                 "summary": "Approve proposed substitute",
+                "tags": [
+                    "Liturgi"
+                ]
+            }
+        },
+        "/liturgi/jadwal/{eventId}/petugas/{petugasId}/member-confirmation": {
+            "put": {
+                "description": "Allows an active member of the assigned organization to confirm or decline their personal attendance for a Mass schedule assignment.",
+                "operationId": "respondLiturgiPetugasMember",
+                "parameters": [
+                    {
+                        "description": "Mass schedule event UUID",
+                        "in": "path",
+                        "name": "eventId",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Officer assignment UUID",
+                        "in": "path",
+                        "name": "petugasId",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/domain.RespondLiturgiPetugasMemberRequest",
+                                "summary": "body",
+                                "description": "Member attendance confirmation payload"
+                            }
+                        }
+                    },
+                    "description": "Member attendance confirmation payload",
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-domain_LiturgiPetugasMemberConfirmationResponse"
+                                }
+                            }
+                        },
+                        "description": "OK"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Bad Request"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Forbidden"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Not Found"
+                    },
+                    "422": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Unprocessable Entity"
+                    }
+                },
+                "summary": "Confirm or decline member attendance for org liturgy assignment",
                 "tags": [
                     "Liturgi"
                 ]

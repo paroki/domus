@@ -129,6 +129,48 @@ func (h *Handler) RespondPetugas(c fiber.Ctx) error {
 	return httpx.OK(c, res)
 }
 
+// RespondPetugasMember records an active organization member's personal attendance confirmation for an org assignment.
+//
+//	@Summary		Confirm or decline member attendance for org liturgy assignment
+//	@Description	Allows an active member of the assigned organization to confirm or decline their personal attendance for a Mass schedule assignment.
+//	@ID				respondLiturgiPetugasMember
+//	@Tags			Liturgi
+//	@Accept			json
+//	@Produce		json
+//	@Param			eventId		path		string										true	"Mass schedule event UUID"
+//	@Param			petugasId	path		string										true	"Officer assignment UUID"
+//	@Param			body		body		domain.RespondLiturgiPetugasMemberRequest	true	"Member attendance confirmation payload"
+//	@Success		200			{object}	httpx.Envelope[domain.LiturgiPetugasMemberConfirmationResponse]
+//	@Failure		400			{object}	httpx.Envelope[any]
+//	@Failure		401			{object}	httpx.Envelope[any]
+//	@Failure		403			{object}	httpx.Envelope[any]
+//	@Failure		404			{object}	httpx.Envelope[any]
+//	@Failure		422			{object}	httpx.Envelope[any]
+//	@Router			/liturgi/jadwal/{eventId}/petugas/{petugasId}/member-confirmation [put]
+func (h *Handler) RespondPetugasMember(c fiber.Ctx) error {
+	p, ok := authx.UserContext(c.Context())
+	if !ok {
+		return httpx.Unauthorized("Authentication is required.")
+	}
+	eventID, err := uuid.Parse(c.Params("eventId"))
+	if err != nil {
+		return httpx.BadRequest("Invalid schedule ID.")
+	}
+	petugasID, err := uuid.Parse(c.Params("petugasId"))
+	if err != nil {
+		return httpx.BadRequest("Invalid petugas ID.")
+	}
+	var req domain.RespondLiturgiPetugasMemberRequest
+	if err := decodeStrictJSON(c, &req); err != nil {
+		return err
+	}
+	res, err := h.service.RespondPetugasMember(c.Context(), p, eventID, petugasID, req)
+	if err != nil {
+		return err
+	}
+	return httpx.OK(c, res)
+}
+
 // ApprovePengganti atomically promotes a proposed substitute onto the active assignment.
 //
 //	@Summary		Approve proposed substitute

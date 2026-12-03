@@ -52,6 +52,8 @@ type Tx struct {
 	LiturgiLagu *LiturgiLaguClient
 	// LiturgiPetugas is the client for interacting with the LiturgiPetugas builders.
 	LiturgiPetugas *LiturgiPetugasClient
+	// LiturgiPetugasMemberConfirmation is the client for interacting with the LiturgiPetugasMemberConfirmation builders.
+	LiturgiPetugasMemberConfirmation *LiturgiPetugasMemberConfirmationClient
 	// Lookup is the client for interacting with the Lookup builders.
 	Lookup *LookupClient
 	// OrgInvite is the client for interacting with the OrgInvite builders.
@@ -247,6 +249,7 @@ func (tx *Tx) init() {
 	tx.LiturgiBidang = NewLiturgiBidangClient(tx.config)
 	tx.LiturgiLagu = NewLiturgiLaguClient(tx.config)
 	tx.LiturgiPetugas = NewLiturgiPetugasClient(tx.config)
+	tx.LiturgiPetugasMemberConfirmation = NewLiturgiPetugasMemberConfirmationClient(tx.config)
 	tx.Lookup = NewLookupClient(tx.config)
 	tx.OrgInvite = NewOrgInviteClient(tx.config)
 	tx.OrgJabatan = NewOrgJabatanClient(tx.config)

@@ -8,6 +8,7 @@ import (
 	"github.com/paroki/domus/ent"
 	"github.com/paroki/domus/ent/event"
 	"github.com/paroki/domus/ent/liturgipetugas"
+	"github.com/paroki/domus/ent/liturgipetugasmemberconfirmation"
 	"github.com/paroki/domus/ent/orgmember"
 	"github.com/paroki/domus/ent/tenant"
 	"github.com/paroki/domus/ent/tenantmember"
@@ -242,4 +243,83 @@ func (r *Repository) ListScheduledMassEventsBetween(ctx context.Context, from, t
 			event.StartAtLTE(to),
 		).
 		All(ctx)
+}
+
+// IsActiveOrgMember reports whether userID is an active non-deleted member of orgID.
+func (r *Repository) IsActiveOrgMember(ctx context.Context, orgID, userID uuid.UUID) (bool, error) {
+	isMember, err := r.client.OrgMember.Query().
+		Where(
+			orgmember.OrgIDEQ(orgID),
+			orgmember.UserIDEQ(userID),
+			orgmember.StatusEQ(orgmember.StatusActive),
+		).
+		Exist(ctx)
+	if err != nil || !isMember {
+		return false, err
+	}
+	return r.client.User.Query().
+		Where(user.IDEQ(userID), user.DeletedAtIsNil()).
+		Exist(ctx)
+}
+
+// UpsertPetugasMemberConfirmation creates or updates an org member's personal attendance confirmation for a petugas row.
+func (r *Repository) UpsertPetugasMemberConfirmation(
+	ctx context.Context,
+	parokiID, petugasID, userID uuid.UUID,
+	status liturgipetugasmemberconfirmation.Status,
+	note *string,
+	respondedAt time.Time,
+) (*ent.LiturgiPetugasMemberConfirmation, error) {
+	existing, err := r.client.LiturgiPetugasMemberConfirmation.Query().
+		Where(
+			liturgipetugasmemberconfirmation.PetugasIDEQ(petugasID),
+			liturgipetugasmemberconfirmation.UserIDEQ(userID),
+		).
+		Only(ctx)
+	if err != nil {
+		if !ent.IsNotFound(err) {
+			return nil, err
+		}
+		q := r.client.LiturgiPetugasMemberConfirmation.Create().
+			SetParokiID(parokiID).
+			SetPetugasID(petugasID).
+			SetUserID(userID).
+			SetStatus(status).
+			SetRespondedAt(respondedAt)
+		if note != nil {
+			q.SetNote(*note)
+		}
+		return q.Save(ctx)
+	}
+	upd := r.client.LiturgiPetugasMemberConfirmation.UpdateOneID(existing.ID).
+		SetStatus(status).
+		SetRespondedAt(respondedAt)
+	if note != nil {
+		upd.SetNote(*note)
+	} else {
+		upd.ClearNote()
+	}
+	return upd.Save(ctx)
+}
+
+// ListPetugasMemberConfirmations returns member confirmations for the given petugasIDs in parokiID.
+func (r *Repository) ListPetugasMemberConfirmations(ctx context.Context, parokiID uuid.UUID, petugasIDs []uuid.UUID) ([]*ent.LiturgiPetugasMemberConfirmation, error) {
+	if len(petugasIDs) == 0 {
+		return nil, nil
+	}
+	return r.client.LiturgiPetugasMemberConfirmation.Query().
+		Where(
+			liturgipetugasmemberconfirmation.ParokiIDEQ(parokiID),
+			liturgipetugasmemberconfirmation.PetugasIDIn(petugasIDs...),
+		).
+		Order(ent.Asc(liturgipetugasmemberconfirmation.FieldRespondedAt)).
+		All(ctx)
+}
+
+// DeletePetugasMemberConfirmationsByPetugasID deletes all member confirmations for petugasID.
+func (r *Repository) DeletePetugasMemberConfirmationsByPetugasID(ctx context.Context, petugasID uuid.UUID) error {
+	_, err := r.client.LiturgiPetugasMemberConfirmation.Delete().
+		Where(liturgipetugasmemberconfirmation.PetugasIDEQ(petugasID)).
+		Exec(ctx)
+	return err
 }

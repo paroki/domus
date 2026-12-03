@@ -4,6 +4,7 @@ package ent
 
 import (
 	"context"
+	"database/sql/driver"
 	"fmt"
 	"math"
 
@@ -13,16 +14,18 @@ import (
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
 	"github.com/paroki/domus/ent/liturgipetugas"
+	"github.com/paroki/domus/ent/liturgipetugasmemberconfirmation"
 	"github.com/paroki/domus/ent/predicate"
 )
 
 // LiturgiPetugasQuery is the builder for querying LiturgiPetugas entities.
 type LiturgiPetugasQuery struct {
 	config
-	ctx        *QueryContext
-	order      []liturgipetugas.OrderOption
-	inters     []Interceptor
-	predicates []predicate.LiturgiPetugas
+	ctx                     *QueryContext
+	order                   []liturgipetugas.OrderOption
+	inters                  []Interceptor
+	predicates              []predicate.LiturgiPetugas
+	withMemberConfirmations *LiturgiPetugasMemberConfirmationQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -57,6 +60,28 @@ func (_q *LiturgiPetugasQuery) Unique(unique bool) *LiturgiPetugasQuery {
 func (_q *LiturgiPetugasQuery) Order(o ...liturgipetugas.OrderOption) *LiturgiPetugasQuery {
 	_q.order = append(_q.order, o...)
 	return _q
+}
+
+// QueryMemberConfirmations chains the current query on the "member_confirmations" edge.
+func (_q *LiturgiPetugasQuery) QueryMemberConfirmations() *LiturgiPetugasMemberConfirmationQuery {
+	query := (&LiturgiPetugasMemberConfirmationClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(liturgipetugas.Table, liturgipetugas.FieldID, selector),
+			sqlgraph.To(liturgipetugasmemberconfirmation.Table, liturgipetugasmemberconfirmation.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, liturgipetugas.MemberConfirmationsTable, liturgipetugas.MemberConfirmationsColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
 }
 
 // First returns the first LiturgiPetugas entity from the query.
@@ -246,15 +271,27 @@ func (_q *LiturgiPetugasQuery) Clone() *LiturgiPetugasQuery {
 		return nil
 	}
 	return &LiturgiPetugasQuery{
-		config:     _q.config,
-		ctx:        _q.ctx.Clone(),
-		order:      append([]liturgipetugas.OrderOption{}, _q.order...),
-		inters:     append([]Interceptor{}, _q.inters...),
-		predicates: append([]predicate.LiturgiPetugas{}, _q.predicates...),
+		config:                  _q.config,
+		ctx:                     _q.ctx.Clone(),
+		order:                   append([]liturgipetugas.OrderOption{}, _q.order...),
+		inters:                  append([]Interceptor{}, _q.inters...),
+		predicates:              append([]predicate.LiturgiPetugas{}, _q.predicates...),
+		withMemberConfirmations: _q.withMemberConfirmations.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
 	}
+}
+
+// WithMemberConfirmations tells the query-builder to eager-load the nodes that are connected to
+// the "member_confirmations" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *LiturgiPetugasQuery) WithMemberConfirmations(opts ...func(*LiturgiPetugasMemberConfirmationQuery)) *LiturgiPetugasQuery {
+	query := (&LiturgiPetugasMemberConfirmationClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withMemberConfirmations = query
+	return _q
 }
 
 // GroupBy is used to group vertices by one or more fields/columns.
@@ -333,8 +370,11 @@ func (_q *LiturgiPetugasQuery) prepareQuery(ctx context.Context) error {
 
 func (_q *LiturgiPetugasQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*LiturgiPetugas, error) {
 	var (
-		nodes = []*LiturgiPetugas{}
-		_spec = _q.querySpec()
+		nodes       = []*LiturgiPetugas{}
+		_spec       = _q.querySpec()
+		loadedTypes = [1]bool{
+			_q.withMemberConfirmations != nil,
+		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
 		return (*LiturgiPetugas).scanValues(nil, columns)
@@ -342,6 +382,7 @@ func (_q *LiturgiPetugasQuery) sqlAll(ctx context.Context, hooks ...queryHook) (
 	_spec.Assign = func(columns []string, values []any) error {
 		node := &LiturgiPetugas{config: _q.config}
 		nodes = append(nodes, node)
+		node.Edges.loadedTypes = loadedTypes
 		return node.assignValues(columns, values)
 	}
 	for i := range hooks {
@@ -353,7 +394,47 @@ func (_q *LiturgiPetugasQuery) sqlAll(ctx context.Context, hooks ...queryHook) (
 	if len(nodes) == 0 {
 		return nodes, nil
 	}
+	if query := _q.withMemberConfirmations; query != nil {
+		if err := _q.loadMemberConfirmations(ctx, query, nodes,
+			func(n *LiturgiPetugas) { n.Edges.MemberConfirmations = []*LiturgiPetugasMemberConfirmation{} },
+			func(n *LiturgiPetugas, e *LiturgiPetugasMemberConfirmation) {
+				n.Edges.MemberConfirmations = append(n.Edges.MemberConfirmations, e)
+			}); err != nil {
+			return nil, err
+		}
+	}
 	return nodes, nil
+}
+
+func (_q *LiturgiPetugasQuery) loadMemberConfirmations(ctx context.Context, query *LiturgiPetugasMemberConfirmationQuery, nodes []*LiturgiPetugas, init func(*LiturgiPetugas), assign func(*LiturgiPetugas, *LiturgiPetugasMemberConfirmation)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[uuid.UUID]*LiturgiPetugas)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(liturgipetugasmemberconfirmation.FieldPetugasID)
+	}
+	query.Where(predicate.LiturgiPetugasMemberConfirmation(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(liturgipetugas.MemberConfirmationsColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.PetugasID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "petugas_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
 }
 
 func (_q *LiturgiPetugasQuery) sqlCount(ctx context.Context) (int, error) {

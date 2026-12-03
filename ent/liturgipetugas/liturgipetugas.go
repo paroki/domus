@@ -8,6 +8,7 @@ import (
 
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
+	"entgo.io/ent/dialect/sql/sqlgraph"
 	"github.com/google/uuid"
 )
 
@@ -52,8 +53,17 @@ const (
 	FieldSubstituteOrgID = "substitute_org_id"
 	// FieldSubstituteName holds the string denoting the substitute_name field in the database.
 	FieldSubstituteName = "substitute_name"
+	// EdgeMemberConfirmations holds the string denoting the member_confirmations edge name in mutations.
+	EdgeMemberConfirmations = "member_confirmations"
 	// Table holds the table name of the liturgipetugas in the database.
 	Table = "liturgi_petugas"
+	// MemberConfirmationsTable is the table that holds the member_confirmations relation/edge.
+	MemberConfirmationsTable = "liturgi_petugas_member_confirmations"
+	// MemberConfirmationsInverseTable is the table name for the LiturgiPetugasMemberConfirmation entity.
+	// It exists in this package in order to avoid circular dependency with the "liturgipetugasmemberconfirmation" package.
+	MemberConfirmationsInverseTable = "liturgi_petugas_member_confirmations"
+	// MemberConfirmationsColumn is the table column denoting the member_confirmations relation/edge.
+	MemberConfirmationsColumn = "petugas_id"
 )
 
 // Columns holds all SQL columns for liturgipetugas fields.
@@ -258,4 +268,25 @@ func BySubstituteOrgID(opts ...sql.OrderTermOption) OrderOption {
 // BySubstituteName orders the results by the substitute_name field.
 func BySubstituteName(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldSubstituteName, opts...).ToFunc()
+}
+
+// ByMemberConfirmationsCount orders the results by member_confirmations count.
+func ByMemberConfirmationsCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newMemberConfirmationsStep(), opts...)
+	}
+}
+
+// ByMemberConfirmations orders the results by member_confirmations terms.
+func ByMemberConfirmations(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newMemberConfirmationsStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
+func newMemberConfirmationsStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(MemberConfirmationsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, MemberConfirmationsTable, MemberConfirmationsColumn),
+	)
 }

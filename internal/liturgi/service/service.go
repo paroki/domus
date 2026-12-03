@@ -448,6 +448,10 @@ func (s *Service) ListMyTugas(
 	if err != nil {
 		return nil, err
 	}
+	memberConfsByPetugas, myMemberConfByPetugas, err := s.loadMemberConfirmationsForPetugas(ctx, p.ParokiID, p.UserID, petugasRows)
+	if err != nil {
+		return nil, err
+	}
 	bidangRows, err := s.repo.ListBidang(ctx, p.ParokiID)
 	if err != nil {
 		return nil, err
@@ -522,23 +526,27 @@ func (s *Service) ListMyTugas(
 			canRespond = adm
 		}
 
+		canConfirmMember := ev.Status != "cancelled" && row.OrgID != nil && string(row.Status) != "declined" && memberOrgSet[*row.OrgID]
 		items = append(items, tugasItem{
 			resp: domain.LiturgiTugasResponse{
-				PetugasID:       row.ID,
-				EventID:         ev.ID,
-				EventTitle:      ev.Title,
-				StartAt:         ev.StartAt,
-				EndAt:           ev.EndAt,
-				Location:        ev.Location,
-				Role:            string(row.Role),
-				SlotLabel:       row.SlotLabel,
-				Status:          string(row.Status),
-				AssignmentScope: scope,
-				AssignedName:    assignedName,
-				BidangOrgID:     bidangOrgByRole[string(row.Role)],
-				SubstituteName:  row.SubstituteName,
-				CanRespond:      canRespond,
-				Note:            row.Note,
+				PetugasID:            row.ID,
+				EventID:              ev.ID,
+				EventTitle:           ev.Title,
+				StartAt:              ev.StartAt,
+				EndAt:                ev.EndAt,
+				Location:             ev.Location,
+				Role:                 string(row.Role),
+				SlotLabel:            row.SlotLabel,
+				Status:               string(row.Status),
+				AssignmentScope:      scope,
+				AssignedName:         assignedName,
+				BidangOrgID:          bidangOrgByRole[string(row.Role)],
+				SubstituteName:       row.SubstituteName,
+				CanRespond:           canRespond,
+				CanConfirmMember:     canConfirmMember,
+				MyMemberConfirmation: myMemberConfByPetugas[row.ID],
+				MemberConfirmations:  memberConfsByPetugas[row.ID],
+				Note:                 row.Note,
 			},
 			createdAt: row.CreatedAt,
 		})
@@ -709,6 +717,34 @@ func (s *Service) enrichJadwal(ctx context.Context, p authx.Principal, events []
 		return nil, err
 	}
 
+	memberConfsByPetugas, myMemberConfByPetugas, err := s.loadMemberConfirmationsForPetugas(ctx, p.ParokiID, p.UserID, petugasRows)
+	if err != nil {
+		return nil, err
+	}
+	memberOrgSet := make(map[uuid.UUID]bool)
+	if s.orgs != nil {
+		hasOrgPetugas := false
+		for _, row := range petugasRows {
+			if row.OrgID != nil {
+				hasOrgPetugas = true
+				break
+			}
+		}
+		if hasOrgPetugas {
+			myOrgs, err := s.orgs.ListUserOrgs(ctx, p.ParokiID, p.UserID)
+			if err != nil {
+				return nil, err
+			}
+			for _, o := range myOrgs {
+				memberOrgSet[o.ID] = true
+			}
+		}
+	}
+	eventStatusByID := make(map[uuid.UUID]string, len(events))
+	for _, ev := range events {
+		eventStatusByID[ev.ID] = ev.Status
+	}
+
 	orgAdminCache := make(map[uuid.UUID]bool)
 	canManageLaguByEvent := make(map[uuid.UUID]bool, len(eventIDs))
 	petugasByEvent := make(map[uuid.UUID][]domain.LiturgiPetugasResponse, len(eventIDs))
@@ -745,7 +781,15 @@ func (s *Service) enrichJadwal(ctx context.Context, p authx.Principal, events []
 			}
 		}
 		canApprove := canEdit && hasProposedSubstitute(row)
-		petugasByEvent[row.EventID] = append(petugasByEvent[row.EventID], toPetugasResponse(row, canRespond, canEdit, canRespond, canApprove))
+		canConfirmMember := eventStatusByID[row.EventID] != "cancelled" &&
+			row.OrgID != nil &&
+			string(row.Status) != "declined" &&
+			memberOrgSet[*row.OrgID]
+		resp := toPetugasResponse(row, canRespond, canEdit, canRespond, canApprove)
+		resp.CanConfirmMember = canConfirmMember
+		resp.MyMemberConfirmation = myMemberConfByPetugas[row.ID]
+		resp.MemberConfirmations = memberConfsByPetugas[row.ID]
+		petugasByEvent[row.EventID] = append(petugasByEvent[row.EventID], resp)
 	}
 
 	laguByEvent := make(map[uuid.UUID][]domain.LiturgiLaguResponse, len(eventIDs))
@@ -841,6 +885,67 @@ func mapEventError(err error) error {
 	default:
 		return err
 	}
+}
+
+func (s *Service) loadMemberConfirmationsForPetugas(
+	ctx context.Context,
+	parokiID, callerUserID uuid.UUID,
+	rows []*ent.LiturgiPetugas,
+) (map[uuid.UUID][]domain.LiturgiPetugasMemberConfirmationResponse, map[uuid.UUID]*domain.LiturgiPetugasMemberConfirmationResponse, error) {
+	byPetugas := make(map[uuid.UUID][]domain.LiturgiPetugasMemberConfirmationResponse)
+	myByPetugas := make(map[uuid.UUID]*domain.LiturgiPetugasMemberConfirmationResponse)
+	petugasIDs := make([]uuid.UUID, 0, len(rows))
+	for _, row := range rows {
+		if row.OrgID != nil {
+			petugasIDs = append(petugasIDs, row.ID)
+		}
+	}
+	if len(petugasIDs) == 0 {
+		return byPetugas, myByPetugas, nil
+	}
+
+	confs, err := s.repo.ListPetugasMemberConfirmations(ctx, parokiID, petugasIDs)
+	if err != nil {
+		return nil, nil, err
+	}
+	if len(confs) == 0 {
+		return byPetugas, myByPetugas, nil
+	}
+
+	userIDSet := make(map[uuid.UUID]struct{}, len(confs))
+	userIDs := make([]uuid.UUID, 0, len(confs))
+	for _, c := range confs {
+		if _, ok := userIDSet[c.UserID]; !ok {
+			userIDSet[c.UserID] = struct{}{}
+			userIDs = append(userIDs, c.UserID)
+		}
+	}
+	usersByID, err := s.repo.LoadUsers(ctx, userIDs)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	for _, c := range confs {
+		userName := ""
+		if u, ok := usersByID[c.UserID]; ok {
+			userName = u.Name
+		}
+		dto := domain.LiturgiPetugasMemberConfirmationResponse{
+			ID:          c.ID,
+			PetugasID:   c.PetugasID,
+			UserID:      c.UserID,
+			UserName:    userName,
+			Status:      string(c.Status),
+			Note:        c.Note,
+			RespondedAt: c.RespondedAt,
+		}
+		byPetugas[c.PetugasID] = append(byPetugas[c.PetugasID], dto)
+		if c.UserID == callerUserID {
+			copyDTO := dto
+			myByPetugas[c.PetugasID] = &copyDTO
+		}
+	}
+	return byPetugas, myByPetugas, nil
 }
 
 func toPetugasResponse(row *ent.LiturgiPetugas, canConfirm, canEdit, canRespond, canApproveSubstitute bool) domain.LiturgiPetugasResponse {

@@ -4,6 +4,7 @@ import (
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/entsql"
 	"entgo.io/ent/schema"
+	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
 	"entgo.io/ent/schema/index"
 	"github.com/google/uuid"
@@ -46,6 +47,13 @@ func (LiturgiPetugas) Fields() []ent.Field {
 		field.UUID("substitute_user_id", uuid.UUID{}).Optional().Nillable(),
 		field.UUID("substitute_org_id", uuid.UUID{}).Optional().Nillable(),
 		field.String("substitute_name").Optional().Nillable(),
+	}
+}
+
+// Edges returns the intra-feature edges of the LiturgiPetugas entity.
+func (LiturgiPetugas) Edges() []ent.Edge {
+	return []ent.Edge{
+		edge.To("member_confirmations", LiturgiPetugasMemberConfirmation.Type),
 	}
 }
 

@@ -66,6 +66,9 @@ type LiturgiLagu func(*sql.Selector)
 // LiturgiPetugas is the predicate function for liturgipetugas builders.
 type LiturgiPetugas func(*sql.Selector)
 
+// LiturgiPetugasMemberConfirmation is the predicate function for liturgipetugasmemberconfirmation builders.
+type LiturgiPetugasMemberConfirmation func(*sql.Selector)
+
 // Lookup is the predicate function for lookup builders.
 type Lookup func(*sql.Selector)
 

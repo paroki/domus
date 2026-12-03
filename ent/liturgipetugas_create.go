@@ -12,6 +12,7 @@ import (
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
 	"github.com/paroki/domus/ent/liturgipetugas"
+	"github.com/paroki/domus/ent/liturgipetugasmemberconfirmation"
 )
 
 // LiturgiPetugasCreate is the builder for creating a LiturgiPetugas entity.
@@ -255,6 +256,21 @@ func (_c *LiturgiPetugasCreate) SetNillableID(v *uuid.UUID) *LiturgiPetugasCreat
 	return _c
 }
 
+// AddMemberConfirmationIDs adds the "member_confirmations" edge to the LiturgiPetugasMemberConfirmation entity by IDs.
+func (_c *LiturgiPetugasCreate) AddMemberConfirmationIDs(ids ...uuid.UUID) *LiturgiPetugasCreate {
+	_c.mutation.AddMemberConfirmationIDs(ids...)
+	return _c
+}
+
+// AddMemberConfirmations adds the "member_confirmations" edges to the LiturgiPetugasMemberConfirmation entity.
+func (_c *LiturgiPetugasCreate) AddMemberConfirmations(v ...*LiturgiPetugasMemberConfirmation) *LiturgiPetugasCreate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddMemberConfirmationIDs(ids...)
+}
+
 // Mutation returns the LiturgiPetugasMutation object of the builder.
 func (_c *LiturgiPetugasCreate) Mutation() *LiturgiPetugasMutation {
 	return _c.mutation
@@ -464,6 +480,22 @@ func (_c *LiturgiPetugasCreate) createSpec() (*LiturgiPetugas, *sqlgraph.CreateS
 	if value, ok := _c.mutation.SubstituteName(); ok {
 		_spec.SetField(liturgipetugas.FieldSubstituteName, field.TypeString, value)
 		_node.SubstituteName = &value
+	}
+	if nodes := _c.mutation.MemberConfirmationsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   liturgipetugas.MemberConfirmationsTable,
+			Columns: []string{liturgipetugas.MemberConfirmationsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(liturgipetugasmemberconfirmation.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec
 }

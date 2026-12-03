@@ -13,6 +13,7 @@ import (
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
 	"github.com/paroki/domus/ent/liturgipetugas"
+	"github.com/paroki/domus/ent/liturgipetugasmemberconfirmation"
 	"github.com/paroki/domus/ent/predicate"
 )
 
@@ -325,9 +326,45 @@ func (_u *LiturgiPetugasUpdate) ClearSubstituteName() *LiturgiPetugasUpdate {
 	return _u
 }
 
+// AddMemberConfirmationIDs adds the "member_confirmations" edge to the LiturgiPetugasMemberConfirmation entity by IDs.
+func (_u *LiturgiPetugasUpdate) AddMemberConfirmationIDs(ids ...uuid.UUID) *LiturgiPetugasUpdate {
+	_u.mutation.AddMemberConfirmationIDs(ids...)
+	return _u
+}
+
+// AddMemberConfirmations adds the "member_confirmations" edges to the LiturgiPetugasMemberConfirmation entity.
+func (_u *LiturgiPetugasUpdate) AddMemberConfirmations(v ...*LiturgiPetugasMemberConfirmation) *LiturgiPetugasUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddMemberConfirmationIDs(ids...)
+}
+
 // Mutation returns the LiturgiPetugasMutation object of the builder.
 func (_u *LiturgiPetugasUpdate) Mutation() *LiturgiPetugasMutation {
 	return _u.mutation
+}
+
+// ClearMemberConfirmations clears all "member_confirmations" edges to the LiturgiPetugasMemberConfirmation entity.
+func (_u *LiturgiPetugasUpdate) ClearMemberConfirmations() *LiturgiPetugasUpdate {
+	_u.mutation.ClearMemberConfirmations()
+	return _u
+}
+
+// RemoveMemberConfirmationIDs removes the "member_confirmations" edge to LiturgiPetugasMemberConfirmation entities by IDs.
+func (_u *LiturgiPetugasUpdate) RemoveMemberConfirmationIDs(ids ...uuid.UUID) *LiturgiPetugasUpdate {
+	_u.mutation.RemoveMemberConfirmationIDs(ids...)
+	return _u
+}
+
+// RemoveMemberConfirmations removes "member_confirmations" edges to LiturgiPetugasMemberConfirmation entities.
+func (_u *LiturgiPetugasUpdate) RemoveMemberConfirmations(v ...*LiturgiPetugasMemberConfirmation) *LiturgiPetugasUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveMemberConfirmationIDs(ids...)
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -487,6 +524,51 @@ func (_u *LiturgiPetugasUpdate) sqlSave(ctx context.Context) (_node int, err err
 	}
 	if _u.mutation.SubstituteNameCleared() {
 		_spec.ClearField(liturgipetugas.FieldSubstituteName, field.TypeString)
+	}
+	if _u.mutation.MemberConfirmationsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   liturgipetugas.MemberConfirmationsTable,
+			Columns: []string{liturgipetugas.MemberConfirmationsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(liturgipetugasmemberconfirmation.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedMemberConfirmationsIDs(); len(nodes) > 0 && !_u.mutation.MemberConfirmationsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   liturgipetugas.MemberConfirmationsTable,
+			Columns: []string{liturgipetugas.MemberConfirmationsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(liturgipetugasmemberconfirmation.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.MemberConfirmationsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   liturgipetugas.MemberConfirmationsTable,
+			Columns: []string{liturgipetugas.MemberConfirmationsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(liturgipetugasmemberconfirmation.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
@@ -804,9 +886,45 @@ func (_u *LiturgiPetugasUpdateOne) ClearSubstituteName() *LiturgiPetugasUpdateOn
 	return _u
 }
 
+// AddMemberConfirmationIDs adds the "member_confirmations" edge to the LiturgiPetugasMemberConfirmation entity by IDs.
+func (_u *LiturgiPetugasUpdateOne) AddMemberConfirmationIDs(ids ...uuid.UUID) *LiturgiPetugasUpdateOne {
+	_u.mutation.AddMemberConfirmationIDs(ids...)
+	return _u
+}
+
+// AddMemberConfirmations adds the "member_confirmations" edges to the LiturgiPetugasMemberConfirmation entity.
+func (_u *LiturgiPetugasUpdateOne) AddMemberConfirmations(v ...*LiturgiPetugasMemberConfirmation) *LiturgiPetugasUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddMemberConfirmationIDs(ids...)
+}
+
 // Mutation returns the LiturgiPetugasMutation object of the builder.
 func (_u *LiturgiPetugasUpdateOne) Mutation() *LiturgiPetugasMutation {
 	return _u.mutation
+}
+
+// ClearMemberConfirmations clears all "member_confirmations" edges to the LiturgiPetugasMemberConfirmation entity.
+func (_u *LiturgiPetugasUpdateOne) ClearMemberConfirmations() *LiturgiPetugasUpdateOne {
+	_u.mutation.ClearMemberConfirmations()
+	return _u
+}
+
+// RemoveMemberConfirmationIDs removes the "member_confirmations" edge to LiturgiPetugasMemberConfirmation entities by IDs.
+func (_u *LiturgiPetugasUpdateOne) RemoveMemberConfirmationIDs(ids ...uuid.UUID) *LiturgiPetugasUpdateOne {
+	_u.mutation.RemoveMemberConfirmationIDs(ids...)
+	return _u
+}
+
+// RemoveMemberConfirmations removes "member_confirmations" edges to LiturgiPetugasMemberConfirmation entities.
+func (_u *LiturgiPetugasUpdateOne) RemoveMemberConfirmations(v ...*LiturgiPetugasMemberConfirmation) *LiturgiPetugasUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveMemberConfirmationIDs(ids...)
 }
 
 // Where appends a list predicates to the LiturgiPetugasUpdate builder.
@@ -996,6 +1114,51 @@ func (_u *LiturgiPetugasUpdateOne) sqlSave(ctx context.Context) (_node *LiturgiP
 	}
 	if _u.mutation.SubstituteNameCleared() {
 		_spec.ClearField(liturgipetugas.FieldSubstituteName, field.TypeString)
+	}
+	if _u.mutation.MemberConfirmationsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   liturgipetugas.MemberConfirmationsTable,
+			Columns: []string{liturgipetugas.MemberConfirmationsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(liturgipetugasmemberconfirmation.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedMemberConfirmationsIDs(); len(nodes) > 0 && !_u.mutation.MemberConfirmationsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   liturgipetugas.MemberConfirmationsTable,
+			Columns: []string{liturgipetugas.MemberConfirmationsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(liturgipetugasmemberconfirmation.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.MemberConfirmationsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   liturgipetugas.MemberConfirmationsTable,
+			Columns: []string{liturgipetugas.MemberConfirmationsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(liturgipetugasmemberconfirmation.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	_node = &LiturgiPetugas{config: _u.config}
 	_spec.Assign = _node.assignValues

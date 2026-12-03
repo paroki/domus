@@ -1158,3 +1158,200 @@ func (s *LiturgiFeatureSuite) TestRespondPetugas_ProposedSubstituteConfirmAndDec
 	// Confirm proposedCount didn't increase on substitute decline (checked before re-propose above; ensure initialProposed was from primary).
 	_ = initialProposed
 }
+
+func (s *LiturgiFeatureSuite) TestRespondPetugasMember_LifecycleAndCleanup() {
+	seed := s.seedParish()
+	ctx := context.Background()
+
+	// Add member@paroki.org as an active regular member of seed.orgID.
+	s.loginViaOTP("orgadmin@paroki.org")
+	s.SetHeader("X-Paroki-Id", seed.parokiID.String())
+	s.Request(fmt.Sprintf("/api/orgs/%s/members", seed.orgID), http.MethodPost, orgdomain.AddOrgMemberRequest{
+		Email: "member@paroki.org",
+		Name:  "Umat Biasa",
+		Role:  "member",
+	})
+	s.Created()
+
+	// Create a second org for org_id change cleanup test.
+	s.loginViaOTP("padmin@paroki.org")
+	s.SetHeader("X-Paroki-Id", seed.parokiID.String())
+	s.Request("/api/orgs", http.MethodPost, orgdomain.CreateOrganizationRequest{
+		Jenis:             "komunitas",
+		Code:              2,
+		Slug:              "sie-lit-lektor",
+		Name:              "Seksi Lektor",
+		InitialAdminEmail: "leader@paroki.org",
+		InitialAdminName:  "Koordinator Lektor",
+	})
+	s.Created()
+	org2ID := testutil.DecodeAs[orgdomain.OrganizationResponse](s).Data.ID
+
+	// Create scheduled Mass and cancelled Mass.
+	s.loginViaOTP("litadmin@paroki.org")
+	s.SetHeader("X-Paroki-Id", seed.parokiID.String())
+	now := time.Now().UTC()
+	s.Request("/api/liturgi/jadwal", http.MethodPost, domain.CreateLiturgiJadwalRequest{
+		Title:   "Misa Minggu",
+		StartAt: now.Add(48 * time.Hour),
+		EndAt:   now.Add(49 * time.Hour),
+	})
+	s.Created()
+	schedID := testutil.DecodeAs[domain.LiturgiJadwalResponse](s).Data.ID
+
+	s.Request("/api/liturgi/jadwal", http.MethodPost, domain.CreateLiturgiJadwalRequest{
+		Title:   "Misa Batal",
+		StartAt: now.Add(72 * time.Hour),
+		EndAt:   now.Add(73 * time.Hour),
+	})
+	s.Created()
+	cancelledSchedID := testutil.DecodeAs[domain.LiturgiJadwalResponse](s).Data.ID
+
+	// Assign orgID to a non-kor role ("lektor") to verify uniform scope across all roles.
+	s.Request(fmt.Sprintf("/api/liturgi/jadwal/%s/petugas", schedID), http.MethodPost, domain.CreateLiturgiPetugasRequest{
+		Role:  "lektor",
+		OrgID: &seed.orgID,
+	})
+	s.Created()
+	petugasID := testutil.DecodeAs[domain.LiturgiPetugasResponse](s).Data.ID
+
+	// Also assign orgID to cancelledSchedID, then cancel the schedule.
+	s.Request(fmt.Sprintf("/api/liturgi/jadwal/%s/petugas", cancelledSchedID), http.MethodPost, domain.CreateLiturgiPetugasRequest{
+		Role:  "kor",
+		OrgID: &seed.orgID,
+	})
+	s.Created()
+	cancelledPetugasID := testutil.DecodeAs[domain.LiturgiPetugasResponse](s).Data.ID
+
+	cancelledStatus := "cancelled"
+	s.Request(fmt.Sprintf("/api/liturgi/jadwal/%s", cancelledSchedID), http.MethodPatch, domain.UpdateLiturgiJadwalRequest{
+		Status: &cancelledStatus,
+	})
+	s.OK()
+
+	// 1. Non-member (leader@paroki.org) receives 403.
+	s.loginViaOTP("leader@paroki.org")
+	s.SetHeader("X-Paroki-Id", seed.parokiID.String())
+	s.Request(fmt.Sprintf("/api/liturgi/jadwal/%s/petugas/%s/member-confirmation", schedID, petugasID), http.MethodPut, domain.RespondLiturgiPetugasMemberRequest{
+		Status: "confirmed",
+	})
+	s.Forbidden()
+
+	// 2. Active org member confirms personal attendance (with note), then updates to declined.
+	s.loginViaOTP("member@paroki.org")
+	s.SetHeader("X-Paroki-Id", seed.parokiID.String())
+	note := "Hadir 15 menit sebelumnya"
+	s.Request(fmt.Sprintf("/api/liturgi/jadwal/%s/petugas/%s/member-confirmation", schedID, petugasID), http.MethodPut, domain.RespondLiturgiPetugasMemberRequest{
+		Status: "confirmed",
+		Note:   &note,
+	})
+	s.OK()
+	confResp := testutil.DecodeAs[domain.LiturgiPetugasMemberConfirmationResponse](s).Data
+	s.Equal("confirmed", confResp.Status)
+	s.Equal(seed.memberID, confResp.UserID)
+	s.Equal("Umat Biasa", confResp.UserName)
+	s.Require().NotNil(confResp.Note)
+	s.Equal(note, *confResp.Note)
+
+	// Verify no notification emitted to orgAdmin.
+	notifCount, err := s.client.UserNotificationLog.Query().
+		Where(usernotificationlog.UserIDEQ(seed.orgAdminID)).
+		Count(ctx)
+	s.Require().NoError(err)
+	_ = notifCount // baseline; verify member-confirmation didn't create any notification for petugasID
+	petugasNotifCount, err := s.client.UserNotificationLog.Query().
+		Where(
+			usernotificationlog.UserIDEQ(seed.orgAdminID),
+			usernotificationlog.RefIDEQ(petugasID),
+		).Count(ctx)
+	s.Require().NoError(err)
+	s.Equal(0, petugasNotifCount)
+
+	// Verify GetJadwal returns canConfirmMember, myMemberConfirmation, memberConfirmations for member.
+	s.Request(fmt.Sprintf("/api/liturgi/jadwal/%s", schedID), http.MethodGet, nil)
+	s.OK()
+	jadwal := testutil.DecodeAs[domain.LiturgiJadwalResponse](s).Data
+	s.Require().Len(jadwal.Petugas, 1)
+	s.True(jadwal.Petugas[0].CanConfirmMember)
+	s.Require().NotNil(jadwal.Petugas[0].MyMemberConfirmation)
+	s.Equal("confirmed", jadwal.Petugas[0].MyMemberConfirmation.Status)
+	s.Require().Len(jadwal.Petugas[0].MemberConfirmations, 1)
+	s.Equal("Umat Biasa", jadwal.Petugas[0].MemberConfirmations[0].UserName)
+
+	// Verify ListMyTugas returns canConfirmMember, myMemberConfirmation, memberConfirmations.
+	memberPrincipal := authx.Principal{UserID: seed.memberID, ParokiID: seed.parokiID}
+	tugasList, err := s.liturgiFeature.ListMyTugas(ctx, memberPrincipal, domain.ListLiturgiTugasRequest{})
+	s.Require().NoError(err)
+	s.Require().Len(tugasList, 1)
+	s.True(tugasList[0].CanConfirmMember)
+	s.Require().NotNil(tugasList[0].MyMemberConfirmation)
+	s.Equal("confirmed", tugasList[0].MyMemberConfirmation.Status)
+	s.Len(tugasList[0].MemberConfirmations, 1)
+
+	// Verify parish-wide visibility: non-org member (leader) can view memberConfirmations in GetJadwal.
+	s.loginViaOTP("leader@paroki.org")
+	s.SetHeader("X-Paroki-Id", seed.parokiID.String())
+	s.Request(fmt.Sprintf("/api/liturgi/jadwal/%s", schedID), http.MethodGet, nil)
+	s.OK()
+	leaderJadwal := testutil.DecodeAs[domain.LiturgiJadwalResponse](s).Data
+	s.False(leaderJadwal.Petugas[0].CanConfirmMember)
+	s.Nil(leaderJadwal.Petugas[0].MyMemberConfirmation)
+	s.Require().Len(leaderJadwal.Petugas[0].MemberConfirmations, 1)
+
+	// 3. Cancelled Mass schedule rejects member confirmation with 422.
+	s.loginViaOTP("member@paroki.org")
+	s.SetHeader("X-Paroki-Id", seed.parokiID.String())
+	s.Request(fmt.Sprintf("/api/liturgi/jadwal/%s/petugas/%s/member-confirmation", cancelledSchedID, cancelledPetugasID), http.MethodPut, domain.RespondLiturgiPetugasMemberRequest{
+		Status: "confirmed",
+	})
+	s.UnprocessableEntity()
+
+	// 4. Declined petugas assignment rejects member confirmation with 422.
+	s.loginViaOTP("orgadmin@paroki.org")
+	s.SetHeader("X-Paroki-Id", seed.parokiID.String())
+	s.Request(fmt.Sprintf("/api/liturgi/jadwal/%s/petugas/%s/respond", schedID, petugasID), http.MethodPatch, domain.RespondLiturgiPetugasRequest{
+		Status:          "declined",
+		SubstituteOrgID: &org2ID,
+	})
+	s.OK()
+
+	s.loginViaOTP("member@paroki.org")
+	s.SetHeader("X-Paroki-Id", seed.parokiID.String())
+	s.Request(fmt.Sprintf("/api/liturgi/jadwal/%s/petugas/%s/member-confirmation", schedID, petugasID), http.MethodPut, domain.RespondLiturgiPetugasMemberRequest{
+		Status: "declined",
+	})
+	s.UnprocessableEntity()
+
+	// 5. ApprovePengganti promotes org2ID -> clears stale member confirmations for petugasID.
+	s.loginViaOTP("litadmin@paroki.org")
+	s.SetHeader("X-Paroki-Id", seed.parokiID.String())
+	s.Request(fmt.Sprintf("/api/liturgi/jadwal/%s/petugas/%s/approve-pengganti", schedID, petugasID), http.MethodPost, domain.ApproveLiturgiPenggantiRequest{
+		MarkConfirmed: true,
+	})
+	s.OK()
+
+	s.Request(fmt.Sprintf("/api/liturgi/jadwal/%s", schedID), http.MethodGet, nil)
+	s.OK()
+	afterApprove := testutil.DecodeAs[domain.LiturgiJadwalResponse](s).Data
+	s.Empty(afterApprove.Petugas[0].MemberConfirmations)
+
+	// 6. Leader (member of org2ID) confirms, then UpdatePetugas changes org_id -> clears stale confirmations.
+	s.loginViaOTP("leader@paroki.org")
+	s.SetHeader("X-Paroki-Id", seed.parokiID.String())
+	s.Request(fmt.Sprintf("/api/liturgi/jadwal/%s/petugas/%s/member-confirmation", schedID, petugasID), http.MethodPut, domain.RespondLiturgiPetugasMemberRequest{
+		Status: "confirmed",
+	})
+	s.OK()
+
+	s.loginViaOTP("litadmin@paroki.org")
+	s.SetHeader("X-Paroki-Id", seed.parokiID.String())
+	s.Request(fmt.Sprintf("/api/liturgi/jadwal/%s/petugas/%s", schedID, petugasID), http.MethodPatch, domain.UpdateLiturgiPetugasRequest{
+		OrgID: &seed.orgID,
+	})
+	s.OK()
+
+	s.Request(fmt.Sprintf("/api/liturgi/jadwal/%s", schedID), http.MethodGet, nil)
+	s.OK()
+	afterUpdate := testutil.DecodeAs[domain.LiturgiJadwalResponse](s).Data
+	s.Empty(afterUpdate.Petugas[0].MemberConfirmations)
+}

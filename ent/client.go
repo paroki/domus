@@ -36,6 +36,7 @@ import (
 	"github.com/paroki/domus/ent/liturgibidang"
 	"github.com/paroki/domus/ent/liturgilagu"
 	"github.com/paroki/domus/ent/liturgipetugas"
+	"github.com/paroki/domus/ent/liturgipetugasmemberconfirmation"
 	"github.com/paroki/domus/ent/lookup"
 	"github.com/paroki/domus/ent/organization"
 	"github.com/paroki/domus/ent/orginvite"
@@ -105,6 +106,8 @@ type Client struct {
 	LiturgiLagu *LiturgiLaguClient
 	// LiturgiPetugas is the client for interacting with the LiturgiPetugas builders.
 	LiturgiPetugas *LiturgiPetugasClient
+	// LiturgiPetugasMemberConfirmation is the client for interacting with the LiturgiPetugasMemberConfirmation builders.
+	LiturgiPetugasMemberConfirmation *LiturgiPetugasMemberConfirmationClient
 	// Lookup is the client for interacting with the Lookup builders.
 	Lookup *LookupClient
 	// OrgInvite is the client for interacting with the OrgInvite builders.
@@ -180,6 +183,7 @@ func (c *Client) init() {
 	c.LiturgiBidang = NewLiturgiBidangClient(c.config)
 	c.LiturgiLagu = NewLiturgiLaguClient(c.config)
 	c.LiturgiPetugas = NewLiturgiPetugasClient(c.config)
+	c.LiturgiPetugasMemberConfirmation = NewLiturgiPetugasMemberConfirmationClient(c.config)
 	c.Lookup = NewLookupClient(c.config)
 	c.OrgInvite = NewOrgInviteClient(c.config)
 	c.OrgJabatan = NewOrgJabatanClient(c.config)
@@ -292,50 +296,51 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 	cfg := c.config
 	cfg.driver = tx
 	return &Tx{
-		ctx:                 ctx,
-		config:              cfg,
-		AgentMemory:         NewAgentMemoryClient(cfg),
-		AgentMessage:        NewAgentMessageClient(cfg),
-		AgentProvider:       NewAgentProviderClient(cfg),
-		AgentSession:        NewAgentSessionClient(cfg),
-		Cantus:              NewCantusClient(cfg),
-		CasbinRule:          NewCasbinRuleClient(cfg),
-		Event:               NewEventClient(cfg),
-		EventRSVP:           NewEventRSVPClient(cfg),
-		Kecamatan:           NewKecamatanClient(cfg),
-		Keluarga:            NewKeluargaClient(cfg),
-		Kelurahan:           NewKelurahanClient(cfg),
-		Keuskupan:           NewKeuskupanClient(cfg),
-		Kevikepan:           NewKevikepanClient(cfg),
-		Klerus:              NewKlerusClient(cfg),
-		KlerusPenugasan:     NewKlerusPenugasanClient(cfg),
-		Kota:                NewKotaClient(cfg),
-		Lingkungan:          NewLingkunganClient(cfg),
-		LiturgiBidang:       NewLiturgiBidangClient(cfg),
-		LiturgiLagu:         NewLiturgiLaguClient(cfg),
-		LiturgiPetugas:      NewLiturgiPetugasClient(cfg),
-		Lookup:              NewLookupClient(cfg),
-		OrgInvite:           NewOrgInviteClient(cfg),
-		OrgJabatan:          NewOrgJabatanClient(cfg),
-		OrgMember:           NewOrgMemberClient(cfg),
-		OrgPeriode:          NewOrgPeriodeClient(cfg),
-		Organization:        NewOrganizationClient(cfg),
-		Paroki:              NewParokiClient(cfg),
-		Setting:             NewSettingClient(cfg),
-		Tenant:              NewTenantClient(cfg),
-		TenantMember:        NewTenantMemberClient(cfg),
-		Umat:                NewUmatClient(cfg),
-		UmatDokumen:         NewUmatDokumenClient(cfg),
-		UmatReferensi:       NewUmatReferensiClient(cfg),
-		UmatSakramen:        NewUmatSakramenClient(cfg),
-		User:                NewUserClient(cfg),
-		UserAccount:         NewUserAccountClient(cfg),
-		UserDeviceToken:     NewUserDeviceTokenClient(cfg),
-		UserNotificationLog: NewUserNotificationLogClient(cfg),
-		UserOTP:             NewUserOTPClient(cfg),
-		UserSession:         NewUserSessionClient(cfg),
-		UserToken:           NewUserTokenClient(cfg),
-		Wilayah:             NewWilayahClient(cfg),
+		ctx:                              ctx,
+		config:                           cfg,
+		AgentMemory:                      NewAgentMemoryClient(cfg),
+		AgentMessage:                     NewAgentMessageClient(cfg),
+		AgentProvider:                    NewAgentProviderClient(cfg),
+		AgentSession:                     NewAgentSessionClient(cfg),
+		Cantus:                           NewCantusClient(cfg),
+		CasbinRule:                       NewCasbinRuleClient(cfg),
+		Event:                            NewEventClient(cfg),
+		EventRSVP:                        NewEventRSVPClient(cfg),
+		Kecamatan:                        NewKecamatanClient(cfg),
+		Keluarga:                         NewKeluargaClient(cfg),
+		Kelurahan:                        NewKelurahanClient(cfg),
+		Keuskupan:                        NewKeuskupanClient(cfg),
+		Kevikepan:                        NewKevikepanClient(cfg),
+		Klerus:                           NewKlerusClient(cfg),
+		KlerusPenugasan:                  NewKlerusPenugasanClient(cfg),
+		Kota:                             NewKotaClient(cfg),
+		Lingkungan:                       NewLingkunganClient(cfg),
+		LiturgiBidang:                    NewLiturgiBidangClient(cfg),
+		LiturgiLagu:                      NewLiturgiLaguClient(cfg),
+		LiturgiPetugas:                   NewLiturgiPetugasClient(cfg),
+		LiturgiPetugasMemberConfirmation: NewLiturgiPetugasMemberConfirmationClient(cfg),
+		Lookup:                           NewLookupClient(cfg),
+		OrgInvite:                        NewOrgInviteClient(cfg),
+		OrgJabatan:                       NewOrgJabatanClient(cfg),
+		OrgMember:                        NewOrgMemberClient(cfg),
+		OrgPeriode:                       NewOrgPeriodeClient(cfg),
+		Organization:                     NewOrganizationClient(cfg),
+		Paroki:                           NewParokiClient(cfg),
+		Setting:                          NewSettingClient(cfg),
+		Tenant:                           NewTenantClient(cfg),
+		TenantMember:                     NewTenantMemberClient(cfg),
+		Umat:                             NewUmatClient(cfg),
+		UmatDokumen:                      NewUmatDokumenClient(cfg),
+		UmatReferensi:                    NewUmatReferensiClient(cfg),
+		UmatSakramen:                     NewUmatSakramenClient(cfg),
+		User:                             NewUserClient(cfg),
+		UserAccount:                      NewUserAccountClient(cfg),
+		UserDeviceToken:                  NewUserDeviceTokenClient(cfg),
+		UserNotificationLog:              NewUserNotificationLogClient(cfg),
+		UserOTP:                          NewUserOTPClient(cfg),
+		UserSession:                      NewUserSessionClient(cfg),
+		UserToken:                        NewUserTokenClient(cfg),
+		Wilayah:                          NewWilayahClient(cfg),
 	}, nil
 }
 
@@ -353,50 +358,51 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 	cfg := c.config
 	cfg.driver = &txDriver{tx: tx, drv: c.driver}
 	return &Tx{
-		ctx:                 ctx,
-		config:              cfg,
-		AgentMemory:         NewAgentMemoryClient(cfg),
-		AgentMessage:        NewAgentMessageClient(cfg),
-		AgentProvider:       NewAgentProviderClient(cfg),
-		AgentSession:        NewAgentSessionClient(cfg),
-		Cantus:              NewCantusClient(cfg),
-		CasbinRule:          NewCasbinRuleClient(cfg),
-		Event:               NewEventClient(cfg),
-		EventRSVP:           NewEventRSVPClient(cfg),
-		Kecamatan:           NewKecamatanClient(cfg),
-		Keluarga:            NewKeluargaClient(cfg),
-		Kelurahan:           NewKelurahanClient(cfg),
-		Keuskupan:           NewKeuskupanClient(cfg),
-		Kevikepan:           NewKevikepanClient(cfg),
-		Klerus:              NewKlerusClient(cfg),
-		KlerusPenugasan:     NewKlerusPenugasanClient(cfg),
-		Kota:                NewKotaClient(cfg),
-		Lingkungan:          NewLingkunganClient(cfg),
-		LiturgiBidang:       NewLiturgiBidangClient(cfg),
-		LiturgiLagu:         NewLiturgiLaguClient(cfg),
-		LiturgiPetugas:      NewLiturgiPetugasClient(cfg),
-		Lookup:              NewLookupClient(cfg),
-		OrgInvite:           NewOrgInviteClient(cfg),
-		OrgJabatan:          NewOrgJabatanClient(cfg),
-		OrgMember:           NewOrgMemberClient(cfg),
-		OrgPeriode:          NewOrgPeriodeClient(cfg),
-		Organization:        NewOrganizationClient(cfg),
-		Paroki:              NewParokiClient(cfg),
-		Setting:             NewSettingClient(cfg),
-		Tenant:              NewTenantClient(cfg),
-		TenantMember:        NewTenantMemberClient(cfg),
-		Umat:                NewUmatClient(cfg),
-		UmatDokumen:         NewUmatDokumenClient(cfg),
-		UmatReferensi:       NewUmatReferensiClient(cfg),
-		UmatSakramen:        NewUmatSakramenClient(cfg),
-		User:                NewUserClient(cfg),
-		UserAccount:         NewUserAccountClient(cfg),
-		UserDeviceToken:     NewUserDeviceTokenClient(cfg),
-		UserNotificationLog: NewUserNotificationLogClient(cfg),
-		UserOTP:             NewUserOTPClient(cfg),
-		UserSession:         NewUserSessionClient(cfg),
-		UserToken:           NewUserTokenClient(cfg),
-		Wilayah:             NewWilayahClient(cfg),
+		ctx:                              ctx,
+		config:                           cfg,
+		AgentMemory:                      NewAgentMemoryClient(cfg),
+		AgentMessage:                     NewAgentMessageClient(cfg),
+		AgentProvider:                    NewAgentProviderClient(cfg),
+		AgentSession:                     NewAgentSessionClient(cfg),
+		Cantus:                           NewCantusClient(cfg),
+		CasbinRule:                       NewCasbinRuleClient(cfg),
+		Event:                            NewEventClient(cfg),
+		EventRSVP:                        NewEventRSVPClient(cfg),
+		Kecamatan:                        NewKecamatanClient(cfg),
+		Keluarga:                         NewKeluargaClient(cfg),
+		Kelurahan:                        NewKelurahanClient(cfg),
+		Keuskupan:                        NewKeuskupanClient(cfg),
+		Kevikepan:                        NewKevikepanClient(cfg),
+		Klerus:                           NewKlerusClient(cfg),
+		KlerusPenugasan:                  NewKlerusPenugasanClient(cfg),
+		Kota:                             NewKotaClient(cfg),
+		Lingkungan:                       NewLingkunganClient(cfg),
+		LiturgiBidang:                    NewLiturgiBidangClient(cfg),
+		LiturgiLagu:                      NewLiturgiLaguClient(cfg),
+		LiturgiPetugas:                   NewLiturgiPetugasClient(cfg),
+		LiturgiPetugasMemberConfirmation: NewLiturgiPetugasMemberConfirmationClient(cfg),
+		Lookup:                           NewLookupClient(cfg),
+		OrgInvite:                        NewOrgInviteClient(cfg),
+		OrgJabatan:                       NewOrgJabatanClient(cfg),
+		OrgMember:                        NewOrgMemberClient(cfg),
+		OrgPeriode:                       NewOrgPeriodeClient(cfg),
+		Organization:                     NewOrganizationClient(cfg),
+		Paroki:                           NewParokiClient(cfg),
+		Setting:                          NewSettingClient(cfg),
+		Tenant:                           NewTenantClient(cfg),
+		TenantMember:                     NewTenantMemberClient(cfg),
+		Umat:                             NewUmatClient(cfg),
+		UmatDokumen:                      NewUmatDokumenClient(cfg),
+		UmatReferensi:                    NewUmatReferensiClient(cfg),
+		UmatSakramen:                     NewUmatSakramenClient(cfg),
+		User:                             NewUserClient(cfg),
+		UserAccount:                      NewUserAccountClient(cfg),
+		UserDeviceToken:                  NewUserDeviceTokenClient(cfg),
+		UserNotificationLog:              NewUserNotificationLogClient(cfg),
+		UserOTP:                          NewUserOTPClient(cfg),
+		UserSession:                      NewUserSessionClient(cfg),
+		UserToken:                        NewUserTokenClient(cfg),
+		Wilayah:                          NewWilayahClient(cfg),
 	}, nil
 }
 
@@ -429,11 +435,12 @@ func (c *Client) Use(hooks ...Hook) {
 		c.AgentMemory, c.AgentMessage, c.AgentProvider, c.AgentSession, c.Cantus,
 		c.CasbinRule, c.Event, c.EventRSVP, c.Kecamatan, c.Keluarga, c.Kelurahan,
 		c.Keuskupan, c.Kevikepan, c.Klerus, c.KlerusPenugasan, c.Kota, c.Lingkungan,
-		c.LiturgiBidang, c.LiturgiLagu, c.LiturgiPetugas, c.Lookup, c.OrgInvite,
-		c.OrgJabatan, c.OrgMember, c.OrgPeriode, c.Organization, c.Paroki, c.Setting,
-		c.Tenant, c.TenantMember, c.Umat, c.UmatDokumen, c.UmatReferensi,
-		c.UmatSakramen, c.User, c.UserAccount, c.UserDeviceToken,
-		c.UserNotificationLog, c.UserOTP, c.UserSession, c.UserToken, c.Wilayah,
+		c.LiturgiBidang, c.LiturgiLagu, c.LiturgiPetugas,
+		c.LiturgiPetugasMemberConfirmation, c.Lookup, c.OrgInvite, c.OrgJabatan,
+		c.OrgMember, c.OrgPeriode, c.Organization, c.Paroki, c.Setting, c.Tenant,
+		c.TenantMember, c.Umat, c.UmatDokumen, c.UmatReferensi, c.UmatSakramen, c.User,
+		c.UserAccount, c.UserDeviceToken, c.UserNotificationLog, c.UserOTP,
+		c.UserSession, c.UserToken, c.Wilayah,
 	} {
 		n.Use(hooks...)
 	}
@@ -446,11 +453,12 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 		c.AgentMemory, c.AgentMessage, c.AgentProvider, c.AgentSession, c.Cantus,
 		c.CasbinRule, c.Event, c.EventRSVP, c.Kecamatan, c.Keluarga, c.Kelurahan,
 		c.Keuskupan, c.Kevikepan, c.Klerus, c.KlerusPenugasan, c.Kota, c.Lingkungan,
-		c.LiturgiBidang, c.LiturgiLagu, c.LiturgiPetugas, c.Lookup, c.OrgInvite,
-		c.OrgJabatan, c.OrgMember, c.OrgPeriode, c.Organization, c.Paroki, c.Setting,
-		c.Tenant, c.TenantMember, c.Umat, c.UmatDokumen, c.UmatReferensi,
-		c.UmatSakramen, c.User, c.UserAccount, c.UserDeviceToken,
-		c.UserNotificationLog, c.UserOTP, c.UserSession, c.UserToken, c.Wilayah,
+		c.LiturgiBidang, c.LiturgiLagu, c.LiturgiPetugas,
+		c.LiturgiPetugasMemberConfirmation, c.Lookup, c.OrgInvite, c.OrgJabatan,
+		c.OrgMember, c.OrgPeriode, c.Organization, c.Paroki, c.Setting, c.Tenant,
+		c.TenantMember, c.Umat, c.UmatDokumen, c.UmatReferensi, c.UmatSakramen, c.User,
+		c.UserAccount, c.UserDeviceToken, c.UserNotificationLog, c.UserOTP,
+		c.UserSession, c.UserToken, c.Wilayah,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -499,6 +507,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.LiturgiLagu.mutate(ctx, m)
 	case *LiturgiPetugasMutation:
 		return c.LiturgiPetugas.mutate(ctx, m)
+	case *LiturgiPetugasMemberConfirmationMutation:
+		return c.LiturgiPetugasMemberConfirmation.mutate(ctx, m)
 	case *LookupMutation:
 		return c.Lookup.mutate(ctx, m)
 	case *OrgInviteMutation:
@@ -3617,6 +3627,22 @@ func (c *LiturgiPetugasClient) GetX(ctx context.Context, id uuid.UUID) *LiturgiP
 	return obj
 }
 
+// QueryMemberConfirmations queries the member_confirmations edge of a LiturgiPetugas.
+func (c *LiturgiPetugasClient) QueryMemberConfirmations(_m *LiturgiPetugas) *LiturgiPetugasMemberConfirmationQuery {
+	query := (&LiturgiPetugasMemberConfirmationClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(liturgipetugas.Table, liturgipetugas.FieldID, id),
+			sqlgraph.To(liturgipetugasmemberconfirmation.Table, liturgipetugasmemberconfirmation.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, liturgipetugas.MemberConfirmationsTable, liturgipetugas.MemberConfirmationsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // Hooks returns the client hooks.
 func (c *LiturgiPetugasClient) Hooks() []Hook {
 	hooks := c.hooks.LiturgiPetugas
@@ -3640,6 +3666,156 @@ func (c *LiturgiPetugasClient) mutate(ctx context.Context, m *LiturgiPetugasMuta
 		return (&LiturgiPetugasDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown LiturgiPetugas mutation op: %q", m.Op())
+	}
+}
+
+// LiturgiPetugasMemberConfirmationClient is a client for the LiturgiPetugasMemberConfirmation schema.
+type LiturgiPetugasMemberConfirmationClient struct {
+	config
+}
+
+// NewLiturgiPetugasMemberConfirmationClient returns a client for the LiturgiPetugasMemberConfirmation from the given config.
+func NewLiturgiPetugasMemberConfirmationClient(c config) *LiturgiPetugasMemberConfirmationClient {
+	return &LiturgiPetugasMemberConfirmationClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `liturgipetugasmemberconfirmation.Hooks(f(g(h())))`.
+func (c *LiturgiPetugasMemberConfirmationClient) Use(hooks ...Hook) {
+	c.hooks.LiturgiPetugasMemberConfirmation = append(c.hooks.LiturgiPetugasMemberConfirmation, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `liturgipetugasmemberconfirmation.Intercept(f(g(h())))`.
+func (c *LiturgiPetugasMemberConfirmationClient) Intercept(interceptors ...Interceptor) {
+	c.inters.LiturgiPetugasMemberConfirmation = append(c.inters.LiturgiPetugasMemberConfirmation, interceptors...)
+}
+
+// Create returns a builder for creating a LiturgiPetugasMemberConfirmation entity.
+func (c *LiturgiPetugasMemberConfirmationClient) Create() *LiturgiPetugasMemberConfirmationCreate {
+	mutation := newLiturgiPetugasMemberConfirmationMutation(c.config, OpCreate)
+	return &LiturgiPetugasMemberConfirmationCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of LiturgiPetugasMemberConfirmation entities.
+func (c *LiturgiPetugasMemberConfirmationClient) CreateBulk(builders ...*LiturgiPetugasMemberConfirmationCreate) *LiturgiPetugasMemberConfirmationCreateBulk {
+	return &LiturgiPetugasMemberConfirmationCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *LiturgiPetugasMemberConfirmationClient) MapCreateBulk(slice any, setFunc func(*LiturgiPetugasMemberConfirmationCreate, int)) *LiturgiPetugasMemberConfirmationCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &LiturgiPetugasMemberConfirmationCreateBulk{err: fmt.Errorf("calling to LiturgiPetugasMemberConfirmationClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*LiturgiPetugasMemberConfirmationCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &LiturgiPetugasMemberConfirmationCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for LiturgiPetugasMemberConfirmation.
+func (c *LiturgiPetugasMemberConfirmationClient) Update() *LiturgiPetugasMemberConfirmationUpdate {
+	mutation := newLiturgiPetugasMemberConfirmationMutation(c.config, OpUpdate)
+	return &LiturgiPetugasMemberConfirmationUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *LiturgiPetugasMemberConfirmationClient) UpdateOne(_m *LiturgiPetugasMemberConfirmation) *LiturgiPetugasMemberConfirmationUpdateOne {
+	mutation := newLiturgiPetugasMemberConfirmationMutation(c.config, OpUpdateOne, withLiturgiPetugasMemberConfirmation(_m))
+	return &LiturgiPetugasMemberConfirmationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *LiturgiPetugasMemberConfirmationClient) UpdateOneID(id uuid.UUID) *LiturgiPetugasMemberConfirmationUpdateOne {
+	mutation := newLiturgiPetugasMemberConfirmationMutation(c.config, OpUpdateOne, withLiturgiPetugasMemberConfirmationID(id))
+	return &LiturgiPetugasMemberConfirmationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for LiturgiPetugasMemberConfirmation.
+func (c *LiturgiPetugasMemberConfirmationClient) Delete() *LiturgiPetugasMemberConfirmationDelete {
+	mutation := newLiturgiPetugasMemberConfirmationMutation(c.config, OpDelete)
+	return &LiturgiPetugasMemberConfirmationDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *LiturgiPetugasMemberConfirmationClient) DeleteOne(_m *LiturgiPetugasMemberConfirmation) *LiturgiPetugasMemberConfirmationDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *LiturgiPetugasMemberConfirmationClient) DeleteOneID(id uuid.UUID) *LiturgiPetugasMemberConfirmationDeleteOne {
+	builder := c.Delete().Where(liturgipetugasmemberconfirmation.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &LiturgiPetugasMemberConfirmationDeleteOne{builder}
+}
+
+// Query returns a query builder for LiturgiPetugasMemberConfirmation.
+func (c *LiturgiPetugasMemberConfirmationClient) Query() *LiturgiPetugasMemberConfirmationQuery {
+	return &LiturgiPetugasMemberConfirmationQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeLiturgiPetugasMemberConfirmation},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a LiturgiPetugasMemberConfirmation entity by its id.
+func (c *LiturgiPetugasMemberConfirmationClient) Get(ctx context.Context, id uuid.UUID) (*LiturgiPetugasMemberConfirmation, error) {
+	return c.Query().Where(liturgipetugasmemberconfirmation.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *LiturgiPetugasMemberConfirmationClient) GetX(ctx context.Context, id uuid.UUID) *LiturgiPetugasMemberConfirmation {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryPetugas queries the petugas edge of a LiturgiPetugasMemberConfirmation.
+func (c *LiturgiPetugasMemberConfirmationClient) QueryPetugas(_m *LiturgiPetugasMemberConfirmation) *LiturgiPetugasQuery {
+	query := (&LiturgiPetugasClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(liturgipetugasmemberconfirmation.Table, liturgipetugasmemberconfirmation.FieldID, id),
+			sqlgraph.To(liturgipetugas.Table, liturgipetugas.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, liturgipetugasmemberconfirmation.PetugasTable, liturgipetugasmemberconfirmation.PetugasColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *LiturgiPetugasMemberConfirmationClient) Hooks() []Hook {
+	hooks := c.hooks.LiturgiPetugasMemberConfirmation
+	return append(hooks[:len(hooks):len(hooks)], liturgipetugasmemberconfirmation.Hooks[:]...)
+}
+
+// Interceptors returns the client interceptors.
+func (c *LiturgiPetugasMemberConfirmationClient) Interceptors() []Interceptor {
+	return c.inters.LiturgiPetugasMemberConfirmation
+}
+
+func (c *LiturgiPetugasMemberConfirmationClient) mutate(ctx context.Context, m *LiturgiPetugasMemberConfirmationMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&LiturgiPetugasMemberConfirmationCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&LiturgiPetugasMemberConfirmationUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&LiturgiPetugasMemberConfirmationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&LiturgiPetugasMemberConfirmationDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown LiturgiPetugasMemberConfirmation mutation op: %q", m.Op())
 	}
 }
 
@@ -7269,18 +7445,18 @@ type (
 		AgentMemory, AgentMessage, AgentProvider, AgentSession, Cantus, CasbinRule,
 		Event, EventRSVP, Kecamatan, Keluarga, Kelurahan, Keuskupan, Kevikepan, Klerus,
 		KlerusPenugasan, Kota, Lingkungan, LiturgiBidang, LiturgiLagu, LiturgiPetugas,
-		Lookup, OrgInvite, OrgJabatan, OrgMember, OrgPeriode, Organization, Paroki,
-		Setting, Tenant, TenantMember, Umat, UmatDokumen, UmatReferensi, UmatSakramen,
-		User, UserAccount, UserDeviceToken, UserNotificationLog, UserOTP, UserSession,
-		UserToken, Wilayah []ent.Hook
+		LiturgiPetugasMemberConfirmation, Lookup, OrgInvite, OrgJabatan, OrgMember,
+		OrgPeriode, Organization, Paroki, Setting, Tenant, TenantMember, Umat,
+		UmatDokumen, UmatReferensi, UmatSakramen, User, UserAccount, UserDeviceToken,
+		UserNotificationLog, UserOTP, UserSession, UserToken, Wilayah []ent.Hook
 	}
 	inters struct {
 		AgentMemory, AgentMessage, AgentProvider, AgentSession, Cantus, CasbinRule,
 		Event, EventRSVP, Kecamatan, Keluarga, Kelurahan, Keuskupan, Kevikepan, Klerus,
 		KlerusPenugasan, Kota, Lingkungan, LiturgiBidang, LiturgiLagu, LiturgiPetugas,
-		Lookup, OrgInvite, OrgJabatan, OrgMember, OrgPeriode, Organization, Paroki,
-		Setting, Tenant, TenantMember, Umat, UmatDokumen, UmatReferensi, UmatSakramen,
-		User, UserAccount, UserDeviceToken, UserNotificationLog, UserOTP, UserSession,
-		UserToken, Wilayah []ent.Interceptor
+		LiturgiPetugasMemberConfirmation, Lookup, OrgInvite, OrgJabatan, OrgMember,
+		OrgPeriode, Organization, Paroki, Setting, Tenant, TenantMember, Umat,
+		UmatDokumen, UmatReferensi, UmatSakramen, User, UserAccount, UserDeviceToken,
+		UserNotificationLog, UserOTP, UserSession, UserToken, Wilayah []ent.Interceptor
 	}
 )

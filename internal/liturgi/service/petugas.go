@@ -9,6 +9,7 @@ import (
 	"github.com/paroki/domus/ent"
 	"github.com/paroki/domus/ent/liturgibidang"
 	"github.com/paroki/domus/ent/liturgipetugas"
+	"github.com/paroki/domus/ent/liturgipetugasmemberconfirmation"
 	"github.com/paroki/domus/internal/event"
 	"github.com/paroki/domus/internal/liturgi/domain"
 	"github.com/paroki/domus/internal/liturgi/repo"
@@ -305,6 +306,11 @@ func (s *Service) UpdatePetugas(
 	if err != nil {
 		return domain.LiturgiPetugasResponse{}, err
 	}
+	if existing.OrgID != nil && !uuidPtrEqual(existing.OrgID, updated.OrgID) {
+		if err := s.repo.DeletePetugasMemberConfirmationsByPetugasID(ctx, existing.ID); err != nil {
+			return domain.LiturgiPetugasResponse{}, err
+		}
+	}
 	if assigneeChanged {
 		s.notifyPetugasAssigned(ctx, p.UserID, ev, updated)
 	}
@@ -449,7 +455,13 @@ func (s *Service) RespondPetugas(
 		if ent.IsNotFound(err) {
 			return domain.ErrConflict
 		}
-		return err
+		if err != nil {
+			return err
+		}
+		if existing.OrgID != nil && !uuidPtrEqual(existing.OrgID, updated.OrgID) {
+			return txRepo.DeletePetugasMemberConfirmationsByPetugasID(ctx, existing.ID)
+		}
+		return nil
 	})
 	if err != nil {
 		return domain.LiturgiPetugasResponse{}, err
@@ -548,7 +560,13 @@ func (s *Service) ApprovePengganti(
 		if ent.IsNotFound(fErr) {
 			return domain.ErrConflict
 		}
-		return fErr
+		if fErr != nil {
+			return fErr
+		}
+		if existing.OrgID != nil && !uuidPtrEqual(existing.OrgID, updated.OrgID) {
+			return txRepo.DeletePetugasMemberConfirmationsByPetugasID(ctx, existing.ID)
+		}
+		return nil
 	})
 	if err != nil {
 		return domain.LiturgiPetugasResponse{}, err
@@ -556,6 +574,80 @@ func (s *Service) ApprovePengganti(
 
 	s.notifySubstituteApproved(ctx, p.UserID, ev, existing, updated)
 	return toPetugasResponse(updated, true, true, true, false), nil
+}
+
+// RespondPetugasMember records an active org member's personal attendance confirmation for an org assignment.
+func (s *Service) RespondPetugasMember(
+	ctx context.Context,
+	p authx.Principal,
+	eventID, petugasID uuid.UUID,
+	req domain.RespondLiturgiPetugasMemberRequest,
+) (domain.LiturgiPetugasMemberConfirmationResponse, error) {
+	ev, err := s.ensureMassScheduleExists(ctx, p, eventID)
+	if err != nil {
+		return domain.LiturgiPetugasMemberConfirmationResponse{}, err
+	}
+	if ev.Status == "cancelled" {
+		return domain.LiturgiPetugasMemberConfirmationResponse{}, domain.ValidationError("status", "EVENT_CANCELLED", "Cannot confirm attendance for a cancelled Mass schedule.")
+	}
+	if req.Status != "confirmed" && req.Status != "declined" {
+		return domain.LiturgiPetugasMemberConfirmationResponse{}, domain.ValidationError("status", "INVALID_STATUS", "Status must be confirmed or declined.")
+	}
+
+	existing, err := s.repo.FindPetugasByID(ctx, p.ParokiID, eventID, petugasID)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return domain.LiturgiPetugasMemberConfirmationResponse{}, domain.ErrPetugasNotFound
+		}
+		return domain.LiturgiPetugasMemberConfirmationResponse{}, err
+	}
+	if existing.OrgID == nil {
+		return domain.LiturgiPetugasMemberConfirmationResponse{}, domain.ValidationError("petugasId", "NOT_ORG_ASSIGNMENT", "Personal attendance confirmation is only available for organization assignments.")
+	}
+	if existing.Status == liturgipetugas.StatusDeclined {
+		return domain.LiturgiPetugasMemberConfirmationResponse{}, domain.ValidationError("status", "ASSIGNMENT_DECLINED", "Cannot confirm attendance for a declined organization assignment.")
+	}
+
+	isMember, err := s.repo.IsActiveOrgMember(ctx, *existing.OrgID, p.UserID)
+	if err != nil {
+		return domain.LiturgiPetugasMemberConfirmationResponse{}, err
+	}
+	if !isMember {
+		return domain.LiturgiPetugasMemberConfirmationResponse{}, domain.ErrForbidden
+	}
+
+	now := time.Now().UTC()
+	saved, err := s.repo.UpsertPetugasMemberConfirmation(
+		ctx,
+		p.ParokiID,
+		existing.ID,
+		p.UserID,
+		liturgipetugasmemberconfirmation.Status(req.Status),
+		trimOptionalPtr(req.Note),
+		now,
+	)
+	if err != nil {
+		return domain.LiturgiPetugasMemberConfirmationResponse{}, err
+	}
+
+	userName := ""
+	usersByID, err := s.repo.LoadUsers(ctx, []uuid.UUID{p.UserID})
+	if err != nil {
+		return domain.LiturgiPetugasMemberConfirmationResponse{}, err
+	}
+	if u, ok := usersByID[p.UserID]; ok {
+		userName = u.Name
+	}
+
+	return domain.LiturgiPetugasMemberConfirmationResponse{
+		ID:          saved.ID,
+		PetugasID:   saved.PetugasID,
+		UserID:      saved.UserID,
+		UserName:    userName,
+		Status:      string(saved.Status),
+		Note:        saved.Note,
+		RespondedAt: saved.RespondedAt,
+	}, nil
 }
 
 // DeletePetugas hard-deletes an officer assignment from a parish Mass schedule.
@@ -576,6 +668,9 @@ func (s *Service) DeletePetugas(ctx context.Context, p authx.Principal, eventID,
 	}
 	if !allowed {
 		return domain.ErrForbidden
+	}
+	if err := s.repo.DeletePetugasMemberConfirmationsByPetugasID(ctx, existing.ID); err != nil {
+		return err
 	}
 	return s.repo.DeletePetugas(ctx, existing.ID)
 }

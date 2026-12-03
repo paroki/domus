@@ -952,6 +952,51 @@ var (
 			},
 		},
 	}
+	// LiturgiPetugasMemberConfirmationsColumns holds the columns for the "liturgi_petugas_member_confirmations" table.
+	LiturgiPetugasMemberConfirmationsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "paroki_id", Type: field.TypeUUID},
+		{Name: "user_id", Type: field.TypeUUID},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"confirmed", "declined"}},
+		{Name: "note", Type: field.TypeString, Nullable: true},
+		{Name: "responded_at", Type: field.TypeTime},
+		{Name: "petugas_id", Type: field.TypeUUID},
+	}
+	// LiturgiPetugasMemberConfirmationsTable holds the schema information for the "liturgi_petugas_member_confirmations" table.
+	LiturgiPetugasMemberConfirmationsTable = &schema.Table{
+		Name:       "liturgi_petugas_member_confirmations",
+		Columns:    LiturgiPetugasMemberConfirmationsColumns,
+		PrimaryKey: []*schema.Column{LiturgiPetugasMemberConfirmationsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "liturgi_petugas_member_confirmations_liturgi_petugas_member_confirmations",
+				Columns:    []*schema.Column{LiturgiPetugasMemberConfirmationsColumns[10]},
+				RefColumns: []*schema.Column{LiturgiPetugasColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "liturgipetugasmemberconfirmation_petugas_id_user_id",
+				Unique:  true,
+				Columns: []*schema.Column{LiturgiPetugasMemberConfirmationsColumns[10], LiturgiPetugasMemberConfirmationsColumns[6]},
+			},
+			{
+				Name:    "liturgipetugasmemberconfirmation_paroki_id_petugas_id",
+				Unique:  false,
+				Columns: []*schema.Column{LiturgiPetugasMemberConfirmationsColumns[5], LiturgiPetugasMemberConfirmationsColumns[10]},
+			},
+			{
+				Name:    "liturgipetugasmemberconfirmation_paroki_id_user_id",
+				Unique:  false,
+				Columns: []*schema.Column{LiturgiPetugasMemberConfirmationsColumns[5], LiturgiPetugasMemberConfirmationsColumns[6]},
+			},
+		},
+	}
 	// LookupsColumns holds the columns for the "lookups" table.
 	LookupsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
@@ -2114,6 +2159,7 @@ var (
 		LiturgiBidangTable,
 		LiturgiLaguTable,
 		LiturgiPetugasTable,
+		LiturgiPetugasMemberConfirmationsTable,
 		LookupsTable,
 		OrgInvitesTable,
 		OrgJabatanTable,
@@ -2203,6 +2249,10 @@ func init() {
 	}
 	LiturgiPetugasTable.Annotation = &entsql.Annotation{
 		Table: "liturgi_petugas",
+	}
+	LiturgiPetugasMemberConfirmationsTable.ForeignKeys[0].RefTable = LiturgiPetugasTable
+	LiturgiPetugasMemberConfirmationsTable.Annotation = &entsql.Annotation{
+		Table: "liturgi_petugas_member_confirmations",
 	}
 	LookupsTable.ForeignKeys[0].RefTable = ParokiTable
 	OrgInvitesTable.ForeignKeys[0].RefTable = OrganizationsTable

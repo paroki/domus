@@ -26,6 +26,7 @@ import (
 	"github.com/paroki/domus/ent/liturgibidang"
 	"github.com/paroki/domus/ent/liturgilagu"
 	"github.com/paroki/domus/ent/liturgipetugas"
+	"github.com/paroki/domus/ent/liturgipetugasmemberconfirmation"
 	"github.com/paroki/domus/ent/lookup"
 	"github.com/paroki/domus/ent/organization"
 	"github.com/paroki/domus/ent/orginvite"
@@ -725,6 +726,29 @@ func init() {
 	liturgipetugasDescID := liturgipetugasMixinFields0[0].Descriptor()
 	// liturgipetugas.DefaultID holds the default value on creation for the id field.
 	liturgipetugas.DefaultID = liturgipetugasDescID.Default.(func() uuid.UUID)
+	liturgipetugasmemberconfirmationMixin := schema.LiturgiPetugasMemberConfirmation{}.Mixin()
+	liturgipetugasmemberconfirmationMixinHooks1 := liturgipetugasmemberconfirmationMixin[1].Hooks()
+	liturgipetugasmemberconfirmation.Hooks[0] = liturgipetugasmemberconfirmationMixinHooks1[0]
+	liturgipetugasmemberconfirmationMixinFields0 := liturgipetugasmemberconfirmationMixin[0].Fields()
+	_ = liturgipetugasmemberconfirmationMixinFields0
+	liturgipetugasmemberconfirmationMixinFields1 := liturgipetugasmemberconfirmationMixin[1].Fields()
+	_ = liturgipetugasmemberconfirmationMixinFields1
+	liturgipetugasmemberconfirmationFields := schema.LiturgiPetugasMemberConfirmation{}.Fields()
+	_ = liturgipetugasmemberconfirmationFields
+	// liturgipetugasmemberconfirmationDescCreatedAt is the schema descriptor for created_at field.
+	liturgipetugasmemberconfirmationDescCreatedAt := liturgipetugasmemberconfirmationMixinFields1[0].Descriptor()
+	// liturgipetugasmemberconfirmation.DefaultCreatedAt holds the default value on creation for the created_at field.
+	liturgipetugasmemberconfirmation.DefaultCreatedAt = liturgipetugasmemberconfirmationDescCreatedAt.Default.(func() time.Time)
+	// liturgipetugasmemberconfirmationDescUpdatedAt is the schema descriptor for updated_at field.
+	liturgipetugasmemberconfirmationDescUpdatedAt := liturgipetugasmemberconfirmationMixinFields1[1].Descriptor()
+	// liturgipetugasmemberconfirmation.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	liturgipetugasmemberconfirmation.DefaultUpdatedAt = liturgipetugasmemberconfirmationDescUpdatedAt.Default.(func() time.Time)
+	// liturgipetugasmemberconfirmation.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	liturgipetugasmemberconfirmation.UpdateDefaultUpdatedAt = liturgipetugasmemberconfirmationDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// liturgipetugasmemberconfirmationDescID is the schema descriptor for id field.
+	liturgipetugasmemberconfirmationDescID := liturgipetugasmemberconfirmationMixinFields0[0].Descriptor()
+	// liturgipetugasmemberconfirmation.DefaultID holds the default value on creation for the id field.
+	liturgipetugasmemberconfirmation.DefaultID = liturgipetugasmemberconfirmationDescID.Default.(func() uuid.UUID)
 	lookupMixin := schema.Lookup{}.Mixin()
 	lookupMixinHooks1 := lookupMixin[1].Hooks()
 	lookup.Hooks[0] = lookupMixinHooks1[0]

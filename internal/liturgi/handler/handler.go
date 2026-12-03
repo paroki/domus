@@ -47,6 +47,7 @@ func (h *Handler) Register(
 	liturgi.Post("/jadwal/:eventId/petugas", h.CreatePetugas)
 	liturgi.Patch("/jadwal/:eventId/petugas/:petugasId", h.UpdatePetugas)
 	liturgi.Patch("/jadwal/:eventId/petugas/:petugasId/respond", h.RespondPetugas)
+	liturgi.Put("/jadwal/:eventId/petugas/:petugasId/member-confirmation", h.RespondPetugasMember)
 	liturgi.Post("/jadwal/:eventId/petugas/:petugasId/approve-pengganti", h.ApprovePengganti)
 	liturgi.Delete("/jadwal/:eventId/petugas/:petugasId", h.DeletePetugas)
 

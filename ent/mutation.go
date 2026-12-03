@@ -32,6 +32,7 @@ import (
 	"github.com/paroki/domus/ent/liturgibidang"
 	"github.com/paroki/domus/ent/liturgilagu"
 	"github.com/paroki/domus/ent/liturgipetugas"
+	"github.com/paroki/domus/ent/liturgipetugasmemberconfirmation"
 	"github.com/paroki/domus/ent/lookup"
 	"github.com/paroki/domus/ent/organization"
 	"github.com/paroki/domus/ent/orginvite"
@@ -67,48 +68,49 @@ const (
 	OpUpdateOne = ent.OpUpdateOne
 
 	// Node types.
-	TypeAgentMemory         = "AgentMemory"
-	TypeAgentMessage        = "AgentMessage"
-	TypeAgentProvider       = "AgentProvider"
-	TypeAgentSession        = "AgentSession"
-	TypeCantus              = "Cantus"
-	TypeCasbinRule          = "CasbinRule"
-	TypeEvent               = "Event"
-	TypeEventRSVP           = "EventRSVP"
-	TypeKecamatan           = "Kecamatan"
-	TypeKeluarga            = "Keluarga"
-	TypeKelurahan           = "Kelurahan"
-	TypeKeuskupan           = "Keuskupan"
-	TypeKevikepan           = "Kevikepan"
-	TypeKlerus              = "Klerus"
-	TypeKlerusPenugasan     = "KlerusPenugasan"
-	TypeKota                = "Kota"
-	TypeLingkungan          = "Lingkungan"
-	TypeLiturgiBidang       = "LiturgiBidang"
-	TypeLiturgiLagu         = "LiturgiLagu"
-	TypeLiturgiPetugas      = "LiturgiPetugas"
-	TypeLookup              = "Lookup"
-	TypeOrgInvite           = "OrgInvite"
-	TypeOrgJabatan          = "OrgJabatan"
-	TypeOrgMember           = "OrgMember"
-	TypeOrgPeriode          = "OrgPeriode"
-	TypeOrganization        = "Organization"
-	TypeParoki              = "Paroki"
-	TypeSetting             = "Setting"
-	TypeTenant              = "Tenant"
-	TypeTenantMember        = "TenantMember"
-	TypeUmat                = "Umat"
-	TypeUmatDokumen         = "UmatDokumen"
-	TypeUmatReferensi       = "UmatReferensi"
-	TypeUmatSakramen        = "UmatSakramen"
-	TypeUser                = "User"
-	TypeUserAccount         = "UserAccount"
-	TypeUserDeviceToken     = "UserDeviceToken"
-	TypeUserNotificationLog = "UserNotificationLog"
-	TypeUserOTP             = "UserOTP"
-	TypeUserSession         = "UserSession"
-	TypeUserToken           = "UserToken"
-	TypeWilayah             = "Wilayah"
+	TypeAgentMemory                      = "AgentMemory"
+	TypeAgentMessage                     = "AgentMessage"
+	TypeAgentProvider                    = "AgentProvider"
+	TypeAgentSession                     = "AgentSession"
+	TypeCantus                           = "Cantus"
+	TypeCasbinRule                       = "CasbinRule"
+	TypeEvent                            = "Event"
+	TypeEventRSVP                        = "EventRSVP"
+	TypeKecamatan                        = "Kecamatan"
+	TypeKeluarga                         = "Keluarga"
+	TypeKelurahan                        = "Kelurahan"
+	TypeKeuskupan                        = "Keuskupan"
+	TypeKevikepan                        = "Kevikepan"
+	TypeKlerus                           = "Klerus"
+	TypeKlerusPenugasan                  = "KlerusPenugasan"
+	TypeKota                             = "Kota"
+	TypeLingkungan                       = "Lingkungan"
+	TypeLiturgiBidang                    = "LiturgiBidang"
+	TypeLiturgiLagu                      = "LiturgiLagu"
+	TypeLiturgiPetugas                   = "LiturgiPetugas"
+	TypeLiturgiPetugasMemberConfirmation = "LiturgiPetugasMemberConfirmation"
+	TypeLookup                           = "Lookup"
+	TypeOrgInvite                        = "OrgInvite"
+	TypeOrgJabatan                       = "OrgJabatan"
+	TypeOrgMember                        = "OrgMember"
+	TypeOrgPeriode                       = "OrgPeriode"
+	TypeOrganization                     = "Organization"
+	TypeParoki                           = "Paroki"
+	TypeSetting                          = "Setting"
+	TypeTenant                           = "Tenant"
+	TypeTenantMember                     = "TenantMember"
+	TypeUmat                             = "Umat"
+	TypeUmatDokumen                      = "UmatDokumen"
+	TypeUmatReferensi                    = "UmatReferensi"
+	TypeUmatSakramen                     = "UmatSakramen"
+	TypeUser                             = "User"
+	TypeUserAccount                      = "UserAccount"
+	TypeUserDeviceToken                  = "UserDeviceToken"
+	TypeUserNotificationLog              = "UserNotificationLog"
+	TypeUserOTP                          = "UserOTP"
+	TypeUserSession                      = "UserSession"
+	TypeUserToken                        = "UserToken"
+	TypeWilayah                          = "Wilayah"
 )
 
 // AgentMemoryMutation represents an operation that mutates the AgentMemory nodes in the graph.
@@ -24616,31 +24618,34 @@ func (m *LiturgiLaguMutation) ResetEdge(name string) error {
 // LiturgiPetugasMutation represents an operation that mutates the LiturgiPetugas nodes in the graph.
 type LiturgiPetugasMutation struct {
 	config
-	op                 Op
-	typ                string
-	id                 *uuid.UUID
-	created_at         *time.Time
-	updated_at         *time.Time
-	created_by         *uuid.UUID
-	updated_by         *uuid.UUID
-	paroki_id          *uuid.UUID
-	event_id           *uuid.UUID
-	role               *liturgipetugas.Role
-	slot_label         *string
-	user_id            *uuid.UUID
-	org_id             *uuid.UUID
-	name               *string
-	status             *liturgipetugas.Status
-	note               *string
-	responded_at       *time.Time
-	responded_by       *uuid.UUID
-	substitute_user_id *uuid.UUID
-	substitute_org_id  *uuid.UUID
-	substitute_name    *string
-	clearedFields      map[string]struct{}
-	done               bool
-	oldValue           func(context.Context) (*LiturgiPetugas, error)
-	predicates         []predicate.LiturgiPetugas
+	op                          Op
+	typ                         string
+	id                          *uuid.UUID
+	created_at                  *time.Time
+	updated_at                  *time.Time
+	created_by                  *uuid.UUID
+	updated_by                  *uuid.UUID
+	paroki_id                   *uuid.UUID
+	event_id                    *uuid.UUID
+	role                        *liturgipetugas.Role
+	slot_label                  *string
+	user_id                     *uuid.UUID
+	org_id                      *uuid.UUID
+	name                        *string
+	status                      *liturgipetugas.Status
+	note                        *string
+	responded_at                *time.Time
+	responded_by                *uuid.UUID
+	substitute_user_id          *uuid.UUID
+	substitute_org_id           *uuid.UUID
+	substitute_name             *string
+	clearedFields               map[string]struct{}
+	member_confirmations        map[uuid.UUID]struct{}
+	removedmember_confirmations map[uuid.UUID]struct{}
+	clearedmember_confirmations bool
+	done                        bool
+	oldValue                    func(context.Context) (*LiturgiPetugas, error)
+	predicates                  []predicate.LiturgiPetugas
 }
 
 var _ ent.Mutation = (*LiturgiPetugasMutation)(nil)
@@ -25538,6 +25543,60 @@ func (m *LiturgiPetugasMutation) ResetSubstituteName() {
 	delete(m.clearedFields, liturgipetugas.FieldSubstituteName)
 }
 
+// AddMemberConfirmationIDs adds the "member_confirmations" edge to the LiturgiPetugasMemberConfirmation entity by ids.
+func (m *LiturgiPetugasMutation) AddMemberConfirmationIDs(ids ...uuid.UUID) {
+	if m.member_confirmations == nil {
+		m.member_confirmations = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		m.member_confirmations[ids[i]] = struct{}{}
+	}
+}
+
+// ClearMemberConfirmations clears the "member_confirmations" edge to the LiturgiPetugasMemberConfirmation entity.
+func (m *LiturgiPetugasMutation) ClearMemberConfirmations() {
+	m.clearedmember_confirmations = true
+}
+
+// MemberConfirmationsCleared reports if the "member_confirmations" edge to the LiturgiPetugasMemberConfirmation entity was cleared.
+func (m *LiturgiPetugasMutation) MemberConfirmationsCleared() bool {
+	return m.clearedmember_confirmations
+}
+
+// RemoveMemberConfirmationIDs removes the "member_confirmations" edge to the LiturgiPetugasMemberConfirmation entity by IDs.
+func (m *LiturgiPetugasMutation) RemoveMemberConfirmationIDs(ids ...uuid.UUID) {
+	if m.removedmember_confirmations == nil {
+		m.removedmember_confirmations = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		delete(m.member_confirmations, ids[i])
+		m.removedmember_confirmations[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedMemberConfirmations returns the removed IDs of the "member_confirmations" edge to the LiturgiPetugasMemberConfirmation entity.
+func (m *LiturgiPetugasMutation) RemovedMemberConfirmationsIDs() (ids []uuid.UUID) {
+	for id := range m.removedmember_confirmations {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// MemberConfirmationsIDs returns the "member_confirmations" edge IDs in the mutation.
+func (m *LiturgiPetugasMutation) MemberConfirmationsIDs() (ids []uuid.UUID) {
+	for id := range m.member_confirmations {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetMemberConfirmations resets all changes to the "member_confirmations" edge.
+func (m *LiturgiPetugasMutation) ResetMemberConfirmations() {
+	m.member_confirmations = nil
+	m.clearedmember_confirmations = false
+	m.removedmember_confirmations = nil
+}
+
 // Where appends a list predicates to the LiturgiPetugasMutation builder.
 func (m *LiturgiPetugasMutation) Where(ps ...predicate.LiturgiPetugas) {
 	m.predicates = append(m.predicates, ps...)
@@ -26029,50 +26088,1018 @@ func (m *LiturgiPetugasMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *LiturgiPetugasMutation) AddedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 1)
+	if m.member_confirmations != nil {
+		edges = append(edges, liturgipetugas.EdgeMemberConfirmations)
+	}
 	return edges
 }
 
 // AddedIDs returns all IDs (to other nodes) that were added for the given edge
 // name in this mutation.
 func (m *LiturgiPetugasMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case liturgipetugas.EdgeMemberConfirmations:
+		ids := make([]ent.Value, 0, len(m.member_confirmations))
+		for id := range m.member_confirmations {
+			ids = append(ids, id)
+		}
+		return ids
+	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *LiturgiPetugasMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 1)
+	if m.removedmember_confirmations != nil {
+		edges = append(edges, liturgipetugas.EdgeMemberConfirmations)
+	}
 	return edges
 }
 
 // RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
 // the given name in this mutation.
 func (m *LiturgiPetugasMutation) RemovedIDs(name string) []ent.Value {
+	switch name {
+	case liturgipetugas.EdgeMemberConfirmations:
+		ids := make([]ent.Value, 0, len(m.removedmember_confirmations))
+		for id := range m.removedmember_confirmations {
+			ids = append(ids, id)
+		}
+		return ids
+	}
 	return nil
 }
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *LiturgiPetugasMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 1)
+	if m.clearedmember_confirmations {
+		edges = append(edges, liturgipetugas.EdgeMemberConfirmations)
+	}
 	return edges
 }
 
 // EdgeCleared returns a boolean which indicates if the edge with the given name
 // was cleared in this mutation.
 func (m *LiturgiPetugasMutation) EdgeCleared(name string) bool {
+	switch name {
+	case liturgipetugas.EdgeMemberConfirmations:
+		return m.clearedmember_confirmations
+	}
 	return false
 }
 
 // ClearEdge clears the value of the edge with the given name. It returns an error
 // if that edge is not defined in the schema.
 func (m *LiturgiPetugasMutation) ClearEdge(name string) error {
+	switch name {
+	}
 	return fmt.Errorf("unknown LiturgiPetugas unique edge %s", name)
 }
 
 // ResetEdge resets all changes to the edge with the given name in this mutation.
 // It returns an error if the edge is not defined in the schema.
 func (m *LiturgiPetugasMutation) ResetEdge(name string) error {
+	switch name {
+	case liturgipetugas.EdgeMemberConfirmations:
+		m.ResetMemberConfirmations()
+		return nil
+	}
 	return fmt.Errorf("unknown LiturgiPetugas edge %s", name)
+}
+
+// LiturgiPetugasMemberConfirmationMutation represents an operation that mutates the LiturgiPetugasMemberConfirmation nodes in the graph.
+type LiturgiPetugasMemberConfirmationMutation struct {
+	config
+	op             Op
+	typ            string
+	id             *uuid.UUID
+	created_at     *time.Time
+	updated_at     *time.Time
+	created_by     *uuid.UUID
+	updated_by     *uuid.UUID
+	paroki_id      *uuid.UUID
+	user_id        *uuid.UUID
+	status         *liturgipetugasmemberconfirmation.Status
+	note           *string
+	responded_at   *time.Time
+	clearedFields  map[string]struct{}
+	petugas        *uuid.UUID
+	clearedpetugas bool
+	done           bool
+	oldValue       func(context.Context) (*LiturgiPetugasMemberConfirmation, error)
+	predicates     []predicate.LiturgiPetugasMemberConfirmation
+}
+
+var _ ent.Mutation = (*LiturgiPetugasMemberConfirmationMutation)(nil)
+
+// liturgipetugasmemberconfirmationOption allows management of the mutation configuration using functional options.
+type liturgipetugasmemberconfirmationOption func(*LiturgiPetugasMemberConfirmationMutation)
+
+// newLiturgiPetugasMemberConfirmationMutation creates new mutation for the LiturgiPetugasMemberConfirmation entity.
+func newLiturgiPetugasMemberConfirmationMutation(c config, op Op, opts ...liturgipetugasmemberconfirmationOption) *LiturgiPetugasMemberConfirmationMutation {
+	m := &LiturgiPetugasMemberConfirmationMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeLiturgiPetugasMemberConfirmation,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withLiturgiPetugasMemberConfirmationID sets the ID field of the mutation.
+func withLiturgiPetugasMemberConfirmationID(id uuid.UUID) liturgipetugasmemberconfirmationOption {
+	return func(m *LiturgiPetugasMemberConfirmationMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *LiturgiPetugasMemberConfirmation
+		)
+		m.oldValue = func(ctx context.Context) (*LiturgiPetugasMemberConfirmation, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().LiturgiPetugasMemberConfirmation.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withLiturgiPetugasMemberConfirmation sets the old LiturgiPetugasMemberConfirmation of the mutation.
+func withLiturgiPetugasMemberConfirmation(node *LiturgiPetugasMemberConfirmation) liturgipetugasmemberconfirmationOption {
+	return func(m *LiturgiPetugasMemberConfirmationMutation) {
+		m.oldValue = func(context.Context) (*LiturgiPetugasMemberConfirmation, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m LiturgiPetugasMemberConfirmationMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m LiturgiPetugasMemberConfirmationMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of LiturgiPetugasMemberConfirmation entities.
+func (m *LiturgiPetugasMemberConfirmationMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *LiturgiPetugasMemberConfirmationMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *LiturgiPetugasMemberConfirmationMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().LiturgiPetugasMemberConfirmation.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *LiturgiPetugasMemberConfirmationMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *LiturgiPetugasMemberConfirmationMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the LiturgiPetugasMemberConfirmation entity.
+// If the LiturgiPetugasMemberConfirmation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *LiturgiPetugasMemberConfirmationMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *LiturgiPetugasMemberConfirmationMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *LiturgiPetugasMemberConfirmationMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *LiturgiPetugasMemberConfirmationMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the LiturgiPetugasMemberConfirmation entity.
+// If the LiturgiPetugasMemberConfirmation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *LiturgiPetugasMemberConfirmationMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *LiturgiPetugasMemberConfirmationMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (m *LiturgiPetugasMemberConfirmationMutation) SetCreatedBy(u uuid.UUID) {
+	m.created_by = &u
+}
+
+// CreatedBy returns the value of the "created_by" field in the mutation.
+func (m *LiturgiPetugasMemberConfirmationMutation) CreatedBy() (r uuid.UUID, exists bool) {
+	v := m.created_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedBy returns the old "created_by" field's value of the LiturgiPetugasMemberConfirmation entity.
+// If the LiturgiPetugasMemberConfirmation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *LiturgiPetugasMemberConfirmationMutation) OldCreatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedBy: %w", err)
+	}
+	return oldValue.CreatedBy, nil
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (m *LiturgiPetugasMemberConfirmationMutation) ClearCreatedBy() {
+	m.created_by = nil
+	m.clearedFields[liturgipetugasmemberconfirmation.FieldCreatedBy] = struct{}{}
+}
+
+// CreatedByCleared returns if the "created_by" field was cleared in this mutation.
+func (m *LiturgiPetugasMemberConfirmationMutation) CreatedByCleared() bool {
+	_, ok := m.clearedFields[liturgipetugasmemberconfirmation.FieldCreatedBy]
+	return ok
+}
+
+// ResetCreatedBy resets all changes to the "created_by" field.
+func (m *LiturgiPetugasMemberConfirmationMutation) ResetCreatedBy() {
+	m.created_by = nil
+	delete(m.clearedFields, liturgipetugasmemberconfirmation.FieldCreatedBy)
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (m *LiturgiPetugasMemberConfirmationMutation) SetUpdatedBy(u uuid.UUID) {
+	m.updated_by = &u
+}
+
+// UpdatedBy returns the value of the "updated_by" field in the mutation.
+func (m *LiturgiPetugasMemberConfirmationMutation) UpdatedBy() (r uuid.UUID, exists bool) {
+	v := m.updated_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedBy returns the old "updated_by" field's value of the LiturgiPetugasMemberConfirmation entity.
+// If the LiturgiPetugasMemberConfirmation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *LiturgiPetugasMemberConfirmationMutation) OldUpdatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedBy: %w", err)
+	}
+	return oldValue.UpdatedBy, nil
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (m *LiturgiPetugasMemberConfirmationMutation) ClearUpdatedBy() {
+	m.updated_by = nil
+	m.clearedFields[liturgipetugasmemberconfirmation.FieldUpdatedBy] = struct{}{}
+}
+
+// UpdatedByCleared returns if the "updated_by" field was cleared in this mutation.
+func (m *LiturgiPetugasMemberConfirmationMutation) UpdatedByCleared() bool {
+	_, ok := m.clearedFields[liturgipetugasmemberconfirmation.FieldUpdatedBy]
+	return ok
+}
+
+// ResetUpdatedBy resets all changes to the "updated_by" field.
+func (m *LiturgiPetugasMemberConfirmationMutation) ResetUpdatedBy() {
+	m.updated_by = nil
+	delete(m.clearedFields, liturgipetugasmemberconfirmation.FieldUpdatedBy)
+}
+
+// SetParokiID sets the "paroki_id" field.
+func (m *LiturgiPetugasMemberConfirmationMutation) SetParokiID(u uuid.UUID) {
+	m.paroki_id = &u
+}
+
+// ParokiID returns the value of the "paroki_id" field in the mutation.
+func (m *LiturgiPetugasMemberConfirmationMutation) ParokiID() (r uuid.UUID, exists bool) {
+	v := m.paroki_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldParokiID returns the old "paroki_id" field's value of the LiturgiPetugasMemberConfirmation entity.
+// If the LiturgiPetugasMemberConfirmation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *LiturgiPetugasMemberConfirmationMutation) OldParokiID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldParokiID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldParokiID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldParokiID: %w", err)
+	}
+	return oldValue.ParokiID, nil
+}
+
+// ResetParokiID resets all changes to the "paroki_id" field.
+func (m *LiturgiPetugasMemberConfirmationMutation) ResetParokiID() {
+	m.paroki_id = nil
+}
+
+// SetPetugasID sets the "petugas_id" field.
+func (m *LiturgiPetugasMemberConfirmationMutation) SetPetugasID(u uuid.UUID) {
+	m.petugas = &u
+}
+
+// PetugasID returns the value of the "petugas_id" field in the mutation.
+func (m *LiturgiPetugasMemberConfirmationMutation) PetugasID() (r uuid.UUID, exists bool) {
+	v := m.petugas
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPetugasID returns the old "petugas_id" field's value of the LiturgiPetugasMemberConfirmation entity.
+// If the LiturgiPetugasMemberConfirmation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *LiturgiPetugasMemberConfirmationMutation) OldPetugasID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPetugasID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPetugasID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPetugasID: %w", err)
+	}
+	return oldValue.PetugasID, nil
+}
+
+// ResetPetugasID resets all changes to the "petugas_id" field.
+func (m *LiturgiPetugasMemberConfirmationMutation) ResetPetugasID() {
+	m.petugas = nil
+}
+
+// SetUserID sets the "user_id" field.
+func (m *LiturgiPetugasMemberConfirmationMutation) SetUserID(u uuid.UUID) {
+	m.user_id = &u
+}
+
+// UserID returns the value of the "user_id" field in the mutation.
+func (m *LiturgiPetugasMemberConfirmationMutation) UserID() (r uuid.UUID, exists bool) {
+	v := m.user_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUserID returns the old "user_id" field's value of the LiturgiPetugasMemberConfirmation entity.
+// If the LiturgiPetugasMemberConfirmation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *LiturgiPetugasMemberConfirmationMutation) OldUserID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUserID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUserID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUserID: %w", err)
+	}
+	return oldValue.UserID, nil
+}
+
+// ResetUserID resets all changes to the "user_id" field.
+func (m *LiturgiPetugasMemberConfirmationMutation) ResetUserID() {
+	m.user_id = nil
+}
+
+// SetStatus sets the "status" field.
+func (m *LiturgiPetugasMemberConfirmationMutation) SetStatus(l liturgipetugasmemberconfirmation.Status) {
+	m.status = &l
+}
+
+// Status returns the value of the "status" field in the mutation.
+func (m *LiturgiPetugasMemberConfirmationMutation) Status() (r liturgipetugasmemberconfirmation.Status, exists bool) {
+	v := m.status
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStatus returns the old "status" field's value of the LiturgiPetugasMemberConfirmation entity.
+// If the LiturgiPetugasMemberConfirmation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *LiturgiPetugasMemberConfirmationMutation) OldStatus(ctx context.Context) (v liturgipetugasmemberconfirmation.Status, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStatus is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStatus requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStatus: %w", err)
+	}
+	return oldValue.Status, nil
+}
+
+// ResetStatus resets all changes to the "status" field.
+func (m *LiturgiPetugasMemberConfirmationMutation) ResetStatus() {
+	m.status = nil
+}
+
+// SetNote sets the "note" field.
+func (m *LiturgiPetugasMemberConfirmationMutation) SetNote(s string) {
+	m.note = &s
+}
+
+// Note returns the value of the "note" field in the mutation.
+func (m *LiturgiPetugasMemberConfirmationMutation) Note() (r string, exists bool) {
+	v := m.note
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldNote returns the old "note" field's value of the LiturgiPetugasMemberConfirmation entity.
+// If the LiturgiPetugasMemberConfirmation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *LiturgiPetugasMemberConfirmationMutation) OldNote(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldNote is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldNote requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldNote: %w", err)
+	}
+	return oldValue.Note, nil
+}
+
+// ClearNote clears the value of the "note" field.
+func (m *LiturgiPetugasMemberConfirmationMutation) ClearNote() {
+	m.note = nil
+	m.clearedFields[liturgipetugasmemberconfirmation.FieldNote] = struct{}{}
+}
+
+// NoteCleared returns if the "note" field was cleared in this mutation.
+func (m *LiturgiPetugasMemberConfirmationMutation) NoteCleared() bool {
+	_, ok := m.clearedFields[liturgipetugasmemberconfirmation.FieldNote]
+	return ok
+}
+
+// ResetNote resets all changes to the "note" field.
+func (m *LiturgiPetugasMemberConfirmationMutation) ResetNote() {
+	m.note = nil
+	delete(m.clearedFields, liturgipetugasmemberconfirmation.FieldNote)
+}
+
+// SetRespondedAt sets the "responded_at" field.
+func (m *LiturgiPetugasMemberConfirmationMutation) SetRespondedAt(t time.Time) {
+	m.responded_at = &t
+}
+
+// RespondedAt returns the value of the "responded_at" field in the mutation.
+func (m *LiturgiPetugasMemberConfirmationMutation) RespondedAt() (r time.Time, exists bool) {
+	v := m.responded_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRespondedAt returns the old "responded_at" field's value of the LiturgiPetugasMemberConfirmation entity.
+// If the LiturgiPetugasMemberConfirmation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *LiturgiPetugasMemberConfirmationMutation) OldRespondedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRespondedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRespondedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRespondedAt: %w", err)
+	}
+	return oldValue.RespondedAt, nil
+}
+
+// ResetRespondedAt resets all changes to the "responded_at" field.
+func (m *LiturgiPetugasMemberConfirmationMutation) ResetRespondedAt() {
+	m.responded_at = nil
+}
+
+// ClearPetugas clears the "petugas" edge to the LiturgiPetugas entity.
+func (m *LiturgiPetugasMemberConfirmationMutation) ClearPetugas() {
+	m.clearedpetugas = true
+	m.clearedFields[liturgipetugasmemberconfirmation.FieldPetugasID] = struct{}{}
+}
+
+// PetugasCleared reports if the "petugas" edge to the LiturgiPetugas entity was cleared.
+func (m *LiturgiPetugasMemberConfirmationMutation) PetugasCleared() bool {
+	return m.clearedpetugas
+}
+
+// PetugasIDs returns the "petugas" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// PetugasID instead. It exists only for internal usage by the builders.
+func (m *LiturgiPetugasMemberConfirmationMutation) PetugasIDs() (ids []uuid.UUID) {
+	if id := m.petugas; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetPetugas resets all changes to the "petugas" edge.
+func (m *LiturgiPetugasMemberConfirmationMutation) ResetPetugas() {
+	m.petugas = nil
+	m.clearedpetugas = false
+}
+
+// Where appends a list predicates to the LiturgiPetugasMemberConfirmationMutation builder.
+func (m *LiturgiPetugasMemberConfirmationMutation) Where(ps ...predicate.LiturgiPetugasMemberConfirmation) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the LiturgiPetugasMemberConfirmationMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *LiturgiPetugasMemberConfirmationMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.LiturgiPetugasMemberConfirmation, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *LiturgiPetugasMemberConfirmationMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *LiturgiPetugasMemberConfirmationMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (LiturgiPetugasMemberConfirmation).
+func (m *LiturgiPetugasMemberConfirmationMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *LiturgiPetugasMemberConfirmationMutation) Fields() []string {
+	fields := make([]string, 0, 10)
+	if m.created_at != nil {
+		fields = append(fields, liturgipetugasmemberconfirmation.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, liturgipetugasmemberconfirmation.FieldUpdatedAt)
+	}
+	if m.created_by != nil {
+		fields = append(fields, liturgipetugasmemberconfirmation.FieldCreatedBy)
+	}
+	if m.updated_by != nil {
+		fields = append(fields, liturgipetugasmemberconfirmation.FieldUpdatedBy)
+	}
+	if m.paroki_id != nil {
+		fields = append(fields, liturgipetugasmemberconfirmation.FieldParokiID)
+	}
+	if m.petugas != nil {
+		fields = append(fields, liturgipetugasmemberconfirmation.FieldPetugasID)
+	}
+	if m.user_id != nil {
+		fields = append(fields, liturgipetugasmemberconfirmation.FieldUserID)
+	}
+	if m.status != nil {
+		fields = append(fields, liturgipetugasmemberconfirmation.FieldStatus)
+	}
+	if m.note != nil {
+		fields = append(fields, liturgipetugasmemberconfirmation.FieldNote)
+	}
+	if m.responded_at != nil {
+		fields = append(fields, liturgipetugasmemberconfirmation.FieldRespondedAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *LiturgiPetugasMemberConfirmationMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case liturgipetugasmemberconfirmation.FieldCreatedAt:
+		return m.CreatedAt()
+	case liturgipetugasmemberconfirmation.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case liturgipetugasmemberconfirmation.FieldCreatedBy:
+		return m.CreatedBy()
+	case liturgipetugasmemberconfirmation.FieldUpdatedBy:
+		return m.UpdatedBy()
+	case liturgipetugasmemberconfirmation.FieldParokiID:
+		return m.ParokiID()
+	case liturgipetugasmemberconfirmation.FieldPetugasID:
+		return m.PetugasID()
+	case liturgipetugasmemberconfirmation.FieldUserID:
+		return m.UserID()
+	case liturgipetugasmemberconfirmation.FieldStatus:
+		return m.Status()
+	case liturgipetugasmemberconfirmation.FieldNote:
+		return m.Note()
+	case liturgipetugasmemberconfirmation.FieldRespondedAt:
+		return m.RespondedAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *LiturgiPetugasMemberConfirmationMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case liturgipetugasmemberconfirmation.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case liturgipetugasmemberconfirmation.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case liturgipetugasmemberconfirmation.FieldCreatedBy:
+		return m.OldCreatedBy(ctx)
+	case liturgipetugasmemberconfirmation.FieldUpdatedBy:
+		return m.OldUpdatedBy(ctx)
+	case liturgipetugasmemberconfirmation.FieldParokiID:
+		return m.OldParokiID(ctx)
+	case liturgipetugasmemberconfirmation.FieldPetugasID:
+		return m.OldPetugasID(ctx)
+	case liturgipetugasmemberconfirmation.FieldUserID:
+		return m.OldUserID(ctx)
+	case liturgipetugasmemberconfirmation.FieldStatus:
+		return m.OldStatus(ctx)
+	case liturgipetugasmemberconfirmation.FieldNote:
+		return m.OldNote(ctx)
+	case liturgipetugasmemberconfirmation.FieldRespondedAt:
+		return m.OldRespondedAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown LiturgiPetugasMemberConfirmation field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *LiturgiPetugasMemberConfirmationMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case liturgipetugasmemberconfirmation.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case liturgipetugasmemberconfirmation.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case liturgipetugasmemberconfirmation.FieldCreatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedBy(v)
+		return nil
+	case liturgipetugasmemberconfirmation.FieldUpdatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedBy(v)
+		return nil
+	case liturgipetugasmemberconfirmation.FieldParokiID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetParokiID(v)
+		return nil
+	case liturgipetugasmemberconfirmation.FieldPetugasID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPetugasID(v)
+		return nil
+	case liturgipetugasmemberconfirmation.FieldUserID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUserID(v)
+		return nil
+	case liturgipetugasmemberconfirmation.FieldStatus:
+		v, ok := value.(liturgipetugasmemberconfirmation.Status)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStatus(v)
+		return nil
+	case liturgipetugasmemberconfirmation.FieldNote:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetNote(v)
+		return nil
+	case liturgipetugasmemberconfirmation.FieldRespondedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRespondedAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown LiturgiPetugasMemberConfirmation field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *LiturgiPetugasMemberConfirmationMutation) AddedFields() []string {
+	return nil
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *LiturgiPetugasMemberConfirmationMutation) AddedField(name string) (ent.Value, bool) {
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *LiturgiPetugasMemberConfirmationMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown LiturgiPetugasMemberConfirmation numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *LiturgiPetugasMemberConfirmationMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(liturgipetugasmemberconfirmation.FieldCreatedBy) {
+		fields = append(fields, liturgipetugasmemberconfirmation.FieldCreatedBy)
+	}
+	if m.FieldCleared(liturgipetugasmemberconfirmation.FieldUpdatedBy) {
+		fields = append(fields, liturgipetugasmemberconfirmation.FieldUpdatedBy)
+	}
+	if m.FieldCleared(liturgipetugasmemberconfirmation.FieldNote) {
+		fields = append(fields, liturgipetugasmemberconfirmation.FieldNote)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *LiturgiPetugasMemberConfirmationMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *LiturgiPetugasMemberConfirmationMutation) ClearField(name string) error {
+	switch name {
+	case liturgipetugasmemberconfirmation.FieldCreatedBy:
+		m.ClearCreatedBy()
+		return nil
+	case liturgipetugasmemberconfirmation.FieldUpdatedBy:
+		m.ClearUpdatedBy()
+		return nil
+	case liturgipetugasmemberconfirmation.FieldNote:
+		m.ClearNote()
+		return nil
+	}
+	return fmt.Errorf("unknown LiturgiPetugasMemberConfirmation nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *LiturgiPetugasMemberConfirmationMutation) ResetField(name string) error {
+	switch name {
+	case liturgipetugasmemberconfirmation.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case liturgipetugasmemberconfirmation.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case liturgipetugasmemberconfirmation.FieldCreatedBy:
+		m.ResetCreatedBy()
+		return nil
+	case liturgipetugasmemberconfirmation.FieldUpdatedBy:
+		m.ResetUpdatedBy()
+		return nil
+	case liturgipetugasmemberconfirmation.FieldParokiID:
+		m.ResetParokiID()
+		return nil
+	case liturgipetugasmemberconfirmation.FieldPetugasID:
+		m.ResetPetugasID()
+		return nil
+	case liturgipetugasmemberconfirmation.FieldUserID:
+		m.ResetUserID()
+		return nil
+	case liturgipetugasmemberconfirmation.FieldStatus:
+		m.ResetStatus()
+		return nil
+	case liturgipetugasmemberconfirmation.FieldNote:
+		m.ResetNote()
+		return nil
+	case liturgipetugasmemberconfirmation.FieldRespondedAt:
+		m.ResetRespondedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown LiturgiPetugasMemberConfirmation field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *LiturgiPetugasMemberConfirmationMutation) AddedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.petugas != nil {
+		edges = append(edges, liturgipetugasmemberconfirmation.EdgePetugas)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *LiturgiPetugasMemberConfirmationMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case liturgipetugasmemberconfirmation.EdgePetugas:
+		if id := m.petugas; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *LiturgiPetugasMemberConfirmationMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 1)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *LiturgiPetugasMemberConfirmationMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *LiturgiPetugasMemberConfirmationMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.clearedpetugas {
+		edges = append(edges, liturgipetugasmemberconfirmation.EdgePetugas)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *LiturgiPetugasMemberConfirmationMutation) EdgeCleared(name string) bool {
+	switch name {
+	case liturgipetugasmemberconfirmation.EdgePetugas:
+		return m.clearedpetugas
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *LiturgiPetugasMemberConfirmationMutation) ClearEdge(name string) error {
+	switch name {
+	case liturgipetugasmemberconfirmation.EdgePetugas:
+		m.ClearPetugas()
+		return nil
+	}
+	return fmt.Errorf("unknown LiturgiPetugasMemberConfirmation unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *LiturgiPetugasMemberConfirmationMutation) ResetEdge(name string) error {
+	switch name {
+	case liturgipetugasmemberconfirmation.EdgePetugas:
+		m.ResetPetugas()
+		return nil
+	}
+	return fmt.Errorf("unknown LiturgiPetugasMemberConfirmation edge %s", name)
 }
 
 // LookupMutation represents an operation that mutates the Lookup nodes in the graph.

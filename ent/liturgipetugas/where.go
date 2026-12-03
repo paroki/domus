@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"entgo.io/ent/dialect/sql"
+	"entgo.io/ent/dialect/sql/sqlgraph"
 	"github.com/google/uuid"
 	"github.com/paroki/domus/ent/predicate"
 )
@@ -1023,6 +1024,29 @@ func SubstituteNameEqualFold(v string) predicate.LiturgiPetugas {
 // SubstituteNameContainsFold applies the ContainsFold predicate on the "substitute_name" field.
 func SubstituteNameContainsFold(v string) predicate.LiturgiPetugas {
 	return predicate.LiturgiPetugas(sql.FieldContainsFold(FieldSubstituteName, v))
+}
+
+// HasMemberConfirmations applies the HasEdge predicate on the "member_confirmations" edge.
+func HasMemberConfirmations() predicate.LiturgiPetugas {
+	return predicate.LiturgiPetugas(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, MemberConfirmationsTable, MemberConfirmationsColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasMemberConfirmationsWith applies the HasEdge predicate on the "member_confirmations" edge with a given conditions (other predicates).
+func HasMemberConfirmationsWith(preds ...predicate.LiturgiPetugasMemberConfirmation) predicate.LiturgiPetugas {
+	return predicate.LiturgiPetugas(func(s *sql.Selector) {
+		step := newMemberConfirmationsStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
 }
 
 // And groups predicates with the AND operator between them.

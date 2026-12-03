@@ -249,6 +249,18 @@ func (f LiturgiPetugasFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Val
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.LiturgiPetugasMutation", m)
 }
 
+// The LiturgiPetugasMemberConfirmationFunc type is an adapter to allow the use of ordinary
+// function as LiturgiPetugasMemberConfirmation mutator.
+type LiturgiPetugasMemberConfirmationFunc func(context.Context, *ent.LiturgiPetugasMemberConfirmationMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f LiturgiPetugasMemberConfirmationFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.LiturgiPetugasMemberConfirmationMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.LiturgiPetugasMemberConfirmationMutation", m)
+}
+
 // The LookupFunc type is an adapter to allow the use of ordinary
 // function as Lookup mutator.
 type LookupFunc func(context.Context, *ent.LookupMutation) (ent.Value, error)

@@ -54,7 +54,28 @@ type LiturgiPetugas struct {
 	SubstituteOrgID *uuid.UUID `json:"substitute_org_id,omitempty"`
 	// SubstituteName holds the value of the "substitute_name" field.
 	SubstituteName *string `json:"substitute_name,omitempty"`
-	selectValues   sql.SelectValues
+	// Edges holds the relations/edges for other nodes in the graph.
+	// The values are being populated by the LiturgiPetugasQuery when eager-loading is set.
+	Edges        LiturgiPetugasEdges `json:"edges"`
+	selectValues sql.SelectValues
+}
+
+// LiturgiPetugasEdges holds the relations/edges for other nodes in the graph.
+type LiturgiPetugasEdges struct {
+	// MemberConfirmations holds the value of the member_confirmations edge.
+	MemberConfirmations []*LiturgiPetugasMemberConfirmation `json:"member_confirmations,omitempty"`
+	// loadedTypes holds the information for reporting if a
+	// type was loaded (or requested) in eager-loading or not.
+	loadedTypes [1]bool
+}
+
+// MemberConfirmationsOrErr returns the MemberConfirmations value or an error if the edge
+// was not loaded in eager-loading.
+func (e LiturgiPetugasEdges) MemberConfirmationsOrErr() ([]*LiturgiPetugasMemberConfirmation, error) {
+	if e.loadedTypes[0] {
+		return e.MemberConfirmations, nil
+	}
+	return nil, &NotLoadedError{edge: "member_confirmations"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -221,6 +242,11 @@ func (_m *LiturgiPetugas) assignValues(columns []string, values []any) error {
 // This includes values selected through modifiers, order, etc.
 func (_m *LiturgiPetugas) Value(name string) (ent.Value, error) {
 	return _m.selectValues.Get(name)
+}
+
+// QueryMemberConfirmations queries the "member_confirmations" edge of the LiturgiPetugas entity.
+func (_m *LiturgiPetugas) QueryMemberConfirmations() *LiturgiPetugasMemberConfirmationQuery {
+	return NewLiturgiPetugasClient(_m.config).QueryMemberConfirmations(_m)
 }
 
 // Update returns a builder for updating this LiturgiPetugas.
