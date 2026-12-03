@@ -8,7 +8,7 @@ export class LiturgiPage extends BasePage {
     memberName: string,
     memberQuery?: string,
   ): Promise<void> {
-    const combobox = container.getByRole("combobox");
+    const combobox = container.locator('input[role="combobox"]');
     await combobox.click();
     if (memberQuery) {
       await combobox.fill(memberQuery);

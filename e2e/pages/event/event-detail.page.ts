@@ -167,6 +167,7 @@ export class EventDetailPage extends BasePage {
   }
 
   async cancelEvent(): Promise<void> {
+    await this.ensureInfoTab();
     await this.page.getByRole("button", { name: "Batalkan Kegiatan" }).click();
     const dialog = this.page.getByRole("dialog");
     await dialog.waitFor({ state: "visible", timeout: 10_000 });
@@ -175,6 +176,7 @@ export class EventDetailPage extends BasePage {
   }
 
   async rescheduleEvent(): Promise<void> {
+    await this.ensureInfoTab();
     await this.page.getByRole("button", { name: "Jadwalkan Kembali" }).click();
     const dialog = this.page.getByRole("dialog");
     await dialog.waitFor({ state: "visible", timeout: 10_000 });
@@ -183,6 +185,7 @@ export class EventDetailPage extends BasePage {
   }
 
   async deleteEvent(scope?: "single" | "future"): Promise<void> {
+    await this.ensureInfoTab();
     await this.page.getByRole("button", { name: "Hapus Kegiatan" }).click();
     const dialog = this.page.getByRole("dialog");
     await dialog.waitFor({ state: "visible", timeout: 10_000 });
@@ -202,6 +205,17 @@ export class EventDetailPage extends BasePage {
     const tab = this.page.locator(`#event-tab-${tabId}`);
     await tab.waitFor({ state: "visible", timeout: 10_000 });
     if ((await tab.getAttribute("aria-selected")) !== "true") {
+      await tab.click();
+    }
+  }
+
+  private async ensureInfoTab(): Promise<void> {
+    const tab = this.page.locator("#event-tab-info");
+    if (
+      (await tab.count()) > 0 &&
+      (await tab.isVisible()) &&
+      (await tab.getAttribute("aria-selected")) !== "true"
+    ) {
       await tab.click();
     }
   }
