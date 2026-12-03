@@ -1,18 +1,17 @@
 # gowa
 
 ## Overview
-Implements the WhatsApp integration client for GOWA (`go-whatsapp-web-multidevice`), handling outbound REST messaging, chat presence indicators, JID/E.164 normalization, group mention detection, and HMAC-SHA256 webhook signature verification.
+Implements the WhatsApp integration client for GOWA (`go-whatsapp-web-multidevice`), handling outbound REST messaging, chat presence indicators, JID/E.164 normalization, and HMAC-SHA256 webhook signature verification.
 
 ## Interface
 - `[gowa.go:SignatureHeader]` - Webhook signature header name (`"X-Hub-Signature-256"`).
 - `[gowa.go:DeviceIDHeader]` - Multi-device header name (`"X-Device-Id"`).
-- `[gowa.go:Config]` - Client configuration (`BaseURL`, `BasicUser`, `BasicPass`, `DeviceID`, `BotNumber`, `WebhookSecret`, `HTTPClient`).
+- `[gowa.go:Config]` - Client configuration (`BaseURL`, `BasicUser`, `BasicPass`, `DeviceID`, `WebhookSecret`, `HTTPClient`).
 - `[gowa.go:Client]` - Outbound GOWA REST client and webhook verifier.
 - `[gowa.go:New]` - Validates `Config` and builds a `*Client` (default HTTP timeout 10s).
 - `[gowa.go:Client.SendMessage]` - Sends a text message to a personal phone/JID or `@g.us` group JID via `POST /send/message`.
 - `[gowa.go:Client.SendChatPresence]` - Sends a chat presence action (e.g. `"composing"`) via `POST /send/chat-presence`.
 - `[gowa.go:Client.VerifyWebhookSignature]`, `[gowa.go:VerifyWebhookSignature]` - Constant-time HMAC-SHA256 verification of `"sha256=<hex>"` webhook signatures.
-- `[gowa.go:Client.IsBotMention]` - Reports whether a mention string matches the configured `BotNumber` digits.
 - `[gowa.go:FormatTargetJID]` - Resolves a personal phone/JID to `<digits>@s.whatsapp.net` or preserves `<local>@g.us` group JIDs.
 - `[gowa.go:NormalizeJID]` - Normalizes personal WhatsApp JIDs or phone numbers to canonical E.164 (`+628...`), rejecting non-personal JID domains.
 
