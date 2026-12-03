@@ -132,7 +132,7 @@ export class LiturgiPage extends BasePage {
     }
 
     await this.page.getByRole("button", { name: "Simpan Kegiatan" }).click();
-    await this.page.waitForURL(/\/event\/(?!new$)[^/?]+$/, {
+    await this.page.waitForURL(/\/event\/(?!new$)[^/?]+(?:\?.*)?$/, {
       timeout: 10_000,
     });
     await this.expectDetailLoaded(input.title);
