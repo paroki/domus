@@ -127,11 +127,11 @@ export function OnboardingBiodataForm({
       onTopError(err.details[0]?.message ?? err.message);
       const firstKey = (
         [
+          "phone",
           "name",
           "email",
           "gender",
           "birthDate",
-          "phone",
           "timezone",
           "defaultParokiId",
         ] as const
@@ -195,6 +195,37 @@ export function OnboardingBiodataForm({
         <legend className="px-1 text-xs font-semibold uppercase tracking-wide text-muted">
           {t("onboarding.biodataIdentityGroup")}
         </legend>
+
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="ob-phone" className="text-sm font-medium text-fg">
+            {t("onboarding.phoneLabel")}{" "}
+            <span aria-hidden className="text-danger-fg">
+              *
+            </span>
+          </label>
+          <PhoneInput
+            id="ob-phone"
+            required
+            aria-invalid={Boolean(fieldErrors.phone)}
+            aria-describedby={
+              fieldErrors.phone ? "ob-phone-err" : "ob-phone-hint"
+            }
+            value={phone}
+            onChange={(val) => {
+              onPhoneChange(val);
+              setFieldErrors((f) => ({ ...f, phone: undefined }));
+            }}
+          />
+          {fieldErrors.phone ? (
+            <p id="ob-phone-err" className="text-xs text-danger-fg">
+              {fieldErrors.phone}
+            </p>
+          ) : (
+            <p id="ob-phone-hint" className="text-xs text-muted">
+              {t("onboarding.phoneHint")}
+            </p>
+          )}
+        </div>
 
         <div className="flex flex-col gap-1.5">
           <label htmlFor="ob-name" className="text-sm font-medium text-fg">
@@ -322,39 +353,6 @@ export function OnboardingBiodataForm({
           ) : (
             <p id="ob-birthdate-hint" className="text-xs text-muted">
               {t("onboarding.birthDateHint")}
-            </p>
-          )}
-        </div>
-      </fieldset>
-
-      <fieldset className="flex flex-col gap-4 border-t border-line pt-4">
-        <legend className="px-1 text-xs font-semibold uppercase tracking-wide text-muted">
-          {t("onboarding.biodataContactGroup")}
-        </legend>
-
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="ob-phone" className="text-sm font-medium text-fg">
-            {t("onboarding.phoneLabel")}
-          </label>
-          <PhoneInput
-            id="ob-phone"
-            aria-invalid={Boolean(fieldErrors.phone)}
-            aria-describedby={
-              fieldErrors.phone ? "ob-phone-err" : "ob-phone-hint"
-            }
-            value={phone}
-            onChange={(val) => {
-              onPhoneChange(val);
-              setFieldErrors((f) => ({ ...f, phone: undefined }));
-            }}
-          />
-          {fieldErrors.phone ? (
-            <p id="ob-phone-err" className="text-xs text-danger-fg">
-              {fieldErrors.phone}
-            </p>
-          ) : (
-            <p id="ob-phone-hint" className="text-xs text-muted">
-              {t("onboarding.phoneHint")}
             </p>
           )}
         </div>

@@ -301,6 +301,7 @@ export {
   INVITE_OTP_CHANNEL_PRIORITY,
   type InviteOtpChannel,
   isPlaceholderEmail,
+  isPlaceholderName,
   resolveInviteOtpChannels,
 } from "~/shared/util/auth";
 

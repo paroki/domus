@@ -493,16 +493,19 @@ test("LoginPage renders 2-step wizard path selection and WhatsApp-only OTP in St
   assert.ok(!emptyHtml.includes('role="radiogroup"'));
   assert.ok(!emptyHtml.includes('type="submit"'));
 
-  // Step 1: User Baru (redeem invite code) appears before Sudah Punya Akun
+  // Step 1: User Baru appears before Sudah Punya Akun as action buttons (no radio, no default, no Lanjutkan)
   const step1Html = renderStep1(["google"], ["whatsapp"]);
   assert.ok(step1Html.includes("Langkah 1 dari 2"));
-  assert.ok(step1Html.includes('role="radiogroup"'));
+  assert.ok(!step1Html.includes('role="radiogroup"'));
+  assert.ok(!step1Html.includes('role="radio"'));
   assert.ok(
     step1Html.indexOf("User Baru") < step1Html.indexOf("Sudah Punya Akun"),
   );
-  assert.ok(step1Html.includes("Lanjutkan"));
+  assert.ok(!step1Html.includes("Kode Undangan"));
+  assert.ok(!step1Html.includes("Nama lengkap"));
+  assert.ok(!step1Html.includes("Lanjutkan"));
 
-  // Step 1 with ?inviteCode=... pre-selects User Baru and pre-fills invite code
+  // Step 1 with ?inviteCode=... hides Sudah Punya Akun and pre-fills invite code without name field
   const inviteHtml = renderStep1(
     ["google"],
     ["whatsapp"],
@@ -510,6 +513,10 @@ test("LoginPage renders 2-step wizard path selection and WhatsApp-only OTP in St
   );
   assert.ok(inviteHtml.includes('value="pkrbt1937"'));
   assert.ok(inviteHtml.includes("Kode Undangan"));
+  assert.ok(!inviteHtml.includes("Sudah Punya Akun"));
+  assert.ok(!inviteHtml.includes("Nama lengkap"));
+  assert.ok(inviteHtml.includes("Kembali"));
+  assert.ok(inviteHtml.includes("Lanjutkan"));
 
   // Step 2: WhatsApp OTP only, ignoring OAuth and other OTP channels
   const step2Html = renderStep2(["google"], ["email", "whatsapp", "telegram"]);
@@ -522,7 +529,11 @@ test("LoginPage renders 2-step wizard path selection and WhatsApp-only OTP in St
 });
 
 test("resolveInviteOtpChannels orders whatsapp before email and excludes telegram", () => {
-  const { resolveInviteOtpChannels, isPlaceholderEmail } = require("./model");
+  const {
+    resolveInviteOtpChannels,
+    isPlaceholderEmail,
+    isPlaceholderName,
+  } = require("./model");
 
   assert.deepEqual(resolveInviteOtpChannels(undefined), []);
   assert.deepEqual(resolveInviteOtpChannels(["telegram"]), []);
@@ -536,4 +547,10 @@ test("resolveInviteOtpChannels orders whatsapp before email and excludes telegra
   assert.equal(isPlaceholderEmail(" WA-123@PENDING.DOMUS.LOCAL "), true);
   assert.equal(isPlaceholderEmail("user@paroki.org"), false);
   assert.equal(isPlaceholderEmail(null), false);
+
+  assert.equal(isPlaceholderName("+6281234567890", "+6281234567890"), true);
+  assert.equal(isPlaceholderName(" +6281234567890 ", "+6281234567890"), true);
+  assert.equal(isPlaceholderName("Budi Santoso", "+6281234567890"), false);
+  assert.equal(isPlaceholderName(null, "+6281234567890"), false);
+  assert.equal(isPlaceholderName("", ""), false);
 });

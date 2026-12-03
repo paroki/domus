@@ -1,13 +1,47 @@
-import { ArrowLeft, CheckCircle2 } from "lucide-react";
+import { ArrowLeft, Check, CheckCircle2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "~/shared/ui/Button";
 
+interface QuestionOption {
+  label: string;
+  value: string;
+  description?: string;
+}
+
 interface QuestionData {
   question: string;
-  options?: string[];
-  allowCustom?: boolean;
+  options: QuestionOption[];
+  allowCustom: boolean;
+  multiSelect: boolean;
   placeholder?: string;
+}
+
+function parseQuestionOptions(raw: unknown): QuestionOption[] {
+  if (!Array.isArray(raw)) return [];
+  const options: QuestionOption[] = [];
+  for (const item of raw) {
+    if (typeof item === "string" && item.trim()) {
+      options.push({ label: item, value: item });
+      continue;
+    }
+    if (item && typeof item === "object") {
+      const opt = item as Record<string, unknown>;
+      if (typeof opt.label === "string" && opt.label.trim()) {
+        options.push({
+          label: opt.label,
+          value:
+            typeof opt.value === "string" && opt.value.trim()
+              ? opt.value
+              : opt.label,
+          ...(typeof opt.description === "string" && opt.description.trim()
+            ? { description: opt.description }
+            : {}),
+        });
+      }
+    }
+  }
+  return options;
 }
 
 interface NavigateData {
@@ -37,9 +71,10 @@ export function GabrielOnboardingPanel({
   const { t } = useTranslation();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [streamingText, setStreamingText] = useState("");
-  const [sessionId, setSessionId] = useState<string | undefined>(undefined);
   const [streaming, setStreaming] = useState(false);
   const [question, setQuestion] = useState<QuestionData | null>(null);
+  const [selectedOptions, setSelectedOptions] = useState<string[]>([]);
+  const [showCustom, setShowCustom] = useState(false);
   const [customInput, setCustomInput] = useState("");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [readyPath, setReadyPath] = useState<string | null>(null);
@@ -48,6 +83,7 @@ export function GabrielOnboardingPanel({
   );
   const redirectTimerRef = useRef<number | null>(null);
 
+  const sessionIdRef = useRef<string | undefined>(undefined);
   const startedRef = useRef(false);
   const abortRef = useRef<AbortController | null>(null);
   const completedRef = useRef(false);
@@ -64,6 +100,8 @@ export function GabrielOnboardingPanel({
       setLastMsg(trimmed);
       setErrorMsg(null);
       setQuestion(null);
+      setSelectedOptions([]);
+      setShowCustom(false);
       setCustomInput("");
       setStreaming(true);
       setStreamingText("");
@@ -83,7 +121,7 @@ export function GabrielOnboardingPanel({
             Accept: "text/event-stream",
           },
           body: JSON.stringify({
-            sessionId,
+            sessionId: sessionIdRef.current,
             message: trimmed,
             pageContext: { path: "/onboarding", title: "Onboarding" },
           }),
@@ -129,7 +167,7 @@ export function GabrielOnboardingPanel({
             switch (eventName) {
               case "session": {
                 if (typeof parsed.sessionId === "string") {
-                  setSessionId(parsed.sessionId);
+                  sessionIdRef.current = parsed.sessionId;
                 }
                 break;
               }
@@ -141,15 +179,15 @@ export function GabrielOnboardingPanel({
                 break;
               }
               case "question": {
+                if (abortRef.current !== controller) break;
+                setSelectedOptions([]);
+                setShowCustom(false);
                 setQuestion({
                   question:
                     typeof parsed.question === "string" ? parsed.question : "",
-                  options: Array.isArray(parsed.options)
-                    ? parsed.options.filter(
-                        (o): o is string => typeof o === "string",
-                      )
-                    : [],
-                  allowCustom: parsed.allowCustom === true,
+                  options: parseQuestionOptions(parsed.options),
+                  allowCustom: parsed.allowCustom !== false,
+                  multiSelect: parsed.multiSelect === true,
                   placeholder:
                     typeof parsed.placeholder === "string"
                       ? parsed.placeholder
@@ -190,29 +228,37 @@ export function GabrielOnboardingPanel({
           }
         }
 
-        if (!sawError && accText.trim()) {
+        if (!sawError && accText.trim() && abortRef.current === controller) {
           setMessages((prev) => [
             ...prev,
             { role: "assistant", content: accText.trim() },
           ]);
         }
       } catch (err) {
-        if (err instanceof DOMException && err.name === "AbortError") {
+        if (
+          (err instanceof DOMException && err.name === "AbortError") ||
+          abortRef.current !== controller
+        ) {
           return;
         }
         setErrorMsg(t("onboarding.aiError"));
       } finally {
-        setStreaming(false);
-        setStreamingText("");
+        if (abortRef.current === controller) {
+          setStreaming(false);
+          setStreamingText("");
+        }
       }
     },
-    [onComplete, sessionId, t],
+    [onComplete, t],
   );
+
+  const sendTurnRef = useRef(sendTurn);
+  sendTurnRef.current = sendTurn;
 
   useEffect(() => {
     if (startedRef.current) return;
     startedRef.current = true;
-    void sendTurn(
+    void sendTurnRef.current(
       "Halo Gabriel, saya pengguna baru dan ingin memulai onboarding.",
       false,
     );
@@ -221,8 +267,12 @@ export function GabrielOnboardingPanel({
       if (redirectTimerRef.current !== null) {
         window.clearTimeout(redirectTimerRef.current);
       }
+      // Reset on cleanup so React StrictMode's remount starts the greeting.
+      if (!completedRef.current) {
+        startedRef.current = false;
+      }
     };
-  }, [sendTurn]);
+  }, []);
 
   return (
     <div className="flex flex-col gap-4">
@@ -236,33 +286,62 @@ export function GabrielOnboardingPanel({
           <p className="text-sm text-muted">{t("onboarding.aiConnecting")}</p>
         )}
 
-        {messages.map((msg, idx) => (
-          <div
-            key={`${msg.role}-${idx}`}
-            className={`max-w-[85%] whitespace-pre-wrap rounded-xl px-3.5 py-2.5 text-sm leading-relaxed ${
-              msg.role === "user"
-                ? "self-end bg-primary text-primary-fg"
-                : "self-start bg-surface text-fg border border-line"
-            }`}
-          >
-            {msg.content}
-          </div>
-        ))}
+        {messages.map((msg, idx) =>
+          msg.role === "user" ? (
+            <div
+              key={`${msg.role}-${idx}`}
+              className="max-w-[85%] self-end whitespace-pre-wrap rounded-xl bg-primary px-3.5 py-2.5 text-sm leading-relaxed text-primary-fg"
+            >
+              {msg.content}
+            </div>
+          ) : (
+            <div
+              key={`${msg.role}-${idx}`}
+              className="flex max-w-[90%] items-start gap-2.5 self-start"
+            >
+              <img
+                src="/agent/gabriel.png"
+                alt=""
+                aria-hidden
+                className="size-8 shrink-0 rounded-full border border-line bg-surface-2 object-cover object-top"
+              />
+              <div className="whitespace-pre-wrap rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm leading-relaxed text-fg">
+                {msg.content}
+              </div>
+            </div>
+          ),
+        )}
 
         {streamingText && (
-          <div className="max-w-[85%] self-start whitespace-pre-wrap rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm leading-relaxed text-fg">
-            {streamingText}
+          <div className="flex max-w-[90%] items-start gap-2.5 self-start">
+            <img
+              src="/agent/gabriel.png"
+              alt=""
+              aria-hidden
+              className="size-8 shrink-0 rounded-full border border-line bg-surface-2 object-cover object-top"
+            />
+            <div className="whitespace-pre-wrap rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm leading-relaxed text-fg">
+              {streamingText}
+            </div>
           </div>
         )}
 
         {messages.length > 0 && streaming && !streamingText && !errorMsg && (
-          <div className="flex items-center gap-2 self-start rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm text-muted">
-            <span className="inline-flex items-center gap-1" aria-hidden>
-              <span className="size-1.5 animate-pulse rounded-full bg-muted motion-reduce:animate-none" />
-              <span className="size-1.5 animate-pulse rounded-full bg-muted [animation-delay:150ms] motion-reduce:animate-none" />
-              <span className="size-1.5 animate-pulse rounded-full bg-muted [animation-delay:300ms] motion-reduce:animate-none" />
-            </span>
-            <span>{t("onboarding.aiTyping")}</span>
+          <div className="flex items-start gap-2.5 self-start">
+            <img
+              src="/agent/gabriel.png"
+              alt=""
+              aria-hidden
+              className="size-8 shrink-0 rounded-full border border-line bg-surface-2 object-cover object-top"
+            />
+            <div className="flex items-center gap-2 rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm text-muted">
+              <span className="inline-flex items-center gap-1" aria-hidden>
+                <span className="size-1.5 animate-pulse rounded-full bg-muted motion-reduce:animate-none" />
+                <span className="size-1.5 animate-pulse rounded-full bg-muted [animation-delay:150ms] motion-reduce:animate-none" />
+                <span className="size-1.5 animate-pulse rounded-full bg-muted [animation-delay:300ms] motion-reduce:animate-none" />
+              </span>
+              <span>{t("onboarding.aiTyping")}</span>
+            </div>
           </div>
         )}
       </div>
@@ -282,54 +361,107 @@ export function GabrielOnboardingPanel({
 
       {question && !streaming && !readyPath && (
         <div className="flex flex-col gap-3 rounded-xl border border-primary/30 bg-primary/5 p-4">
-          {question.question && (
-            <p className="text-sm font-medium text-fg">{question.question}</p>
-          )}
-          {question.options && question.options.length > 0 && (
+          {question.question &&
+            messages[messages.length - 1]?.role !== "assistant" && (
+              <p className="text-sm font-medium text-fg">{question.question}</p>
+            )}
+          {(question.options.length > 0 || question.allowCustom) && (
             <div className="flex flex-wrap gap-2">
-              {question.options.map((opt) => (
+              {question.options.map((opt) => {
+                const isSelected = selectedOptions.includes(opt.value);
+                return (
+                  <Button
+                    key={`${opt.value}-${opt.label}`}
+                    type="button"
+                    variant={
+                      question.multiSelect && isSelected ? "primary" : "outline"
+                    }
+                    title={opt.description}
+                    aria-pressed={question.multiSelect ? isSelected : undefined}
+                    disabled={completing}
+                    onClick={() => {
+                      if (question.multiSelect) {
+                        setSelectedOptions((prev) =>
+                          prev.includes(opt.value)
+                            ? prev.filter((item) => item !== opt.value)
+                            : [...prev, opt.value],
+                        );
+                      } else {
+                        void sendTurn(opt.label);
+                      }
+                    }}
+                  >
+                    {question.multiSelect && isSelected ? (
+                      <Check aria-hidden className="size-3.5 shrink-0" />
+                    ) : null}
+                    {opt.label}
+                  </Button>
+                );
+              })}
+              {question.allowCustom && question.options.length > 0 && (
                 <Button
-                  key={opt}
                   type="button"
-                  variant="outline"
+                  variant={showCustom ? "primary" : "outline"}
+                  aria-expanded={showCustom}
                   disabled={completing}
-                  onClick={() => void sendTurn(opt)}
+                  onClick={() => setShowCustom((prev) => !prev)}
                 >
-                  {opt}
+                  {t("onboarding.aiCustomOption")}
                 </Button>
-              ))}
+              )}
             </div>
           )}
-          {question.allowCustom !== false && (
-            <form
-              className="flex gap-2"
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (customInput.trim()) {
-                  void sendTurn(customInput);
-                }
-              }}
-            >
-              <input
-                type="text"
-                value={customInput}
-                onChange={(e) => setCustomInput(e.target.value)}
-                aria-label={
-                  question.question ||
-                  question.placeholder ||
-                  t("onboarding.aiInputLabel")
-                }
-                placeholder={question.placeholder ?? "Ketik jawaban Anda…"}
-                className="h-11 flex-1 rounded-lg border border-line bg-canvas px-3 text-base text-fg placeholder:text-muted focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25 sm:text-sm"
-              />
+          {question.multiSelect && question.options.length > 0 && (
+            <div>
               <Button
-                type="submit"
-                disabled={!customInput.trim() || completing}
+                type="button"
+                disabled={selectedOptions.length === 0 || completing}
+                onClick={() => {
+                  const labels = question.options
+                    .filter((opt) => selectedOptions.includes(opt.value))
+                    .map((opt) => opt.label);
+                  void sendTurn(
+                    (labels.length > 0 ? labels : selectedOptions).join(", "),
+                  );
+                }}
               >
-                {t("onboarding.next")}
+                {t("agent.questionSubmitSelected")}
               </Button>
-            </form>
+            </div>
           )}
+          {question.allowCustom &&
+            (showCustom || question.options.length === 0) && (
+              <form
+                className="flex flex-col gap-2"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (customInput.trim()) {
+                    void sendTurn(customInput);
+                  }
+                }}
+              >
+                <textarea
+                  rows={3}
+                  value={customInput}
+                  onChange={(e) => setCustomInput(e.target.value)}
+                  aria-label={
+                    question.question ||
+                    question.placeholder ||
+                    t("onboarding.aiInputLabel")
+                  }
+                  placeholder={question.placeholder ?? "Ketik jawaban Anda…"}
+                  className="w-full rounded-lg border border-line bg-canvas px-3 py-2 text-base text-fg placeholder:text-muted focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25 sm:text-sm"
+                />
+                <div className="flex justify-end">
+                  <Button
+                    type="submit"
+                    disabled={!customInput.trim() || completing}
+                  >
+                    {t("onboarding.next")}
+                  </Button>
+                </div>
+              </form>
+            )}
         </div>
       )}
 

@@ -27,6 +27,7 @@ import { WhatsAppLinkForm } from "../components/WhatsAppLinkForm";
 import {
   buildOnboardingSteps,
   isPlaceholderEmail,
+  isPlaceholderName,
   type OnboardingStep,
   providerLabel,
   resolveOnboardingStep,
@@ -352,7 +353,11 @@ export default function OnboardingPage() {
 
               {currentStep === "biodata" && (
                 <OnboardingBiodataForm
-                  initialName={me?.name ?? ""}
+                  initialName={
+                    isPlaceholderName(me?.name, me?.phone)
+                      ? ""
+                      : (me?.name ?? "")
+                  }
                   initialEmail={
                     isPlaceholderEmail(me?.email) ? "" : (me?.email ?? "")
                   }
@@ -432,12 +437,12 @@ export default function OnboardingPage() {
                     </>
                   )}
 
-                  <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex flex-col-reverse gap-3 pt-2 sm:grid sm:grid-cols-2">
                     <Button
                       type="button"
-                      variant="ghost"
+                      variant="outline"
                       onClick={handlePrevious}
-                      className="w-full sm:w-auto"
+                      className="w-full"
                     >
                       <ArrowLeft aria-hidden className="size-4" />
                       {t("onboarding.previous")}
@@ -448,7 +453,7 @@ export default function OnboardingPage() {
                         type="button"
                         disabled={updateMe.isPending}
                         onClick={advanceOrFinish}
-                        className="w-full sm:w-auto"
+                        className="w-full"
                       >
                         {isFinalStep
                           ? t("onboarding.finish")
@@ -460,7 +465,7 @@ export default function OnboardingPage() {
                         variant="outline"
                         disabled={updateMe.isPending}
                         onClick={advanceOrFinish}
-                        className="w-full sm:w-auto"
+                        className="w-full"
                       >
                         {t("onboarding.skipStep", {
                           channel: t("onboarding.stepLabels.whatsapp"),
@@ -527,12 +532,12 @@ export default function OnboardingPage() {
                     </>
                   )}
 
-                  <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex flex-col-reverse gap-3 pt-2 sm:grid sm:grid-cols-2">
                     <Button
                       type="button"
-                      variant="ghost"
+                      variant="outline"
                       onClick={handlePrevious}
-                      className="w-full sm:w-auto"
+                      className="w-full"
                     >
                       <ArrowLeft aria-hidden className="size-4" />
                       {t("onboarding.previous")}
@@ -543,7 +548,7 @@ export default function OnboardingPage() {
                       variant={telegramLinked ? "primary" : "outline"}
                       disabled={updateMe.isPending}
                       onClick={advanceOrFinish}
-                      className="w-full sm:w-auto"
+                      className="w-full"
                     >
                       {telegramLinked
                         ? isFinalStep
@@ -572,17 +577,25 @@ export default function OnboardingPage() {
 
               {currentStep === "ai" && (
                 <div className="flex flex-col gap-5">
-                  <div>
-                    <h1
-                      ref={stepHeadingRef}
-                      tabIndex={-1}
-                      className="text-2xl font-bold text-fg focus:outline-none"
-                    >
-                      {t("onboarding.aiTitle")}
-                    </h1>
-                    <p className="mt-1 text-sm text-muted">
-                      {t("onboarding.aiSubtitle")}
-                    </p>
+                  <div className="flex items-center gap-3.5">
+                    <img
+                      src="/agent/gabriel.png"
+                      alt=""
+                      aria-hidden
+                      className="size-12 shrink-0 rounded-full border border-line bg-surface-2 object-cover object-top"
+                    />
+                    <div className="min-w-0">
+                      <h1
+                        ref={stepHeadingRef}
+                        tabIndex={-1}
+                        className="text-2xl font-bold text-fg focus:outline-none"
+                      >
+                        {t("onboarding.aiTitle")}
+                      </h1>
+                      <p className="mt-1 text-sm text-muted">
+                        {t("onboarding.aiSubtitle")}
+                      </p>
+                    </div>
                   </div>
 
                   <GabrielOnboardingPanel
