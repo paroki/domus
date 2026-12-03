@@ -1,6 +1,8 @@
 package handler
 
 import (
+	"net/url"
+
 	"github.com/gofiber/fiber/v3"
 	"github.com/google/uuid"
 	"github.com/paroki/domus/internal/org/domain"
@@ -141,7 +143,7 @@ func (h *Handler) RevokeOrgInvite(c fiber.Ctx) error {
 //	@Failure		404		{object}	httpx.Envelope[any]
 //	@Router			/orgs/invites/{code} [get]
 func (h *Handler) PreviewOrgInvite(c fiber.Ctx) error {
-	res, err := h.service.PreviewOrgInvite(c.Context(), c.Params("code"))
+	res, err := h.service.PreviewOrgInvite(c.Context(), inviteCodeParam(c))
 	if err != nil {
 		return err
 	}
@@ -167,9 +169,17 @@ func (h *Handler) RedeemOrgInvite(c fiber.Ctx) error {
 	if !ok {
 		return httpx.Unauthorized("Authentication is required.")
 	}
-	res, err := h.service.RedeemInvite(c.Context(), p, c.Params("code"))
+	res, err := h.service.RedeemInvite(c.Context(), p, inviteCodeParam(c))
 	if err != nil {
 		return err
 	}
 	return httpx.OK(c, res)
+}
+
+func inviteCodeParam(c fiber.Ctx) string {
+	raw := c.Params("code")
+	if unescaped, err := url.PathUnescape(raw); err == nil {
+		return unescaped
+	}
+	return raw
 }

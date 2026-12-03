@@ -1433,6 +1433,36 @@ func (s *OrgFeatureSuite) TestOrgInvites_CustomCodesConflictAndReuse() {
 	})
 	s.OK()
 
+	// Spaces in invite code are stripped on create, preview, and OTP onboarding.
+	s.loginViaOTP("admina@paroki.org")
+	s.SetHeader("X-Paroki-Id", parokiID.String())
+	s.Request(fmt.Sprintf("/api/orgs/%s/invites", orgA.ID), http.MethodPost, domain.CreateOrgInviteRequest{
+		Code: "24 maret 2016",
+		Role: "member",
+	})
+	s.Created()
+	invSpaced := testutil.DecodeAs[domain.OrgInviteResponse](s).Data
+	s.Equal("24maret2016", invSpaced.Code)
+
+	s.ClearCookies()
+	s.SetHeader("X-Paroki-Id", "")
+	s.Request("/api/orgs/invites/24%20Maret%202016", http.MethodGet, nil)
+	s.OK()
+	s.Equal("24maret2016", testutil.DecodeAs[domain.OrgInvitePreviewResponse](s).Data.Code)
+
+	s.Request("/api/auth/otp", http.MethodPost, userdomain.RequestOTPRequest{
+		Email:      "otpspaced@paroki.org",
+		InviteCode: "24 maret 2016",
+	})
+	s.OK()
+	s.Request("/api/auth/otp/verify", http.MethodPost, userdomain.VerifyOTPRequest{
+		Email:      "otpspaced@paroki.org",
+		Code:       s.sender.lastCode,
+		Name:       "OTP Spaced",
+		InviteCode: "24 Maret 2016",
+	})
+	s.OK()
+
 	// Reuse after revoke: revoke "pkrbt1937" on orgA, then reuse on orgB -> succeeds and resolves to latest (orgB).
 	s.loginViaOTP("admina@paroki.org")
 	s.SetHeader("X-Paroki-Id", parokiID.String())

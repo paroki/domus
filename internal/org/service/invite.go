@@ -59,9 +59,9 @@ func (s *Service) CreateOrgInvite(
 
 	now := time.Now().UTC()
 	var code string
-	if trimmed := strings.TrimSpace(req.Code); trimmed != "" {
+	if canonical := canonicalizeInviteCode(req.Code); canonical != "" {
 		var normErr error
-		code, normErr = normalizeInviteCode(trimmed)
+		code, normErr = normalizeInviteCode(canonical)
 		if normErr != nil {
 			return domain.OrgInviteResponse{}, normErr
 		}
@@ -170,7 +170,7 @@ func (s *Service) RevokeOrgInvite(ctx context.Context, p authx.Principal, orgID,
 
 // PreviewOrgInvite returns public preview metadata for an invite code (even when expired/revoked/exhausted).
 func (s *Service) PreviewOrgInvite(ctx context.Context, code string) (domain.OrgInvitePreviewResponse, error) {
-	normCode := strings.ToLower(strings.TrimSpace(code))
+	normCode := canonicalizeInviteCode(code)
 	if normCode == "" {
 		return domain.OrgInvitePreviewResponse{}, domain.ErrInviteNotFound
 	}
@@ -323,7 +323,7 @@ func (s *Service) redeemInviteInternal(ctx context.Context, code string, userID,
 }
 
 func (s *Service) validateUsableInvite(ctx context.Context, r *repo.Repository, code string, now time.Time) (*ent.OrgInvite, *ent.Organization, *ent.Paroki, error) {
-	normCode := strings.ToLower(strings.TrimSpace(code))
+	normCode := canonicalizeInviteCode(code)
 	if normCode == "" {
 		return nil, nil, nil, domain.ErrInviteNotFound
 	}
@@ -366,8 +366,12 @@ func computeInviteStatus(inv *ent.OrgInvite, now time.Time) string {
 	}
 }
 
+func canonicalizeInviteCode(raw string) string {
+	return strings.ToLower(strings.Join(strings.Fields(raw), ""))
+}
+
 func normalizeInviteCode(raw string) (string, error) {
-	norm := strings.ToLower(strings.TrimSpace(raw))
+	norm := canonicalizeInviteCode(raw)
 	if !inviteCodeRe.MatchString(norm) {
 		return "", domain.ValidationError("code", "INVALID_CODE", "Invite code must be 3-32 lowercase alphanumeric characters, hyphens, or underscores.")
 	}
