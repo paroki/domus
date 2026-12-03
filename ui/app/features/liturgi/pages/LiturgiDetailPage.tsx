@@ -337,7 +337,10 @@ export default function LiturgiDetailPage() {
       />
 
       {actionError && (
-        <Card className="border-danger/30 bg-danger-bg px-4 py-3 text-sm text-danger-fg">
+        <Card
+          role="alert"
+          className="border-danger/30 bg-danger-bg px-4 py-3 text-sm text-danger-fg"
+        >
           {actionError}
         </Card>
       )}
@@ -540,21 +543,21 @@ export default function LiturgiDetailPage() {
           )}
         </div>
 
-        <div className="grid grid-cols-3 gap-3">
-          <div className="rounded-lg border border-line bg-surface-2/40 p-3 text-center">
-            <p className="text-lg font-bold text-fg">
+        <div className="grid grid-cols-3 divide-x divide-line rounded-lg bg-surface-2/40">
+          <div className="p-3 text-center">
+            <p className="text-lg font-bold tabular-nums text-fg">
               {schedule.rsvpSummary?.going ?? 0}
             </p>
             <p className="text-xs text-muted">{t("liturgi.rsvpGoing")}</p>
           </div>
-          <div className="rounded-lg border border-line bg-surface-2/40 p-3 text-center">
-            <p className="text-lg font-bold text-fg">
+          <div className="p-3 text-center">
+            <p className="text-lg font-bold tabular-nums text-fg">
               {schedule.rsvpSummary?.maybe ?? 0}
             </p>
             <p className="text-xs text-muted">{t("liturgi.rsvpMaybe")}</p>
           </div>
-          <div className="rounded-lg border border-line bg-surface-2/40 p-3 text-center">
-            <p className="text-lg font-bold text-fg">
+          <div className="p-3 text-center">
+            <p className="text-lg font-bold tabular-nums text-fg">
               {schedule.rsvpSummary?.notGoing ?? 0}
             </p>
             <p className="text-xs text-muted">{t("liturgi.rsvpNotGoing")}</p>
@@ -565,6 +568,7 @@ export default function LiturgiDetailPage() {
           <div className="space-y-3">
             <input
               type="text"
+              aria-label={t("liturgi.rsvpNotePlaceholder")}
               value={rsvpNote}
               onChange={(e) => setRsvpNote(e.target.value)}
               placeholder={t("liturgi.rsvpNotePlaceholder")}
@@ -645,7 +649,7 @@ export default function LiturgiDetailPage() {
                 key={ministry.slug}
                 className="space-y-3 border-t border-line pt-4 first:border-t-0 first:pt-0"
               >
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <h3 className="text-sm font-semibold text-fg">
                       {ministry.label}
@@ -655,7 +659,7 @@ export default function LiturgiDetailPage() {
                   {canAddRole && (
                     <Link
                       to={`/liturgi/${schedule.id}/petugas/new?role=${ministry.slug}`}
-                      className={`${buttonClass("outline")} h-11 w-full sm:w-auto`}
+                      className={`${buttonClass("outline", "sm")} shrink-0`}
                     >
                       <Plus aria-hidden className="size-4" />
                       {t("liturgi.petugasAddShort")}
@@ -668,7 +672,7 @@ export default function LiturgiDetailPage() {
                     {t("liturgi.petugasEmptyMinistry")}
                   </p>
                 ) : (
-                  <ul className="space-y-3">
+                  <ul className="divide-y divide-line/70">
                     {rows.map((p) => {
                       const pMeta = petugasStatusMeta(p.status);
                       const subLabel = formatSubstituteLabel(p);
@@ -690,7 +694,7 @@ export default function LiturgiDetailPage() {
                       return (
                         <li
                           key={p.id}
-                          className="flex flex-col gap-3 rounded-xl border border-line bg-surface-2/30 p-3.5"
+                          className="flex flex-col gap-3 py-3 first:pt-0 last:pb-0"
                         >
                           <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                             <div className="space-y-1">
@@ -737,7 +741,7 @@ export default function LiturgiDetailPage() {
                                 </p>
                               )}
                               {p.orgId && memberConfs.length > 0 && (
-                                <div className="mt-2 space-y-1.5 rounded-lg border border-line/70 bg-canvas/70 px-3 py-2">
+                                <div className="mt-2 space-y-1.5 border-t border-line/60 pt-2">
                                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                                     <span className="font-medium text-fg">
                                       {t("liturgi.petugasMemberListTitle")}
@@ -909,7 +913,7 @@ export default function LiturgiDetailPage() {
         {sortedLagu.length === 0 ? (
           <p className="text-sm text-muted">{t("liturgi.laguEmpty")}</p>
         ) : (
-          <ul className="space-y-3">
+          <ul className="divide-y divide-line/70">
             {sortedLagu.map((lagu, idx) => {
               const partLabel = songPartLabel(lagu.bagian, songPartLookups);
               const orderNumber =
@@ -921,7 +925,7 @@ export default function LiturgiDetailPage() {
               return (
                 <li
                   key={lagu.id}
-                  className="flex flex-col gap-3 rounded-xl border border-line bg-surface-2/30 p-3.5 sm:flex-row sm:items-center sm:justify-between"
+                  className="flex flex-col gap-3 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
@@ -960,7 +964,7 @@ export default function LiturgiDetailPage() {
                   </div>
 
                   {schedule.canManageLagu && lagu.id && (
-                    <div className="flex flex-col gap-2 sm:flex-row">
+                    <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-row">
                       <Link
                         to={`/liturgi/${schedule.id}/lagu/${lagu.id}/edit`}
                         className={`${buttonClass("outline")} h-11 w-full sm:w-auto`}
