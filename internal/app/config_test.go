@@ -34,9 +34,9 @@ func TestValidateStartupEnv_AllEmptyLogsWarningsAndSucceeds(t *testing.T) {
 	require.NoError(t, err)
 
 	lines := strings.Split(strings.TrimSpace(buf.String()), "\n")
-	require.Len(t, lines, 3)
+	require.Len(t, lines, 4)
 
-	seen := make(map[string]map[string]any, 3)
+	seen := make(map[string]map[string]any, 4)
 	for _, line := range lines {
 		var entry map[string]any
 		require.NoError(t, json.Unmarshal([]byte(line), &entry))
@@ -47,6 +47,8 @@ func TestValidateStartupEnv_AllEmptyLogsWarningsAndSucceeds(t *testing.T) {
 
 	assert.Equal(t, []any{"APP_SMTP_HOST"}, seen["smtp"]["missing_env"])
 	assert.Contains(t, seen["smtp"]["msg"], "email OTP channel disabled")
+	assert.Equal(t, []any{"APP_GOWA_BASE_URL"}, seen["gowa"]["missing_env"])
+	assert.Contains(t, seen["gowa"]["msg"], "whatsapp OTP channel disabled")
 	assert.Equal(t, []any{"AUTH_GOOGLE_ID", "AUTH_GOOGLE_SECRET"}, seen["oauth_google"]["missing_env"])
 	assert.Equal(t, []any{"AUTH_GITHUB_ID", "AUTH_GITHUB_SECRET"}, seen["oauth_github"]["missing_env"])
 }
@@ -56,10 +58,11 @@ func TestValidateStartupEnv_FullyConfiguredNoErrorOrWarnings(t *testing.T) {
 	logger := slog.New(slog.NewJSONHandler(&buf, &slog.HandlerOptions{Level: slog.LevelWarn}))
 
 	cfg := Config{
-		Secret:   testAppSecret,
-		SMTPHost: "smtp.example.com",
-		SMTPUser: "mailer",
-		SMTPPass: "smtp-pass",
+		Secret:      testAppSecret,
+		SMTPHost:    "smtp.example.com",
+		SMTPUser:    "mailer",
+		SMTPPass:    "smtp-pass",
+		GowaBaseURL: "https://gowa.example.com",
 	}
 	oauth := StartupOAuthConfig{
 		GoogleID:     "g-id",
@@ -119,6 +122,21 @@ func TestValidateStartupEnv_PartialErrors(t *testing.T) {
 			cfg:      Config{Secret: testAppSecret},
 			oauth:    StartupOAuthConfig{GitHubSecret: "gh-secret"},
 			contains: []string{"AUTH_GITHUB_ID", "AUTH_GITHUB_SECRET"},
+		},
+		{
+			name:     "gowa webhook secret without base url",
+			cfg:      Config{Secret: testAppSecret, GowaWebhookSecret: "sec"},
+			contains: []string{"APP_GOWA_BASE_URL"},
+		},
+		{
+			name:     "gowa basic user without pass",
+			cfg:      Config{Secret: testAppSecret, GowaBaseURL: "https://gowa.example.com", GowaBasicUser: "admin"},
+			contains: []string{"APP_GOWA_BASIC_USER", "APP_GOWA_BASIC_PASS"},
+		},
+		{
+			name:     "gowa invalid base url",
+			cfg:      Config{Secret: testAppSecret, GowaBaseURL: "ftp://gowa.example.com"},
+			contains: []string{"APP_GOWA_BASE_URL"},
 		},
 	}
 

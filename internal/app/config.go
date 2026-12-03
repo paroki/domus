@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/paroki/domus/internal/platform/crypt"
+	"github.com/paroki/domus/internal/platform/gowa"
 	"github.com/sethvargo/go-envconfig/v2"
 )
 
@@ -30,6 +31,14 @@ type Config struct {
 	SMTPUser string `env:"APP_SMTP_USER"`
 	SMTPPass string `env:"APP_SMTP_PASS"`
 	SMTPFrom string `env:"APP_SMTP_FROM, default=Domus <no-reply@example.com>"`
+
+	// GOWA is disabled when APP_GOWA_BASE_URL is empty (disables WhatsApp OTP & notifications).
+	GowaBaseURL       string `env:"APP_GOWA_BASE_URL"`
+	GowaBasicUser     string `env:"APP_GOWA_BASIC_USER"`
+	GowaBasicPass     string `env:"APP_GOWA_BASIC_PASS"`
+	GowaDeviceID      string `env:"APP_GOWA_DEVICE_ID"`
+	GowaBotNumber     string `env:"APP_GOWA_BOT_NUMBER"`
+	GowaWebhookSecret string `env:"APP_GOWA_WEBHOOK_SECRET"`
 }
 
 // StartupOAuthConfig carries OAuth2 credentials checked during startup env validation.
@@ -62,6 +71,8 @@ func ValidateStartupEnv(cfg Config, oauth StartupOAuthConfig, logger *slog.Logge
 		"optional integration disabled; email OTP channel disabled",
 		logger,
 	)...)
+
+	errs = append(errs, validateGowaConfig(cfg, logger)...)
 
 	// OAuth2 pairs require both client ID and secret when either is set.
 	errs = append(errs, validateOAuthPair("oauth_google", oauth.GoogleID, "AUTH_GOOGLE_ID", oauth.GoogleSecret, "AUTH_GOOGLE_SECRET", logger)...)
@@ -102,6 +113,31 @@ func validateOAuthPair(integration, idVal, idEnv, secretVal, secretEnv string, l
 		logger.Warn("optional integration disabled", "integration", integration, "missing_env", []string{idEnv, secretEnv})
 	}
 	return nil
+}
+
+func validateGowaConfig(cfg Config, logger *slog.Logger) []error {
+	hasBase := strings.TrimSpace(cfg.GowaBaseURL) != ""
+	hasUser := strings.TrimSpace(cfg.GowaBasicUser) != ""
+	hasPass := strings.TrimSpace(cfg.GowaBasicPass) != ""
+	hasExtra := strings.TrimSpace(cfg.GowaDeviceID) != "" ||
+		strings.TrimSpace(cfg.GowaBotNumber) != "" ||
+		strings.TrimSpace(cfg.GowaWebhookSecret) != ""
+
+	if !hasBase && !hasUser && !hasPass && !hasExtra {
+		logger.Warn("optional integration disabled; whatsapp OTP channel disabled", "integration", "gowa", "missing_env", []string{"APP_GOWA_BASE_URL"})
+		return nil
+	}
+
+	var errs []error
+	if !hasBase {
+		errs = append(errs, errors.New("partial gowa configuration: APP_GOWA_BASE_URL is required when GOWA env vars are set"))
+	} else if _, err := gowa.New(gowa.Config{BaseURL: cfg.GowaBaseURL}); err != nil {
+		errs = append(errs, fmt.Errorf("invalid APP_GOWA_BASE_URL: %w", err))
+	}
+	if hasUser != hasPass {
+		errs = append(errs, errors.New("partial gowa configuration: both APP_GOWA_BASIC_USER and APP_GOWA_BASIC_PASS must be set together"))
+	}
+	return errs
 }
 
 func GetConfig(ctx context.Context) (Config, error) {

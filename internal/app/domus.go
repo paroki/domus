@@ -20,6 +20,7 @@ import (
 	"github.com/paroki/domus/internal/org"
 	"github.com/paroki/domus/internal/platform/authz"
 	"github.com/paroki/domus/internal/platform/crypt"
+	"github.com/paroki/domus/internal/platform/gowa"
 	"github.com/paroki/domus/internal/platform/mailx"
 	"github.com/paroki/domus/internal/platform/setting"
 	"github.com/paroki/domus/internal/ref"
@@ -183,6 +184,20 @@ func wireFeatures(
 			return nil, nil, nil, fmt.Errorf("init smtp mailer: %w", err)
 		}
 		userOpts = append(userOpts, user.WithOTPSender(user.NewMailOTPSender(mailer, rc.userCfg.OTPTTL)))
+	}
+	if strings.TrimSpace(rc.cfg.GowaBaseURL) != "" {
+		gowaClient, err := gowa.New(gowa.Config{
+			BaseURL:       rc.cfg.GowaBaseURL,
+			BasicUser:     rc.cfg.GowaBasicUser,
+			BasicPass:     rc.cfg.GowaBasicPass,
+			DeviceID:      rc.cfg.GowaDeviceID,
+			BotNumber:     rc.cfg.GowaBotNumber,
+			WebhookSecret: rc.cfg.GowaWebhookSecret,
+		})
+		if err != nil {
+			return nil, nil, nil, fmt.Errorf("init gowa client: %w", err)
+		}
+		userOpts = append(userOpts, user.WithGowaClient(gowaClient))
 	}
 
 	userFeature := user.New(db, enforcer, rc.userCfg, rc.logger, userOpts...)

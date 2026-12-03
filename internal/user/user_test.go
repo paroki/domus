@@ -621,24 +621,9 @@ func (s *UserFeatureSuite) TestRegisterSettings_HotReloadAndValidation() {
 	providers := testutil.DecodeAs[domain.AuthProvidersResponse](&s.ApiTestSuite).Data
 	s.Equal([]string{domain.ProviderEmail}, providers.OTPChannels)
 
-	// Partial GOWA -> validation error
+	// Valid Telegram (Bot Token only) -> hot-reloaded in /api/auth/providers
 	_, err := store.Update(ctx, map[string]string{
-		user.SettingGowaWebhookSecret: "secret",
-	})
-	s.Require().Error(err)
-
-	_, err = store.Update(ctx, map[string]string{
-		user.SettingGowaBasicUser: "admin",
-	})
-	s.Require().Error(err)
-
-	// Valid Telegram (Bot Token only) + GOWA (with Basic Auth & Device ID) -> hot-reloaded in /api/auth/providers
-	_, err = store.Update(ctx, map[string]string{
 		user.SettingTelegramBotToken: "123:tok",
-		user.SettingGowaBaseURL:      "https://gowa.example.com",
-		user.SettingGowaBasicUser:    "admin",
-		user.SettingGowaBasicPass:    "secret",
-		user.SettingGowaDeviceID:     "papa",
 	})
 	s.Require().NoError(err)
 
@@ -646,15 +631,10 @@ func (s *UserFeatureSuite) TestRegisterSettings_HotReloadAndValidation() {
 	s.OK()
 	providers = testutil.DecodeAs[domain.AuthProvidersResponse](&s.ApiTestSuite).Data
 	s.Contains(providers.OTPChannels, domain.ProviderTelegram)
-	s.Contains(providers.OTPChannels, domain.ProviderWhatsApp)
 
-	// Clear Telegram + GOWA -> disabled again
+	// Clear Telegram -> disabled again
 	_, err = store.Update(ctx, map[string]string{
 		user.SettingTelegramBotToken: "",
-		user.SettingGowaBaseURL:      "",
-		user.SettingGowaBasicUser:    "",
-		user.SettingGowaBasicPass:    "",
-		user.SettingGowaDeviceID:     "",
 	})
 	s.Require().NoError(err)
 

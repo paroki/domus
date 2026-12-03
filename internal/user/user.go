@@ -65,11 +65,6 @@ var (
 // Feature-owned runtime setting keys.
 var (
 	SettingTelegramBotToken          = setting.Key("user", "telegram.bot_token")
-	SettingGowaBaseURL               = setting.Key("user", "gowa.base_url")
-	SettingGowaBasicUser             = setting.Key("user", "gowa.basic_user")
-	SettingGowaBasicPass             = setting.Key("user", "gowa.basic_pass")
-	SettingGowaDeviceID              = setting.Key("user", "gowa.device_id")
-	SettingGowaWebhookSecret         = setting.Key("user", "gowa.webhook_secret")
 	SettingPushFCMProjectID          = setting.Key("user", "push.fcm_project_id")
 	SettingPushFCMServiceAccountJSON = setting.Key("user", "push.fcm_service_account_json")
 	SettingPushAPNSTeamID            = setting.Key("user", "push.apns_team_id")
@@ -287,7 +282,7 @@ func New(db *ent.Client, enforcer *authz.Enforcer, cfg Config, logger *slog.Logg
 	}
 }
 
-// RegisterSettings registers Telegram, GOWA, and Native Push (FCM/APNs) descriptors and a hot-reload listener on s.
+// RegisterSettings registers Telegram and Native Push (FCM/APNs) descriptors and a hot-reload listener on s.
 func (f *Feature) RegisterSettings(s *setting.Store) {
 	f.settingStore = s
 	s.Register(setting.Descriptor{
@@ -379,46 +374,6 @@ func (f *Feature) RegisterSettings(s *setting.Store) {
 		Secret:      true,
 		Placeholder: "123456:ABC-DEF...",
 	})
-	s.Register(setting.Descriptor{
-		Key:         SettingGowaBaseURL,
-		Group:       "GOWA (WhatsApp)",
-		Label:       "Base URL",
-		Description: "URL dasar layanan GOWA untuk pengiriman OTP WhatsApp.",
-		Secret:      false,
-		Placeholder: "https://gowa.example.com",
-	})
-	s.Register(setting.Descriptor{
-		Key:         SettingGowaBasicUser,
-		Group:       "GOWA (WhatsApp)",
-		Label:       "Basic Auth Username",
-		Description: "Username Basic Auth jika layanan GOWA dilindungi autentikasi.",
-		Secret:      false,
-		Placeholder: "admin",
-	})
-	s.Register(setting.Descriptor{
-		Key:         SettingGowaBasicPass,
-		Group:       "GOWA (WhatsApp)",
-		Label:       "Basic Auth Password",
-		Description: "Password Basic Auth jika layanan GOWA dilindungi autentikasi.",
-		Secret:      true,
-		Placeholder: "password",
-	})
-	s.Register(setting.Descriptor{
-		Key:         SettingGowaDeviceID,
-		Group:       "GOWA (WhatsApp)",
-		Label:       "Device ID",
-		Description: "ID device opsional (header X-Device-Id) untuk GOWA multi-device.",
-		Secret:      false,
-		Placeholder: "default",
-	})
-	s.Register(setting.Descriptor{
-		Key:         SettingGowaWebhookSecret,
-		Group:       "GOWA (WhatsApp)",
-		Label:       "Webhook Secret",
-		Description: "Secret HMAC-SHA256 untuk memverifikasi header X-Hub-Signature-256 dari webhook GOWA.",
-		Secret:      true,
-		Placeholder: "webhook-secret",
-	})
 
 	s.OnChange(func(ctx context.Context, values map[string]string) error {
 		botToken := strings.TrimSpace(values[SettingTelegramBotToken])
@@ -439,33 +394,8 @@ func (f *Feature) RegisterSettings(s *setting.Store) {
 			tgClient = c
 		}
 
-		baseURL := strings.TrimSpace(values[SettingGowaBaseURL])
-		basicUser := strings.TrimSpace(values[SettingGowaBasicUser])
-		basicPass := values[SettingGowaBasicPass]
-		deviceID := strings.TrimSpace(values[SettingGowaDeviceID])
-		gowaWebhookSecret := strings.TrimSpace(values[SettingGowaWebhookSecret])
-
-		var gowaClient *gowa.Client
-		if baseURL != "" || basicUser != "" || basicPass != "" || deviceID != "" || gowaWebhookSecret != "" {
-			if baseURL == "" {
-				return errors.New("GOWA Base URL wajib diisi jika pengaturan GOWA digunakan")
-			}
-			c, err := gowa.New(gowa.Config{
-				BaseURL:       baseURL,
-				BasicUser:     basicUser,
-				BasicPass:     basicPass,
-				DeviceID:      deviceID,
-				WebhookSecret: gowaWebhookSecret,
-			})
-			if err != nil {
-				return err
-			}
-			gowaClient = c
-		}
-
 		f.clientMu.Lock()
 		f.tgClient = tgClient
-		f.gowaClient = gowaClient
 		f.clientMu.Unlock()
 
 		if tgClient != nil {
@@ -480,16 +410,6 @@ func (f *Feature) RegisterSettings(s *setting.Store) {
 			}
 			f.service.SetTelegramClient(nil)
 			f.handler.SetTelegramClient(nil)
-		}
-
-		if gowaClient != nil {
-			f.compositeSender.SetSender(domain.ProviderWhatsApp, service.NewGowaOTPSender(gowaClient, f.otpTTL))
-			f.compositeNotification.SetChannel(service.ChannelWhatsApp, service.NewGowaNotification(gowaClient))
-		} else {
-			f.compositeSender.RemoveSender(domain.ProviderWhatsApp)
-			if !f.customNotifyChannels[service.ChannelWhatsApp] {
-				f.compositeNotification.RemoveChannel(service.ChannelWhatsApp)
-			}
 		}
 
 		fcmProjectID := strings.TrimSpace(values[SettingPushFCMProjectID])
