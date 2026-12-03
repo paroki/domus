@@ -8,20 +8,23 @@ import (
 
 // OrganizationResponse is the public API representation of an Organization.
 type OrganizationResponse struct {
-	ID           uuid.UUID  `json:"id"`
-	ParokiID     uuid.UUID  `json:"parokiId"`
-	ParentID     *uuid.UUID `json:"parentId,omitempty"`
-	WilayahID    *uuid.UUID `json:"wilayahId,omitempty"`
-	LingkunganID *uuid.UUID `json:"lingkunganId,omitempty"`
-	Jenis        string     `json:"jenis"`
-	Code         int        `json:"code"`
-	Slug         string     `json:"slug"`
-	Name         string     `json:"name"`
-	Description  *string    `json:"description,omitempty"`
-	Active       bool       `json:"active"`
-	MyRole       *string    `json:"myRole,omitempty"`
-	CreatedAt    time.Time  `json:"createdAt"`
-	UpdatedAt    time.Time  `json:"updatedAt"`
+	ID                  uuid.UUID  `json:"id"`
+	ParokiID            uuid.UUID  `json:"parokiId"`
+	ParentID            *uuid.UUID `json:"parentId,omitempty"`
+	WilayahID           *uuid.UUID `json:"wilayahId,omitempty"`
+	LingkunganID        *uuid.UUID `json:"lingkunganId,omitempty"`
+	Jenis               string     `json:"jenis"`
+	Code                int        `json:"code"`
+	Slug                string     `json:"slug"`
+	Name                string     `json:"name"`
+	Description         *string    `json:"description,omitempty"`
+	Active              bool       `json:"active"`
+	WhatsAppGroupJID    *string    `json:"whatsappGroupJid,omitempty"`
+	WhatsAppLinkedAt    *time.Time `json:"whatsappLinkedAt,omitempty"`
+	WhatsAppAgentPrompt *string    `json:"whatsappAgentPrompt,omitempty"`
+	MyRole              *string    `json:"myRole,omitempty"`
+	CreatedAt           time.Time  `json:"createdAt"`
+	UpdatedAt           time.Time  `json:"updatedAt"`
 }
 
 // OrganizationSearchFilter filters organization search results.
@@ -60,15 +63,23 @@ type CreateOrganizationRequest struct {
 
 // UpdateOrganizationRequest updates an existing Organization.
 type UpdateOrganizationRequest struct {
-	ParentID     *uuid.UUID `json:"parentId,omitempty"`
-	WilayahID    *uuid.UUID `json:"wilayahId,omitempty"`
-	LingkunganID *uuid.UUID `json:"lingkunganId,omitempty"`
-	Jenis        *string    `json:"jenis,omitempty" validate:"omitempty,oneof=struktural kategorial komunitas panitia"`
-	Code         *int       `json:"code,omitempty" validate:"omitempty,gt=0"`
-	Slug         *string    `json:"slug,omitempty"`
-	Name         *string    `json:"name,omitempty" validate:"omitempty,min=1"`
-	Description  *string    `json:"description,omitempty"`
-	Active       *bool      `json:"active,omitempty"`
+	ParentID            *uuid.UUID `json:"parentId,omitempty"`
+	WilayahID           *uuid.UUID `json:"wilayahId,omitempty"`
+	LingkunganID        *uuid.UUID `json:"lingkunganId,omitempty"`
+	Jenis               *string    `json:"jenis,omitempty" validate:"omitempty,oneof=struktural kategorial komunitas panitia"`
+	Code                *int       `json:"code,omitempty" validate:"omitempty,gt=0"`
+	Slug                *string    `json:"slug,omitempty"`
+	Name                *string    `json:"name,omitempty" validate:"omitempty,min=1"`
+	Description         *string    `json:"description,omitempty"`
+	Active              *bool      `json:"active,omitempty"`
+	WhatsAppAgentPrompt *string    `json:"whatsappAgentPrompt,omitempty"`
+}
+
+// WhatsAppBindCodeResponse represents a generated one-time WhatsApp group bind code.
+type WhatsAppBindCodeResponse struct {
+	Code      string    `json:"code"`
+	ExpiresAt time.Time `json:"expiresAt"`
+	Command   string    `json:"command"`
 }
 
 // OrgMemberResponse is the public API representation of an OrgMember joined with user info.

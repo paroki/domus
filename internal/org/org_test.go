@@ -5,15 +5,19 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/paroki/domus/ent"
+	"github.com/paroki/domus/ent/organization"
 	"github.com/paroki/domus/ent/orginvite"
 	"github.com/paroki/domus/ent/orgmember"
+	"github.com/paroki/domus/ent/orgnotificationlog"
 	"github.com/paroki/domus/internal/event"
 	"github.com/paroki/domus/internal/liturgi"
 	"github.com/paroki/domus/internal/org"
@@ -21,6 +25,7 @@ import (
 	orgrepo "github.com/paroki/domus/internal/org/repo"
 	"github.com/paroki/domus/internal/platform/authz"
 	"github.com/paroki/domus/internal/platform/crypt"
+	"github.com/paroki/domus/internal/platform/gowa"
 	"github.com/paroki/domus/internal/ref"
 	refdomain "github.com/paroki/domus/internal/ref/domain"
 	"github.com/paroki/domus/internal/tenant"
@@ -1519,4 +1524,233 @@ func (s *OrgFeatureSuite) TestOrgInvites_CustomCodesConflictAndReuse() {
 	})
 	s.Created()
 	s.Equal("reusable-exh", testutil.DecodeAs[domain.OrgInviteResponse](s).Data.Code)
+}
+
+func (s *OrgFeatureSuite) TestWhatsAppBindingPromptUnlinkAndNotifier() {
+	parokiID, _, _, _ := s.seedParokiWithAdmin("parokiadmin-wa@paroki.org")
+
+	// Create an org admin user and a non-admin member user (ensured as paroki tenant members).
+	ctx := context.Background()
+	adminUser, err := s.userFeature.EnsureUser(ctx, "admin-wa@paroki.org", "Admin WA", "", "email", "admin-wa@paroki.org")
+	s.Require().NoError(err)
+	memberUser, err := s.userFeature.EnsureUser(ctx, "member-wa@paroki.org", "Member WA", "", "email", "member-wa@paroki.org")
+	s.Require().NoError(err)
+	_, err = s.tenantFeature.EnsureParokiTenantMember(ctx, parokiID, memberUser.ID)
+	s.Require().NoError(err)
+
+	// Paroki admin creates two organizations.
+	s.SetHeader("X-Paroki-Id", "")
+	s.loginViaOTP("parokiadmin-wa@paroki.org")
+	s.SetHeader("X-Paroki-Id", parokiID.String())
+
+	s.Request("/api/orgs", http.MethodPost, domain.CreateOrganizationRequest{
+		Code:               201,
+		Slug:               "omk-wa",
+		Name:               "OMK WhatsApp",
+		InitialAdminUserID: &adminUser.ID,
+	})
+	s.Created()
+	orgA := testutil.DecodeAs[domain.OrganizationResponse](s).Data
+
+	s.Request("/api/orgs", http.MethodPost, domain.CreateOrganizationRequest{
+		Code:               202,
+		Slug:               "koor-wa",
+		Name:               "Koor WhatsApp",
+		InitialAdminUserID: &adminUser.ID,
+	})
+	s.Created()
+	orgB := testutil.DecodeAs[domain.OrganizationResponse](s).Data
+
+	// Org admin adds non-admin member to orgA.
+	s.loginViaOTP("admin-wa@paroki.org")
+	s.SetHeader("X-Paroki-Id", parokiID.String())
+	s.Request(fmt.Sprintf("/api/orgs/%s/members", orgA.ID), http.MethodPost, domain.AddOrgMemberRequest{
+		UserID: &memberUser.ID,
+		Role:   "member",
+	})
+	s.Created()
+
+	// Non-admin member cannot generate bind code (403).
+	s.loginViaOTP("member-wa@paroki.org")
+	s.SetHeader("X-Paroki-Id", parokiID.String())
+	s.Request(fmt.Sprintf("/api/orgs/%s/whatsapp/bind-code", orgA.ID), http.MethodPost, nil)
+	s.Forbidden()
+
+	// Org admin generates bind code (200) -> DOMUS- + 6 chars, overwrites on regenerate.
+	s.loginViaOTP("admin-wa@paroki.org")
+	s.SetHeader("X-Paroki-Id", parokiID.String())
+	s.Request(fmt.Sprintf("/api/orgs/%s/whatsapp/bind-code", orgA.ID), http.MethodPost, nil)
+	s.OK()
+	code1 := testutil.DecodeAs[domain.WhatsAppBindCodeResponse](s).Data
+	s.True(strings.HasPrefix(code1.Code, "DOMUS-"))
+	s.Len(code1.Code, 12)
+	s.Equal("@Gabriel /link "+code1.Code, code1.Command)
+
+	s.Request(fmt.Sprintf("/api/orgs/%s/whatsapp/bind-code", orgA.ID), http.MethodPost, nil)
+	s.OK()
+	code2 := testutil.DecodeAs[domain.WhatsAppBindCodeResponse](s).Data
+	s.True(strings.HasPrefix(code2.Code, "DOMUS-"))
+
+	// Old code1 was overwritten.
+	_, _, err = s.orgFeature.LookupActiveBindCode(ctx, code1.Code)
+	s.ErrorIs(err, domain.ErrWhatsAppBindCodeInvalid)
+
+	// New code2 resolves to orgA.
+	foundOrgID, foundParokiID, err := s.orgFeature.LookupActiveBindCode(ctx, code2.Code)
+	s.Require().NoError(err)
+	s.Equal(orgA.ID, foundOrgID)
+	s.Equal(parokiID, foundParokiID)
+
+	// Non-admin cannot redeem code2.
+	_, _, _, err = s.orgFeature.RedeemWhatsAppBindCode(ctx, code2.Code, "120363000111@g.us", memberUser.ID)
+	s.ErrorIs(err, domain.ErrForbidden)
+
+	// Expired code fails with ErrWhatsAppBindCodeInvalid.
+	_, err = s.client.Organization.UpdateOneID(orgA.ID).
+		SetWhatsappBindCodeExpiresAt(time.Now().UTC().Add(-1 * time.Minute)).
+		Save(ctx)
+	s.Require().NoError(err)
+	_, _, _, err = s.orgFeature.RedeemWhatsAppBindCode(ctx, code2.Code, "120363000111@g.us", adminUser.ID)
+	s.ErrorIs(err, domain.ErrWhatsAppBindCodeInvalid)
+
+	// Re-generate fresh code and redeem by org admin.
+	s.Request(fmt.Sprintf("/api/orgs/%s/whatsapp/bind-code", orgA.ID), http.MethodPost, nil)
+	s.OK()
+	code3 := testutil.DecodeAs[domain.WhatsAppBindCodeResponse](s).Data
+
+	redeemedOrgID, redeemedParokiID, redeemedName, err := s.orgFeature.RedeemWhatsAppBindCode(ctx, code3.Code, "120363000111@g.us", adminUser.ID)
+	s.Require().NoError(err)
+	s.Equal(orgA.ID, redeemedOrgID)
+	s.Equal(parokiID, redeemedParokiID)
+	s.Equal("OMK WhatsApp", redeemedName)
+
+	// GetByWhatsAppGroupJID resolves orgA.
+	gotByJID, err := s.orgFeature.GetByWhatsAppGroupJID(ctx, "120363000111@g.us")
+	s.Require().NoError(err)
+	s.Equal(orgA.ID, gotByJID.ID)
+	s.Require().NotNil(gotByJID.WhatsAppGroupJID)
+	s.Equal("120363000111@g.us", *gotByJID.WhatsAppGroupJID)
+
+	// Generating bind code on already-linked org returns 409 WHATSAPP_GROUP_ALREADY_LINKED.
+	s.Request(fmt.Sprintf("/api/orgs/%s/whatsapp/bind-code", orgA.ID), http.MethodPost, nil)
+	s.Conflict()
+	s.Equal("WHATSAPP_GROUP_ALREADY_LINKED", s.GetErrorResponse().Error.Code)
+
+	// Redeeming orgB's code with the same group JID fails with ErrWhatsAppGroupAlreadyLinked.
+	s.Request(fmt.Sprintf("/api/orgs/%s/whatsapp/bind-code", orgB.ID), http.MethodPost, nil)
+	s.OK()
+	codeB := testutil.DecodeAs[domain.WhatsAppBindCodeResponse](s).Data
+	_, _, _, err = s.orgFeature.RedeemWhatsAppBindCode(ctx, codeB.Code, "120363000111@g.us", adminUser.ID)
+	s.ErrorIs(err, domain.ErrWhatsAppGroupAlreadyLinked)
+
+	// Prompt validation: 2000 runes succeeds, 2001 runes returns 422 WHATSAPP_PROMPT_TOO_LONG.
+	okPrompt := strings.Repeat("🙏", 2000)
+	s.Request(fmt.Sprintf("/api/orgs/%s", orgA.ID), http.MethodPatch, domain.UpdateOrganizationRequest{
+		WhatsAppAgentPrompt: &okPrompt,
+	})
+	s.OK()
+	updatedOrgA := testutil.DecodeAs[domain.OrganizationResponse](s).Data
+	s.Require().NotNil(updatedOrgA.WhatsAppAgentPrompt)
+	s.Equal(okPrompt, *updatedOrgA.WhatsAppAgentPrompt)
+
+	tooLongPrompt := strings.Repeat("🙏", 2001)
+	s.Request(fmt.Sprintf("/api/orgs/%s", orgA.ID), http.MethodPatch, domain.UpdateOrganizationRequest{
+		WhatsAppAgentPrompt: &tooLongPrompt,
+	})
+	s.UnprocessableEntity()
+	s.Equal("WHATSAPP_PROMPT_TOO_LONG", s.GetErrorResponse().Error.Code)
+
+	// NotifyWhatsAppGroup: transient 500 -> 1 retry -> 200; dedup; permanent 400 -> no retry, dedup row retained.
+	var calls atomic.Int32
+	var mode atomic.Int32 // 0: 500 then 200; 1: always 400
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		n := calls.Add(1)
+		if mode.Load() == 1 {
+			w.WriteHeader(http.StatusBadRequest)
+			_, _ = w.Write([]byte(`{"code":"BAD_REQUEST"}`))
+			return
+		}
+		if n == 1 {
+			w.WriteHeader(http.StatusInternalServerError)
+			_, _ = w.Write([]byte(`{"code":"INTERNAL_ERROR"}`))
+			return
+		}
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte(`{"status":200}`))
+	}))
+	defer srv.Close()
+
+	gowaClient, err := gowa.New(gowa.Config{BaseURL: srv.URL})
+	s.Require().NoError(err)
+	org.WithGowaClient(gowaClient)(s.orgFeature)
+
+	refID := uuid.New()
+	eventStart := time.Now().UTC().Add(2 * time.Hour).Truncate(time.Second)
+
+	sent, err := s.orgFeature.NotifyWhatsAppGroup(ctx, orgA.ID, "event_whatsapp_group_reminder", refID, eventStart, "advance", "Pengingat rapat")
+	s.Require().NoError(err)
+	s.True(sent)
+	s.Equal(int32(2), calls.Load())
+
+	// Second call with same key is deduplicated (0 HTTP calls).
+	sent, err = s.orgFeature.NotifyWhatsAppGroup(ctx, orgA.ID, "event_whatsapp_group_reminder", refID, eventStart, "advance", "Pengingat rapat")
+	s.Require().NoError(err)
+	s.False(sent)
+	s.Equal(int32(2), calls.Load())
+
+	// Permanent 400 on h-1h window: no retry (1 HTTP call), error returned, dedup row NOT deleted.
+	mode.Store(1)
+	sent, err = s.orgFeature.NotifyWhatsAppGroup(ctx, orgA.ID, "event_whatsapp_group_reminder", refID, eventStart, "h-1h", "Pengingat 1 jam")
+	s.Require().Error(err)
+	s.False(sent)
+	s.Equal(int32(3), calls.Load())
+
+	count, err := s.client.OrgNotificationLog.Query().
+		Where(orgnotificationlog.OrgIDEQ(orgA.ID), orgnotificationlog.WindowEQ("h-1h")).
+		Count(ctx)
+	s.Require().NoError(err)
+	s.Equal(1, count)
+
+	// Subsequent call on h-1h is deduplicated (0 HTTP calls).
+	sent, err = s.orgFeature.NotifyWhatsAppGroup(ctx, orgA.ID, "event_whatsapp_group_reminder", refID, eventStart, "h-1h", "Pengingat 1 jam")
+	s.Require().NoError(err)
+	s.False(sent)
+	s.Equal(int32(3), calls.Load())
+
+	// CleanupExpiredOrgNotificationLogs removes rows older than cutoff.
+	deleted, err := s.orgFeature.CleanupExpiredOrgNotificationLogs(ctx, time.Now().UTC().Add(time.Hour))
+	s.Require().NoError(err)
+	s.GreaterOrEqual(deleted, 2)
+
+	// Register unlink hook and test DELETE /api/orgs/:id/whatsapp.
+	var unlinked []uuid.UUID
+	s.orgFeature.SetWhatsAppUnlinkHook(func(_ context.Context, _ uuid.UUID, oid uuid.UUID) error {
+		unlinked = append(unlinked, oid)
+		return nil
+	})
+
+	s.Request(fmt.Sprintf("/api/orgs/%s/whatsapp", orgA.ID), http.MethodDelete, nil)
+	s.NoContent()
+	s.Equal([]uuid.UUID{orgA.ID}, unlinked)
+
+	rowA, err := s.client.Organization.Get(ctx, orgA.ID)
+	s.Require().NoError(err)
+	s.Nil(rowA.WhatsappGroupJid)
+	s.Nil(rowA.WhatsappLinkedAt)
+	s.Nil(rowA.WhatsappBindCode)
+	s.Nil(rowA.WhatsappBindCodeExpiresAt)
+
+	// Soft-deleting orgB clears its WhatsApp bind code and invokes unlink hook.
+	s.loginViaOTP("parokiadmin-wa@paroki.org")
+	s.SetHeader("X-Paroki-Id", parokiID.String())
+	s.Request(fmt.Sprintf("/api/orgs/%s", orgB.ID), http.MethodDelete, nil)
+	s.NoContent()
+	s.Equal([]uuid.UUID{orgA.ID, orgB.ID}, unlinked)
+
+	rowB, err := s.client.Organization.Query().Where(organization.IDEQ(orgB.ID)).Only(ctx)
+	s.Require().NoError(err)
+	s.NotNil(rowB.DeletedAt)
+	s.Nil(rowB.WhatsappGroupJid)
+	s.Nil(rowB.WhatsappBindCode)
+	s.Nil(rowB.WhatsappBindCodeExpiresAt)
 }

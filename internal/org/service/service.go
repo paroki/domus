@@ -52,6 +52,11 @@ type SessionSwitcher interface {
 	SwitchSessionParoki(ctx context.Context, userID, sessionID, parokiID uuid.UUID) error
 }
 
+// WhatsAppSender sends outbound WhatsApp messages to a target JID.
+type WhatsAppSender interface {
+	SendMessage(ctx context.Context, target, message string) error
+}
+
 // InviteConfig holds invite TTL configuration.
 type InviteConfig struct {
 	DefaultTTL time.Duration
@@ -60,15 +65,19 @@ type InviteConfig struct {
 
 // Service implements business logic for organizations, members, invites, and facade helpers.
 type Service struct {
-	repo          *repo.Repository
-	enforcer      *authz.Enforcer
-	users         UserEnsurer
-	refs          RefValidator
-	umats         UmatReader
-	sessions      SessionSwitcher
-	cfg           InviteConfig
-	inUseMu       sync.RWMutex
-	inUseCheckers []func(ctx context.Context, orgID uuid.UUID) (bool, error)
+	repo             *repo.Repository
+	enforcer         *authz.Enforcer
+	users            UserEnsurer
+	refs             RefValidator
+	umats            UmatReader
+	sessions         SessionSwitcher
+	cfg              InviteConfig
+	inUseMu          sync.RWMutex
+	inUseCheckers    []func(ctx context.Context, orgID uuid.UUID) (bool, error)
+	gowa             WhatsAppSender
+	unlinkMu         sync.RWMutex
+	onWhatsAppUnlink func(ctx context.Context, parokiID, orgID uuid.UUID) error
+	retryDelay       time.Duration
 }
 
 // RegisterInUseChecker registers a cross-feature callback checked before soft-deleting an organization.
@@ -106,6 +115,28 @@ func (s *Service) SetRefValidator(r RefValidator) {
 	s.refs = r
 }
 
+// SetWhatsAppSender attaches an outbound WhatsAppSender to the org Service.
+func (s *Service) SetWhatsAppSender(sender WhatsAppSender) {
+	s.gowa = sender
+}
+
+// SetWhatsAppUnlinkHook registers a callback invoked when an org unlinks WhatsApp or is soft-deleted.
+func (s *Service) SetWhatsAppUnlinkHook(fn func(ctx context.Context, parokiID, orgID uuid.UUID) error) {
+	s.unlinkMu.Lock()
+	s.onWhatsAppUnlink = fn
+	s.unlinkMu.Unlock()
+}
+
+func (s *Service) invokeWhatsAppUnlink(ctx context.Context, parokiID, orgID uuid.UUID) error {
+	s.unlinkMu.RLock()
+	fn := s.onWhatsAppUnlink
+	s.unlinkMu.RUnlock()
+	if fn == nil {
+		return nil
+	}
+	return fn(ctx, parokiID, orgID)
+}
+
 // New constructs an org Service.
 func New(r *repo.Repository, enforcer *authz.Enforcer, users UserEnsurer, refs RefValidator, sessions SessionSwitcher, cfg InviteConfig) *Service {
 	if cfg.DefaultTTL <= 0 {
@@ -115,12 +146,13 @@ func New(r *repo.Repository, enforcer *authz.Enforcer, users UserEnsurer, refs R
 		cfg.MaxTTL = 168 * time.Hour
 	}
 	return &Service{
-		repo:     r,
-		enforcer: enforcer,
-		users:    users,
-		refs:     refs,
-		sessions: sessions,
-		cfg:      cfg,
+		repo:       r,
+		enforcer:   enforcer,
+		users:      users,
+		refs:       refs,
+		sessions:   sessions,
+		cfg:        cfg,
+		retryDelay: 2 * time.Second,
 	}
 }
 
@@ -290,20 +322,23 @@ func trimOptString(raw *string) *string {
 
 func toOrgResponse(o *ent.Organization, myRole *string) domain.OrganizationResponse {
 	return domain.OrganizationResponse{
-		ID:           o.ID,
-		ParokiID:     o.ParokiID,
-		ParentID:     o.ParentID,
-		WilayahID:    o.WilayahID,
-		LingkunganID: o.LingkunganID,
-		Jenis:        string(o.Jenis),
-		Code:         o.Code,
-		Slug:         o.Slug,
-		Name:         o.Name,
-		Description:  o.Description,
-		Active:       o.Active,
-		MyRole:       myRole,
-		CreatedAt:    o.CreatedAt,
-		UpdatedAt:    o.UpdatedAt,
+		ID:                  o.ID,
+		ParokiID:            o.ParokiID,
+		ParentID:            o.ParentID,
+		WilayahID:           o.WilayahID,
+		LingkunganID:        o.LingkunganID,
+		Jenis:               string(o.Jenis),
+		Code:                o.Code,
+		Slug:                o.Slug,
+		Name:                o.Name,
+		Description:         o.Description,
+		Active:              o.Active,
+		WhatsAppGroupJID:    o.WhatsappGroupJid,
+		WhatsAppLinkedAt:    o.WhatsappLinkedAt,
+		WhatsAppAgentPrompt: o.WhatsappAgentPrompt,
+		MyRole:              myRole,
+		CreatedAt:           o.CreatedAt,
+		UpdatedAt:           o.UpdatedAt,
 	}
 }
 

@@ -4,6 +4,7 @@ import (
 	"context"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/paroki/domus/ent"
@@ -330,6 +331,14 @@ func (s *Service) UpdateOrganization(ctx context.Context, p authx.Principal, id 
 		}
 		namePtr = &trimmed
 	}
+	var promptPtr *string
+	if req.WhatsAppAgentPrompt != nil {
+		trimmed := strings.TrimSpace(*req.WhatsAppAgentPrompt)
+		if utf8.RuneCountInString(trimmed) > 2000 {
+			return domain.OrganizationResponse{}, domain.ErrWhatsAppPromptTooLong
+		}
+		promptPtr = &trimmed
+	}
 
 	updated, err := s.repo.UpdateOrg(
 		ctx,
@@ -343,6 +352,7 @@ func (s *Service) UpdateOrganization(ctx context.Context, p authx.Principal, id 
 		namePtr,
 		trimOptString(req.Description),
 		req.Active,
+		promptPtr,
 	)
 	if err != nil {
 		if ent.IsConstraintError(err) {
@@ -371,7 +381,7 @@ func (s *Service) DeleteOrganization(ctx context.Context, p authx.Principal, id 
 		return domain.ErrForbidden
 	}
 
-	return s.repo.WithTx(ctx, func(txRepo *repo.Repository) error {
+	if err := s.repo.WithTx(ctx, func(txRepo *repo.Repository) error {
 		if _, err := txRepo.FindOrgInParoki(ctx, p.ParokiID, id); ent.IsNotFound(err) {
 			return domain.ErrOrgNotFound
 		} else if err != nil {
@@ -398,7 +408,10 @@ func (s *Service) DeleteOrganization(ctx context.Context, p authx.Principal, id 
 			return domain.ErrInUse
 		}
 		return txRepo.SoftDeleteOrg(ctx, id, time.Now().UTC())
-	})
+	}); err != nil {
+		return err
+	}
+	return s.invokeWhatsAppUnlink(ctx, p.ParokiID, id)
 }
 
 func (s *Service) validateOrgRefs(ctx context.Context, parokiID, selfID uuid.UUID, parentID, wilayahID, lingkunganID *uuid.UUID) error {

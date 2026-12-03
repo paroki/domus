@@ -73,7 +73,7 @@ type MCPOrgMember struct {
 	ParokiID  string    `json:"parokiId"`
 	OrgID     string    `json:"orgId"`
 	UserID    string    `json:"userId"`
-	Email     string    `json:"email"`
+	Email     string    `json:"email,omitempty"`
 	Name      string    `json:"name"`
 	Phone     *string   `json:"phone,omitempty"`
 	Role      string    `json:"role"`

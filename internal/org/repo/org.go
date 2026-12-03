@@ -152,6 +152,7 @@ func (r *Repository) UpdateOrg(
 	code *int,
 	slug, name, description *string,
 	active *bool,
+	whatsappAgentPrompt *string,
 ) (*ent.Organization, error) {
 	upd := r.client.Organization.UpdateOneID(id)
 	if parentID != nil {
@@ -181,14 +182,21 @@ func (r *Repository) UpdateOrg(
 	if active != nil {
 		upd.SetActive(*active)
 	}
+	if whatsappAgentPrompt != nil {
+		setOrClearOrgString(whatsappAgentPrompt, upd.SetWhatsappAgentPrompt, upd.ClearWhatsappAgentPrompt)
+	}
 	return upd.Save(ctx)
 }
 
-// SoftDeleteOrg sets deleted_at and marks the Organization inactive.
+// SoftDeleteOrg sets deleted_at, marks the Organization inactive, and clears WhatsApp binding/code columns.
 func (r *Repository) SoftDeleteOrg(ctx context.Context, id uuid.UUID, at time.Time) error {
 	return r.client.Organization.UpdateOneID(id).
 		SetDeletedAt(at).
 		SetActive(false).
+		ClearWhatsappGroupJid().
+		ClearWhatsappLinkedAt().
+		ClearWhatsappBindCode().
+		ClearWhatsappBindCodeExpiresAt().
 		Exec(ctx)
 }
 

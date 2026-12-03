@@ -2,6 +2,7 @@ package org
 
 import (
 	"context"
+	"time"
 
 	"github.com/gofiber/fiber/v3"
 	"github.com/google/uuid"
@@ -11,6 +12,7 @@ import (
 	"github.com/paroki/domus/internal/org/repo"
 	"github.com/paroki/domus/internal/org/service"
 	"github.com/paroki/domus/internal/platform/authz"
+	"github.com/paroki/domus/internal/platform/gowa"
 	"github.com/paroki/domus/internal/tenant"
 	"github.com/paroki/domus/internal/umat"
 	"github.com/paroki/domus/internal/user"
@@ -107,6 +109,15 @@ func WithTenant(t *tenant.Feature) Option {
 	return func(f *Feature) {
 		if t != nil {
 			f.service.SetRefValidator(tenantValidatorAdapter{tenants: t})
+		}
+	}
+}
+
+// WithGowaClient attaches the GOWA WhatsApp client for outbound group notifications.
+func WithGowaClient(client *gowa.Client) Option {
+	return func(f *Feature) {
+		if client != nil {
+			f.service.SetWhatsAppSender(client)
 		}
 	}
 }
@@ -230,6 +241,42 @@ func (f *Feature) RedeemInviteForUser(ctx context.Context, code string, userID, 
 // HasActiveJabatanByUmat reports whether any non-deleted OrgJabatan in parokiID references umatID.
 func (f *Feature) HasActiveJabatanByUmat(ctx context.Context, parokiID, umatID uuid.UUID) (bool, error) {
 	return f.service.HasActiveJabatanByUmat(ctx, parokiID, umatID)
+}
+
+// SetWhatsAppUnlinkHook registers a callback invoked when an org unlinks WhatsApp or is soft-deleted.
+func (f *Feature) SetWhatsAppUnlinkHook(fn func(ctx context.Context, parokiID, orgID uuid.UUID) error) {
+	f.service.SetWhatsAppUnlinkHook(fn)
+}
+
+// LookupActiveBindCode resolves an active, unlinked WhatsApp bind code to (orgID, parokiID).
+func (f *Feature) LookupActiveBindCode(ctx context.Context, code string) (uuid.UUID, uuid.UUID, error) {
+	return f.service.LookupActiveBindCode(ctx, code)
+}
+
+// RedeemWhatsAppBindCode validates actor admin status and atomically links groupJID to the organization.
+func (f *Feature) RedeemWhatsAppBindCode(ctx context.Context, code, groupJID string, actorUserID uuid.UUID) (uuid.UUID, uuid.UUID, string, error) {
+	return f.service.RedeemWhatsAppBindCode(ctx, code, groupJID, actorUserID)
+}
+
+// GetByWhatsAppGroupJID returns the non-deleted Organization linked to groupJID.
+func (f *Feature) GetByWhatsAppGroupJID(ctx context.Context, groupJID string) (*Organization, error) {
+	return f.service.GetByWhatsAppGroupJID(ctx, groupJID)
+}
+
+// NotifyWhatsAppGroup sends a deduplicated reminder message to an organization's linked WhatsApp group.
+func (f *Feature) NotifyWhatsAppGroup(ctx context.Context, orgID uuid.UUID, kind string, refID uuid.UUID, eventStartAt time.Time, window, message string) (bool, error) {
+	return f.service.NotifyWhatsAppGroup(ctx, orgID, kind, refID, eventStartAt, window, message)
+}
+
+// CleanupExpiredOrgNotificationLogs deletes org_notification_logs rows older than before.
+func (f *Feature) CleanupExpiredOrgNotificationLogs(ctx context.Context, before time.Time) (int, error) {
+	return f.service.CleanupExpiredOrgNotificationLogs(ctx, before)
+}
+
+// EvalWhatsAppReminderWindows returns the eligible reminder windows (subset of ["advance", "h-1h"])
+// for an event starting at startAt evaluated at now in loc.
+func EvalWhatsAppReminderWindows(startAt, now time.Time, loc *time.Location) []string {
+	return service.EvalWhatsAppReminderWindows(startAt, now, loc)
 }
 
 func requireTenantMiddleware() fiber.Handler {
