@@ -3,25 +3,18 @@ import { BasePage } from "../base.page";
 
 export class HomePage extends BasePage {
   async openFeedsTab(): Promise<void> {
-    const tab = this.page.getByRole("tab", { name: "Event Feeds" });
+    const tab = this.page.getByRole("tab", { name: "Jadwal & Tugas" });
     await tab.waitFor({ state: "visible", timeout: 10_000 });
     await tab.click();
   }
 
   async openMenuTab(): Promise<void> {
-    const tab = this.page.getByRole("tab", { name: "Menu" });
+    const tab = this.page.getByRole("tab", { name: "Layanan" });
     await tab.waitFor({ state: "visible", timeout: 10_000 });
     await tab.click();
   }
 
   async expectRendered(): Promise<void> {
-    await this.page
-      .getByRole("heading", {
-        level: 1,
-        name: /^(Halo,|Selamat datang di Domus)/,
-      })
-      .waitFor({ state: "visible", timeout: 10_000 });
-
     await this.openMenuTab();
 
     const menus = ["Organisasi", "Kegiatan", "Pengguna"];
@@ -33,12 +26,6 @@ export class HomePage extends BasePage {
   }
 
   async expectVisibleTiles(labels: string[]): Promise<void> {
-    await this.page
-      .getByRole("heading", {
-        level: 1,
-        name: /^(Halo,|Selamat datang di Domus)/,
-      })
-      .waitFor({ state: "visible", timeout: 10_000 });
     await this.openMenuTab();
     for (const label of labels) {
       await this.page

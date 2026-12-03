@@ -12,9 +12,9 @@ let currentInviteCode = "";
 let lastCreatedPat = "";
 
 When(
-  "I request email OTP on login for {string}",
-  async function (this: DomusWorld, email: string) {
-    await this.pages.user.login.requestEmailOtp(email);
+  "I request WhatsApp OTP on login for {string}",
+  async function (this: DomusWorld, phone: string) {
+    await this.pages.user.login.requestWhatsAppOtp(phone);
   },
 );
 
@@ -80,17 +80,11 @@ When(
 );
 
 When(
-  "I request email OTP on login for {string} with invite code {string} and name {string}",
-  async function (
-    this: DomusWorld,
-    email: string,
-    inviteCode: string,
-    name: string,
-  ) {
-    await this.pages.user.login.requestEmailOtpWithInvite({
-      email,
+  "I request WhatsApp OTP on login for {string} with invite code {string}",
+  async function (this: DomusWorld, phone: string, inviteCode: string) {
+    await this.pages.user.login.requestWhatsAppOtpWithInvite({
+      phone,
       inviteCode,
-      name,
     });
   },
 );
@@ -158,6 +152,13 @@ When(
   "a deterministic OTP {string} is seeded for {string}",
   async function (this: DomusWorld, code: string, email: string) {
     await seedOtpCode(email, code, "email");
+  },
+);
+
+When(
+  "a deterministic WhatsApp OTP {string} is seeded for {string}",
+  async function (this: DomusWorld, code: string, phone: string) {
+    await seedOtpCode(phone, code, "whatsapp");
   },
 );
 

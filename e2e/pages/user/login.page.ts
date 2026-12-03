@@ -7,35 +7,26 @@ export class LoginPage extends BasePage {
       .getByRole("heading", { name: "Masuk ke Domus" })
       .waitFor({ state: "visible", timeout: 10_000 });
     await this.page
-      .getByRole("button", { name: "Kirim Kode OTP" })
+      .getByRole("button", { name: /Sudah Punya Akun/ })
       .waitFor({ state: "visible", timeout: 10_000 });
   }
 
-  async requestEmailOtp(email: string): Promise<void> {
-    await this.page.getByLabel("Alamat email").fill(email);
+  async requestWhatsAppOtp(phone: string): Promise<void> {
+    await this.page.getByRole("button", { name: /Sudah Punya Akun/ }).click();
+    await this.page.getByLabel("Nomor WhatsApp").fill(phone);
     await this.page.getByRole("button", { name: "Kirim Kode OTP" }).click();
   }
 
-  async requestEmailOtpWithInvite(input: {
-    email: string;
+  async requestWhatsAppOtpWithInvite(input: {
+    phone: string;
     inviteCode: string;
-    name?: string;
   }): Promise<void> {
-    const toggle = this.page.getByRole("button", {
-      name: "Punya kode undangan organisasi?",
-    });
-    if ((await toggle.count()) > 0) {
-      await toggle.click();
-    }
-    await this.page
-      .getByLabel("Kode Undangan (opsional)")
-      .fill(input.inviteCode);
-    if (input.name) {
-      await this.page
-        .getByLabel("Nama lengkap (untuk pengguna baru)")
-        .fill(input.name);
-    }
-    await this.page.getByLabel("Alamat email").fill(input.email);
+    await this.page.getByRole("button", { name: /User Baru/ }).click();
+    await this.page.getByLabel("Kode Undangan").fill(input.inviteCode);
+    await this.page.getByRole("button", { name: "Lanjutkan" }).click();
+    const targetInput = this.page.getByLabel("Nomor WhatsApp");
+    await targetInput.waitFor({ state: "visible", timeout: 10_000 });
+    await targetInput.fill(input.phone);
     await Promise.all([
       this.page.waitForResponse(
         (res) =>

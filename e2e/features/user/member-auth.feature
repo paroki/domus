@@ -1,9 +1,9 @@
 Feature: Invite-only login guard, guest invite sign-up, onboarding, and profile security
 
-  Scenario: Uninvited email is rejected on /login
+  Scenario: Uninvited WhatsApp number is rejected on /login
     When I open "/login"
     Then I see the login page
-    When I request email OTP on login for "stranger.uninvited@domus.test"
+    When I request WhatsApp OTP on login for "+6281200009999"
     Then I see login error containing "Akun tidak ditemukan"
 
   Scenario: New guest signs up via /org/join/:code, completes onboarding, and lands on /org/:orgId
@@ -43,12 +43,12 @@ Feature: Invite-only login guard, guest invite sign-up, onboarding, and profile 
     And I submit invite code "MELAYANI-E2E" on the join page
     Then I see invite preview for "Komunitas Kode E2E" with role "Anggota"
 
-  Scenario: Guest requests email OTP with invite code on /login
+  Scenario: Guest requests WhatsApp OTP with invite code on /login
     Given an organization "Komunitas Login E2E" has an active member invite with code "pkrbt-login"
     When I open "/login"
     Then I see the login page
-    When I request email OTP on login for "tamu.login.kode@domus.test" with invite code "pkrbt-login" and name "Tamu Login Kode"
-    And a deterministic OTP "123456" is seeded for "tamu.login.kode@domus.test"
+    When I request WhatsApp OTP on login for "+6281200001234" with invite code "pkrbt-login"
+    And a deterministic WhatsApp OTP "123456" is seeded for "+6281200001234"
     And I submit OTP code "123456" on login
     Then I am redirected to onboarding
 

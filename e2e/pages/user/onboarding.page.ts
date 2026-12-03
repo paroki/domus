@@ -41,7 +41,7 @@ export class OnboardingPage extends BasePage {
       await this.page.getByLabel("Alamat email").fill(input.email);
     }
     if (input.phone !== undefined) {
-      await this.page.getByLabel("Nomor telepon (opsional)").fill(input.phone);
+      await this.page.getByLabel("Nomor WhatsApp").fill(input.phone);
     }
     await this.page
       .getByLabel("Jenis kelamin")
