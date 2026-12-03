@@ -175,7 +175,7 @@ export default function MePage() {
                 type="email"
                 disabled
                 value={isPlaceholderEmail(me?.email) ? "" : (me?.email ?? "")}
-                className="h-11 rounded-lg border border-line bg-neutral-bg px-3.5 text-sm text-muted"
+                className="h-11 rounded-lg border border-line bg-neutral-bg px-3.5 text-base sm:text-sm text-muted"
               />
             </label>
             <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
@@ -185,7 +185,7 @@ export default function MePage() {
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
               />
             </label>
             <div className="flex flex-col gap-1.5">
@@ -200,7 +200,7 @@ export default function MePage() {
                 required
                 value={gender}
                 onChange={(e) => setGender(e.target.value)}
-                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
               >
                 <option value="" disabled>
                   {t("me.genderPlaceholder")}
@@ -233,7 +233,7 @@ export default function MePage() {
                 required
                 value={timezone}
                 onChange={(e) => setTimezone(e.target.value)}
-                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
               >
                 {timezoneOptions.map((tz) => (
                   <option key={tz.value} value={tz.value}>

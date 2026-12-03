@@ -140,7 +140,7 @@ const AVATAR_SIZE_CLASSES = {
   sm: "size-8",
   md: "size-9",
   team: "size-12",
-  lg: "size-20 shadow-xs",
+  lg: "size-20",
 } as const;
 
 export function AgentAvatar({
@@ -225,7 +225,7 @@ function QuestionChips({
               }
               className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3.5 py-2 text-left text-xs font-medium transition-colors ${
                 isSelected
-                  ? "border-primary bg-primary text-on-primary shadow-2xs"
+                  ? "border-primary bg-primary text-on-primary"
                   : "border-line bg-surface text-fg hover:border-primary/40 hover:bg-primary/5"
               }`}
             >
@@ -253,7 +253,7 @@ function QuestionChips({
                 );
               }
             }}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-medium text-on-primary shadow-2xs transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-medium text-on-primary transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45"
           >
             {t("agent.questionSubmitSelected")}
           </button>
@@ -364,9 +364,7 @@ function CollapsibleToolItem({
         >
           {icon}
           <span
-            className={
-              verbose ? "font-mono text-[11px]" : "text-xs font-medium"
-            }
+            className={verbose ? "font-mono text-xs" : "text-xs font-medium"}
           >
             {verbose ? name : formatToolLabel(name)}
           </span>
@@ -383,9 +381,7 @@ function CollapsibleToolItem({
         <span className={pillClass}>
           {icon}
           <span
-            className={
-              verbose ? "font-mono text-[11px]" : "text-xs font-medium"
-            }
+            className={verbose ? "font-mono text-xs" : "text-xs font-medium"}
           >
             {verbose ? name : formatToolLabel(name)}
           </span>
@@ -440,7 +436,7 @@ function UserAttachments({
             <span className="max-w-44 truncate font-medium">
               {att.filename}
             </span>
-            <span className="shrink-0 text-[11px] opacity-80 tabular-nums">
+            <span className="shrink-0 text-xs opacity-80 tabular-nums">
               {formatFileSize(att.sizeBytes)}
             </span>
           </>
@@ -497,7 +493,7 @@ const UserMessageRow = memo(function UserMessageRow({
       ) : null}
       <div className="flex items-center gap-2 px-1">
         {timeLabel ? (
-          <span className="text-[11px] text-muted">{timeLabel}</span>
+          <span className="text-xs text-muted">{timeLabel}</span>
         ) : null}
         {isLastUserMessage && !streaming && onRetry ? (
           <button
@@ -539,7 +535,7 @@ const GabrielTurnRow = memo(function GabrielTurnRow({
             {formatAgentLabel("gabriel")}
           </span>
           {timeLabel ? (
-            <span className="text-[11px] text-muted">{timeLabel}</span>
+            <span className="text-xs text-muted">{timeLabel}</span>
           ) : null}
         </div>
 
@@ -636,7 +632,7 @@ const SubAgentGroupCard = memo(function SubAgentGroupCard({
                 {formatAgentLabel(group.agent)}
               </span>
               {timeLabel ? (
-                <span className="text-[11px] text-muted">{timeLabel}</span>
+                <span className="text-xs text-muted">{timeLabel}</span>
               ) : null}
               {activityCount > 0 ? (
                 <span className="text-xs text-muted tabular-nums">
@@ -874,7 +870,7 @@ export function ChatTimeline({
                         <p className="text-xs font-semibold text-fg">
                           {t(member.nameKey)}
                         </p>
-                        <p className="text-[11px] font-medium text-primary">
+                        <p className="text-xs font-medium text-primary">
                           {t(member.titleKey)}
                         </p>
                       </div>
@@ -886,7 +882,7 @@ export function ChatTimeline({
                         <p className="text-xs font-semibold text-fg">
                           {t(member.nameKey)}
                         </p>
-                        <p className="text-[11px] font-medium text-primary">
+                        <p className="text-xs font-medium text-primary">
                           {t(member.titleKey)}
                         </p>
                       </div>
@@ -1023,7 +1019,7 @@ export function ChatTimeline({
                       <span
                         role="status"
                         aria-live="polite"
-                        className="inline-flex items-center gap-1 text-[11px] text-primary"
+                        className="inline-flex items-center gap-1 text-xs text-primary"
                       >
                         <span
                           aria-hidden
@@ -1075,7 +1071,7 @@ export function ChatTimeline({
                               {liveTools.map((tl) => (
                                 <span
                                   key={tl.toolCallId}
-                                  className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-1 text-[11px] font-medium text-fg"
+                                  className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-1 text-xs font-medium text-fg"
                                 >
                                   {tl.status === "running" ? (
                                     <span
@@ -1138,7 +1134,7 @@ export function ChatTimeline({
                       <span
                         role="status"
                         aria-live="polite"
-                        className="inline-flex items-center gap-1 text-[11px] text-primary"
+                        className="inline-flex items-center gap-1 text-xs text-primary"
                       >
                         <span
                           aria-hidden
@@ -1178,7 +1174,7 @@ export function ChatTimeline({
                               {liveTools.map((tl) => (
                                 <span
                                   key={tl.toolCallId}
-                                  className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-1 text-[11px] font-medium text-fg"
+                                  className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-1 text-xs font-medium text-fg"
                                 >
                                   {tl.status === "running" ? (
                                     <span

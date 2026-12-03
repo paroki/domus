@@ -317,7 +317,7 @@ export function TenantConfigEditor({
               rows={5}
               value={settingsJson}
               onChange={(e) => setSettingsJson(e.target.value)}
-              className={`${inputClass} font-mono text-xs`}
+              className={`${inputClass} font-mono text-base sm:text-xs`}
             />
           </div>
 

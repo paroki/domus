@@ -294,7 +294,7 @@ export function LoginWizard({
       {iosStandalone ? (
         <p
           role="note"
-          className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-fg"
+          className="rounded-lg border border-warning-fg/30 bg-warning-bg px-3 py-2 text-xs text-warning-fg"
         >
           {t("auth.iosStandaloneOauthWarning")}
         </p>

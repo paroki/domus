@@ -287,7 +287,7 @@ export function KeluargaSectionCards({
                   required
                   value={namaKeluarga}
                   onChange={(e) => setNamaKeluarga(e.target.value)}
-                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
                 />
               </label>
               <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
@@ -297,7 +297,7 @@ export function KeluargaSectionCards({
                   value={nomorKk}
                   onChange={(e) => setNomorKk(e.target.value)}
                   placeholder="4–32 karakter (kosongkan untuk hapus)"
-                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 font-mono text-sm text-fg"
+                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 font-mono text-base sm:text-sm text-fg"
                 />
               </label>
               <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
@@ -315,7 +315,7 @@ export function KeluargaSectionCards({
                       setLingkunganId("");
                     }
                   }}
-                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
                 >
                   <option value="">-- Tidak dipilih --</option>
                   {wilayahList.map((w) => (
@@ -339,7 +339,7 @@ export function KeluargaSectionCards({
                       setWilayahId(found.wilayahId);
                     }
                   }}
-                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
                 >
                   <option value="">-- Tidak dipilih --</option>
                   {filteredLingkunganList.map((l) => (
@@ -436,7 +436,7 @@ export function KeluargaSectionCards({
                 rows={3}
                 value={alamat}
                 onChange={(e) => setAlamat(e.target.value)}
-                className="rounded-lg border border-line bg-canvas px-3.5 py-2.5 text-sm text-fg"
+                className="rounded-lg border border-line bg-canvas px-3.5 py-2.5 text-base sm:text-sm text-fg"
               />
             </label>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -449,7 +449,7 @@ export function KeluargaSectionCards({
                     setKecamatanId("");
                     setKelurahanId("");
                   }}
-                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
                 >
                   <option value="">-- Tidak dipilih --</option>
                   {kotaList.map((k) => (
@@ -468,7 +468,7 @@ export function KeluargaSectionCards({
                     setKecamatanId(e.target.value);
                     setKelurahanId("");
                   }}
-                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg disabled:opacity-60"
+                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg disabled:opacity-60"
                 >
                   <option value="">-- Tidak dipilih --</option>
                   {kecamatanList.map((k) => (
@@ -491,7 +491,7 @@ export function KeluargaSectionCards({
                       setKodePos(found.kodePos);
                     }
                   }}
-                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg disabled:opacity-60"
+                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg disabled:opacity-60"
                 >
                   <option value="">-- Tidak dipilih --</option>
                   {kelurahanList.map((k) => (
@@ -507,7 +507,7 @@ export function KeluargaSectionCards({
                   type="text"
                   value={kodePos}
                   onChange={(e) => setKodePos(e.target.value)}
-                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
                 />
               </label>
             </div>
@@ -568,7 +568,7 @@ export function KeluargaSectionCards({
                 <select
                   value={statusRumah}
                   onChange={(e) => setStatusRumah(e.target.value)}
-                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
                 >
                   <option value="">-- Tidak dipilih --</option>
                   {statusRumahList.map((l) => (
@@ -583,7 +583,7 @@ export function KeluargaSectionCards({
                 <select
                   value={statusEkonomi}
                   onChange={(e) => setStatusEkonomi(e.target.value)}
-                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
                 >
                   <option value="">-- Tidak dipilih --</option>
                   {statusEkonomiList.map((l) => (
@@ -600,7 +600,7 @@ export function KeluargaSectionCards({
                 rows={3}
                 value={catatan}
                 onChange={(e) => setCatatan(e.target.value)}
-                className="rounded-lg border border-line bg-canvas px-3.5 py-2.5 text-sm text-fg"
+                className="rounded-lg border border-line bg-canvas px-3.5 py-2.5 text-base sm:text-sm text-fg"
               />
             </label>
             <div className="flex items-center justify-end gap-2 pt-2">

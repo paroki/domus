@@ -342,7 +342,7 @@ export const ChatComposer = memo(function ChatComposer({
                     <span className="max-w-40 truncate font-medium">
                       {item.filename}
                     </span>
-                    <span className="shrink-0 text-[11px] text-muted tabular-nums">
+                    <span className="shrink-0 text-xs text-muted tabular-nums">
                       {item.status === "uploading"
                         ? `${item.progress}%`
                         : formatFileSize(item.sizeBytes)}

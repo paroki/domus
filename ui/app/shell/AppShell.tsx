@@ -78,7 +78,7 @@ export default function AppShell() {
         <div
           role="status"
           aria-live="polite"
-          className="border-b border-line bg-amber-500/15 px-4 py-1.5 text-center text-xs font-medium text-fg"
+          className="border-b border-line bg-warning-bg px-4 py-1.5 text-center text-xs font-medium text-warning-fg"
         >
           <span className="inline-flex items-center gap-1.5">
             <WifiOff aria-hidden className="size-3.5 shrink-0" />

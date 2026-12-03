@@ -44,10 +44,10 @@ export function UnderConstruction({ app }: { app: AppDef }) {
         <h1 id="uc-title" className="text-[28px] leading-tight font-bold">
           {t("underConstruction.title", { name })}
         </h1>
-        <p className="text-[15px] text-muted">
+        <p className="text-base text-muted">
           {t(`apps.${app.id}.description`)}
         </p>
-        <p className="text-[15px] text-muted">
+        <p className="text-base text-muted">
           {t("underConstruction.description")}
         </p>
       </div>

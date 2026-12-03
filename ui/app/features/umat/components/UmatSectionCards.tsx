@@ -439,7 +439,7 @@ export function UmatSectionCards({
                   required
                   value={nama}
                   onChange={(e) => setNama(e.target.value)}
-                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
                 />
               </label>
               <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
@@ -448,7 +448,7 @@ export function UmatSectionCards({
                   type="text"
                   value={namaBaptis}
                   onChange={(e) => setNamaBaptis(e.target.value)}
-                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
                 />
               </label>
               <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
@@ -458,7 +458,7 @@ export function UmatSectionCards({
                   value={nik}
                   onChange={(e) => setNik(e.target.value)}
                   placeholder="4–32 karakter (kosongkan untuk hapus)"
-                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 font-mono text-sm text-fg"
+                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 font-mono text-base sm:text-sm text-fg"
                 />
               </label>
               <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
@@ -468,7 +468,7 @@ export function UmatSectionCards({
                   onChange={(e) =>
                     setJenisKelamin(e.target.value as "pria" | "wanita")
                   }
-                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
                 >
                   <option value="pria">Pria</option>
                   <option value="wanita">Wanita</option>
@@ -480,7 +480,7 @@ export function UmatSectionCards({
                   type="text"
                   value={tempatLahir}
                   onChange={(e) => setTempatLahir(e.target.value)}
-                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
                 />
               </label>
               <label
@@ -500,7 +500,7 @@ export function UmatSectionCards({
                 <select
                   value={golonganDarah}
                   onChange={(e) => setGolonganDarah(e.target.value)}
-                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
                 >
                   <option value="">-- Tidak dipilih --</option>
                   {(golDarahQuery.data ?? []).map((l) => (
@@ -515,7 +515,7 @@ export function UmatSectionCards({
                 <select
                   value={suku}
                   onChange={(e) => setSuku(e.target.value)}
-                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
                 >
                   <option value="">-- Tidak dipilih --</option>
                   {(sukuQuery.data ?? []).map((l) => (
@@ -530,7 +530,7 @@ export function UmatSectionCards({
                 <select
                   value={agama}
                   onChange={(e) => setAgama(e.target.value)}
-                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
                 >
                   <option value="">-- Tidak dipilih --</option>
                   {(agamaQuery.data ?? []).map((l) => (
@@ -546,7 +546,7 @@ export function UmatSectionCards({
                   type="text"
                   value={kewarganegaraan}
                   onChange={(e) => setKewarganegaraan(e.target.value)}
-                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
                 />
               </label>
               <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
@@ -555,7 +555,7 @@ export function UmatSectionCards({
                   type="text"
                   value={negara}
                   onChange={(e) => setNegara(e.target.value)}
-                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
                 />
               </label>
             </div>
@@ -646,7 +646,7 @@ export function UmatSectionCards({
                 <select
                   value={keluargaId}
                   onChange={(e) => setKeluargaId(e.target.value)}
-                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
                 >
                   <option value="">-- Tidak terhubung KK --</option>
                   {keluargaOptions.map((k) => (
@@ -662,7 +662,7 @@ export function UmatSectionCards({
                 <select
                   value={hubunganKeluarga}
                   onChange={(e) => setHubunganKeluarga(e.target.value)}
-                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
                 >
                   <option value="">-- Tidak dipilih --</option>
                   {(hubunganQuery.data ?? []).map((l) => (
@@ -687,7 +687,7 @@ export function UmatSectionCards({
                       setLingkunganId("");
                     }
                   }}
-                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
                 >
                   <option value="">-- Tidak dipilih --</option>
                   {wilayahList.map((w) => (
@@ -711,7 +711,7 @@ export function UmatSectionCards({
                       setWilayahId(found.wilayahId);
                     }
                   }}
-                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
                 >
                   <option value="">-- Tidak dipilih --</option>
                   {filteredLingkunganList.map((l) => (
@@ -726,7 +726,7 @@ export function UmatSectionCards({
                 <select
                   value={statusPernikahan}
                   onChange={(e) => setStatusPernikahan(e.target.value)}
-                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
                 >
                   <option value="">-- Tidak dipilih --</option>
                   {(statusPernikahanQuery.data ?? []).map((l) => (
@@ -884,7 +884,7 @@ export function UmatSectionCards({
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
                 />
               </label>
               <label className="flex flex-col gap-1.5 text-sm font-medium text-fg sm:col-span-2">
@@ -893,7 +893,7 @@ export function UmatSectionCards({
                   type="url"
                   value={fotoUrl}
                   onChange={(e) => setFotoUrl(e.target.value)}
-                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
                 />
               </label>
               <label className="flex flex-col gap-1.5 text-sm font-medium text-fg sm:col-span-2">
@@ -902,7 +902,7 @@ export function UmatSectionCards({
                   rows={2}
                   value={alamat}
                   onChange={(e) => setAlamat(e.target.value)}
-                  className="rounded-lg border border-line bg-canvas px-3.5 py-2.5 text-sm text-fg"
+                  className="rounded-lg border border-line bg-canvas px-3.5 py-2.5 text-base sm:text-sm text-fg"
                 />
               </label>
               <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
@@ -914,7 +914,7 @@ export function UmatSectionCards({
                     setKecamatanId("");
                     setKelurahanId("");
                   }}
-                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
                 >
                   <option value="">-- Tidak dipilih --</option>
                   {kotaList.map((k) => (
@@ -933,7 +933,7 @@ export function UmatSectionCards({
                     setKecamatanId(e.target.value);
                     setKelurahanId("");
                   }}
-                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg disabled:opacity-60"
+                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg disabled:opacity-60"
                 >
                   <option value="">-- Tidak dipilih --</option>
                   {kecamatanList.map((k) => (
@@ -949,7 +949,7 @@ export function UmatSectionCards({
                   value={kelurahanId}
                   disabled={!kecamatanId}
                   onChange={(e) => setKelurahanId(e.target.value)}
-                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg disabled:opacity-60"
+                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg disabled:opacity-60"
                 >
                   <option value="">-- Tidak dipilih --</option>
                   {kelurahanList.map((k) => (
@@ -1031,7 +1031,7 @@ export function UmatSectionCards({
                 <select
                   value={pendidikan}
                   onChange={(e) => setPendidikan(e.target.value)}
-                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
                 >
                   <option value="">-- Tidak dipilih --</option>
                   {(pendidikanQuery.data ?? []).map((l) => (
@@ -1047,7 +1047,7 @@ export function UmatSectionCards({
                   type="text"
                   value={jurusan}
                   onChange={(e) => setJurusan(e.target.value)}
-                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
                 />
               </label>
               <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
@@ -1055,7 +1055,7 @@ export function UmatSectionCards({
                 <select
                   value={pekerjaan}
                   onChange={(e) => setPekerjaan(e.target.value)}
-                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
                 >
                   <option value="">-- Tidak dipilih --</option>
                   {(pekerjaanQuery.data ?? []).map((l) => (
@@ -1070,7 +1070,7 @@ export function UmatSectionCards({
                 <select
                   value={profesi}
                   onChange={(e) => setProfesi(e.target.value)}
-                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
                 >
                   <option value="">-- Tidak dipilih --</option>
                   {(profesiQuery.data ?? []).map((l) => (
@@ -1086,7 +1086,7 @@ export function UmatSectionCards({
                   type="text"
                   value={keterampilan}
                   onChange={(e) => setKeterampilan(e.target.value)}
-                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
                 />
               </label>
               <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
@@ -1094,7 +1094,7 @@ export function UmatSectionCards({
                 <select
                   value={disabilitas}
                   onChange={(e) => setDisabilitas(e.target.value)}
-                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
                 >
                   <option value="">-- Tidak dipilih --</option>
                   {(disabilitasQuery.data ?? []).map((l) => (
@@ -1109,7 +1109,7 @@ export function UmatSectionCards({
                 <select
                   value={aktivitasSosial}
                   onChange={(e) => setAktivitasSosial(e.target.value)}
-                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
                 >
                   <option value="">-- Tidak dipilih --</option>
                   {(aktivitasQuery.data ?? []).map((l) => (
@@ -1192,7 +1192,7 @@ export function UmatSectionCards({
               <select
                 value={userId}
                 onChange={(e) => setUserId(e.target.value)}
-                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
               >
                 <option value="">-- Tidak terhubung akun --</option>
                 {memberList.map((m) => (

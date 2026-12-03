@@ -192,7 +192,7 @@ export default function UserParokiAddPage() {
               <select
                 value={selectedParokiId}
                 onChange={(e) => setSelectedParokiId(e.target.value)}
-                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
               >
                 {availableParoki.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -210,7 +210,7 @@ export default function UserParokiAddPage() {
                   onChange={(e) =>
                     setRole(e.target.value as "admin" | "member")
                   }
-                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
                 >
                   <option value="admin">{t("users.roleParishAdmin")}</option>
                   <option value="member">{t("users.roleMember")}</option>

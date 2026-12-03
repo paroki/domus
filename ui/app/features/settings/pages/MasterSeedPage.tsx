@@ -126,7 +126,7 @@ export default function MasterSeedPage() {
       errorMsg={errorMsg}
       savedMsg={savedMsg}
     >
-      <div className="rounded-xl border border-line bg-surface p-5 shadow-xs">
+      <div className="rounded-xl border border-line bg-surface p-5">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex items-start gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-accent/10 text-accent">

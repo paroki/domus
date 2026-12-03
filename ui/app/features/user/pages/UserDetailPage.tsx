@@ -820,7 +820,7 @@ export default function UserDetailPage() {
                     required
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                    className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
                   />
                 </label>
                 <div className="flex flex-col gap-1.5">

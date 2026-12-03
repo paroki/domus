@@ -206,7 +206,7 @@ export default function KeluargaCreatePage() {
                 value={namaKeluarga}
                 onChange={(e) => setNamaKeluarga(e.target.value)}
                 placeholder="Contoh: Keluarga Santoso"
-                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
               />
             </label>
             <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
@@ -216,7 +216,7 @@ export default function KeluargaCreatePage() {
                 value={nomorKk}
                 onChange={(e) => setNomorKk(e.target.value)}
                 placeholder="4–32 karakter (opsional)"
-                className="h-11 rounded-lg border border-line bg-canvas px-3.5 font-mono text-sm text-fg"
+                className="h-11 rounded-lg border border-line bg-canvas px-3.5 font-mono text-base sm:text-sm text-fg"
               />
             </label>
             <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
@@ -234,7 +234,7 @@ export default function KeluargaCreatePage() {
                     setLingkunganId("");
                   }
                 }}
-                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
               >
                 <option value="">-- Pilih Wilayah --</option>
                 {(wilayahQuery.data ?? []).map((w) => (
@@ -256,7 +256,7 @@ export default function KeluargaCreatePage() {
                     setWilayahId(found.wilayahId);
                   }
                 }}
-                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
               >
                 <option value="">-- Pilih Lingkungan --</option>
                 {filteredLingkungan.map((l) => (
@@ -323,7 +323,7 @@ export default function KeluargaCreatePage() {
               rows={3}
               value={alamat}
               onChange={(e) => setAlamat(e.target.value)}
-              className="rounded-lg border border-line bg-canvas px-3.5 py-2.5 text-sm text-fg"
+              className="rounded-lg border border-line bg-canvas px-3.5 py-2.5 text-base sm:text-sm text-fg"
             />
           </label>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -336,7 +336,7 @@ export default function KeluargaCreatePage() {
                   setKecamatanId("");
                   setKelurahanId("");
                 }}
-                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
               >
                 <option value="">-- Pilih Kota --</option>
                 {(kotaQuery.data ?? []).map((k) => (
@@ -355,7 +355,7 @@ export default function KeluargaCreatePage() {
                   setKecamatanId(e.target.value);
                   setKelurahanId("");
                 }}
-                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg disabled:opacity-60"
+                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg disabled:opacity-60"
               >
                 <option value="">-- Pilih Kecamatan --</option>
                 {(kecamatanQuery.data ?? []).map((k) => (
@@ -380,7 +380,7 @@ export default function KeluargaCreatePage() {
                     setKodePos(found.kodePos);
                   }
                 }}
-                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg disabled:opacity-60"
+                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg disabled:opacity-60"
               >
                 <option value="">-- Pilih Kelurahan --</option>
                 {(kelurahanQuery.data ?? []).map((k) => (
@@ -396,7 +396,7 @@ export default function KeluargaCreatePage() {
                 type="text"
                 value={kodePos}
                 onChange={(e) => setKodePos(e.target.value)}
-                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
               />
             </label>
           </div>
@@ -445,7 +445,7 @@ export default function KeluargaCreatePage() {
               <select
                 value={statusRumah}
                 onChange={(e) => setStatusRumah(e.target.value)}
-                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
               >
                 <option value="">-- Pilih Status Rumah --</option>
                 {(statusRumahQuery.data ?? []).map((l) => (
@@ -460,7 +460,7 @@ export default function KeluargaCreatePage() {
               <select
                 value={statusEkonomi}
                 onChange={(e) => setStatusEkonomi(e.target.value)}
-                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
               >
                 <option value="">-- Pilih Status Ekonomi --</option>
                 {(statusEkonomiQuery.data ?? []).map((l) => (
@@ -477,7 +477,7 @@ export default function KeluargaCreatePage() {
               rows={3}
               value={catatan}
               onChange={(e) => setCatatan(e.target.value)}
-              className="rounded-lg border border-line bg-canvas px-3.5 py-2.5 text-sm text-fg"
+              className="rounded-lg border border-line bg-canvas px-3.5 py-2.5 text-base sm:text-sm text-fg"
             />
           </label>
 

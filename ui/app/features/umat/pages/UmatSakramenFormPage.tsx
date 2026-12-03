@@ -184,7 +184,7 @@ export default function UmatSakramenFormPage() {
                 <select
                   value={jenis}
                   onChange={(e) => setJenis(e.target.value as SakramenJenis)}
-                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
                 >
                   {SAKRAMEN_JENIS_OPTIONS.map((opt) => (
                     <option key={opt.value} value={opt.value}>
@@ -211,7 +211,7 @@ export default function UmatSakramenFormPage() {
                   type="text"
                   value={buku}
                   onChange={(e) => setBuku(e.target.value)}
-                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
                 />
               </label>
               <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
@@ -220,7 +220,7 @@ export default function UmatSakramenFormPage() {
                   type="text"
                   value={nomor}
                   onChange={(e) => setNomor(e.target.value)}
-                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
                 />
               </label>
             </div>
@@ -239,7 +239,7 @@ export default function UmatSakramenFormPage() {
                     setKeuskupanId(e.target.value);
                     setParokiSakramenId("");
                   }}
-                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
                 >
                   <option value="">-- Tidak dipilih --</option>
                   {(keuskupanQuery.data ?? []).map((k) => (
@@ -263,7 +263,7 @@ export default function UmatSakramenFormPage() {
                       setKeuskupanId(found.keuskupanId);
                     }
                   }}
-                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
                 >
                   <option value="">-- Tidak dipilih --</option>
                   {(parokiQuery.data ?? []).map((p) => (
@@ -279,7 +279,7 @@ export default function UmatSakramenFormPage() {
                   type="text"
                   value={keuskupanNama}
                   onChange={(e) => setKeuskupanNama(e.target.value)}
-                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
                 />
               </label>
               <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
@@ -288,7 +288,7 @@ export default function UmatSakramenFormPage() {
                   type="text"
                   value={parokiNama}
                   onChange={(e) => setParokiNama(e.target.value)}
-                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
                 />
               </label>
             </div>
@@ -298,7 +298,7 @@ export default function UmatSakramenFormPage() {
                 rows={3}
                 value={catatan}
                 onChange={(e) => setCatatan(e.target.value)}
-                className="rounded-lg border border-line bg-canvas px-3.5 py-2.5 text-sm text-fg"
+                className="rounded-lg border border-line bg-canvas px-3.5 py-2.5 text-base sm:text-sm text-fg"
               />
             </label>
           </InductiveFormSection>

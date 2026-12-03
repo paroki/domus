@@ -220,7 +220,7 @@ export default function TenantHubPage() {
                 onChange={(e) => setQ(e.target.value)}
                 placeholder="Cari nama atau kode tenant…"
                 aria-label="Cari tenant"
-                className="min-h-11 w-full rounded-lg border border-line bg-canvas py-2 pr-3 pl-9 text-sm text-fg placeholder:text-muted focus:border-primary focus:outline-none"
+                className="min-h-11 w-full rounded-lg border border-line bg-canvas py-2 pr-3 pl-9 text-base sm:text-sm text-fg placeholder:text-muted focus:border-primary focus:outline-none"
               />
             </div>
 
@@ -230,7 +230,7 @@ export default function TenantHubPage() {
                 setScopeType(e.target.value as "" | "keuskupan" | "paroki")
               }
               aria-label="Filter cakupan tenant"
-              className="min-h-11 rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-fg focus:border-primary focus:outline-none"
+              className="min-h-11 rounded-lg border border-line bg-canvas px-3 py-2 text-base sm:text-sm text-fg focus:border-primary focus:outline-none"
             >
               <option value="">Semua Cakupan</option>
               {TENANT_SCOPE_TYPES.map((s) => (
@@ -246,7 +246,7 @@ export default function TenantHubPage() {
                 setStatus(e.target.value as "" | "active" | "suspended")
               }
               aria-label="Filter status tenant"
-              className="min-h-11 rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-fg focus:border-primary focus:outline-none"
+              className="min-h-11 rounded-lg border border-line bg-canvas px-3 py-2 text-base sm:text-sm text-fg focus:border-primary focus:outline-none"
             >
               <option value="">Semua Status</option>
               {TENANT_STATUSES.map((st) => (

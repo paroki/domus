@@ -148,7 +148,7 @@ export default function OrgCreatePage() {
                 <select
                   value={jenis}
                   onChange={(e) => setJenis(e.target.value as OrgJenis)}
-                  className="h-11 rounded-lg border border-line bg-canvas px-3 text-sm text-fg"
+                  className="h-11 rounded-lg border border-line bg-canvas px-3 text-base sm:text-sm text-fg"
                 >
                   {ORG_JENIS.map((j) => (
                     <option key={j.value} value={j.value}>
@@ -166,7 +166,7 @@ export default function OrgCreatePage() {
                   value={name}
                   onChange={(e) => handleNameChange(e.target.value)}
                   placeholder="mis. Seksi Liturgi"
-                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
                 />
               </label>
 
@@ -179,7 +179,7 @@ export default function OrgCreatePage() {
                   value={code}
                   onChange={(e) => setCode(e.target.value)}
                   placeholder="1"
-                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 font-mono text-sm text-fg"
+                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 font-mono text-base sm:text-sm text-fg"
                 />
               </label>
 
@@ -194,7 +194,7 @@ export default function OrgCreatePage() {
                     setSlug(e.target.value);
                   }}
                   placeholder="mis. sek-liturgi"
-                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 font-mono text-sm text-fg"
+                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 font-mono text-base sm:text-sm text-fg"
                 />
               </label>
 
@@ -203,7 +203,7 @@ export default function OrgCreatePage() {
                 <select
                   value={parentId}
                   onChange={(e) => setParentId(e.target.value)}
-                  className="h-11 rounded-lg border border-line bg-canvas px-3 text-sm text-fg"
+                  className="h-11 rounded-lg border border-line bg-canvas px-3 text-base sm:text-sm text-fg"
                 >
                   <option value="">Tanpa induk</option>
                   {parentOptions.map((o) => (
@@ -219,7 +219,7 @@ export default function OrgCreatePage() {
                 <select
                   value={wilayahId}
                   onChange={(e) => setWilayahId(e.target.value)}
-                  className="h-11 rounded-lg border border-line bg-canvas px-3 text-sm text-fg"
+                  className="h-11 rounded-lg border border-line bg-canvas px-3 text-base sm:text-sm text-fg"
                 >
                   <option value="">Pilih wilayah</option>
                   {(wilayahQuery.data ?? []).map((z) => (
@@ -235,7 +235,7 @@ export default function OrgCreatePage() {
                 <select
                   value={lingkunganId}
                   onChange={(e) => setLingkunganId(e.target.value)}
-                  className="h-11 rounded-lg border border-line bg-canvas px-3 text-sm text-fg"
+                  className="h-11 rounded-lg border border-line bg-canvas px-3 text-base sm:text-sm text-fg"
                 >
                   <option value="">Pilih lingkungan</option>
                   {(lingkunganQuery.data ?? []).map((w) => (
@@ -253,7 +253,7 @@ export default function OrgCreatePage() {
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="Keterangan singkat organisasi"
-                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
                 />
               </label>
             </div>
@@ -283,7 +283,7 @@ export default function OrgCreatePage() {
                       value={initialAdminEmail}
                       onChange={(e) => setInitialAdminEmail(e.target.value)}
                       placeholder="admin@paroki.id"
-                      className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                      className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
                     />
                   </label>
                   <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
@@ -293,7 +293,7 @@ export default function OrgCreatePage() {
                       value={initialAdminName}
                       onChange={(e) => setInitialAdminName(e.target.value)}
                       placeholder="Nama lengkap admin"
-                      className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                      className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
                     />
                   </label>
                 </>

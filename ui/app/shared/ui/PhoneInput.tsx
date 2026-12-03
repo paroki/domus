@@ -195,7 +195,7 @@ export function PhoneInput({
           onInvalid={handleInvalid}
           aria-invalid={Boolean(ariaInvalidProp || localError) || undefined}
           aria-describedby={describedBy}
-          className="min-w-0 flex-1 rounded-r-lg bg-transparent px-3.5 text-sm text-fg outline-none placeholder:text-muted disabled:cursor-not-allowed disabled:opacity-60"
+          className="min-w-0 flex-1 rounded-r-lg bg-transparent px-3.5 text-base sm:text-sm text-fg outline-none placeholder:text-muted disabled:cursor-not-allowed disabled:opacity-60"
         />
       </div>
       {localError ? (

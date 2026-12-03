@@ -345,7 +345,7 @@ export default function UmatCreateWizardPage() {
                 required
                 value={nama}
                 onChange={(e) => setNama(e.target.value)}
-                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
               />
             </label>
             <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
@@ -354,7 +354,7 @@ export default function UmatCreateWizardPage() {
                 type="text"
                 value={namaBaptis}
                 onChange={(e) => setNamaBaptis(e.target.value)}
-                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
               />
             </label>
             <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
@@ -364,7 +364,7 @@ export default function UmatCreateWizardPage() {
                 value={nik}
                 onChange={(e) => setNik(e.target.value)}
                 placeholder="4–32 karakter (opsional)"
-                className="h-11 rounded-lg border border-line bg-canvas px-3.5 font-mono text-sm text-fg"
+                className="h-11 rounded-lg border border-line bg-canvas px-3.5 font-mono text-base sm:text-sm text-fg"
               />
             </label>
             <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
@@ -374,7 +374,7 @@ export default function UmatCreateWizardPage() {
                 onChange={(e) =>
                   setJenisKelamin(e.target.value as "pria" | "wanita")
                 }
-                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
               >
                 <option value="pria">Pria</option>
                 <option value="wanita">Wanita</option>
@@ -386,7 +386,7 @@ export default function UmatCreateWizardPage() {
                 type="text"
                 value={tempatLahir}
                 onChange={(e) => setTempatLahir(e.target.value)}
-                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
               />
             </label>
             <label
@@ -418,7 +418,7 @@ export default function UmatCreateWizardPage() {
                     }
                   }
                 }}
-                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
               >
                 <option value="">-- Tidak terhubung KK --</option>
                 {keluargaOptions.map((k) => (
@@ -434,7 +434,7 @@ export default function UmatCreateWizardPage() {
               <select
                 value={hubunganKeluarga}
                 onChange={(e) => setHubunganKeluarga(e.target.value)}
-                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
               >
                 <option value="">-- Pilih Hubungan --</option>
                 {(hubunganQuery.data ?? []).map((l) => (
@@ -459,7 +459,7 @@ export default function UmatCreateWizardPage() {
                     setLingkunganId("");
                   }
                 }}
-                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
               >
                 <option value="">-- Pilih Wilayah --</option>
                 {(wilayahQuery.data ?? []).map((w) => (
@@ -481,7 +481,7 @@ export default function UmatCreateWizardPage() {
                     setWilayahId(found.wilayahId);
                   }
                 }}
-                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
               >
                 <option value="">-- Pilih Lingkungan --</option>
                 {filteredLingkungan.map((l) => (
@@ -496,7 +496,7 @@ export default function UmatCreateWizardPage() {
               <select
                 value={agama}
                 onChange={(e) => setAgama(e.target.value)}
-                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
               >
                 <option value="">-- Pilih Agama --</option>
                 {(agamaQuery.data ?? []).map((l) => (
@@ -511,7 +511,7 @@ export default function UmatCreateWizardPage() {
               <select
                 value={statusPernikahan}
                 onChange={(e) => setStatusPernikahan(e.target.value)}
-                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
               >
                 <option value="">-- Pilih Status --</option>
                 {(statusPernikahanQuery.data ?? []).map((l) => (
@@ -580,7 +580,7 @@ export default function UmatCreateWizardPage() {
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
               />
             </label>
             <label className="flex flex-col gap-1.5 text-sm font-medium text-fg sm:col-span-2">
@@ -589,7 +589,7 @@ export default function UmatCreateWizardPage() {
                 type="url"
                 value={fotoUrl}
                 onChange={(e) => setFotoUrl(e.target.value)}
-                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
               />
             </label>
             <label className="flex flex-col gap-1.5 text-sm font-medium text-fg sm:col-span-2">
@@ -598,7 +598,7 @@ export default function UmatCreateWizardPage() {
                 rows={2}
                 value={alamat}
                 onChange={(e) => setAlamat(e.target.value)}
-                className="rounded-lg border border-line bg-canvas px-3.5 py-2.5 text-sm text-fg"
+                className="rounded-lg border border-line bg-canvas px-3.5 py-2.5 text-base sm:text-sm text-fg"
               />
             </label>
             <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
@@ -610,7 +610,7 @@ export default function UmatCreateWizardPage() {
                   setKecamatanId("");
                   setKelurahanId("");
                 }}
-                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
               >
                 <option value="">-- Pilih Kota --</option>
                 {(kotaQuery.data ?? []).map((k) => (
@@ -629,7 +629,7 @@ export default function UmatCreateWizardPage() {
                   setKecamatanId(e.target.value);
                   setKelurahanId("");
                 }}
-                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg disabled:opacity-60"
+                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg disabled:opacity-60"
               >
                 <option value="">-- Pilih Kecamatan --</option>
                 {(kecamatanQuery.data ?? []).map((k) => (
@@ -645,7 +645,7 @@ export default function UmatCreateWizardPage() {
                 value={kelurahanId}
                 disabled={!kecamatanId}
                 onChange={(e) => setKelurahanId(e.target.value)}
-                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg disabled:opacity-60"
+                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg disabled:opacity-60"
               >
                 <option value="">-- Pilih Kelurahan --</option>
                 {(kelurahanQuery.data ?? []).map((k) => (
@@ -660,7 +660,7 @@ export default function UmatCreateWizardPage() {
               <select
                 value={golonganDarah}
                 onChange={(e) => setGolonganDarah(e.target.value)}
-                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
               >
                 <option value="">-- Pilih Golongan Darah --</option>
                 {(golDarahQuery.data ?? []).map((l) => (
@@ -675,7 +675,7 @@ export default function UmatCreateWizardPage() {
               <select
                 value={suku}
                 onChange={(e) => setSuku(e.target.value)}
-                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
               >
                 <option value="">-- Pilih Suku --</option>
                 {(sukuQuery.data ?? []).map((l) => (
@@ -692,7 +692,7 @@ export default function UmatCreateWizardPage() {
                 value={kewarganegaraan}
                 onChange={(e) => setKewarganegaraan(e.target.value)}
                 placeholder="WNI / WNA"
-                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
               />
             </label>
             <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
@@ -702,7 +702,7 @@ export default function UmatCreateWizardPage() {
                 value={negara}
                 onChange={(e) => setNegara(e.target.value)}
                 placeholder="Indonesia"
-                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
               />
             </label>
           </div>
@@ -775,7 +775,7 @@ export default function UmatCreateWizardPage() {
               <select
                 value={pendidikan}
                 onChange={(e) => setPendidikan(e.target.value)}
-                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
               >
                 <option value="">-- Pilih Pendidikan --</option>
                 {(pendidikanQuery.data ?? []).map((l) => (
@@ -791,7 +791,7 @@ export default function UmatCreateWizardPage() {
                 type="text"
                 value={jurusan}
                 onChange={(e) => setJurusan(e.target.value)}
-                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
               />
             </label>
             <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
@@ -799,7 +799,7 @@ export default function UmatCreateWizardPage() {
               <select
                 value={pekerjaan}
                 onChange={(e) => setPekerjaan(e.target.value)}
-                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
               >
                 <option value="">-- Pilih Pekerjaan --</option>
                 {(pekerjaanQuery.data ?? []).map((l) => (
@@ -814,7 +814,7 @@ export default function UmatCreateWizardPage() {
               <select
                 value={profesi}
                 onChange={(e) => setProfesi(e.target.value)}
-                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
               >
                 <option value="">-- Pilih Profesi --</option>
                 {(profesiQuery.data ?? []).map((l) => (
@@ -830,7 +830,7 @@ export default function UmatCreateWizardPage() {
                 type="text"
                 value={keterampilan}
                 onChange={(e) => setKeterampilan(e.target.value)}
-                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
               />
             </label>
             <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
@@ -838,7 +838,7 @@ export default function UmatCreateWizardPage() {
               <select
                 value={disabilitas}
                 onChange={(e) => setDisabilitas(e.target.value)}
-                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
               >
                 <option value="">-- Tidak ada / Pilih --</option>
                 {(disabilitasQuery.data ?? []).map((l) => (
@@ -853,7 +853,7 @@ export default function UmatCreateWizardPage() {
               <select
                 value={aktivitasSosial}
                 onChange={(e) => setAktivitasSosial(e.target.value)}
-                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
               >
                 <option value="">-- Pilih Aktivitas Sosial --</option>
                 {(aktivitasQuery.data ?? []).map((l) => (

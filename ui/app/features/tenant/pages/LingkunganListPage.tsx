@@ -99,7 +99,7 @@ export default function LingkunganListPage() {
                 onChange={(e) => setQ(e.target.value)}
                 placeholder="Cari nama atau kode lingkungan…"
                 aria-label="Cari lingkungan"
-                className="min-h-11 w-full rounded-lg border border-line bg-canvas py-2 pr-3 pl-9 text-sm text-fg placeholder:text-muted focus:border-primary focus:outline-none"
+                className="min-h-11 w-full rounded-lg border border-line bg-canvas py-2 pr-3 pl-9 text-base sm:text-sm text-fg placeholder:text-muted focus:border-primary focus:outline-none"
               />
             </div>
 
@@ -107,7 +107,7 @@ export default function LingkunganListPage() {
               value={wilayahId}
               onChange={(e) => setWilayahId(e.target.value)}
               aria-label="Filter wilayah"
-              className="min-h-11 rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-fg focus:border-primary focus:outline-none"
+              className="min-h-11 rounded-lg border border-line bg-canvas px-3 py-2 text-base sm:text-sm text-fg focus:border-primary focus:outline-none"
             >
               <option value="">Semua Wilayah</option>
               {wilayahList.map((w) => (
@@ -123,7 +123,7 @@ export default function LingkunganListPage() {
                 setActiveFilter(e.target.value as "" | "true" | "false")
               }
               aria-label="Filter status aktif"
-              className="min-h-11 rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-fg focus:border-primary focus:outline-none"
+              className="min-h-11 rounded-lg border border-line bg-canvas px-3 py-2 text-base sm:text-sm text-fg focus:border-primary focus:outline-none"
             >
               <option value="true">Aktif</option>
               <option value="false">Nonaktif</option>

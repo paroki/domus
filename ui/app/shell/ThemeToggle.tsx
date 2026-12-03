@@ -25,7 +25,7 @@ export function ThemeToggle() {
 
   return (
     <div className="my-1 border-y border-line py-1">
-      <p className="px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-muted">
+      <p className="px-3 py-1 text-xs font-semibold uppercase tracking-wider text-muted">
         {t("theme.sectionLabel")}
       </p>
       <span role="status" aria-live="polite" className="sr-only">

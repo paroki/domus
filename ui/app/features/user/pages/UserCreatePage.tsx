@@ -364,7 +364,7 @@ export default function UserCreatePage() {
               <select
                 value={selectedKeuskupanId}
                 onChange={(e) => setSelectedKeuskupanId(e.target.value)}
-                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
               >
                 {(keuskupanQuery.data ?? []).map((k) => (
                   <option key={k.id} value={k.id}>
@@ -381,7 +381,7 @@ export default function UserCreatePage() {
               <select
                 value={selectedParokiId}
                 onChange={(e) => setSelectedParokiId(e.target.value)}
-                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
               >
                 {(parokiQuery.data ?? []).map((p) => (
                   <option key={p.id} value={p.id}>
@@ -398,7 +398,7 @@ export default function UserCreatePage() {
               <select
                 value={selectedOrgId}
                 onChange={(e) => setSelectedOrgId(e.target.value)}
-                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
               >
                 {manageableOrgs.map((o) => (
                   <option key={o.id} value={o.id}>
@@ -417,7 +417,7 @@ export default function UserCreatePage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="nama@paroki.id"
-              className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+              className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
             />
           </label>
 
@@ -430,7 +430,7 @@ export default function UserCreatePage() {
               required={activeScope === "global"}
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+              className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
             />
           </label>
 
@@ -479,7 +479,7 @@ export default function UserCreatePage() {
                 onChange={(e) =>
                   setKeuskupanRole(e.target.value as "admin" | "member")
                 }
-                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
               >
                 <option value="member">Anggota Keuskupan</option>
                 <option value="admin">Admin Keuskupan</option>
@@ -497,7 +497,7 @@ export default function UserCreatePage() {
                     onChange={(e) =>
                       setParokiRole(e.target.value as "admin" | "member")
                     }
-                    className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                    className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
                   >
                     <option value="member">{t("users.roleMember")}</option>
                     <option value="admin">{t("users.roleParishAdmin")}</option>
@@ -538,7 +538,7 @@ export default function UserCreatePage() {
                 onChange={(e) =>
                   setOrgRole(e.target.value as "admin" | "member")
                 }
-                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg disabled:opacity-60"
+                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg disabled:opacity-60"
               >
                 {!canOnlyAppointOrgAdmin && (
                   <option value="member">{t("users.roleMember")}</option>

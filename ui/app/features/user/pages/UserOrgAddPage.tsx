@@ -176,7 +176,7 @@ export default function UserOrgAddPage() {
               <select
                 value={selectedOrgId}
                 onChange={(e) => setSelectedOrgId(e.target.value)}
-                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
               >
                 {availableOrgs.map((o) => (
                   <option key={o.id} value={o.id}>
@@ -192,7 +192,7 @@ export default function UserOrgAddPage() {
                 value={canOnlyAppointAdmin ? "admin" : role}
                 disabled={canOnlyAppointAdmin}
                 onChange={(e) => setRole(e.target.value as "admin" | "member")}
-                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg disabled:opacity-60"
+                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg disabled:opacity-60"
               >
                 {!canOnlyAppointAdmin && (
                   <option value="member">{t("users.roleMember")}</option>

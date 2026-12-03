@@ -427,7 +427,7 @@ export function AgentWorkspace({ initialSessionId }: AgentWorkspaceProps) {
             (sessionDetail?.modelId || sessionDetail?.effectiveModelId) ? (
               <span
                 title={t("agent.modelOverrideLabel")}
-                className="hidden max-w-44 truncate rounded-full border border-line bg-canvas px-2.5 py-1 text-[11px] font-medium text-muted md:inline-flex"
+                className="hidden max-w-44 truncate rounded-full border border-line bg-canvas px-2.5 py-1 text-xs font-medium text-muted md:inline-flex"
               >
                 {sessionDetail.modelId || sessionDetail.effectiveModelId}
               </span>
@@ -451,7 +451,7 @@ export function AgentWorkspace({ initialSessionId }: AgentWorkspaceProps) {
               className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors sm:min-h-9 sm:px-3 ${
                 verbose
                   ? "border-primary/40 bg-primary/10 text-primary"
-                  : "border-line bg-bg text-muted hover:bg-fg/6 hover:text-fg"
+                  : "border-line bg-canvas text-muted hover:bg-fg/6 hover:text-fg"
               }`}
             >
               <Terminal aria-hidden className="size-3.5" />
@@ -463,7 +463,7 @@ export function AgentWorkspace({ initialSessionId }: AgentWorkspaceProps) {
               aria-expanded={memoryDrawerOpen}
               title={t("agent.memoryButtonHint")}
               onClick={() => setMemoryDrawerOpen(true)}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-bg px-2.5 py-1.5 text-xs font-medium text-fg hover:bg-fg/6 sm:min-h-9 sm:px-3"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-canvas px-2.5 py-1.5 text-xs font-medium text-fg hover:bg-fg/6 sm:min-h-9 sm:px-3"
             >
               <Brain aria-hidden className="size-3.5 text-primary" />
               {t("agent.memoryButton")}
@@ -496,7 +496,7 @@ export function AgentWorkspace({ initialSessionId }: AgentWorkspaceProps) {
               type="button"
               aria-label={t("agent.dismissError")}
               onClick={() => setErrorMsg(null)}
-              className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-danger-fg hover:bg-danger/10"
+              className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-danger-fg hover:bg-danger/10 sm:size-8"
             >
               <X aria-hidden className="size-3.5" />
             </button>
@@ -606,7 +606,7 @@ export function AgentWorkspace({ initialSessionId }: AgentWorkspaceProps) {
                   value={memoryQuery}
                   onChange={(e) => setMemoryQuery(e.target.value)}
                   placeholder={t("agent.memorySearchPlaceholder")}
-                  className="h-10 w-full rounded-lg border border-line bg-bg pr-3 pl-8 text-sm text-fg placeholder:text-muted focus:border-accent focus:outline-none"
+                  className="h-11 w-full rounded-lg border border-line bg-canvas pr-3 pl-8 text-base text-fg placeholder:text-muted focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:h-10 sm:text-sm"
                 />
               </div>
             </div>
@@ -627,7 +627,7 @@ export function AgentWorkspace({ initialSessionId }: AgentWorkspaceProps) {
                       key={mem.id}
                       className="rounded-xl border border-line bg-canvas p-3 text-xs text-fg"
                     >
-                      <span className="mb-1 inline-block rounded-full border border-line bg-surface px-2 py-0.5 text-[10px] font-medium text-muted">
+                      <span className="mb-1 inline-block rounded-full border border-line bg-surface px-2 py-0.5 text-xs font-medium text-muted">
                         {mem.category === "preference"
                           ? t("agent.categoryPreference")
                           : mem.category === "context"
@@ -647,7 +647,7 @@ export function AgentWorkspace({ initialSessionId }: AgentWorkspaceProps) {
               <Link
                 to="/agent/memories"
                 onClick={() => setMemoryDrawerOpen(false)}
-                className="inline-flex min-h-9 items-center rounded-lg border border-line bg-bg px-3 py-1.5 text-xs font-medium text-fg no-underline hover:bg-fg/6"
+                className="inline-flex min-h-11 items-center rounded-lg border border-line bg-canvas px-3 py-1.5 text-xs font-medium text-fg no-underline hover:bg-fg/6 sm:min-h-9"
               >
                 {t("agent.memoryDrawerManageFull")}
               </Link>

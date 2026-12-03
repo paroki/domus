@@ -275,14 +275,14 @@ export function SessionSidebar({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t("agent.searchSessionsPlaceholder")}
-            className="h-11 w-full rounded-lg border border-line bg-bg pr-9 pl-8 text-base text-fg placeholder:text-muted focus:border-accent focus:outline-none sm:text-sm"
+            className="h-11 w-full rounded-lg border border-line bg-canvas pr-11 pl-8 text-base text-fg placeholder:text-muted focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:text-sm"
           />
           {query ? (
             <button
               type="button"
               aria-label={t("agent.clearSearch")}
               onClick={() => setQuery("")}
-              className="absolute top-1/2 right-1.5 inline-flex size-8 -translate-y-1/2 items-center justify-center rounded text-muted hover:text-fg"
+              className="absolute top-1/2 right-1 inline-flex size-10 -translate-y-1/2 items-center justify-center rounded text-muted hover:text-fg sm:size-8"
             >
               <X aria-hidden className="size-3.5" />
             </button>
@@ -335,7 +335,7 @@ export function SessionSidebar({
                   if (items.length === 0) return null;
                   return (
                     <div key={key}>
-                      <p className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted/80">
+                      <p className="px-2.5 pb-1 text-xs font-semibold uppercase tracking-wider text-muted/80">
                         {label}
                       </p>
                       <ul className="flex flex-col gap-0.5">
@@ -374,7 +374,7 @@ export function SessionSidebar({
                                         setEditingId(null);
                                       }
                                     }}
-                                    className="h-10 min-w-0 flex-1 rounded border border-line bg-bg px-2 text-base text-fg focus:outline-none sm:text-sm"
+                                    className="h-11 min-w-0 flex-1 rounded border border-line bg-canvas px-2 text-base text-fg focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:h-10 sm:text-sm"
                                   />
                                   <button
                                     type="button"
@@ -382,7 +382,7 @@ export function SessionSidebar({
                                     onClick={() =>
                                       void handleSaveTitle(sess.id)
                                     }
-                                    className="inline-flex min-h-9 min-w-9 items-center justify-center rounded text-success-fg hover:bg-success-bg"
+                                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded text-success-fg hover:bg-success-bg sm:min-h-9 sm:min-w-9"
                                   >
                                     <Check aria-hidden className="size-3.5" />
                                   </button>
@@ -399,7 +399,7 @@ export function SessionSidebar({
                                       {sess.title}
                                     </span>
                                     {timeText ? (
-                                      <span className="text-[10px] font-normal text-muted/80">
+                                      <span className="text-xs font-normal text-muted/80">
                                         {timeText}
                                       </span>
                                     ) : null}
@@ -446,7 +446,7 @@ export function SessionSidebar({
 
       {activeSession ? (
         <div className="border-t border-line p-3">
-          <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted">
+          <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted">
             {t("agent.modelOverrideLabel")}
           </p>
           {canManageProviders ? (
@@ -455,7 +455,7 @@ export function SessionSidebar({
               value={currentOverrideValue}
               disabled={updateSession.isPending}
               onChange={(e) => void handleModelChange(e.target.value)}
-              className="h-11 w-full rounded-lg border border-line bg-bg px-2.5 text-base text-fg focus:border-accent focus:outline-none sm:text-sm"
+              className="h-11 w-full rounded-lg border border-line bg-canvas px-2.5 text-base text-fg focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:text-sm"
             >
               <option value="">{t("agent.modelDefaultBadge")}</option>
               {modelOptions.map((opt) => (

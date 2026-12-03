@@ -105,7 +105,7 @@ export default function OrgInviteCreatePage() {
                   autoCorrect="off"
                   spellCheck={false}
                   placeholder="Contoh: pkrbt1937 atau melayani — kosongkan untuk otomatis"
-                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 font-mono text-sm text-fg placeholder:font-sans placeholder:text-muted"
+                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 font-mono text-base sm:text-sm text-fg placeholder:font-sans placeholder:text-muted"
                 />
               </label>
 
@@ -116,7 +116,7 @@ export default function OrgInviteCreatePage() {
                   onChange={(e) =>
                     setRole(e.target.value as "member" | "admin")
                   }
-                  className="h-11 rounded-lg border border-line bg-canvas px-3 text-sm text-fg"
+                  className="h-11 rounded-lg border border-line bg-canvas px-3 text-base sm:text-sm text-fg"
                 >
                   <option value="member">Anggota (member)</option>
                   <option value="admin">Admin Organisasi (admin)</option>
@@ -128,7 +128,7 @@ export default function OrgInviteCreatePage() {
                 <select
                   value={ttlSeconds}
                   onChange={(e) => setTtlSeconds(Number(e.target.value))}
-                  className="h-11 rounded-lg border border-line bg-canvas px-3 text-sm text-fg"
+                  className="h-11 rounded-lg border border-line bg-canvas px-3 text-base sm:text-sm text-fg"
                 >
                   {INVITE_TTL_OPTIONS.map((opt) => (
                     <option key={opt.seconds} value={opt.seconds}>
@@ -146,7 +146,7 @@ export default function OrgInviteCreatePage() {
                   value={maxUses}
                   onChange={(e) => setMaxUses(e.target.value)}
                   placeholder="Maks. pakai (opsional)"
-                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                  className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
                 />
               </label>
             </div>

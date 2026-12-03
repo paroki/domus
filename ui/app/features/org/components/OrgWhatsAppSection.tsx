@@ -289,7 +289,7 @@ export function OrgWhatsAppSection({
                   onChange={(e) => setPrompt(e.target.value)}
                   placeholder={t("org.whatsapp.promptPlaceholder")}
                   aria-invalid={isPromptTooLong}
-                  className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-fg placeholder:text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-base sm:text-sm text-fg placeholder:text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 />
                 <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-xs">
                   <span className="text-muted">

@@ -119,7 +119,8 @@
   --primary: #6fbf9a;
   --on-primary: #0f1a15;
   --accent: #d9a441;
-  --danger: #c0463b;
+  --danger: #e67469;
+  --on-danger: #0f1a15;
   --success-bg: #1e3a2d;
   --success-fg: #9ad9b8;
   --warning-bg: #3d2f10;
@@ -147,6 +148,7 @@
   --line: #3a2b24;
   --primary: #e58c6e;
   --on-primary: #1c1411;
+  --on-danger: #1c1411;
   --accent: #f0a93e;
   --neutral-bg: #3a2b24;
   --neutral-fg: #d8c7bc;

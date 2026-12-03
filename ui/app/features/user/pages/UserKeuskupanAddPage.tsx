@@ -173,7 +173,7 @@ export default function UserKeuskupanAddPage() {
                 id="keuskupan-select"
                 value={selectedKeuskupanId}
                 onChange={(e) => setSelectedKeuskupanId(e.target.value)}
-                className="min-h-11 w-full rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-fg focus:border-primary focus:outline-none"
+                className="min-h-11 w-full rounded-lg border border-line bg-canvas px-3 py-2 text-base sm:text-sm text-fg focus:border-primary focus:outline-none"
               >
                 {availableKeuskupan.map((k) => (
                   <option key={k.id} value={k.id}>
@@ -196,7 +196,7 @@ export default function UserKeuskupanAddPage() {
                 onChange={(e) =>
                   setRole(e.target.value === "admin" ? "admin" : "member")
                 }
-                className="min-h-11 w-full rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-fg focus:border-primary focus:outline-none"
+                className="min-h-11 w-full rounded-lg border border-line bg-canvas px-3 py-2 text-base sm:text-sm text-fg focus:border-primary focus:outline-none"
               >
                 <option value="member">Anggota Keuskupan</option>
                 <option value="admin">Admin Keuskupan</option>

@@ -72,7 +72,7 @@ function AppGrid({
                     {t(`apps.${app.id}.name`)}
                   </span>
                   {gated ? (
-                    <span className="shrink-0 rounded-full border border-line bg-canvas px-2 py-0.5 text-[11px] font-medium text-muted">
+                    <span className="shrink-0 rounded-full border border-line bg-canvas px-2 py-0.5 text-xs font-medium text-muted">
                       {t("home.needsParishBadge")}
                     </span>
                   ) : null}

@@ -16,7 +16,7 @@ export function Badge({
 }: HTMLAttributes<HTMLSpanElement> & { tone?: BadgeTone }) {
   return (
     <span
-      className={`inline-flex items-center rounded-full px-3 py-1 text-[13px] font-semibold ${tones[tone]} ${className}`}
+      className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ${tones[tone]} ${className}`}
       {...props}
     />
   );

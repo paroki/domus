@@ -128,7 +128,7 @@ export default function TokenCreatePage() {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder={t("me.tokenNamePlaceholder")}
-                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
               />
             </label>
 
@@ -137,7 +137,7 @@ export default function TokenCreatePage() {
               <select
                 value={expiryDays}
                 onChange={(e) => setExpiryDays(e.target.value)}
-                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
               >
                 <option value="30">{t("me.tokenExpiry30")}</option>
                 <option value="90">{t("me.tokenExpiry90")}</option>

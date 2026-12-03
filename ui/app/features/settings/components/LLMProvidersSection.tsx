@@ -131,7 +131,7 @@ export function LLMProvidersSection({ onStatus }: LLMProvidersSectionProps) {
                     {models.map((m) => (
                       <span
                         key={m.id}
-                        className="rounded-md bg-fg/6 px-2 py-0.5 font-mono text-[11px] text-muted"
+                        className="rounded-md bg-fg/6 px-2 py-0.5 font-mono text-xs text-muted"
                       >
                         {m.id}
                       </span>

@@ -251,7 +251,7 @@ export default function OrgJabatanFormPage() {
                 value={jabatan}
                 onChange={(e) => setJabatan(e.target.value)}
                 placeholder="Misal: Ketua, Sekretaris, Koordinator"
-                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
               />
             </label>
 
@@ -260,7 +260,7 @@ export default function OrgJabatanFormPage() {
               <select
                 value={parentId}
                 onChange={(e) => setParentId(e.target.value)}
-                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
               >
                 <option value="">Posisi Puncak (Tanpa Induk)</option>
                 {parentOptions.map((opt) => (
@@ -311,7 +311,7 @@ export default function OrgJabatanFormPage() {
                   <select
                     value={selectedUserId}
                     onChange={(e) => setSelectedUserId(e.target.value)}
-                    className="h-11 rounded-lg border border-line bg-surface px-3.5 text-sm text-fg"
+                    className="h-11 rounded-lg border border-line bg-surface px-3.5 text-base sm:text-sm text-fg"
                   >
                     <option value="">— Pilih anggota —</option>
                     {activeMembers.map((m) => (
@@ -332,7 +332,7 @@ export default function OrgJabatanFormPage() {
                       value={umatSearch}
                       onChange={(e) => setUmatSearch(e.target.value)}
                       placeholder="Ketik nama atau nama baptis…"
-                      className="h-11 rounded-lg border border-line bg-surface px-3.5 text-sm text-fg"
+                      className="h-11 rounded-lg border border-line bg-surface px-3.5 text-base sm:text-sm text-fg"
                     />
                   </label>
                   <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
@@ -340,7 +340,7 @@ export default function OrgJabatanFormPage() {
                     <select
                       value={selectedUmatId}
                       onChange={(e) => setSelectedUmatId(e.target.value)}
-                      className="h-11 rounded-lg border border-line bg-surface px-3.5 text-sm text-fg"
+                      className="h-11 rounded-lg border border-line bg-surface px-3.5 text-base sm:text-sm text-fg"
                     >
                       <option value="">— Pilih umat —</option>
                       {umatItems.map((u) => (
@@ -362,7 +362,7 @@ export default function OrgJabatanFormPage() {
                     value={manualNama}
                     onChange={(e) => setManualNama(e.target.value)}
                     placeholder="Misal: Bpk. Antonius (atau kosongkan)"
-                    className="h-11 rounded-lg border border-line bg-surface px-3.5 text-sm text-fg"
+                    className="h-11 rounded-lg border border-line bg-surface px-3.5 text-base sm:text-sm text-fg"
                   />
                 </label>
               )}
@@ -374,7 +374,7 @@ export default function OrgJabatanFormPage() {
                 type="date"
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
-                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
               />
             </label>
 
@@ -384,7 +384,7 @@ export default function OrgJabatanFormPage() {
                 type="date"
                 value={endDate}
                 onChange={(e) => setEndDate(e.target.value)}
-                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
               />
             </label>
 
@@ -394,7 +394,7 @@ export default function OrgJabatanFormPage() {
                 type="number"
                 value={urutan}
                 onChange={(e) => setUrutan(e.target.value)}
-                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
               />
             </label>
 

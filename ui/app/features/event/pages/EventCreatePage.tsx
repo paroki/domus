@@ -205,7 +205,7 @@ export default function EventCreatePage() {
                     setVisibility("public");
                   }
                 }}
-                className="h-11 w-full rounded-lg border border-line bg-canvas px-3 text-sm text-fg"
+                className="h-11 w-full rounded-lg border border-line bg-canvas px-3 text-base sm:text-sm text-fg"
                 required
               >
                 {isParokiAdmin && (
@@ -227,7 +227,7 @@ export default function EventCreatePage() {
                   setVisibility(e.target.value as EventVisibility)
                 }
                 disabled={isCreatingParokiEvent}
-                className="h-11 w-full rounded-lg border border-line bg-canvas px-3 text-sm text-fg disabled:opacity-60"
+                className="h-11 w-full rounded-lg border border-line bg-canvas px-3 text-base sm:text-sm text-fg disabled:opacity-60"
               >
                 <option value="public">Publik Paroki</option>
                 <option value="private" disabled={isCreatingParokiEvent}>
@@ -243,7 +243,7 @@ export default function EventCreatePage() {
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="Contoh: Rapat Pleno DPP"
-                className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg placeholder:text-muted"
+                className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg placeholder:text-muted"
                 required
               />
             </label>
@@ -253,7 +253,7 @@ export default function EventCreatePage() {
               <select
                 value={jenis}
                 onChange={(e) => setJenis(e.target.value)}
-                className="h-11 w-full rounded-lg border border-line bg-canvas px-3 text-sm text-fg"
+                className="h-11 w-full rounded-lg border border-line bg-canvas px-3 text-base sm:text-sm text-fg"
               >
                 <option value="">Tanpa Jenis / Umum</option>
                 {eventTypeOptions.map((opt) => (
@@ -270,7 +270,7 @@ export default function EventCreatePage() {
                 rows={3}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                className="w-full rounded-lg border border-line bg-canvas px-3.5 py-2.5 text-sm text-fg"
+                className="w-full rounded-lg border border-line bg-canvas px-3.5 py-2.5 text-base sm:text-sm text-fg"
               />
             </label>
           </div>
@@ -287,7 +287,7 @@ export default function EventCreatePage() {
                 type="datetime-local"
                 value={startAt}
                 onChange={(e) => setStartAt(e.target.value)}
-                className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
                 required
               />
             </label>
@@ -298,7 +298,7 @@ export default function EventCreatePage() {
                 type="datetime-local"
                 value={endAt}
                 onChange={(e) => setEndAt(e.target.value)}
-                className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
                 required
               />
             </label>
@@ -310,7 +310,7 @@ export default function EventCreatePage() {
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
                 placeholder="Aula Paroki / Gereja"
-                className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg placeholder:text-muted"
+                className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg placeholder:text-muted"
               />
             </label>
 
@@ -321,7 +321,7 @@ export default function EventCreatePage() {
                 value={locationUrl}
                 onChange={(e) => setLocationUrl(e.target.value)}
                 placeholder="https://maps.google.com/... atau https://meet.google.com/..."
-                className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg placeholder:text-muted"
+                className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg placeholder:text-muted"
               />
             </label>
 
@@ -331,7 +331,7 @@ export default function EventCreatePage() {
                 type="datetime-local"
                 value={rsvpDeadline}
                 onChange={(e) => setRsvpDeadline(e.target.value)}
-                className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
               />
             </label>
           </div>
@@ -392,7 +392,7 @@ export default function EventCreatePage() {
                   setCoverS3Key("");
                 }}
                 placeholder="https://... (atau unggah gambar di atas)"
-                className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg placeholder:text-muted"
+                className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg placeholder:text-muted"
               />
               {coverUrl && (
                 <img
@@ -410,7 +410,7 @@ export default function EventCreatePage() {
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
                 placeholder="Agenda rapat, catatan persiapan, atau notulensi awal…"
-                className="w-full rounded-lg border border-line bg-canvas px-3.5 py-2.5 text-sm text-fg placeholder:text-muted"
+                className="w-full rounded-lg border border-line bg-canvas px-3.5 py-2.5 text-base sm:text-sm text-fg placeholder:text-muted"
               />
             </label>
 
@@ -491,7 +491,7 @@ export default function EventCreatePage() {
                 <select
                   value={recFreq}
                   onChange={(e) => setRecFreq(e.target.value as RecurrenceFreq)}
-                  className="h-11 w-full rounded-lg border border-line bg-canvas px-3 text-sm text-fg"
+                  className="h-11 w-full rounded-lg border border-line bg-canvas px-3 text-base sm:text-sm text-fg"
                 >
                   <option value="daily">Harian</option>
                   <option value="weekly">Mingguan</option>
@@ -511,7 +511,7 @@ export default function EventCreatePage() {
                       Math.max(1, Math.min(12, Number(e.target.value) || 1)),
                     )
                   }
-                  className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                  className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
                 />
               </label>
 
@@ -556,7 +556,7 @@ export default function EventCreatePage() {
                           ),
                         )
                       }
-                      className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                      className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
                       required
                     />
                   </label>
@@ -567,7 +567,7 @@ export default function EventCreatePage() {
                       type="datetime-local"
                       value={recUntil}
                       onChange={(e) => setRecUntil(e.target.value)}
-                      className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                      className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
                       required
                     />
                   </label>

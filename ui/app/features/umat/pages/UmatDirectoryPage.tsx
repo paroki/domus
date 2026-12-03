@@ -182,7 +182,7 @@ export default function UmatDirectoryPage() {
                   updateParam("q", e.target.value);
                 }}
                 placeholder="Nama, nama baptis, atau nomor induk…"
-                className="h-11 w-full rounded-lg border border-line bg-canvas pr-3 pl-9 text-sm text-fg"
+                className="h-11 w-full rounded-lg border border-line bg-canvas pr-3 pl-9 text-base sm:text-sm text-fg"
               />
             </div>
           </label>
@@ -198,7 +198,7 @@ export default function UmatDirectoryPage() {
                 next.delete("lingkunganId");
                 setSearchParams(next, { replace: true });
               }}
-              className="h-11 rounded-lg border border-line bg-canvas px-3 text-sm text-fg"
+              className="h-11 rounded-lg border border-line bg-canvas px-3 text-base sm:text-sm text-fg"
             >
               <option value="">Semua Wilayah</option>
               {(wilayahQuery.data ?? []).map((w) => (
@@ -214,7 +214,7 @@ export default function UmatDirectoryPage() {
             <select
               value={filters.lingkunganId}
               onChange={(e) => updateParam("lingkunganId", e.target.value)}
-              className="h-11 rounded-lg border border-line bg-canvas px-3 text-sm text-fg"
+              className="h-11 rounded-lg border border-line bg-canvas px-3 text-base sm:text-sm text-fg"
             >
               <option value="">Semua Lingkungan</option>
               {(lingkunganQuery.data ?? []).map((l) => (
@@ -267,7 +267,7 @@ export default function UmatDirectoryPage() {
                 value={filters.nik}
                 onChange={(e) => updateParam("nik", e.target.value)}
                 placeholder="Cari NIK…"
-                className="h-11 rounded-lg border border-line bg-canvas px-3 font-mono text-sm text-fg"
+                className="h-11 rounded-lg border border-line bg-canvas px-3 font-mono text-base sm:text-sm text-fg"
               />
             </label>
 
@@ -276,7 +276,7 @@ export default function UmatDirectoryPage() {
               <select
                 value={filters.jenisKelamin}
                 onChange={(e) => updateParam("jenisKelamin", e.target.value)}
-                className="h-11 rounded-lg border border-line bg-canvas px-3 text-sm text-fg"
+                className="h-11 rounded-lg border border-line bg-canvas px-3 text-base sm:text-sm text-fg"
               >
                 <option value="">Semua</option>
                 <option value="pria">Pria</option>
@@ -289,7 +289,7 @@ export default function UmatDirectoryPage() {
               <select
                 value={filters.agama}
                 onChange={(e) => updateParam("agama", e.target.value)}
-                className="h-11 rounded-lg border border-line bg-canvas px-3 text-sm text-fg"
+                className="h-11 rounded-lg border border-line bg-canvas px-3 text-base sm:text-sm text-fg"
               >
                 <option value="">Semua</option>
                 {(agamaQuery.data ?? []).map((l) => (
@@ -307,7 +307,7 @@ export default function UmatDirectoryPage() {
                 onChange={(e) =>
                   updateParam("statusPernikahan", e.target.value)
                 }
-                className="h-11 rounded-lg border border-line bg-canvas px-3 text-sm text-fg"
+                className="h-11 rounded-lg border border-line bg-canvas px-3 text-base sm:text-sm text-fg"
               >
                 <option value="">Semua</option>
                 {(statusPernikahanQuery.data ?? []).map((l) => (
@@ -325,7 +325,7 @@ export default function UmatDirectoryPage() {
                 onChange={(e) =>
                   updateParam("almarhum", e.target.value as UmatAlmarhumFilter)
                 }
-                className="h-11 rounded-lg border border-line bg-canvas px-3 text-sm text-fg"
+                className="h-11 rounded-lg border border-line bg-canvas px-3 text-base sm:text-sm text-fg"
               >
                 <option value="all">Semua</option>
                 <option value="alive">Hidup</option>

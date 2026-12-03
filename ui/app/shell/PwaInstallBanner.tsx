@@ -91,7 +91,7 @@ export function PwaInstallBanner() {
             type="button"
             aria-label={t("pwa.dismissInstall")}
             onClick={handleDismiss}
-            className="inline-flex size-7 items-center justify-center rounded-md text-muted transition hover:bg-black/5 hover:text-fg"
+            className="inline-flex size-11 items-center justify-center rounded-md text-muted transition hover:bg-fg/5 hover:text-fg sm:size-8"
           >
             <X aria-hidden className="size-4" />
           </button>

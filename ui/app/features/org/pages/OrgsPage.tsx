@@ -106,7 +106,7 @@ export default function OrgsPage() {
             aria-label={t("org.allKinds")}
             value={jenisFilter}
             onChange={(e) => setJenisFilter(e.target.value)}
-            className="h-11 w-full rounded-lg border border-line bg-canvas px-3 text-sm text-fg sm:w-auto"
+            className="h-11 w-full rounded-lg border border-line bg-canvas px-3 text-base sm:text-sm text-fg sm:w-auto"
           >
             <option value="">{t("org.allKinds")}</option>
             {ORG_JENIS.map((j) => (
@@ -126,7 +126,7 @@ export default function OrgsPage() {
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder={t("org.searchPlaceholder")}
-              className="h-11 w-full rounded-lg border border-line bg-canvas pl-9 pr-3 text-sm text-fg placeholder:text-muted"
+              className="h-11 w-full rounded-lg border border-line bg-canvas pl-9 pr-3 text-base sm:text-sm text-fg placeholder:text-muted"
             />
           </div>
         </div>

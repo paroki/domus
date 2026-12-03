@@ -123,7 +123,7 @@ export default function CantusDirectoryPage() {
               }}
               placeholder="Cari judul, nomor lagu, lirik, atau pengarang…"
               aria-label="Cari judul, nomor lagu, lirik, atau pengarang"
-              className="h-11 w-full rounded-lg border border-line bg-canvas pr-3.5 pl-10 text-sm text-fg placeholder:text-muted"
+              className="h-11 w-full rounded-lg border border-line bg-canvas pr-3.5 pl-10 text-base sm:text-sm text-fg placeholder:text-muted"
             />
           </div>
 
@@ -152,7 +152,7 @@ export default function CantusDirectoryPage() {
               value={filters.sumber}
               onChange={(e) => updateParam("sumber", e.target.value)}
               aria-label="Filter sumber"
-              className="h-11 w-full rounded-lg border border-line bg-canvas px-3 text-sm text-fg"
+              className="h-11 w-full rounded-lg border border-line bg-canvas px-3 text-base sm:text-sm text-fg"
             >
               <option value="">Semua Sumber</option>
               {CANTUS_SUMBER_SUGGESTIONS.map((s) => (
@@ -170,7 +170,7 @@ export default function CantusDirectoryPage() {
                 onChange={(e) => updateParam("kategori", e.target.value)}
                 placeholder="Kategori (mis. Pembuka)"
                 aria-label="Filter kategori"
-                className="h-11 w-full rounded-lg border border-line bg-canvas px-3 text-sm text-fg placeholder:text-muted"
+                className="h-11 w-full rounded-lg border border-line bg-canvas px-3 text-base sm:text-sm text-fg placeholder:text-muted"
               />
               <datalist id="cantus-kategori-suggestions">
                 {CANTUS_KATEGORI_SUGGESTIONS.map((k) => (
@@ -185,7 +185,7 @@ export default function CantusDirectoryPage() {
               onChange={(e) => updateParam("tag", e.target.value)}
               placeholder="Filter tag (mis. Adven, Tahun A)"
               aria-label="Filter tag"
-              className="h-11 w-full rounded-lg border border-line bg-canvas px-3 text-sm text-fg placeholder:text-muted"
+              className="h-11 w-full rounded-lg border border-line bg-canvas px-3 text-base sm:text-sm text-fg placeholder:text-muted"
             />
 
             <input
@@ -194,7 +194,7 @@ export default function CantusDirectoryPage() {
               onChange={(e) => updateParam("nadaDasar", e.target.value)}
               placeholder="Nada dasar (mis. D, C)"
               aria-label="Filter nada dasar"
-              className="h-11 w-full rounded-lg border border-line bg-canvas px-3 text-sm text-fg placeholder:text-muted"
+              className="h-11 w-full rounded-lg border border-line bg-canvas px-3 text-base sm:text-sm text-fg placeholder:text-muted"
             />
 
             <select
@@ -206,7 +206,7 @@ export default function CantusDirectoryPage() {
                 )
               }
               aria-label="Filter status publikasi"
-              className="h-11 w-full rounded-lg border border-line bg-canvas px-3 text-sm text-fg"
+              className="h-11 w-full rounded-lg border border-line bg-canvas px-3 text-base sm:text-sm text-fg"
             >
               <option value="published">Dipublikasikan</option>
               <option value="all">Semua status</option>
@@ -290,7 +290,7 @@ export default function CantusDirectoryPage() {
                       {tags.map((tg) => (
                         <span
                           key={tg}
-                          className="rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-medium text-muted"
+                          className="rounded-full bg-surface-2 px-2 py-0.5 text-xs font-medium text-muted"
                         >
                           #{tg}
                         </span>

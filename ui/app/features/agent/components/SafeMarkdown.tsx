@@ -51,14 +51,14 @@ function CodeBlock({ children }: { children: ReactNode }) {
   return (
     <div className="group/code my-2.5 overflow-hidden rounded-xl border border-line bg-canvas">
       <div className="flex items-center justify-between border-b border-line/70 bg-surface/60 px-3 py-1.5">
-        <span className="font-mono text-[11px] font-medium uppercase tracking-wide text-muted">
+        <span className="font-mono text-xs font-medium uppercase tracking-wide text-muted">
           {lang ?? "text"}
         </span>
         <button
           type="button"
           onClick={handleCopy}
           aria-label={t("agent.copyCode")}
-          className="inline-flex min-h-8 min-w-8 items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-medium text-muted transition-colors hover:bg-fg/8 hover:text-fg"
+          className="inline-flex min-h-8 min-w-8 items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium text-muted transition-colors hover:bg-fg/8 hover:text-fg"
         >
           {copied ? (
             <>
@@ -99,7 +99,7 @@ export function SafeMarkdown({ content }: SafeMarkdownProps) {
             </h1>
           ),
           h2: ({ children }) => (
-            <h2 className="mt-3.5 mb-1.5 text-[15px] font-semibold text-fg first:mt-0">
+            <h2 className="mt-3.5 mb-1.5 text-base font-semibold text-fg first:mt-0">
               {children}
             </h2>
           ),

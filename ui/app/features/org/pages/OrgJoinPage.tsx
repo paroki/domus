@@ -164,7 +164,7 @@ export default function OrgJoinPage() {
                 autoCorrect="off"
                 spellCheck={false}
                 placeholder="Contoh: pkrbt1937 atau melayani"
-                className="h-11 rounded-lg border border-line bg-canvas px-3.5 font-mono text-sm text-fg placeholder:font-sans placeholder:text-muted"
+                className="h-11 rounded-lg border border-line bg-canvas px-3.5 font-mono text-base sm:text-sm text-fg placeholder:font-sans placeholder:text-muted"
               />
             </label>
             <Button type="submit" className="w-full">
@@ -380,7 +380,7 @@ export default function OrgJoinPage() {
                           value={target}
                           onChange={(e) => setTarget(e.target.value)}
                           placeholder={t("auth.emailPlaceholder")}
-                          className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                          className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
                         />
                       )}
                     </div>
@@ -414,7 +414,7 @@ export default function OrgJoinPage() {
                         value={otpCode}
                         onChange={(e) => setOtpCode(e.target.value)}
                         placeholder={t("auth.otpPlaceholder")}
-                        className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm tracking-widest text-fg"
+                        className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm tracking-widest text-fg"
                       />
                     </label>
                     <Button type="submit" disabled={verifyOTP.isPending}>

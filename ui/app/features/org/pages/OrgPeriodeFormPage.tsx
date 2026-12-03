@@ -140,7 +140,7 @@ export default function OrgPeriodeFormPage() {
                 value={nama}
                 onChange={(e) => handleNamaChange(e.target.value)}
                 placeholder="Misal: Periode 2026–2029"
-                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
               />
             </label>
 
@@ -155,7 +155,7 @@ export default function OrgPeriodeFormPage() {
                   setKode(e.target.value);
                 }}
                 placeholder="misal: 2026-2029"
-                className="h-11 rounded-lg border border-line bg-canvas px-3.5 font-mono text-sm text-fg"
+                className="h-11 rounded-lg border border-line bg-canvas px-3.5 font-mono text-base sm:text-sm text-fg"
               />
             </label>
 
@@ -166,7 +166,7 @@ export default function OrgPeriodeFormPage() {
                 onChange={(e) =>
                   setStatus(e.target.value === "closed" ? "closed" : "open")
                 }
-                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
               >
                 <option value="open">Terbuka</option>
                 <option value="closed">Ditutup</option>
@@ -180,7 +180,7 @@ export default function OrgPeriodeFormPage() {
                 required
                 value={tanggalMulai}
                 onChange={(e) => setTanggalMulai(e.target.value)}
-                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
               />
             </label>
 
@@ -191,7 +191,7 @@ export default function OrgPeriodeFormPage() {
                 required
                 value={tanggalSelesai}
                 onChange={(e) => setTanggalSelesai(e.target.value)}
-                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-sm text-fg"
+                className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
               />
             </label>
 

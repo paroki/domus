@@ -388,7 +388,7 @@ export default function UserPage() {
             onChange={(e) => setQ(e.target.value)}
             placeholder={t("users.searchPlaceholder")}
             aria-label={t("users.searchPlaceholder")}
-            className="h-11 w-full rounded-lg border border-line bg-canvas pr-3.5 pl-10 text-sm text-fg placeholder:text-muted"
+            className="h-11 w-full rounded-lg border border-line bg-canvas pr-3.5 pl-10 text-base sm:text-sm text-fg placeholder:text-muted"
           />
         </div>
 

@@ -152,7 +152,7 @@ export default function KeluargaListPage() {
                 updateParam("q", e.target.value);
               }}
               placeholder="Nama keluarga, alamat, atau no. registrasi…"
-              className="h-11 w-full rounded-lg border border-line bg-canvas pr-3 pl-9 text-sm text-fg"
+              className="h-11 w-full rounded-lg border border-line bg-canvas pr-3 pl-9 text-base sm:text-sm text-fg"
             />
           </div>
         </label>
@@ -164,7 +164,7 @@ export default function KeluargaListPage() {
             value={filters.nomorKk}
             onChange={(e) => updateParam("nomorKk", e.target.value)}
             placeholder="Cari Nomor KK…"
-            className="h-11 rounded-lg border border-line bg-canvas px-3 font-mono text-sm text-fg"
+            className="h-11 rounded-lg border border-line bg-canvas px-3 font-mono text-base sm:text-sm text-fg"
           />
         </label>
 
@@ -179,7 +179,7 @@ export default function KeluargaListPage() {
               next.delete("lingkunganId");
               setSearchParams(next, { replace: true });
             }}
-            className="h-11 rounded-lg border border-line bg-canvas px-3 text-sm text-fg"
+            className="h-11 rounded-lg border border-line bg-canvas px-3 text-base sm:text-sm text-fg"
           >
             <option value="">Semua Wilayah</option>
             {(wilayahQuery.data ?? []).map((w) => (
@@ -195,7 +195,7 @@ export default function KeluargaListPage() {
           <select
             value={filters.lingkunganId}
             onChange={(e) => updateParam("lingkunganId", e.target.value)}
-            className="h-11 rounded-lg border border-line bg-canvas px-3 text-sm text-fg"
+            className="h-11 rounded-lg border border-line bg-canvas px-3 text-base sm:text-sm text-fg"
           >
             <option value="">Semua Lingkungan</option>
             {(lingkunganQuery.data ?? []).map((l) => (
@@ -213,7 +213,7 @@ export default function KeluargaListPage() {
             onChange={(e) =>
               updateParam("aktif", e.target.value as KeluargaAktifFilter)
             }
-            className="h-11 rounded-lg border border-line bg-canvas px-3 text-sm text-fg"
+            className="h-11 rounded-lg border border-line bg-canvas px-3 text-base sm:text-sm text-fg"
           >
             <option value="all">Semua</option>
             <option value="true">Aktif</option>

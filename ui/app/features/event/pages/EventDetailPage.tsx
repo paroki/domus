@@ -391,7 +391,7 @@ export default function EventDetailPage() {
             {ev.orgId ? (
               <Link
                 to={`/org/${ev.orgId}`}
-                className="inline-flex min-h-11 items-center rounded-full bg-neutral-bg px-3 py-1 text-[13px] font-semibold text-neutral-fg hover:underline sm:min-h-0"
+                className="inline-flex min-h-11 items-center rounded-full bg-neutral-bg px-3 py-1 text-xs font-semibold text-neutral-fg hover:underline sm:min-h-0"
               >
                 {ev.orgName}
               </Link>

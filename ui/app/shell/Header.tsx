@@ -288,7 +288,7 @@ export function Header() {
                     <>
                       {keuskupanTenants.length > 0 ? (
                         <div>
-                          <p className="px-3 py-1 text-[11px] font-semibold tracking-wider text-muted uppercase">
+                          <p className="px-3 py-1 text-xs font-semibold tracking-wider text-muted uppercase">
                             {t("header.dioceseSection")}
                           </p>
                           {keuskupanTenants.map((item) => {
@@ -329,7 +329,7 @@ export function Header() {
                       {parokiTenants.length > 0 ? (
                         <div>
                           {keuskupanTenants.length > 0 ? (
-                            <p className="mt-1 border-t border-line px-3 pt-2 pb-1 text-[11px] font-semibold tracking-wider text-muted uppercase">
+                            <p className="mt-1 border-t border-line px-3 pt-2 pb-1 text-xs font-semibold tracking-wider text-muted uppercase">
                               {t("header.parishSection")}
                             </p>
                           ) : null}
