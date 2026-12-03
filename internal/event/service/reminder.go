@@ -73,9 +73,6 @@ func isParishMassEvent(ev *ent.Event) bool {
 }
 
 func eventNotificationURL(ev *ent.Event) string {
-	if isParishMassEvent(ev) {
-		return "/liturgi/" + ev.ID.String()
-	}
 	return "/event/" + ev.ID.String()
 }
 

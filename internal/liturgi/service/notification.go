@@ -83,7 +83,7 @@ func (s *Service) notifyPetugasAssigned(ctx context.Context, actorID uuid.UUID, 
 		Icon:  "/logo-192.png",
 		Badge: "/logo-192.png",
 		Tag:   "liturgi-" + ev.ID.String(),
-		URL:   "/liturgi/" + ev.ID.String(),
+		URL:   "/event/" + ev.ID.String() + "?tab=petugas",
 	})
 }
 
@@ -132,7 +132,7 @@ func (s *Service) notifySubstituteProposed(ctx context.Context, actorID uuid.UUI
 		Icon:  "/logo-192.png",
 		Badge: "/logo-192.png",
 		Tag:   "liturgi-sub-" + ev.ID.String(),
-		URL:   "/liturgi/" + ev.ID.String(),
+		URL:   "/event/" + ev.ID.String() + "?tab=petugas",
 	})
 }
 
@@ -164,7 +164,7 @@ func (s *Service) notifySubstituteApproved(ctx context.Context, actorID uuid.UUI
 		Icon:  "/logo-192.png",
 		Badge: "/logo-192.png",
 		Tag:   "liturgi-sub-" + ev.ID.String(),
-		URL:   "/liturgi/" + ev.ID.String(),
+		URL:   "/event/" + ev.ID.String() + "?tab=petugas",
 	})
 }
 
@@ -174,7 +174,7 @@ func formatOrgLiturgiReminderMessage(ev *ent.Event, loc *time.Location, orgName 
 	fmt.Fprintf(&b, "Waktu: %s", ev.StartAt.In(loc).Format("Mon, 02 Jan 2006 15:04 MST"))
 	fmt.Fprintf(&b, "\nTugas %s: %s", orgName, strings.Join(roles, ", "))
 	if base := strings.TrimRight(strings.TrimSpace(publicURL), "/"); base != "" {
-		fmt.Fprintf(&b, "\nKonfirmasi: %s/liturgi/%s", base, ev.ID.String())
+		fmt.Fprintf(&b, "\nKonfirmasi: %s/event/%s?tab=petugas", base, ev.ID.String())
 	}
 	return b.String()
 }
@@ -316,7 +316,7 @@ func (s *Service) RunReminderTick(ctx context.Context, now time.Time) error {
 							Icon:  "/logo-192.png",
 							Badge: "/logo-192.png",
 							Tag:   "liturgi-reminder-" + ev.ID.String(),
-							URL:   "/liturgi/" + ev.ID.String(),
+							URL:   "/event/" + ev.ID.String() + "?tab=petugas",
 						})
 					}
 
@@ -329,7 +329,7 @@ func (s *Service) RunReminderTick(ctx context.Context, now time.Time) error {
 							Icon:  "/logo-192.png",
 							Badge: "/logo-192.png",
 							Tag:   "liturgi-reminder-" + ev.ID.String(),
-							URL:   "/liturgi/" + ev.ID.String(),
+							URL:   "/event/" + ev.ID.String() + "?tab=petugas",
 						})
 					}
 				}

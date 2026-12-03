@@ -1441,7 +1441,7 @@ func (s *LiturgiFeatureSuite) TestOrgWhatsAppGroupReminders_ConsolidatedRolesAnd
 	s.Contains(sent[0].Message, "⛪ *Pengingat Tugas Liturgi: Misa Pagi*")
 	s.Contains(sent[0].Message, "Waktu: ")
 	s.Contains(sent[0].Message, "Tugas Seksi Paduan Suara: lektor, mazmur")
-	s.Contains(sent[0].Message, "Konfirmasi: https://domus.example/liturgi/"+sched1ID.String())
+	s.Contains(sent[0].Message, "Konfirmasi: https://domus.example/event/"+sched1ID.String()+"?tab=petugas")
 	sent = nil
 	mu.Unlock()
 
