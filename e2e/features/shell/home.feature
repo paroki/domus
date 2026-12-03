@@ -19,7 +19,7 @@ Feature: Home page smoke
     Then I am on "/"
     And I see liturgical duty "Misa Tugas Home E2E" in Event Feeds
     When I confirm liturgical duty "Misa Tugas Home E2E" in Event Feeds
-    Then I see liturgical duty "Misa Tugas Home E2E" status "Siap bertugas" in Event Feeds
+    Then I see liturgical duty "Misa Tugas Home E2E" status "Siap" in Event Feeds
     And I see upcoming event "Kegiatan Home Feed E2E" in Event Feeds
     When I RSVP "Hadir" on upcoming event "Kegiatan Home Feed E2E" in Event Feeds
     Then I see RSVP "Hadir" selected on upcoming event "Kegiatan Home Feed E2E" in Event Feeds

@@ -296,7 +296,7 @@ export async function bootstrapOrgAdminSession(
   const orgRes = await client.post<{
     data?: { id?: string; code?: number; slug?: string; name?: string };
   }>("/orgs", {
-    kind: "section",
+    jenis: "struktural",
     code: orgCode,
     slug: orgSlug,
     name: orgName,
@@ -400,7 +400,7 @@ export async function bootstrapOrgMemberSession(
   const orgBRes = await client.post<{
     data?: { id?: string; code?: number; slug?: string; name?: string };
   }>("/orgs", {
-    kind: "section",
+    jenis: "struktural",
     code: orgBCode,
     slug: orgBSlug,
     name: orgBName,

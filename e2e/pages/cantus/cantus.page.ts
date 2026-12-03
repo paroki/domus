@@ -328,14 +328,14 @@ export class CantusPage extends BasePage {
 
   async deactivateSong(): Promise<void> {
     await this.page
-      .getByRole("button", { name: "Nonaktifkan Nyanyian" })
+      .getByRole("button", { name: "Kembalikan ke Draft" })
       .click();
     await this.page
       .getByRole("dialog")
-      .getByRole("button", { name: "Nonaktifkan" })
+      .getByRole("button", { name: "Jadikan Draft" })
       .click();
     await this.page
-      .getByText("Nyanyian dinonaktifkan.")
+      .getByText("Nyanyian dikembalikan ke draft.")
       .waitFor({ state: "visible", timeout: 10_000 });
   }
 

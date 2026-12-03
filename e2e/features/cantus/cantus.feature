@@ -41,6 +41,7 @@ Feature: Global Cantus catalog, cantus:admin delegation, 3-step wizard, and 5-se
     Then I do not see cantus song "Hai Makhluk Semua" in the directory
     When I sign in as super admin
     And I open "/users"
+    And I search users for "cantus-admin-e2e@domus.test"
     And I open user detail for "cantus-admin-e2e@domus.test"
     And I revoke cantus admin on user detail
     Then I do not see the cantus admin badge on user detail

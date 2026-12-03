@@ -48,7 +48,7 @@ async function ensureParokiOrg(
     : (Math.floor(Date.now() / 1000) % 1_000_000) + 100;
   const slug = /^\d+$/.test(code) ? `org-${code}` : code;
   const res = await client.post<{ data?: { id?: string } }>("/orgs", {
-    kind: "section",
+    jenis: "struktural",
     name,
     code: codeNum,
     slug,

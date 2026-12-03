@@ -31,7 +31,11 @@ export class AgentWorkspacePage extends BasePage {
   }
 
   async expectToolBadge(toolName: string): Promise<void> {
-    const badge = this.page.getByText(toolName, { exact: true }).first();
+    const label = toolName
+      .replace(/[_-]+/g, " ")
+      .trim()
+      .replace(/\b\w/g, (c) => c.toUpperCase());
+    const badge = this.page.getByText(label, { exact: true }).first();
     const collapsedCards = this.page
       .locator('button[aria-expanded="false"]')
       .filter({ hasText: "aktivitas" });
@@ -116,7 +120,10 @@ export class AgentWorkspacePage extends BasePage {
   }
 
   async openMemoryDrawer(): Promise<void> {
-    await this.page.getByRole("link", { name: "Memori AI" }).click();
+    await this.page.getByRole("button", { name: "Memori AI" }).click();
+    const manageLink = this.page.locator('a[href="/agent/memories"]');
+    await manageLink.waitFor({ state: "visible", timeout: 10_000 });
+    await manageLink.click();
     await this.page.waitForURL(/\/agent\/memories$/, { timeout: 10_000 });
     await this.page
       .getByRole("heading", { name: "Memori AI" })

@@ -2,6 +2,18 @@ import assert from "node:assert/strict";
 import { BasePage } from "../base.page";
 
 export class OrgDetailPage extends BasePage {
+  private async selectTab(
+    label: "Kepengurusan" | "Anggota" | "Undangan" | "Profil",
+  ): Promise<void> {
+    const tab = this.page.getByRole("tab", {
+      name: new RegExp(`^${label}`),
+    });
+    await tab.waitFor({ state: "visible", timeout: 10_000 });
+    if ((await tab.getAttribute("aria-selected")) !== "true") {
+      await tab.click();
+    }
+  }
+
   private profileCard() {
     return this.page.locator("div").filter({
       has: this.page.getByRole("heading", { name: "Profil Organisasi" }),
@@ -9,7 +21,7 @@ export class OrgDetailPage extends BasePage {
   }
 
   private inviteRows() {
-    return this.page.locator("div.divide-y > div").filter({
+    return this.page.locator("ul.divide-y > li").filter({
       has: this.page.getByRole("button", { name: "Salin Kode" }),
     });
   }
@@ -24,6 +36,7 @@ export class OrgDetailPage extends BasePage {
     canEdit: boolean;
     canDelete: boolean;
   }): Promise<void> {
+    await this.selectTab("Profil");
     const editBtn = this.profileCard().getByRole("button", {
       name: "Ubah",
     });
@@ -49,6 +62,7 @@ export class OrgDetailPage extends BasePage {
     description?: string;
     active?: boolean;
   }): Promise<void> {
+    await this.selectTab("Profil");
     await this.profileCard().getByRole("button", { name: "Ubah" }).click();
     if (input.name !== undefined) {
       await this.page.getByLabel("Nama Organisasi").fill(input.name);
@@ -68,20 +82,19 @@ export class OrgDetailPage extends BasePage {
   }
 
   async expectDescriptionVisible(text: string): Promise<void> {
+    await this.selectTab("Profil");
     await this.page
       .getByText(text, { exact: true })
       .waitFor({ state: "visible", timeout: 10_000 });
   }
 
   async expectRosterReadOnly(memberName: string): Promise<void> {
+    await this.selectTab("Anggota");
     await this.page
       .getByRole("heading", { name: "Daftar Anggota" })
       .waitFor({ state: "visible", timeout: 10_000 });
     await this.page
       .getByText(memberName, { exact: true })
-      .waitFor({ state: "visible", timeout: 10_000 });
-    await this.page
-      .getByRole("button", { name: "Keluar dari Organisasi" })
       .waitFor({ state: "visible", timeout: 10_000 });
 
     for (const forbidden of [
@@ -96,6 +109,11 @@ export class OrgDetailPage extends BasePage {
         `Expected "${forbidden}" button not to be rendered on /org/:orgId`,
       );
     }
+
+    await this.selectTab("Profil");
+    await this.page
+      .getByRole("button", { name: "Keluar dari Organisasi" })
+      .waitFor({ state: "visible", timeout: 10_000 });
   }
 
   async createInvite(input: {
@@ -104,6 +122,7 @@ export class OrgDetailPage extends BasePage {
     ttlLabel?: string;
     maxUses?: number;
   }): Promise<void> {
+    await this.selectTab("Undangan");
     await this.page.getByRole("link", { name: "Buat Kode Undangan" }).click();
     await this.page
       .getByRole("heading", { name: "Buat Kode Undangan" })
@@ -128,6 +147,8 @@ export class OrgDetailPage extends BasePage {
         .fill(String(input.maxUses));
     }
     await this.page.getByRole("button", { name: "Buat Kode Undangan" }).click();
+    await this.page.waitForURL(/\/org\/[^/]+/, { timeout: 10_000 });
+    await this.selectTab("Undangan");
     await this.page
       .getByRole("heading", { name: "Kode Undangan", exact: true })
       .waitFor({ state: "visible", timeout: 10_000 });
@@ -137,6 +158,7 @@ export class OrgDetailPage extends BasePage {
     statusLabel: string;
     maxUsesText?: string;
   }): Promise<string> {
+    await this.selectTab("Undangan");
     let row = this.inviteRows().filter({
       has: this.page.getByText(options.statusLabel, { exact: true }),
     });
@@ -160,6 +182,7 @@ export class OrgDetailPage extends BasePage {
   }
 
   async leaveOrganization(): Promise<void> {
+    await this.selectTab("Profil");
     await this.page
       .getByRole("button", { name: "Keluar dari Organisasi" })
       .click();
@@ -177,25 +200,33 @@ export class OrgDetailPage extends BasePage {
   }
 
   async expectInvitesSectionVisible(visible: boolean): Promise<void> {
-    const heading = this.page.getByRole("heading", {
-      name: "Tautan Undangan",
-    });
     if (visible) {
-      await heading.waitFor({ state: "visible", timeout: 10_000 });
+      await this.selectTab("Undangan");
+      await this.page
+        .getByRole("heading", { name: "Tautan Undangan" })
+        .waitFor({ state: "visible", timeout: 10_000 });
     } else {
-      assert.equal(await heading.count(), 0);
+      assert.equal(
+        await this.page.getByRole("tab", { name: /^Undangan/ }).count(),
+        0,
+      );
+      assert.equal(
+        await this.page
+          .getByRole("heading", { name: "Tautan Undangan" })
+          .count(),
+        0,
+      );
     }
   }
 
   async expectRosterRestrictedBanner(): Promise<void> {
     await this.page
-      .getByRole("heading", { name: "Keanggotaan Diperlukan" })
+      .getByRole("heading", { name: "Profil Organisasi" })
       .waitFor({ state: "visible", timeout: 10_000 });
-    await this.page
-      .getByText(
-        "Hanya anggota atau pengurus organisasi ini yang dapat melihat daftar anggota internal.",
-      )
-      .waitFor({ state: "visible", timeout: 10_000 });
+    assert.equal(
+      await this.page.getByRole("tab", { name: /^Anggota/ }).count(),
+      0,
+    );
     assert.equal(
       await this.page.getByRole("heading", { name: "Daftar Anggota" }).count(),
       0,
@@ -210,7 +241,7 @@ export class OrgDetailPage extends BasePage {
 
   private periodeRow(name: string) {
     return this.periodeCard()
-      .locator("div.divide-y > div")
+      .locator("ul.divide-y > li")
       .filter({ hasText: name })
       .first();
   }
@@ -225,7 +256,7 @@ export class OrgDetailPage extends BasePage {
 
   private jabatanRow(jabatan: string) {
     return this.jabatanCard()
-      .locator("div.divide-y > div")
+      .locator("ul.divide-y > li")
       .filter({ hasText: jabatan })
       .first();
   }
@@ -300,7 +331,7 @@ export class OrgDetailPage extends BasePage {
     buttonLabel: "Tutup" | "Buka",
   ): Promise<void> {
     await this.periodeRow(name)
-      .getByRole("button", { name: buttonLabel, exact: true })
+      .getByRole("button", { name: new RegExp(`^${buttonLabel}\\b`) })
       .click();
   }
 

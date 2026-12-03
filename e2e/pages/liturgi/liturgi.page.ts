@@ -224,7 +224,10 @@ export class LiturgiPage extends BasePage {
   }
 
   private petugasRow(slotOrName: string) {
-    return this.page.locator("li").filter({ hasText: slotOrName }).first();
+    return this.page
+      .locator("li")
+      .filter({ has: this.page.getByText(slotOrName, { exact: true }) })
+      .first();
   }
 
   async expectPetugasVisible(slotLabel: string, name: string): Promise<void> {

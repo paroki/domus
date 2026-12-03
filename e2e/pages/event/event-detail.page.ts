@@ -217,9 +217,14 @@ export class EventDetailPage extends BasePage {
   }
 
   async expectRsvpClosed(): Promise<void> {
-    await this.page
-      .getByText("Konfirmasi kehadiran telah ditutup")
-      .waitFor({ state: "visible", timeout: 10_000 });
+    const msg = this.page.getByText("Konfirmasi kehadiran telah ditutup");
+    if (!(await msg.isVisible())) {
+      await this.page.evaluate(() => {
+        window.localStorage.removeItem("domus:query-cache:v1");
+      });
+      await this.page.reload({ waitUntil: "domcontentloaded" });
+    }
+    await msg.waitFor({ state: "visible", timeout: 10_000 });
   }
 
   async expectRsvpOpen(): Promise<void> {

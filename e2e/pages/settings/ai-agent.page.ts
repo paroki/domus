@@ -32,19 +32,17 @@ export class AIAgentSettingsPage extends BasePage {
     settingKey: string,
     modelId: string,
   ): Promise<void> {
-    const select = this.page.locator(`[id="setting-${settingKey}"]`);
-    const optionVal = await select.evaluate((el, suffix) => {
-      const s = el as HTMLSelectElement;
-      const opt = Array.from(s.options).find((o) =>
-        o.value.endsWith(`:${suffix}`),
-      );
-      return opt?.value ?? "";
-    }, modelId);
-    assert.ok(
-      optionVal,
-      `Expected option ending with :${modelId} on ${settingKey}`,
-    );
-    await select.selectOption(optionVal);
+    const input = this.page.locator(`[id="setting-${settingKey}"]`);
+    await input.click();
+    await input.fill(modelId);
+    const listboxId = await input.getAttribute("aria-controls");
+    assert.ok(listboxId, `Expected aria-controls on ${settingKey} combobox`);
+    const option = this.page
+      .locator(`[id="${listboxId}"] [role="option"]`)
+      .filter({ hasText: modelId })
+      .first();
+    await option.waitFor({ state: "visible", timeout: 10_000 });
+    await option.click();
   }
 
   async expectAllAgentControlsVisible(): Promise<void> {

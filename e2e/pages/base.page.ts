@@ -5,6 +5,13 @@ export class BasePage {
   constructor(protected readonly page: Page) {}
 
   async goto(path: string): Promise<void> {
+    if (this.page.url().startsWith("http")) {
+      await this.page
+        .evaluate(() => {
+          window.localStorage.removeItem("domus:query-cache:v1");
+        })
+        .catch(() => undefined);
+    }
     await this.page.goto(path, { waitUntil: "domcontentloaded" });
   }
 

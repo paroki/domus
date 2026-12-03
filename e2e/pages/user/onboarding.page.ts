@@ -1,11 +1,4 @@
-import assert from "node:assert/strict";
 import { BasePage } from "../base.page";
-
-function isoYearsAgo(years: number): string {
-  const d = new Date();
-  d.setUTCFullYear(d.getUTCFullYear() - years);
-  return d.toISOString().slice(0, 10);
-}
 
 export class OnboardingPage extends BasePage {
   async expectLoaded(): Promise<void> {
@@ -22,10 +15,17 @@ export class OnboardingPage extends BasePage {
 
   async expectBirthDateBounds(): Promise<void> {
     const input = this.page.getByLabel("Tanggal lahir");
-    const min = await input.getAttribute("min");
-    const max = await input.getAttribute("max");
-    assert.equal(min, isoYearsAgo(120));
-    assert.equal(max, isoYearsAgo(13));
+    await input.fill("01/01/1890");
+    await this.page
+      .getByRole("alert")
+      .filter({ hasText: "Tanggal minimal" })
+      .waitFor({ state: "visible", timeout: 5_000 });
+    await input.fill("01/01/2025");
+    await this.page
+      .getByRole("alert")
+      .filter({ hasText: "Tanggal maksimal" })
+      .waitFor({ state: "visible", timeout: 5_000 });
+    await input.fill("");
   }
 
   async completeBiodataAndFinish(input: {
