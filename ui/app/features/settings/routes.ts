@@ -8,10 +8,6 @@ export default [
     "./features/settings/pages/TelegramPage.tsx",
   ),
   route(
-    "settings/system/whatsapp",
-    "./features/settings/pages/WhatsAppPage.tsx",
-  ),
-  route(
     "settings/system/ai-provider",
     "./features/settings/pages/AIProviderPage.tsx",
   ),

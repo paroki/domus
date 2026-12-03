@@ -7,7 +7,6 @@ import {
   HardDrive,
   type LucideIcon,
   MapPin,
-  MessageCircle,
   Send,
   Sliders,
 } from "lucide-react";
@@ -63,7 +62,7 @@ export const SETTINGS_HUBS: SettingsHubItem[] = [
     id: "system",
     path: "/settings/system",
     title: "Sistem & Integrasi",
-    description: "Konfigurasi Telegram, WhatsApp, penyedia LLM, dan agen AI.",
+    description: "Konfigurasi Telegram, penyedia LLM, dan agen AI.",
     plate: 6,
     icon: Sliders,
     roles: [ROLE_SUPER_ADMIN],
@@ -79,7 +78,7 @@ export function getVisibleSettingsHubs(
 }
 
 export interface SettingsLauncherItem {
-  id: "telegram" | "whatsapp" | "aiProvider" | "aiAgent" | "s3" | "seed";
+  id: "telegram" | "aiProvider" | "aiAgent" | "s3" | "seed";
   path: string;
   description: string;
   plate: 1 | 2 | 3 | 4 | 5 | 6;
@@ -93,13 +92,6 @@ export const SETTINGS_LAUNCHERS: SettingsLauncherItem[] = [
     description: "Konfigurasi token bot dan integrasi kanal Telegram.",
     plate: 1,
     icon: Send,
-  },
-  {
-    id: "whatsapp",
-    path: "/settings/system/whatsapp",
-    description: "Konfigurasi integrasi GOWA untuk kanal WhatsApp.",
-    plate: 2,
-    icon: MessageCircle,
   },
   {
     id: "aiProvider",
@@ -156,7 +148,6 @@ export const AGENT_PROMPT_KEYS = [
 
 export const CHANNEL_GROUP_NAMES = {
   telegram: "Telegram Bot",
-  whatsapp: "GOWA (WhatsApp)",
   s3: "S3 Storage",
 } as const;
 

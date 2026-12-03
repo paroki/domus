@@ -53,9 +53,9 @@ test("groupSettings and findChannelGroup group channel settings", () => {
       configured: true,
     },
     {
-      key: "user.gowa.base_url",
-      group: "GOWA (WhatsApp)",
-      label: "Base URL",
+      key: "cantus.s3.bucket",
+      group: "S3 Storage",
+      label: "Bucket",
       secret: false,
       value: "",
       configured: false,
@@ -66,7 +66,7 @@ test("groupSettings and findChannelGroup group channel settings", () => {
   assert.equal(groups.length, 2);
   assert.equal(groups[0]?.name, "Telegram Bot");
   assert.equal(groups[0]?.configured, true);
-  assert.equal(groups[1]?.name, "GOWA (WhatsApp)");
+  assert.equal(groups[1]?.name, "S3 Storage");
   assert.equal(groups[1]?.configured, false);
   assert.equal(
     findChannelGroup(items, CHANNEL_GROUP_NAMES.telegram)?.name,
@@ -128,7 +128,7 @@ test("parseProviderModels and filterModelsByCapability handle valid and malforme
 test("SETTINGS_LAUNCHERS, indexSettingsByKey, and buildSettingsDraft work", () => {
   assert.deepEqual(
     SETTINGS_LAUNCHERS.map((item) => item.id),
-    ["telegram", "whatsapp", "aiProvider", "aiAgent", "s3", "seed"],
+    ["telegram", "aiProvider", "aiAgent", "s3", "seed"],
   );
   const descriptions = SETTINGS_LAUNCHERS.map((item) => item.description);
   assert.ok(descriptions.every((d) => d.trim().length > 0));
