@@ -1,7 +1,24 @@
 import assert from "node:assert/strict";
+import type { Locator } from "playwright";
 import { BasePage } from "../base.page";
 
 export class LiturgiPage extends BasePage {
+  private async selectMemberFromCombobox(
+    container: Locator,
+    memberName: string,
+    memberQuery?: string,
+  ): Promise<void> {
+    const combobox = container.getByRole("combobox");
+    await combobox.click();
+    if (memberQuery) {
+      await combobox.fill(memberQuery);
+    }
+    const option = container
+      .getByRole("option", { name: new RegExp(memberName) })
+      .first();
+    await option.waitFor({ state: "visible", timeout: 10_000 });
+    await option.click();
+  }
   async expectSchedulesLoaded(): Promise<void> {
     await this.page
       .getByRole("heading", { name: "Perayaan Liturgi & Jadwal Misa" })
@@ -49,7 +66,7 @@ export class LiturgiPage extends BasePage {
       .locator("table")
       .getByRole("link", { name: title, exact: true })
       .click();
-    await this.page.waitForURL(/\/liturgi\/[^/]+$/, { timeout: 10_000 });
+    await this.page.waitForURL(/\/event\/[^/?]+/, { timeout: 10_000 });
   }
 
   async expectMinistriesLoaded(): Promise<void> {
@@ -77,20 +94,12 @@ export class LiturgiPage extends BasePage {
       await orgSelect.selectOption({ label: opts.orgName });
     }
 
-    if (opts.leaderQuery) {
-      await form
-        .getByPlaceholder("Cari nama atau email…")
-        .fill(opts.leaderQuery);
-    }
     if (opts.leaderName) {
-      const leaderSelect = form.locator("select").nth(1);
-      const opt = leaderSelect
-        .locator("option", { hasText: opts.leaderName })
-        .first();
-      await opt.waitFor({ state: "attached", timeout: 10_000 });
-      const val = await opt.getAttribute("value");
-      assert.ok(val, `Expected option value for leader ${opts.leaderName}`);
-      await leaderSelect.selectOption(val);
+      await this.selectMemberFromCombobox(
+        form,
+        opts.leaderName,
+        opts.leaderQuery ?? opts.leaderName,
+      );
     }
 
     await form.getByRole("button", { name: "Simpan Pemetaan" }).click();
@@ -105,21 +114,27 @@ export class LiturgiPage extends BasePage {
     description?: string;
   }): Promise<string> {
     await this.page
-      .getByRole("heading", { name: "Buat Jadwal Misa", level: 1 })
+      .getByRole("heading", { name: "Buat Kegiatan", level: 1 })
       .waitFor({ state: "visible", timeout: 10_000 });
 
-    await this.page.getByLabel("Judul Misa").fill(input.title);
+    await this.page.getByLabel("Judul Kegiatan").fill(input.title);
     if (input.location) {
-      await this.page.getByLabel("Lokasi").fill(input.location);
+      await this.page
+        .getByLabel("Lokasi (opsional)", { exact: true })
+        .fill(input.location);
     }
     await this.page.getByLabel(/Waktu Mulai/).fill(input.startAt);
     await this.page.getByLabel(/Waktu Selesai/).fill(input.endAt);
     if (input.description) {
-      await this.page.getByLabel("Catatan / Deskripsi").fill(input.description);
+      await this.page
+        .getByLabel("Deskripsi (opsional)")
+        .fill(input.description);
     }
 
-    await this.page.getByRole("button", { name: "Simpan Jadwal Misa" }).click();
-    await this.page.waitForURL(/\/liturgi\/[^/]+$/, { timeout: 10_000 });
+    await this.page.getByRole("button", { name: "Simpan Kegiatan" }).click();
+    await this.page.waitForURL(/\/event\/(?!new$)[^/?]+$/, {
+      timeout: 10_000,
+    });
     await this.expectDetailLoaded(input.title);
     const url = new URL(this.page.url());
     return url.pathname.split("/").pop() ?? "";
@@ -127,23 +142,33 @@ export class LiturgiPage extends BasePage {
 
   async expectDetailLoaded(title: string): Promise<void> {
     await this.page
-      .getByRole("heading", { name: title, exact: true })
+      .getByRole("heading", { name: title, level: 1 })
       .waitFor({ state: "visible", timeout: 10_000 });
     await this.page
-      .getByRole("heading", { name: "Informasi & Waktu Perayaan Misa" })
+      .locator("#event-tab-petugas")
       .waitFor({ state: "visible", timeout: 10_000 });
   }
 
   async submitRsvp(choice: "Hadir" | "Mungkin" | "Tidak Hadir"): Promise<void> {
+    const rsvpTab = this.page.locator("#event-tab-rsvp");
+    await rsvpTab.waitFor({ state: "visible", timeout: 10_000 });
+    if ((await rsvpTab.getAttribute("aria-selected")) !== "true") {
+      await rsvpTab.click();
+    }
     await this.page.getByRole("button", { name: choice, exact: true }).click();
     await this.page
-      .getByText(`Status Anda: ${choice}`, { exact: true })
+      .getByText(`Status: ${choice}`, { exact: true })
       .waitFor({ state: "visible", timeout: 10_000 });
   }
 
   async openAddPetugas(): Promise<void> {
+    const petugasTab = this.page.locator("#event-tab-petugas");
+    await petugasTab.waitFor({ state: "visible", timeout: 10_000 });
+    if ((await petugasTab.getAttribute("aria-selected")) !== "true") {
+      await petugasTab.click();
+    }
     await this.page
-      .getByRole("link", { name: /Tambah Petugas/ })
+      .getByRole("link", { name: "Tambah", exact: true })
       .first()
       .click();
     await this.page
@@ -193,21 +218,11 @@ export class LiturgiPage extends BasePage {
       .click();
 
     if (input.mode === "user" && input.memberName) {
-      if (input.memberQuery) {
-        await this.page
-          .getByPlaceholder("Cari nama anggota paroki…")
-          .fill(input.memberQuery);
-      }
-      const memberSelect = this.page.locator("select").filter({
-        has: this.page.locator("option", { hasText: "Pilih anggota paroki" }),
-      });
-      const opt = memberSelect
-        .locator("option", { hasText: input.memberName })
-        .first();
-      await opt.waitFor({ state: "attached", timeout: 10_000 });
-      const val = await opt.getAttribute("value");
-      assert.ok(val, `Expected option value for member ${input.memberName}`);
-      await memberSelect.selectOption(val);
+      await this.selectMemberFromCombobox(
+        this.page.locator("form"),
+        input.memberName,
+        input.memberQuery ?? input.memberName,
+      );
     } else if (input.mode === "org" && input.orgName) {
       const orgSelect = this.page.locator("select").filter({
         has: this.page.locator("option", {
@@ -220,7 +235,7 @@ export class LiturgiPage extends BasePage {
     }
 
     await this.page.getByRole("button", { name: "Simpan Petugas" }).click();
-    await this.page.waitForURL(/\/liturgi\/[^/]+$/, { timeout: 10_000 });
+    await this.page.waitForURL(/\/event\/[^/?]+/, { timeout: 10_000 });
   }
 
   private petugasRow(slotOrName: string) {
@@ -265,24 +280,11 @@ export class LiturgiPage extends BasePage {
       await this.page
         .getByRole("button", { name: "Anggota Terdaftar", exact: true })
         .click();
-      if (input.memberQuery) {
-        await this.page
-          .getByPlaceholder("Cari nama anggota paroki…")
-          .fill(input.memberQuery);
-      }
-      const memberSelect = this.page.locator("select").filter({
-        has: this.page.locator("option", { hasText: "Pilih anggota paroki" }),
-      });
-      const opt = memberSelect
-        .locator("option", { hasText: input.memberName })
-        .first();
-      await opt.waitFor({ state: "attached", timeout: 10_000 });
-      const val = await opt.getAttribute("value");
-      assert.ok(
-        val,
-        `Expected option value for substitute ${input.memberName}`,
+      await this.selectMemberFromCombobox(
+        this.page.locator("form"),
+        input.memberName,
+        input.memberQuery ?? input.memberName,
       );
-      await memberSelect.selectOption(val);
     } else if (input.subMode === "manual" && input.substituteName) {
       await this.page
         .getByRole("button", { name: "Nama Manual", exact: true })
@@ -293,7 +295,7 @@ export class LiturgiPage extends BasePage {
     }
 
     await this.page.getByRole("button", { name: "Kirim Konfirmasi" }).click();
-    await this.page.waitForURL(/\/liturgi\/[^/]+$/, { timeout: 10_000 });
+    await this.page.waitForURL(/\/event\/[^/?]+/, { timeout: 10_000 });
   }
 
   async expectSubstituteCallout(
@@ -313,10 +315,24 @@ export class LiturgiPage extends BasePage {
     await btn.waitFor({ state: "detached", timeout: 10_000 });
   }
 
-  async openAddLagu(): Promise<void> {
-    await this.page.getByRole("link", { name: /Tambah Lagu/ }).click();
+  async createSetlist(title: string): Promise<void> {
     await this.page
-      .getByRole("heading", { name: "Tambah Lagu Perayaan", level: 1 })
+      .getByRole("heading", { name: "Buat Setlist Baru", level: 1 })
+      .waitFor({ state: "visible", timeout: 10_000 });
+    await this.page.getByLabel("Judul Setlist").fill(title);
+    await this.page.getByRole("button", { name: "Simpan Setlist" }).click();
+    await this.page.waitForURL(/\/setlist\/(?!new$)[^/?]+$/, {
+      timeout: 10_000,
+    });
+    await this.page
+      .getByRole("heading", { name: title, level: 1 })
+      .waitFor({ state: "visible", timeout: 10_000 });
+  }
+
+  async openAddLagu(): Promise<void> {
+    await this.page.getByRole("button", { name: "Tambah Lagu" }).click();
+    await this.page
+      .getByRole("heading", { name: "Tambah Lagu ke Setlist" })
       .waitFor({ state: "visible", timeout: 10_000 });
   }
 
@@ -329,7 +345,7 @@ export class LiturgiPage extends BasePage {
     expectedNadaDasar: string;
   }): Promise<void> {
     await this.page
-      .getByPlaceholder("Cari judul, nomor (PS-320), atau sumber…")
+      .getByPlaceholder("Ketik judul atau nomor lagu (minimal 2 huruf)…")
       .fill(input.searchQuery);
     const resultBtn = this.page
       .locator("button")
@@ -339,15 +355,15 @@ export class LiturgiPage extends BasePage {
     await resultBtn.click();
 
     await this.page
-      .getByText("Terhubung ke Katalog Cantus", { exact: true })
+      .getByText("Terhubung ke Cantus:", { exact: false })
       .waitFor({ state: "visible", timeout: 10_000 });
 
     assert.equal(
-      await this.page.getByLabel("Sumber Buku (opsional)").inputValue(),
+      await this.page.getByLabel("Sumber").inputValue(),
       input.expectedSumber,
     );
     assert.equal(
-      await this.page.getByLabel("Nomor Lagu (opsional)").inputValue(),
+      await this.page.getByLabel("Nomor").inputValue(),
       input.expectedNomor,
     );
     assert.equal(
@@ -355,13 +371,15 @@ export class LiturgiPage extends BasePage {
       input.cantusTitle,
     );
     assert.equal(
-      await this.page.getByLabel("Nada Dasar (opsional)").inputValue(),
+      await this.page.getByLabel("Nada Dasar").inputValue(),
       input.expectedNadaDasar,
     );
 
     await this.page.getByLabel("Bagian Liturgi").selectOption(input.bagian);
     await this.page.getByRole("button", { name: "Simpan Lagu" }).click();
-    await this.page.waitForURL(/\/liturgi\/[^/]+$/, { timeout: 10_000 });
+    await this.page
+      .getByText("Lagu berhasil disimpan ke setlist.", { exact: true })
+      .waitFor({ state: "visible", timeout: 10_000 });
   }
 
   async addLaguManual(input: {
@@ -374,20 +392,40 @@ export class LiturgiPage extends BasePage {
   }): Promise<void> {
     await this.page.getByLabel("Bagian Liturgi").selectOption(input.bagian);
     if (input.sumber) {
-      await this.page.getByLabel("Sumber Buku (opsional)").fill(input.sumber);
+      await this.page.getByLabel("Sumber").fill(input.sumber);
     }
     if (input.nomor) {
-      await this.page.getByLabel("Nomor Lagu (opsional)").fill(input.nomor);
+      await this.page.getByLabel("Nomor").fill(input.nomor);
     }
     await this.page.getByLabel("Judul Lagu").fill(input.judul);
     if (input.nadaDasar) {
-      await this.page.getByLabel("Nada Dasar (opsional)").fill(input.nadaDasar);
+      await this.page.getByLabel("Nada Dasar").fill(input.nadaDasar);
     }
     if (input.note) {
-      await this.page.getByLabel("Catatan Lagu (opsional)").fill(input.note);
+      await this.page.getByLabel("Catatan (opsional)").fill(input.note);
     }
     await this.page.getByRole("button", { name: "Simpan Lagu" }).click();
-    await this.page.waitForURL(/\/liturgi\/[^/]+$/, { timeout: 10_000 });
+    await this.page
+      .getByText("Lagu berhasil disimpan ke setlist.", { exact: true })
+      .waitFor({ state: "visible", timeout: 10_000 });
+  }
+
+  async attachSetlistToEvent(setlistTitle: string): Promise<void> {
+    const setlistTab = this.page.locator("#event-tab-setlist");
+    await setlistTab.waitFor({ state: "visible", timeout: 10_000 });
+    if ((await setlistTab.getAttribute("aria-selected")) !== "true") {
+      await setlistTab.click();
+    }
+    const select = this.page.getByLabel("Pilih Master Setlist");
+    const opt = select.locator("option", { hasText: setlistTitle }).first();
+    await opt.waitFor({ state: "attached", timeout: 10_000 });
+    const val = await opt.getAttribute("value");
+    assert.ok(val, `Expected setlist option for ${setlistTitle}`);
+    await select.selectOption(val);
+    await this.page.getByRole("button", { name: "Tautkan Setlist" }).click();
+    await this.page
+      .getByText("Setlist berhasil ditautkan ke kegiatan.", { exact: true })
+      .waitFor({ state: "visible", timeout: 10_000 });
   }
 
   async expectLaguVisible(

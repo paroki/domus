@@ -348,7 +348,7 @@ Then(
   "I see liturgi RSVP status {string}",
   async function (this: DomusWorld, choice: string) {
     await this.page
-      .getByText(`Status Anda: ${choice}`, { exact: true })
+      .getByText(`Status: ${choice}`, { exact: true })
       .waitFor({ state: "visible", timeout: 10_000 });
   },
 );
@@ -440,6 +440,20 @@ Then(
   "I see {string} as the main officer for liturgi slot {string}",
   async function (this: DomusWorld, name: string, slotLabel: string) {
     await this.pages.liturgi.expectPetugasVisible(slotLabel, name);
+  },
+);
+
+When(
+  "I create a setlist titled {string}",
+  async function (this: DomusWorld, title: string) {
+    await this.pages.liturgi.createSetlist(title);
+  },
+);
+
+When(
+  "I attach setlist {string} to the active liturgi schedule",
+  async function (this: DomusWorld, title: string) {
+    await this.pages.liturgi.attachSetlistToEvent(title);
   },
 );
 

@@ -57,10 +57,15 @@ Feature: Parish Liturgy Schedules, 6 Ministries, Officers, and Songs
   Scenario: Choir curates liturgical songs from Cantus catalog and manual entry with 409 CANTUS_IN_USE guard
     Given a liturgi song setup with choir "Kor Gloria E2E" led by "kor-admin.e2e@domus.test", Mass "Misa Minggu Sore E2E", and cantus song "Tuhan Kasihanilah Kami E2E"
     When I sign in as "kor-admin.e2e@domus.test" named "Kor Admin E2E" on the active paroki
-    And I open the active liturgi schedule
+    And I open "/setlist/new"
+    And I create a setlist titled "Setlist Misa Sore E2E"
     And I open add liturgi lagu form
     And I add liturgi song from cantus "Tuhan Kasihanilah Kami E2E" for bagian "pembuka" expecting sumber "PS" nomor "PS-351" nadaDasar "F"
     And I open add liturgi lagu form
     And I add manual liturgi song titled "Lagu Penutup Manual E2E" for bagian "penutup"
+    Then I see catalog-linked liturgi song "Tuhan Kasihanilah Kami E2E" and manual song "Lagu Penutup Manual E2E"
+    When I sign in as "liturgi-song-setup.e2e@domus.test" named "Liturgi Song Setup E2E" on the active paroki
+    And I open the active liturgi schedule
+    And I attach setlist "Setlist Misa Sore E2E" to the active liturgi schedule
     Then I see catalog-linked liturgi song "Tuhan Kasihanilah Kami E2E" and manual song "Lagu Penutup Manual E2E"
     And deleting the referenced cantus song is rejected with 409 CANTUS_IN_USE

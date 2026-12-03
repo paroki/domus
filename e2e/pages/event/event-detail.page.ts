@@ -196,10 +196,21 @@ export class EventDetailPage extends BasePage {
     await dialog.getByRole("button", { name: "Hapus Kegiatan" }).click();
   }
 
+  async openTab(
+    tabId: "info" | "petugas" | "setlist" | "lagu" | "rsvp",
+  ): Promise<void> {
+    const tab = this.page.locator(`#event-tab-${tabId}`);
+    await tab.waitFor({ state: "visible", timeout: 10_000 });
+    if ((await tab.getAttribute("aria-selected")) !== "true") {
+      await tab.click();
+    }
+  }
+
   async submitRsvp(
     label: "Hadir" | "Mungkin" | "Tidak Hadir",
     note?: string,
   ): Promise<void> {
+    await this.openTab("rsvp");
     if (note !== undefined) {
       await this.page
         .getByPlaceholder("Catatan kehadiran (opsional)")
@@ -209,6 +220,7 @@ export class EventDetailPage extends BasePage {
   }
 
   async removeRsvp(): Promise<void> {
+    await this.openTab("rsvp");
     await this.page.getByRole("button", { name: "Hapus Konfirmasi" }).click();
     const dialog = this.page.getByRole("dialog");
     await dialog.waitFor({ state: "visible", timeout: 10_000 });
@@ -217,23 +229,27 @@ export class EventDetailPage extends BasePage {
   }
 
   async expectRsvpClosed(): Promise<void> {
+    await this.openTab("rsvp");
     const msg = this.page.getByText("Konfirmasi kehadiran telah ditutup");
     if (!(await msg.isVisible())) {
       await this.page.evaluate(() => {
         window.localStorage.removeItem("domus:query-cache:v1");
       });
       await this.page.reload({ waitUntil: "domcontentloaded" });
+      await this.openTab("rsvp");
     }
     await msg.waitFor({ state: "visible", timeout: 10_000 });
   }
 
   async expectRsvpOpen(): Promise<void> {
+    await this.openTab("rsvp");
     await this.page
       .getByRole("button", { name: "Hadir", exact: true })
       .waitFor({ state: "visible", timeout: 10_000 });
   }
 
   async expectRsvpRestrictedBanner(): Promise<void> {
+    await this.openTab("rsvp");
     await this.page
       .getByRole("heading", { name: "Khusus Anggota Organisasi" })
       .waitFor({ state: "visible", timeout: 10_000 });
@@ -245,6 +261,7 @@ export class EventDetailPage extends BasePage {
     notGoing: number;
     unresponded?: number;
   }): Promise<void> {
+    await this.openTab("rsvp");
     const grid = this.page.locator("div.grid.sm\\:grid-cols-4");
     await grid.waitFor({ state: "visible", timeout: 10_000 });
     const cards = grid.locator("> div");
@@ -273,6 +290,7 @@ export class EventDetailPage extends BasePage {
     statusLabel: string,
     note?: string,
   ): Promise<void> {
+    await this.openTab("rsvp");
     const row = this.page
       .locator("div.divide-y > div")
       .filter({ hasText: name });
@@ -288,6 +306,7 @@ export class EventDetailPage extends BasePage {
   }
 
   async expectRsvpStatus(statusLabel: string, note?: string): Promise<void> {
+    await this.openTab("rsvp");
     await this.page
       .getByText(`Status: ${statusLabel}`, { exact: true })
       .waitFor({ state: "visible", timeout: 10_000 });
@@ -300,6 +319,7 @@ export class EventDetailPage extends BasePage {
   }
 
   async expectRsvpRemoved(_memberName: string): Promise<void> {
+    await this.openTab("rsvp");
     await this.page
       .getByText(/^Status: /)
       .waitFor({ state: "detached", timeout: 10_000 });
@@ -315,14 +335,17 @@ export class EventDetailPage extends BasePage {
 
   async expectLiturgiShortcutVisible(): Promise<void> {
     await this.page
-      .getByRole("link", { name: /Lihat Petugas & Lagu Liturgi/ })
+      .locator("#event-tab-petugas")
+      .waitFor({ state: "visible", timeout: 10_000 });
+    await this.page
+      .locator("#event-tab-setlist")
       .waitFor({ state: "visible", timeout: 10_000 });
   }
 
   async clickLiturgiShortcut(): Promise<void> {
-    await this.page
-      .getByRole("link", { name: /Lihat Petugas & Lagu Liturgi/ })
-      .click();
-    await this.page.waitForURL(/\/liturgi\/[^/]+$/, { timeout: 10_000 });
+    await this.openTab("petugas");
+    await this.page.waitForURL(/\/event\/[^/?]+\?tab=petugas/, {
+      timeout: 10_000,
+    });
   }
 }
