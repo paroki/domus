@@ -1,10 +1,12 @@
 # syntax=docker/dockerfile:1
 
 FROM oven/bun:1-alpine AS ui-builder
+WORKDIR /app
+COPY package.json bun.lock ./
+COPY ui/package.json ./ui/
+RUN bun install --frozen-lockfile --ignore-scripts
+COPY ui/ ./ui/
 WORKDIR /app/ui
-COPY ui/package.json ui/bun.lock ./
-RUN bun install --frozen-lockfile
-COPY ui/ ./
 # Public DSN is baked into the client bundle; auth token is a build secret
 # used only for source map upload.
 ARG APP_SENTRY_UI_DSN
