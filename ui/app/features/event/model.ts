@@ -274,7 +274,7 @@ export function formatEventRange(
   return `${dateFmt.format(start)}, ${timeFmt.format(start)} – ${dateFmt.format(end)}, ${timeFmt.format(end)} ${tzShort}`;
 }
 
-export type EventDetailTab = "info" | "petugas" | "lagu" | "rsvp";
+export type EventDetailTab = "info" | "petugas" | "setlist" | "lagu" | "rsvp";
 
 export function isParishMassEvent(ev?: {
   orgId?: string | null;

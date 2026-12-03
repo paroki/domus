@@ -207,8 +207,18 @@ test("unified event detail helpers identify parish mass, creation role, and tab 
   assert.equal(canCreateParishMisa(["user:super-admin"]), true);
 
   assert.equal(
-    parseEventDetailTab("petugas", ["info", "petugas", "lagu", "rsvp"]),
+    parseEventDetailTab("petugas", [
+      "info",
+      "petugas",
+      "setlist",
+      "lagu",
+      "rsvp",
+    ]),
     "petugas",
+  );
+  assert.equal(
+    parseEventDetailTab("setlist", ["info", "petugas", "setlist", "rsvp"]),
+    "setlist",
   );
   assert.equal(
     parseEventDetailTab("lagu", ["info", "petugas", "lagu"]),

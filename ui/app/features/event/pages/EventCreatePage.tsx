@@ -15,6 +15,7 @@ import { resolveEventError } from "../api/errors";
 import {
   useActiveParoki,
   useEventOrgs,
+  useEventSetlists,
   useEventTypeLookups,
 } from "../api/queries";
 import type { EventAttachment } from "../api/types";
@@ -66,11 +67,14 @@ export default function EventCreatePage() {
 
   const typeLookupsQuery = useEventTypeLookups(hasParish);
   const eventTypeOptions = mergeEventTypeOptions(typeLookupsQuery.data ?? []);
+  const setlistsQuery = useEventSetlists(hasParish);
+  const setlists = setlistsQuery.data ?? [];
 
   const initialJenis = searchParams.get("jenis")?.trim().toLowerCase() ?? "";
   const [orgId, setOrgId] = useState("");
   const [title, setTitle] = useState("");
   const [jenis, setJenis] = useState(initialJenis);
+  const [setlistId, setSetlistId] = useState("");
   const [startAt, setStartAt] = useState("");
   const [endAt, setEndAt] = useState("");
   const [location, setLocation] = useState("");
@@ -112,6 +116,7 @@ export default function EventCreatePage() {
         orgId: isCreatingParokiEvent ? undefined : selectedOrgId,
         title: title.trim(),
         jenis: effectiveJenis || undefined,
+        setlistId: setlistId || undefined,
         startAt: fromLocalDatetimeInputValue(startAt, parokiTimezone),
         endAt: fromLocalDatetimeInputValue(endAt, parokiTimezone),
         location: location.trim() || undefined,
@@ -273,6 +278,22 @@ export default function EventCreatePage() {
                 {eventTypeOptions.map((opt) => (
                   <option key={opt.code} value={opt.code}>
                     {opt.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="flex flex-col gap-1.5 text-sm font-medium text-fg sm:col-span-2">
+              {t("event.setlistLabel")}
+              <select
+                value={setlistId}
+                onChange={(e) => setSetlistId(e.target.value)}
+                className="h-11 w-full rounded-lg border border-line bg-canvas px-3 text-base sm:text-sm text-fg"
+              >
+                <option value="">{t("event.noSetlistOption")}</option>
+                {setlists.map((sl) => (
+                  <option key={sl.id} value={sl.id}>
+                    {sl.title} ({sl.itemCount ?? 0} {t("event.songUnit")})
                   </option>
                 ))}
               </select>

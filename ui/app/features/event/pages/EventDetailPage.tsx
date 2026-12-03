@@ -40,7 +40,12 @@ import {
 import { MediaViewer } from "~/shared/ui/media-viewer/MediaViewer";
 import { useDeleteEvent, useUpdateEvent } from "../api/actions";
 import { resolveEventError } from "../api/errors";
-import { useActiveParoki, useEvent, useEventTypeLookups } from "../api/queries";
+import {
+  useActiveParoki,
+  useEvent,
+  useEventSetlists,
+  useEventTypeLookups,
+} from "../api/queries";
 import {
   EVENT_ATTACHMENT_ACCEPT,
   EVENT_COVER_ACCEPT,
@@ -68,11 +73,21 @@ import {
 } from "../model";
 
 export interface EventDetailExtraTab {
-  id: "petugas" | "lagu";
+  id: "petugas" | "setlist" | "lagu";
   label: string;
   icon: LucideIcon;
   count?: number;
   content: ReactNode;
+}
+
+export interface EventDetailExtensionContext {
+  eventId: string;
+  parokiTimezone: string;
+  hasParish: boolean;
+  isParishMass: boolean;
+  setlistId?: string;
+  setlistTitle?: string;
+  canManage: boolean;
 }
 
 export interface EventDetailExtensionResult {
@@ -82,12 +97,9 @@ export interface EventDetailExtensionResult {
 }
 
 export interface EventDetailPageProps {
-  useExtraTabs?: (ctx: {
-    eventId: string;
-    parokiTimezone: string;
-    hasParish: boolean;
-    isParishMass: boolean;
-  }) => EventDetailExtensionResult;
+  useExtraTabs?: (
+    ctx: EventDetailExtensionContext,
+  ) => EventDetailExtensionResult;
 }
 
 function useNoopExtraTabs(): EventDetailExtensionResult {
@@ -131,6 +143,9 @@ export default function EventDetailPage({
     parokiTimezone,
     hasParish,
     isParishMass,
+    setlistId: ev?.setlistId,
+    setlistTitle: ev?.setlistTitle,
+    canManage,
   });
 
   const tabRefs = useRef<
@@ -142,8 +157,11 @@ export default function EventDetailPage({
   const deleteEvent = useDeleteEvent();
 
   const [editing, setEditing] = useState(false);
+  const setlistsQuery = useEventSetlists(hasParish && editing);
+  const setlistOptions = setlistsQuery.data ?? [];
   const [title, setTitle] = useState("");
   const [jenis, setJenis] = useState("");
+  const [setlistId, setSetlistId] = useState("");
   const [startAt, setStartAt] = useState("");
   const [endAt, setEndAt] = useState("");
   const [location, setLocation] = useState("");
@@ -183,6 +201,7 @@ export default function EventDetailPage({
     if (!ev) return;
     setTitle(ev.title ?? "");
     setJenis(ev.jenis ?? "");
+    setSetlistId(ev.setlistId ?? "");
     setStartAt(toLocalDatetimeInputValue(ev.startAt, parokiTimezone));
     setEndAt(toLocalDatetimeInputValue(ev.endAt, parokiTimezone));
     setLocation(ev.location ?? "");
@@ -314,7 +333,7 @@ export default function EventDetailPage({
   } | null;
   const activeFeedback = extension.feedback ?? routeState?.feedback ?? null;
 
-  const extraTabs = isParishMass ? extension.tabs : [];
+  const extraTabs = extension.tabs;
   const tabs: Array<{
     id: EventDetailTab;
     label: string;
@@ -400,6 +419,8 @@ export default function EventDetailPage({
       await updateEvent.mutateAsync({
         title: title.trim(),
         jenis,
+        setlistId: setlistId || undefined,
+        clearSetlistId: !setlistId && ev?.setlistId ? true : undefined,
         startAt: startIso,
         endAt: endIso,
         location,
@@ -742,6 +763,22 @@ export default function EventDetailPage({
                   <option value="private" disabled={!ev.orgId}>
                     {t("event.visibilityPrivate")}
                   </option>
+                </select>
+              </label>
+
+              <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
+                {t("event.setlistLabel")}
+                <select
+                  value={setlistId}
+                  onChange={(e) => setSetlistId(e.target.value)}
+                  className="h-11 w-full rounded-lg border border-line bg-canvas px-3 text-base text-fg sm:text-sm"
+                >
+                  <option value="">{t("event.noSetlistOption")}</option>
+                  {setlistOptions.map((sl) => (
+                    <option key={sl.id} value={sl.id}>
+                      {sl.title} ({sl.itemCount ?? 0} {t("event.songUnit")})
+                    </option>
+                  ))}
                 </select>
               </label>
 

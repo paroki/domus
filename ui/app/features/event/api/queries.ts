@@ -112,6 +112,15 @@ export function useActiveParoki(enabled = true) {
   });
 }
 
+export function useEventSetlists(enabled = true) {
+  return useQuery({
+    queryKey: eventKeys.setlists(),
+    enabled,
+    queryFn: () =>
+      unwrap(api.POST("/setlists/search", { body: { limit: 100 } })),
+  });
+}
+
 export function useEventTypeLookups(enabled = true) {
   return useQuery({
     queryKey: eventKeys.eventTypes(),
