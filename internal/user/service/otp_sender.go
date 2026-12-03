@@ -34,24 +34,25 @@ func (s *GowaOTPSender) SendOTP(ctx context.Context, channel, target, code strin
 		return errors.New("gowa otp sender: client not configured")
 	}
 	ttlMins := max(1, int(s.otpTTL.Minutes()))
-	var msg string
+	var intro string
 	switch channel {
 	case domain.ProviderWhatsApp:
-		msg = fmt.Sprintf(
-			"Kode OTP login Domus Anda adalah: %s\n\nKode ini berlaku selama %d menit. Jangan berikan kode ini kepada siapa pun.",
-			code,
+		intro = fmt.Sprintf(
+			"Kode OTP login Domus Anda (berlaku %d menit). Jangan berikan kode ini kepada siapa pun:",
 			ttlMins,
 		)
 	case channelWhatsAppLink:
-		msg = fmt.Sprintf(
-			"Kode verifikasi WhatsApp Domus Anda adalah: %s\n\nKode ini berlaku selama %d menit. Jangan berikan kode ini kepada siapa pun.",
-			code,
+		intro = fmt.Sprintf(
+			"Kode verifikasi WhatsApp Domus Anda (berlaku %d menit). Jangan berikan kode ini kepada siapa pun:",
 			ttlMins,
 		)
 	default:
 		return fmt.Errorf("gowa otp sender: unsupported channel %q", channel)
 	}
-	return s.client.SendMessage(ctx, target, msg)
+	if err := s.client.SendMessage(ctx, target, intro); err != nil {
+		return err
+	}
+	return s.client.SendMessage(ctx, target, code)
 }
 
 // TelegramOTPSender delivers Telegram OTP codes via Telegram Bot API.
