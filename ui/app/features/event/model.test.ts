@@ -3,6 +3,7 @@ import test from "node:test";
 import { ApiError } from "~/shared/api/client";
 import { resolveEventError } from "./api/errors";
 import {
+  canCreateParishMisa,
   computeEventLifecycle,
   DEFAULT_EVENT_TYPES,
   DEFAULT_PAROKI_TIMEZONE,
@@ -11,8 +12,10 @@ import {
   formatParokiTimezoneShort,
   formatRecurrenceBadge,
   fromLocalDatetimeInputValue,
+  isParishMassEvent,
   lifecycleMeta,
   mergeEventTypeOptions,
+  parseEventDetailTab,
   recurrenceFreqLabel,
   rsvpStatusMeta,
   toLocalDatetimeInputValue,
@@ -188,4 +191,30 @@ test("recurrence helpers format Indonesian frequency labels and series badges", 
     "Mingguan · #2/12",
   );
   assert.equal(formatRecurrenceBadge({ recurrenceFreq: "weekly" }), null);
+});
+
+test("unified event detail helpers identify parish mass, creation role, and tab parsing", () => {
+  assert.equal(isParishMassEvent(undefined), false);
+  assert.equal(isParishMassEvent({ orgId: null, jenis: "misa" }), true);
+  assert.equal(isParishMassEvent({ orgId: "org-1", jenis: "misa" }), false);
+  assert.equal(isParishMassEvent({ orgId: null, jenis: "rapat" }), false);
+
+  assert.equal(canCreateParishMisa(undefined), false);
+  assert.equal(canCreateParishMisa([]), false);
+  assert.equal(canCreateParishMisa(["user:member"]), false);
+  assert.equal(canCreateParishMisa(["liturgi:admin"]), true);
+  assert.equal(canCreateParishMisa(["tenant:paroki-admin"]), true);
+  assert.equal(canCreateParishMisa(["user:super-admin"]), true);
+
+  assert.equal(
+    parseEventDetailTab("petugas", ["info", "petugas", "lagu", "rsvp"]),
+    "petugas",
+  );
+  assert.equal(
+    parseEventDetailTab("lagu", ["info", "petugas", "lagu"]),
+    "lagu",
+  );
+  assert.equal(parseEventDetailTab("lagu", ["info", "rsvp"]), "info");
+  assert.equal(parseEventDetailTab(null, ["info", "rsvp"]), "info");
+  assert.equal(parseEventDetailTab("unknown", ["info"]), "info");
 });

@@ -177,7 +177,7 @@ export default function LiturgiPetugasFormPage() {
           name: mode === "manual" ? manualName.trim() : resolvedName,
         });
       }
-      navigate(`/liturgi/${eventId}`, {
+      navigate(`/event/${eventId}?tab=petugas`, {
         state: {
           feedback: {
             tone: "success",
@@ -209,7 +209,7 @@ export default function LiturgiPetugasFormPage() {
     return (
       <div className="mx-auto max-w-3xl space-y-4 px-4 py-8">
         <Link
-          to={`/liturgi/${eventId}`}
+          to={`/event/${eventId}?tab=petugas`}
           className={`${buttonClass("outline")} h-11 w-fit`}
         >
           <ArrowLeft aria-hidden className="size-4" />
@@ -241,7 +241,7 @@ export default function LiturgiPetugasFormPage() {
           { label: t("liturgi.breadcrumbLiturgi"), to: "/liturgi" },
           {
             label: schedule?.title ?? t("liturgi.detailTitle"),
-            to: `/liturgi/${eventId}`,
+            to: `/event/${eventId}?tab=petugas`,
           },
           { label: pageTitle },
         ]}
@@ -249,7 +249,7 @@ export default function LiturgiPetugasFormPage() {
         subtitle={t("liturgi.petugasFormSubtitle")}
         action={
           <Link
-            to={`/liturgi/${eventId}`}
+            to={`/event/${eventId}?tab=petugas`}
             className={`${buttonClass("outline")} h-11 w-full sm:w-auto`}
           >
             <ArrowLeft aria-hidden className="size-4" />
@@ -416,7 +416,7 @@ export default function LiturgiPetugasFormPage() {
 
         <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
           <Link
-            to={`/liturgi/${eventId}`}
+            to={`/event/${eventId}?tab=petugas`}
             className={`${buttonClass("outline")} h-11 w-full sm:w-auto`}
           >
             {t("liturgi.ministriesCancel")}

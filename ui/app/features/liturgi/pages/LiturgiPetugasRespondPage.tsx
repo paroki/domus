@@ -39,7 +39,7 @@ export default function LiturgiPetugasRespondPage() {
   const [searchParams] = useSearchParams();
   const returnTo = resolveReturnTo(
     searchParams.get("returnTo"),
-    `/liturgi/${eventId}`,
+    `/event/${eventId}?tab=petugas`,
   );
   const { data: me } = useMe();
   const parokiId = me?.activeParokiId ?? "";
@@ -244,7 +244,7 @@ export default function LiturgiPetugasRespondPage() {
           { label: t("liturgi.breadcrumbLiturgi"), to: "/liturgi" },
           {
             label: schedule?.title ?? t("liturgi.detailTitle"),
-            to: `/liturgi/${eventId}`,
+            to: `/event/${eventId}?tab=petugas`,
           },
           { label: t("liturgi.petugasRespondTitle") },
         ]}

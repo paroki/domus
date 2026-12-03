@@ -174,7 +174,7 @@ export default function LiturgiJadwalPage() {
             </Link>
             {canManage && (
               <Link
-                to="/liturgi/new"
+                to="/event/new?jenis=misa"
                 className={`${buttonClass("primary")} h-11 w-full sm:w-auto`}
               >
                 <Plus aria-hidden className="size-4" />
@@ -368,7 +368,7 @@ export default function LiturgiJadwalPage() {
               </Button>
             ) : canManage ? (
               <Link
-                to="/liturgi/new"
+                to="/event/new?jenis=misa"
                 className={`${buttonClass("primary")} h-11 w-full sm:w-auto`}
               >
                 <Plus aria-hidden className="size-4" />
@@ -397,7 +397,7 @@ export default function LiturgiJadwalPage() {
               return (
                 <Link
                   key={s.id}
-                  to={`/liturgi/${s.id}`}
+                  to={`/event/${s.id}?tab=petugas`}
                   className="block rounded-xl border border-line bg-surface p-4 text-fg no-underline transition-colors hover:border-primary/50"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-2">
@@ -497,7 +497,7 @@ export default function LiturgiJadwalPage() {
                     <tr key={s.id} className="align-top hover:bg-surface-2/25">
                       <td className="sticky left-0 z-10 border-r border-line bg-surface px-4 py-3">
                         <Link
-                          to={`/liturgi/${s.id}`}
+                          to={`/event/${s.id}?tab=petugas`}
                           className="font-semibold text-fg no-underline hover:text-primary"
                         >
                           {s.title}
@@ -559,7 +559,7 @@ export default function LiturgiJadwalPage() {
                                   return (
                                     <Link
                                       key={slot.id}
-                                      to={`/liturgi/${s.id}`}
+                                      to={`/event/${s.id}?tab=petugas`}
                                       className="block rounded-lg border border-line bg-canvas p-2 text-xs no-underline transition-colors hover:border-primary/40"
                                     >
                                       {slot.slotLabel && (

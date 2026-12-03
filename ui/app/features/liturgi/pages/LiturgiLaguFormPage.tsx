@@ -161,7 +161,7 @@ export default function LiturgiLaguFormPage() {
           note: formState.note.trim() || undefined,
         });
       }
-      navigate(`/liturgi/${eventId}?tab=lagu`, {
+      navigate(`/event/${eventId}?tab=lagu`, {
         state: {
           feedback: {
             tone: "success",
@@ -193,7 +193,7 @@ export default function LiturgiLaguFormPage() {
     return (
       <div className="mx-auto max-w-3xl space-y-4 px-4 py-8">
         <Link
-          to={`/liturgi/${eventId}`}
+          to={`/event/${eventId}?tab=lagu`}
           className={`${buttonClass("outline")} h-11 w-fit`}
         >
           <ArrowLeft aria-hidden className="size-4" />
@@ -225,7 +225,7 @@ export default function LiturgiLaguFormPage() {
           { label: t("liturgi.breadcrumbLiturgi"), to: "/liturgi" },
           {
             label: schedule?.title ?? t("liturgi.detailTitle"),
-            to: `/liturgi/${eventId}`,
+            to: `/event/${eventId}?tab=lagu`,
           },
           { label: pageTitle },
         ]}
@@ -233,7 +233,7 @@ export default function LiturgiLaguFormPage() {
         subtitle={t("liturgi.laguFormSubtitle")}
         action={
           <Link
-            to={`/liturgi/${eventId}?tab=lagu`}
+            to={`/event/${eventId}?tab=lagu`}
             className={`${buttonClass("outline")} h-11 w-full sm:w-auto`}
           >
             <ArrowLeft aria-hidden className="size-4" />
@@ -508,7 +508,7 @@ export default function LiturgiLaguFormPage() {
 
         <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
           <Link
-            to={`/liturgi/${eventId}`}
+            to={`/event/${eventId}?tab=lagu`}
             className={`${buttonClass("outline")} h-11 w-full sm:w-auto`}
           >
             {t("liturgi.ministriesCancel")}

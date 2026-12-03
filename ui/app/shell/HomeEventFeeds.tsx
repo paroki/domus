@@ -632,19 +632,11 @@ export function HomeEventFeeds({
 
               <div className="mt-1 flex flex-wrap items-baseline gap-x-3">
                 <Link
-                  to={`/liturgi/${eventId}`}
+                  to={`/event/${eventId}?tab=petugas`}
                   className="-my-2 inline-flex min-h-11 w-fit items-center rounded-sm text-base font-semibold leading-snug text-fg no-underline hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 >
                   {title}
                 </Link>
-                {ev ? (
-                  <Link
-                    to={`/event/${eventId}`}
-                    className="-my-2 inline-flex min-h-11 items-center rounded-sm text-xs font-medium text-primary/85 no-underline hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                  >
-                    {t("home.feeds.viewEventDetail")}
-                  </Link>
-                ) : null}
               </div>
 
               {metaParts.length > 0 ? (
@@ -813,7 +805,7 @@ export function HomeEventFeeds({
           ) : null}
         </div>
         <Link
-          to={`/liturgi/${eventId}`}
+          to={`/event/${eventId}?tab=petugas`}
           className="-my-2 inline-flex min-h-11 w-fit items-center rounded-sm text-base font-semibold leading-snug text-fg no-underline hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         >
           {jadwal.title}
