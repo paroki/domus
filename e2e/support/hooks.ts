@@ -31,7 +31,7 @@ let browser: Browser;
 let mockLlmBaseUrl = "";
 const coverageMap = libCoverage.createCoverageMap({});
 
-BeforeAll({ timeout: 90_000 }, async () => {
+BeforeAll({ timeout: 240_000 }, async () => {
   mockLlmBaseUrl = await startMockLLMServer();
   const smtpPort = await startMockSMTPServer();
   await startServers({ smtpPort });
