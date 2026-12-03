@@ -3517,6 +3517,15 @@
                     "updatedAt": {
                         "type": "string"
                     },
+                    "whatsappAgentPrompt": {
+                        "type": "string"
+                    },
+                    "whatsappGroupJid": {
+                        "type": "string"
+                    },
+                    "whatsappLinkedAt": {
+                        "type": "string"
+                    },
                     "wilayahId": {
                         "type": "string"
                     }
@@ -6194,6 +6203,9 @@
                     "slug": {
                         "type": "string"
                     },
+                    "whatsappAgentPrompt": {
+                        "type": "string"
+                    },
                     "wilayahId": {
                         "type": "string"
                     }
@@ -6933,6 +6945,20 @@
                 "required": [
                     "code"
                 ],
+                "type": "object"
+            },
+            "domain.WhatsAppBindCodeResponse": {
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "command": {
+                        "type": "string"
+                    },
+                    "expiresAt": {
+                        "type": "string"
+                    }
+                },
                 "type": "object"
             },
             "github_com_paroki_domus_internal_agent_domain.SearchSessionsRequest": {
@@ -8352,6 +8378,20 @@
                 "properties": {
                     "data": {
                         "$ref": "#/components/schemas/domain.VerifyExtractResponse"
+                    },
+                    "error": {
+                        "$ref": "#/components/schemas/httpx.ErrorPayload"
+                    },
+                    "meta": {
+                        "$ref": "#/components/schemas/httpx.Meta"
+                    }
+                },
+                "type": "object"
+            },
+            "httpx.Envelope-domain_WhatsAppBindCodeResponse": {
+                "properties": {
+                    "data": {
+                        "$ref": "#/components/schemas/domain.WhatsAppBindCodeResponse"
                     },
                     "error": {
                         "$ref": "#/components/schemas/httpx.ErrorPayload"
@@ -17008,6 +17048,155 @@
                 ]
             }
         },
+        "/orgs/{id}/whatsapp": {
+            "delete": {
+                "description": "Clears the linked WhatsApp group and active bind code on an organization and cleans up its group session (requires org:admin or tenant:paroki-admin).",
+                "operationId": "unlinkOrgWhatsAppGroup",
+                "parameters": [
+                    {
+                        "description": "Organization UUID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Bad Request"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Forbidden"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Not Found"
+                    }
+                },
+                "summary": "Unlink WhatsApp group",
+                "tags": [
+                    "Org"
+                ]
+            }
+        },
+        "/orgs/{id}/whatsapp/bind-code": {
+            "post": {
+                "description": "Generates a 10-minute single-use bind code to link a WhatsApp group to an organization (requires org:admin or tenant:paroki-admin).",
+                "operationId": "generateOrgWhatsAppBindCode",
+                "parameters": [
+                    {
+                        "description": "Organization UUID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-domain_WhatsAppBindCodeResponse"
+                                }
+                            }
+                        },
+                        "description": "OK"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Bad Request"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Forbidden"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Not Found"
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Conflict"
+                    }
+                },
+                "summary": "Generate WhatsApp bind code",
+                "tags": [
+                    "Org"
+                ]
+            }
+        },
         "/ready": {
             "get": {
                 "operationId": "getReady",
@@ -23610,6 +23799,76 @@
                 "summary": "Update user",
                 "tags": [
                     "Users"
+                ]
+            }
+        },
+        "/whatsapp/hooks": {
+            "post": {
+                "description": "Receives inbound GOWA WhatsApp webhooks, verifies HMAC-SHA256 signature fail-closed, and dispatches asynchronously.",
+                "operationId": "whatsappWebhook",
+                "parameters": [
+                    {
+                        "description": "GOWA HMAC-SHA256 webhook signature (sha256=\u003chex\u003e)",
+                        "in": "header",
+                        "name": "X-Hub-Signature-256",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object"
+                            }
+                        },
+                        "text/plain": {
+                            "schema": {
+                                "title": "body",
+                                "type": "object"
+                            }
+                        }
+                    },
+                    "description": "GOWA webhook payload",
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "OK"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Bad Request"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    }
+                },
+                "summary": "WhatsApp GOWA webhook",
+                "tags": [
+                    "WhatsApp"
                 ]
             }
         }

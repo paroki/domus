@@ -1821,6 +1821,46 @@ export interface paths {
     patch: operations["updateOrgPeriode"];
     trace?: never;
   };
+  "/orgs/{id}/whatsapp": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Unlink WhatsApp group
+     * @description Clears the linked WhatsApp group and active bind code on an organization and cleans up its group session (requires org:admin or tenant:paroki-admin).
+     */
+    delete: operations["unlinkOrgWhatsAppGroup"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/orgs/{id}/whatsapp/bind-code": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Generate WhatsApp bind code
+     * @description Generates a 10-minute single-use bind code to link a WhatsApp group to an organization (requires org:admin or tenant:paroki-admin).
+     */
+    post: operations["generateOrgWhatsAppBindCode"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/ready": {
     parameters: {
       query?: never;
@@ -2966,6 +3006,26 @@ export interface paths {
     patch: operations["updateUser"];
     trace?: never;
   };
+  "/whatsapp/hooks": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * WhatsApp GOWA webhook
+     * @description Receives inbound GOWA WhatsApp webhooks, verifies HMAC-SHA256 signature fail-closed, and dispatches asynchronously.
+     */
+    post: operations["whatsappWebhook"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4100,6 +4160,9 @@ export interface components {
       parokiId?: string;
       slug?: string;
       updatedAt?: string;
+      whatsappAgentPrompt?: string;
+      whatsappGroupJid?: string;
+      whatsappLinkedAt?: string;
       wilayahId?: string;
     };
     "domain.OrganizationSearchFilter": {
@@ -4972,6 +5035,7 @@ export interface components {
       name?: string;
       parentId?: string;
       slug?: string;
+      whatsappAgentPrompt?: string;
       wilayahId?: string;
     };
     "domain.UpdateParokiRequest": {
@@ -5223,6 +5287,11 @@ export interface components {
       name?: string;
       phone?: string;
       target?: string;
+    };
+    "domain.WhatsAppBindCodeResponse": {
+      code?: string;
+      command?: string;
+      expiresAt?: string;
     };
     "github_com_paroki_domus_internal_agent_domain.SearchSessionsRequest": {
       cursor?: string;
@@ -5680,6 +5749,11 @@ export interface components {
     };
     "httpx.Envelope-domain_VerifyExtractResponse": {
       data?: components["schemas"]["domain.VerifyExtractResponse"];
+      error?: components["schemas"]["httpx.ErrorPayload"];
+      meta?: components["schemas"]["httpx.Meta"];
+    };
+    "httpx.Envelope-domain_WhatsAppBindCodeResponse": {
+      data?: components["schemas"]["domain.WhatsAppBindCodeResponse"];
       error?: components["schemas"]["httpx.ErrorPayload"];
       meta?: components["schemas"]["httpx.Meta"];
     };
@@ -12474,6 +12548,131 @@ export interface operations {
       };
     };
   };
+  unlinkOrgWhatsAppGroup: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Organization UUID */
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+    };
+  };
+  generateOrgWhatsAppBindCode: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Organization UUID */
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-domain_WhatsAppBindCodeResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+    };
+  };
   getReady: {
     parameters: {
       query?: never;
@@ -17743,6 +17942,53 @@ export interface operations {
       };
       /** @description Unprocessable Entity */
       422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+    };
+  };
+  whatsappWebhook: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description GOWA HMAC-SHA256 webhook signature (sha256=<hex>) */
+        "X-Hub-Signature-256": string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    /** @description GOWA webhook payload */
+    requestBody: {
+      content: {
+        "application/json": Record<string, never>;
+        "text/plain": Record<string, never>;
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
         headers: {
           [name: string]: unknown;
         };
