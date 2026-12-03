@@ -1,6 +1,7 @@
 package gowa_test
 
 import (
+	"bytes"
 	"context"
 	"crypto/hmac"
 	"crypto/sha256"
@@ -9,6 +10,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
 	"github.com/paroki/domus/internal/platform/gowa"
 	"github.com/stretchr/testify/assert"
@@ -196,4 +198,135 @@ func TestClient_SendMessage_InvalidJID(t *testing.T) {
 	err = c.SendMessage(context.Background(), "+6281234567890", "hello")
 	require.Error(t, err)
 	assert.ErrorIs(t, err, gowa.ErrInvalidJID)
+}
+
+func TestClient_HasWebhookSecret_And_SendMessageReply(t *testing.T) {
+	var gotBody map[string]string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		require.NoError(t, json.NewDecoder(r.Body).Decode(&gotBody))
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer srv.Close()
+
+	cNoSecret, err := gowa.New(gowa.Config{BaseURL: srv.URL})
+	require.NoError(t, err)
+	assert.False(t, cNoSecret.HasWebhookSecret())
+	var nilClient *gowa.Client
+	assert.False(t, nilClient.HasWebhookSecret())
+
+	cWithSecret, err := gowa.New(gowa.Config{BaseURL: srv.URL, WebhookSecret: "sec"})
+	require.NoError(t, err)
+	assert.True(t, cWithSecret.HasWebhookSecret())
+
+	require.NoError(t, cWithSecret.SendMessageReply(context.Background(), "120363000111222@g.us", "Siap!", "msg-42"))
+	assert.Equal(t, "120363000111222@g.us", gotBody["phone"])
+	assert.Equal(t, "Siap!", gotBody["message"])
+	assert.Equal(t, "msg-42", gotBody["reply_message_id"])
+}
+
+func TestClient_GetDeviceInfo(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		assert.Equal(t, http.MethodGet, r.Method)
+		assert.Equal(t, "/devices/dev-01", r.URL.Path)
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte(`{"code":"SUCCESS","results":{"jid":"628999000111:12@s.whatsapp.net"}}`))
+	}))
+	defer srv.Close()
+
+	c, err := gowa.New(gowa.Config{BaseURL: srv.URL, DeviceID: "dev-01"})
+	require.NoError(t, err)
+
+	jid, err := c.GetDeviceInfo(context.Background())
+	require.NoError(t, err)
+	assert.Equal(t, "628999000111:12@s.whatsapp.net", jid)
+
+	cNoDev, err := gowa.New(gowa.Config{BaseURL: srv.URL})
+	require.NoError(t, err)
+	_, err = cNoDev.GetDeviceInfo(context.Background())
+	require.Error(t, err)
+}
+
+func TestClient_GetChatMessages(t *testing.T) {
+	t.Run("parses results.data and applies default timeout", func(t *testing.T) {
+		var gotPath, gotLimit string
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			gotPath = r.URL.Path
+			gotLimit = r.URL.Query().Get("limit")
+			w.WriteHeader(http.StatusOK)
+			_, _ = w.Write([]byte(`{
+				"code": "SUCCESS",
+				"results": {
+					"data": [
+						{"id":"m1","sender_jid":"628111@s.whatsapp.net","sender_name":"Ana","content":"Halo"},
+						{"message_id":"m2","from":"628222@s.whatsapp.net","push_name":"Budi","body":"Hai","from_me":true}
+					]
+				}
+			}`))
+		}))
+		defer srv.Close()
+
+		c, err := gowa.New(gowa.Config{BaseURL: srv.URL})
+		require.NoError(t, err)
+
+		msgs, err := c.GetChatMessages(context.Background(), "120363000111222@g.us", 15)
+		require.NoError(t, err)
+		assert.Equal(t, "/chat/120363000111222@g.us/messages", gotPath)
+		assert.Equal(t, "15", gotLimit)
+		require.Len(t, msgs, 2)
+		assert.Equal(t, "m1", msgs[0].ID)
+		assert.Equal(t, "Ana", msgs[0].SenderName)
+		assert.Equal(t, "Halo", msgs[0].Content)
+		assert.Equal(t, "m2", msgs[1].ID)
+		assert.True(t, msgs[1].IsFromMe)
+	})
+
+	t.Run("honors tighter caller deadline", func(t *testing.T) {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			time.Sleep(150 * time.Millisecond)
+			w.WriteHeader(http.StatusOK)
+		}))
+		defer srv.Close()
+
+		c, err := gowa.New(gowa.Config{BaseURL: srv.URL})
+		require.NoError(t, err)
+
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Millisecond)
+		defer cancel()
+		_, err = c.GetChatMessages(ctx, "120363000111222@g.us", 10)
+		require.Error(t, err)
+		assert.ErrorIs(t, err, context.DeadlineExceeded)
+	})
+}
+
+func TestClient_DownloadMedia_MaxBytes(t *testing.T) {
+	payload := bytes.Repeat([]byte("A"), 1024)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/statics/ok.jpg":
+			w.WriteHeader(http.StatusOK)
+			_, _ = w.Write(payload[:512])
+		case "/statics/chunked-too-big.bin":
+			// Flush headers without Content-Length to exercise io.LimitReader cap.
+			w.Header().Set("Content-Type", "application/octet-stream")
+			w.WriteHeader(http.StatusOK)
+			if f, ok := w.(http.Flusher); ok {
+				f.Flush()
+			}
+			_, _ = w.Write(payload)
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer srv.Close()
+
+	c, err := gowa.New(gowa.Config{BaseURL: srv.URL})
+	require.NoError(t, err)
+
+	got, err := c.DownloadMedia(context.Background(), "statics/ok.jpg", 512)
+	require.NoError(t, err)
+	assert.Len(t, got, 512)
+
+	_, err = c.DownloadMedia(context.Background(), "/statics/chunked-too-big.bin", 512)
+	require.Error(t, err)
+	assert.ErrorIs(t, err, gowa.ErrMediaTooLarge)
 }

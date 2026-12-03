@@ -268,6 +268,9 @@ func New(db *ent.Client, enforcer *authz.Enforcer, cfg Config, logger *slog.Logg
 	if opt.telegramClient != nil {
 		h.SetTelegramClient(opt.telegramClient)
 	}
+	if opt.gowaClient != nil {
+		h.SetGowaClient(opt.gowaClient)
+	}
 	return &Feature{
 		service:               svc,
 		handler:               h,
@@ -701,6 +704,11 @@ func (f *Feature) CompleteTelegramLink(ctx context.Context, token, chatID, displ
 // SetTelegramMessageHandler sets a fallback handler for non-/start Telegram webhook messages.
 func (f *Feature) SetTelegramMessageHandler(fn func(context.Context, telegram.Update) error) {
 	f.handler.SetTelegramMessageHandler(fn)
+}
+
+// SetWhatsAppWebhookHandler sets the non-blocking callback invoked on verified inbound GOWA webhooks.
+func (f *Feature) SetWhatsAppWebhookHandler(fn func(gowa.WebhookPayload)) {
+	f.handler.SetWhatsAppWebhookHandler(fn)
 }
 
 // GetUser returns an active user's profile by ID.

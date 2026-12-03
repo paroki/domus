@@ -27,6 +27,9 @@ const (
 // ErrInvalidJID indicates that GOWA rejected the target because it is not registered on WhatsApp.
 var ErrInvalidJID = errors.New("gowa: phone number is not registered on whatsapp")
 
+// ErrMediaTooLarge indicates that downloaded media exceeded the configured byte ceiling.
+var ErrMediaTooLarge = errors.New("gowa: media exceeds maximum size")
+
 var e164Re = regexp.MustCompile(`^\+[1-9][0-9]{6,14}$`)
 
 // Config configures a GOWA (go-whatsapp-web-multidevice) REST Client.
@@ -75,6 +78,11 @@ func New(cfg Config) (*Client, error) {
 	}, nil
 }
 
+// HasWebhookSecret reports whether the client has a non-empty webhook signing secret configured.
+func (c *Client) HasWebhookSecret() bool {
+	return c != nil && c.webhookSecret != ""
+}
+
 // VerifyWebhookSignature validates GOWA's X-Hub-Signature-256 header using this client's secret.
 func (c *Client) VerifyWebhookSignature(body []byte, signatureHeader string) bool {
 	if c == nil {
@@ -105,6 +113,11 @@ func FormatTargetJID(target string) (string, error) {
 
 // SendMessage sends a WhatsApp text message to target (E.164, personal JID, or @g.us group JID) via GOWA POST /send/message.
 func (c *Client) SendMessage(ctx context.Context, target, message string) error {
+	return c.SendMessageReply(ctx, target, message, "")
+}
+
+// SendMessageReply sends a WhatsApp text message to target, optionally quoting replyMessageID.
+func (c *Client) SendMessageReply(ctx context.Context, target, message, replyMessageID string) error {
 	if strings.TrimSpace(message) == "" {
 		return errors.New("gowa: message text is required")
 	}
@@ -112,10 +125,180 @@ func (c *Client) SendMessage(ctx context.Context, target, message string) error 
 	if err != nil {
 		return err
 	}
-	return c.postJSON(ctx, "/send/message", map[string]string{
+	payload := map[string]string{
 		"phone":   jid,
 		"message": message,
-	})
+	}
+	if replyID := strings.TrimSpace(replyMessageID); replyID != "" {
+		payload["reply_message_id"] = replyID
+	}
+	return c.postJSON(ctx, "/send/message", payload)
+}
+
+// ChatMessage represents a message returned by GOWA GET /chat/{jid}/messages.
+type ChatMessage struct {
+	ID         string `json:"id"`
+	SenderJID  string `json:"sender_jid"`
+	SenderName string `json:"sender_name,omitempty"`
+	Content    string `json:"content"`
+	Timestamp  string `json:"timestamp,omitempty"`
+	IsFromMe   bool   `json:"is_from_me,omitempty"`
+}
+
+// GetDeviceInfo fetches the configured device's info via GET /devices/{device_id} and returns its WhatsApp JID.
+func (c *Client) GetDeviceInfo(ctx context.Context) (string, error) {
+	if c.deviceID == "" {
+		return "", errors.New("gowa: device ID is required")
+	}
+	path := "/devices/" + url.PathEscape(c.deviceID)
+	body, err := c.getBytes(ctx, path, 0)
+	if err != nil {
+		return "", err
+	}
+	var resp struct {
+		Results struct {
+			JID string `json:"jid"`
+		} `json:"results"`
+	}
+	if err := json.Unmarshal(body, &resp); err != nil {
+		return "", fmt.Errorf("gowa: decode %s response: %w", path, err)
+	}
+	jid := strings.TrimSpace(resp.Results.JID)
+	if jid == "" {
+		return "", fmt.Errorf("gowa: %s response missing results.jid", path)
+	}
+	return jid, nil
+}
+
+// GetChatMessages fetches recent messages for groupJID via GET /chat/{jid}/messages?limit={limit}.
+// Applies a default 3-second timeout when ctx has no tighter deadline.
+func (c *Client) GetChatMessages(ctx context.Context, groupJID string, limit int) ([]ChatMessage, error) {
+	jid, err := FormatTargetJID(groupJID)
+	if err != nil {
+		return nil, err
+	}
+	if limit <= 0 {
+		limit = 15
+	}
+	if deadline, ok := ctx.Deadline(); !ok || time.Until(deadline) > 3*time.Second {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, 3*time.Second)
+		defer cancel()
+	}
+
+	path := fmt.Sprintf("/chat/%s/messages?limit=%d", url.PathEscape(jid), limit)
+	body, err := c.getBytes(ctx, path, 0)
+	if err != nil {
+		return nil, err
+	}
+
+	var envelope struct {
+		Results json.RawMessage `json:"results"`
+	}
+	if err := json.Unmarshal(body, &envelope); err != nil {
+		return nil, fmt.Errorf("gowa: decode %s response: %w", path, err)
+	}
+	if len(bytes.TrimSpace(envelope.Results)) == 0 {
+		return nil, nil
+	}
+
+	var rawItems []json.RawMessage
+	var wrapped struct {
+		Data []json.RawMessage `json:"data"`
+	}
+	if json.Unmarshal(envelope.Results, &wrapped) == nil && wrapped.Data != nil {
+		rawItems = wrapped.Data
+	} else if err := json.Unmarshal(envelope.Results, &rawItems); err != nil {
+		return nil, fmt.Errorf("gowa: decode %s messages: %w", path, err)
+	}
+
+	msgs := make([]ChatMessage, 0, len(rawItems))
+	for _, raw := range rawItems {
+		var item struct {
+			ID         string `json:"id"`
+			MessageID  string `json:"message_id"`
+			SenderJID  string `json:"sender_jid"`
+			From       string `json:"from"`
+			Sender     string `json:"sender"`
+			SenderName string `json:"sender_name"`
+			PushName   string `json:"push_name"`
+			Content    string `json:"content"`
+			Body       string `json:"body"`
+			Message    string `json:"message"`
+			Timestamp  string `json:"timestamp"`
+			CreatedAt  string `json:"created_at"`
+			IsFromMe   *bool  `json:"is_from_me"`
+			FromMe     *bool  `json:"from_me"`
+		}
+		if err := json.Unmarshal(raw, &item); err != nil {
+			continue
+		}
+		msg := ChatMessage{
+			ID:         firstNonEmpty(item.ID, item.MessageID),
+			SenderJID:  firstNonEmpty(item.SenderJID, item.From, item.Sender),
+			SenderName: firstNonEmpty(item.SenderName, item.PushName),
+			Content:    firstNonEmpty(item.Content, item.Body, item.Message),
+			Timestamp:  firstNonEmpty(item.Timestamp, item.CreatedAt),
+		}
+		if item.IsFromMe != nil {
+			msg.IsFromMe = *item.IsFromMe
+		} else if item.FromMe != nil {
+			msg.IsFromMe = *item.FromMe
+		}
+		msgs = append(msgs, msg)
+	}
+	return msgs, nil
+}
+
+// DownloadMedia downloads media from a GOWA URL, relative path, or message ID, enforcing maxBytes.
+func (c *Client) DownloadMedia(ctx context.Context, mediaURLOrID string, maxBytes int64) ([]byte, error) {
+	target := strings.TrimSpace(mediaURLOrID)
+	if target == "" {
+		return nil, errors.New("gowa: media URL or ID is required")
+	}
+	if maxBytes <= 0 {
+		return nil, errors.New("gowa: maxBytes must be positive")
+	}
+
+	var fullURL string
+	attachAuth := true
+	switch {
+	case strings.HasPrefix(target, "http://") || strings.HasPrefix(target, "https://"):
+		fullURL = target
+		attachAuth = strings.HasPrefix(target, c.baseURL)
+	case strings.HasPrefix(target, "/"):
+		fullURL = c.baseURL + target
+	case strings.Contains(target, "/"):
+		fullURL = c.baseURL + "/" + target
+	default:
+		fullURL = c.baseURL + "/message/" + url.PathEscape(target) + "/download"
+	}
+
+	req, err := c.newRequest(ctx, http.MethodGet, fullURL, nil, attachAuth)
+	if err != nil {
+		return nil, err
+	}
+	resp, err := c.httpClient.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("gowa: download media request failed: %w", err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		body, _ := io.ReadAll(io.LimitReader(resp.Body, 512))
+		return nil, fmt.Errorf("gowa: download media returned HTTP %d: %s", resp.StatusCode, strings.TrimSpace(string(body)))
+	}
+	if resp.ContentLength > maxBytes {
+		return nil, fmt.Errorf("%w: content-length %d > %d", ErrMediaTooLarge, resp.ContentLength, maxBytes)
+	}
+	data, err := io.ReadAll(io.LimitReader(resp.Body, maxBytes+1))
+	if err != nil {
+		return nil, fmt.Errorf("gowa: read media body: %w", err)
+	}
+	if int64(len(data)) > maxBytes {
+		return nil, fmt.Errorf("%w: limit %d bytes", ErrMediaTooLarge, maxBytes)
+	}
+	return data, nil
 }
 
 // SendChatPresence sends a transient chat presence indicator (e.g. "composing") via GOWA POST /send/chat-presence.
@@ -134,23 +317,61 @@ func (c *Client) SendChatPresence(ctx context.Context, target, action string) er
 	})
 }
 
+func (c *Client) newRequest(ctx context.Context, method, fullURL string, body io.Reader, attachAuth bool) (*http.Request, error) {
+	req, err := http.NewRequestWithContext(ctx, method, fullURL, body)
+	if err != nil {
+		return nil, fmt.Errorf("gowa: build request: %w", err)
+	}
+	if attachAuth {
+		if c.basicUser != "" || c.basicPass != "" {
+			req.SetBasicAuth(c.basicUser, c.basicPass)
+		}
+		if c.deviceID != "" {
+			req.Header.Set(DeviceIDHeader, c.deviceID)
+		}
+	}
+	return req, nil
+}
+
+func (c *Client) getBytes(ctx context.Context, path string, maxBytes int64) ([]byte, error) {
+	req, err := c.newRequest(ctx, http.MethodGet, c.baseURL+path, nil, true)
+	if err != nil {
+		return nil, err
+	}
+	resp, err := c.httpClient.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("gowa: %s request failed: %w", path, err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		body, _ := io.ReadAll(io.LimitReader(resp.Body, 512))
+		return nil, fmt.Errorf("gowa: %s returned HTTP %d: %s", path, resp.StatusCode, strings.TrimSpace(string(body)))
+	}
+	if maxBytes <= 0 {
+		maxBytes = 2 << 20 // 2 MiB ceiling for JSON API responses
+	}
+	data, err := io.ReadAll(io.LimitReader(resp.Body, maxBytes+1))
+	if err != nil {
+		return nil, fmt.Errorf("gowa: read %s response: %w", path, err)
+	}
+	if int64(len(data)) > maxBytes {
+		return nil, fmt.Errorf("gowa: %s response exceeds %d bytes", path, maxBytes)
+	}
+	return data, nil
+}
+
 func (c *Client) postJSON(ctx context.Context, path string, payload any) error {
 	rawBody, err := json.Marshal(payload)
 	if err != nil {
 		return fmt.Errorf("gowa: marshal %s request: %w", path, err)
 	}
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.baseURL+path, bytes.NewReader(rawBody))
+	req, err := c.newRequest(ctx, http.MethodPost, c.baseURL+path, bytes.NewReader(rawBody), true)
 	if err != nil {
-		return fmt.Errorf("gowa: build request: %w", err)
+		return err
 	}
 	req.Header.Set("Content-Type", "application/json")
-	if c.basicUser != "" || c.basicPass != "" {
-		req.SetBasicAuth(c.basicUser, c.basicPass)
-	}
-	if c.deviceID != "" {
-		req.Header.Set(DeviceIDHeader, c.deviceID)
-	}
 
 	resp, err := c.httpClient.Do(req)
 	if err != nil {
@@ -172,8 +393,16 @@ func (c *Client) postJSON(ctx context.Context, path string, payload any) error {
 	return nil
 }
 
+func firstNonEmpty(vals ...string) string {
+	for _, v := range vals {
+		if trimmed := strings.TrimSpace(v); trimmed != "" {
+			return trimmed
+		}
+	}
+	return ""
+}
+
 // VerifyWebhookSignature validates GOWA's X-Hub-Signature-256 ("sha256=<hex>") header in constant time.
-// ponytail: APP_GOWA_WEBHOOK_SECRET env wiring deferred to Phase 6 MVP-6.4.
 func VerifyWebhookSignature(secret string, body []byte, signatureHeader string) bool {
 	if secret == "" {
 		return false

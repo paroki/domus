@@ -10,6 +10,7 @@ import (
 
 	"github.com/gofiber/fiber/v3"
 	"github.com/google/uuid"
+	"github.com/paroki/domus/internal/platform/gowa"
 	"github.com/paroki/domus/internal/platform/httpx"
 	"github.com/paroki/domus/internal/platform/telegram"
 	"github.com/paroki/domus/internal/user/service"
@@ -23,6 +24,9 @@ type Handler struct {
 	tgMu             sync.RWMutex
 	telegramClient   *telegram.Client
 	telegramFallback func(context.Context, telegram.Update) error
+	gowaMu           sync.RWMutex
+	gowaClient       *gowa.Client
+	whatsappHandler  func(gowa.WebhookPayload)
 	vapidMu          sync.RWMutex
 	vapidPublicKey   string
 }
@@ -62,6 +66,32 @@ func (h *Handler) getTelegramClient() *telegram.Client {
 // SetTelegramMessageHandler sets a fallback handler for non-/start Telegram webhook messages.
 func (h *Handler) SetTelegramMessageHandler(fn func(context.Context, telegram.Update) error) {
 	h.telegramFallback = fn
+}
+
+// SetGowaClient sets the GOWA client used for WhatsApp webhook signature verification.
+func (h *Handler) SetGowaClient(c *gowa.Client) {
+	h.gowaMu.Lock()
+	defer h.gowaMu.Unlock()
+	h.gowaClient = c
+}
+
+func (h *Handler) getGowaClient() *gowa.Client {
+	h.gowaMu.RLock()
+	defer h.gowaMu.RUnlock()
+	return h.gowaClient
+}
+
+// SetWhatsAppWebhookHandler sets the non-blocking callback invoked on verified inbound GOWA webhooks.
+func (h *Handler) SetWhatsAppWebhookHandler(fn func(gowa.WebhookPayload)) {
+	h.gowaMu.Lock()
+	defer h.gowaMu.Unlock()
+	h.whatsappHandler = fn
+}
+
+func (h *Handler) getWhatsAppWebhookHandler() func(gowa.WebhookPayload) {
+	h.gowaMu.RLock()
+	defer h.gowaMu.RUnlock()
+	return h.whatsappHandler
 }
 
 // Register mounts /auth, /me, and /users routes onto api (/api).
@@ -106,6 +136,7 @@ func (h *Handler) Register(
 	me.Get("/umat", h.GetMyUmat)
 
 	api.Post("/telegram/hooks", h.TelegramWebhook)
+	api.Post("/whatsapp/hooks", h.WhatsAppWebhook)
 
 	users := api.Group("/users", authMW, requireAuth)
 	users.Post("/search", requireUsersRead, h.SearchUsers)
