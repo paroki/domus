@@ -41,9 +41,7 @@ export function LoginWizard({
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const redirectTo = sanitizeRedirect(params.get("redirect"));
-  const initialInviteCode = (params.get("inviteCode") ?? "")
-    .replace(/\s+/g, "")
-    .toLowerCase();
+  const initialInviteCode = params.get("inviteCode") ?? "";
 
   const {
     data: authConfig,
@@ -61,7 +59,7 @@ export function LoginWizard({
 
   const [wizardStep, setWizardStep] = useState<WizardStep>(initialStep);
   const [userPath, setUserPath] = useState<UserPathType>(
-    initialInviteCode ? "new" : "existing",
+    initialInviteCode.trim() ? "new" : "existing",
   );
   const [otpStep, setOtpStep] = useState<"target" | "code">("target");
   const [target, setTarget] = useState("");
@@ -357,11 +355,7 @@ export function LoginWizard({
                             }
                             value={inviteCode}
                             onChange={(e) => {
-                              setInviteCode(
-                                e.target.value
-                                  .replace(/\s+/g, "")
-                                  .toLowerCase(),
-                              );
+                              setInviteCode(e.target.value);
                               if (errorMsg) setErrorMsg(null);
                             }}
                             autoCapitalize="none"
