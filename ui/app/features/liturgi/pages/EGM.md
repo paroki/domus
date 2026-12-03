@@ -2,14 +2,15 @@
 
 ## Overview
 
-Route pages for liturgical schedule listing, creation, ministry (`bidang`) coordinator mapping, schedule details, minister assignment/response, and song selection.
+Route pages for liturgical schedule listing, ministry (`bidang`) coordinator mapping, minister assignment/response, song selection, and legacy redirects into the unified event detail.
 
 ## Interface
 
 - `meta`, `default` (`LiturgiJadwalPage`) [LiturgiJadwalPage.tsx:LiturgiJadwalPage] — Searchable liturgical schedule directory (`/liturgi`).
-- `meta`, `default` (`LiturgiJadwalCreatePage`) [LiturgiJadwalCreatePage.tsx:LiturgiJadwalCreatePage] — New liturgical schedule creation form (`/liturgi/new`).
+- `default` (`LiturgiNewRedirectPage`) [LiturgiNewRedirectPage.tsx] — Redirects `/liturgi/new` to `/event/new?jenis=misa`.
 - `meta`, `default` (`LiturgiBidangPage`) [LiturgiBidangPage.tsx:LiturgiBidangPage] — Liturgical ministry-to-organization mapping page (`/liturgi/bidang`).
-- `meta`, `default` (`LiturgiDetailPage`) [LiturgiDetailPage.tsx:LiturgiDetailPage] — Schedule detail view managing ministers, substitute approvals, songs, and RSVPs (`/liturgi/:eventId`).
+- `default` (`LiturgiDetailRedirectPage`) [LiturgiDetailRedirectPage.tsx] — Redirects `/liturgi/:eventId` to `/event/:eventId?tab=petugas|lagu`.
+- `default` (`LiturgiEditRedirectPage`) [LiturgiEditRedirectPage.tsx] — Redirects `/liturgi/:eventId/edit` to the unified event detail edit mode.
 - `meta`, `default` (`LiturgiPetugasFormPage`) [LiturgiPetugasFormPage.tsx:LiturgiPetugasFormPage] — Add/edit liturgical minister assignment (`/liturgi/:eventId/petugas/new`, `/liturgi/:eventId/petugas/:petugasId/edit`).
 - `meta`, `default` (`LiturgiPetugasRespondPage`) [LiturgiPetugasRespondPage.tsx:LiturgiPetugasRespondPage] — Minister confirmation/decline and substitute proposal page (`/liturgi/:eventId/petugas/:petugasId/respond`).
 - `meta`, `default` (`LiturgiLaguFormPage`) [LiturgiLaguFormPage.tsx:LiturgiLaguFormPage] — Add/edit liturgical song with Cantus songbook search (`/liturgi/:eventId/lagu/new`, `/liturgi/:eventId/lagu/:laguId/edit`).
@@ -20,7 +21,7 @@ Route pages for liturgical schedule listing, creation, ministry (`bidang`) coord
 
 ## Side Effects
 
-- Executes liturgical schedule, bidang, petugas, respond, approve-pengganti, and lagu mutations via `mutateAsync` [LiturgiBidangPage.tsx:LiturgiBidangPage] [LiturgiDetailPage.tsx:LiturgiDetailPage] [LiturgiJadwalCreatePage.tsx:LiturgiJadwalCreatePage] [LiturgiPetugasFormPage.tsx:LiturgiPetugasFormPage] [LiturgiPetugasRespondPage.tsx:LiturgiPetugasRespondPage] [LiturgiLaguFormPage.tsx:LiturgiLaguFormPage].
+- Executes liturgical schedule, bidang, petugas, respond, approve-pengganti, and lagu mutations via `mutateAsync` [LiturgiBidangPage.tsx:LiturgiBidangPage] [LiturgiPetugasFormPage.tsx:LiturgiPetugasFormPage] [LiturgiPetugasRespondPage.tsx:LiturgiPetugasRespondPage] [LiturgiLaguFormPage.tsx:LiturgiLaguFormPage].
 - Manages debounce timers via `window.setTimeout`/`window.clearTimeout` for schedule and Cantus searches [LiturgiJadwalPage.tsx:LiturgiJadwalPage] [LiturgiLaguFormPage.tsx:LiturgiLaguFormPage].
 
 ## Verification

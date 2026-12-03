@@ -8,7 +8,8 @@ Route pages for listing parish events, creating new (optionally recurring) event
 
 - `meta`, `default` (`EventsPage`) [EventsPage.tsx:EventsPage] — Event directory with filtering, lifecycle badges, and quick RSVP actions (`/event`).
 - `meta`, `default` (`EventCreatePage`) [EventCreatePage.tsx:EventCreatePage] — Event creation form with recurrence, visibility, and media upload support (`/event/new`).
-- `meta`, `default` (`EventDetailPage`) [EventDetailPage.tsx:EventDetailPage] — Event detail, inline editing, deletion, attachments, and RSVP management (`/event/:eventId`).
+- `meta`, `default` (`EventDetailPage`) [EventDetailPage.tsx:EventDetailPage] — Contextual tabbed event detail (info/petugas/lagu/rsvp), inline editing (`?edit=1`), deletion, and attachments. Rendered via `UnifiedEventDetailPage` at `/event/:eventId`; liturgi tabs come from `useLiturgiEventExtension` for parish Mass events.
+- `meta`, `default` (`EventRsvpPage`) [EventRsvpPage.tsx:EventRsvpPage] — RSVP page (`/event/:eventId/rsvp`).
 
 ## Invariants
 

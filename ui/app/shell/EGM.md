@@ -8,7 +8,8 @@ Authenticated application shell providing the persistent header (with tenant/par
 
 - `default` (`AppShell`) [AppShell.tsx:AppShell] — Authenticated layout wrapper syncing `me.activeKeuskupanId`/`me.activeParokiId` into the API client, rendering `<Header />`, `<Outlet />`, and conditionally `<AgentBottomDock />`.
 - `Header` [Header.tsx:Header] — Top navigation bar with home/agent links, searchable tenant/paroki switcher dropdown, user menu, logout trigger, and `<ThemeToggle />`.
-- `HomeEventFeeds` [HomeEventFeeds.tsx:HomeEventFeeds] — Combined upcoming events and liturgical duty assignments feed with inline RSVP and duty-response actions.
+- `HomeEventFeeds` [HomeEventFeeds.tsx:HomeEventFeeds] — Combined upcoming events and liturgical duty assignments feed with inline RSVP and duty-response actions; duty cards link to `/event/:eventId?tab=petugas`.
+- `meta`, `default` (`UnifiedEventDetailPage`) [UnifiedEventDetailPage.tsx:UnifiedEventDetailPage] — Mounted at `/event/:eventId`; renders `EventDetailPage` with the liturgi extension (`useLiturgiEventExtension`) for parish Mass events.
 - `meta`, `default` (`HomePage`) [HomePage.tsx:HomePage] — Landing page switching between Event Feeds and the searchable role-filtered app launcher menu, with active paroki onboarding prompt when none is selected.
 - `ThemeToggle` [ThemeToggle.tsx:ThemeToggle] — Accessible menuitem controls cycling color mode (`system` → `light` → `dark`) and palette (`green` ↔ `terracotta`).
 
