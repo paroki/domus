@@ -251,6 +251,7 @@ var DefaultSongParts = []string{
 	"bpi",
 	"persembahan",
 	"sanctus",
+	"pater-noster",
 	"agnus-dei",
 	"komuni",
 	"madah-syukur",

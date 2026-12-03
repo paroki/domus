@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"slices"
 	"strings"
 
 	"github.com/google/uuid"
@@ -46,24 +47,20 @@ func (s *Service) canManageLagu(ctx context.Context, p authx.Principal, eventID 
 	return false, nil
 }
 
-func (s *Service) validateSongPart(ctx context.Context, parokiID uuid.UUID, bagian string) (string, error) {
+func defaultSongPartUrutan(bagian string) int {
+	if idx := slices.Index(domain.DefaultSongParts, strings.ToLower(strings.TrimSpace(bagian))); idx >= 0 {
+		return idx + 1
+	}
+	return 0
+}
+
+func (s *Service) validateSongPart(_ context.Context, _ uuid.UUID, bagian string) (string, error) {
 	b := strings.TrimSpace(bagian)
-	if !domain.IsValidSongPartSlug(b) {
-		return "", domain.ValidationError("bagian", "INVALID_SONG_PART", "Invalid liturgical song part slug.")
+	n := len([]rune(b))
+	if n == 0 || n > 64 {
+		return "", domain.ValidationError("bagian", "INVALID_SONG_PART", "Song part must be between 1 and 64 characters.")
 	}
-	if domain.IsDefaultSongPart(b) {
-		return b, nil
-	}
-	if s.refs != nil {
-		ok, err := s.refs.HasActiveLookup(ctx, parokiID, "liturgi_song_part", b)
-		if err != nil {
-			return "", err
-		}
-		if ok {
-			return b, nil
-		}
-	}
-	return "", domain.ValidationError("bagian", "INVALID_SONG_PART", "Unknown liturgical song part slug.")
+	return b, nil
 }
 
 func (s *Service) resolveCantus(ctx context.Context, cantusID *uuid.UUID) (*CantusInfo, error) {
@@ -133,7 +130,7 @@ func (s *Service) CreateLagu(
 		return domain.LiturgiLaguResponse{}, domain.ValidationError("judul", "REQUIRED", "Song title is required when cantusId is not provided.")
 	}
 
-	urutan := 0
+	urutan := defaultSongPartUrutan(bagian)
 	if req.Urutan != nil {
 		urutan = *req.Urutan
 	}

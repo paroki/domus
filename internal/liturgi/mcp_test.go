@@ -372,6 +372,48 @@ func (s *LiturgiMCPSuite) TestLiturgiMCP_All9ToolsAndTimezoneNormalization() {
 	}, &laguOut)
 	s.Equal("Datanglah Ya Roh Pencipta", laguOut.Judul)
 
+	// 8b. liturgi_set_lagu supports pater-noster and custom section names
+	var paterOut liturgi.MCPLiturgiLagu
+	s.callTool(adminSession, adminCookies, parokiID, 1701, "liturgi_set_lagu", map[string]any{
+		"action":  "set",
+		"eventId": sched.ID,
+		"bagian":  "pater-noster",
+		"judul":   "Bapa Kami (Putut)",
+	}, &paterOut)
+	s.Equal("pater-noster", paterOut.Bagian)
+
+	var customOut liturgi.MCPLiturgiLagu
+	s.callTool(adminSession, adminCookies, parokiID, 1702, "liturgi_set_lagu", map[string]any{
+		"action":  "set",
+		"eventId": sched.ID,
+		"bagian":  "Malam Kudus",
+		"judul":   "Malam Kudus",
+	}, &customOut)
+	s.Equal("Malam Kudus", customOut.Bagian)
+
+	// 8c. liturgi_set_lagu batch mode via items[] (create, custom section, and partial error reporting)
+	var batchOut liturgi.LiturgiSetLaguBatchOutput
+	s.callTool(adminSession, adminCookies, parokiID, 1703, "liturgi_set_lagu", map[string]any{
+		"eventId": sched.ID,
+		"items": []map[string]any{
+			{
+				"bagian": "penutup",
+				"judul":  "Hai Dunia Gembiralah",
+				"urutan": 12,
+			},
+			{
+				"bagian": "   ",
+				"judul":  "Invalid Bagian",
+			},
+		},
+	}, &batchOut)
+	s.Equal(1, batchOut.Succeeded)
+	s.Equal(1, batchOut.Failed)
+	s.Require().Len(batchOut.Results, 2)
+	s.Require().NotNil(batchOut.Results[0].Lagu)
+	s.Equal("penutup", batchOut.Results[0].Lagu.Bagian)
+	s.NotEmpty(batchOut.Results[1].Error)
+
 	// Verify populated petugas & lagu via liturgi_list_misa
 	var getOut liturgi.LiturgiListJadwalOutput
 	s.callTool(adminSession, adminCookies, parokiID, 18, "liturgi_list_misa", map[string]any{
@@ -379,7 +421,7 @@ func (s *LiturgiMCPSuite) TestLiturgiMCP_All9ToolsAndTimezoneNormalization() {
 	}, &getOut)
 	s.Require().Len(getOut.Schedules, 1)
 	s.Require().Len(getOut.Schedules[0].Petugas, 1)
-	s.Require().Len(getOut.Schedules[0].Lagu, 1)
+	s.Require().Len(getOut.Schedules[0].Lagu, 4)
 
 	// Remove lagu & petugas via action="remove"
 	var delOut liturgi.LiturgiDeleteOutput

@@ -195,13 +195,12 @@ type LiturgiApprovePenggantiInput struct {
 	MarkConfirmed bool   `json:"markConfirmed,omitempty"`
 }
 
-// LiturgiSetLaguInput is the input schema for liturgi_set_lagu.
-type LiturgiSetLaguInput struct {
-	Action        string  `json:"action" jsonschema:"Action to perform: set or remove"`
-	EventID       string  `json:"eventId"`
+// LiturgiSetLaguItem represents a single song entry operation inside liturgi_set_lagu.
+type LiturgiSetLaguItem struct {
+	Action        string  `json:"action,omitempty" jsonschema:"Action for this item: set or remove (defaults to top-level action or set)"`
 	LaguID        string  `json:"laguId,omitempty" jsonschema:"Required for remove, or to update an existing song entry on set"`
 	Urutan        *int    `json:"urutan,omitempty"`
-	Bagian        *string `json:"bagian,omitempty"`
+	Bagian        *string `json:"bagian,omitempty" jsonschema:"Song part/section: standard slug (pembuka, kyrie, gloria, mazmur, bpi, persembahan, sanctus, pater-noster, agnus-dei, komuni, madah-syukur, penutup, lainnya), parish liturgi_song_part lookup code, or any custom section name (e.g. Malam Kudus)"`
 	CantusID      string  `json:"cantusId,omitempty"`
 	ClearCantusID *bool   `json:"clearCantusId,omitempty"`
 	Sumber        *string `json:"sumber,omitempty"`
@@ -209,6 +208,38 @@ type LiturgiSetLaguInput struct {
 	Judul         *string `json:"judul,omitempty"`
 	NadaDasar     *string `json:"nadaDasar,omitempty"`
 	Note          *string `json:"note,omitempty"`
+}
+
+// LiturgiSetLaguInput is the input schema for liturgi_set_lagu.
+type LiturgiSetLaguInput struct {
+	Action        string               `json:"action,omitempty" jsonschema:"Action to perform: set or remove (defaults to set when items is provided)"`
+	EventID       string               `json:"eventId"`
+	LaguID        string               `json:"laguId,omitempty" jsonschema:"Required for remove, or to update an existing song entry on set"`
+	Urutan        *int                 `json:"urutan,omitempty"`
+	Bagian        *string              `json:"bagian,omitempty" jsonschema:"Song part/section: standard slug (pembuka, kyrie, gloria, mazmur, bpi, persembahan, sanctus, pater-noster, agnus-dei, komuni, madah-syukur, penutup, lainnya), parish liturgi_song_part lookup code, or any custom section name (e.g. Malam Kudus)"`
+	CantusID      string               `json:"cantusId,omitempty"`
+	ClearCantusID *bool                `json:"clearCantusId,omitempty"`
+	Sumber        *string              `json:"sumber,omitempty"`
+	Nomor         *string              `json:"nomor,omitempty"`
+	Judul         *string              `json:"judul,omitempty"`
+	NadaDasar     *string              `json:"nadaDasar,omitempty"`
+	Note          *string              `json:"note,omitempty"`
+	Items         []LiturgiSetLaguItem `json:"items,omitempty" jsonschema:"Optional batch list of song operations for this Mass schedule in one call"`
+}
+
+// LiturgiSetLaguBatchItemResult is the per-item outcome for batch liturgi_set_lagu calls.
+type LiturgiSetLaguBatchItemResult struct {
+	Index   int             `json:"index"`
+	Lagu    *MCPLiturgiLagu `json:"lagu,omitempty"`
+	Deleted *bool           `json:"deleted,omitempty"`
+	Error   string          `json:"error,omitempty"`
+}
+
+// LiturgiSetLaguBatchOutput is the response envelope for batch liturgi_set_lagu calls.
+type LiturgiSetLaguBatchOutput struct {
+	Succeeded int                            `json:"succeeded"`
+	Failed    int                            `json:"failed"`
+	Results   []LiturgiSetLaguBatchItemResult `json:"results"`
 }
 
 // RegisterMCP registers all 8 liturgi_* tools on the MCP server.
@@ -250,7 +281,7 @@ func (f *Feature) RegisterMCP(s *mcp.Server) {
 
 	mcp.AddTool(s, &mcp.Tool{
 		Name:        "liturgi_set_lagu",
-		Description: "Add, update, or remove a liturgical song entry on a parish Mass schedule (supports cantusId auto-fill).",
+		Description: "Add, update, or remove liturgical song entries on a parish Mass schedule (supports single-item or batch via items[], standard/custom bagian, and cantusId auto-fill).",
 	}, f.mcpSetLagu)
 }
 
@@ -619,71 +650,127 @@ func (f *Feature) mcpSetLagu(ctx context.Context, _ *mcp.CallToolRequest, in Lit
 	if err != nil {
 		return nil, nil, httpx.BadRequest("Invalid eventId.")
 	}
+
+	if len(in.Items) > 0 {
+		defaultAction := strings.ToLower(strings.TrimSpace(in.Action))
+		if defaultAction == "" {
+			defaultAction = "set"
+		}
+		out := LiturgiSetLaguBatchOutput{
+			Results: make([]LiturgiSetLaguBatchItemResult, 0, len(in.Items)),
+		}
+		for i, item := range in.Items {
+			action := strings.ToLower(strings.TrimSpace(item.Action))
+			if action == "" {
+				action = defaultAction
+			}
+			res, deleted, itemErr := f.applySetLaguItem(ctx, p, eventID, action, item)
+			entry := LiturgiSetLaguBatchItemResult{Index: i}
+			if itemErr != nil {
+				out.Failed++
+				entry.Error = itemErr.Error()
+			} else {
+				out.Succeeded++
+				if deleted {
+					del := true
+					entry.Deleted = &del
+				} else {
+					entry.Lagu = &res
+				}
+			}
+			out.Results = append(out.Results, entry)
+		}
+		return nil, out, nil
+	}
+
 	action := strings.ToLower(strings.TrimSpace(in.Action))
+	res, deleted, err := f.applySetLaguItem(ctx, p, eventID, action, LiturgiSetLaguItem{
+		Action:        in.Action,
+		LaguID:        in.LaguID,
+		Urutan:        in.Urutan,
+		Bagian:        in.Bagian,
+		CantusID:      in.CantusID,
+		ClearCantusID: in.ClearCantusID,
+		Sumber:        in.Sumber,
+		Nomor:         in.Nomor,
+		Judul:         in.Judul,
+		NadaDasar:     in.NadaDasar,
+		Note:          in.Note,
+	})
+	if err != nil {
+		return nil, nil, err
+	}
+	if deleted {
+		return nil, LiturgiDeleteOutput{Deleted: true}, nil
+	}
+	return nil, res, nil
+}
+
+func (f *Feature) applySetLaguItem(ctx context.Context, p user.Principal, eventID uuid.UUID, action string, item LiturgiSetLaguItem) (MCPLiturgiLagu, bool, error) {
 	switch action {
 	case "remove":
-		laguID, err := uuid.Parse(strings.TrimSpace(in.LaguID))
+		laguID, err := uuid.Parse(strings.TrimSpace(item.LaguID))
 		if err != nil {
-			return nil, nil, httpx.BadRequest("Invalid laguId.")
+			return MCPLiturgiLagu{}, false, httpx.BadRequest("Invalid laguId.")
 		}
 		if err := f.service.DeleteLagu(ctx, p, eventID, laguID); err != nil {
-			return nil, nil, err
+			return MCPLiturgiLagu{}, false, err
 		}
-		return nil, LiturgiDeleteOutput{Deleted: true}, nil
+		return MCPLiturgiLagu{}, true, nil
 	case "set":
 		var cantusID *uuid.UUID
-		if strings.TrimSpace(in.CantusID) != "" {
-			id, err := uuid.Parse(strings.TrimSpace(in.CantusID))
+		if strings.TrimSpace(item.CantusID) != "" {
+			id, err := uuid.Parse(strings.TrimSpace(item.CantusID))
 			if err != nil {
-				return nil, nil, httpx.BadRequest("Invalid cantusId.")
+				return MCPLiturgiLagu{}, false, httpx.BadRequest("Invalid cantusId.")
 			}
 			cantusID = &id
 		}
-		if strings.TrimSpace(in.LaguID) != "" {
-			laguID, err := uuid.Parse(strings.TrimSpace(in.LaguID))
+		if strings.TrimSpace(item.LaguID) != "" {
+			laguID, err := uuid.Parse(strings.TrimSpace(item.LaguID))
 			if err != nil {
-				return nil, nil, httpx.BadRequest("Invalid laguId.")
+				return MCPLiturgiLagu{}, false, httpx.BadRequest("Invalid laguId.")
 			}
 			res, err := f.service.UpdateLagu(ctx, p, eventID, laguID, domain.UpdateLiturgiLaguRequest{
-				Urutan:        in.Urutan,
-				Bagian:        in.Bagian,
+				Urutan:        item.Urutan,
+				Bagian:        item.Bagian,
 				CantusID:      cantusID,
-				ClearCantusID: in.ClearCantusID,
-				Sumber:        in.Sumber,
-				Nomor:         in.Nomor,
-				Judul:         in.Judul,
-				NadaDasar:     in.NadaDasar,
-				Note:          in.Note,
+				ClearCantusID: item.ClearCantusID,
+				Sumber:        item.Sumber,
+				Nomor:         item.Nomor,
+				Judul:         item.Judul,
+				NadaDasar:     item.NadaDasar,
+				Note:          item.Note,
 			})
 			if err != nil {
-				return nil, nil, err
+				return MCPLiturgiLagu{}, false, err
 			}
-			return nil, toMCPLiturgiLagu(res), nil
+			return toMCPLiturgiLagu(res), false, nil
 		}
 		bagian := ""
-		if in.Bagian != nil {
-			bagian = *in.Bagian
+		if item.Bagian != nil {
+			bagian = *item.Bagian
 		}
 		judul := ""
-		if in.Judul != nil {
-			judul = *in.Judul
+		if item.Judul != nil {
+			judul = *item.Judul
 		}
 		res, err := f.service.CreateLagu(ctx, p, eventID, domain.CreateLiturgiLaguRequest{
-			Urutan:    in.Urutan,
+			Urutan:    item.Urutan,
 			Bagian:    bagian,
 			CantusID:  cantusID,
-			Sumber:    in.Sumber,
-			Nomor:     in.Nomor,
+			Sumber:    item.Sumber,
+			Nomor:     item.Nomor,
 			Judul:     judul,
-			NadaDasar: in.NadaDasar,
-			Note:      in.Note,
+			NadaDasar: item.NadaDasar,
+			Note:      item.Note,
 		})
 		if err != nil {
-			return nil, nil, err
+			return MCPLiturgiLagu{}, false, err
 		}
-		return nil, toMCPLiturgiLagu(res), nil
+		return toMCPLiturgiLagu(res), false, nil
 	default:
-		return nil, nil, httpx.BadRequest("action must be 'set' or 'remove'.")
+		return MCPLiturgiLagu{}, false, httpx.BadRequest("action must be 'set' or 'remove'.")
 	}
 }
 
