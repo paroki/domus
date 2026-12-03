@@ -5,6 +5,8 @@ import (
 	"io"
 	"log/slog"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -61,5 +63,34 @@ func TestGetFiber(t *testing.T) {
 	defer func() { _ = apiResp.Body.Close() }()
 	if apiResp.StatusCode != 404 {
 		t.Fatalf("expected 404 for unknown /api route, got %d", apiResp.StatusCode)
+	}
+}
+
+func TestGetLogger_MultiSinkFile(t *testing.T) {
+	logPath := filepath.Join(t.TempDir(), "log", "dev.log")
+	logger := GetLogger(Config{
+		LogLevel: slog.LevelInfo,
+		LogFile:  logPath,
+	})
+	logger.Error("test error sink", "code", "GOWA_ERR")
+
+	data, err := os.ReadFile(logPath)
+	if err != nil {
+		t.Fatalf("read log file: %v", err)
+	}
+	if !strings.Contains(string(data), `"msg":"test error sink"`) {
+		t.Fatalf("expected log entry in %s, got %q", logPath, string(data))
+	}
+}
+
+func TestResolveLogFilePath(t *testing.T) {
+	if got := resolveLogFilePath(Config{LogFile: "/var/log/domus.log", SentryEnvironment: "production"}); got != "/var/log/domus.log" {
+		t.Fatalf("expected explicit APP_LOG_FILE override, got %q", got)
+	}
+	if got := resolveLogFilePath(Config{SentryEnvironment: "production"}); got != "" {
+		t.Fatalf("expected empty default log file in production, got %q", got)
+	}
+	if got := resolveLogFilePath(Config{SentryEnvironment: "staging"}); got != "" {
+		t.Fatalf("expected empty default log file in staging, got %q", got)
 	}
 }
