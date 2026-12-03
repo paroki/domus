@@ -43,6 +43,9 @@ export default defineConfig(({ mode }) => {
     resolve: {
       tsconfigPaths: true,
     },
+    optimizeDeps: {
+      include: ["pdfjs-dist", "uqr"],
+    },
     // ponytail: targets default backend port 8080; override via VITE_API_TARGET for multi-port setups.
     server: {
       host: true,
