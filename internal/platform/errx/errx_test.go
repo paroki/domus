@@ -33,6 +33,7 @@ func TestValidationError(t *testing.T) {
 	assert.Equal(t, "VALIDATION_ERROR", err.Code)
 	require.Len(t, err.Details, 1)
 	assert.Equal(t, "email", err.Details[0].Field)
+	assert.Equal(t, "One or more fields failed validation. (email: must be valid)", err.Error())
 }
 
 func TestInternalUnwrap(t *testing.T) {

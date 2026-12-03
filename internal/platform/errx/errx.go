@@ -1,5 +1,7 @@
 package errx
 
+import "strings"
+
 // Kind classifies a domain error independent of transport (HTTP, gRPC, MCP, CLI).
 type Kind uint8
 
@@ -36,6 +38,19 @@ type Error struct {
 // Error implements the error interface.
 func (e *Error) Error() string {
 	if e.Message != "" {
+		if len(e.Details) > 0 {
+			parts := make([]string, 0, len(e.Details))
+			for _, d := range e.Details {
+				if d.Field != "" {
+					parts = append(parts, d.Field+": "+d.Message)
+				} else if d.Message != "" {
+					parts = append(parts, d.Message)
+				}
+			}
+			if len(parts) > 0 {
+				return e.Message + " (" + strings.Join(parts, "; ") + ")"
+			}
+		}
 		return e.Message
 	}
 	if e.Code != "" {
