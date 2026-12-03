@@ -373,6 +373,9 @@
                     "nadaDasar": {
                         "type": "string"
                     },
+                    "nomor": {
+                        "type": "string"
+                    },
                     "slug": {
                         "type": "string"
                     },

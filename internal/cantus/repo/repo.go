@@ -97,6 +97,9 @@ func (r *Repository) Search(
 	if filter.Sumber != "" {
 		query = query.Where(cantus.SumberEqualFold(filter.Sumber))
 	}
+	if filter.Nomor != "" {
+		query = query.Where(cantus.NomorEqualFold(filter.Nomor))
+	}
 	if filter.Kategori != "" {
 		query = query.Where(cantus.KategoriEqualFold(filter.Kategori))
 	}

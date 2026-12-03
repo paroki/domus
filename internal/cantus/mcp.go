@@ -19,6 +19,7 @@ type MCPSearchInput struct {
 	Slug      string `json:"slug,omitempty" jsonschema:"Exact cantus slug"`
 	Jenis     string `json:"jenis,omitempty" jsonschema:"Cantus type: lagu, mazmur, or profan"`
 	Sumber    string `json:"sumber,omitempty" jsonschema:"Source book (e.g. PS, MB, KA, Mazmur)"`
+	Nomor     string `json:"nomor,omitempty" jsonschema:"Exact hymn number (e.g. 393, 476)"`
 	Kategori  string `json:"kategori,omitempty" jsonschema:"Liturgical category (e.g. Pembuka, Persembahan, Komuni)"`
 	Tag       string `json:"tag,omitempty" jsonschema:"Tag filter"`
 	NadaDasar string `json:"nadaDasar,omitempty" jsonschema:"Base musical key (e.g. D, C, 1=D)"`
@@ -230,6 +231,7 @@ func (f *Feature) mcpCantusSearch(ctx context.Context, _ *mcp.CallToolRequest, i
 			Slug:      in.Slug,
 			Jenis:     in.Jenis,
 			Sumber:    in.Sumber,
+			Nomor:     in.Nomor,
 			Kategori:  in.Kategori,
 			Tag:       in.Tag,
 			NadaDasar: in.NadaDasar,

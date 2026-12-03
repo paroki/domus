@@ -79,6 +79,7 @@ type CantusSearchFilter struct {
 	Slug      string `json:"slug,omitempty"`
 	Jenis     string `json:"jenis,omitempty" validate:"omitempty,oneof=lagu mazmur profan"`
 	Sumber    string `json:"sumber,omitempty"`
+	Nomor     string `json:"nomor,omitempty"`
 	Kategori  string `json:"kategori,omitempty"`
 	Tag       string `json:"tag,omitempty"`
 	NadaDasar string `json:"nadaDasar,omitempty"`

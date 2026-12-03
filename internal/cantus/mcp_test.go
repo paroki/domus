@@ -152,6 +152,22 @@ func TestCantusMCPTools_RBACAndGabrielRouting(t *testing.T) {
 	require.Len(t, searchOut.Cantus, 1)
 	require.Equal(t, created.ID.String(), searchOut.Cantus[0].ID)
 
+	// cantus_search by nomor
+	searchByNomorRes, err := memberSess.CallTool(memberCtx, &mcp.CallToolParams{
+		Name: "cantus_search",
+		Arguments: map[string]any{
+			"nomor":  "PS-900",
+			"sumber": "PS",
+		},
+	})
+	require.NoError(t, err)
+	require.False(t, searchByNomorRes.IsError)
+
+	var searchByNomorOut cantus.MCPSearchOutput
+	require.NoError(t, json.Unmarshal([]byte(searchByNomorRes.Content[0].(*mcp.TextContent).Text), &searchByNomorOut))
+	require.Len(t, searchByNomorOut.Cantus, 1)
+	require.Equal(t, created.ID.String(), searchByNomorOut.Cantus[0].ID)
+
 	// cantus_get by slug
 	getBySlugRes, err := memberSess.CallTool(memberCtx, &mcp.CallToolParams{
 		Name: "cantus_get",
