@@ -248,9 +248,11 @@ func (s *AuthHandlerSuite) TestMultiChannelOTP_DiscoveryValidationAndDisabled() 
 
 func (s *AuthHandlerSuite) TestMultiChannelOTP_WhatsAppAndTelegramLogin() {
 	ctx := context.Background()
-	var gotGowaBody map[string]string
+	var gotGowaBodies []map[string]string
 	gowaSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		s.Require().NoError(json.NewDecoder(r.Body).Decode(&gotGowaBody))
+		var body map[string]string
+		s.Require().NoError(json.NewDecoder(r.Body).Decode(&body))
+		gotGowaBodies = append(gotGowaBodies, body)
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte(`{"code":"SUCCESS"}`))
 	}))
@@ -347,12 +349,14 @@ func (s *AuthHandlerSuite) TestMultiChannelOTP_WhatsAppAndTelegramLogin() {
 		Target:  "0812-3456-7890",
 	})
 	s.OK()
-	s.Equal("6281234567890@s.whatsapp.net", gotGowaBody["phone"])
-	s.Contains(gotGowaBody["message"], "Kode OTP login Domus")
+	s.Require().Len(gotGowaBodies, 2)
+	s.Equal("6281234567890@s.whatsapp.net", gotGowaBodies[0]["phone"])
+	s.Contains(gotGowaBodies[0]["message"], "Kode OTP login Domus")
+	s.Equal("6281234567890@s.whatsapp.net", gotGowaBodies[1]["phone"])
 
-	// Extract 6-digit code from Indonesian message.
+	// Extract 6-digit code from second WhatsApp message.
 	var waCode string
-	for _, field := range bytes.Fields([]byte(gotGowaBody["message"])) {
+	for _, field := range bytes.Fields([]byte(gotGowaBodies[1]["message"])) {
 		if len(field) == 6 {
 			waCode = string(field)
 			break
@@ -882,9 +886,11 @@ func (s *AuthHandlerSuite) TestOTPVerify_ExistingUserRedeemsInviteCodeAndSwitche
 
 func (s *AuthHandlerSuite) TestOTPInvite_WhatsAppGuestAndExistingUser() {
 	ctx := context.Background()
-	var gotGowaBody map[string]string
+	var gotGowaBodies []map[string]string
 	gowaSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		s.Require().NoError(json.NewDecoder(r.Body).Decode(&gotGowaBody))
+		var body map[string]string
+		s.Require().NoError(json.NewDecoder(r.Body).Decode(&body))
+		gotGowaBodies = append(gotGowaBodies, body)
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte(`{"code":"SUCCESS"}`))
 	}))
@@ -914,8 +920,9 @@ func (s *AuthHandlerSuite) TestOTPInvite_WhatsAppGuestAndExistingUser() {
 		InviteCode: "INV-WA-1",
 	})
 	s.OK()
-	s.Equal("6281234567890@s.whatsapp.net", gotGowaBody["phone"])
-	otpCode := codeRe.FindString(gotGowaBody["message"])
+	s.Require().Len(gotGowaBodies, 2)
+	s.Equal("6281234567890@s.whatsapp.net", gotGowaBodies[0]["phone"])
+	otpCode := codeRe.FindString(gotGowaBodies[1]["message"])
 	s.Require().Len(otpCode, 6)
 
 	s.Request("/api/auth/otp/verify", http.MethodPost, domain.VerifyOTPRequest{
@@ -960,7 +967,8 @@ func (s *AuthHandlerSuite) TestOTPInvite_WhatsAppGuestAndExistingUser() {
 		InviteCode: "INV-WA-2",
 	})
 	s.OK()
-	otpCode2 := codeRe.FindString(gotGowaBody["message"])
+	s.Require().Len(gotGowaBodies, 4)
+	otpCode2 := codeRe.FindString(gotGowaBodies[3]["message"])
 	s.Require().Len(otpCode2, 6)
 	s.Request("/api/auth/otp/verify", http.MethodPost, domain.VerifyOTPRequest{
 		Channel:    "whatsapp",

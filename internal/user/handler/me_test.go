@@ -518,8 +518,12 @@ func (s *MeHandlerSuite) TestLinkWhatsAppAndTelegramToken() {
 
 	// Configure GOWA + Telegram clients and cooldown for linking tests.
 	var lastGowaMsg map[string]string
+	var gowaMsgs []map[string]string
 	gowaSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		s.Require().NoError(json.NewDecoder(r.Body).Decode(&lastGowaMsg))
+		var msg map[string]string
+		s.Require().NoError(json.NewDecoder(r.Body).Decode(&msg))
+		lastGowaMsg = msg
+		gowaMsgs = append(gowaMsgs, msg)
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte(`{"code":"SUCCESS"}`))
 	}))
@@ -579,8 +583,10 @@ func (s *MeHandlerSuite) TestLinkWhatsAppAndTelegramToken() {
 		Target:  "0812-3456-7890",
 	})
 	s.OK()
+	s.Require().Len(gowaMsgs, 2)
+	s.Equal("6281234567890@s.whatsapp.net", gowaMsgs[0]["phone"])
+	s.Contains(gowaMsgs[0]["message"], "Kode verifikasi WhatsApp Domus")
 	s.Equal("6281234567890@s.whatsapp.net", lastGowaMsg["phone"])
-	s.Contains(lastGowaMsg["message"], "Kode verifikasi WhatsApp Domus")
 
 	// Cooldown blocks immediate second OTP request for same number.
 	s.Request("/api/me/accounts/otp", http.MethodPost, domain.LinkAccountOTPRequest{
