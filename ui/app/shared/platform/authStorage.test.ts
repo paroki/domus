@@ -14,12 +14,20 @@ async function withMockTauri(
 ): Promise<void> {
   const g = globalThis as unknown as { window?: Record<string, unknown> };
   const prevWindow = g.window;
-  g.window = enabled ? { __TAURI_INTERNALS__: {} } : {};
+  Object.defineProperty(globalThis, "window", {
+    configurable: true,
+    writable: true,
+    value: enabled ? { __TAURI_INTERNALS__: {} } : {},
+  });
   try {
     await fn();
   } finally {
     setAuthStorageInvokeForTest(null);
-    g.window = prevWindow;
+    Object.defineProperty(globalThis, "window", {
+      configurable: true,
+      writable: true,
+      value: prevWindow,
+    });
   }
 }
 

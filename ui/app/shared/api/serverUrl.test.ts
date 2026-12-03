@@ -27,7 +27,7 @@ function withMockTauri(
   const prevStorage = g.localStorage;
 
   const store = new Map<string, string>();
-  g.localStorage = {
+  const mockStorage = {
     get length() {
       return store.size;
     },
@@ -41,13 +41,38 @@ function withMockTauri(
       store.set(k, v);
     },
   };
-  g.window = enabled ? { __TAURI_INTERNALS__: {} } : {};
-  g.navigator = { userAgent };
+  Object.defineProperty(globalThis, "localStorage", {
+    configurable: true,
+    writable: true,
+    value: mockStorage,
+  });
+  Object.defineProperty(globalThis, "window", {
+    configurable: true,
+    writable: true,
+    value: enabled ? { __TAURI_INTERNALS__: {} } : {},
+  });
+  Object.defineProperty(globalThis, "navigator", {
+    configurable: true,
+    writable: true,
+    value: { userAgent },
+  });
 
   const restore = () => {
-    g.window = prevWindow;
-    g.navigator = prevNavigator;
-    g.localStorage = prevStorage;
+    Object.defineProperty(globalThis, "window", {
+      configurable: true,
+      writable: true,
+      value: prevWindow,
+    });
+    Object.defineProperty(globalThis, "navigator", {
+      configurable: true,
+      writable: true,
+      value: prevNavigator,
+    });
+    Object.defineProperty(globalThis, "localStorage", {
+      configurable: true,
+      writable: true,
+      value: prevStorage,
+    });
   };
 
   try {

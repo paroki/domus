@@ -64,6 +64,7 @@ test("clearPersistedQueryCache removes persisted storage and clears QueryClient"
   try {
     Object.defineProperty(globalThis, "window", {
       configurable: true,
+      writable: true,
       value: {
         localStorage: {
           getItem: (k: string) => store.get(k) ?? null,
@@ -88,6 +89,7 @@ test("clearPersistedQueryCache removes persisted storage and clears QueryClient"
   } finally {
     Object.defineProperty(globalThis, "window", {
       configurable: true,
+      writable: true,
       value: origWin,
     });
   }
