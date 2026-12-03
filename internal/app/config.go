@@ -37,7 +37,6 @@ type Config struct {
 	GowaBasicUser     string `env:"APP_GOWA_BASIC_USER"`
 	GowaBasicPass     string `env:"APP_GOWA_BASIC_PASS"`
 	GowaDeviceID      string `env:"APP_GOWA_DEVICE_ID"`
-	GowaBotNumber     string `env:"APP_GOWA_BOT_NUMBER"`
 	GowaWebhookSecret string `env:"APP_GOWA_WEBHOOK_SECRET"`
 }
 
@@ -120,7 +119,6 @@ func validateGowaConfig(cfg Config, logger *slog.Logger) []error {
 	hasUser := strings.TrimSpace(cfg.GowaBasicUser) != ""
 	hasPass := strings.TrimSpace(cfg.GowaBasicPass) != ""
 	hasExtra := strings.TrimSpace(cfg.GowaDeviceID) != "" ||
-		strings.TrimSpace(cfg.GowaBotNumber) != "" ||
 		strings.TrimSpace(cfg.GowaWebhookSecret) != ""
 
 	if !hasBase && !hasUser && !hasPass && !hasExtra {

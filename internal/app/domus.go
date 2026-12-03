@@ -191,7 +191,6 @@ func wireFeatures(
 			BasicUser:     rc.cfg.GowaBasicUser,
 			BasicPass:     rc.cfg.GowaBasicPass,
 			DeviceID:      rc.cfg.GowaDeviceID,
-			BotNumber:     rc.cfg.GowaBotNumber,
 			WebhookSecret: rc.cfg.GowaWebhookSecret,
 		})
 		if err != nil {
