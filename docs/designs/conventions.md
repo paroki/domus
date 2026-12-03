@@ -56,7 +56,7 @@ None.
 ### Code Entrypoints
 
 *   Backend server and SPA mount: `internal/app/fiber.go`, `internal/app/feature.go`, `cmd/domus/serve.go`
-*   Ent mixins and schemas: `ent/schema/mixin.go`, `ent/schema/*.go`
+*   Ent mixins and schemas: `ent/schema/app_mixin.go`, `ent/schema/{feature,app}_*.go`
 *   Platform packages: `internal/platform/{authx,authz,crypt,errx,gowa,httpx,mailx,mcpx,pushx,s3x,setting,telegram}`
 *   Frontend shell, platform, and settings hubs: `ui/app/root.tsx`, `ui/app/shared/platform/`, `ui/app/features/settings/{model.ts,routes.ts}`, `ui/app/features/tenant/routes.ts`
 *   Native client shell: `ui/src-tauri/`
@@ -65,13 +65,16 @@ None.
 
 | Category | Entities (`ent/schema/`) | Mixins |
 | :--- | :--- | :--- |
-| **Primary Entities (Soft Delete)** | `User`, `Keuskupan`, `Kevikepan`, `Paroki`, `Kota`, `Kecamatan`, `Kelurahan`, `Lookup`, `Tenant`, `Wilayah`, `Lingkungan`, `Klerus`, `Organization`, `OrgPeriode`, `OrgJabatan`, `Event`, `Cantus`, `Keluarga`, `Umat`, `UmatReferensi`, `AgentSession` | `IDMixin` + `AuditMixin` + `SoftDeleteMixin` |
-| **Child / Join / Ephemeral / System Key-Value Rows** | `UserAccount`, `UserOTP`, `UserSession`, `UserToken`, `UserDeviceToken`, `UserNotificationLog`, `TenantMember`, `KlerusPenugasan`, `OrgMember`, `OrgInvite`, `EventRSVP`, `LiturgiBidang`, `LiturgiPetugas`, `LiturgiLagu`, `UmatSakramen`, `UmatDokumen`, `AgentProvider`, `AgentMessage`, `AgentMemory`, `Setting` | `IDMixin` + `AuditMixin` |
+| **Primary Entities (Soft Delete)** | `User`, `Keuskupan`, `Kevikepan`, `Paroki`, `Kota`, `Kecamatan`, `Kelurahan`, `Lookup`, `Tenant`, `Wilayah`, `Lingkungan`, `Klerus`, `Organization`, `OrgPeriode`, `OrgJabatan`, `Event`, `Cantus`, `Keluarga`, `Umat`, `AgentSession` | `IDMixin` + `AuditMixin` + `SoftDeleteMixin` |
+| **Child / Join / Ephemeral / System Key-Value Rows** | `UserAccount`, `UserOTP`, `UserSession`, `UserToken`, `UserDeviceToken`, `UserNotificationLog`, `TenantMember`, `KlerusPenugasan`, `OrgMember`, `OrgInvite`, `EventRSVP`, `LiturgiBidang`, `LiturgiPetugas`, `LiturgiPetugasMemberConfirmation`, `LiturgiLagu`, `UmatSakramen`, `UmatDokumen`, `AgentProvider`, `AgentMessage`, `AgentMemory`, `Setting` | `IDMixin` + `AuditMixin` |
 | **Casbin Policy Store** | `CasbinRule` | `IDMixin` |
 
-*   `IDMixin` (`ent/schema/mixin.go`): UUIDv7 primary key (`uuid.Must(uuid.NewV7())`), immutable.
-*   `AuditMixin` (`ent/schema/mixin.go`): `created_at`, `updated_at` (UTC), plus `created_by` and `updated_by` (`*uuid.UUID`, `Optional().Nillable()`) automatically populated by an Ent Mutation Hook from `authx.FromContext(ctx)` on `OpCreate` and `OpUpdate`/`OpUpdateOne` when `p.UserID != uuid.Nil`.
-*   `SoftDeleteMixin` (`ent/schema/mixin.go`): `deleted_at` (`*time.Time`, `Optional().Nillable()`).
+*   **File & Table Naming Prefix (`{feature,app}_`):** Every schema file under `ent/schema/` and every PostgreSQL table (via explicit `entsql.Annotation{Table: ...}`) is prefixed with its owning feature name (`user_*`, `ref_*`, `tenant_*`, `klerus_*`, `org_*`, `event_*`, `liturgi_*`, `umat_*`, `cantus_*`, `agent_*`) or `app_*` for global platform tables (`app_mixin.go`, `app_settings`, `app_casbin_rules`, `app_schema_migrations`). Eponymous root entities keep `<feature>.go` (`user.go`, `tenant.go`, `klerus.go`, `org.go`, `event.go`, `cantus.go`, `umat.go`).
+*   **Soft-Delete Partial Uniqueness:** Every unique index on a `SoftDeleteMixin` entity uses `entsql.IndexWhere("deleted_at IS NULL")` so soft-deleted rows never block re-creation or reactivation.
+*   **Dynamic Roles (`roles` JSONB):** Global specialist roles on `users.roles` and parish specialist roles on `tenant_members.roles` are stored as `[]string` JSONB arrays (`DEFAULT '[]'`) validated against Casbin `RoleDescriptor` metadata rather than hardcoded per-feature boolean columns.
+*   `IDMixin` (`ent/schema/app_mixin.go`): UUIDv7 primary key (`uuid.Must(uuid.NewV7())`), immutable.
+*   `AuditMixin` (`ent/schema/app_mixin.go`): `created_at`, `updated_at` (UTC), plus `created_by` and `updated_by` (`*uuid.UUID`, `Optional().Nillable()`) automatically populated by an Ent Mutation Hook from `authx.FromContext(ctx)` on `OpCreate` and `OpUpdate`/`OpUpdateOne` when `p.UserID != uuid.Nil`.
+*   `SoftDeleteMixin` (`ent/schema/app_mixin.go`): `deleted_at` (`*time.Time`, `Optional().Nillable()`).
 
 ### Global Data Normalization (`G6`)
 
@@ -92,7 +95,7 @@ None.
 | **Layering** | Unidirectional: `handler` (thin Fiber handlers + Swag v2 annotations, no business logic) -> `service` (business rules & orchestration, no `fiber`/`httpx` imports) -> `repo` (Ent + PostgreSQL/ParadeDB `pgx` v5) -> `domain` (DTOs, enums, sentinel errors). | -- |
 | **DTO & Sentinel Errors** | `internal/<feature>/domain/dto.go` (camelCase request/response DTOs; exposing `ent` models directly is forbidden) and `internal/<feature>/domain/errors.go` (transport-agnostic `errx.Error`). | `ErrUserNotFound` -> `404 USER_NOT_FOUND` |
 | **Self-Contained MCP Tools (`mcpx.MCPFeature`)** | Registers MCP tools via `RegisterMCP(s *mcp.Server)` using `github.com/modelcontextprotocol/go-sdk/mcp` at `/mcp`. Tool names follow `<feature>_<snake_case_action>` with caller identity read from `user.UserContext(ctx)`. | `org_create_invite`, `liturgi_list_misa` |
-| **Env Config & DB Settings (`setting.SettingFeature`)** | Static startup configuration lives in `internal/<feature>/config.go` (`<FEATURE>_*` / `APP_*`). Dynamic runtime configuration is stored in the `settings` table (`ent/schema/setting.go`) via `internal/platform/setting` under key `setting.Key(scope, name)` (`{app,<feature>}.<key>`). Features register `setting.Descriptor` + hot-reload `OnChange` hooks via `RegisterSettings(s *setting.Store)`, managed by `user:super-admin` at `GET/PATCH /api/settings`. | `USER_SUPER_ADMIN_EMAIL`, `user.telegram.bot_token`, `user.push.fcm_project_id`, `storage.s3.bucket`, `agent.model.gabriel` |
+| **Env Config & DB Settings (`setting.SettingFeature`)** | Static startup configuration lives in `internal/<feature>/config.go` (`<FEATURE>_*` / `APP_*`). Dynamic runtime configuration is stored in the `app_settings` table (`ent/schema/app_setting.go`) via `internal/platform/setting` under key `setting.Key(scope, name)` (`{app,<feature>}.<key>`). Features register `setting.Descriptor` + hot-reload `OnChange` hooks via `RegisterSettings(s *setting.Store)`, managed by `user:super-admin` at `GET/PATCH /api/settings`. | `USER_SUPER_ADMIN_EMAIL`, `user.telegram.bot_token`, `user.push.fcm_project_id`, `storage.s3.bucket`, `agent.model.gabriel` |
 | **Multi-Tenancy & Context** | A parish (`ref.Paroki` onboarded as a `tenant.Tenant` with `scope_type = 'paroki'`) is the primary operational tenant boundary, under a diocese (`ref.Keuskupan` / `tenant.Tenant` with `scope_type = 'keuskupan'`). Auth middleware injects `authx.Principal` (`UserID`, `SessionID`, `KeuskupanID`, `ParokiID` from session or `X-Keuskupan-Id` / `X-Paroki-Id` header overrides) into `context.Context` (`user.UserContext(ctx)`). | `p, ok := user.UserContext(ctx)` |
 | **Self-Contained Roles & Permissions (`authz.PermissionFeature`)** | Each feature defines its own role constants (`<feature>:<kebab-role>`) and permission constants (`<feature>:<resource>`), then registers `authz.RoleDescriptor` + default Casbin policies via `RegisterPermissions(ctx, e)`. `internal/platform/authz` must not hardcode feature roles. | `user:super-admin`, `tenant:keuskupan-admin`, `tenant:paroki-admin`, `org:admin`, `agent:chat` |
 | **Storage & Migrations** | Unified schemas in `ent/schema/` on ParadeDB (`paradedb/paradedb` -- PostgreSQL + `pg_search` BM25 + `pgvector` HNSW); versioned SQL migrations managed with Atlas (`atlas.hcl`, `domus migrate`, or auto-migrate on `domus serve`). | -- |
