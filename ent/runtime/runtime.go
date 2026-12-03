@@ -36,6 +36,8 @@ import (
 	"github.com/paroki/domus/ent/orgperiode"
 	"github.com/paroki/domus/ent/paroki"
 	"github.com/paroki/domus/ent/schema"
+	"github.com/paroki/domus/ent/setlist"
+	"github.com/paroki/domus/ent/setlistitem"
 	"github.com/paroki/domus/ent/setting"
 	"github.com/paroki/domus/ent/tenant"
 	"github.com/paroki/domus/ent/tenantmember"
@@ -1111,6 +1113,68 @@ func init() {
 	parokiDescID := parokiMixinFields0[0].Descriptor()
 	// paroki.DefaultID holds the default value on creation for the id field.
 	paroki.DefaultID = parokiDescID.Default.(func() uuid.UUID)
+	setlistMixin := schema.Setlist{}.Mixin()
+	setlistMixinHooks1 := setlistMixin[1].Hooks()
+	setlist.Hooks[0] = setlistMixinHooks1[0]
+	setlistMixinFields0 := setlistMixin[0].Fields()
+	_ = setlistMixinFields0
+	setlistMixinFields1 := setlistMixin[1].Fields()
+	_ = setlistMixinFields1
+	setlistFields := schema.Setlist{}.Fields()
+	_ = setlistFields
+	// setlistDescCreatedAt is the schema descriptor for created_at field.
+	setlistDescCreatedAt := setlistMixinFields1[0].Descriptor()
+	// setlist.DefaultCreatedAt holds the default value on creation for the created_at field.
+	setlist.DefaultCreatedAt = setlistDescCreatedAt.Default.(func() time.Time)
+	// setlistDescUpdatedAt is the schema descriptor for updated_at field.
+	setlistDescUpdatedAt := setlistMixinFields1[1].Descriptor()
+	// setlist.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	setlist.DefaultUpdatedAt = setlistDescUpdatedAt.Default.(func() time.Time)
+	// setlist.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	setlist.UpdateDefaultUpdatedAt = setlistDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// setlistDescTitle is the schema descriptor for title field.
+	setlistDescTitle := setlistFields[2].Descriptor()
+	// setlist.TitleValidator is a validator for the "title" field. It is called by the builders before save.
+	setlist.TitleValidator = setlistDescTitle.Validators[0].(func(string) error)
+	// setlistDescID is the schema descriptor for id field.
+	setlistDescID := setlistMixinFields0[0].Descriptor()
+	// setlist.DefaultID holds the default value on creation for the id field.
+	setlist.DefaultID = setlistDescID.Default.(func() uuid.UUID)
+	setlistitemMixin := schema.SetlistItem{}.Mixin()
+	setlistitemMixinHooks1 := setlistitemMixin[1].Hooks()
+	setlistitem.Hooks[0] = setlistitemMixinHooks1[0]
+	setlistitemMixinFields0 := setlistitemMixin[0].Fields()
+	_ = setlistitemMixinFields0
+	setlistitemMixinFields1 := setlistitemMixin[1].Fields()
+	_ = setlistitemMixinFields1
+	setlistitemFields := schema.SetlistItem{}.Fields()
+	_ = setlistitemFields
+	// setlistitemDescCreatedAt is the schema descriptor for created_at field.
+	setlistitemDescCreatedAt := setlistitemMixinFields1[0].Descriptor()
+	// setlistitem.DefaultCreatedAt holds the default value on creation for the created_at field.
+	setlistitem.DefaultCreatedAt = setlistitemDescCreatedAt.Default.(func() time.Time)
+	// setlistitemDescUpdatedAt is the schema descriptor for updated_at field.
+	setlistitemDescUpdatedAt := setlistitemMixinFields1[1].Descriptor()
+	// setlistitem.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	setlistitem.DefaultUpdatedAt = setlistitemDescUpdatedAt.Default.(func() time.Time)
+	// setlistitem.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	setlistitem.UpdateDefaultUpdatedAt = setlistitemDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// setlistitemDescUrutan is the schema descriptor for urutan field.
+	setlistitemDescUrutan := setlistitemFields[2].Descriptor()
+	// setlistitem.DefaultUrutan holds the default value on creation for the urutan field.
+	setlistitem.DefaultUrutan = setlistitemDescUrutan.Default.(int)
+	// setlistitemDescBagian is the schema descriptor for bagian field.
+	setlistitemDescBagian := setlistitemFields[3].Descriptor()
+	// setlistitem.BagianValidator is a validator for the "bagian" field. It is called by the builders before save.
+	setlistitem.BagianValidator = setlistitemDescBagian.Validators[0].(func(string) error)
+	// setlistitemDescJudul is the schema descriptor for judul field.
+	setlistitemDescJudul := setlistitemFields[7].Descriptor()
+	// setlistitem.JudulValidator is a validator for the "judul" field. It is called by the builders before save.
+	setlistitem.JudulValidator = setlistitemDescJudul.Validators[0].(func(string) error)
+	// setlistitemDescID is the schema descriptor for id field.
+	setlistitemDescID := setlistitemMixinFields0[0].Descriptor()
+	// setlistitem.DefaultID holds the default value on creation for the id field.
+	setlistitem.DefaultID = setlistitemDescID.Default.(func() uuid.UUID)
 	settingMixin := schema.Setting{}.Mixin()
 	settingMixinHooks1 := settingMixin[1].Hooks()
 	setting.Hooks[0] = settingMixinHooks1[0]

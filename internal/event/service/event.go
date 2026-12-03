@@ -151,6 +151,8 @@ func (s *Service) SearchEvents(
 		out = append(out, s.toEventResponse(row, info, myRole, canManage, canRsvp, now))
 	}
 
+	s.populateSetlistTitles(ctx, p.ParokiID, out)
+
 	if len(rsvpEventIDs) > 0 {
 		myRSVPs, err := s.repo.FindUserRSVPsForEvents(ctx, rsvpEventIDs, p.UserID)
 		if err != nil {
@@ -253,6 +255,7 @@ func (s *Service) GetEvent(ctx context.Context, p authx.Principal, eventID uuid.
 	}
 
 	res := s.toEventResponse(row, info, myRole, canManage, canRsvp, time.Now().UTC())
+	s.populateSetlistTitle(ctx, p.ParokiID, &res)
 	if canRsvp {
 		counts, err := s.repo.GetRSVPSummary(ctx, p.ParokiID, row.ID, row.OrgID)
 		if err != nil {
@@ -387,6 +390,10 @@ func (s *Service) CreateEvent(ctx context.Context, p authx.Principal, req domain
 	if err != nil {
 		return domain.EventResponse{}, err
 	}
+	setlistTitle, err := s.validateSetlistID(ctx, p.ParokiID, req.SetlistID)
+	if err != nil {
+		return domain.EventResponse{}, err
+	}
 
 	baseInput := repo.CreateEventInput{
 		ParokiID:     p.ParokiID,
@@ -406,6 +413,7 @@ func (s *Service) CreateEvent(ctx context.Context, p authx.Principal, req domain
 		Visibility:   vis,
 		RsvpEnabled:  rsvpEnabled,
 		RsvpDeadline: rsvpDeadline,
+		SetlistID:    req.SetlistID,
 	}
 
 	if req.Recurrence == nil {
@@ -414,7 +422,9 @@ func (s *Service) CreateEvent(ctx context.Context, p authx.Principal, req domain
 			return domain.EventResponse{}, err
 		}
 		s.notifyEventCreated(ctx, p.UserID, created)
-		return s.toEventResponse(created, info, myRole, true, canRsvp, time.Now().UTC()), nil
+		res := s.toEventResponse(created, info, myRole, true, canRsvp, time.Now().UTC())
+		res.SetlistTitle = setlistTitle
+		return res, nil
 	}
 
 	loc := s.ResolveParokiLocation(ctx, p.ParokiID)
@@ -428,7 +438,9 @@ func (s *Service) CreateEvent(ctx context.Context, p authx.Principal, req domain
 	}
 	s.notifyEventCreated(ctx, p.UserID, createdRows[0])
 
-	return s.toEventResponse(createdRows[0], info, myRole, true, canRsvp, time.Now().UTC()), nil
+	res := s.toEventResponse(createdRows[0], info, myRole, true, canRsvp, time.Now().UTC())
+	res.SetlistTitle = setlistTitle
+	return res, nil
 }
 
 // UpdateEvent updates an existing Event in the active paroki.
@@ -562,6 +574,15 @@ func (s *Service) UpdateEvent(ctx context.Context, p authx.Principal, eventID uu
 		effDeadline = &t
 	}
 
+	if req.ClearSetlistID != nil && *req.ClearSetlistID {
+		in.ClearSetlistID = true
+	} else if req.SetlistID != nil {
+		if _, err := s.validateSetlistID(ctx, p.ParokiID, req.SetlistID); err != nil {
+			return domain.EventResponse{}, err
+		}
+		in.SetlistID = req.SetlistID
+	}
+
 	if err := validateTimeRange(effStart, effEnd, effDeadline); err != nil {
 		return domain.EventResponse{}, err
 	}
@@ -599,7 +620,9 @@ func (s *Service) UpdateEvent(ctx context.Context, p authx.Principal, eventID uu
 		info = *fetched
 	}
 
-	return s.toEventResponse(updated, info, myRole, true, true, time.Now().UTC()), nil
+	res := s.toEventResponse(updated, info, myRole, true, true, time.Now().UTC())
+	s.populateSetlistTitle(ctx, p.ParokiID, &res)
+	return res, nil
 }
 
 // DeleteEvent soft-deletes an Event (or future series occurrences when scope == "future") in the active paroki.
@@ -779,6 +802,7 @@ func (s *Service) toEventResponse(row *ent.Event, info OrgInfo, myRole *string, 
 		RecurrenceUntil:    recurrenceUntil,
 		SeriesIndex:        row.SeriesIndex,
 		SeriesCount:        row.SeriesCount,
+		SetlistID:          row.SetlistID,
 		RsvpOpen:           rsvpOpen,
 		CanManage:          canManage,
 		CanRsvp:            canRsvp,
@@ -1049,4 +1073,51 @@ func wallClockOffset(t time.Time) time.Duration {
 		time.Duration(t.Minute())*time.Minute +
 		time.Duration(t.Second())*time.Second +
 		time.Duration(t.Nanosecond())
+}
+
+func (s *Service) validateSetlistID(ctx context.Context, parokiID uuid.UUID, setlistID *uuid.UUID) (*string, error) {
+	if setlistID == nil {
+		return nil, nil
+	}
+	if *setlistID == uuid.Nil || s.setlistReader == nil {
+		return nil, domain.ValidationError("setlistId", "NOT_FOUND", "Setlist not found.")
+	}
+	title, err := s.setlistReader(ctx, parokiID, *setlistID)
+	if err != nil {
+		return nil, domain.ValidationError("setlistId", "NOT_FOUND", "Setlist not found.")
+	}
+	return &title, nil
+}
+
+func (s *Service) populateSetlistTitle(ctx context.Context, parokiID uuid.UUID, ev *domain.EventResponse) {
+	if ev == nil || ev.SetlistID == nil || *ev.SetlistID == uuid.Nil || s.setlistReader == nil {
+		return
+	}
+	if title, err := s.setlistReader(ctx, parokiID, *ev.SetlistID); err == nil && title != "" {
+		ev.SetlistTitle = &title
+	}
+}
+
+func (s *Service) populateSetlistTitles(ctx context.Context, parokiID uuid.UUID, events []domain.EventResponse) {
+	if len(events) == 0 || s.setlistReader == nil {
+		return
+	}
+	cache := make(map[uuid.UUID]*string)
+	for i := range events {
+		id := events[i].SetlistID
+		if id == nil || *id == uuid.Nil {
+			continue
+		}
+		if titlePtr, ok := cache[*id]; ok {
+			events[i].SetlistTitle = titlePtr
+			continue
+		}
+		var titlePtr *string
+		if title, err := s.setlistReader(ctx, parokiID, *id); err == nil && title != "" {
+			t := title
+			titlePtr = &t
+		}
+		cache[*id] = titlePtr
+		events[i].SetlistTitle = titlePtr
+	}
 }

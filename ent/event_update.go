@@ -535,6 +535,26 @@ func (_u *EventUpdate) ClearSeriesCount() *EventUpdate {
 	return _u
 }
 
+// SetSetlistID sets the "setlist_id" field.
+func (_u *EventUpdate) SetSetlistID(v uuid.UUID) *EventUpdate {
+	_u.mutation.SetSetlistID(v)
+	return _u
+}
+
+// SetNillableSetlistID sets the "setlist_id" field if the given value is not nil.
+func (_u *EventUpdate) SetNillableSetlistID(v *uuid.UUID) *EventUpdate {
+	if v != nil {
+		_u.SetSetlistID(*v)
+	}
+	return _u
+}
+
+// ClearSetlistID clears the value of the "setlist_id" field.
+func (_u *EventUpdate) ClearSetlistID() *EventUpdate {
+	_u.mutation.ClearSetlistID()
+	return _u
+}
+
 // AddRsvpIDs adds the "rsvps" edge to the EventRSVP entity by IDs.
 func (_u *EventUpdate) AddRsvpIDs(ids ...uuid.UUID) *EventUpdate {
 	_u.mutation.AddRsvpIDs(ids...)
@@ -806,6 +826,12 @@ func (_u *EventUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if _u.mutation.SeriesCountCleared() {
 		_spec.ClearField(event.FieldSeriesCount, field.TypeInt)
+	}
+	if value, ok := _u.mutation.SetlistID(); ok {
+		_spec.SetField(event.FieldSetlistID, field.TypeUUID, value)
+	}
+	if _u.mutation.SetlistIDCleared() {
+		_spec.ClearField(event.FieldSetlistID, field.TypeUUID)
 	}
 	if _u.mutation.RsvpsCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -1375,6 +1401,26 @@ func (_u *EventUpdateOne) ClearSeriesCount() *EventUpdateOne {
 	return _u
 }
 
+// SetSetlistID sets the "setlist_id" field.
+func (_u *EventUpdateOne) SetSetlistID(v uuid.UUID) *EventUpdateOne {
+	_u.mutation.SetSetlistID(v)
+	return _u
+}
+
+// SetNillableSetlistID sets the "setlist_id" field if the given value is not nil.
+func (_u *EventUpdateOne) SetNillableSetlistID(v *uuid.UUID) *EventUpdateOne {
+	if v != nil {
+		_u.SetSetlistID(*v)
+	}
+	return _u
+}
+
+// ClearSetlistID clears the value of the "setlist_id" field.
+func (_u *EventUpdateOne) ClearSetlistID() *EventUpdateOne {
+	_u.mutation.ClearSetlistID()
+	return _u
+}
+
 // AddRsvpIDs adds the "rsvps" edge to the EventRSVP entity by IDs.
 func (_u *EventUpdateOne) AddRsvpIDs(ids ...uuid.UUID) *EventUpdateOne {
 	_u.mutation.AddRsvpIDs(ids...)
@@ -1676,6 +1722,12 @@ func (_u *EventUpdateOne) sqlSave(ctx context.Context) (_node *Event, err error)
 	}
 	if _u.mutation.SeriesCountCleared() {
 		_spec.ClearField(event.FieldSeriesCount, field.TypeInt)
+	}
+	if value, ok := _u.mutation.SetlistID(); ok {
+		_spec.SetField(event.FieldSetlistID, field.TypeUUID, value)
+	}
+	if _u.mutation.SetlistIDCleared() {
+		_spec.ClearField(event.FieldSetlistID, field.TypeUUID)
 	}
 	if _u.mutation.RsvpsCleared() {
 		edge := &sqlgraph.EdgeSpec{

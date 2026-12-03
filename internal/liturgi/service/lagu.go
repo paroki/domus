@@ -288,6 +288,14 @@ func (s *Service) IsCantusInUse(ctx context.Context, cantusID uuid.UUID) (bool, 
 	return s.repo.IsCantusInUse(ctx, cantusID)
 }
 
+// CanManageMusicSetlist reports whether p is a leader (or mapped org admin) of the kor or organis liturgical bidang.
+func (s *Service) CanManageMusicSetlist(ctx context.Context, p authx.Principal) (bool, error) {
+	if ok, err := s.canManageRole(ctx, p, "kor"); err != nil || ok {
+		return ok, err
+	}
+	return s.canManageRole(ctx, p, "organis")
+}
+
 // ListActivePetugasRecipients returns distinct non-declined user IDs assigned to eventID, expanding org assignments.
 func (s *Service) ListActivePetugasRecipients(ctx context.Context, eventID uuid.UUID) ([]uuid.UUID, error) {
 	rows, err := s.repo.ListActivePetugasForEvent(ctx, eventID)

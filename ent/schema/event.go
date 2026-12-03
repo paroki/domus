@@ -71,6 +71,7 @@ func (Event) Fields() []ent.Field {
 		field.Time("recurrence_until").Optional().Nillable(),
 		field.Int("series_index").Optional().Nillable(),
 		field.Int("series_count").Optional().Nillable(),
+		field.UUID("setlist_id", uuid.UUID{}).Optional().Nillable(),
 	}
 }
 
@@ -92,6 +93,7 @@ func (Event) Indexes() []ent.Index {
 		index.Fields("paroki_id", "series_id", "start_at"),
 		index.Fields("status", "start_at"),
 		index.Fields("org_id"),
+		index.Fields("paroki_id", "setlist_id"),
 		index.Fields("paroki_id", "created_at", "id"),
 	}
 }

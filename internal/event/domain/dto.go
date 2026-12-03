@@ -82,6 +82,8 @@ type EventResponse struct {
 	RecurrenceUntil    *time.Time                `json:"recurrenceUntil,omitempty"`
 	SeriesIndex        *int                      `json:"seriesIndex,omitempty"`
 	SeriesCount        *int                      `json:"seriesCount,omitempty"`
+	SetlistID          *uuid.UUID                `json:"setlistId,omitempty"`
+	SetlistTitle       *string                   `json:"setlistTitle,omitempty"`
 	RsvpOpen           bool                      `json:"rsvpOpen"`
 	CanManage          bool                      `json:"canManage"`
 	CanRsvp            bool                      `json:"canRsvp"`
@@ -134,6 +136,7 @@ type CreateEventRequest struct {
 	RsvpEnabled  *bool                 `json:"rsvpEnabled,omitempty"`
 	RsvpDeadline *time.Time            `json:"rsvpDeadline,omitempty"`
 	Recurrence   *EventRecurrenceInput `json:"recurrence,omitempty"`
+	SetlistID    *uuid.UUID            `json:"setlistId,omitempty"`
 }
 
 // UpdateEventRequest updates an existing Event.
@@ -157,6 +160,8 @@ type UpdateEventRequest struct {
 	RsvpDeadline      *time.Time         `json:"rsvpDeadline,omitempty"`
 	ClearRsvpDeadline *bool              `json:"clearRsvpDeadline,omitempty"`
 	Status            *string            `json:"status,omitempty" validate:"omitempty,oneof=scheduled cancelled"`
+	SetlistID         *uuid.UUID         `json:"setlistId,omitempty"`
+	ClearSetlistID    *bool              `json:"clearSetlistId,omitempty"`
 	Scope             string             `json:"scope,omitempty" validate:"omitempty,oneof=single future"`
 }
 

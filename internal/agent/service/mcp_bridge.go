@@ -28,7 +28,7 @@ var (
 	}
 	GregoriusMCPPrefixes = []string{"liturgi_"}
 	GregoriusExcluded    = map[string]bool{"liturgi_set_lagu": true}
-	SesiliaMCPPrefixes   = []string{"cantus_"}
+	SesiliaMCPPrefixes   = []string{"cantus_", "setlist_"}
 	SesiliaSharedTools   = map[string]bool{
 		"liturgi_list_misa": true,
 		"liturgi_set_lagu":  true,
@@ -54,6 +54,8 @@ var (
 	waGroupSesiliaTools = map[string]bool{
 		"cantus_search": true,
 		"cantus_get":    true,
+		"setlist_list":  true,
+		"setlist_get":   true,
 	}
 )
 

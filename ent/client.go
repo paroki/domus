@@ -45,6 +45,8 @@ import (
 	"github.com/paroki/domus/ent/orgnotificationlog"
 	"github.com/paroki/domus/ent/orgperiode"
 	"github.com/paroki/domus/ent/paroki"
+	"github.com/paroki/domus/ent/setlist"
+	"github.com/paroki/domus/ent/setlistitem"
 	"github.com/paroki/domus/ent/setting"
 	"github.com/paroki/domus/ent/tenant"
 	"github.com/paroki/domus/ent/tenantmember"
@@ -124,6 +126,10 @@ type Client struct {
 	Organization *OrganizationClient
 	// Paroki is the client for interacting with the Paroki builders.
 	Paroki *ParokiClient
+	// Setlist is the client for interacting with the Setlist builders.
+	Setlist *SetlistClient
+	// SetlistItem is the client for interacting with the SetlistItem builders.
+	SetlistItem *SetlistItemClient
 	// Setting is the client for interacting with the Setting builders.
 	Setting *SettingClient
 	// Tenant is the client for interacting with the Tenant builders.
@@ -192,6 +198,8 @@ func (c *Client) init() {
 	c.OrgPeriode = NewOrgPeriodeClient(c.config)
 	c.Organization = NewOrganizationClient(c.config)
 	c.Paroki = NewParokiClient(c.config)
+	c.Setlist = NewSetlistClient(c.config)
+	c.SetlistItem = NewSetlistItemClient(c.config)
 	c.Setting = NewSettingClient(c.config)
 	c.Tenant = NewTenantClient(c.config)
 	c.TenantMember = NewTenantMemberClient(c.config)
@@ -327,6 +335,8 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		OrgPeriode:                       NewOrgPeriodeClient(cfg),
 		Organization:                     NewOrganizationClient(cfg),
 		Paroki:                           NewParokiClient(cfg),
+		Setlist:                          NewSetlistClient(cfg),
+		SetlistItem:                      NewSetlistItemClient(cfg),
 		Setting:                          NewSettingClient(cfg),
 		Tenant:                           NewTenantClient(cfg),
 		TenantMember:                     NewTenantMemberClient(cfg),
@@ -389,6 +399,8 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		OrgPeriode:                       NewOrgPeriodeClient(cfg),
 		Organization:                     NewOrganizationClient(cfg),
 		Paroki:                           NewParokiClient(cfg),
+		Setlist:                          NewSetlistClient(cfg),
+		SetlistItem:                      NewSetlistItemClient(cfg),
 		Setting:                          NewSettingClient(cfg),
 		Tenant:                           NewTenantClient(cfg),
 		TenantMember:                     NewTenantMemberClient(cfg),
@@ -438,9 +450,9 @@ func (c *Client) Use(hooks ...Hook) {
 		c.LiturgiBidang, c.LiturgiLagu, c.LiturgiPetugas,
 		c.LiturgiPetugasMemberConfirmation, c.Lookup, c.OrgInvite, c.OrgJabatan,
 		c.OrgMember, c.OrgNotificationLog, c.OrgPeriode, c.Organization, c.Paroki,
-		c.Setting, c.Tenant, c.TenantMember, c.Umat, c.UmatDokumen, c.UmatSakramen,
-		c.User, c.UserAccount, c.UserDeviceToken, c.UserNotificationLog, c.UserOTP,
-		c.UserSession, c.UserToken, c.Wilayah,
+		c.Setlist, c.SetlistItem, c.Setting, c.Tenant, c.TenantMember, c.Umat,
+		c.UmatDokumen, c.UmatSakramen, c.User, c.UserAccount, c.UserDeviceToken,
+		c.UserNotificationLog, c.UserOTP, c.UserSession, c.UserToken, c.Wilayah,
 	} {
 		n.Use(hooks...)
 	}
@@ -456,9 +468,9 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 		c.LiturgiBidang, c.LiturgiLagu, c.LiturgiPetugas,
 		c.LiturgiPetugasMemberConfirmation, c.Lookup, c.OrgInvite, c.OrgJabatan,
 		c.OrgMember, c.OrgNotificationLog, c.OrgPeriode, c.Organization, c.Paroki,
-		c.Setting, c.Tenant, c.TenantMember, c.Umat, c.UmatDokumen, c.UmatSakramen,
-		c.User, c.UserAccount, c.UserDeviceToken, c.UserNotificationLog, c.UserOTP,
-		c.UserSession, c.UserToken, c.Wilayah,
+		c.Setlist, c.SetlistItem, c.Setting, c.Tenant, c.TenantMember, c.Umat,
+		c.UmatDokumen, c.UmatSakramen, c.User, c.UserAccount, c.UserDeviceToken,
+		c.UserNotificationLog, c.UserOTP, c.UserSession, c.UserToken, c.Wilayah,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -525,6 +537,10 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.Organization.mutate(ctx, m)
 	case *ParokiMutation:
 		return c.Paroki.mutate(ctx, m)
+	case *SetlistMutation:
+		return c.Setlist.mutate(ctx, m)
+	case *SetlistItemMutation:
+		return c.SetlistItem.mutate(ctx, m)
 	case *SettingMutation:
 		return c.Setting.mutate(ctx, m)
 	case *TenantMutation:
@@ -5323,6 +5339,306 @@ func (c *ParokiClient) mutate(ctx context.Context, m *ParokiMutation) (Value, er
 	}
 }
 
+// SetlistClient is a client for the Setlist schema.
+type SetlistClient struct {
+	config
+}
+
+// NewSetlistClient returns a client for the Setlist from the given config.
+func NewSetlistClient(c config) *SetlistClient {
+	return &SetlistClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `setlist.Hooks(f(g(h())))`.
+func (c *SetlistClient) Use(hooks ...Hook) {
+	c.hooks.Setlist = append(c.hooks.Setlist, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `setlist.Intercept(f(g(h())))`.
+func (c *SetlistClient) Intercept(interceptors ...Interceptor) {
+	c.inters.Setlist = append(c.inters.Setlist, interceptors...)
+}
+
+// Create returns a builder for creating a Setlist entity.
+func (c *SetlistClient) Create() *SetlistCreate {
+	mutation := newSetlistMutation(c.config, OpCreate)
+	return &SetlistCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of Setlist entities.
+func (c *SetlistClient) CreateBulk(builders ...*SetlistCreate) *SetlistCreateBulk {
+	return &SetlistCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *SetlistClient) MapCreateBulk(slice any, setFunc func(*SetlistCreate, int)) *SetlistCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &SetlistCreateBulk{err: fmt.Errorf("calling to SetlistClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*SetlistCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &SetlistCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for Setlist.
+func (c *SetlistClient) Update() *SetlistUpdate {
+	mutation := newSetlistMutation(c.config, OpUpdate)
+	return &SetlistUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *SetlistClient) UpdateOne(_m *Setlist) *SetlistUpdateOne {
+	mutation := newSetlistMutation(c.config, OpUpdateOne, withSetlist(_m))
+	return &SetlistUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *SetlistClient) UpdateOneID(id uuid.UUID) *SetlistUpdateOne {
+	mutation := newSetlistMutation(c.config, OpUpdateOne, withSetlistID(id))
+	return &SetlistUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for Setlist.
+func (c *SetlistClient) Delete() *SetlistDelete {
+	mutation := newSetlistMutation(c.config, OpDelete)
+	return &SetlistDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *SetlistClient) DeleteOne(_m *Setlist) *SetlistDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *SetlistClient) DeleteOneID(id uuid.UUID) *SetlistDeleteOne {
+	builder := c.Delete().Where(setlist.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &SetlistDeleteOne{builder}
+}
+
+// Query returns a query builder for Setlist.
+func (c *SetlistClient) Query() *SetlistQuery {
+	return &SetlistQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeSetlist},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a Setlist entity by its id.
+func (c *SetlistClient) Get(ctx context.Context, id uuid.UUID) (*Setlist, error) {
+	return c.Query().Where(setlist.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *SetlistClient) GetX(ctx context.Context, id uuid.UUID) *Setlist {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryItems queries the items edge of a Setlist.
+func (c *SetlistClient) QueryItems(_m *Setlist) *SetlistItemQuery {
+	query := (&SetlistItemClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(setlist.Table, setlist.FieldID, id),
+			sqlgraph.To(setlistitem.Table, setlistitem.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, setlist.ItemsTable, setlist.ItemsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *SetlistClient) Hooks() []Hook {
+	hooks := c.hooks.Setlist
+	return append(hooks[:len(hooks):len(hooks)], setlist.Hooks[:]...)
+}
+
+// Interceptors returns the client interceptors.
+func (c *SetlistClient) Interceptors() []Interceptor {
+	return c.inters.Setlist
+}
+
+func (c *SetlistClient) mutate(ctx context.Context, m *SetlistMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&SetlistCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&SetlistUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&SetlistUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&SetlistDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown Setlist mutation op: %q", m.Op())
+	}
+}
+
+// SetlistItemClient is a client for the SetlistItem schema.
+type SetlistItemClient struct {
+	config
+}
+
+// NewSetlistItemClient returns a client for the SetlistItem from the given config.
+func NewSetlistItemClient(c config) *SetlistItemClient {
+	return &SetlistItemClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `setlistitem.Hooks(f(g(h())))`.
+func (c *SetlistItemClient) Use(hooks ...Hook) {
+	c.hooks.SetlistItem = append(c.hooks.SetlistItem, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `setlistitem.Intercept(f(g(h())))`.
+func (c *SetlistItemClient) Intercept(interceptors ...Interceptor) {
+	c.inters.SetlistItem = append(c.inters.SetlistItem, interceptors...)
+}
+
+// Create returns a builder for creating a SetlistItem entity.
+func (c *SetlistItemClient) Create() *SetlistItemCreate {
+	mutation := newSetlistItemMutation(c.config, OpCreate)
+	return &SetlistItemCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of SetlistItem entities.
+func (c *SetlistItemClient) CreateBulk(builders ...*SetlistItemCreate) *SetlistItemCreateBulk {
+	return &SetlistItemCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *SetlistItemClient) MapCreateBulk(slice any, setFunc func(*SetlistItemCreate, int)) *SetlistItemCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &SetlistItemCreateBulk{err: fmt.Errorf("calling to SetlistItemClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*SetlistItemCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &SetlistItemCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for SetlistItem.
+func (c *SetlistItemClient) Update() *SetlistItemUpdate {
+	mutation := newSetlistItemMutation(c.config, OpUpdate)
+	return &SetlistItemUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *SetlistItemClient) UpdateOne(_m *SetlistItem) *SetlistItemUpdateOne {
+	mutation := newSetlistItemMutation(c.config, OpUpdateOne, withSetlistItem(_m))
+	return &SetlistItemUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *SetlistItemClient) UpdateOneID(id uuid.UUID) *SetlistItemUpdateOne {
+	mutation := newSetlistItemMutation(c.config, OpUpdateOne, withSetlistItemID(id))
+	return &SetlistItemUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for SetlistItem.
+func (c *SetlistItemClient) Delete() *SetlistItemDelete {
+	mutation := newSetlistItemMutation(c.config, OpDelete)
+	return &SetlistItemDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *SetlistItemClient) DeleteOne(_m *SetlistItem) *SetlistItemDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *SetlistItemClient) DeleteOneID(id uuid.UUID) *SetlistItemDeleteOne {
+	builder := c.Delete().Where(setlistitem.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &SetlistItemDeleteOne{builder}
+}
+
+// Query returns a query builder for SetlistItem.
+func (c *SetlistItemClient) Query() *SetlistItemQuery {
+	return &SetlistItemQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeSetlistItem},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a SetlistItem entity by its id.
+func (c *SetlistItemClient) Get(ctx context.Context, id uuid.UUID) (*SetlistItem, error) {
+	return c.Query().Where(setlistitem.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *SetlistItemClient) GetX(ctx context.Context, id uuid.UUID) *SetlistItem {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QuerySetlist queries the setlist edge of a SetlistItem.
+func (c *SetlistItemClient) QuerySetlist(_m *SetlistItem) *SetlistQuery {
+	query := (&SetlistClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(setlistitem.Table, setlistitem.FieldID, id),
+			sqlgraph.To(setlist.Table, setlist.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, setlistitem.SetlistTable, setlistitem.SetlistColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *SetlistItemClient) Hooks() []Hook {
+	hooks := c.hooks.SetlistItem
+	return append(hooks[:len(hooks):len(hooks)], setlistitem.Hooks[:]...)
+}
+
+// Interceptors returns the client interceptors.
+func (c *SetlistItemClient) Interceptors() []Interceptor {
+	return c.inters.SetlistItem
+}
+
+func (c *SetlistItemClient) mutate(ctx context.Context, m *SetlistItemMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&SetlistItemCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&SetlistItemUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&SetlistItemUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&SetlistItemDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown SetlistItem mutation op: %q", m.Op())
+	}
+}
+
 // SettingClient is a client for the Setting schema.
 type SettingClient struct {
 	config
@@ -7510,19 +7826,19 @@ type (
 		Event, EventRSVP, Kecamatan, Keluarga, Kelurahan, Keuskupan, Kevikepan, Klerus,
 		KlerusPenugasan, Kota, Lingkungan, LiturgiBidang, LiturgiLagu, LiturgiPetugas,
 		LiturgiPetugasMemberConfirmation, Lookup, OrgInvite, OrgJabatan, OrgMember,
-		OrgNotificationLog, OrgPeriode, Organization, Paroki, Setting, Tenant,
-		TenantMember, Umat, UmatDokumen, UmatSakramen, User, UserAccount,
-		UserDeviceToken, UserNotificationLog, UserOTP, UserSession, UserToken,
-		Wilayah []ent.Hook
+		OrgNotificationLog, OrgPeriode, Organization, Paroki, Setlist, SetlistItem,
+		Setting, Tenant, TenantMember, Umat, UmatDokumen, UmatSakramen, User,
+		UserAccount, UserDeviceToken, UserNotificationLog, UserOTP, UserSession,
+		UserToken, Wilayah []ent.Hook
 	}
 	inters struct {
 		AgentMemory, AgentMessage, AgentProvider, AgentSession, Cantus, CasbinRule,
 		Event, EventRSVP, Kecamatan, Keluarga, Kelurahan, Keuskupan, Kevikepan, Klerus,
 		KlerusPenugasan, Kota, Lingkungan, LiturgiBidang, LiturgiLagu, LiturgiPetugas,
 		LiturgiPetugasMemberConfirmation, Lookup, OrgInvite, OrgJabatan, OrgMember,
-		OrgNotificationLog, OrgPeriode, Organization, Paroki, Setting, Tenant,
-		TenantMember, Umat, UmatDokumen, UmatSakramen, User, UserAccount,
-		UserDeviceToken, UserNotificationLog, UserOTP, UserSession, UserToken,
-		Wilayah []ent.Interceptor
+		OrgNotificationLog, OrgPeriode, Organization, Paroki, Setlist, SetlistItem,
+		Setting, Tenant, TenantMember, Umat, UmatDokumen, UmatSakramen, User,
+		UserAccount, UserDeviceToken, UserNotificationLog, UserOTP, UserSession,
+		UserToken, Wilayah []ent.Interceptor
 	}
 )

@@ -365,6 +365,11 @@ func (f *Feature) SetLiturgiRecipientReader(fn func(ctx context.Context, eventID
 	f.service.SetLiturgiRecipientReader(fn)
 }
 
+// SetSetlistReader wires a callback validating a setlistId in parokiID and returning its title.
+func (f *Feature) SetSetlistReader(fn func(ctx context.Context, parokiID, setlistID uuid.UUID) (string, error)) {
+	f.service.SetSetlistReader(fn)
+}
+
 // IsOrgInUse reports whether any non-deleted Event references orgID.
 func (f *Feature) IsOrgInUse(ctx context.Context, orgID uuid.UUID) (bool, error) {
 	return f.service.IsOrgInUse(ctx, orgID)

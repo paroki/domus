@@ -93,6 +93,12 @@ type Organization func(*sql.Selector)
 // Paroki is the predicate function for paroki builders.
 type Paroki func(*sql.Selector)
 
+// Setlist is the predicate function for setlist builders.
+type Setlist func(*sql.Selector)
+
+// SetlistItem is the predicate function for setlistitem builders.
+type SetlistItem func(*sql.Selector)
+
 // Setting is the predicate function for setting builders.
 type Setting func(*sql.Selector)
 

@@ -289,6 +289,7 @@ var (
 		{Name: "recurrence_until", Type: field.TypeTime, Nullable: true},
 		{Name: "series_index", Type: field.TypeInt, Nullable: true},
 		{Name: "series_count", Type: field.TypeInt, Nullable: true},
+		{Name: "setlist_id", Type: field.TypeUUID, Nullable: true},
 	}
 	// EventsTable holds the schema information for the "events" table.
 	EventsTable = &schema.Table{
@@ -330,6 +331,11 @@ var (
 				Name:    "event_org_id",
 				Unique:  false,
 				Columns: []*schema.Column{EventsColumns[7]},
+			},
+			{
+				Name:    "event_paroki_id_setlist_id",
+				Unique:  false,
+				Columns: []*schema.Column{EventsColumns[6], EventsColumns[29]},
 			},
 			{
 				Name:    "event_paroki_id_created_at_id",
@@ -1660,6 +1666,86 @@ var (
 			},
 		},
 	}
+	// SetlistsColumns holds the columns for the "setlists" table.
+	SetlistsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
+		{Name: "paroki_id", Type: field.TypeUUID},
+		{Name: "org_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "title", Type: field.TypeString},
+		{Name: "description", Type: field.TypeString, Nullable: true},
+	}
+	// SetlistsTable holds the schema information for the "setlists" table.
+	SetlistsTable = &schema.Table{
+		Name:       "setlists",
+		Columns:    SetlistsColumns,
+		PrimaryKey: []*schema.Column{SetlistsColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "setlist_paroki_id_org_id",
+				Unique:  false,
+				Columns: []*schema.Column{SetlistsColumns[6], SetlistsColumns[7]},
+			},
+			{
+				Name:    "setlist_paroki_id_created_at_id",
+				Unique:  false,
+				Columns: []*schema.Column{SetlistsColumns[6], SetlistsColumns[1], SetlistsColumns[0]},
+			},
+		},
+	}
+	// SetlistItemsColumns holds the columns for the "setlist_items" table.
+	SetlistItemsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "paroki_id", Type: field.TypeUUID},
+		{Name: "urutan", Type: field.TypeInt, Default: 0},
+		{Name: "bagian", Type: field.TypeString},
+		{Name: "cantus_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "sumber", Type: field.TypeString, Nullable: true},
+		{Name: "nomor", Type: field.TypeString, Nullable: true},
+		{Name: "judul", Type: field.TypeString},
+		{Name: "nada_dasar", Type: field.TypeString, Nullable: true},
+		{Name: "note", Type: field.TypeString, Nullable: true},
+		{Name: "setlist_id", Type: field.TypeUUID},
+	}
+	// SetlistItemsTable holds the schema information for the "setlist_items" table.
+	SetlistItemsTable = &schema.Table{
+		Name:       "setlist_items",
+		Columns:    SetlistItemsColumns,
+		PrimaryKey: []*schema.Column{SetlistItemsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "setlist_items_setlists_items",
+				Columns:    []*schema.Column{SetlistItemsColumns[14]},
+				RefColumns: []*schema.Column{SetlistsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "setlistitem_setlist_id_urutan",
+				Unique:  false,
+				Columns: []*schema.Column{SetlistItemsColumns[14], SetlistItemsColumns[6]},
+			},
+			{
+				Name:    "setlistitem_paroki_id_setlist_id",
+				Unique:  false,
+				Columns: []*schema.Column{SetlistItemsColumns[5], SetlistItemsColumns[14]},
+			},
+			{
+				Name:    "setlistitem_cantus_id",
+				Unique:  false,
+				Columns: []*schema.Column{SetlistItemsColumns[8]},
+			},
+		},
+	}
 	// AppSettingsColumns holds the columns for the "app_settings" table.
 	AppSettingsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
@@ -2372,6 +2458,8 @@ var (
 		OrgPeriodeTable,
 		OrgsTable,
 		RefParokiTable,
+		SetlistsTable,
+		SetlistItemsTable,
 		AppSettingsTable,
 		TenantsTable,
 		TenantMembersTable,
@@ -2512,6 +2600,13 @@ func init() {
 	RefParokiTable.ForeignKeys[5].RefTable = RefParokiTable
 	RefParokiTable.Annotation = &entsql.Annotation{
 		Table: "ref_paroki",
+	}
+	SetlistsTable.Annotation = &entsql.Annotation{
+		Table: "setlists",
+	}
+	SetlistItemsTable.ForeignKeys[0].RefTable = SetlistsTable
+	SetlistItemsTable.Annotation = &entsql.Annotation{
+		Table: "setlist_items",
 	}
 	AppSettingsTable.Annotation = &entsql.Annotation{
 		Table: "app_settings",

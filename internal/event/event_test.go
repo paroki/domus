@@ -1670,3 +1670,84 @@ func (s *EventFeatureSuite) TestOrgWhatsAppGroupReminders_NotifierNilEmptyRecipi
 	s.Require().NoError(err)
 	s.False(exists)
 }
+
+func (s *EventFeatureSuite) TestSetlistLinkage() {
+	parokiID, orgID := s.seedParokiAndOrg()
+	setlistID := uuid.New()
+	s.eventFeature.SetSetlistReader(func(_ context.Context, pID, sID uuid.UUID) (string, error) {
+		if pID == parokiID && sID == setlistID {
+			return "Setlist Paskah", nil
+		}
+		return "", domain.ErrEventNotFound
+	})
+
+	s.loginViaOTP("orgadmin@paroki.org")
+	s.SetHeader("X-Paroki-Id", parokiID.String())
+
+	start := time.Date(2031, 4, 1, 9, 0, 0, 0, time.UTC)
+	end := start.Add(2 * time.Hour)
+
+	// 1. Unknown setlistId returns 422 VALIDATION_ERROR.
+	unknownID := uuid.New()
+	s.Request("/api/events", http.MethodPost, domain.CreateEventRequest{
+		OrgID:      &orgID,
+		Title:      "Latihan Paskah",
+		StartAt:    start,
+		EndAt:      end,
+		Visibility: "public",
+		SetlistID:  &unknownID,
+	})
+	s.UnprocessableEntity()
+
+	// 2. Valid setlistId on recurring series populates setlistId & setlistTitle.
+	count2 := 2
+	s.Request("/api/events", http.MethodPost, domain.CreateEventRequest{
+		OrgID:      &orgID,
+		Title:      "Latihan Paskah",
+		StartAt:    start,
+		EndAt:      end,
+		Visibility: "public",
+		SetlistID:  &setlistID,
+		Recurrence: &domain.EventRecurrenceInput{
+			Freq:     "weekly",
+			Interval: 1,
+			Count:    &count2,
+		},
+	})
+	s.Created()
+	created := testutil.DecodeAs[domain.EventResponse](s).Data
+	s.Require().NotNil(created.SetlistID)
+	s.Equal(setlistID, *created.SetlistID)
+	s.Require().NotNil(created.SetlistTitle)
+	s.Equal("Setlist Paskah", *created.SetlistTitle)
+
+	// GetEvent & SearchEvents resolve setlistTitle.
+	s.Request("/api/events/"+created.ID.String(), http.MethodGet, nil)
+	s.OK()
+	fetched := testutil.DecodeAs[domain.EventResponse](s).Data
+	s.Require().NotNil(fetched.SetlistTitle)
+	s.Equal("Setlist Paskah", *fetched.SetlistTitle)
+
+	// ClearSetlistID with scope: "future" clears across all future occurrences.
+	clearSL := true
+	s.Request("/api/events/"+created.ID.String(), http.MethodPatch, domain.UpdateEventRequest{
+		ClearSetlistID: &clearSL,
+		Scope:          "future",
+	})
+	s.OK()
+	updated := testutil.DecodeAs[domain.EventResponse](s).Data
+	s.Nil(updated.SetlistID)
+	s.Nil(updated.SetlistTitle)
+
+	s.Request("/api/events/search", http.MethodPost, domain.SearchEventsRequest{
+		Filter: &domain.EventSearchFilter{SeriesID: created.SeriesID},
+		Limit:  10,
+	})
+	s.OK()
+	seriesRows := testutil.DecodeAs[[]domain.EventResponse](s).Data
+	s.Require().Len(seriesRows, 2)
+	for _, row := range seriesRows {
+		s.Nil(row.SetlistID)
+		s.Nil(row.SetlistTitle)
+	}
+}

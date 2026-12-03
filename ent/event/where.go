@@ -176,6 +176,11 @@ func SeriesCount(v int) predicate.Event {
 	return predicate.Event(sql.FieldEQ(FieldSeriesCount, v))
 }
 
+// SetlistID applies equality check predicate on the "setlist_id" field. It's identical to SetlistIDEQ.
+func SetlistID(v uuid.UUID) predicate.Event {
+	return predicate.Event(sql.FieldEQ(FieldSetlistID, v))
+}
+
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
 func CreatedAtEQ(v time.Time) predicate.Event {
 	return predicate.Event(sql.FieldEQ(FieldCreatedAt, v))
@@ -1554,6 +1559,56 @@ func SeriesCountIsNil() predicate.Event {
 // SeriesCountNotNil applies the NotNil predicate on the "series_count" field.
 func SeriesCountNotNil() predicate.Event {
 	return predicate.Event(sql.FieldNotNull(FieldSeriesCount))
+}
+
+// SetlistIDEQ applies the EQ predicate on the "setlist_id" field.
+func SetlistIDEQ(v uuid.UUID) predicate.Event {
+	return predicate.Event(sql.FieldEQ(FieldSetlistID, v))
+}
+
+// SetlistIDNEQ applies the NEQ predicate on the "setlist_id" field.
+func SetlistIDNEQ(v uuid.UUID) predicate.Event {
+	return predicate.Event(sql.FieldNEQ(FieldSetlistID, v))
+}
+
+// SetlistIDIn applies the In predicate on the "setlist_id" field.
+func SetlistIDIn(vs ...uuid.UUID) predicate.Event {
+	return predicate.Event(sql.FieldIn(FieldSetlistID, vs...))
+}
+
+// SetlistIDNotIn applies the NotIn predicate on the "setlist_id" field.
+func SetlistIDNotIn(vs ...uuid.UUID) predicate.Event {
+	return predicate.Event(sql.FieldNotIn(FieldSetlistID, vs...))
+}
+
+// SetlistIDGT applies the GT predicate on the "setlist_id" field.
+func SetlistIDGT(v uuid.UUID) predicate.Event {
+	return predicate.Event(sql.FieldGT(FieldSetlistID, v))
+}
+
+// SetlistIDGTE applies the GTE predicate on the "setlist_id" field.
+func SetlistIDGTE(v uuid.UUID) predicate.Event {
+	return predicate.Event(sql.FieldGTE(FieldSetlistID, v))
+}
+
+// SetlistIDLT applies the LT predicate on the "setlist_id" field.
+func SetlistIDLT(v uuid.UUID) predicate.Event {
+	return predicate.Event(sql.FieldLT(FieldSetlistID, v))
+}
+
+// SetlistIDLTE applies the LTE predicate on the "setlist_id" field.
+func SetlistIDLTE(v uuid.UUID) predicate.Event {
+	return predicate.Event(sql.FieldLTE(FieldSetlistID, v))
+}
+
+// SetlistIDIsNil applies the IsNil predicate on the "setlist_id" field.
+func SetlistIDIsNil() predicate.Event {
+	return predicate.Event(sql.FieldIsNull(FieldSetlistID))
+}
+
+// SetlistIDNotNil applies the NotNil predicate on the "setlist_id" field.
+func SetlistIDNotNil() predicate.Event {
+	return predicate.Event(sql.FieldNotNull(FieldSetlistID))
 }
 
 // HasRsvps applies the HasEdge predicate on the "rsvps" edge.

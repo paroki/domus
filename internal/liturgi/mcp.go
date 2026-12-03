@@ -237,8 +237,8 @@ type LiturgiSetLaguBatchItemResult struct {
 
 // LiturgiSetLaguBatchOutput is the response envelope for batch liturgi_set_lagu calls.
 type LiturgiSetLaguBatchOutput struct {
-	Succeeded int                            `json:"succeeded"`
-	Failed    int                            `json:"failed"`
+	Succeeded int                             `json:"succeeded"`
+	Failed    int                             `json:"failed"`
 	Results   []LiturgiSetLaguBatchItemResult `json:"results"`
 }
 

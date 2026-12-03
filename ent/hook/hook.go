@@ -357,6 +357,30 @@ func (f ParokiFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, erro
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ParokiMutation", m)
 }
 
+// The SetlistFunc type is an adapter to allow the use of ordinary
+// function as Setlist mutator.
+type SetlistFunc func(context.Context, *ent.SetlistMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f SetlistFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.SetlistMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.SetlistMutation", m)
+}
+
+// The SetlistItemFunc type is an adapter to allow the use of ordinary
+// function as SetlistItem mutator.
+type SetlistItemFunc func(context.Context, *ent.SetlistItemMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f SetlistItemFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.SetlistItemMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.SetlistItemMutation", m)
+}
+
 // The SettingFunc type is an adapter to allow the use of ordinary
 // function as Setting mutator.
 type SettingFunc func(context.Context, *ent.SettingMutation) (ent.Value, error)

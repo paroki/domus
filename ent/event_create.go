@@ -375,6 +375,20 @@ func (_c *EventCreate) SetNillableSeriesCount(v *int) *EventCreate {
 	return _c
 }
 
+// SetSetlistID sets the "setlist_id" field.
+func (_c *EventCreate) SetSetlistID(v uuid.UUID) *EventCreate {
+	_c.mutation.SetSetlistID(v)
+	return _c
+}
+
+// SetNillableSetlistID sets the "setlist_id" field if the given value is not nil.
+func (_c *EventCreate) SetNillableSetlistID(v *uuid.UUID) *EventCreate {
+	if v != nil {
+		_c.SetSetlistID(*v)
+	}
+	return _c
+}
+
 // SetID sets the "id" field.
 func (_c *EventCreate) SetID(v uuid.UUID) *EventCreate {
 	_c.mutation.SetID(v)
@@ -672,6 +686,10 @@ func (_c *EventCreate) createSpec() (*Event, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.SeriesCount(); ok {
 		_spec.SetField(event.FieldSeriesCount, field.TypeInt, value)
 		_node.SeriesCount = &value
+	}
+	if value, ok := _c.mutation.SetlistID(); ok {
+		_spec.SetField(event.FieldSetlistID, field.TypeUUID, value)
+		_node.SetlistID = &value
 	}
 	if nodes := _c.mutation.RsvpsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
