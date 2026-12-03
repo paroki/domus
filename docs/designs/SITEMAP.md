@@ -26,6 +26,7 @@ This directory contains the canonical Elephant-Goldfish Model (EGM) design speci
 | [tenant.md](tenant.md) | 2026-12-01 | Anthonius Munthi | `internal/tenant/`, `ui/app/features/tenant/` | Multi-tenant diocese and parish workspaces, membership delegation, and parish territorial hierarchy (`wilayah`, `lingkungan`) |
 | [umat.md](umat.md) | 2026-12-01 | Anthonius Munthi | `internal/umat/`, `ui/app/features/umat/` | Per-parish parishioner census (*Buku Induk Data Umat*), households (`keluarga`), sacraments, and AES-256-GCM encrypted PII |
 | [user.md](user.md) | 2026-12-01 | Anthonius Munthi | `internal/user/`, `ui/app/features/user/` | Passwordless auth (OTP/OAuth2), personal API tokens (`dms_`), onboarding, identity verification, and native push tokens |
+| [whatsapp_org_group.md](whatsapp_org_group.md) | 2026-12-03 | Anthonius | `internal/platform/gowa/`, `internal/user/`, `internal/org/`, `internal/agent/`, `internal/event/`, `internal/liturgi/`, `internal/app/`, `ui/app/features/org/` | 1:1 WhatsApp group binding for organizations, mention-triggered Gabriel replies with PII redaction, and scheduled event/liturgy group reminders |
 
 ## Module Dependency Map
 
