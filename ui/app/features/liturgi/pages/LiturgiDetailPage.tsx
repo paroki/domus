@@ -1,18 +1,28 @@
 import {
   ArrowLeft,
   CalendarDays,
-  Check,
   ExternalLink,
   MapPin,
   Music,
   Pencil,
-  Plus,
   Trash2,
   Users,
 } from "lucide-react";
-import { type FormEvent, useEffect, useState } from "react";
+import {
+  type FormEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useNavigate, useParams } from "react-router";
+import {
+  Link,
+  useLocation,
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from "react-router";
 import { useMe } from "~/shared/api/session";
 import i18n from "~/shared/i18n";
 import { Badge } from "~/shared/ui/Badge";
@@ -39,20 +49,19 @@ import {
   useLiturgiSongPartLookups,
 } from "../api/queries";
 import type { LiturgiLagu, LiturgiPetugas } from "../api/types";
+import { LiturgiLaguTab } from "../components/LiturgiLaguTab";
+import { LiturgiPetugasTab } from "../components/LiturgiPetugasTab";
 import {
   DEFAULT_PAROKI_TIMEZONE,
   deriveAutoRsvpStatus,
   formatLiturgiRange,
   formatParokiTimezoneShort,
   formatRespondedAt,
-  formatSubstituteLabel,
   fromLocalDatetimeInputValue,
   groupPetugasByRole,
-  hasSubstituteProposal,
-  LITURGI_BIDANG,
-  petugasStatusMeta,
+  type LiturgiDetailTab,
+  parseLiturgiDetailTab,
   scheduleStatusMeta,
-  songPartLabel,
   toLocalDatetimeInputValue,
 } from "../model";
 import type { Route } from "./+types/LiturgiDetailPage";
@@ -73,9 +82,31 @@ type ConfirmTarget =
 export default function LiturgiDetailPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const locationRouter = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { eventId = "" } = useParams();
   const { data: me } = useMe();
   const hasParish = Boolean(me?.activeParokiId);
+
+  const tabRefs = useRef<
+    Partial<Record<LiturgiDetailTab, HTMLButtonElement | null>>
+  >({});
+  const activeTab = parseLiturgiDetailTab(searchParams.get("tab"));
+
+  function selectTab(tab: LiturgiDetailTab) {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (tab === "ringkasan") {
+          next.delete("tab");
+        } else {
+          next.set("tab", tab);
+        }
+        return next;
+      },
+      { replace: true, state: locationRouter.state },
+    );
+  }
 
   const activeParokiQuery = useActiveParoki();
   const parokiTimezone =
@@ -315,6 +346,49 @@ export default function LiturgiDetailPage() {
     deletePetugas.isPending ||
     deleteLagu.isPending;
 
+  const tabs: Array<{
+    id: LiturgiDetailTab;
+    label: string;
+    icon: typeof CalendarDays;
+    count?: number;
+  }> = [
+    {
+      id: "ringkasan",
+      label: t("liturgi.tabRingkasan"),
+      icon: CalendarDays,
+    },
+    {
+      id: "petugas",
+      label: t("liturgi.tabPetugas"),
+      icon: Users,
+      count: (schedule.petugas ?? []).length,
+    },
+    {
+      id: "lagu",
+      label: t("liturgi.tabLagu"),
+      icon: Music,
+      count: sortedLagu.length,
+    },
+  ];
+
+  function handleTabKeyDown(
+    e: ReactKeyboardEvent<HTMLButtonElement>,
+    index: number,
+  ) {
+    let nextIndex: number | null = null;
+    if (e.key === "ArrowRight") nextIndex = (index + 1) % tabs.length;
+    else if (e.key === "ArrowLeft")
+      nextIndex = (index - 1 + tabs.length) % tabs.length;
+    else if (e.key === "Home") nextIndex = 0;
+    else if (e.key === "End") nextIndex = tabs.length - 1;
+    if (nextIndex === null) return;
+    e.preventDefault();
+    const nextTab = tabs[nextIndex];
+    if (!nextTab) return;
+    selectTab(nextTab.id);
+    tabRefs.current[nextTab.id]?.focus();
+  }
+
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-8 sm:px-6">
       <InductivePageHeader
@@ -345,691 +419,427 @@ export default function LiturgiDetailPage() {
         </Card>
       )}
 
-      {/* Card 1: Informasi & Waktu Perayaan Misa */}
-      <Card className="space-y-4 p-4 sm:p-6">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-base font-semibold text-fg">
-              {t("liturgi.scheduleInfoTitle")}
-            </h2>
-            <Badge tone={statusMeta.tone}>{statusMeta.label}</Badge>
-          </div>
-          {schedule.canManageSchedule && !editingInfo && (
-            <Button
-              variant="outline"
-              onClick={() => setEditingInfo(true)}
-              className="h-11 w-full sm:w-auto"
-            >
-              <Pencil aria-hidden className="size-4" />
-              {t("liturgi.scheduleEditCta")}
-            </Button>
-          )}
-        </div>
-
-        {!editingInfo ? (
-          <div className="space-y-3 text-sm text-fg">
-            <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:gap-x-6">
-              <span className="inline-flex items-center gap-1.5 text-muted">
-                <CalendarDays aria-hidden className="size-4 shrink-0" />
-                {formatLiturgiRange(
-                  schedule.startAt,
-                  schedule.endAt,
-                  parokiTimezone,
-                )}
-              </span>
-              <span className="inline-flex items-center gap-1.5 text-muted">
-                <MapPin aria-hidden className="size-4 shrink-0" />
-                {schedule.location || t("liturgi.scheduleLocationEmpty")}
-              </span>
-            </div>
-            {schedule.description && (
-              <p className="whitespace-pre-line text-sm text-fg">
-                {schedule.description}
-              </p>
-            )}
-            <div className="flex flex-wrap items-center gap-2 pt-1 text-xs text-muted">
-              <Badge tone={schedule.rsvpEnabled ? "success" : "neutral"}>
-                {schedule.rsvpEnabled
-                  ? t("liturgi.scheduleRsvpEnabledLabel")
-                  : t("liturgi.scheduleRsvpDisabledLabel")}
-              </Badge>
-              {schedule.rsvpEnabled && schedule.rsvpDeadline && (
-                <span>
-                  {t("liturgi.scheduleRsvpDeadlineLabel")}:{" "}
-                  {formatRespondedAt(schedule.rsvpDeadline, parokiTimezone)}
-                </span>
-              )}
-            </div>
-          </div>
-        ) : (
-          <form onSubmit={handleSaveInfo} className="space-y-4">
-            <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-              {t("liturgi.fieldTitle")}
-              <input
-                type="text"
-                required
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-base text-fg sm:text-sm"
-              />
-            </label>
-
-            <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-              {t("liturgi.fieldLocation")}
-              <input
-                type="text"
-                value={location}
-                onChange={(e) => setLocation(e.target.value)}
-                className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-base text-fg sm:text-sm"
-              />
-            </label>
-
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-                {`${t("liturgi.fieldStartAt")} (${tzShort})`}
-                <input
-                  type="datetime-local"
-                  required
-                  value={startAt}
-                  onChange={(e) => setStartAt(e.target.value)}
-                  className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-base text-fg sm:text-sm"
-                />
-              </label>
-
-              <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-                {`${t("liturgi.fieldEndAt")} (${tzShort})`}
-                <input
-                  type="datetime-local"
-                  required
-                  value={endAt}
-                  onChange={(e) => setEndAt(e.target.value)}
-                  className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-base text-fg sm:text-sm"
-                />
-              </label>
-            </div>
-
-            <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-              {t("liturgi.fieldDescription")}
-              <textarea
-                rows={3}
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                className="w-full rounded-lg border border-line bg-canvas px-3.5 py-2.5 text-base text-fg sm:text-sm"
-              />
-            </label>
-
-            <label className="flex min-h-11 items-center gap-2.5 text-sm font-medium text-fg">
-              <input
-                type="checkbox"
-                checked={rsvpEnabled}
-                onChange={(e) => setRsvpEnabled(e.target.checked)}
-                className="size-4 rounded border-line"
-              />
-              {t("liturgi.fieldRsvpEnabled")}
-            </label>
-
-            {rsvpEnabled && (
-              <div className="space-y-2">
-                <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-                  {`${t("liturgi.fieldRsvpDeadline")} (${tzShort})`}
-                  <input
-                    type="datetime-local"
-                    disabled={clearRsvpDeadline}
-                    value={clearRsvpDeadline ? "" : rsvpDeadline}
-                    onChange={(e) => setRsvpDeadline(e.target.value)}
-                    className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-base text-fg disabled:opacity-50 sm:text-sm"
-                  />
-                </label>
-                {schedule.rsvpDeadline && (
-                  <label className="flex min-h-11 items-center gap-2 text-xs text-muted">
-                    <input
-                      type="checkbox"
-                      checked={clearRsvpDeadline}
-                      onChange={(e) => setClearRsvpDeadline(e.target.checked)}
-                      className="size-4 rounded border-line"
-                    />
-                    {t("liturgi.scheduleClearRsvpDeadline")}
-                  </label>
-                )}
-              </div>
-            )}
-
-            <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setEditingInfo(false)}
-                className="h-11 w-full sm:w-auto"
-              >
-                {t("liturgi.ministriesCancel")}
-              </Button>
-              <Button
-                type="submit"
-                disabled={updateSchedule.isPending}
-                className="h-11 w-full sm:w-auto"
-              >
-                {updateSchedule.isPending
-                  ? t("liturgi.scheduleSaving")
-                  : t("liturgi.scheduleSaveCta")}
-              </Button>
-            </div>
-          </form>
-        )}
-      </Card>
-
-      {/* Card 2: RSVP Kehadiran Umat */}
-      <Card className="space-y-4 p-4 sm:p-6">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-base font-semibold text-fg">
-            {t("liturgi.rsvpCardTitle")}
-          </h2>
-          {myRsvpStatus && (
-            <Badge
-              tone={
-                myRsvpStatus === "going"
-                  ? "success"
-                  : myRsvpStatus === "not_going"
-                    ? "danger"
-                    : "warning"
-              }
-            >
-              {t("liturgi.rsvpMyStatus")}:{" "}
-              {myRsvpStatus === "going"
-                ? t("liturgi.rsvpGoing")
-                : myRsvpStatus === "maybe"
-                  ? t("liturgi.rsvpMaybe")
-                  : t("liturgi.rsvpNotGoing")}
-            </Badge>
-          )}
-        </div>
-
-        <div className="grid grid-cols-3 divide-x divide-line rounded-lg bg-surface-2/40">
-          <div className="p-3 text-center">
-            <p className="text-lg font-bold tabular-nums text-fg">
-              {schedule.rsvpSummary?.going ?? 0}
-            </p>
-            <p className="text-xs text-muted">{t("liturgi.rsvpGoing")}</p>
-          </div>
-          <div className="p-3 text-center">
-            <p className="text-lg font-bold tabular-nums text-fg">
-              {schedule.rsvpSummary?.maybe ?? 0}
-            </p>
-            <p className="text-xs text-muted">{t("liturgi.rsvpMaybe")}</p>
-          </div>
-          <div className="p-3 text-center">
-            <p className="text-lg font-bold tabular-nums text-fg">
-              {schedule.rsvpSummary?.notGoing ?? 0}
-            </p>
-            <p className="text-xs text-muted">{t("liturgi.rsvpNotGoing")}</p>
-          </div>
-        </div>
-
-        {schedule.canRsvp && schedule.rsvpOpen ? (
-          <div className="space-y-3">
-            <input
-              type="text"
-              aria-label={t("liturgi.rsvpNotePlaceholder")}
-              value={rsvpNote}
-              onChange={(e) => setRsvpNote(e.target.value)}
-              placeholder={t("liturgi.rsvpNotePlaceholder")}
-              className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-base text-fg placeholder:text-muted sm:text-sm"
-            />
-            <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-              <Button
-                type="button"
-                variant={myRsvpStatus === "going" ? "primary" : "outline"}
-                disabled={upsertRSVP.isPending}
-                onClick={() => handleSubmitRsvp("going")}
-                className="h-11 w-full sm:w-auto"
-              >
-                {t("liturgi.rsvpGoing")}
-              </Button>
-              <Button
-                type="button"
-                variant={myRsvpStatus === "maybe" ? "primary" : "outline"}
-                disabled={upsertRSVP.isPending}
-                onClick={() => handleSubmitRsvp("maybe")}
-                className="h-11 w-full sm:w-auto"
-              >
-                {t("liturgi.rsvpMaybe")}
-              </Button>
-              <Button
-                type="button"
-                variant={myRsvpStatus === "not_going" ? "danger" : "outline"}
-                disabled={upsertRSVP.isPending}
-                onClick={() => handleSubmitRsvp("not_going")}
-                className="h-11 w-full sm:w-auto"
-              >
-                {t("liturgi.rsvpNotGoing")}
-              </Button>
-              {schedule.myRsvp && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  disabled={deleteRSVP.isPending}
-                  onClick={handleDeleteRsvp}
-                  className="h-11 w-full sm:w-auto"
-                >
-                  {t("liturgi.rsvpRemove")}
-                </Button>
-              )}
-            </div>
-          </div>
-        ) : (
-          <p className="text-sm text-muted">{t("liturgi.rsvpClosedNote")}</p>
-        )}
-      </Card>
-
-      {/* Card 3: Petugas Liturgi (6 Ministry Groups) */}
-      <Card className="space-y-5 p-4 sm:p-6">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-2">
-            <Users aria-hidden className="size-5 text-muted" />
-            <h2 className="text-base font-semibold text-fg">
-              {t("liturgi.petugasCardTitle")}
-            </h2>
-          </div>
-          {manageableRoles.size > 0 && (
-            <Link
-              to={`/liturgi/${schedule.id}/petugas/new`}
-              className={`${buttonClass("primary")} h-11 w-full sm:w-auto`}
-            >
-              <Plus aria-hidden className="size-4" />
-              {t("liturgi.petugasAddCta")}
-            </Link>
-          )}
-        </div>
-
-        <div className="space-y-5">
-          {LITURGI_BIDANG.map((ministry) => {
-            const rows = groupedPetugas[ministry.slug];
-            const canAddRole = manageableRoles.has(ministry.slug);
+      <div className="relative">
+        <div
+          role="tablist"
+          aria-label={t("liturgi.detailTabsLabel")}
+          className="flex gap-1 overflow-x-auto overflow-y-hidden border-b border-line pr-6 [scrollbar-width:none] sm:pr-0 [&::-webkit-scrollbar]:hidden"
+        >
+          {tabs.map((tab, index) => {
+            const Icon = tab.icon;
+            const selected = activeTab === tab.id;
             return (
-              <section
-                key={ministry.slug}
-                className="space-y-3 border-t border-line pt-4 first:border-t-0 first:pt-0"
+              <button
+                key={tab.id}
+                ref={(el) => {
+                  tabRefs.current[tab.id] = el;
+                }}
+                type="button"
+                role="tab"
+                id={`liturgi-tab-${tab.id}`}
+                tabIndex={selected ? 0 : -1}
+                aria-selected={selected}
+                aria-controls={`liturgi-tabpanel-${tab.id}`}
+                onClick={() => selectTab(tab.id)}
+                onKeyDown={(e) => handleTabKeyDown(e, index)}
+                className={`inline-flex min-h-11 shrink-0 items-center gap-2 border-b-2 px-3 py-2.5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary sm:px-4 ${
+                  selected
+                    ? "border-primary text-primary"
+                    : "border-transparent text-muted hover:border-line hover:text-fg"
+                }`}
               >
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <h3 className="text-sm font-semibold text-fg">
-                      {ministry.label}
-                    </h3>
-                    <Badge tone="neutral">{rows.length}</Badge>
-                  </div>
-                  {canAddRole && (
-                    <Link
-                      to={`/liturgi/${schedule.id}/petugas/new?role=${ministry.slug}`}
-                      className={`${buttonClass("outline", "sm")} shrink-0`}
-                    >
-                      <Plus aria-hidden className="size-4" />
-                      {t("liturgi.petugasAddShort")}
-                    </Link>
-                  )}
-                </div>
-
-                {rows.length === 0 ? (
-                  <p className="text-sm text-muted">
-                    {t("liturgi.petugasEmptyMinistry")}
-                  </p>
-                ) : (
-                  <ul className="divide-y divide-line/70">
-                    {rows.map((p) => {
-                      const pMeta = petugasStatusMeta(p.status);
-                      const subLabel = formatSubstituteLabel(p);
-                      const canApproveSub =
-                        Boolean(p.canApproveSubstitute) &&
-                        hasSubstituteProposal(p);
-                      const respondedLabel = formatRespondedAt(
-                        p.respondedAt,
-                        parokiTimezone,
-                      );
-                      const memberConfs = p.memberConfirmations ?? [];
-                      const confirmedCount = memberConfs.filter(
-                        (c) => c.status === "confirmed",
-                      ).length;
-                      const declinedCount = memberConfs.filter(
-                        (c) => c.status === "declined",
-                      ).length;
-
-                      return (
-                        <li
-                          key={p.id}
-                          className="flex flex-col gap-3 py-3 first:pt-0 last:pb-0"
-                        >
-                          <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-                            <div className="space-y-1">
-                              <div className="flex flex-wrap items-center gap-2">
-                                {p.slotLabel && (
-                                  <Badge tone="neutral">{p.slotLabel}</Badge>
-                                )}
-                                <span className="text-sm font-semibold text-fg">
-                                  {p.name}
-                                </span>
-                                {p.orgId && (
-                                  <Badge tone="neutral">
-                                    {t("liturgi.petugasOrgIndicator")}
-                                  </Badge>
-                                )}
-                                <Badge tone={pMeta.tone}>{pMeta.label}</Badge>
-                                {p.myMemberConfirmation && (
-                                  <Badge
-                                    tone={
-                                      p.myMemberConfirmation.status ===
-                                      "confirmed"
-                                        ? "success"
-                                        : "danger"
-                                    }
-                                  >
-                                    {p.myMemberConfirmation.status ===
-                                    "confirmed"
-                                      ? t("liturgi.petugasMemberConfirmedBadge")
-                                      : t("liturgi.petugasMemberDeclinedBadge")}
-                                  </Badge>
-                                )}
-                              </div>
-                              {respondedLabel && (
-                                <p className="text-xs text-muted">
-                                  Direspon: {respondedLabel}
-                                </p>
-                              )}
-                              {p.note && (
-                                <p className="text-sm text-muted">{p.note}</p>
-                              )}
-                              {subLabel && (
-                                <p className="rounded-lg border border-line bg-canvas px-3 py-2 text-xs font-medium text-fg">
-                                  {subLabel}
-                                </p>
-                              )}
-                              {p.orgId && memberConfs.length > 0 && (
-                                <div className="mt-2 space-y-1.5 border-t border-line/60 pt-2">
-                                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                                    <span className="font-medium text-fg">
-                                      {t("liturgi.petugasMemberListTitle")}
-                                    </span>
-                                    <span className="text-muted">
-                                      {t("liturgi.petugasMemberSummary", {
-                                        confirmed: confirmedCount,
-                                        declined: declinedCount,
-                                      })}
-                                    </span>
-                                  </div>
-                                  <ul className="flex flex-wrap gap-1.5">
-                                    {memberConfs.map((mc) => (
-                                      <li key={mc.id}>
-                                        <Badge
-                                          tone={
-                                            mc.status === "confirmed"
-                                              ? "success"
-                                              : "danger"
-                                          }
-                                        >
-                                          {mc.userName}
-                                        </Badge>
-                                      </li>
-                                    ))}
-                                  </ul>
-                                </div>
-                              )}
-                            </div>
-
-                            <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-end">
-                              {p.canConfirmMember && p.id && (
-                                <>
-                                  {p.myMemberConfirmation?.status !==
-                                    "confirmed" && (
-                                    <Button
-                                      type="button"
-                                      variant="primary"
-                                      disabled={respondPetugasMember.isPending}
-                                      onClick={() =>
-                                        handleMemberConfirmation(
-                                          p.id as string,
-                                          "confirmed",
-                                        )
-                                      }
-                                      className="h-11 w-full sm:w-auto"
-                                    >
-                                      <Check aria-hidden className="size-4" />
-                                      {t("liturgi.petugasMemberConfirmCta")}
-                                    </Button>
-                                  )}
-                                  {p.myMemberConfirmation?.status !==
-                                    "declined" && (
-                                    <Button
-                                      type="button"
-                                      variant="outline"
-                                      disabled={respondPetugasMember.isPending}
-                                      onClick={() =>
-                                        handleMemberConfirmation(
-                                          p.id as string,
-                                          "declined",
-                                        )
-                                      }
-                                      className="h-11 w-full sm:w-auto"
-                                    >
-                                      {t("liturgi.petugasMemberDeclineCta")}
-                                    </Button>
-                                  )}
-                                </>
-                              )}
-
-                              {p.canRespond && p.id && (
-                                <>
-                                  {p.status !== "confirmed" && (
-                                    <Button
-                                      type="button"
-                                      variant="primary"
-                                      disabled={respondPetugas.isPending}
-                                      onClick={() =>
-                                        handleReadyPetugas(p.id as string)
-                                      }
-                                      className="h-11 w-full sm:w-auto"
-                                    >
-                                      <Check aria-hidden className="size-4" />
-                                      {t("liturgi.petugasReadyCta")}
-                                    </Button>
-                                  )}
-                                  <Link
-                                    to={`/liturgi/${schedule.id}/petugas/${p.id}/respond`}
-                                    className={`${buttonClass("outline")} h-11 w-full sm:w-auto`}
-                                  >
-                                    {t("liturgi.petugasRespondCta")}
-                                  </Link>
-                                </>
-                              )}
-
-                              {canApproveSub && p.id && (
-                                <Button
-                                  type="button"
-                                  variant="primary"
-                                  disabled={approveSubstitute.isPending}
-                                  onClick={() =>
-                                    handleApproveSubstitute(p.id as string)
-                                  }
-                                  className="h-11 w-full sm:w-auto"
-                                >
-                                  {t("liturgi.petugasApproveSubstituteCta")}
-                                </Button>
-                              )}
-
-                              {p.canEdit && p.id && (
-                                <>
-                                  <Link
-                                    to={`/liturgi/${schedule.id}/petugas/${p.id}/edit`}
-                                    className={`${buttonClass("outline")} h-11 w-full sm:w-auto`}
-                                  >
-                                    <Pencil aria-hidden className="size-4" />
-                                    {t("liturgi.petugasEditCta")}
-                                  </Link>
-                                  <Button
-                                    type="button"
-                                    variant="danger"
-                                    onClick={() =>
-                                      setConfirmTarget({
-                                        type: "delete-petugas",
-                                        petugas: p,
-                                      })
-                                    }
-                                    className="h-11 w-full sm:w-auto"
-                                  >
-                                    <Trash2 aria-hidden className="size-4" />
-                                    {t("liturgi.petugasDeleteCta")}
-                                  </Button>
-                                </>
-                              )}
-                            </div>
-                          </div>
-                        </li>
-                      );
-                    })}
-                  </ul>
+                <Icon aria-hidden className="size-4" />
+                <span>{tab.label}</span>
+                {tab.count !== undefined && (
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums ${
+                      selected
+                        ? "bg-primary/15 text-primary"
+                        : "bg-surface-2 text-muted"
+                    }`}
+                  >
+                    {tab.count}
+                  </span>
                 )}
-              </section>
+              </button>
             );
           })}
         </div>
-      </Card>
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-canvas to-transparent sm:hidden"
+        />
+      </div>
 
-      {/* Card 4: Daftar Lagu Perayaan */}
-      <Card className="space-y-4 p-4 sm:p-6">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-2">
-            <Music aria-hidden className="size-5 text-muted" />
-            <h2 className="text-base font-semibold text-fg">
-              {t("liturgi.laguCardTitle")}
-            </h2>
-          </div>
-          {schedule.canManageLagu && (
-            <Link
-              to={`/liturgi/${schedule.id}/lagu/new`}
-              className={`${buttonClass("primary")} h-11 w-full sm:w-auto`}
-            >
-              <Plus aria-hidden className="size-4" />
-              {t("liturgi.laguAddCta")}
-            </Link>
-          )}
-        </div>
+      <div
+        role="tabpanel"
+        id={`liturgi-tabpanel-${activeTab}`}
+        aria-labelledby={`liturgi-tab-${activeTab}`}
+        className="flex flex-col gap-6"
+      >
+        {activeTab === "ringkasan" && (
+          <>
+            {/* Card 1: Informasi & Waktu Perayaan Misa */}
+            <Card className="space-y-4 p-4 sm:p-6">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="text-base font-semibold text-fg">
+                    {t("liturgi.scheduleInfoTitle")}
+                  </h2>
+                  <Badge tone={statusMeta.tone}>{statusMeta.label}</Badge>
+                </div>
+                {schedule.canManageSchedule && !editingInfo && (
+                  <Button
+                    variant="outline"
+                    onClick={() => setEditingInfo(true)}
+                    className="h-11 w-full sm:w-auto"
+                  >
+                    <Pencil aria-hidden className="size-4" />
+                    {t("liturgi.scheduleEditCta")}
+                  </Button>
+                )}
+              </div>
 
-        {sortedLagu.length === 0 ? (
-          <p className="text-sm text-muted">{t("liturgi.laguEmpty")}</p>
-        ) : (
-          <ul className="divide-y divide-line/70">
-            {sortedLagu.map((lagu, idx) => {
-              const partLabel = songPartLabel(lagu.bagian, songPartLookups);
-              const orderNumber =
-                lagu.urutan && lagu.urutan > 0 ? lagu.urutan : idx + 1;
-              const codeLabel = [lagu.sumber, lagu.nomor]
-                .filter(Boolean)
-                .join(" · ");
-
-              return (
-                <li
-                  key={lagu.id}
-                  className="flex flex-col gap-3 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
-                >
-                  <div className="space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-full border border-line bg-canvas text-xs font-semibold tabular-nums text-fg">
-                        {orderNumber}
+              {!editingInfo ? (
+                <div className="space-y-3 text-sm text-fg">
+                  <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:gap-x-6">
+                    <span className="inline-flex items-center gap-1.5 text-muted">
+                      <CalendarDays aria-hidden className="size-4 shrink-0" />
+                      {formatLiturgiRange(
+                        schedule.startAt,
+                        schedule.endAt,
+                        parokiTimezone,
+                      )}
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 text-muted">
+                      <MapPin aria-hidden className="size-4 shrink-0" />
+                      {schedule.location || t("liturgi.scheduleLocationEmpty")}
+                    </span>
+                  </div>
+                  {schedule.description && (
+                    <p className="whitespace-pre-line text-sm text-fg">
+                      {schedule.description}
+                    </p>
+                  )}
+                  <div className="flex flex-wrap items-center gap-2 pt-1 text-xs text-muted">
+                    <Badge tone={schedule.rsvpEnabled ? "success" : "neutral"}>
+                      {schedule.rsvpEnabled
+                        ? t("liturgi.scheduleRsvpEnabledLabel")
+                        : t("liturgi.scheduleRsvpDisabledLabel")}
+                    </Badge>
+                    {schedule.rsvpEnabled && schedule.rsvpDeadline && (
+                      <span>
+                        {t("liturgi.scheduleRsvpDeadlineLabel")}:{" "}
+                        {formatRespondedAt(
+                          schedule.rsvpDeadline,
+                          parokiTimezone,
+                        )}
                       </span>
-                      {partLabel && <Badge tone="neutral">{partLabel}</Badge>}
-                      {codeLabel && <Badge tone="neutral">{codeLabel}</Badge>}
-                      {lagu.nadaDasar && (
-                        <Badge tone="neutral">{`1=${lagu.nadaDasar}`}</Badge>
-                      )}
-                      {lagu.cantusId && (
-                        <Badge tone="success">
-                          {t("liturgi.laguCatalogBadge")}
-                        </Badge>
-                      )}
-                    </div>
-                    <div>
-                      {lagu.cantusId ? (
-                        <Link
-                          to={`/cantus/${lagu.cantusId}`}
-                          className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
-                        >
-                          {lagu.judul}
-                          <ExternalLink aria-hidden className="size-3.5" />
-                        </Link>
-                      ) : (
-                        <span className="text-sm font-semibold text-fg">
-                          {lagu.judul}
-                        </span>
-                      )}
-                    </div>
-                    {lagu.note && (
-                      <p className="text-sm text-muted">{lagu.note}</p>
                     )}
                   </div>
+                </div>
+              ) : (
+                <form onSubmit={handleSaveInfo} className="space-y-4">
+                  <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
+                    {t("liturgi.fieldTitle")}
+                    <input
+                      type="text"
+                      required
+                      value={title}
+                      onChange={(e) => setTitle(e.target.value)}
+                      className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-base text-fg sm:text-sm"
+                    />
+                  </label>
 
-                  {schedule.canManageLagu && lagu.id && (
-                    <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-row">
-                      <Link
-                        to={`/liturgi/${schedule.id}/lagu/${lagu.id}/edit`}
-                        className={`${buttonClass("outline")} h-11 w-full sm:w-auto`}
-                      >
-                        <Pencil aria-hidden className="size-4" />
-                        {t("liturgi.petugasEditCta")}
-                      </Link>
-                      <Button
-                        type="button"
-                        variant="danger"
-                        onClick={() =>
-                          setConfirmTarget({ type: "delete-lagu", lagu })
-                        }
-                        className="h-11 w-full sm:w-auto"
-                      >
-                        <Trash2 aria-hidden className="size-4" />
-                        {t("liturgi.petugasDeleteCta")}
-                      </Button>
+                  <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
+                    {t("liturgi.fieldLocation")}
+                    <input
+                      type="text"
+                      value={location}
+                      onChange={(e) => setLocation(e.target.value)}
+                      className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-base text-fg sm:text-sm"
+                    />
+                  </label>
+
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
+                      {`${t("liturgi.fieldStartAt")} (${tzShort})`}
+                      <input
+                        type="datetime-local"
+                        required
+                        value={startAt}
+                        onChange={(e) => setStartAt(e.target.value)}
+                        className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-base text-fg sm:text-sm"
+                      />
+                    </label>
+
+                    <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
+                      {`${t("liturgi.fieldEndAt")} (${tzShort})`}
+                      <input
+                        type="datetime-local"
+                        required
+                        value={endAt}
+                        onChange={(e) => setEndAt(e.target.value)}
+                        className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-base text-fg sm:text-sm"
+                      />
+                    </label>
+                  </div>
+
+                  <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
+                    {t("liturgi.fieldDescription")}
+                    <textarea
+                      rows={3}
+                      value={description}
+                      onChange={(e) => setDescription(e.target.value)}
+                      className="w-full rounded-lg border border-line bg-canvas px-3.5 py-2.5 text-base text-fg sm:text-sm"
+                    />
+                  </label>
+
+                  <label className="flex min-h-11 items-center gap-2.5 text-sm font-medium text-fg">
+                    <input
+                      type="checkbox"
+                      checked={rsvpEnabled}
+                      onChange={(e) => setRsvpEnabled(e.target.checked)}
+                      className="size-4 rounded border-line"
+                    />
+                    {t("liturgi.fieldRsvpEnabled")}
+                  </label>
+
+                  {rsvpEnabled && (
+                    <div className="space-y-2">
+                      <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
+                        {`${t("liturgi.fieldRsvpDeadline")} (${tzShort})`}
+                        <input
+                          type="datetime-local"
+                          disabled={clearRsvpDeadline}
+                          value={clearRsvpDeadline ? "" : rsvpDeadline}
+                          onChange={(e) => setRsvpDeadline(e.target.value)}
+                          className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-base text-fg disabled:opacity-50 sm:text-sm"
+                        />
+                      </label>
+                      {schedule.rsvpDeadline && (
+                        <label className="flex min-h-11 items-center gap-2 text-xs text-muted">
+                          <input
+                            type="checkbox"
+                            checked={clearRsvpDeadline}
+                            onChange={(e) =>
+                              setClearRsvpDeadline(e.target.checked)
+                            }
+                            className="size-4 rounded border-line"
+                          />
+                          {t("liturgi.scheduleClearRsvpDeadline")}
+                        </label>
+                      )}
                     </div>
                   )}
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </Card>
 
-      {/* Card 5: Zona Bahaya */}
-      {schedule.canManageSchedule && (
-        <InductiveDangerZone
-          title={t("liturgi.dangerZoneTitle")}
-          description={t("liturgi.dangerZoneDescription")}
-          action={
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() =>
-                  setConfirmTarget({
-                    type: "cancel-toggle",
-                    nextStatus:
-                      schedule.status === "cancelled"
-                        ? "scheduled"
-                        : "cancelled",
-                  })
+                  <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => setEditingInfo(false)}
+                      className="h-11 w-full sm:w-auto"
+                    >
+                      {t("liturgi.ministriesCancel")}
+                    </Button>
+                    <Button
+                      type="submit"
+                      disabled={updateSchedule.isPending}
+                      className="h-11 w-full sm:w-auto"
+                    >
+                      {updateSchedule.isPending
+                        ? t("liturgi.scheduleSaving")
+                        : t("liturgi.scheduleSaveCta")}
+                    </Button>
+                  </div>
+                </form>
+              )}
+            </Card>
+
+            {/* Card 2: RSVP Kehadiran Umat */}
+            <Card className="space-y-4 p-4 sm:p-6">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-base font-semibold text-fg">
+                  {t("liturgi.rsvpCardTitle")}
+                </h2>
+                {myRsvpStatus && (
+                  <Badge
+                    tone={
+                      myRsvpStatus === "going"
+                        ? "success"
+                        : myRsvpStatus === "not_going"
+                          ? "danger"
+                          : "warning"
+                    }
+                  >
+                    {t("liturgi.rsvpMyStatus")}:{" "}
+                    {myRsvpStatus === "going"
+                      ? t("liturgi.rsvpGoing")
+                      : myRsvpStatus === "maybe"
+                        ? t("liturgi.rsvpMaybe")
+                        : t("liturgi.rsvpNotGoing")}
+                  </Badge>
+                )}
+              </div>
+
+              <div className="grid grid-cols-3 divide-x divide-line rounded-lg bg-surface-2/40">
+                <div className="p-3 text-center">
+                  <p className="text-lg font-bold tabular-nums text-fg">
+                    {schedule.rsvpSummary?.going ?? 0}
+                  </p>
+                  <p className="text-xs text-muted">{t("liturgi.rsvpGoing")}</p>
+                </div>
+                <div className="p-3 text-center">
+                  <p className="text-lg font-bold tabular-nums text-fg">
+                    {schedule.rsvpSummary?.maybe ?? 0}
+                  </p>
+                  <p className="text-xs text-muted">{t("liturgi.rsvpMaybe")}</p>
+                </div>
+                <div className="p-3 text-center">
+                  <p className="text-lg font-bold tabular-nums text-fg">
+                    {schedule.rsvpSummary?.notGoing ?? 0}
+                  </p>
+                  <p className="text-xs text-muted">
+                    {t("liturgi.rsvpNotGoing")}
+                  </p>
+                </div>
+              </div>
+
+              {schedule.canRsvp && schedule.rsvpOpen ? (
+                <div className="space-y-3">
+                  <input
+                    type="text"
+                    aria-label={t("liturgi.rsvpNotePlaceholder")}
+                    value={rsvpNote}
+                    onChange={(e) => setRsvpNote(e.target.value)}
+                    placeholder={t("liturgi.rsvpNotePlaceholder")}
+                    className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-base text-fg placeholder:text-muted sm:text-sm"
+                  />
+                  <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+                    <Button
+                      type="button"
+                      variant={myRsvpStatus === "going" ? "primary" : "outline"}
+                      disabled={upsertRSVP.isPending}
+                      onClick={() => handleSubmitRsvp("going")}
+                      className="h-11 w-full sm:w-auto"
+                    >
+                      {t("liturgi.rsvpGoing")}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant={myRsvpStatus === "maybe" ? "primary" : "outline"}
+                      disabled={upsertRSVP.isPending}
+                      onClick={() => handleSubmitRsvp("maybe")}
+                      className="h-11 w-full sm:w-auto"
+                    >
+                      {t("liturgi.rsvpMaybe")}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant={
+                        myRsvpStatus === "not_going" ? "danger" : "outline"
+                      }
+                      disabled={upsertRSVP.isPending}
+                      onClick={() => handleSubmitRsvp("not_going")}
+                      className="h-11 w-full sm:w-auto"
+                    >
+                      {t("liturgi.rsvpNotGoing")}
+                    </Button>
+                    {schedule.myRsvp && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        disabled={deleteRSVP.isPending}
+                        onClick={handleDeleteRsvp}
+                        className="h-11 w-full sm:w-auto"
+                      >
+                        {t("liturgi.rsvpRemove")}
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                <p className="text-sm text-muted">
+                  {t("liturgi.rsvpClosedNote")}
+                </p>
+              )}
+            </Card>
+
+            {/* Zona Bahaya (pada tab Ringkasan & RSVP) */}
+            {schedule.canManageSchedule && (
+              <InductiveDangerZone
+                title={t("liturgi.dangerZoneTitle")}
+                description={t("liturgi.dangerZoneDescription")}
+                action={
+                  <div className="flex flex-col gap-2 sm:flex-row">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() =>
+                        setConfirmTarget({
+                          type: "cancel-toggle",
+                          nextStatus:
+                            schedule.status === "cancelled"
+                              ? "scheduled"
+                              : "cancelled",
+                        })
+                      }
+                      className="h-11 w-full sm:w-auto"
+                    >
+                      {schedule.status === "cancelled"
+                        ? t("liturgi.reopenScheduleCta")
+                        : t("liturgi.cancelScheduleCta")}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="danger"
+                      onClick={() =>
+                        setConfirmTarget({ type: "delete-schedule" })
+                      }
+                      className="h-11 w-full sm:w-auto"
+                    >
+                      <Trash2 aria-hidden className="size-4" />
+                      {t("liturgi.deleteScheduleCta")}
+                    </Button>
+                  </div>
                 }
-                className="h-11 w-full sm:w-auto"
-              >
-                {schedule.status === "cancelled"
-                  ? t("liturgi.reopenScheduleCta")
-                  : t("liturgi.cancelScheduleCta")}
-              </Button>
-              <Button
-                type="button"
-                variant="danger"
-                onClick={() => setConfirmTarget({ type: "delete-schedule" })}
-                className="h-11 w-full sm:w-auto"
-              >
-                <Trash2 aria-hidden className="size-4" />
-                {t("liturgi.deleteScheduleCta")}
-              </Button>
-            </div>
-          }
-        />
-      )}
+              />
+            )}
+          </>
+        )}
+
+        {/* Tab 2: Petugas Liturgi */}
+        {activeTab === "petugas" && (
+          <LiturgiPetugasTab
+            scheduleId={schedule.id ?? eventId}
+            parokiTimezone={parokiTimezone}
+            groupedPetugas={groupedPetugas}
+            manageableRoles={manageableRoles}
+            isRespondingPetugas={respondPetugas.isPending}
+            isRespondingMember={respondPetugasMember.isPending}
+            isApprovingSubstitute={approveSubstitute.isPending}
+            onReadyPetugas={handleReadyPetugas}
+            onMemberConfirmation={handleMemberConfirmation}
+            onApproveSubstitute={handleApproveSubstitute}
+            onRequestDelete={(petugas) =>
+              setConfirmTarget({ type: "delete-petugas", petugas })
+            }
+          />
+        )}
+
+        {/* Tab 3: Daftar Lagu Perayaan */}
+        {activeTab === "lagu" && (
+          <LiturgiLaguTab
+            scheduleId={schedule.id ?? eventId}
+            sortedLagu={sortedLagu}
+            songPartLookups={songPartLookups}
+            canManageLagu={Boolean(schedule.canManageLagu)}
+            onRequestDelete={(lagu) =>
+              setConfirmTarget({ type: "delete-lagu", lagu })
+            }
+          />
+        )}
+      </div>
 
       <ConfirmDialog
         open={confirmTarget !== null}
