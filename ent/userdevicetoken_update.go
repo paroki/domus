@@ -112,13 +112,13 @@ func (_u *UserDeviceTokenUpdate) ClearSessionID() *UserDeviceTokenUpdate {
 }
 
 // SetPlatform sets the "platform" field.
-func (_u *UserDeviceTokenUpdate) SetPlatform(v userdevicetoken.Platform) *UserDeviceTokenUpdate {
+func (_u *UserDeviceTokenUpdate) SetPlatform(v string) *UserDeviceTokenUpdate {
 	_u.mutation.SetPlatform(v)
 	return _u
 }
 
 // SetNillablePlatform sets the "platform" field if the given value is not nil.
-func (_u *UserDeviceTokenUpdate) SetNillablePlatform(v *userdevicetoken.Platform) *UserDeviceTokenUpdate {
+func (_u *UserDeviceTokenUpdate) SetNillablePlatform(v *string) *UserDeviceTokenUpdate {
 	if v != nil {
 		_u.SetPlatform(*v)
 	}
@@ -288,7 +288,7 @@ func (_u *UserDeviceTokenUpdate) sqlSave(ctx context.Context) (_node int, err er
 		_spec.ClearField(userdevicetoken.FieldUpdatedBy, field.TypeUUID)
 	}
 	if value, ok := _u.mutation.Platform(); ok {
-		_spec.SetField(userdevicetoken.FieldPlatform, field.TypeEnum, value)
+		_spec.SetField(userdevicetoken.FieldPlatform, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.Token(); ok {
 		_spec.SetField(userdevicetoken.FieldToken, field.TypeString, value)
@@ -461,13 +461,13 @@ func (_u *UserDeviceTokenUpdateOne) ClearSessionID() *UserDeviceTokenUpdateOne {
 }
 
 // SetPlatform sets the "platform" field.
-func (_u *UserDeviceTokenUpdateOne) SetPlatform(v userdevicetoken.Platform) *UserDeviceTokenUpdateOne {
+func (_u *UserDeviceTokenUpdateOne) SetPlatform(v string) *UserDeviceTokenUpdateOne {
 	_u.mutation.SetPlatform(v)
 	return _u
 }
 
 // SetNillablePlatform sets the "platform" field if the given value is not nil.
-func (_u *UserDeviceTokenUpdateOne) SetNillablePlatform(v *userdevicetoken.Platform) *UserDeviceTokenUpdateOne {
+func (_u *UserDeviceTokenUpdateOne) SetNillablePlatform(v *string) *UserDeviceTokenUpdateOne {
 	if v != nil {
 		_u.SetPlatform(*v)
 	}
@@ -667,7 +667,7 @@ func (_u *UserDeviceTokenUpdateOne) sqlSave(ctx context.Context) (_node *UserDev
 		_spec.ClearField(userdevicetoken.FieldUpdatedBy, field.TypeUUID)
 	}
 	if value, ok := _u.mutation.Platform(); ok {
-		_spec.SetField(userdevicetoken.FieldPlatform, field.TypeEnum, value)
+		_spec.SetField(userdevicetoken.FieldPlatform, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.Token(); ok {
 		_spec.SetField(userdevicetoken.FieldToken, field.TypeString, value)

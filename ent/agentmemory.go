@@ -11,6 +11,8 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"github.com/google/uuid"
 	"github.com/paroki/domus/ent/agentmemory"
+	"github.com/paroki/domus/ent/agentsession"
+	"github.com/paroki/domus/ent/schema"
 )
 
 // AgentMemory is the model entity for the AgentMemory schema.
@@ -36,7 +38,32 @@ type AgentMemory struct {
 	Content string `json:"content,omitempty"`
 	// SourceSessionID holds the value of the "source_session_id" field.
 	SourceSessionID *uuid.UUID `json:"source_session_id,omitempty"`
-	selectValues    sql.SelectValues
+	// Embedding holds the value of the "embedding" field.
+	Embedding *schema.Halfvec `json:"embedding,omitempty"`
+	// Edges holds the relations/edges for other nodes in the graph.
+	// The values are being populated by the AgentMemoryQuery when eager-loading is set.
+	Edges        AgentMemoryEdges `json:"edges"`
+	selectValues sql.SelectValues
+}
+
+// AgentMemoryEdges holds the relations/edges for other nodes in the graph.
+type AgentMemoryEdges struct {
+	// SourceSession holds the value of the source_session edge.
+	SourceSession *AgentSession `json:"source_session,omitempty"`
+	// loadedTypes holds the information for reporting if a
+	// type was loaded (or requested) in eager-loading or not.
+	loadedTypes [1]bool
+}
+
+// SourceSessionOrErr returns the SourceSession value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e AgentMemoryEdges) SourceSessionOrErr() (*AgentSession, error) {
+	if e.SourceSession != nil {
+		return e.SourceSession, nil
+	} else if e.loadedTypes[0] {
+		return nil, &NotFoundError{label: agentsession.Label}
+	}
+	return nil, &NotLoadedError{edge: "source_session"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -44,6 +71,8 @@ func (*AgentMemory) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
+		case agentmemory.FieldEmbedding:
+			values[i] = &sql.NullScanner{S: new(schema.Halfvec)}
 		case agentmemory.FieldCreatedBy, agentmemory.FieldUpdatedBy, agentmemory.FieldSourceSessionID:
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
 		case agentmemory.FieldCategory, agentmemory.FieldContent:
@@ -130,6 +159,13 @@ func (_m *AgentMemory) assignValues(columns []string, values []any) error {
 				_m.SourceSessionID = new(uuid.UUID)
 				*_m.SourceSessionID = *value.S.(*uuid.UUID)
 			}
+		case agentmemory.FieldEmbedding:
+			if value, ok := values[i].(*sql.NullScanner); !ok {
+				return fmt.Errorf("unexpected type %T for field embedding", values[i])
+			} else if value.Valid {
+				_m.Embedding = new(schema.Halfvec)
+				*_m.Embedding = *value.S.(*schema.Halfvec)
+			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
 		}
@@ -141,6 +177,11 @@ func (_m *AgentMemory) assignValues(columns []string, values []any) error {
 // This includes values selected through modifiers, order, etc.
 func (_m *AgentMemory) Value(name string) (ent.Value, error) {
 	return _m.selectValues.Get(name)
+}
+
+// QuerySourceSession queries the "source_session" edge of the AgentMemory entity.
+func (_m *AgentMemory) QuerySourceSession() *AgentSessionQuery {
+	return NewAgentMemoryClient(_m.config).QuerySourceSession(_m)
 }
 
 // Update returns a builder for updating this AgentMemory.
@@ -196,6 +237,11 @@ func (_m *AgentMemory) String() string {
 	builder.WriteString(", ")
 	if v := _m.SourceSessionID; v != nil {
 		builder.WriteString("source_session_id=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.Embedding; v != nil {
+		builder.WriteString("embedding=")
 		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
 	builder.WriteByte(')')

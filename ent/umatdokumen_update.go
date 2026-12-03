@@ -180,22 +180,16 @@ func (_u *UmatDokumenUpdate) AddSizeBytes(v int) *UmatDokumenUpdate {
 	return _u
 }
 
-// SetDataEnc sets the "data_enc" field.
-func (_u *UmatDokumenUpdate) SetDataEnc(v []byte) *UmatDokumenUpdate {
-	_u.mutation.SetDataEnc(v)
+// SetS3Key sets the "s3_key" field.
+func (_u *UmatDokumenUpdate) SetS3Key(v string) *UmatDokumenUpdate {
+	_u.mutation.SetS3Key(v)
 	return _u
 }
 
-// SetUploadedBy sets the "uploaded_by" field.
-func (_u *UmatDokumenUpdate) SetUploadedBy(v uuid.UUID) *UmatDokumenUpdate {
-	_u.mutation.SetUploadedBy(v)
-	return _u
-}
-
-// SetNillableUploadedBy sets the "uploaded_by" field if the given value is not nil.
-func (_u *UmatDokumenUpdate) SetNillableUploadedBy(v *uuid.UUID) *UmatDokumenUpdate {
+// SetNillableS3Key sets the "s3_key" field if the given value is not nil.
+func (_u *UmatDokumenUpdate) SetNillableS3Key(v *string) *UmatDokumenUpdate {
 	if v != nil {
-		_u.SetUploadedBy(*v)
+		_u.SetS3Key(*v)
 	}
 	return _u
 }
@@ -281,6 +275,11 @@ func (_u *UmatDokumenUpdate) check() error {
 			return &ValidationError{Name: "mime_type", err: fmt.Errorf(`ent: validator failed for field "UmatDokumen.mime_type": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.S3Key(); ok {
+		if err := umatdokumen.S3KeyValidator(v); err != nil {
+			return &ValidationError{Name: "s3_key", err: fmt.Errorf(`ent: validator failed for field "UmatDokumen.s3_key": %w`, err)}
+		}
+	}
 	return nil
 }
 
@@ -326,11 +325,8 @@ func (_u *UmatDokumenUpdate) sqlSave(ctx context.Context) (_node int, err error)
 	if value, ok := _u.mutation.AddedSizeBytes(); ok {
 		_spec.AddField(umatdokumen.FieldSizeBytes, field.TypeInt, value)
 	}
-	if value, ok := _u.mutation.DataEnc(); ok {
-		_spec.SetField(umatdokumen.FieldDataEnc, field.TypeBytes, value)
-	}
-	if value, ok := _u.mutation.UploadedBy(); ok {
-		_spec.SetField(umatdokumen.FieldUploadedBy, field.TypeUUID, value)
+	if value, ok := _u.mutation.S3Key(); ok {
+		_spec.SetField(umatdokumen.FieldS3Key, field.TypeString, value)
 	}
 	if _u.mutation.UmatCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -559,22 +555,16 @@ func (_u *UmatDokumenUpdateOne) AddSizeBytes(v int) *UmatDokumenUpdateOne {
 	return _u
 }
 
-// SetDataEnc sets the "data_enc" field.
-func (_u *UmatDokumenUpdateOne) SetDataEnc(v []byte) *UmatDokumenUpdateOne {
-	_u.mutation.SetDataEnc(v)
+// SetS3Key sets the "s3_key" field.
+func (_u *UmatDokumenUpdateOne) SetS3Key(v string) *UmatDokumenUpdateOne {
+	_u.mutation.SetS3Key(v)
 	return _u
 }
 
-// SetUploadedBy sets the "uploaded_by" field.
-func (_u *UmatDokumenUpdateOne) SetUploadedBy(v uuid.UUID) *UmatDokumenUpdateOne {
-	_u.mutation.SetUploadedBy(v)
-	return _u
-}
-
-// SetNillableUploadedBy sets the "uploaded_by" field if the given value is not nil.
-func (_u *UmatDokumenUpdateOne) SetNillableUploadedBy(v *uuid.UUID) *UmatDokumenUpdateOne {
+// SetNillableS3Key sets the "s3_key" field if the given value is not nil.
+func (_u *UmatDokumenUpdateOne) SetNillableS3Key(v *string) *UmatDokumenUpdateOne {
 	if v != nil {
-		_u.SetUploadedBy(*v)
+		_u.SetS3Key(*v)
 	}
 	return _u
 }
@@ -673,6 +663,11 @@ func (_u *UmatDokumenUpdateOne) check() error {
 			return &ValidationError{Name: "mime_type", err: fmt.Errorf(`ent: validator failed for field "UmatDokumen.mime_type": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.S3Key(); ok {
+		if err := umatdokumen.S3KeyValidator(v); err != nil {
+			return &ValidationError{Name: "s3_key", err: fmt.Errorf(`ent: validator failed for field "UmatDokumen.s3_key": %w`, err)}
+		}
+	}
 	return nil
 }
 
@@ -735,11 +730,8 @@ func (_u *UmatDokumenUpdateOne) sqlSave(ctx context.Context) (_node *UmatDokumen
 	if value, ok := _u.mutation.AddedSizeBytes(); ok {
 		_spec.AddField(umatdokumen.FieldSizeBytes, field.TypeInt, value)
 	}
-	if value, ok := _u.mutation.DataEnc(); ok {
-		_spec.SetField(umatdokumen.FieldDataEnc, field.TypeBytes, value)
-	}
-	if value, ok := _u.mutation.UploadedBy(); ok {
-		_spec.SetField(umatdokumen.FieldUploadedBy, field.TypeUUID, value)
+	if value, ok := _u.mutation.S3Key(); ok {
+		_spec.SetField(umatdokumen.FieldS3Key, field.TypeString, value)
 	}
 	if _u.mutation.UmatCleared() {
 		edge := &sqlgraph.EdgeSpec{

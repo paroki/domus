@@ -9,7 +9,7 @@ import (
 	"github.com/google/uuid"
 )
 
-// LiturgiBidang configures the organization and leader for one of the 6 parish liturgical bidang roles.
+// LiturgiBidang configures the organization and leader for a parish liturgical bidang role.
 type LiturgiBidang struct {
 	ent.Schema
 }
@@ -33,7 +33,7 @@ func (LiturgiBidang) Mixin() []ent.Mixin {
 func (LiturgiBidang) Fields() []ent.Field {
 	return []ent.Field{
 		field.UUID("paroki_id", uuid.UUID{}),
-		field.Enum("role_slug").Values("lektor", "mazmur", "pembagi-komuni", "misdinar", "organis", "kor"),
+		field.String("role").NotEmpty(),
 		field.UUID("org_id", uuid.UUID{}).Optional().Nillable(),
 		field.UUID("leader_user_id", uuid.UUID{}).Optional().Nillable(),
 	}
@@ -42,7 +42,7 @@ func (LiturgiBidang) Fields() []ent.Field {
 // Indexes returns the indexes for the LiturgiBidang entity.
 func (LiturgiBidang) Indexes() []ent.Index {
 	return []ent.Index{
-		index.Fields("paroki_id", "role_slug").Unique(),
+		index.Fields("paroki_id", "role").Unique(),
 		index.Fields("org_id"),
 		index.Fields("paroki_id", "leader_user_id"),
 	}

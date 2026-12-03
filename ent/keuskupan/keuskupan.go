@@ -67,40 +67,40 @@ const (
 	// EdgeKelurahan holds the string denoting the kelurahan edge name in mutations.
 	EdgeKelurahan = "kelurahan"
 	// Table holds the table name of the keuskupan in the database.
-	Table = "keuskupan"
+	Table = "ref_keuskupan"
 	// ParokiTable is the table that holds the paroki relation/edge.
-	ParokiTable = "paroki"
+	ParokiTable = "ref_paroki"
 	// ParokiInverseTable is the table name for the Paroki entity.
 	// It exists in this package in order to avoid circular dependency with the "paroki" package.
-	ParokiInverseTable = "paroki"
+	ParokiInverseTable = "ref_paroki"
 	// ParokiColumn is the table column denoting the paroki relation/edge.
 	ParokiColumn = "keuskupan_id"
 	// KevikepanTable is the table that holds the kevikepan relation/edge.
-	KevikepanTable = "kevikepan"
+	KevikepanTable = "ref_kevikepan"
 	// KevikepanInverseTable is the table name for the Kevikepan entity.
 	// It exists in this package in order to avoid circular dependency with the "kevikepan" package.
-	KevikepanInverseTable = "kevikepan"
+	KevikepanInverseTable = "ref_kevikepan"
 	// KevikepanColumn is the table column denoting the kevikepan relation/edge.
 	KevikepanColumn = "keuskupan_id"
 	// KotaTable is the table that holds the kota relation/edge.
-	KotaTable = "keuskupan"
+	KotaTable = "ref_keuskupan"
 	// KotaInverseTable is the table name for the Kota entity.
 	// It exists in this package in order to avoid circular dependency with the "kota" package.
-	KotaInverseTable = "kota"
+	KotaInverseTable = "ref_kota"
 	// KotaColumn is the table column denoting the kota relation/edge.
 	KotaColumn = "kota_id"
 	// KecamatanTable is the table that holds the kecamatan relation/edge.
-	KecamatanTable = "keuskupan"
+	KecamatanTable = "ref_keuskupan"
 	// KecamatanInverseTable is the table name for the Kecamatan entity.
 	// It exists in this package in order to avoid circular dependency with the "kecamatan" package.
-	KecamatanInverseTable = "kecamatan"
+	KecamatanInverseTable = "ref_kecamatan"
 	// KecamatanColumn is the table column denoting the kecamatan relation/edge.
 	KecamatanColumn = "kecamatan_id"
 	// KelurahanTable is the table that holds the kelurahan relation/edge.
-	KelurahanTable = "keuskupan"
+	KelurahanTable = "ref_keuskupan"
 	// KelurahanInverseTable is the table name for the Kelurahan entity.
 	// It exists in this package in order to avoid circular dependency with the "kelurahan" package.
-	KelurahanInverseTable = "kelurahan"
+	KelurahanInverseTable = "ref_kelurahan"
 	// KelurahanColumn is the table column denoting the kelurahan relation/edge.
 	KelurahanColumn = "kelurahan_id"
 )

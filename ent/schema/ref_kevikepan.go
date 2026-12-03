@@ -18,7 +18,7 @@ type Kevikepan struct {
 // Annotations returns the table annotations for Kevikepan.
 func (Kevikepan) Annotations() []schema.Annotation {
 	return []schema.Annotation{
-		entsql.Annotation{Table: "kevikepan"},
+		entsql.Annotation{Table: "ref_kevikepan"},
 	}
 }
 
@@ -46,7 +46,7 @@ func (Kevikepan) Fields() []ent.Field {
 	}
 }
 
-// Edges returns the edges of the Kevikepan entity.
+// Edges returns the intra-feature edges of the Kevikepan entity.
 func (Kevikepan) Edges() []ent.Edge {
 	return []ent.Edge{
 		edge.From("keuskupan", Keuskupan.Type).
@@ -54,15 +54,22 @@ func (Kevikepan) Edges() []ent.Edge {
 			Field("keuskupan_id").
 			Unique().
 			Required(),
-		edge.To("paroki", Paroki.Type),
+		edge.To("paroki", Paroki.Type).
+			Annotations(entsql.OnDelete(entsql.SetNull)),
 	}
 }
 
 // Indexes returns the indexes for the Kevikepan entity.
 func (Kevikepan) Indexes() []ent.Index {
 	return []ent.Index{
-		index.Fields("keuskupan_id", "kode").Unique(),
-		index.Fields("keuskupan_id", "slug").Unique(),
+		index.Fields("keuskupan_id", "kode").
+			Unique().
+			Annotations(entsql.IndexWhere("deleted_at IS NULL")).
+			StorageKey("ref_kevikepan_keuskupan_kode_active_uq"),
+		index.Fields("keuskupan_id", "slug").
+			Unique().
+			Annotations(entsql.IndexWhere("deleted_at IS NULL")).
+			StorageKey("ref_kevikepan_keuskupan_slug_active_uq"),
 		index.Fields("keuskupan_id", "active"),
 	}
 }

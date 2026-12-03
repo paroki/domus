@@ -64,7 +64,7 @@ const (
 	OrganizationTable = "org_jabatan"
 	// OrganizationInverseTable is the table name for the Organization entity.
 	// It exists in this package in order to avoid circular dependency with the "organization" package.
-	OrganizationInverseTable = "organizations"
+	OrganizationInverseTable = "orgs"
 	// OrganizationColumn is the table column denoting the organization relation/edge.
 	OrganizationColumn = "org_id"
 	// PeriodeTable is the table that holds the periode relation/edge.
@@ -131,6 +131,10 @@ var (
 	UpdateDefaultUpdatedAt func() time.Time
 	// JabatanValidator is a validator for the "jabatan" field. It is called by the builders before save.
 	JabatanValidator func(string) error
+	// StartDateValidator is a validator for the "start_date" field. It is called by the builders before save.
+	StartDateValidator func(string) error
+	// EndDateValidator is a validator for the "end_date" field. It is called by the builders before save.
+	EndDateValidator func(string) error
 	// DefaultUrutan holds the default value on creation for the "urutan" field.
 	DefaultUrutan int
 	// DefaultActive holds the default value on creation for the "active" field.

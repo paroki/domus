@@ -227,7 +227,7 @@ func (s *Service) EnsureUser(ctx context.Context, email, name, phone, provider, 
 		u, err := txRepo.FindUserByEmailIncludeDeleted(ctx, normEmail)
 		switch {
 		case ent.IsNotFound(err):
-			u, err = txRepo.CreateUser(ctx, normEmail, strings.TrimSpace(name), phonePtr, false)
+			u, err = txRepo.CreateUser(ctx, normEmail, strings.TrimSpace(name), phonePtr, nil)
 			if err != nil {
 				return err
 			}
@@ -396,7 +396,7 @@ func toUserResponse(u *ent.User) domain.UserResponse {
 		Onboarded:          u.Onboarded,
 		Verified:           u.Verified,
 		VerifiedAt:         u.VerifiedAt,
-		IsCantusAdmin:      u.CantusAdmin,
+		GlobalRoles:        nonNilRoles(u.Roles),
 		DefaultKeuskupanID: u.DefaultKeuskupanID,
 		DefaultParokiID:    u.DefaultParokiID,
 		LastLoginAt:        u.LastLoginAt,

@@ -3,6 +3,7 @@
 package ent
 
 import (
+	"encoding/json"
 	"fmt"
 	"strings"
 	"time"
@@ -56,8 +57,8 @@ type User struct {
 	Verified bool `json:"verified,omitempty"`
 	// VerifiedAt holds the value of the "verified_at" field.
 	VerifiedAt *time.Time `json:"verified_at,omitempty"`
-	// CantusAdmin holds the value of the "cantus_admin" field.
-	CantusAdmin bool `json:"cantus_admin,omitempty"`
+	// Roles holds the value of the "roles" field.
+	Roles []string `json:"roles,omitempty"`
 	// DefaultKeuskupanID holds the value of the "default_keuskupan_id" field.
 	DefaultKeuskupanID *uuid.UUID `json:"default_keuskupan_id,omitempty"`
 	// DefaultParokiID holds the value of the "default_paroki_id" field.
@@ -128,7 +129,9 @@ func (*User) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case user.FieldCreatedBy, user.FieldUpdatedBy, user.FieldDefaultKeuskupanID, user.FieldDefaultParokiID:
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
-		case user.FieldNotifyPush, user.FieldNotifyWhatsapp, user.FieldNotifyTelegram, user.FieldOnboarded, user.FieldVerified, user.FieldCantusAdmin:
+		case user.FieldRoles:
+			values[i] = new([]byte)
+		case user.FieldNotifyPush, user.FieldNotifyWhatsapp, user.FieldNotifyTelegram, user.FieldOnboarded, user.FieldVerified:
 			values[i] = new(sql.NullBool)
 		case user.FieldEmail, user.FieldName, user.FieldPhone, user.FieldGender, user.FieldBirthDate, user.FieldAvatarURL, user.FieldTimezone, user.FieldStatus:
 			values[i] = new(sql.NullString)
@@ -279,11 +282,13 @@ func (_m *User) assignValues(columns []string, values []any) error {
 				_m.VerifiedAt = new(time.Time)
 				*_m.VerifiedAt = value.Time
 			}
-		case user.FieldCantusAdmin:
-			if value, ok := values[i].(*sql.NullBool); !ok {
-				return fmt.Errorf("unexpected type %T for field cantus_admin", values[i])
-			} else if value.Valid {
-				_m.CantusAdmin = value.Bool
+		case user.FieldRoles:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field roles", values[i])
+			} else if value != nil && len(*value) > 0 {
+				if err := json.Unmarshal(*value, &_m.Roles); err != nil {
+					return fmt.Errorf("unmarshal field roles: %w", err)
+				}
 			}
 		case user.FieldDefaultKeuskupanID:
 			if value, ok := values[i].(*sql.NullScanner); !ok {
@@ -435,8 +440,8 @@ func (_m *User) String() string {
 		builder.WriteString(v.Format(time.ANSIC))
 	}
 	builder.WriteString(", ")
-	builder.WriteString("cantus_admin=")
-	builder.WriteString(fmt.Sprintf("%v", _m.CantusAdmin))
+	builder.WriteString("roles=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Roles))
 	builder.WriteString(", ")
 	if v := _m.DefaultKeuskupanID; v != nil {
 		builder.WriteString("default_keuskupan_id=")

@@ -16,21 +16,21 @@ import (
 
 // MCPKlerusPenugasanItem is the MCP-safe representation of a KlerusPenugasan row.
 type MCPKlerusPenugasanItem struct {
-	ID                string     `json:"id"`
-	KlerusID          string     `json:"klerusId"`
-	ScopeType         string     `json:"scopeType"`
-	KeuskupanID       *string    `json:"keuskupanId,omitempty"`
-	KevikepanID       *string    `json:"kevikepanId,omitempty"`
-	ParokiID          *string    `json:"parokiId,omitempty"`
-	Jabatan           string     `json:"jabatan"`
-	KeteranganJabatan *string    `json:"keteranganJabatan,omitempty"`
-	NomorSK           *string    `json:"nomorSk,omitempty"`
-	TanggalMulai      time.Time  `json:"tanggalMulai"`
-	TanggalSelesai    *time.Time `json:"tanggalSelesai,omitempty"`
-	Aktif             bool       `json:"aktif"`
-	Catatan           *string    `json:"catatan,omitempty"`
-	CreatedAt         time.Time  `json:"createdAt"`
-	UpdatedAt         time.Time  `json:"updatedAt"`
+	ID                string    `json:"id"`
+	KlerusID          string    `json:"klerusId"`
+	ScopeType         string    `json:"scopeType"`
+	KeuskupanID       *string   `json:"keuskupanId,omitempty"`
+	KevikepanID       *string   `json:"kevikepanId,omitempty"`
+	ParokiID          *string   `json:"parokiId,omitempty"`
+	Jabatan           string    `json:"jabatan"`
+	KeteranganJabatan *string   `json:"keteranganJabatan,omitempty"`
+	NomorSK           *string   `json:"nomorSk,omitempty"`
+	TanggalMulai      string    `json:"tanggalMulai"`
+	TanggalSelesai    *string   `json:"tanggalSelesai,omitempty"`
+	Active            bool      `json:"active"`
+	Catatan           *string   `json:"catatan,omitempty"`
+	CreatedAt         time.Time `json:"createdAt"`
+	UpdatedAt         time.Time `json:"updatedAt"`
 }
 
 // MCPKlerusItem is the MCP-safe representation of a Klerus profile.
@@ -45,8 +45,8 @@ type MCPKlerusItem struct {
 	KeuskupanID     *string                  `json:"keuskupanId,omitempty"`
 	UserID          *string                  `json:"userId,omitempty"`
 	TempatLahir     *string                  `json:"tempatLahir,omitempty"`
-	TanggalLahir    *time.Time               `json:"tanggalLahir,omitempty"`
-	TanggalTahbisan *time.Time               `json:"tanggalTahbisan,omitempty"`
+	TanggalLahir    *string                  `json:"tanggalLahir,omitempty"`
+	TanggalTahbisan *string                  `json:"tanggalTahbisan,omitempty"`
 	Telepon         *string                  `json:"telepon,omitempty"`
 	Email           *string                  `json:"email,omitempty"`
 	FotoURL         *string                  `json:"fotoUrl,omitempty"`
@@ -133,9 +133,9 @@ type MCPKlerusSetPenugasanInput struct {
 	Jabatan           string  `json:"jabatan,omitempty" jsonschema:"Position: uskup, vikjen, sekjen, ekonom, vikep, pastor_kepala, pastor_rekan, administrator_paroki, diakon, or lainnya (required when creating)"`
 	KeteranganJabatan *string `json:"keteranganJabatan,omitempty" jsonschema:"Custom role description"`
 	NomorSK           *string `json:"nomorSk,omitempty" jsonschema:"Decree/SK number"`
-	TanggalMulai      string  `json:"tanggalMulai,omitempty" jsonschema:"Start date in RFC3339 or YYYY-MM-DD format (required when creating)"`
-	TanggalSelesai    *string `json:"tanggalSelesai,omitempty" jsonschema:"End date in RFC3339 or YYYY-MM-DD format"`
-	Aktif             *bool   `json:"aktif,omitempty" jsonschema:"Whether assignment is active (defaults to true on create)"`
+	TanggalMulai      string  `json:"tanggalMulai,omitempty" jsonschema:"Start date in YYYY-MM-DD format (required when creating)"`
+	TanggalSelesai    *string `json:"tanggalSelesai,omitempty" jsonschema:"End date in YYYY-MM-DD format"`
+	Active            *bool   `json:"active,omitempty" jsonschema:"Whether assignment is active (defaults to true on create)"`
 	Catatan           *string `json:"catatan,omitempty" jsonschema:"Notes"`
 }
 
@@ -274,11 +274,11 @@ func (f *Feature) mcpKlerusCreate(ctx context.Context, _ *mcp.CallToolRequest, i
 	if err != nil {
 		return nil, MCPKlerusItem{}, err
 	}
-	tglLahir, err := parseOptTimePtr(in.TanggalLahir, "tanggalLahir")
+	tglLahir, err := parseOptDatePtr(in.TanggalLahir, "tanggalLahir")
 	if err != nil {
 		return nil, MCPKlerusItem{}, err
 	}
-	tglTahbisan, err := parseOptTimePtr(in.TanggalTahbisan, "tanggalTahbisan")
+	tglTahbisan, err := parseOptDatePtr(in.TanggalTahbisan, "tanggalTahbisan")
 	if err != nil {
 		return nil, MCPKlerusItem{}, err
 	}
@@ -322,11 +322,11 @@ func (f *Feature) mcpKlerusUpdate(ctx context.Context, _ *mcp.CallToolRequest, i
 	if err != nil {
 		return nil, MCPKlerusItem{}, err
 	}
-	tglLahir, err := parseOptTimePtr(in.TanggalLahir, "tanggalLahir")
+	tglLahir, err := parseOptDatePtr(in.TanggalLahir, "tanggalLahir")
 	if err != nil {
 		return nil, MCPKlerusItem{}, err
 	}
-	tglTahbisan, err := parseOptTimePtr(in.TanggalTahbisan, "tanggalTahbisan")
+	tglTahbisan, err := parseOptDatePtr(in.TanggalTahbisan, "tanggalTahbisan")
 	if err != nil {
 		return nil, MCPKlerusItem{}, err
 	}
@@ -374,7 +374,7 @@ func (f *Feature) mcpKlerusSetPenugasan(ctx context.Context, _ *mcp.CallToolRequ
 	if err != nil {
 		return nil, MCPKlerusPenugasanItem{}, err
 	}
-	tglSelesai, err := parseOptTimePtr(in.TanggalSelesai, "tanggalSelesai")
+	tglSelesai, err := parseOptDatePtr(in.TanggalSelesai, "tanggalSelesai")
 	if err != nil {
 		return nil, MCPKlerusPenugasanItem{}, err
 	}
@@ -393,13 +393,13 @@ func (f *Feature) mcpKlerusSetPenugasan(ctx context.Context, _ *mcp.CallToolRequ
 			j := strings.TrimSpace(in.Jabatan)
 			jabPtr = &j
 		}
-		var tglMulai *time.Time
+		var tglMulai *string
 		if strings.TrimSpace(in.TanggalMulai) != "" {
-			t, err := parseMCPTime(in.TanggalMulai)
+			d, err := parseMCPDate(in.TanggalMulai)
 			if err != nil {
 				return nil, MCPKlerusPenugasanItem{}, domain.ValidationError("tanggalMulai", "INVALID_DATE", "Invalid tanggalMulai.")
 			}
-			tglMulai = &t
+			tglMulai = &d
 		}
 		res, err := f.service.UpdatePenugasan(ctx, p, klerusID, penugasanID, domain.UpdateKlerusPenugasanRequest{
 			ScopeType:         scopePtr,
@@ -411,7 +411,7 @@ func (f *Feature) mcpKlerusSetPenugasan(ctx context.Context, _ *mcp.CallToolRequ
 			NomorSK:           in.NomorSK,
 			TanggalMulai:      tglMulai,
 			TanggalSelesai:    tglSelesai,
-			Aktif:             in.Aktif,
+			Active:            in.Active,
 			Catatan:           in.Catatan,
 		})
 		if err != nil {
@@ -423,7 +423,7 @@ func (f *Feature) mcpKlerusSetPenugasan(ctx context.Context, _ *mcp.CallToolRequ
 	if strings.TrimSpace(in.TanggalMulai) == "" {
 		return nil, MCPKlerusPenugasanItem{}, domain.ValidationError("tanggalMulai", "REQUIRED", "tanggalMulai is required when creating an assignment.")
 	}
-	tglMulai, err := parseMCPTime(in.TanggalMulai)
+	tglMulai, err := parseMCPDate(in.TanggalMulai)
 	if err != nil {
 		return nil, MCPKlerusPenugasanItem{}, domain.ValidationError("tanggalMulai", "INVALID_DATE", "Invalid tanggalMulai.")
 	}
@@ -437,7 +437,7 @@ func (f *Feature) mcpKlerusSetPenugasan(ctx context.Context, _ *mcp.CallToolRequ
 		NomorSK:           in.NomorSK,
 		TanggalMulai:      tglMulai,
 		TanggalSelesai:    tglSelesai,
-		Aktif:             in.Aktif,
+		Active:            in.Active,
 		Catatan:           in.Catatan,
 	})
 	if err != nil {
@@ -490,7 +490,7 @@ func toMCPKlerusPenugasanItem(p domain.KlerusPenugasanResponse) MCPKlerusPenugas
 		NomorSK:           p.NomorSK,
 		TanggalMulai:      p.TanggalMulai,
 		TanggalSelesai:    p.TanggalSelesai,
-		Aktif:             p.Aktif,
+		Active:            p.Active,
 		Catatan:           p.Catatan,
 		CreatedAt:         p.CreatedAt,
 		UpdatedAt:         p.UpdatedAt,
@@ -524,21 +524,25 @@ func parseOptUUIDPtr(raw *string, field string) (*uuid.UUID, error) {
 	return parseOptUUID(*raw, field)
 }
 
-func parseOptTimePtr(raw *string, field string) (*time.Time, error) {
+func parseOptDatePtr(raw *string, field string) (*string, error) {
 	if raw == nil || strings.TrimSpace(*raw) == "" {
 		return nil, nil
 	}
-	t, err := parseMCPTime(*raw)
+	d, err := parseMCPDate(*raw)
 	if err != nil {
-		return nil, domain.ValidationError(field, "INVALID_DATE", "Invalid date format; expected RFC3339 or YYYY-MM-DD.")
+		return nil, domain.ValidationError(field, "INVALID_DATE", "Invalid date format; expected YYYY-MM-DD.")
 	}
-	return &t, nil
+	return &d, nil
 }
 
-func parseMCPTime(raw string) (time.Time, error) {
+func parseMCPDate(raw string) (string, error) {
 	trimmed := strings.TrimSpace(raw)
-	if t, err := time.Parse(time.RFC3339, trimmed); err == nil {
-		return t, nil
+	if t, err := time.Parse("2006-01-02", trimmed); err == nil {
+		return t.Format("2006-01-02"), nil
 	}
-	return time.Parse("2006-01-02", trimmed)
+	t, err := time.Parse(time.RFC3339, trimmed)
+	if err != nil {
+		return "", err
+	}
+	return t.UTC().Format("2006-01-02"), nil
 }

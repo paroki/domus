@@ -42,8 +42,8 @@ func (OrgJabatan) Fields() []ent.Field {
 		field.UUID("user_id", uuid.UUID{}).Optional().Nillable(),
 		field.UUID("umat_id", uuid.UUID{}).Optional().Nillable(),
 		field.String("nama").Optional().Nillable(),
-		field.String("start_date").Optional().Nillable(),
-		field.String("end_date").Optional().Nillable(),
+		field.String("start_date").Optional().Nillable().Validate(ValidateYYYYMMDD),
+		field.String("end_date").Optional().Nillable().Validate(ValidateYYYYMMDD),
 		field.Int("urutan").Default(0),
 		field.Bool("active").Default(true),
 	}
@@ -63,6 +63,7 @@ func (OrgJabatan) Edges() []ent.Edge {
 			Unique().
 			Required(),
 		edge.To("children", OrgJabatan.Type).
+			Annotations(entsql.OnDelete(entsql.SetNull)).
 			From("parent").
 			Field("parent_id").
 			Unique(),

@@ -82,18 +82,20 @@ func (r *Repository) SearchWilayah(
 		All(ctx)
 }
 
-// FindWilayahByKodeIncludeDeleted returns a Wilayah by (parokiID, kode), including soft-deleted rows.
+// FindWilayahByKodeIncludeDeleted returns the most recent Wilayah by (parokiID, kode), including soft-deleted rows.
 func (r *Repository) FindWilayahByKodeIncludeDeleted(ctx context.Context, parokiID uuid.UUID, kode int) (*ent.Wilayah, error) {
 	return r.client.Wilayah.Query().
 		Where(wilayah.ParokiIDEQ(parokiID), wilayah.KodeEQ(kode)).
-		Only(ctx)
+		Order(ent.Desc(wilayah.FieldCreatedAt), ent.Desc(wilayah.FieldID)).
+		First(ctx)
 }
 
-// FindWilayahBySlugIncludeDeleted returns a Wilayah by (parokiID, slug), including soft-deleted rows.
+// FindWilayahBySlugIncludeDeleted returns the most recent Wilayah by (parokiID, slug), including soft-deleted rows.
 func (r *Repository) FindWilayahBySlugIncludeDeleted(ctx context.Context, parokiID uuid.UUID, slug string) (*ent.Wilayah, error) {
 	return r.client.Wilayah.Query().
 		Where(wilayah.ParokiIDEQ(parokiID), wilayah.SlugEQ(slug)).
-		Only(ctx)
+		Order(ent.Desc(wilayah.FieldCreatedAt), ent.Desc(wilayah.FieldID)).
+		First(ctx)
 }
 
 // CreateWilayah inserts a new Wilayah.
@@ -262,18 +264,20 @@ func (r *Repository) SearchLingkungan(
 		All(ctx)
 }
 
-// FindLingkunganByKodeIncludeDeleted returns a Lingkungan by (parokiID, kode), including soft-deleted rows.
+// FindLingkunganByKodeIncludeDeleted returns the most recent Lingkungan by (parokiID, kode), including soft-deleted rows.
 func (r *Repository) FindLingkunganByKodeIncludeDeleted(ctx context.Context, parokiID uuid.UUID, kode int) (*ent.Lingkungan, error) {
 	return r.client.Lingkungan.Query().
 		Where(lingkungan.ParokiIDEQ(parokiID), lingkungan.KodeEQ(kode)).
-		Only(ctx)
+		Order(ent.Desc(lingkungan.FieldCreatedAt), ent.Desc(lingkungan.FieldID)).
+		First(ctx)
 }
 
-// FindLingkunganBySlugIncludeDeleted returns a Lingkungan by (parokiID, slug), including soft-deleted rows.
+// FindLingkunganBySlugIncludeDeleted returns the most recent Lingkungan by (parokiID, slug), including soft-deleted rows.
 func (r *Repository) FindLingkunganBySlugIncludeDeleted(ctx context.Context, parokiID uuid.UUID, slug string) (*ent.Lingkungan, error) {
 	return r.client.Lingkungan.Query().
 		Where(lingkungan.ParokiIDEQ(parokiID), lingkungan.SlugEQ(slug)).
-		Only(ctx)
+		Order(ent.Desc(lingkungan.FieldCreatedAt), ent.Desc(lingkungan.FieldID)).
+		First(ctx)
 }
 
 // CreateLingkungan inserts a new Lingkungan.

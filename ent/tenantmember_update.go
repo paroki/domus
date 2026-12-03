@@ -10,6 +10,7 @@ import (
 
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
+	"entgo.io/ent/dialect/sql/sqljson"
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
 	"github.com/paroki/domus/ent/predicate"
@@ -118,31 +119,15 @@ func (_u *TenantMemberUpdate) SetNillableRole(v *tenantmember.Role) *TenantMembe
 	return _u
 }
 
-// SetUmatAdmin sets the "umat_admin" field.
-func (_u *TenantMemberUpdate) SetUmatAdmin(v bool) *TenantMemberUpdate {
-	_u.mutation.SetUmatAdmin(v)
+// SetRoles sets the "roles" field.
+func (_u *TenantMemberUpdate) SetRoles(v []string) *TenantMemberUpdate {
+	_u.mutation.SetRoles(v)
 	return _u
 }
 
-// SetNillableUmatAdmin sets the "umat_admin" field if the given value is not nil.
-func (_u *TenantMemberUpdate) SetNillableUmatAdmin(v *bool) *TenantMemberUpdate {
-	if v != nil {
-		_u.SetUmatAdmin(*v)
-	}
-	return _u
-}
-
-// SetLiturgiAdmin sets the "liturgi_admin" field.
-func (_u *TenantMemberUpdate) SetLiturgiAdmin(v bool) *TenantMemberUpdate {
-	_u.mutation.SetLiturgiAdmin(v)
-	return _u
-}
-
-// SetNillableLiturgiAdmin sets the "liturgi_admin" field if the given value is not nil.
-func (_u *TenantMemberUpdate) SetNillableLiturgiAdmin(v *bool) *TenantMemberUpdate {
-	if v != nil {
-		_u.SetLiturgiAdmin(*v)
-	}
+// AppendRoles appends value to the "roles" field.
+func (_u *TenantMemberUpdate) AppendRoles(v []string) *TenantMemberUpdate {
+	_u.mutation.AppendRoles(v)
 	return _u
 }
 
@@ -250,11 +235,13 @@ func (_u *TenantMemberUpdate) sqlSave(ctx context.Context) (_node int, err error
 	if value, ok := _u.mutation.Role(); ok {
 		_spec.SetField(tenantmember.FieldRole, field.TypeEnum, value)
 	}
-	if value, ok := _u.mutation.UmatAdmin(); ok {
-		_spec.SetField(tenantmember.FieldUmatAdmin, field.TypeBool, value)
+	if value, ok := _u.mutation.Roles(); ok {
+		_spec.SetField(tenantmember.FieldRoles, field.TypeJSON, value)
 	}
-	if value, ok := _u.mutation.LiturgiAdmin(); ok {
-		_spec.SetField(tenantmember.FieldLiturgiAdmin, field.TypeBool, value)
+	if value, ok := _u.mutation.AppendedRoles(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, tenantmember.FieldRoles, value)
+		})
 	}
 	if _u.mutation.TenantCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -393,31 +380,15 @@ func (_u *TenantMemberUpdateOne) SetNillableRole(v *tenantmember.Role) *TenantMe
 	return _u
 }
 
-// SetUmatAdmin sets the "umat_admin" field.
-func (_u *TenantMemberUpdateOne) SetUmatAdmin(v bool) *TenantMemberUpdateOne {
-	_u.mutation.SetUmatAdmin(v)
+// SetRoles sets the "roles" field.
+func (_u *TenantMemberUpdateOne) SetRoles(v []string) *TenantMemberUpdateOne {
+	_u.mutation.SetRoles(v)
 	return _u
 }
 
-// SetNillableUmatAdmin sets the "umat_admin" field if the given value is not nil.
-func (_u *TenantMemberUpdateOne) SetNillableUmatAdmin(v *bool) *TenantMemberUpdateOne {
-	if v != nil {
-		_u.SetUmatAdmin(*v)
-	}
-	return _u
-}
-
-// SetLiturgiAdmin sets the "liturgi_admin" field.
-func (_u *TenantMemberUpdateOne) SetLiturgiAdmin(v bool) *TenantMemberUpdateOne {
-	_u.mutation.SetLiturgiAdmin(v)
-	return _u
-}
-
-// SetNillableLiturgiAdmin sets the "liturgi_admin" field if the given value is not nil.
-func (_u *TenantMemberUpdateOne) SetNillableLiturgiAdmin(v *bool) *TenantMemberUpdateOne {
-	if v != nil {
-		_u.SetLiturgiAdmin(*v)
-	}
+// AppendRoles appends value to the "roles" field.
+func (_u *TenantMemberUpdateOne) AppendRoles(v []string) *TenantMemberUpdateOne {
+	_u.mutation.AppendRoles(v)
 	return _u
 }
 
@@ -555,11 +526,13 @@ func (_u *TenantMemberUpdateOne) sqlSave(ctx context.Context) (_node *TenantMemb
 	if value, ok := _u.mutation.Role(); ok {
 		_spec.SetField(tenantmember.FieldRole, field.TypeEnum, value)
 	}
-	if value, ok := _u.mutation.UmatAdmin(); ok {
-		_spec.SetField(tenantmember.FieldUmatAdmin, field.TypeBool, value)
+	if value, ok := _u.mutation.Roles(); ok {
+		_spec.SetField(tenantmember.FieldRoles, field.TypeJSON, value)
 	}
-	if value, ok := _u.mutation.LiturgiAdmin(); ok {
-		_spec.SetField(tenantmember.FieldLiturgiAdmin, field.TypeBool, value)
+	if value, ok := _u.mutation.AppendedRoles(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, tenantmember.FieldRoles, value)
+		})
 	}
 	if _u.mutation.TenantCleared() {
 		edge := &sqlgraph.EdgeSpec{

@@ -13,7 +13,9 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
+	"github.com/paroki/domus/ent/agentmemory"
 	"github.com/paroki/domus/ent/agentmessage"
+	"github.com/paroki/domus/ent/agentprovider"
 	"github.com/paroki/domus/ent/agentsession"
 	"github.com/paroki/domus/ent/predicate"
 )
@@ -25,7 +27,9 @@ type AgentSessionQuery struct {
 	order        []agentsession.OrderOption
 	inters       []Interceptor
 	predicates   []predicate.AgentSession
+	withProvider *AgentProviderQuery
 	withMessages *AgentMessageQuery
+	withMemories *AgentMemoryQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -62,6 +66,28 @@ func (_q *AgentSessionQuery) Order(o ...agentsession.OrderOption) *AgentSessionQ
 	return _q
 }
 
+// QueryProvider chains the current query on the "provider" edge.
+func (_q *AgentSessionQuery) QueryProvider() *AgentProviderQuery {
+	query := (&AgentProviderClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(agentsession.Table, agentsession.FieldID, selector),
+			sqlgraph.To(agentprovider.Table, agentprovider.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, agentsession.ProviderTable, agentsession.ProviderColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
 // QueryMessages chains the current query on the "messages" edge.
 func (_q *AgentSessionQuery) QueryMessages() *AgentMessageQuery {
 	query := (&AgentMessageClient{config: _q.config}).Query()
@@ -77,6 +103,28 @@ func (_q *AgentSessionQuery) QueryMessages() *AgentMessageQuery {
 			sqlgraph.From(agentsession.Table, agentsession.FieldID, selector),
 			sqlgraph.To(agentmessage.Table, agentmessage.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, false, agentsession.MessagesTable, agentsession.MessagesColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryMemories chains the current query on the "memories" edge.
+func (_q *AgentSessionQuery) QueryMemories() *AgentMemoryQuery {
+	query := (&AgentMemoryClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(agentsession.Table, agentsession.FieldID, selector),
+			sqlgraph.To(agentmemory.Table, agentmemory.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, agentsession.MemoriesTable, agentsession.MemoriesColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -276,11 +324,24 @@ func (_q *AgentSessionQuery) Clone() *AgentSessionQuery {
 		order:        append([]agentsession.OrderOption{}, _q.order...),
 		inters:       append([]Interceptor{}, _q.inters...),
 		predicates:   append([]predicate.AgentSession{}, _q.predicates...),
+		withProvider: _q.withProvider.Clone(),
 		withMessages: _q.withMessages.Clone(),
+		withMemories: _q.withMemories.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
 	}
+}
+
+// WithProvider tells the query-builder to eager-load the nodes that are connected to
+// the "provider" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *AgentSessionQuery) WithProvider(opts ...func(*AgentProviderQuery)) *AgentSessionQuery {
+	query := (&AgentProviderClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withProvider = query
+	return _q
 }
 
 // WithMessages tells the query-builder to eager-load the nodes that are connected to
@@ -291,6 +352,17 @@ func (_q *AgentSessionQuery) WithMessages(opts ...func(*AgentMessageQuery)) *Age
 		opt(query)
 	}
 	_q.withMessages = query
+	return _q
+}
+
+// WithMemories tells the query-builder to eager-load the nodes that are connected to
+// the "memories" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *AgentSessionQuery) WithMemories(opts ...func(*AgentMemoryQuery)) *AgentSessionQuery {
+	query := (&AgentMemoryClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withMemories = query
 	return _q
 }
 
@@ -372,8 +444,10 @@ func (_q *AgentSessionQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]
 	var (
 		nodes       = []*AgentSession{}
 		_spec       = _q.querySpec()
-		loadedTypes = [1]bool{
+		loadedTypes = [3]bool{
+			_q.withProvider != nil,
 			_q.withMessages != nil,
+			_q.withMemories != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -394,6 +468,12 @@ func (_q *AgentSessionQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]
 	if len(nodes) == 0 {
 		return nodes, nil
 	}
+	if query := _q.withProvider; query != nil {
+		if err := _q.loadProvider(ctx, query, nodes, nil,
+			func(n *AgentSession, e *AgentProvider) { n.Edges.Provider = e }); err != nil {
+			return nil, err
+		}
+	}
 	if query := _q.withMessages; query != nil {
 		if err := _q.loadMessages(ctx, query, nodes,
 			func(n *AgentSession) { n.Edges.Messages = []*AgentMessage{} },
@@ -401,9 +481,48 @@ func (_q *AgentSessionQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]
 			return nil, err
 		}
 	}
+	if query := _q.withMemories; query != nil {
+		if err := _q.loadMemories(ctx, query, nodes,
+			func(n *AgentSession) { n.Edges.Memories = []*AgentMemory{} },
+			func(n *AgentSession, e *AgentMemory) { n.Edges.Memories = append(n.Edges.Memories, e) }); err != nil {
+			return nil, err
+		}
+	}
 	return nodes, nil
 }
 
+func (_q *AgentSessionQuery) loadProvider(ctx context.Context, query *AgentProviderQuery, nodes []*AgentSession, init func(*AgentSession), assign func(*AgentSession, *AgentProvider)) error {
+	ids := make([]uuid.UUID, 0, len(nodes))
+	nodeids := make(map[uuid.UUID][]*AgentSession)
+	for i := range nodes {
+		if nodes[i].ProviderID == nil {
+			continue
+		}
+		fk := *nodes[i].ProviderID
+		if _, ok := nodeids[fk]; !ok {
+			ids = append(ids, fk)
+		}
+		nodeids[fk] = append(nodeids[fk], nodes[i])
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	query.Where(agentprovider.IDIn(ids...))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		nodes, ok := nodeids[n.ID]
+		if !ok {
+			return fmt.Errorf(`unexpected foreign-key "provider_id" returned %v`, n.ID)
+		}
+		for i := range nodes {
+			assign(nodes[i], n)
+		}
+	}
+	return nil
+}
 func (_q *AgentSessionQuery) loadMessages(ctx context.Context, query *AgentMessageQuery, nodes []*AgentSession, init func(*AgentSession), assign func(*AgentSession, *AgentMessage)) error {
 	fks := make([]driver.Value, 0, len(nodes))
 	nodeids := make(map[uuid.UUID]*AgentSession)
@@ -434,6 +553,39 @@ func (_q *AgentSessionQuery) loadMessages(ctx context.Context, query *AgentMessa
 	}
 	return nil
 }
+func (_q *AgentSessionQuery) loadMemories(ctx context.Context, query *AgentMemoryQuery, nodes []*AgentSession, init func(*AgentSession), assign func(*AgentSession, *AgentMemory)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[uuid.UUID]*AgentSession)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(agentmemory.FieldSourceSessionID)
+	}
+	query.Where(predicate.AgentMemory(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(agentsession.MemoriesColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.SourceSessionID
+		if fk == nil {
+			return fmt.Errorf(`foreign-key "source_session_id" is nil for node %v`, n.ID)
+		}
+		node, ok := nodeids[*fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "source_session_id" returned %v for node %v`, *fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
 
 func (_q *AgentSessionQuery) sqlCount(ctx context.Context) (int, error) {
 	_spec := _q.querySpec()
@@ -459,6 +611,9 @@ func (_q *AgentSessionQuery) querySpec() *sqlgraph.QuerySpec {
 			if fields[i] != agentsession.FieldID {
 				_spec.Node.Columns = append(_spec.Node.Columns, fields[i])
 			}
+		}
+		if _q.withProvider != nil {
+			_spec.Node.AddColumnOnce(agentsession.FieldProviderID)
 		}
 	}
 	if ps := _q.predicates; len(ps) > 0 {

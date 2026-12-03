@@ -86,16 +86,6 @@ func UserID(v uuid.UUID) predicate.TenantMember {
 	return predicate.TenantMember(sql.FieldEQ(FieldUserID, v))
 }
 
-// UmatAdmin applies equality check predicate on the "umat_admin" field. It's identical to UmatAdminEQ.
-func UmatAdmin(v bool) predicate.TenantMember {
-	return predicate.TenantMember(sql.FieldEQ(FieldUmatAdmin, v))
-}
-
-// LiturgiAdmin applies equality check predicate on the "liturgi_admin" field. It's identical to LiturgiAdminEQ.
-func LiturgiAdmin(v bool) predicate.TenantMember {
-	return predicate.TenantMember(sql.FieldEQ(FieldLiturgiAdmin, v))
-}
-
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
 func CreatedAtEQ(v time.Time) predicate.TenantMember {
 	return predicate.TenantMember(sql.FieldEQ(FieldCreatedAt, v))
@@ -354,26 +344,6 @@ func RoleIn(vs ...Role) predicate.TenantMember {
 // RoleNotIn applies the NotIn predicate on the "role" field.
 func RoleNotIn(vs ...Role) predicate.TenantMember {
 	return predicate.TenantMember(sql.FieldNotIn(FieldRole, vs...))
-}
-
-// UmatAdminEQ applies the EQ predicate on the "umat_admin" field.
-func UmatAdminEQ(v bool) predicate.TenantMember {
-	return predicate.TenantMember(sql.FieldEQ(FieldUmatAdmin, v))
-}
-
-// UmatAdminNEQ applies the NEQ predicate on the "umat_admin" field.
-func UmatAdminNEQ(v bool) predicate.TenantMember {
-	return predicate.TenantMember(sql.FieldNEQ(FieldUmatAdmin, v))
-}
-
-// LiturgiAdminEQ applies the EQ predicate on the "liturgi_admin" field.
-func LiturgiAdminEQ(v bool) predicate.TenantMember {
-	return predicate.TenantMember(sql.FieldEQ(FieldLiturgiAdmin, v))
-}
-
-// LiturgiAdminNEQ applies the NEQ predicate on the "liturgi_admin" field.
-func LiturgiAdminNEQ(v bool) predicate.TenantMember {
-	return predicate.TenantMember(sql.FieldNEQ(FieldLiturgiAdmin, v))
 }
 
 // HasTenant applies the HasEdge predicate on the "tenant" edge.

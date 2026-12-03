@@ -2,6 +2,8 @@ package schema
 
 import (
 	"entgo.io/ent"
+	"entgo.io/ent/dialect/entsql"
+	"entgo.io/ent/schema"
 	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
 	"entgo.io/ent/schema/index"
@@ -11,6 +13,13 @@ import (
 // Organization represents a parish organizational unit (struktural, kategorial, komunitas, panitia).
 type Organization struct {
 	ent.Schema
+}
+
+// Annotations returns the table annotations for Organization.
+func (Organization) Annotations() []schema.Annotation {
+	return []schema.Annotation{
+		entsql.Annotation{Table: "orgs"},
+	}
 }
 
 // Mixin returns the shared mixins for Organization.
@@ -42,25 +51,37 @@ func (Organization) Fields() []ent.Field {
 func (Organization) Edges() []ent.Edge {
 	return []ent.Edge{
 		edge.To("children", Organization.Type).
+			Annotations(entsql.OnDelete(entsql.SetNull)).
 			From("parent").
 			Field("parent_id").
 			Unique(),
-		edge.To("members", OrgMember.Type),
-		edge.To("invites", OrgInvite.Type),
-		edge.To("periode", OrgPeriode.Type),
-		edge.To("jabatan", OrgJabatan.Type),
+		edge.To("members", OrgMember.Type).
+			Annotations(entsql.OnDelete(entsql.Cascade)),
+		edge.To("invites", OrgInvite.Type).
+			Annotations(entsql.OnDelete(entsql.Cascade)),
+		edge.To("periode", OrgPeriode.Type).
+			Annotations(entsql.OnDelete(entsql.Restrict)),
+		edge.To("jabatan", OrgJabatan.Type).
+			Annotations(entsql.OnDelete(entsql.Restrict)),
 	}
 }
 
 // Indexes returns the indexes for the Organization entity.
 func (Organization) Indexes() []ent.Index {
 	return []ent.Index{
-		index.Fields("paroki_id", "code").Unique(),
-		index.Fields("paroki_id", "slug").Unique(),
+		index.Fields("paroki_id", "code").
+			Unique().
+			Annotations(entsql.IndexWhere("deleted_at IS NULL")).
+			StorageKey("orgs_paroki_code_active_uq"),
+		index.Fields("paroki_id", "slug").
+			Unique().
+			Annotations(entsql.IndexWhere("deleted_at IS NULL")).
+			StorageKey("orgs_paroki_slug_active_uq"),
 		index.Fields("paroki_id", "jenis", "active"),
 		index.Fields("paroki_id", "parent_id"),
 		index.Fields("parent_id"),
 		index.Fields("paroki_id", "wilayah_id"),
 		index.Fields("paroki_id", "lingkungan_id"),
+		index.Fields("paroki_id", "created_at", "id"),
 	}
 }

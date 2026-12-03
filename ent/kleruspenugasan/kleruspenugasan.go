@@ -45,8 +45,8 @@ const (
 	FieldTanggalMulai = "tanggal_mulai"
 	// FieldTanggalSelesai holds the string denoting the tanggal_selesai field in the database.
 	FieldTanggalSelesai = "tanggal_selesai"
-	// FieldAktif holds the string denoting the aktif field in the database.
-	FieldAktif = "aktif"
+	// FieldActive holds the string denoting the active field in the database.
+	FieldActive = "active"
 	// FieldCatatan holds the string denoting the catatan field in the database.
 	FieldCatatan = "catatan"
 	// EdgeKlerus holds the string denoting the klerus edge name in mutations.
@@ -79,7 +79,7 @@ var Columns = []string{
 	FieldNomorSk,
 	FieldTanggalMulai,
 	FieldTanggalSelesai,
-	FieldAktif,
+	FieldActive,
 	FieldCatatan,
 }
 
@@ -106,8 +106,12 @@ var (
 	DefaultUpdatedAt func() time.Time
 	// UpdateDefaultUpdatedAt holds the default value on update for the "updated_at" field.
 	UpdateDefaultUpdatedAt func() time.Time
-	// DefaultAktif holds the default value on creation for the "aktif" field.
-	DefaultAktif bool
+	// TanggalMulaiValidator is a validator for the "tanggal_mulai" field. It is called by the builders before save.
+	TanggalMulaiValidator func(string) error
+	// TanggalSelesaiValidator is a validator for the "tanggal_selesai" field. It is called by the builders before save.
+	TanggalSelesaiValidator func(string) error
+	// DefaultActive holds the default value on creation for the "active" field.
+	DefaultActive bool
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() uuid.UUID
 )
@@ -245,9 +249,9 @@ func ByTanggalSelesai(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldTanggalSelesai, opts...).ToFunc()
 }
 
-// ByAktif orders the results by the aktif field.
-func ByAktif(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldAktif, opts...).ToFunc()
+// ByActive orders the results by the active field.
+func ByActive(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldActive, opts...).ToFunc()
 }
 
 // ByCatatan orders the results by the catatan field.

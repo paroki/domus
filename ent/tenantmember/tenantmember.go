@@ -31,10 +31,8 @@ const (
 	FieldUserID = "user_id"
 	// FieldRole holds the string denoting the role field in the database.
 	FieldRole = "role"
-	// FieldUmatAdmin holds the string denoting the umat_admin field in the database.
-	FieldUmatAdmin = "umat_admin"
-	// FieldLiturgiAdmin holds the string denoting the liturgi_admin field in the database.
-	FieldLiturgiAdmin = "liturgi_admin"
+	// FieldRoles holds the string denoting the roles field in the database.
+	FieldRoles = "roles"
 	// EdgeTenant holds the string denoting the tenant edge name in mutations.
 	EdgeTenant = "tenant"
 	// Table holds the table name of the tenantmember in the database.
@@ -58,8 +56,7 @@ var Columns = []string{
 	FieldTenantID,
 	FieldUserID,
 	FieldRole,
-	FieldUmatAdmin,
-	FieldLiturgiAdmin,
+	FieldRoles,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -85,10 +82,8 @@ var (
 	DefaultUpdatedAt func() time.Time
 	// UpdateDefaultUpdatedAt holds the default value on update for the "updated_at" field.
 	UpdateDefaultUpdatedAt func() time.Time
-	// DefaultUmatAdmin holds the default value on creation for the "umat_admin" field.
-	DefaultUmatAdmin bool
-	// DefaultLiturgiAdmin holds the default value on creation for the "liturgi_admin" field.
-	DefaultLiturgiAdmin bool
+	// DefaultRoles holds the default value on creation for the "roles" field.
+	DefaultRoles []string
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() uuid.UUID
 )
@@ -160,16 +155,6 @@ func ByUserID(opts ...sql.OrderTermOption) OrderOption {
 // ByRole orders the results by the role field.
 func ByRole(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldRole, opts...).ToFunc()
-}
-
-// ByUmatAdmin orders the results by the umat_admin field.
-func ByUmatAdmin(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldUmatAdmin, opts...).ToFunc()
-}
-
-// ByLiturgiAdmin orders the results by the liturgi_admin field.
-func ByLiturgiAdmin(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldLiturgiAdmin, opts...).ToFunc()
 }
 
 // ByTenantField orders the results by tenant field.

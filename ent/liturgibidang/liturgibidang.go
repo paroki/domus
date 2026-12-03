@@ -3,7 +3,6 @@
 package liturgibidang
 
 import (
-	"fmt"
 	"time"
 
 	"entgo.io/ent"
@@ -26,8 +25,8 @@ const (
 	FieldUpdatedBy = "updated_by"
 	// FieldParokiID holds the string denoting the paroki_id field in the database.
 	FieldParokiID = "paroki_id"
-	// FieldRoleSlug holds the string denoting the role_slug field in the database.
-	FieldRoleSlug = "role_slug"
+	// FieldRole holds the string denoting the role field in the database.
+	FieldRole = "role"
 	// FieldOrgID holds the string denoting the org_id field in the database.
 	FieldOrgID = "org_id"
 	// FieldLeaderUserID holds the string denoting the leader_user_id field in the database.
@@ -44,7 +43,7 @@ var Columns = []string{
 	FieldCreatedBy,
 	FieldUpdatedBy,
 	FieldParokiID,
-	FieldRoleSlug,
+	FieldRole,
 	FieldOrgID,
 	FieldLeaderUserID,
 }
@@ -72,36 +71,11 @@ var (
 	DefaultUpdatedAt func() time.Time
 	// UpdateDefaultUpdatedAt holds the default value on update for the "updated_at" field.
 	UpdateDefaultUpdatedAt func() time.Time
+	// RoleValidator is a validator for the "role" field. It is called by the builders before save.
+	RoleValidator func(string) error
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() uuid.UUID
 )
-
-// RoleSlug defines the type for the "role_slug" enum field.
-type RoleSlug string
-
-// RoleSlug values.
-const (
-	RoleSlugLektor        RoleSlug = "lektor"
-	RoleSlugMazmur        RoleSlug = "mazmur"
-	RoleSlugPembagiKomuni RoleSlug = "pembagi-komuni"
-	RoleSlugMisdinar      RoleSlug = "misdinar"
-	RoleSlugOrganis       RoleSlug = "organis"
-	RoleSlugKor           RoleSlug = "kor"
-)
-
-func (rs RoleSlug) String() string {
-	return string(rs)
-}
-
-// RoleSlugValidator is a validator for the "role_slug" field enum values. It is called by the builders before save.
-func RoleSlugValidator(rs RoleSlug) error {
-	switch rs {
-	case RoleSlugLektor, RoleSlugMazmur, RoleSlugPembagiKomuni, RoleSlugMisdinar, RoleSlugOrganis, RoleSlugKor:
-		return nil
-	default:
-		return fmt.Errorf("liturgibidang: invalid enum value for role_slug field: %q", rs)
-	}
-}
 
 // OrderOption defines the ordering options for the LiturgiBidang queries.
 type OrderOption func(*sql.Selector)
@@ -136,9 +110,9 @@ func ByParokiID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldParokiID, opts...).ToFunc()
 }
 
-// ByRoleSlug orders the results by the role_slug field.
-func ByRoleSlug(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldRoleSlug, opts...).ToFunc()
+// ByRole orders the results by the role field.
+func ByRole(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldRole, opts...).ToFunc()
 }
 
 // ByOrgID orders the results by the org_id field.

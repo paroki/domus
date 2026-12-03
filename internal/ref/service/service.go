@@ -21,9 +21,13 @@ const (
 )
 
 var (
-	codeRe = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{1,63}$`)
-	e164Re = regexp.MustCompile(`^\+[1-9][0-9]{6,14}$`)
+	codeRe       = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{1,63}$`)
+	lookupCodeRe = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,63}$`)
+	e164Re       = regexp.MustCompile(`^\+[1-9][0-9]{6,14}$`)
 )
+
+// LookupInUseChecker reports whether a lookup (parokiID, category, code) is referenced by a downstream feature.
+type LookupInUseChecker func(ctx context.Context, parokiID *uuid.UUID, category, code string) (bool, error)
 
 // KlerusInUseChecker reports whether reference entities or kongregasi codes are referenced by klerus records.
 type KlerusInUseChecker interface {
@@ -35,9 +39,10 @@ type KlerusInUseChecker interface {
 
 // Service implements business logic for keuskupan, paroki, lookups, and ref facade helpers.
 type Service struct {
-	repo        *repo.Repository
-	enforcer    *authz.Enforcer
-	klerusInUse KlerusInUseChecker
+	repo           *repo.Repository
+	enforcer       *authz.Enforcer
+	klerusInUse    KlerusInUseChecker
+	lookupCheckers []LookupInUseChecker
 }
 
 // New constructs a ref Service.
@@ -51,6 +56,13 @@ func New(r *repo.Repository, enforcer *authz.Enforcer) *Service {
 // SetKlerusInUseChecker registers the cross-feature dependency checker for klerus references.
 func (s *Service) SetKlerusInUseChecker(c KlerusInUseChecker) {
 	s.klerusInUse = c
+}
+
+// RegisterLookupInUseChecker registers a pluggable in-use checker invoked before deleting a Lookup.
+func (s *Service) RegisterLookupInUseChecker(fn LookupInUseChecker) {
+	if fn != nil {
+		s.lookupCheckers = append(s.lookupCheckers, fn)
+	}
 }
 
 func (s *Service) isSuperAdmin(p authx.Principal) bool {
@@ -118,6 +130,14 @@ func normalizeCode(raw string) (string, error) {
 	norm := strings.ToLower(strings.TrimSpace(raw))
 	if !codeRe.MatchString(norm) {
 		return "", domain.ValidationError("code", "INVALID_CODE", "Code must be 2-64 lowercase alphanumeric characters, hyphens, or underscores.")
+	}
+	return norm, nil
+}
+
+func normalizeLookupCode(raw string) (string, error) {
+	norm := strings.ToLower(strings.TrimSpace(raw))
+	if !lookupCodeRe.MatchString(norm) {
+		return "", domain.ValidationError("code", "INVALID_CODE", "Code must be 1-64 lowercase alphanumeric characters, hyphens, or underscores.")
 	}
 	return norm, nil
 }

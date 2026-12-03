@@ -2,6 +2,7 @@ package schema
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	"entgo.io/ent"
@@ -33,11 +34,27 @@ type AuditMixin struct {
 	mixin.Schema
 }
 
+func nowUTC() time.Time {
+	return time.Now().UTC()
+}
+
+// ValidateYYYYMMDD enforces strict YYYY-MM-DD calendar format on date-only string columns (G6).
+func ValidateYYYYMMDD(s string) error {
+	if s == "" {
+		return nil
+	}
+	if len(s) != 10 {
+		return fmt.Errorf("must be YYYY-MM-DD")
+	}
+	_, err := time.Parse("2006-01-02", s)
+	return err
+}
+
 // Fields returns the AuditMixin field definitions.
 func (AuditMixin) Fields() []ent.Field {
 	return []ent.Field{
-		field.Time("created_at").Default(time.Now).Immutable(),
-		field.Time("updated_at").Default(time.Now).UpdateDefault(time.Now),
+		field.Time("created_at").Default(nowUTC).Immutable(),
+		field.Time("updated_at").Default(nowUTC).UpdateDefault(nowUTC),
 		field.UUID("created_by", uuid.UUID{}).Optional().Nillable(),
 		field.UUID("updated_by", uuid.UUID{}).Optional().Nillable(),
 	}

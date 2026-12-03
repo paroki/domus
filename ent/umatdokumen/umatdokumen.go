@@ -37,10 +37,8 @@ const (
 	FieldMimeType = "mime_type"
 	// FieldSizeBytes holds the string denoting the size_bytes field in the database.
 	FieldSizeBytes = "size_bytes"
-	// FieldDataEnc holds the string denoting the data_enc field in the database.
-	FieldDataEnc = "data_enc"
-	// FieldUploadedBy holds the string denoting the uploaded_by field in the database.
-	FieldUploadedBy = "uploaded_by"
+	// FieldS3Key holds the string denoting the s3_key field in the database.
+	FieldS3Key = "s3_key"
 	// EdgeUmat holds the string denoting the umat edge name in mutations.
 	EdgeUmat = "umat"
 	// EdgeKeluarga holds the string denoting the keluarga edge name in mutations.
@@ -58,7 +56,7 @@ const (
 	KeluargaTable = "umat_dokumen"
 	// KeluargaInverseTable is the table name for the Keluarga entity.
 	// It exists in this package in order to avoid circular dependency with the "keluarga" package.
-	KeluargaInverseTable = "keluarga"
+	KeluargaInverseTable = "umat_keluarga"
 	// KeluargaColumn is the table column denoting the keluarga relation/edge.
 	KeluargaColumn = "keluarga_id"
 )
@@ -76,8 +74,7 @@ var Columns = []string{
 	FieldJenis,
 	FieldMimeType,
 	FieldSizeBytes,
-	FieldDataEnc,
-	FieldUploadedBy,
+	FieldS3Key,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -103,6 +100,8 @@ var (
 	DefaultUpdatedAt func() time.Time
 	// UpdateDefaultUpdatedAt holds the default value on update for the "updated_at" field.
 	UpdateDefaultUpdatedAt func() time.Time
+	// S3KeyValidator is a validator for the "s3_key" field. It is called by the builders before save.
+	S3KeyValidator func(string) error
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() uuid.UUID
 )
@@ -214,9 +213,9 @@ func BySizeBytes(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldSizeBytes, opts...).ToFunc()
 }
 
-// ByUploadedBy orders the results by the uploaded_by field.
-func ByUploadedBy(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldUploadedBy, opts...).ToFunc()
+// ByS3Key orders the results by the s3_key field.
+func ByS3Key(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldS3Key, opts...).ToFunc()
 }
 
 // ByUmatField orders the results by umat field.

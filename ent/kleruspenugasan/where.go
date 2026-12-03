@@ -107,18 +107,18 @@ func NomorSk(v string) predicate.KlerusPenugasan {
 }
 
 // TanggalMulai applies equality check predicate on the "tanggal_mulai" field. It's identical to TanggalMulaiEQ.
-func TanggalMulai(v time.Time) predicate.KlerusPenugasan {
+func TanggalMulai(v string) predicate.KlerusPenugasan {
 	return predicate.KlerusPenugasan(sql.FieldEQ(FieldTanggalMulai, v))
 }
 
 // TanggalSelesai applies equality check predicate on the "tanggal_selesai" field. It's identical to TanggalSelesaiEQ.
-func TanggalSelesai(v time.Time) predicate.KlerusPenugasan {
+func TanggalSelesai(v string) predicate.KlerusPenugasan {
 	return predicate.KlerusPenugasan(sql.FieldEQ(FieldTanggalSelesai, v))
 }
 
-// Aktif applies equality check predicate on the "aktif" field. It's identical to AktifEQ.
-func Aktif(v bool) predicate.KlerusPenugasan {
-	return predicate.KlerusPenugasan(sql.FieldEQ(FieldAktif, v))
+// Active applies equality check predicate on the "active" field. It's identical to ActiveEQ.
+func Active(v bool) predicate.KlerusPenugasan {
+	return predicate.KlerusPenugasan(sql.FieldEQ(FieldActive, v))
 }
 
 // Catatan applies equality check predicate on the "catatan" field. It's identical to CatatanEQ.
@@ -667,83 +667,123 @@ func NomorSkContainsFold(v string) predicate.KlerusPenugasan {
 }
 
 // TanggalMulaiEQ applies the EQ predicate on the "tanggal_mulai" field.
-func TanggalMulaiEQ(v time.Time) predicate.KlerusPenugasan {
+func TanggalMulaiEQ(v string) predicate.KlerusPenugasan {
 	return predicate.KlerusPenugasan(sql.FieldEQ(FieldTanggalMulai, v))
 }
 
 // TanggalMulaiNEQ applies the NEQ predicate on the "tanggal_mulai" field.
-func TanggalMulaiNEQ(v time.Time) predicate.KlerusPenugasan {
+func TanggalMulaiNEQ(v string) predicate.KlerusPenugasan {
 	return predicate.KlerusPenugasan(sql.FieldNEQ(FieldTanggalMulai, v))
 }
 
 // TanggalMulaiIn applies the In predicate on the "tanggal_mulai" field.
-func TanggalMulaiIn(vs ...time.Time) predicate.KlerusPenugasan {
+func TanggalMulaiIn(vs ...string) predicate.KlerusPenugasan {
 	return predicate.KlerusPenugasan(sql.FieldIn(FieldTanggalMulai, vs...))
 }
 
 // TanggalMulaiNotIn applies the NotIn predicate on the "tanggal_mulai" field.
-func TanggalMulaiNotIn(vs ...time.Time) predicate.KlerusPenugasan {
+func TanggalMulaiNotIn(vs ...string) predicate.KlerusPenugasan {
 	return predicate.KlerusPenugasan(sql.FieldNotIn(FieldTanggalMulai, vs...))
 }
 
 // TanggalMulaiGT applies the GT predicate on the "tanggal_mulai" field.
-func TanggalMulaiGT(v time.Time) predicate.KlerusPenugasan {
+func TanggalMulaiGT(v string) predicate.KlerusPenugasan {
 	return predicate.KlerusPenugasan(sql.FieldGT(FieldTanggalMulai, v))
 }
 
 // TanggalMulaiGTE applies the GTE predicate on the "tanggal_mulai" field.
-func TanggalMulaiGTE(v time.Time) predicate.KlerusPenugasan {
+func TanggalMulaiGTE(v string) predicate.KlerusPenugasan {
 	return predicate.KlerusPenugasan(sql.FieldGTE(FieldTanggalMulai, v))
 }
 
 // TanggalMulaiLT applies the LT predicate on the "tanggal_mulai" field.
-func TanggalMulaiLT(v time.Time) predicate.KlerusPenugasan {
+func TanggalMulaiLT(v string) predicate.KlerusPenugasan {
 	return predicate.KlerusPenugasan(sql.FieldLT(FieldTanggalMulai, v))
 }
 
 // TanggalMulaiLTE applies the LTE predicate on the "tanggal_mulai" field.
-func TanggalMulaiLTE(v time.Time) predicate.KlerusPenugasan {
+func TanggalMulaiLTE(v string) predicate.KlerusPenugasan {
 	return predicate.KlerusPenugasan(sql.FieldLTE(FieldTanggalMulai, v))
 }
 
+// TanggalMulaiContains applies the Contains predicate on the "tanggal_mulai" field.
+func TanggalMulaiContains(v string) predicate.KlerusPenugasan {
+	return predicate.KlerusPenugasan(sql.FieldContains(FieldTanggalMulai, v))
+}
+
+// TanggalMulaiHasPrefix applies the HasPrefix predicate on the "tanggal_mulai" field.
+func TanggalMulaiHasPrefix(v string) predicate.KlerusPenugasan {
+	return predicate.KlerusPenugasan(sql.FieldHasPrefix(FieldTanggalMulai, v))
+}
+
+// TanggalMulaiHasSuffix applies the HasSuffix predicate on the "tanggal_mulai" field.
+func TanggalMulaiHasSuffix(v string) predicate.KlerusPenugasan {
+	return predicate.KlerusPenugasan(sql.FieldHasSuffix(FieldTanggalMulai, v))
+}
+
+// TanggalMulaiEqualFold applies the EqualFold predicate on the "tanggal_mulai" field.
+func TanggalMulaiEqualFold(v string) predicate.KlerusPenugasan {
+	return predicate.KlerusPenugasan(sql.FieldEqualFold(FieldTanggalMulai, v))
+}
+
+// TanggalMulaiContainsFold applies the ContainsFold predicate on the "tanggal_mulai" field.
+func TanggalMulaiContainsFold(v string) predicate.KlerusPenugasan {
+	return predicate.KlerusPenugasan(sql.FieldContainsFold(FieldTanggalMulai, v))
+}
+
 // TanggalSelesaiEQ applies the EQ predicate on the "tanggal_selesai" field.
-func TanggalSelesaiEQ(v time.Time) predicate.KlerusPenugasan {
+func TanggalSelesaiEQ(v string) predicate.KlerusPenugasan {
 	return predicate.KlerusPenugasan(sql.FieldEQ(FieldTanggalSelesai, v))
 }
 
 // TanggalSelesaiNEQ applies the NEQ predicate on the "tanggal_selesai" field.
-func TanggalSelesaiNEQ(v time.Time) predicate.KlerusPenugasan {
+func TanggalSelesaiNEQ(v string) predicate.KlerusPenugasan {
 	return predicate.KlerusPenugasan(sql.FieldNEQ(FieldTanggalSelesai, v))
 }
 
 // TanggalSelesaiIn applies the In predicate on the "tanggal_selesai" field.
-func TanggalSelesaiIn(vs ...time.Time) predicate.KlerusPenugasan {
+func TanggalSelesaiIn(vs ...string) predicate.KlerusPenugasan {
 	return predicate.KlerusPenugasan(sql.FieldIn(FieldTanggalSelesai, vs...))
 }
 
 // TanggalSelesaiNotIn applies the NotIn predicate on the "tanggal_selesai" field.
-func TanggalSelesaiNotIn(vs ...time.Time) predicate.KlerusPenugasan {
+func TanggalSelesaiNotIn(vs ...string) predicate.KlerusPenugasan {
 	return predicate.KlerusPenugasan(sql.FieldNotIn(FieldTanggalSelesai, vs...))
 }
 
 // TanggalSelesaiGT applies the GT predicate on the "tanggal_selesai" field.
-func TanggalSelesaiGT(v time.Time) predicate.KlerusPenugasan {
+func TanggalSelesaiGT(v string) predicate.KlerusPenugasan {
 	return predicate.KlerusPenugasan(sql.FieldGT(FieldTanggalSelesai, v))
 }
 
 // TanggalSelesaiGTE applies the GTE predicate on the "tanggal_selesai" field.
-func TanggalSelesaiGTE(v time.Time) predicate.KlerusPenugasan {
+func TanggalSelesaiGTE(v string) predicate.KlerusPenugasan {
 	return predicate.KlerusPenugasan(sql.FieldGTE(FieldTanggalSelesai, v))
 }
 
 // TanggalSelesaiLT applies the LT predicate on the "tanggal_selesai" field.
-func TanggalSelesaiLT(v time.Time) predicate.KlerusPenugasan {
+func TanggalSelesaiLT(v string) predicate.KlerusPenugasan {
 	return predicate.KlerusPenugasan(sql.FieldLT(FieldTanggalSelesai, v))
 }
 
 // TanggalSelesaiLTE applies the LTE predicate on the "tanggal_selesai" field.
-func TanggalSelesaiLTE(v time.Time) predicate.KlerusPenugasan {
+func TanggalSelesaiLTE(v string) predicate.KlerusPenugasan {
 	return predicate.KlerusPenugasan(sql.FieldLTE(FieldTanggalSelesai, v))
+}
+
+// TanggalSelesaiContains applies the Contains predicate on the "tanggal_selesai" field.
+func TanggalSelesaiContains(v string) predicate.KlerusPenugasan {
+	return predicate.KlerusPenugasan(sql.FieldContains(FieldTanggalSelesai, v))
+}
+
+// TanggalSelesaiHasPrefix applies the HasPrefix predicate on the "tanggal_selesai" field.
+func TanggalSelesaiHasPrefix(v string) predicate.KlerusPenugasan {
+	return predicate.KlerusPenugasan(sql.FieldHasPrefix(FieldTanggalSelesai, v))
+}
+
+// TanggalSelesaiHasSuffix applies the HasSuffix predicate on the "tanggal_selesai" field.
+func TanggalSelesaiHasSuffix(v string) predicate.KlerusPenugasan {
+	return predicate.KlerusPenugasan(sql.FieldHasSuffix(FieldTanggalSelesai, v))
 }
 
 // TanggalSelesaiIsNil applies the IsNil predicate on the "tanggal_selesai" field.
@@ -756,14 +796,24 @@ func TanggalSelesaiNotNil() predicate.KlerusPenugasan {
 	return predicate.KlerusPenugasan(sql.FieldNotNull(FieldTanggalSelesai))
 }
 
-// AktifEQ applies the EQ predicate on the "aktif" field.
-func AktifEQ(v bool) predicate.KlerusPenugasan {
-	return predicate.KlerusPenugasan(sql.FieldEQ(FieldAktif, v))
+// TanggalSelesaiEqualFold applies the EqualFold predicate on the "tanggal_selesai" field.
+func TanggalSelesaiEqualFold(v string) predicate.KlerusPenugasan {
+	return predicate.KlerusPenugasan(sql.FieldEqualFold(FieldTanggalSelesai, v))
 }
 
-// AktifNEQ applies the NEQ predicate on the "aktif" field.
-func AktifNEQ(v bool) predicate.KlerusPenugasan {
-	return predicate.KlerusPenugasan(sql.FieldNEQ(FieldAktif, v))
+// TanggalSelesaiContainsFold applies the ContainsFold predicate on the "tanggal_selesai" field.
+func TanggalSelesaiContainsFold(v string) predicate.KlerusPenugasan {
+	return predicate.KlerusPenugasan(sql.FieldContainsFold(FieldTanggalSelesai, v))
+}
+
+// ActiveEQ applies the EQ predicate on the "active" field.
+func ActiveEQ(v bool) predicate.KlerusPenugasan {
+	return predicate.KlerusPenugasan(sql.FieldEQ(FieldActive, v))
+}
+
+// ActiveNEQ applies the NEQ predicate on the "active" field.
+func ActiveNEQ(v bool) predicate.KlerusPenugasan {
+	return predicate.KlerusPenugasan(sql.FieldNEQ(FieldActive, v))
 }
 
 // CatatanEQ applies the EQ predicate on the "catatan" field.

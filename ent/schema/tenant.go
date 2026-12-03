@@ -15,10 +15,13 @@ type Tenant struct {
 	ent.Schema
 }
 
-// Annotations returns the table annotations for Tenant.
+// Annotations returns the table annotations and check constraints for Tenant.
 func (Tenant) Annotations() []schema.Annotation {
 	return []schema.Annotation{
 		entsql.Annotation{Table: "tenants"},
+		entsql.Checks(map[string]string{
+			"tenants_scope_paroki_chk": "(scope_type = 'keuskupan' AND paroki_id IS NULL) OR (scope_type = 'paroki' AND paroki_id IS NOT NULL)",
+		}),
 	}
 }
 
@@ -45,10 +48,11 @@ func (Tenant) Fields() []ent.Field {
 	}
 }
 
-// Edges returns the edges of the Tenant entity.
+// Edges returns the intra-feature edges of the Tenant entity.
 func (Tenant) Edges() []ent.Edge {
 	return []ent.Edge{
-		edge.To("members", TenantMember.Type),
+		edge.To("members", TenantMember.Type).
+			Annotations(entsql.OnDelete(entsql.Cascade)),
 	}
 }
 

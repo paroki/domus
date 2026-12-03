@@ -57,6 +57,7 @@ func (s *KlerusFeatureSuite) SetupTest() {
 	s.refFeature = ref.New(s.client, s.enforcer, s.userFeature)
 	s.klerusFeature = klerus.New(s.client, s.enforcer, s.userFeature, s.refFeature)
 	s.refFeature.SetKlerusInUseChecker(s.klerusFeature)
+	s.refFeature.RegisterLookupInUseChecker(s.klerusFeature.IsLookupInUse)
 	s.tenantFeature = tenant.New(s.client, s.enforcer, s.userFeature, s.refFeature)
 
 	ctx := context.Background()
@@ -267,7 +268,7 @@ func (s *KlerusFeatureSuite) TestPenugasan_AutoRotateSyncRefAndScopeMatrix() {
 		"scopeType":    "paroki",
 		"parokiId":     par.ID,
 		"jabatan":      "uskup",
-		"tanggalMulai": "2024-01-01T00:00:00Z",
+		"tanggalMulai": "2024-01-01",
 	})
 	s.UnprocessableEntity()
 
@@ -276,7 +277,7 @@ func (s *KlerusFeatureSuite) TestPenugasan_AutoRotateSyncRefAndScopeMatrix() {
 		"scopeType":    "paroki",
 		"parokiId":     par.ID,
 		"jabatan":      "pastor_kepala",
-		"tanggalMulai": "2024-01-01T00:00:00Z",
+		"tanggalMulai": "2024-01-01",
 	})
 	s.Created()
 	p1 := testutil.DecodeAs[domain.KlerusPenugasanResponse](s).Data
@@ -291,7 +292,7 @@ func (s *KlerusFeatureSuite) TestPenugasan_AutoRotateSyncRefAndScopeMatrix() {
 		"scopeType":    "paroki",
 		"parokiId":     par.ID,
 		"jabatan":      "pastor_kepala",
-		"tanggalMulai": "2025-06-01T00:00:00Z",
+		"tanggalMulai": "2025-06-01",
 	})
 	s.Created()
 
@@ -299,9 +300,9 @@ func (s *KlerusFeatureSuite) TestPenugasan_AutoRotateSyncRefAndScopeMatrix() {
 	s.OK()
 	k1After := s.GetResponse().Data
 	s.Require().Len(k1After.Penugasan, 1)
-	s.False(k1After.Penugasan[0].Aktif)
+	s.False(k1After.Penugasan[0].Active)
 	s.Require().NotNil(k1After.Penugasan[0].TanggalSelesai)
-	s.Equal("2025-06-01", k1After.Penugasan[0].TanggalSelesai.UTC().Format("2006-01-02"))
+	s.Equal("2025-06-01", *k1After.Penugasan[0].TanggalSelesai)
 	s.Equal(p1.ID, k1After.Penugasan[0].ID)
 
 	parRow, err = s.refFeature.GetParoki(ctx, par.ID)
@@ -324,14 +325,14 @@ func (s *KlerusFeatureSuite) TestPenugasan_AutoRotateSyncRefAndScopeMatrix() {
 		"scopeType":    "paroki",
 		"parokiId":     par.ID,
 		"jabatan":      "pastor_rekan",
-		"tanggalMulai": "2025-06-01T00:00:00Z",
+		"tanggalMulai": "2025-06-01",
 	})
 	s.Created()
 	s.Request("/api/klerus/"+k1.ID.String()+"/penugasan", "POST", map[string]any{
 		"scopeType":    "kevikepan",
 		"kevikepanId":  kev.ID,
 		"jabatan":      "vikep",
-		"tanggalMulai": "2025-06-01T00:00:00Z",
+		"tanggalMulai": "2025-06-01",
 	})
 	s.Created()
 
@@ -345,7 +346,7 @@ func (s *KlerusFeatureSuite) TestPenugasan_AutoRotateSyncRefAndScopeMatrix() {
 		"scopeType":    "keuskupan",
 		"keuskupanId":  keu.ID,
 		"jabatan":      "uskup",
-		"tanggalMulai": "2024-01-01T00:00:00Z",
+		"tanggalMulai": "2024-01-01",
 	})
 	s.Created()
 	keuRow, err := s.refFeature.GetKeuskupan(ctx, keu.ID)
@@ -431,7 +432,7 @@ func (s *KlerusFeatureSuite) TestRBAC_TieredScopeAndDeleteGuards() {
 		"scopeType":    "paroki",
 		"parokiId":     par2.ID,
 		"jabatan":      "pastor_rekan",
-		"tanggalMulai": "2025-01-01T00:00:00Z",
+		"tanggalMulai": "2025-01-01",
 	})
 	s.Forbidden()
 
@@ -439,7 +440,7 @@ func (s *KlerusFeatureSuite) TestRBAC_TieredScopeAndDeleteGuards() {
 		"scopeType":    "paroki",
 		"parokiId":     par1.ID,
 		"jabatan":      "pastor_rekan",
-		"tanggalMulai": "2025-01-01T00:00:00Z",
+		"tanggalMulai": "2025-01-01",
 	})
 	s.Created()
 	p1 := testutil.DecodeAs[domain.KlerusPenugasanResponse](s).Data
@@ -489,7 +490,7 @@ func (s *KlerusFeatureSuite) TestRBAC_TieredScopeAndDeleteGuards() {
 		"scopeType":    "kevikepan",
 		"kevikepanId":  kev1.ID,
 		"jabatan":      "lainnya",
-		"tanggalMulai": "2025-01-01T00:00:00Z",
+		"tanggalMulai": "2025-01-01",
 	})
 	s.Created()
 
@@ -546,9 +547,9 @@ func (s *KlerusFeatureSuite) TestEGMReviewHardening() {
 		"scopeType":      "paroki",
 		"parokiId":       par.ID,
 		"jabatan":        "pastor_kepala",
-		"tanggalMulai":   "2025-01-01T00:00:00Z",
-		"tanggalSelesai": "2025-12-31T00:00:00Z",
-		"aktif":          false,
+		"tanggalMulai":   "2025-01-01",
+		"tanggalSelesai": "2025-12-31",
+		"active":         false,
 	})
 	s.Created()
 	p := testutil.DecodeAs[domain.KlerusPenugasanResponse](s).Data
@@ -564,11 +565,11 @@ func (s *KlerusFeatureSuite) TestEGMReviewHardening() {
 
 	// 3. Reactivating assignment without tanggalSelesai clears tanggalSelesai
 	s.Request("/api/klerus/"+k.ID.String()+"/penugasan/"+p.ID.String(), "PATCH", map[string]any{
-		"aktif": true,
+		"active": true,
 	})
 	s.OK()
 	reactivated := testutil.DecodeAs[domain.KlerusPenugasanResponse](s).Data
-	s.True(reactivated.Aktif)
+	s.True(reactivated.Active)
 	s.Nil(reactivated.TanggalSelesai)
 
 	// 4. keuskupan-admin cannot clear keuskupanId to uuid.Nil
@@ -590,8 +591,8 @@ func (s *KlerusFeatureSuite) TestEGMReviewHardening() {
 		"scopeType":    "paroki",
 		"parokiId":     par.ID,
 		"jabatan":      "pastor_rekan",
-		"tanggalMulai": "2026-01-01T00:00:00Z",
-		"aktif":        true,
+		"tanggalMulai": "2026-01-01",
+		"active":       true,
 	})
 	s.UnprocessableEntity()
 }

@@ -112,12 +112,12 @@ func TempatLahir(v string) predicate.Klerus {
 }
 
 // TanggalLahir applies equality check predicate on the "tanggal_lahir" field. It's identical to TanggalLahirEQ.
-func TanggalLahir(v time.Time) predicate.Klerus {
+func TanggalLahir(v string) predicate.Klerus {
 	return predicate.Klerus(sql.FieldEQ(FieldTanggalLahir, v))
 }
 
 // TanggalTahbisan applies equality check predicate on the "tanggal_tahbisan" field. It's identical to TanggalTahbisanEQ.
-func TanggalTahbisan(v time.Time) predicate.Klerus {
+func TanggalTahbisan(v string) predicate.Klerus {
 	return predicate.Klerus(sql.FieldEQ(FieldTanggalTahbisan, v))
 }
 
@@ -792,43 +792,58 @@ func TempatLahirContainsFold(v string) predicate.Klerus {
 }
 
 // TanggalLahirEQ applies the EQ predicate on the "tanggal_lahir" field.
-func TanggalLahirEQ(v time.Time) predicate.Klerus {
+func TanggalLahirEQ(v string) predicate.Klerus {
 	return predicate.Klerus(sql.FieldEQ(FieldTanggalLahir, v))
 }
 
 // TanggalLahirNEQ applies the NEQ predicate on the "tanggal_lahir" field.
-func TanggalLahirNEQ(v time.Time) predicate.Klerus {
+func TanggalLahirNEQ(v string) predicate.Klerus {
 	return predicate.Klerus(sql.FieldNEQ(FieldTanggalLahir, v))
 }
 
 // TanggalLahirIn applies the In predicate on the "tanggal_lahir" field.
-func TanggalLahirIn(vs ...time.Time) predicate.Klerus {
+func TanggalLahirIn(vs ...string) predicate.Klerus {
 	return predicate.Klerus(sql.FieldIn(FieldTanggalLahir, vs...))
 }
 
 // TanggalLahirNotIn applies the NotIn predicate on the "tanggal_lahir" field.
-func TanggalLahirNotIn(vs ...time.Time) predicate.Klerus {
+func TanggalLahirNotIn(vs ...string) predicate.Klerus {
 	return predicate.Klerus(sql.FieldNotIn(FieldTanggalLahir, vs...))
 }
 
 // TanggalLahirGT applies the GT predicate on the "tanggal_lahir" field.
-func TanggalLahirGT(v time.Time) predicate.Klerus {
+func TanggalLahirGT(v string) predicate.Klerus {
 	return predicate.Klerus(sql.FieldGT(FieldTanggalLahir, v))
 }
 
 // TanggalLahirGTE applies the GTE predicate on the "tanggal_lahir" field.
-func TanggalLahirGTE(v time.Time) predicate.Klerus {
+func TanggalLahirGTE(v string) predicate.Klerus {
 	return predicate.Klerus(sql.FieldGTE(FieldTanggalLahir, v))
 }
 
 // TanggalLahirLT applies the LT predicate on the "tanggal_lahir" field.
-func TanggalLahirLT(v time.Time) predicate.Klerus {
+func TanggalLahirLT(v string) predicate.Klerus {
 	return predicate.Klerus(sql.FieldLT(FieldTanggalLahir, v))
 }
 
 // TanggalLahirLTE applies the LTE predicate on the "tanggal_lahir" field.
-func TanggalLahirLTE(v time.Time) predicate.Klerus {
+func TanggalLahirLTE(v string) predicate.Klerus {
 	return predicate.Klerus(sql.FieldLTE(FieldTanggalLahir, v))
+}
+
+// TanggalLahirContains applies the Contains predicate on the "tanggal_lahir" field.
+func TanggalLahirContains(v string) predicate.Klerus {
+	return predicate.Klerus(sql.FieldContains(FieldTanggalLahir, v))
+}
+
+// TanggalLahirHasPrefix applies the HasPrefix predicate on the "tanggal_lahir" field.
+func TanggalLahirHasPrefix(v string) predicate.Klerus {
+	return predicate.Klerus(sql.FieldHasPrefix(FieldTanggalLahir, v))
+}
+
+// TanggalLahirHasSuffix applies the HasSuffix predicate on the "tanggal_lahir" field.
+func TanggalLahirHasSuffix(v string) predicate.Klerus {
+	return predicate.Klerus(sql.FieldHasSuffix(FieldTanggalLahir, v))
 }
 
 // TanggalLahirIsNil applies the IsNil predicate on the "tanggal_lahir" field.
@@ -841,44 +856,69 @@ func TanggalLahirNotNil() predicate.Klerus {
 	return predicate.Klerus(sql.FieldNotNull(FieldTanggalLahir))
 }
 
+// TanggalLahirEqualFold applies the EqualFold predicate on the "tanggal_lahir" field.
+func TanggalLahirEqualFold(v string) predicate.Klerus {
+	return predicate.Klerus(sql.FieldEqualFold(FieldTanggalLahir, v))
+}
+
+// TanggalLahirContainsFold applies the ContainsFold predicate on the "tanggal_lahir" field.
+func TanggalLahirContainsFold(v string) predicate.Klerus {
+	return predicate.Klerus(sql.FieldContainsFold(FieldTanggalLahir, v))
+}
+
 // TanggalTahbisanEQ applies the EQ predicate on the "tanggal_tahbisan" field.
-func TanggalTahbisanEQ(v time.Time) predicate.Klerus {
+func TanggalTahbisanEQ(v string) predicate.Klerus {
 	return predicate.Klerus(sql.FieldEQ(FieldTanggalTahbisan, v))
 }
 
 // TanggalTahbisanNEQ applies the NEQ predicate on the "tanggal_tahbisan" field.
-func TanggalTahbisanNEQ(v time.Time) predicate.Klerus {
+func TanggalTahbisanNEQ(v string) predicate.Klerus {
 	return predicate.Klerus(sql.FieldNEQ(FieldTanggalTahbisan, v))
 }
 
 // TanggalTahbisanIn applies the In predicate on the "tanggal_tahbisan" field.
-func TanggalTahbisanIn(vs ...time.Time) predicate.Klerus {
+func TanggalTahbisanIn(vs ...string) predicate.Klerus {
 	return predicate.Klerus(sql.FieldIn(FieldTanggalTahbisan, vs...))
 }
 
 // TanggalTahbisanNotIn applies the NotIn predicate on the "tanggal_tahbisan" field.
-func TanggalTahbisanNotIn(vs ...time.Time) predicate.Klerus {
+func TanggalTahbisanNotIn(vs ...string) predicate.Klerus {
 	return predicate.Klerus(sql.FieldNotIn(FieldTanggalTahbisan, vs...))
 }
 
 // TanggalTahbisanGT applies the GT predicate on the "tanggal_tahbisan" field.
-func TanggalTahbisanGT(v time.Time) predicate.Klerus {
+func TanggalTahbisanGT(v string) predicate.Klerus {
 	return predicate.Klerus(sql.FieldGT(FieldTanggalTahbisan, v))
 }
 
 // TanggalTahbisanGTE applies the GTE predicate on the "tanggal_tahbisan" field.
-func TanggalTahbisanGTE(v time.Time) predicate.Klerus {
+func TanggalTahbisanGTE(v string) predicate.Klerus {
 	return predicate.Klerus(sql.FieldGTE(FieldTanggalTahbisan, v))
 }
 
 // TanggalTahbisanLT applies the LT predicate on the "tanggal_tahbisan" field.
-func TanggalTahbisanLT(v time.Time) predicate.Klerus {
+func TanggalTahbisanLT(v string) predicate.Klerus {
 	return predicate.Klerus(sql.FieldLT(FieldTanggalTahbisan, v))
 }
 
 // TanggalTahbisanLTE applies the LTE predicate on the "tanggal_tahbisan" field.
-func TanggalTahbisanLTE(v time.Time) predicate.Klerus {
+func TanggalTahbisanLTE(v string) predicate.Klerus {
 	return predicate.Klerus(sql.FieldLTE(FieldTanggalTahbisan, v))
+}
+
+// TanggalTahbisanContains applies the Contains predicate on the "tanggal_tahbisan" field.
+func TanggalTahbisanContains(v string) predicate.Klerus {
+	return predicate.Klerus(sql.FieldContains(FieldTanggalTahbisan, v))
+}
+
+// TanggalTahbisanHasPrefix applies the HasPrefix predicate on the "tanggal_tahbisan" field.
+func TanggalTahbisanHasPrefix(v string) predicate.Klerus {
+	return predicate.Klerus(sql.FieldHasPrefix(FieldTanggalTahbisan, v))
+}
+
+// TanggalTahbisanHasSuffix applies the HasSuffix predicate on the "tanggal_tahbisan" field.
+func TanggalTahbisanHasSuffix(v string) predicate.Klerus {
+	return predicate.Klerus(sql.FieldHasSuffix(FieldTanggalTahbisan, v))
 }
 
 // TanggalTahbisanIsNil applies the IsNil predicate on the "tanggal_tahbisan" field.
@@ -889,6 +929,16 @@ func TanggalTahbisanIsNil() predicate.Klerus {
 // TanggalTahbisanNotNil applies the NotNil predicate on the "tanggal_tahbisan" field.
 func TanggalTahbisanNotNil() predicate.Klerus {
 	return predicate.Klerus(sql.FieldNotNull(FieldTanggalTahbisan))
+}
+
+// TanggalTahbisanEqualFold applies the EqualFold predicate on the "tanggal_tahbisan" field.
+func TanggalTahbisanEqualFold(v string) predicate.Klerus {
+	return predicate.Klerus(sql.FieldEqualFold(FieldTanggalTahbisan, v))
+}
+
+// TanggalTahbisanContainsFold applies the ContainsFold predicate on the "tanggal_tahbisan" field.
+func TanggalTahbisanContainsFold(v string) predicate.Klerus {
+	return predicate.Klerus(sql.FieldContainsFold(FieldTanggalTahbisan, v))
 }
 
 // TeleponEQ applies the EQ predicate on the "telepon" field.

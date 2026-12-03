@@ -3,11 +3,11 @@
 package agentprovider
 
 import (
-	"fmt"
 	"time"
 
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
+	"entgo.io/ent/dialect/sql/sqlgraph"
 	"github.com/google/uuid"
 	"github.com/paroki/domus/ent/schema"
 )
@@ -37,8 +37,17 @@ const (
 	FieldBaseURL = "base_url"
 	// FieldModels holds the string denoting the models field in the database.
 	FieldModels = "models"
+	// EdgeSessions holds the string denoting the sessions edge name in mutations.
+	EdgeSessions = "sessions"
 	// Table holds the table name of the agentprovider in the database.
 	Table = "agent_providers"
+	// SessionsTable is the table that holds the sessions relation/edge.
+	SessionsTable = "agent_sessions"
+	// SessionsInverseTable is the table name for the AgentSession entity.
+	// It exists in this package in order to avoid circular dependency with the "agentsession" package.
+	SessionsInverseTable = "agent_sessions"
+	// SessionsColumn is the table column denoting the sessions relation/edge.
+	SessionsColumn = "provider_id"
 )
 
 // Columns holds all SQL columns for agentprovider fields.
@@ -83,6 +92,8 @@ var (
 	NameValidator func(string) error
 	// DefaultDescription holds the default value on creation for the "description" field.
 	DefaultDescription string
+	// ProviderValidator is a validator for the "provider" field. It is called by the builders before save.
+	ProviderValidator func(string) error
 	// APIKeyValidator is a validator for the "api_key" field. It is called by the builders before save.
 	APIKeyValidator func(string) error
 	// DefaultBaseURL holds the default value on creation for the "base_url" field.
@@ -92,31 +103,6 @@ var (
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() uuid.UUID
 )
-
-// Provider defines the type for the "provider" enum field.
-type Provider string
-
-// Provider values.
-const (
-	ProviderGemini     Provider = "gemini"
-	ProviderAnthropic  Provider = "anthropic"
-	ProviderOpenai     Provider = "openai"
-	ProviderOpenrouter Provider = "openrouter"
-)
-
-func (pr Provider) String() string {
-	return string(pr)
-}
-
-// ProviderValidator is a validator for the "provider" field enum values. It is called by the builders before save.
-func ProviderValidator(pr Provider) error {
-	switch pr {
-	case ProviderGemini, ProviderAnthropic, ProviderOpenai, ProviderOpenrouter:
-		return nil
-	default:
-		return fmt.Errorf("agentprovider: invalid enum value for provider field: %q", pr)
-	}
-}
 
 // OrderOption defines the ordering options for the AgentProvider queries.
 type OrderOption func(*sql.Selector)
@@ -169,4 +155,25 @@ func ByAPIKey(opts ...sql.OrderTermOption) OrderOption {
 // ByBaseURL orders the results by the base_url field.
 func ByBaseURL(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldBaseURL, opts...).ToFunc()
+}
+
+// BySessionsCount orders the results by sessions count.
+func BySessionsCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newSessionsStep(), opts...)
+	}
+}
+
+// BySessions orders the results by sessions terms.
+func BySessions(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newSessionsStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
+func newSessionsStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(SessionsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, SessionsTable, SessionsColumn),
+	)
 }

@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"time"
 
@@ -401,7 +402,7 @@ func (s *Service) DeleteTenant(ctx context.Context, p authx.Principal, id uuid.U
 	}
 
 	for _, m := range members {
-		if err := s.revokeMemberCasbinRoles(ctx, t, m.UserID, m.Role == tenantmember.RoleAdmin, m.UmatAdmin, m.LiturgiAdmin); err != nil {
+		if err := s.revokeMemberCasbinRoles(ctx, t, m.UserID, m.Role == tenantmember.RoleAdmin, nonNilMemberRoles(m.Roles)); err != nil {
 			return err
 		}
 	}
@@ -434,20 +435,17 @@ func (s *Service) SearchTenantMembers(
 		return nil, false, domain.ErrTenantForbidden
 	}
 
-	var role string
-	var umatAdmin, liturgiAdmin *bool
+	var role, specialistRole string
 	if req.Filter != nil {
 		role = req.Filter.Role
-		umatAdmin = req.Filter.UmatAdmin
-		liturgiAdmin = req.Filter.LiturgiAdmin
+		specialistRole = strings.TrimSpace(req.Filter.SpecialistRole)
 	}
 	rows, usersMap, err := s.repo.SearchTenantMembers(
 		ctx,
 		tenantID,
 		strings.TrimSpace(req.Q),
 		role,
-		umatAdmin,
-		liturgiAdmin,
+		specialistRole,
 		cursorCreatedAt,
 		cursorID,
 		limit+1,
@@ -481,17 +479,16 @@ func (s *Service) AddTenantMember(
 		return domain.TenantMemberResponse{}, err
 	}
 
-	umatAdmin := req.UmatAdmin != nil && *req.UmatAdmin
-	liturgiAdmin := req.LiturgiAdmin != nil && *req.LiturgiAdmin
-	if t.ScopeType == tenant.ScopeTypeKeuskupan && (umatAdmin || liturgiAdmin) {
-		return domain.TenantMemberResponse{}, domain.ValidationError("umatAdmin", "INVALID_FOR_SCOPE", "umatAdmin and liturgiAdmin are only valid on paroki tenants.")
+	specialistRoles, err := s.normalizeParokiSpecialistRoles(t, req.Roles)
+	if err != nil {
+		return domain.TenantMemberResponse{}, err
 	}
 
 	role := req.Role
 	if role == "" {
 		role = string(tenantmember.RoleMember)
 	}
-	if err := s.authorizeMemberAdd(p, t, role, umatAdmin, liturgiAdmin); err != nil {
+	if err := s.authorizeMemberAdd(p, t, role, specialistRoles); err != nil {
 		return domain.TenantMemberResponse{}, err
 	}
 
@@ -507,7 +504,7 @@ func (s *Service) AddTenantMember(
 		} else if !ent.IsNotFound(err) {
 			return err
 		}
-		tm, err := txRepo.CreateTenantMember(ctx, tenantID, targetUserID, tenantmember.Role(role), umatAdmin, liturgiAdmin)
+		tm, err := txRepo.CreateTenantMember(ctx, tenantID, targetUserID, tenantmember.Role(role), specialistRoles)
 		if err != nil {
 			if ent.IsConstraintError(err) {
 				return domain.ErrTenantMemberAlreadyExist
@@ -524,7 +521,7 @@ func (s *Service) AddTenantMember(
 		return domain.TenantMemberResponse{}, err
 	}
 
-	if err := s.syncMemberCasbinRoles(ctx, t, targetUserID, &role, req.UmatAdmin, req.LiturgiAdmin); err != nil {
+	if err := s.syncMemberCasbinRoles(ctx, t, targetUserID, &role, nil, &specialistRoles); err != nil {
 		return domain.TenantMemberResponse{}, err
 	}
 
@@ -535,15 +532,15 @@ func (s *Service) AddTenantMember(
 	return toTenantMemberResponse(created, u), nil
 }
 
-// UpdateTenantMember updates a member's role or specialist flags and syncs Casbin.
+// UpdateTenantMember updates a member's workspace role or specialist roles and syncs Casbin.
 func (s *Service) UpdateTenantMember(
 	ctx context.Context,
 	p authx.Principal,
 	tenantID, targetUserID uuid.UUID,
 	req domain.UpdateTenantMemberRequest,
 ) (domain.TenantMemberResponse, error) {
-	if req.Role == nil && req.UmatAdmin == nil && req.LiturgiAdmin == nil {
-		return domain.TenantMemberResponse{}, domain.ValidationError("body", "REQUIRED", "At least one of role, umatAdmin, or liturgiAdmin is required.")
+	if req.Role == nil && req.Roles == nil {
+		return domain.TenantMemberResponse{}, domain.ValidationError("body", "REQUIRED", "At least one of role or roles is required.")
 	}
 	t, err := s.repo.FindTenantByID(ctx, tenantID)
 	if ent.IsNotFound(err) {
@@ -553,15 +550,21 @@ func (s *Service) UpdateTenantMember(
 		return domain.TenantMemberResponse{}, err
 	}
 
-	if t.ScopeType == tenant.ScopeTypeKeuskupan && ((req.UmatAdmin != nil && *req.UmatAdmin) || (req.LiturgiAdmin != nil && *req.LiturgiAdmin)) {
-		return domain.TenantMemberResponse{}, domain.ValidationError("umatAdmin", "INVALID_FOR_SCOPE", "umatAdmin and liturgiAdmin are only valid on paroki tenants.")
+	var nextSpecialistRoles *[]string
+	if req.Roles != nil {
+		norm, err := s.normalizeParokiSpecialistRoles(t, *req.Roles)
+		if err != nil {
+			return domain.TenantMemberResponse{}, err
+		}
+		nextSpecialistRoles = &norm
 	}
 
-	fullAdmin, isUmat, isLiturgi, err := s.authorizeMemberUpdate(p, t, req)
+	fullAdmin, callerRoles, err := s.authorizeMemberUpdate(p, t)
 	if err != nil {
 		return domain.TenantMemberResponse{}, err
 	}
 
+	var prevSpecialistRoles []string
 	var updated *ent.TenantMember
 	err = s.repo.WithTx(ctx, func(txRepo *repo.Repository) error {
 		existing, err := txRepo.FindTenantMember(ctx, tenantID, targetUserID)
@@ -571,15 +574,17 @@ func (s *Service) UpdateTenantMember(
 		if err != nil {
 			return err
 		}
+		prevSpecialistRoles = nonNilMemberRoles(existing.Roles)
 
 		if !fullAdmin && req.Role != nil && *req.Role != string(existing.Role) {
 			return domain.ErrTenantForbidden
 		}
-		if !fullAdmin && !isUmat && req.UmatAdmin != nil && *req.UmatAdmin != existing.UmatAdmin {
-			return domain.ErrTenantForbidden
-		}
-		if !fullAdmin && !isLiturgi && req.LiturgiAdmin != nil && *req.LiturgiAdmin != existing.LiturgiAdmin {
-			return domain.ErrTenantForbidden
+		if !fullAdmin && nextSpecialistRoles != nil {
+			for _, r := range diffRoles(prevSpecialistRoles, *nextSpecialistRoles) {
+				if !slices.Contains(callerRoles, r) {
+					return domain.ErrTenantForbidden
+				}
+			}
 		}
 
 		if req.Role != nil && existing.Role == tenantmember.RoleAdmin && *req.Role == string(tenantmember.RoleMember) {
@@ -593,7 +598,7 @@ func (s *Service) UpdateTenantMember(
 			r := tenantmember.Role(*req.Role)
 			nextRole = &r
 		}
-		u, err := txRepo.UpdateTenantMember(ctx, existing.ID, nextRole, req.UmatAdmin, req.LiturgiAdmin)
+		u, err := txRepo.UpdateTenantMember(ctx, existing.ID, nextRole, nextSpecialistRoles)
 		if err != nil {
 			return err
 		}
@@ -604,7 +609,7 @@ func (s *Service) UpdateTenantMember(
 		return domain.TenantMemberResponse{}, err
 	}
 
-	if err := s.syncMemberCasbinRoles(ctx, t, targetUserID, req.Role, req.UmatAdmin, req.LiturgiAdmin); err != nil {
+	if err := s.syncMemberCasbinRoles(ctx, t, targetUserID, req.Role, prevSpecialistRoles, nextSpecialistRoles); err != nil {
 		return domain.TenantMemberResponse{}, err
 	}
 
@@ -633,7 +638,8 @@ func (s *Service) RemoveTenantMember(ctx context.Context, p authx.Principal, ten
 		return domain.ErrTenantForbidden
 	}
 
-	var wasAdmin, wasUmatAdmin, wasLiturgiAdmin bool
+	var wasAdmin bool
+	var prevRoles []string
 	err = s.repo.WithTx(ctx, func(txRepo *repo.Repository) error {
 		existing, err := txRepo.FindTenantMember(ctx, tenantID, targetUserID)
 		if ent.IsNotFound(err) {
@@ -648,18 +654,17 @@ func (s *Service) RemoveTenantMember(ctx context.Context, p authx.Principal, ten
 			}
 			wasAdmin = true
 		}
-		wasUmatAdmin = existing.UmatAdmin
-		wasLiturgiAdmin = existing.LiturgiAdmin
+		prevRoles = nonNilMemberRoles(existing.Roles)
 		return txRepo.DeleteTenantMember(ctx, existing.ID)
 	})
 	if err != nil {
 		return err
 	}
 
-	return s.revokeMemberCasbinRoles(ctx, t, targetUserID, wasAdmin, wasUmatAdmin, wasLiturgiAdmin)
+	return s.revokeMemberCasbinRoles(ctx, t, targetUserID, wasAdmin, prevRoles)
 }
 
-func (s *Service) revokeMemberCasbinRoles(ctx context.Context, t *ent.Tenant, userID uuid.UUID, wasAdmin, wasUmatAdmin, wasLiturgiAdmin bool) error {
+func (s *Service) revokeMemberCasbinRoles(ctx context.Context, t *ent.Tenant, userID uuid.UUID, wasAdmin bool, specialistRoles []string) error {
 	if s.enforcer == nil {
 		return nil
 	}
@@ -677,13 +682,8 @@ func (s *Service) revokeMemberCasbinRoles(ctx context.Context, t *ent.Tenant, us
 				return err
 			}
 		}
-		if wasUmatAdmin {
-			if err := s.enforcer.RevokeRole(ctx, sub, roleUmatAdmin, dom); err != nil {
-				return err
-			}
-		}
-		if wasLiturgiAdmin {
-			if err := s.enforcer.RevokeRole(ctx, sub, roleLiturgiAdmin, dom); err != nil {
+		for _, r := range specialistRoles {
+			if err := s.enforcer.RevokeRole(ctx, sub, r, dom); err != nil {
 				return err
 			}
 		}
@@ -772,7 +772,7 @@ func (s *Service) ensureTenantMember(ctx context.Context, t *ent.Tenant, userID 
 		if !ent.IsNotFound(findErr) {
 			return findErr
 		}
-		created, createErr := txRepo.CreateTenantMember(ctx, t.ID, userID, tenantmember.RoleMember, false, false)
+		created, createErr := txRepo.CreateTenantMember(ctx, t.ID, userID, tenantmember.RoleMember, nil)
 		if createErr != nil {
 			return createErr
 		}
@@ -823,7 +823,81 @@ func (s *Service) canViewTenantMembers(ctx context.Context, p authx.Principal, t
 	return false, nil
 }
 
-func (s *Service) authorizeMemberAdd(p authx.Principal, t *ent.Tenant, role string, umatAdmin, liturgiAdmin bool) error {
+func nonNilMemberRoles(in []string) []string {
+	if len(in) == 0 {
+		return []string{}
+	}
+	out := make([]string, len(in))
+	copy(out, in)
+	return out
+}
+
+func diffRoles(a, b []string) []string {
+	var diff []string
+	for _, r := range a {
+		if !slices.Contains(b, r) {
+			diff = append(diff, r)
+		}
+	}
+	for _, r := range b {
+		if !slices.Contains(a, r) {
+			diff = append(diff, r)
+		}
+	}
+	return diff
+}
+
+func (s *Service) normalizeParokiSpecialistRoles(t *ent.Tenant, in []string) ([]string, error) {
+	if len(in) == 0 {
+		return []string{}, nil
+	}
+	if t.ScopeType == tenant.ScopeTypeKeuskupan {
+		return nil, domain.ValidationError("roles", "INVALID_FOR_SCOPE", "Specialist roles are only valid on paroki tenants.")
+	}
+	seen := make(map[string]struct{}, len(in))
+	out := make([]string, 0, len(in))
+	for _, raw := range in {
+		code := strings.TrimSpace(raw)
+		if code == "" {
+			continue
+		}
+		if s.enforcer != nil && len(s.enforcer.RolesByScope(authz.RoleScopeParoki)) > 1 {
+			if !s.enforcer.IsAssignableSpecialistRole(code, authz.RoleScopeParoki, roleParokiAdmin) {
+				if code != roleUmatAdmin && code != roleLiturgiAdmin {
+					return nil, domain.ValidationError("roles", "INVALID_ROLE", "Role "+code+" is not a valid paroki specialist role.")
+				}
+			}
+		} else if code == roleParokiAdmin || code == roleKeuskupanAdmin {
+			return nil, domain.ValidationError("roles", "INVALID_ROLE", "Role "+code+" cannot be set in specialist roles.")
+		}
+		if _, dup := seen[code]; dup {
+			continue
+		}
+		seen[code] = struct{}{}
+		out = append(out, code)
+	}
+	slices.Sort(out)
+	return out, nil
+}
+
+func (s *Service) callerParokiSpecialistRoles(p authx.Principal, parokiID uuid.UUID) ([]string, error) {
+	if s.enforcer == nil || p.UserID == uuid.Nil || parokiID == uuid.Nil {
+		return nil, nil
+	}
+	all, err := s.enforcer.RolesForUserInDomain(authz.UserSubject(p.UserID), authz.ParokiDomain(parokiID))
+	if err != nil {
+		return nil, err
+	}
+	var out []string
+	for _, r := range all {
+		if r != roleParokiAdmin {
+			out = append(out, r)
+		}
+	}
+	return out, nil
+}
+
+func (s *Service) authorizeMemberAdd(p authx.Principal, t *ent.Tenant, role string, specialistRoles []string) error {
 	fullAdmin, err := s.canManageTenant(p, t)
 	if err != nil {
 		return err
@@ -837,52 +911,37 @@ func (s *Service) authorizeMemberAdd(p authx.Principal, t *ent.Tenant, role stri
 	if role == string(tenantmember.RoleAdmin) {
 		return domain.ErrTenantForbidden
 	}
-	isUmat, err := s.isUmatAdmin(p, *t.ParokiID)
+	callerRoles, err := s.callerParokiSpecialistRoles(p, *t.ParokiID)
 	if err != nil {
 		return err
 	}
-	isLiturgi, err := s.isLiturgiAdmin(p, *t.ParokiID)
-	if err != nil {
-		return err
-	}
-	if !isUmat && !isLiturgi {
+	if len(callerRoles) == 0 {
 		return domain.ErrTenantForbidden
 	}
-	if umatAdmin && !isUmat {
-		return domain.ErrTenantForbidden
-	}
-	if liturgiAdmin && !isLiturgi {
-		return domain.ErrTenantForbidden
+	for _, r := range specialistRoles {
+		if !slices.Contains(callerRoles, r) {
+			return domain.ErrTenantForbidden
+		}
 	}
 	return nil
 }
 
-func (s *Service) authorizeMemberUpdate(p authx.Principal, t *ent.Tenant, req domain.UpdateTenantMemberRequest) (fullAdmin, isUmat, isLiturgi bool, err error) {
+func (s *Service) authorizeMemberUpdate(p authx.Principal, t *ent.Tenant) (fullAdmin bool, callerRoles []string, err error) {
 	fullAdmin, err = s.canManageTenant(p, t)
 	if err != nil || fullAdmin {
-		return fullAdmin, false, false, err
+		return fullAdmin, nil, err
 	}
 	if t.ScopeType != tenant.ScopeTypeParoki || t.ParokiID == nil || *t.ParokiID == uuid.Nil {
-		return false, false, false, domain.ErrTenantForbidden
+		return false, nil, domain.ErrTenantForbidden
 	}
-	isUmat, err = s.isUmatAdmin(p, *t.ParokiID)
+	callerRoles, err = s.callerParokiSpecialistRoles(p, *t.ParokiID)
 	if err != nil {
-		return false, false, false, err
+		return false, nil, err
 	}
-	isLiturgi, err = s.isLiturgiAdmin(p, *t.ParokiID)
-	if err != nil {
-		return false, false, false, err
+	if len(callerRoles) == 0 {
+		return false, nil, domain.ErrTenantForbidden
 	}
-	if !isUmat && !isLiturgi {
-		return false, false, false, domain.ErrTenantForbidden
-	}
-	if req.UmatAdmin != nil && !isUmat {
-		return false, false, false, domain.ErrTenantForbidden
-	}
-	if req.LiturgiAdmin != nil && !isLiturgi {
-		return false, false, false, domain.ErrTenantForbidden
-	}
-	return false, isUmat, isLiturgi, nil
+	return false, callerRoles, nil
 }
 
 func (s *Service) resolveTargetUserID(ctx context.Context, req domain.AddTenantMemberRequest) (uuid.UUID, error) {
@@ -930,7 +989,8 @@ func (s *Service) syncMemberCasbinRoles(
 	t *ent.Tenant,
 	userID uuid.UUID,
 	role *string,
-	umatAdmin, liturgiAdmin *bool,
+	prevRoles []string,
+	nextRoles *[]string,
 ) error {
 	if s.enforcer == nil {
 		return nil
@@ -961,24 +1021,16 @@ func (s *Service) syncMemberCasbinRoles(
 			}
 		}
 	}
-	if umatAdmin != nil {
-		if *umatAdmin {
-			if err := s.enforcer.AssignRole(ctx, sub, roleUmatAdmin, dom); err != nil {
-				return err
-			}
-		} else {
-			if err := s.enforcer.RevokeRole(ctx, sub, roleUmatAdmin, dom); err != nil {
-				return err
+	if nextRoles != nil {
+		for _, r := range prevRoles {
+			if !slices.Contains(*nextRoles, r) {
+				if err := s.enforcer.RevokeRole(ctx, sub, r, dom); err != nil {
+					return err
+				}
 			}
 		}
-	}
-	if liturgiAdmin != nil {
-		if *liturgiAdmin {
-			if err := s.enforcer.AssignRole(ctx, sub, roleLiturgiAdmin, dom); err != nil {
-				return err
-			}
-		} else {
-			if err := s.enforcer.RevokeRole(ctx, sub, roleLiturgiAdmin, dom); err != nil {
+		for _, r := range *nextRoles {
+			if err := s.enforcer.AssignRole(ctx, sub, r, dom); err != nil {
 				return err
 			}
 		}
@@ -1040,14 +1092,13 @@ func (s *Service) hydrateTenant(ctx context.Context, p authx.Principal, t *ent.T
 
 func toTenantMemberResponse(m *ent.TenantMember, u *ent.User) domain.TenantMemberResponse {
 	res := domain.TenantMemberResponse{
-		ID:           m.ID,
-		TenantID:     m.TenantID,
-		UserID:       m.UserID,
-		Role:         string(m.Role),
-		UmatAdmin:    m.UmatAdmin,
-		LiturgiAdmin: m.LiturgiAdmin,
-		CreatedAt:    m.CreatedAt,
-		UpdatedAt:    m.UpdatedAt,
+		ID:        m.ID,
+		TenantID:  m.TenantID,
+		UserID:    m.UserID,
+		Role:      string(m.Role),
+		Roles:     nonNilMemberRoles(m.Roles),
+		CreatedAt: m.CreatedAt,
+		UpdatedAt: m.UpdatedAt,
 	}
 	if u != nil {
 		res.Email = u.Email

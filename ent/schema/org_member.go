@@ -2,6 +2,8 @@ package schema
 
 import (
 	"entgo.io/ent"
+	"entgo.io/ent/dialect/entsql"
+	"entgo.io/ent/schema"
 	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
 	"entgo.io/ent/schema/index"
@@ -11,6 +13,13 @@ import (
 // OrgMember links a User ID to an Organization with a role and status.
 type OrgMember struct {
 	ent.Schema
+}
+
+// Annotations returns the table annotations for OrgMember.
+func (OrgMember) Annotations() []schema.Annotation {
+	return []schema.Annotation{
+		entsql.Annotation{Table: "org_members"},
+	}
 }
 
 // Mixin returns the shared mixins for OrgMember.

@@ -52,11 +52,11 @@ func (r *Repository) ListBidang(ctx context.Context, parokiID uuid.UUID) ([]*ent
 }
 
 // FindBidang returns the LiturgiBidang row for (parokiID, roleSlug), if any.
-func (r *Repository) FindBidang(ctx context.Context, parokiID uuid.UUID, roleSlug liturgibidang.RoleSlug) (*ent.LiturgiBidang, error) {
+func (r *Repository) FindBidang(ctx context.Context, parokiID uuid.UUID, roleSlug string) (*ent.LiturgiBidang, error) {
 	return r.client.LiturgiBidang.Query().
 		Where(
 			liturgibidang.ParokiIDEQ(parokiID),
-			liturgibidang.RoleSlugEQ(roleSlug),
+			liturgibidang.RoleEQ(roleSlug),
 		).
 		Only(ctx)
 }
@@ -65,7 +65,7 @@ func (r *Repository) FindBidang(ctx context.Context, parokiID uuid.UUID, roleSlu
 func (r *Repository) UpsertBidang(
 	ctx context.Context,
 	parokiID uuid.UUID,
-	roleSlug liturgibidang.RoleSlug,
+	roleSlug string,
 	orgID *uuid.UUID,
 	clearOrg bool,
 	leaderUserID *uuid.UUID,
@@ -78,7 +78,7 @@ func (r *Repository) UpsertBidang(
 	if existing == nil {
 		q := r.client.LiturgiBidang.Create().
 			SetParokiID(parokiID).
-			SetRoleSlug(roleSlug)
+			SetRole(roleSlug)
 		if orgID != nil && !clearOrg {
 			q.SetOrgID(*orgID)
 		}
@@ -187,7 +187,7 @@ func (r *Repository) ListMatchingEventIDsForPetugas(ctx context.Context, in Petu
 		liturgipetugas.ParokiIDEQ(in.ParokiID),
 	}
 	if in.Role != "" {
-		preds = append(preds, liturgipetugas.RoleEQ(liturgipetugas.Role(in.Role)))
+		preds = append(preds, liturgipetugas.RoleEQ(in.Role))
 	}
 	if in.Status != "" {
 		preds = append(preds, liturgipetugas.StatusEQ(liturgipetugas.Status(in.Status)))

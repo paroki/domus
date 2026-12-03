@@ -163,6 +163,38 @@ func (e *Enforcer) Roles() []RoleDescriptor {
 	return out
 }
 
+// RolesByScope returns registered RoleDescriptors matching scope in registration order.
+func (e *Enforcer) RolesByScope(scope RoleScope) []RoleDescriptor {
+	e.mu.RLock()
+	defer e.mu.RUnlock()
+	out := make([]RoleDescriptor, 0, len(e.roles))
+	for _, r := range e.roles {
+		if r.Scope == scope {
+			out = append(out, r)
+		}
+	}
+	return out
+}
+
+// IsAssignableSpecialistRole reports whether code is registered in scope and not in excluded.
+func (e *Enforcer) IsAssignableSpecialistRole(code string, scope RoleScope, excluded ...string) bool {
+	if code == "" {
+		return false
+	}
+	for _, ex := range excluded {
+		if code == ex {
+			return false
+		}
+	}
+	e.mu.RLock()
+	defer e.mu.RUnlock()
+	idx, ok := e.roleIndex[code]
+	if !ok {
+		return false
+	}
+	return e.roles[idx].Scope == scope
+}
+
 // DescribeRoles resolves a list of role codes to their registered RoleDescriptors.
 func (e *Enforcer) DescribeRoles(codes []string) []RoleDescriptor {
 	if len(codes) == 0 {

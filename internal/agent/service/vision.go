@@ -9,7 +9,6 @@ import (
 	"strings"
 
 	"github.com/cloudwego/eino/schema"
-	"github.com/paroki/domus/ent/agentprovider"
 	"github.com/paroki/domus/internal/agent/domain"
 	"github.com/paroki/domus/internal/agent/driver"
 	"github.com/paroki/domus/internal/cantus"
@@ -254,7 +253,7 @@ func (s *Service) ExtractCantusPartitur(ctx context.Context, in cantus.PartiturE
 		wrapped := driver.WrapProviderError(err, plainKey)
 		if errors.Is(wrapped, domain.ErrProviderUnavailable) {
 			lower := strings.ToLower(err.Error())
-			if prov.Provider != agentprovider.ProviderGemini ||
+			if prov.Provider != "gemini" ||
 				strings.Contains(lower, "file") ||
 				strings.Contains(lower, "pdf") ||
 				strings.Contains(lower, "document") ||

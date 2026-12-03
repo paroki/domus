@@ -86,6 +86,11 @@ func EventID(v uuid.UUID) predicate.LiturgiPetugas {
 	return predicate.LiturgiPetugas(sql.FieldEQ(FieldEventID, v))
 }
 
+// Role applies equality check predicate on the "role" field. It's identical to RoleEQ.
+func Role(v string) predicate.LiturgiPetugas {
+	return predicate.LiturgiPetugas(sql.FieldEQ(FieldRole, v))
+}
+
 // SlotLabel applies equality check predicate on the "slot_label" field. It's identical to SlotLabelEQ.
 func SlotLabel(v string) predicate.LiturgiPetugas {
 	return predicate.LiturgiPetugas(sql.FieldEQ(FieldSlotLabel, v))
@@ -397,23 +402,68 @@ func EventIDLTE(v uuid.UUID) predicate.LiturgiPetugas {
 }
 
 // RoleEQ applies the EQ predicate on the "role" field.
-func RoleEQ(v Role) predicate.LiturgiPetugas {
+func RoleEQ(v string) predicate.LiturgiPetugas {
 	return predicate.LiturgiPetugas(sql.FieldEQ(FieldRole, v))
 }
 
 // RoleNEQ applies the NEQ predicate on the "role" field.
-func RoleNEQ(v Role) predicate.LiturgiPetugas {
+func RoleNEQ(v string) predicate.LiturgiPetugas {
 	return predicate.LiturgiPetugas(sql.FieldNEQ(FieldRole, v))
 }
 
 // RoleIn applies the In predicate on the "role" field.
-func RoleIn(vs ...Role) predicate.LiturgiPetugas {
+func RoleIn(vs ...string) predicate.LiturgiPetugas {
 	return predicate.LiturgiPetugas(sql.FieldIn(FieldRole, vs...))
 }
 
 // RoleNotIn applies the NotIn predicate on the "role" field.
-func RoleNotIn(vs ...Role) predicate.LiturgiPetugas {
+func RoleNotIn(vs ...string) predicate.LiturgiPetugas {
 	return predicate.LiturgiPetugas(sql.FieldNotIn(FieldRole, vs...))
+}
+
+// RoleGT applies the GT predicate on the "role" field.
+func RoleGT(v string) predicate.LiturgiPetugas {
+	return predicate.LiturgiPetugas(sql.FieldGT(FieldRole, v))
+}
+
+// RoleGTE applies the GTE predicate on the "role" field.
+func RoleGTE(v string) predicate.LiturgiPetugas {
+	return predicate.LiturgiPetugas(sql.FieldGTE(FieldRole, v))
+}
+
+// RoleLT applies the LT predicate on the "role" field.
+func RoleLT(v string) predicate.LiturgiPetugas {
+	return predicate.LiturgiPetugas(sql.FieldLT(FieldRole, v))
+}
+
+// RoleLTE applies the LTE predicate on the "role" field.
+func RoleLTE(v string) predicate.LiturgiPetugas {
+	return predicate.LiturgiPetugas(sql.FieldLTE(FieldRole, v))
+}
+
+// RoleContains applies the Contains predicate on the "role" field.
+func RoleContains(v string) predicate.LiturgiPetugas {
+	return predicate.LiturgiPetugas(sql.FieldContains(FieldRole, v))
+}
+
+// RoleHasPrefix applies the HasPrefix predicate on the "role" field.
+func RoleHasPrefix(v string) predicate.LiturgiPetugas {
+	return predicate.LiturgiPetugas(sql.FieldHasPrefix(FieldRole, v))
+}
+
+// RoleHasSuffix applies the HasSuffix predicate on the "role" field.
+func RoleHasSuffix(v string) predicate.LiturgiPetugas {
+	return predicate.LiturgiPetugas(sql.FieldHasSuffix(FieldRole, v))
+}
+
+// RoleEqualFold applies the EqualFold predicate on the "role" field.
+func RoleEqualFold(v string) predicate.LiturgiPetugas {
+	return predicate.LiturgiPetugas(sql.FieldEqualFold(FieldRole, v))
+}
+
+// RoleContainsFold applies the ContainsFold predicate on the "role" field.
+func RoleContainsFold(v string) predicate.LiturgiPetugas {
+	return predicate.LiturgiPetugas(sql.FieldContainsFold(FieldRole, v))
 }
 
 // SlotLabelEQ applies the EQ predicate on the "slot_label" field.

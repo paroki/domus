@@ -72,7 +72,8 @@ func (r *Repository) FindOrgPeriodeInOrg(ctx context.Context, orgID, periodeID u
 func (r *Repository) FindOrgPeriodeByKodeIncludeDeleted(ctx context.Context, orgID uuid.UUID, kode string) (*ent.OrgPeriode, error) {
 	return r.client.OrgPeriode.Query().
 		Where(orgperiode.OrgIDEQ(orgID), orgperiode.KodeEQ(kode)).
-		Only(ctx)
+		Order(ent.Desc(orgperiode.FieldCreatedAt), ent.Desc(orgperiode.FieldID)).
+		First(ctx)
 }
 
 // HasOverlappingOrgPeriode reports whether any non-deleted OrgPeriode in orgID overlaps [tanggalMulai, tanggalSelesai].

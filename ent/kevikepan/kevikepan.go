@@ -49,19 +49,19 @@ const (
 	// EdgeParoki holds the string denoting the paroki edge name in mutations.
 	EdgeParoki = "paroki"
 	// Table holds the table name of the kevikepan in the database.
-	Table = "kevikepan"
+	Table = "ref_kevikepan"
 	// KeuskupanTable is the table that holds the keuskupan relation/edge.
-	KeuskupanTable = "kevikepan"
+	KeuskupanTable = "ref_kevikepan"
 	// KeuskupanInverseTable is the table name for the Keuskupan entity.
 	// It exists in this package in order to avoid circular dependency with the "keuskupan" package.
-	KeuskupanInverseTable = "keuskupan"
+	KeuskupanInverseTable = "ref_keuskupan"
 	// KeuskupanColumn is the table column denoting the keuskupan relation/edge.
 	KeuskupanColumn = "keuskupan_id"
 	// ParokiTable is the table that holds the paroki relation/edge.
-	ParokiTable = "paroki"
+	ParokiTable = "ref_paroki"
 	// ParokiInverseTable is the table name for the Paroki entity.
 	// It exists in this package in order to avoid circular dependency with the "paroki" package.
-	ParokiInverseTable = "paroki"
+	ParokiInverseTable = "ref_paroki"
 	// ParokiColumn is the table column denoting the paroki relation/edge.
 	ParokiColumn = "kevikepan_id"
 )

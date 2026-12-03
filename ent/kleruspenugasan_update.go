@@ -219,13 +219,13 @@ func (_u *KlerusPenugasanUpdate) ClearNomorSk() *KlerusPenugasanUpdate {
 }
 
 // SetTanggalMulai sets the "tanggal_mulai" field.
-func (_u *KlerusPenugasanUpdate) SetTanggalMulai(v time.Time) *KlerusPenugasanUpdate {
+func (_u *KlerusPenugasanUpdate) SetTanggalMulai(v string) *KlerusPenugasanUpdate {
 	_u.mutation.SetTanggalMulai(v)
 	return _u
 }
 
 // SetNillableTanggalMulai sets the "tanggal_mulai" field if the given value is not nil.
-func (_u *KlerusPenugasanUpdate) SetNillableTanggalMulai(v *time.Time) *KlerusPenugasanUpdate {
+func (_u *KlerusPenugasanUpdate) SetNillableTanggalMulai(v *string) *KlerusPenugasanUpdate {
 	if v != nil {
 		_u.SetTanggalMulai(*v)
 	}
@@ -233,13 +233,13 @@ func (_u *KlerusPenugasanUpdate) SetNillableTanggalMulai(v *time.Time) *KlerusPe
 }
 
 // SetTanggalSelesai sets the "tanggal_selesai" field.
-func (_u *KlerusPenugasanUpdate) SetTanggalSelesai(v time.Time) *KlerusPenugasanUpdate {
+func (_u *KlerusPenugasanUpdate) SetTanggalSelesai(v string) *KlerusPenugasanUpdate {
 	_u.mutation.SetTanggalSelesai(v)
 	return _u
 }
 
 // SetNillableTanggalSelesai sets the "tanggal_selesai" field if the given value is not nil.
-func (_u *KlerusPenugasanUpdate) SetNillableTanggalSelesai(v *time.Time) *KlerusPenugasanUpdate {
+func (_u *KlerusPenugasanUpdate) SetNillableTanggalSelesai(v *string) *KlerusPenugasanUpdate {
 	if v != nil {
 		_u.SetTanggalSelesai(*v)
 	}
@@ -252,16 +252,16 @@ func (_u *KlerusPenugasanUpdate) ClearTanggalSelesai() *KlerusPenugasanUpdate {
 	return _u
 }
 
-// SetAktif sets the "aktif" field.
-func (_u *KlerusPenugasanUpdate) SetAktif(v bool) *KlerusPenugasanUpdate {
-	_u.mutation.SetAktif(v)
+// SetActive sets the "active" field.
+func (_u *KlerusPenugasanUpdate) SetActive(v bool) *KlerusPenugasanUpdate {
+	_u.mutation.SetActive(v)
 	return _u
 }
 
-// SetNillableAktif sets the "aktif" field if the given value is not nil.
-func (_u *KlerusPenugasanUpdate) SetNillableAktif(v *bool) *KlerusPenugasanUpdate {
+// SetNillableActive sets the "active" field if the given value is not nil.
+func (_u *KlerusPenugasanUpdate) SetNillableActive(v *bool) *KlerusPenugasanUpdate {
 	if v != nil {
-		_u.SetAktif(*v)
+		_u.SetActive(*v)
 	}
 	return _u
 }
@@ -356,6 +356,16 @@ func (_u *KlerusPenugasanUpdate) check() error {
 			return &ValidationError{Name: "jabatan", err: fmt.Errorf(`ent: validator failed for field "KlerusPenugasan.jabatan": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.TanggalMulai(); ok {
+		if err := kleruspenugasan.TanggalMulaiValidator(v); err != nil {
+			return &ValidationError{Name: "tanggal_mulai", err: fmt.Errorf(`ent: validator failed for field "KlerusPenugasan.tanggal_mulai": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.TanggalSelesai(); ok {
+		if err := kleruspenugasan.TanggalSelesaiValidator(v); err != nil {
+			return &ValidationError{Name: "tanggal_selesai", err: fmt.Errorf(`ent: validator failed for field "KlerusPenugasan.tanggal_selesai": %w`, err)}
+		}
+	}
 	if _u.mutation.KlerusCleared() && len(_u.mutation.KlerusIDs()) > 0 {
 		return errors.New(`ent: clearing a required unique edge "KlerusPenugasan.klerus"`)
 	}
@@ -426,16 +436,16 @@ func (_u *KlerusPenugasanUpdate) sqlSave(ctx context.Context) (_node int, err er
 		_spec.ClearField(kleruspenugasan.FieldNomorSk, field.TypeString)
 	}
 	if value, ok := _u.mutation.TanggalMulai(); ok {
-		_spec.SetField(kleruspenugasan.FieldTanggalMulai, field.TypeTime, value)
+		_spec.SetField(kleruspenugasan.FieldTanggalMulai, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.TanggalSelesai(); ok {
-		_spec.SetField(kleruspenugasan.FieldTanggalSelesai, field.TypeTime, value)
+		_spec.SetField(kleruspenugasan.FieldTanggalSelesai, field.TypeString, value)
 	}
 	if _u.mutation.TanggalSelesaiCleared() {
-		_spec.ClearField(kleruspenugasan.FieldTanggalSelesai, field.TypeTime)
+		_spec.ClearField(kleruspenugasan.FieldTanggalSelesai, field.TypeString)
 	}
-	if value, ok := _u.mutation.Aktif(); ok {
-		_spec.SetField(kleruspenugasan.FieldAktif, field.TypeBool, value)
+	if value, ok := _u.mutation.Active(); ok {
+		_spec.SetField(kleruspenugasan.FieldActive, field.TypeBool, value)
 	}
 	if value, ok := _u.mutation.Catatan(); ok {
 		_spec.SetField(kleruspenugasan.FieldCatatan, field.TypeString, value)
@@ -681,13 +691,13 @@ func (_u *KlerusPenugasanUpdateOne) ClearNomorSk() *KlerusPenugasanUpdateOne {
 }
 
 // SetTanggalMulai sets the "tanggal_mulai" field.
-func (_u *KlerusPenugasanUpdateOne) SetTanggalMulai(v time.Time) *KlerusPenugasanUpdateOne {
+func (_u *KlerusPenugasanUpdateOne) SetTanggalMulai(v string) *KlerusPenugasanUpdateOne {
 	_u.mutation.SetTanggalMulai(v)
 	return _u
 }
 
 // SetNillableTanggalMulai sets the "tanggal_mulai" field if the given value is not nil.
-func (_u *KlerusPenugasanUpdateOne) SetNillableTanggalMulai(v *time.Time) *KlerusPenugasanUpdateOne {
+func (_u *KlerusPenugasanUpdateOne) SetNillableTanggalMulai(v *string) *KlerusPenugasanUpdateOne {
 	if v != nil {
 		_u.SetTanggalMulai(*v)
 	}
@@ -695,13 +705,13 @@ func (_u *KlerusPenugasanUpdateOne) SetNillableTanggalMulai(v *time.Time) *Kleru
 }
 
 // SetTanggalSelesai sets the "tanggal_selesai" field.
-func (_u *KlerusPenugasanUpdateOne) SetTanggalSelesai(v time.Time) *KlerusPenugasanUpdateOne {
+func (_u *KlerusPenugasanUpdateOne) SetTanggalSelesai(v string) *KlerusPenugasanUpdateOne {
 	_u.mutation.SetTanggalSelesai(v)
 	return _u
 }
 
 // SetNillableTanggalSelesai sets the "tanggal_selesai" field if the given value is not nil.
-func (_u *KlerusPenugasanUpdateOne) SetNillableTanggalSelesai(v *time.Time) *KlerusPenugasanUpdateOne {
+func (_u *KlerusPenugasanUpdateOne) SetNillableTanggalSelesai(v *string) *KlerusPenugasanUpdateOne {
 	if v != nil {
 		_u.SetTanggalSelesai(*v)
 	}
@@ -714,16 +724,16 @@ func (_u *KlerusPenugasanUpdateOne) ClearTanggalSelesai() *KlerusPenugasanUpdate
 	return _u
 }
 
-// SetAktif sets the "aktif" field.
-func (_u *KlerusPenugasanUpdateOne) SetAktif(v bool) *KlerusPenugasanUpdateOne {
-	_u.mutation.SetAktif(v)
+// SetActive sets the "active" field.
+func (_u *KlerusPenugasanUpdateOne) SetActive(v bool) *KlerusPenugasanUpdateOne {
+	_u.mutation.SetActive(v)
 	return _u
 }
 
-// SetNillableAktif sets the "aktif" field if the given value is not nil.
-func (_u *KlerusPenugasanUpdateOne) SetNillableAktif(v *bool) *KlerusPenugasanUpdateOne {
+// SetNillableActive sets the "active" field if the given value is not nil.
+func (_u *KlerusPenugasanUpdateOne) SetNillableActive(v *bool) *KlerusPenugasanUpdateOne {
 	if v != nil {
-		_u.SetAktif(*v)
+		_u.SetActive(*v)
 	}
 	return _u
 }
@@ -831,6 +841,16 @@ func (_u *KlerusPenugasanUpdateOne) check() error {
 			return &ValidationError{Name: "jabatan", err: fmt.Errorf(`ent: validator failed for field "KlerusPenugasan.jabatan": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.TanggalMulai(); ok {
+		if err := kleruspenugasan.TanggalMulaiValidator(v); err != nil {
+			return &ValidationError{Name: "tanggal_mulai", err: fmt.Errorf(`ent: validator failed for field "KlerusPenugasan.tanggal_mulai": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.TanggalSelesai(); ok {
+		if err := kleruspenugasan.TanggalSelesaiValidator(v); err != nil {
+			return &ValidationError{Name: "tanggal_selesai", err: fmt.Errorf(`ent: validator failed for field "KlerusPenugasan.tanggal_selesai": %w`, err)}
+		}
+	}
 	if _u.mutation.KlerusCleared() && len(_u.mutation.KlerusIDs()) > 0 {
 		return errors.New(`ent: clearing a required unique edge "KlerusPenugasan.klerus"`)
 	}
@@ -918,16 +938,16 @@ func (_u *KlerusPenugasanUpdateOne) sqlSave(ctx context.Context) (_node *KlerusP
 		_spec.ClearField(kleruspenugasan.FieldNomorSk, field.TypeString)
 	}
 	if value, ok := _u.mutation.TanggalMulai(); ok {
-		_spec.SetField(kleruspenugasan.FieldTanggalMulai, field.TypeTime, value)
+		_spec.SetField(kleruspenugasan.FieldTanggalMulai, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.TanggalSelesai(); ok {
-		_spec.SetField(kleruspenugasan.FieldTanggalSelesai, field.TypeTime, value)
+		_spec.SetField(kleruspenugasan.FieldTanggalSelesai, field.TypeString, value)
 	}
 	if _u.mutation.TanggalSelesaiCleared() {
-		_spec.ClearField(kleruspenugasan.FieldTanggalSelesai, field.TypeTime)
+		_spec.ClearField(kleruspenugasan.FieldTanggalSelesai, field.TypeString)
 	}
-	if value, ok := _u.mutation.Aktif(); ok {
-		_spec.SetField(kleruspenugasan.FieldAktif, field.TypeBool, value)
+	if value, ok := _u.mutation.Active(); ok {
+		_spec.SetField(kleruspenugasan.FieldActive, field.TypeBool, value)
 	}
 	if value, ok := _u.mutation.Catatan(); ok {
 		_spec.SetField(kleruspenugasan.FieldCatatan, field.TypeString, value)

@@ -13,7 +13,9 @@ import (
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
 	"github.com/paroki/domus/ent/agentmemory"
+	"github.com/paroki/domus/ent/agentsession"
 	"github.com/paroki/domus/ent/predicate"
+	"github.com/paroki/domus/ent/schema"
 )
 
 // AgentMemoryUpdate is the builder for updating AgentMemory entities.
@@ -151,9 +153,32 @@ func (_u *AgentMemoryUpdate) ClearSourceSessionID() *AgentMemoryUpdate {
 	return _u
 }
 
+// SetEmbedding sets the "embedding" field.
+func (_u *AgentMemoryUpdate) SetEmbedding(v schema.Halfvec) *AgentMemoryUpdate {
+	_u.mutation.SetEmbedding(v)
+	return _u
+}
+
+// ClearEmbedding clears the value of the "embedding" field.
+func (_u *AgentMemoryUpdate) ClearEmbedding() *AgentMemoryUpdate {
+	_u.mutation.ClearEmbedding()
+	return _u
+}
+
+// SetSourceSession sets the "source_session" edge to the AgentSession entity.
+func (_u *AgentMemoryUpdate) SetSourceSession(v *AgentSession) *AgentMemoryUpdate {
+	return _u.SetSourceSessionID(v.ID)
+}
+
 // Mutation returns the AgentMemoryMutation object of the builder.
 func (_u *AgentMemoryUpdate) Mutation() *AgentMemoryMutation {
 	return _u.mutation
+}
+
+// ClearSourceSession clears the "source_session" edge to the AgentSession entity.
+func (_u *AgentMemoryUpdate) ClearSourceSession() *AgentMemoryUpdate {
+	_u.mutation.ClearSourceSession()
+	return _u
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -252,11 +277,40 @@ func (_u *AgentMemoryUpdate) sqlSave(ctx context.Context) (_node int, err error)
 	if value, ok := _u.mutation.Content(); ok {
 		_spec.SetField(agentmemory.FieldContent, field.TypeString, value)
 	}
-	if value, ok := _u.mutation.SourceSessionID(); ok {
-		_spec.SetField(agentmemory.FieldSourceSessionID, field.TypeUUID, value)
+	if value, ok := _u.mutation.Embedding(); ok {
+		_spec.SetField(agentmemory.FieldEmbedding, field.TypeOther, value)
 	}
-	if _u.mutation.SourceSessionIDCleared() {
-		_spec.ClearField(agentmemory.FieldSourceSessionID, field.TypeUUID)
+	if _u.mutation.EmbeddingCleared() {
+		_spec.ClearField(agentmemory.FieldEmbedding, field.TypeOther)
+	}
+	if _u.mutation.SourceSessionCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   agentmemory.SourceSessionTable,
+			Columns: []string{agentmemory.SourceSessionColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(agentsession.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.SourceSessionIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   agentmemory.SourceSessionTable,
+			Columns: []string{agentmemory.SourceSessionColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(agentsession.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
@@ -400,9 +454,32 @@ func (_u *AgentMemoryUpdateOne) ClearSourceSessionID() *AgentMemoryUpdateOne {
 	return _u
 }
 
+// SetEmbedding sets the "embedding" field.
+func (_u *AgentMemoryUpdateOne) SetEmbedding(v schema.Halfvec) *AgentMemoryUpdateOne {
+	_u.mutation.SetEmbedding(v)
+	return _u
+}
+
+// ClearEmbedding clears the value of the "embedding" field.
+func (_u *AgentMemoryUpdateOne) ClearEmbedding() *AgentMemoryUpdateOne {
+	_u.mutation.ClearEmbedding()
+	return _u
+}
+
+// SetSourceSession sets the "source_session" edge to the AgentSession entity.
+func (_u *AgentMemoryUpdateOne) SetSourceSession(v *AgentSession) *AgentMemoryUpdateOne {
+	return _u.SetSourceSessionID(v.ID)
+}
+
 // Mutation returns the AgentMemoryMutation object of the builder.
 func (_u *AgentMemoryUpdateOne) Mutation() *AgentMemoryMutation {
 	return _u.mutation
+}
+
+// ClearSourceSession clears the "source_session" edge to the AgentSession entity.
+func (_u *AgentMemoryUpdateOne) ClearSourceSession() *AgentMemoryUpdateOne {
+	_u.mutation.ClearSourceSession()
+	return _u
 }
 
 // Where appends a list predicates to the AgentMemoryUpdate builder.
@@ -531,11 +608,40 @@ func (_u *AgentMemoryUpdateOne) sqlSave(ctx context.Context) (_node *AgentMemory
 	if value, ok := _u.mutation.Content(); ok {
 		_spec.SetField(agentmemory.FieldContent, field.TypeString, value)
 	}
-	if value, ok := _u.mutation.SourceSessionID(); ok {
-		_spec.SetField(agentmemory.FieldSourceSessionID, field.TypeUUID, value)
+	if value, ok := _u.mutation.Embedding(); ok {
+		_spec.SetField(agentmemory.FieldEmbedding, field.TypeOther, value)
 	}
-	if _u.mutation.SourceSessionIDCleared() {
-		_spec.ClearField(agentmemory.FieldSourceSessionID, field.TypeUUID)
+	if _u.mutation.EmbeddingCleared() {
+		_spec.ClearField(agentmemory.FieldEmbedding, field.TypeOther)
+	}
+	if _u.mutation.SourceSessionCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   agentmemory.SourceSessionTable,
+			Columns: []string{agentmemory.SourceSessionColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(agentsession.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.SourceSessionIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   agentmemory.SourceSessionTable,
+			Columns: []string{agentmemory.SourceSessionColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(agentsession.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	_node = &AgentMemory{config: _u.config}
 	_spec.Assign = _node.assignValues

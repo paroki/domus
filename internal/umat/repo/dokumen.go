@@ -40,7 +40,8 @@ func (r *Repository) ListDokumenByUmatIDs(ctx context.Context, parokiID uuid.UUI
 			umatdokumen.FieldJenis,
 			umatdokumen.FieldMimeType,
 			umatdokumen.FieldSizeBytes,
-			umatdokumen.FieldUploadedBy,
+			umatdokumen.FieldS3Key,
+			umatdokumen.FieldCreatedBy,
 			umatdokumen.FieldCreatedAt,
 			umatdokumen.FieldUpdatedAt,
 		).
@@ -60,7 +61,8 @@ func (r *Repository) ListDokumenByKeluargaID(ctx context.Context, parokiID, kelu
 			umatdokumen.FieldJenis,
 			umatdokumen.FieldMimeType,
 			umatdokumen.FieldSizeBytes,
-			umatdokumen.FieldUploadedBy,
+			umatdokumen.FieldS3Key,
+			umatdokumen.FieldCreatedBy,
 			umatdokumen.FieldCreatedAt,
 			umatdokumen.FieldUpdatedAt,
 		).
@@ -69,6 +71,7 @@ func (r *Repository) ListDokumenByKeluargaID(ctx context.Context, parokiID, kelu
 }
 
 // UpsertDokumen inserts or updates an encrypted UmatDokumen keyed by (paroki_id, umat_id, jenis) or (paroki_id, keluarga_id, jenis).
+// It returns the saved row and the previous S3 key (empty string on insert) so the caller can clean up replaced blobs.
 func (r *Repository) UpsertDokumen(
 	ctx context.Context,
 	parokiID uuid.UUID,
@@ -76,9 +79,9 @@ func (r *Repository) UpsertDokumen(
 	jenis umatdokumen.Jenis,
 	mimeType umatdokumen.MimeType,
 	sizeBytes int,
-	dataEnc []byte,
+	s3Key string,
 	uploadedBy uuid.UUID,
-) (*ent.UmatDokumen, error) {
+) (*ent.UmatDokumen, string, error) {
 	q := r.client.UmatDokumen.Query().Where(
 		umatdokumen.ParokiIDEQ(parokiID),
 		umatdokumen.JenisEQ(jenis),
@@ -90,24 +93,28 @@ func (r *Repository) UpsertDokumen(
 	}
 	existing, err := q.Only(ctx)
 	if err == nil {
-		return r.client.UmatDokumen.UpdateOneID(existing.ID).
+		oldKey := existing.S3Key
+		saved, uerr := r.client.UmatDokumen.UpdateOneID(existing.ID).
 			SetMimeType(mimeType).
 			SetSizeBytes(sizeBytes).
-			SetDataEnc(dataEnc).
-			SetUploadedBy(uploadedBy).
+			SetS3Key(s3Key).
+			SetUpdatedBy(uploadedBy).
 			Save(ctx)
+		return saved, oldKey, uerr
 	}
 	if !ent.IsNotFound(err) {
-		return nil, err
+		return nil, "", err
 	}
-	return r.client.UmatDokumen.Create().
+	saved, cerr := r.client.UmatDokumen.Create().
 		SetParokiID(parokiID).
 		SetNillableUmatID(umatID).
 		SetNillableKeluargaID(keluargaID).
 		SetJenis(jenis).
 		SetMimeType(mimeType).
 		SetSizeBytes(sizeBytes).
-		SetDataEnc(dataEnc).
-		SetUploadedBy(uploadedBy).
+		SetS3Key(s3Key).
+		SetCreatedBy(uploadedBy).
+		SetUpdatedBy(uploadedBy).
 		Save(ctx)
+	return saved, "", cerr
 }

@@ -11,7 +11,6 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/paroki/domus/ent/userdevicetoken"
 	"github.com/paroki/domus/internal/platform/authx"
 	"github.com/paroki/domus/internal/platform/gowa"
 	"github.com/paroki/domus/internal/platform/pushx"
@@ -62,11 +61,11 @@ func (n *PushNotification) SendNotification(ctx context.Context, target string, 
 		Data:  data,
 	}
 	switch t.Platform {
-	case string(userdevicetoken.PlatformAndroid):
+	case "android":
 		return n.sender.SendFCM(ctx, t.Token, msg)
-	case string(userdevicetoken.PlatformIos):
+	case "ios":
 		return n.sender.SendAPNs(ctx, t.Token, msg)
-	case string(userdevicetoken.PlatformWeb):
+	case "web":
 		return n.sender.SendWebPush(ctx, t.Token, msg)
 	default:
 		return fmt.Errorf("push notification: unsupported platform %q", t.Platform)
@@ -190,15 +189,9 @@ func (c *CompositeNotification) SendNotification(ctx context.Context, channel, t
 
 // UpsertDeviceToken validates and registers or updates a native push device token for the authenticated user.
 func (s *Service) UpsertDeviceToken(ctx context.Context, p authx.Principal, req domain.RegisterDeviceTokenRequest) (domain.DeviceTokenResponse, error) {
-	platformStr := strings.ToLower(strings.TrimSpace(req.Platform))
-	var platform userdevicetoken.Platform
-	switch platformStr {
-	case string(userdevicetoken.PlatformAndroid):
-		platform = userdevicetoken.PlatformAndroid
-	case string(userdevicetoken.PlatformIos):
-		platform = userdevicetoken.PlatformIos
-	case string(userdevicetoken.PlatformWeb):
-		platform = userdevicetoken.PlatformWeb
+	platform := strings.ToLower(strings.TrimSpace(req.Platform))
+	switch platform {
+	case "android", "ios", "web":
 	default:
 		return domain.DeviceTokenResponse{}, domain.ValidationError("platform", "INVALID_PLATFORM", "Platform must be android, ios, or web.")
 	}
@@ -207,7 +200,7 @@ func (s *Service) UpsertDeviceToken(ctx context.Context, p authx.Principal, req 
 	if token == "" {
 		return domain.DeviceTokenResponse{}, domain.ValidationError("token", "REQUIRED", "Device token is required.")
 	}
-	if platform == userdevicetoken.PlatformWeb {
+	if platform == "web" {
 		canonical, err := canonicalizeWebPushSubscription(token)
 		if err != nil {
 			return domain.DeviceTokenResponse{}, domain.ValidationError("token", "INVALID_WEB_PUSH_SUBSCRIPTION", "Invalid Web Push subscription JSON.")

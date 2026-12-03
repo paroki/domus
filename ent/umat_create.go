@@ -715,8 +715,18 @@ func (_c *UmatCreate) check() error {
 			return &ValidationError{Name: "jenis_kelamin", err: fmt.Errorf(`ent: validator failed for field "Umat.jenis_kelamin": %w`, err)}
 		}
 	}
+	if v, ok := _c.mutation.TanggalLahir(); ok {
+		if err := umat.TanggalLahirValidator(v); err != nil {
+			return &ValidationError{Name: "tanggal_lahir", err: fmt.Errorf(`ent: validator failed for field "Umat.tanggal_lahir": %w`, err)}
+		}
+	}
 	if _, ok := _c.mutation.Almarhum(); !ok {
 		return &ValidationError{Name: "almarhum", err: errors.New(`ent: missing required field "Umat.almarhum"`)}
+	}
+	if v, ok := _c.mutation.TanggalMeninggal(); ok {
+		if err := umat.TanggalMeninggalValidator(v); err != nil {
+			return &ValidationError{Name: "tanggal_meninggal", err: fmt.Errorf(`ent: validator failed for field "Umat.tanggal_meninggal": %w`, err)}
+		}
 	}
 	return nil
 }

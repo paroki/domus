@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"entgo.io/ent/dialect/sql"
+	"entgo.io/ent/dialect/sql/sqlgraph"
 	"github.com/google/uuid"
 	"github.com/paroki/domus/ent/predicate"
 )
@@ -83,6 +84,11 @@ func Name(v string) predicate.AgentProvider {
 // Description applies equality check predicate on the "description" field. It's identical to DescriptionEQ.
 func Description(v string) predicate.AgentProvider {
 	return predicate.AgentProvider(sql.FieldEQ(FieldDescription, v))
+}
+
+// Provider applies equality check predicate on the "provider" field. It's identical to ProviderEQ.
+func Provider(v string) predicate.AgentProvider {
+	return predicate.AgentProvider(sql.FieldEQ(FieldProvider, v))
 }
 
 // APIKey applies equality check predicate on the "api_key" field. It's identical to APIKeyEQ.
@@ -406,23 +412,68 @@ func DescriptionContainsFold(v string) predicate.AgentProvider {
 }
 
 // ProviderEQ applies the EQ predicate on the "provider" field.
-func ProviderEQ(v Provider) predicate.AgentProvider {
+func ProviderEQ(v string) predicate.AgentProvider {
 	return predicate.AgentProvider(sql.FieldEQ(FieldProvider, v))
 }
 
 // ProviderNEQ applies the NEQ predicate on the "provider" field.
-func ProviderNEQ(v Provider) predicate.AgentProvider {
+func ProviderNEQ(v string) predicate.AgentProvider {
 	return predicate.AgentProvider(sql.FieldNEQ(FieldProvider, v))
 }
 
 // ProviderIn applies the In predicate on the "provider" field.
-func ProviderIn(vs ...Provider) predicate.AgentProvider {
+func ProviderIn(vs ...string) predicate.AgentProvider {
 	return predicate.AgentProvider(sql.FieldIn(FieldProvider, vs...))
 }
 
 // ProviderNotIn applies the NotIn predicate on the "provider" field.
-func ProviderNotIn(vs ...Provider) predicate.AgentProvider {
+func ProviderNotIn(vs ...string) predicate.AgentProvider {
 	return predicate.AgentProvider(sql.FieldNotIn(FieldProvider, vs...))
+}
+
+// ProviderGT applies the GT predicate on the "provider" field.
+func ProviderGT(v string) predicate.AgentProvider {
+	return predicate.AgentProvider(sql.FieldGT(FieldProvider, v))
+}
+
+// ProviderGTE applies the GTE predicate on the "provider" field.
+func ProviderGTE(v string) predicate.AgentProvider {
+	return predicate.AgentProvider(sql.FieldGTE(FieldProvider, v))
+}
+
+// ProviderLT applies the LT predicate on the "provider" field.
+func ProviderLT(v string) predicate.AgentProvider {
+	return predicate.AgentProvider(sql.FieldLT(FieldProvider, v))
+}
+
+// ProviderLTE applies the LTE predicate on the "provider" field.
+func ProviderLTE(v string) predicate.AgentProvider {
+	return predicate.AgentProvider(sql.FieldLTE(FieldProvider, v))
+}
+
+// ProviderContains applies the Contains predicate on the "provider" field.
+func ProviderContains(v string) predicate.AgentProvider {
+	return predicate.AgentProvider(sql.FieldContains(FieldProvider, v))
+}
+
+// ProviderHasPrefix applies the HasPrefix predicate on the "provider" field.
+func ProviderHasPrefix(v string) predicate.AgentProvider {
+	return predicate.AgentProvider(sql.FieldHasPrefix(FieldProvider, v))
+}
+
+// ProviderHasSuffix applies the HasSuffix predicate on the "provider" field.
+func ProviderHasSuffix(v string) predicate.AgentProvider {
+	return predicate.AgentProvider(sql.FieldHasSuffix(FieldProvider, v))
+}
+
+// ProviderEqualFold applies the EqualFold predicate on the "provider" field.
+func ProviderEqualFold(v string) predicate.AgentProvider {
+	return predicate.AgentProvider(sql.FieldEqualFold(FieldProvider, v))
+}
+
+// ProviderContainsFold applies the ContainsFold predicate on the "provider" field.
+func ProviderContainsFold(v string) predicate.AgentProvider {
+	return predicate.AgentProvider(sql.FieldContainsFold(FieldProvider, v))
 }
 
 // APIKeyEQ applies the EQ predicate on the "api_key" field.
@@ -553,6 +604,29 @@ func BaseURLEqualFold(v string) predicate.AgentProvider {
 // BaseURLContainsFold applies the ContainsFold predicate on the "base_url" field.
 func BaseURLContainsFold(v string) predicate.AgentProvider {
 	return predicate.AgentProvider(sql.FieldContainsFold(FieldBaseURL, v))
+}
+
+// HasSessions applies the HasEdge predicate on the "sessions" edge.
+func HasSessions() predicate.AgentProvider {
+	return predicate.AgentProvider(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, SessionsTable, SessionsColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasSessionsWith applies the HasEdge predicate on the "sessions" edge with a given conditions (other predicates).
+func HasSessionsWith(preds ...predicate.AgentSession) predicate.AgentProvider {
+	return predicate.AgentProvider(func(s *sql.Selector) {
+		step := newSessionsStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
 }
 
 // And groups predicates with the AND operator between them.

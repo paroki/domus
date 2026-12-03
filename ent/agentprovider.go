@@ -33,14 +33,35 @@ type AgentProvider struct {
 	// Description holds the value of the "description" field.
 	Description string `json:"description,omitempty"`
 	// Provider holds the value of the "provider" field.
-	Provider agentprovider.Provider `json:"provider,omitempty"`
+	Provider string `json:"provider,omitempty"`
 	// APIKey holds the value of the "api_key" field.
 	APIKey string `json:"-"`
 	// BaseURL holds the value of the "base_url" field.
 	BaseURL string `json:"base_url,omitempty"`
 	// Models holds the value of the "models" field.
-	Models       []schema.AgentProviderModel `json:"models,omitempty"`
+	Models []schema.AgentProviderModel `json:"models,omitempty"`
+	// Edges holds the relations/edges for other nodes in the graph.
+	// The values are being populated by the AgentProviderQuery when eager-loading is set.
+	Edges        AgentProviderEdges `json:"edges"`
 	selectValues sql.SelectValues
+}
+
+// AgentProviderEdges holds the relations/edges for other nodes in the graph.
+type AgentProviderEdges struct {
+	// Sessions holds the value of the sessions edge.
+	Sessions []*AgentSession `json:"sessions,omitempty"`
+	// loadedTypes holds the information for reporting if a
+	// type was loaded (or requested) in eager-loading or not.
+	loadedTypes [1]bool
+}
+
+// SessionsOrErr returns the Sessions value or an error if the edge
+// was not loaded in eager-loading.
+func (e AgentProviderEdges) SessionsOrErr() ([]*AgentSession, error) {
+	if e.loadedTypes[0] {
+		return e.Sessions, nil
+	}
+	return nil, &NotLoadedError{edge: "sessions"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -121,7 +142,7 @@ func (_m *AgentProvider) assignValues(columns []string, values []any) error {
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field provider", values[i])
 			} else if value.Valid {
-				_m.Provider = agentprovider.Provider(value.String)
+				_m.Provider = value.String
 			}
 		case agentprovider.FieldAPIKey:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -154,6 +175,11 @@ func (_m *AgentProvider) assignValues(columns []string, values []any) error {
 // This includes values selected through modifiers, order, etc.
 func (_m *AgentProvider) Value(name string) (ent.Value, error) {
 	return _m.selectValues.Get(name)
+}
+
+// QuerySessions queries the "sessions" edge of the AgentProvider entity.
+func (_m *AgentProvider) QuerySessions() *AgentSessionQuery {
+	return NewAgentProviderClient(_m.config).QuerySessions(_m)
 }
 
 // Update returns a builder for updating this AgentProvider.
@@ -202,7 +228,7 @@ func (_m *AgentProvider) String() string {
 	builder.WriteString(_m.Description)
 	builder.WriteString(", ")
 	builder.WriteString("provider=")
-	builder.WriteString(fmt.Sprintf("%v", _m.Provider))
+	builder.WriteString(_m.Provider)
 	builder.WriteString(", ")
 	builder.WriteString("api_key=<sensitive>")
 	builder.WriteString(", ")

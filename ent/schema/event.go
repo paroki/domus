@@ -2,6 +2,8 @@ package schema
 
 import (
 	"entgo.io/ent"
+	"entgo.io/ent/dialect/entsql"
+	"entgo.io/ent/schema"
 	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
 	"entgo.io/ent/schema/index"
@@ -22,6 +24,16 @@ type EventAttachmentItem struct {
 // Event represents a scheduled parish or organizational event.
 type Event struct {
 	ent.Schema
+}
+
+// Annotations returns the table annotations and check constraints for Event.
+func (Event) Annotations() []schema.Annotation {
+	return []schema.Annotation{
+		entsql.Annotation{Table: "events"},
+		entsql.Checks(map[string]string{
+			"events_time_order_chk": "end_at >= start_at",
+		}),
+	}
 }
 
 // Mixin returns the shared mixins for Event.
@@ -65,7 +77,8 @@ func (Event) Fields() []ent.Field {
 // Edges returns the intra-feature edges of the Event entity.
 func (Event) Edges() []ent.Edge {
 	return []ent.Edge{
-		edge.To("rsvps", EventRSVP.Type),
+		edge.To("rsvps", EventRSVP.Type).
+			Annotations(entsql.OnDelete(entsql.Cascade)),
 	}
 }
 
@@ -79,5 +92,6 @@ func (Event) Indexes() []ent.Index {
 		index.Fields("paroki_id", "series_id", "start_at"),
 		index.Fields("status", "start_at"),
 		index.Fields("org_id"),
+		index.Fields("paroki_id", "created_at", "id"),
 	}
 }

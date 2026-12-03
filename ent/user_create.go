@@ -275,17 +275,9 @@ func (_c *UserCreate) SetNillableVerifiedAt(v *time.Time) *UserCreate {
 	return _c
 }
 
-// SetCantusAdmin sets the "cantus_admin" field.
-func (_c *UserCreate) SetCantusAdmin(v bool) *UserCreate {
-	_c.mutation.SetCantusAdmin(v)
-	return _c
-}
-
-// SetNillableCantusAdmin sets the "cantus_admin" field if the given value is not nil.
-func (_c *UserCreate) SetNillableCantusAdmin(v *bool) *UserCreate {
-	if v != nil {
-		_c.SetCantusAdmin(*v)
-	}
+// SetRoles sets the "roles" field.
+func (_c *UserCreate) SetRoles(v []string) *UserCreate {
+	_c.mutation.SetRoles(v)
 	return _c
 }
 
@@ -484,9 +476,9 @@ func (_c *UserCreate) defaults() error {
 		v := user.DefaultVerified
 		_c.mutation.SetVerified(v)
 	}
-	if _, ok := _c.mutation.CantusAdmin(); !ok {
-		v := user.DefaultCantusAdmin
-		_c.mutation.SetCantusAdmin(v)
+	if _, ok := _c.mutation.Roles(); !ok {
+		v := user.DefaultRoles
+		_c.mutation.SetRoles(v)
 	}
 	if _, ok := _c.mutation.ID(); !ok {
 		if user.DefaultID == nil {
@@ -527,6 +519,11 @@ func (_c *UserCreate) check() error {
 			return &ValidationError{Name: "gender", err: fmt.Errorf(`ent: validator failed for field "User.gender": %w`, err)}
 		}
 	}
+	if v, ok := _c.mutation.BirthDate(); ok {
+		if err := user.BirthDateValidator(v); err != nil {
+			return &ValidationError{Name: "birth_date", err: fmt.Errorf(`ent: validator failed for field "User.birth_date": %w`, err)}
+		}
+	}
 	if _, ok := _c.mutation.Timezone(); !ok {
 		return &ValidationError{Name: "timezone", err: errors.New(`ent: missing required field "User.timezone"`)}
 	}
@@ -558,8 +555,8 @@ func (_c *UserCreate) check() error {
 	if _, ok := _c.mutation.Verified(); !ok {
 		return &ValidationError{Name: "verified", err: errors.New(`ent: missing required field "User.verified"`)}
 	}
-	if _, ok := _c.mutation.CantusAdmin(); !ok {
-		return &ValidationError{Name: "cantus_admin", err: errors.New(`ent: missing required field "User.cantus_admin"`)}
+	if _, ok := _c.mutation.Roles(); !ok {
+		return &ValidationError{Name: "roles", err: errors.New(`ent: missing required field "User.roles"`)}
 	}
 	return nil
 }
@@ -672,9 +669,9 @@ func (_c *UserCreate) createSpec() (*User, *sqlgraph.CreateSpec) {
 		_spec.SetField(user.FieldVerifiedAt, field.TypeTime, value)
 		_node.VerifiedAt = &value
 	}
-	if value, ok := _c.mutation.CantusAdmin(); ok {
-		_spec.SetField(user.FieldCantusAdmin, field.TypeBool, value)
-		_node.CantusAdmin = value
+	if value, ok := _c.mutation.Roles(); ok {
+		_spec.SetField(user.FieldRoles, field.TypeJSON, value)
+		_node.Roles = value
 	}
 	if value, ok := _c.mutation.DefaultKeuskupanID(); ok {
 		_spec.SetField(user.FieldDefaultKeuskupanID, field.TypeUUID, value)

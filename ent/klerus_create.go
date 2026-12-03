@@ -173,13 +173,13 @@ func (_c *KlerusCreate) SetNillableTempatLahir(v *string) *KlerusCreate {
 }
 
 // SetTanggalLahir sets the "tanggal_lahir" field.
-func (_c *KlerusCreate) SetTanggalLahir(v time.Time) *KlerusCreate {
+func (_c *KlerusCreate) SetTanggalLahir(v string) *KlerusCreate {
 	_c.mutation.SetTanggalLahir(v)
 	return _c
 }
 
 // SetNillableTanggalLahir sets the "tanggal_lahir" field if the given value is not nil.
-func (_c *KlerusCreate) SetNillableTanggalLahir(v *time.Time) *KlerusCreate {
+func (_c *KlerusCreate) SetNillableTanggalLahir(v *string) *KlerusCreate {
 	if v != nil {
 		_c.SetTanggalLahir(*v)
 	}
@@ -187,13 +187,13 @@ func (_c *KlerusCreate) SetNillableTanggalLahir(v *time.Time) *KlerusCreate {
 }
 
 // SetTanggalTahbisan sets the "tanggal_tahbisan" field.
-func (_c *KlerusCreate) SetTanggalTahbisan(v time.Time) *KlerusCreate {
+func (_c *KlerusCreate) SetTanggalTahbisan(v string) *KlerusCreate {
 	_c.mutation.SetTanggalTahbisan(v)
 	return _c
 }
 
 // SetNillableTanggalTahbisan sets the "tanggal_tahbisan" field if the given value is not nil.
-func (_c *KlerusCreate) SetNillableTanggalTahbisan(v *time.Time) *KlerusCreate {
+func (_c *KlerusCreate) SetNillableTanggalTahbisan(v *string) *KlerusCreate {
 	if v != nil {
 		_c.SetTanggalTahbisan(*v)
 	}
@@ -404,6 +404,16 @@ func (_c *KlerusCreate) check() error {
 			return &ValidationError{Name: "jenis", err: fmt.Errorf(`ent: validator failed for field "Klerus.jenis": %w`, err)}
 		}
 	}
+	if v, ok := _c.mutation.TanggalLahir(); ok {
+		if err := klerus.TanggalLahirValidator(v); err != nil {
+			return &ValidationError{Name: "tanggal_lahir", err: fmt.Errorf(`ent: validator failed for field "Klerus.tanggal_lahir": %w`, err)}
+		}
+	}
+	if v, ok := _c.mutation.TanggalTahbisan(); ok {
+		if err := klerus.TanggalTahbisanValidator(v); err != nil {
+			return &ValidationError{Name: "tanggal_tahbisan", err: fmt.Errorf(`ent: validator failed for field "Klerus.tanggal_tahbisan": %w`, err)}
+		}
+	}
 	if _, ok := _c.mutation.Status(); !ok {
 		return &ValidationError{Name: "status", err: errors.New(`ent: missing required field "Klerus.status"`)}
 	}
@@ -500,11 +510,11 @@ func (_c *KlerusCreate) createSpec() (*Klerus, *sqlgraph.CreateSpec) {
 		_node.TempatLahir = &value
 	}
 	if value, ok := _c.mutation.TanggalLahir(); ok {
-		_spec.SetField(klerus.FieldTanggalLahir, field.TypeTime, value)
+		_spec.SetField(klerus.FieldTanggalLahir, field.TypeString, value)
 		_node.TanggalLahir = &value
 	}
 	if value, ok := _c.mutation.TanggalTahbisan(); ok {
-		_spec.SetField(klerus.FieldTanggalTahbisan, field.TypeTime, value)
+		_spec.SetField(klerus.FieldTanggalTahbisan, field.TypeString, value)
 		_node.TanggalTahbisan = &value
 	}
 	if value, ok := _c.mutation.Telepon(); ok {

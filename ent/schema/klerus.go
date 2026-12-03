@@ -42,8 +42,8 @@ func (Klerus) Fields() []ent.Field {
 		field.UUID("keuskupan_id", uuid.UUID{}).Optional().Nillable(),
 		field.UUID("user_id", uuid.UUID{}).Optional().Nillable(),
 		field.String("tempat_lahir").Optional().Nillable(),
-		field.Time("tanggal_lahir").Optional().Nillable(),
-		field.Time("tanggal_tahbisan").Optional().Nillable(),
+		field.String("tanggal_lahir").Optional().Nillable().Validate(ValidateYYYYMMDD),
+		field.String("tanggal_tahbisan").Optional().Nillable().Validate(ValidateYYYYMMDD),
 		field.String("telepon").Optional().Nillable(),
 		field.String("email").Optional().Nillable(),
 		field.String("foto_url").Optional().Nillable(),
@@ -55,7 +55,8 @@ func (Klerus) Fields() []ent.Field {
 // Edges returns the intra-feature edges of the Klerus entity.
 func (Klerus) Edges() []ent.Edge {
 	return []ent.Edge{
-		edge.To("penugasan", KlerusPenugasan.Type),
+		edge.To("penugasan", KlerusPenugasan.Type).
+			Annotations(entsql.OnDelete(entsql.Cascade)),
 	}
 }
 
@@ -73,5 +74,6 @@ func (Klerus) Indexes() []ent.Index {
 		index.Fields("keuskupan_id", "status"),
 		index.Fields("tahbisan", "jenis", "status"),
 		index.Fields("nama"),
+		index.Fields("created_at", "id"),
 	}
 }

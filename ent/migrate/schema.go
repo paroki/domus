@@ -20,6 +20,7 @@ var (
 		{Name: "user_id", Type: field.TypeUUID},
 		{Name: "category", Type: field.TypeEnum, Enums: []string{"preference", "fact", "context"}, Default: "fact"},
 		{Name: "content", Type: field.TypeString, Size: 2147483647},
+		{Name: "embedding", Type: field.TypeOther, Nullable: true, SchemaType: map[string]string{"postgres": "halfvec(768)"}},
 		{Name: "source_session_id", Type: field.TypeUUID, Nullable: true},
 	}
 	// AgentMemoriesTable holds the schema information for the "agent_memories" table.
@@ -27,11 +28,24 @@ var (
 		Name:       "agent_memories",
 		Columns:    AgentMemoriesColumns,
 		PrimaryKey: []*schema.Column{AgentMemoriesColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "agent_memories_agent_sessions_memories",
+				Columns:    []*schema.Column{AgentMemoriesColumns[10]},
+				RefColumns: []*schema.Column{AgentSessionsColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+		},
 		Indexes: []*schema.Index{
 			{
 				Name:    "agentmemory_paroki_id_user_id_created_at",
 				Unique:  false,
 				Columns: []*schema.Column{AgentMemoriesColumns[5], AgentMemoriesColumns[6], AgentMemoriesColumns[1]},
+			},
+			{
+				Name:    "agentmemory_source_session_id",
+				Unique:  false,
+				Columns: []*schema.Column{AgentMemoriesColumns[10]},
 			},
 		},
 	}
@@ -63,7 +77,7 @@ var (
 				Symbol:     "agent_messages_agent_sessions_messages",
 				Columns:    []*schema.Column{AgentMessagesColumns[14]},
 				RefColumns: []*schema.Column{AgentSessionsColumns[0]},
-				OnDelete:   schema.NoAction,
+				OnDelete:   schema.Cascade,
 			},
 		},
 		Indexes: []*schema.Index{
@@ -88,7 +102,7 @@ var (
 		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
 		{Name: "name", Type: field.TypeString},
 		{Name: "description", Type: field.TypeString, Default: ""},
-		{Name: "provider", Type: field.TypeEnum, Enums: []string{"gemini", "anthropic", "openai", "openrouter"}},
+		{Name: "provider", Type: field.TypeString},
 		{Name: "api_key", Type: field.TypeString},
 		{Name: "base_url", Type: field.TypeString, Default: ""},
 		{Name: "models", Type: field.TypeJSON},
@@ -98,6 +112,13 @@ var (
 		Name:       "agent_providers",
 		Columns:    AgentProvidersColumns,
 		PrimaryKey: []*schema.Column{AgentProvidersColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "agentprovider_provider",
+				Unique:  false,
+				Columns: []*schema.Column{AgentProvidersColumns[7]},
+			},
+		},
 	}
 	// AgentSessionsColumns holds the columns for the "agent_sessions" table.
 	AgentSessionsColumns = []*schema.Column{
@@ -110,20 +131,33 @@ var (
 		{Name: "paroki_id", Type: field.TypeUUID},
 		{Name: "user_id", Type: field.TypeUUID},
 		{Name: "title", Type: field.TypeString, Default: "Percakapan Baru"},
-		{Name: "provider_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "model_id", Type: field.TypeString, Nullable: true},
 		{Name: "last_message_at", Type: field.TypeTime},
+		{Name: "provider_id", Type: field.TypeUUID, Nullable: true},
 	}
 	// AgentSessionsTable holds the schema information for the "agent_sessions" table.
 	AgentSessionsTable = &schema.Table{
 		Name:       "agent_sessions",
 		Columns:    AgentSessionsColumns,
 		PrimaryKey: []*schema.Column{AgentSessionsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "agent_sessions_agent_providers_sessions",
+				Columns:    []*schema.Column{AgentSessionsColumns[11]},
+				RefColumns: []*schema.Column{AgentProvidersColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+		},
 		Indexes: []*schema.Index{
 			{
 				Name:    "agentsession_paroki_id_user_id_last_message_at",
 				Unique:  false,
-				Columns: []*schema.Column{AgentSessionsColumns[6], AgentSessionsColumns[7], AgentSessionsColumns[11]},
+				Columns: []*schema.Column{AgentSessionsColumns[6], AgentSessionsColumns[7], AgentSessionsColumns[10]},
+			},
+			{
+				Name:    "agentsession_provider_id",
+				Unique:  false,
+				Columns: []*schema.Column{AgentSessionsColumns[11]},
 			},
 		},
 	}
@@ -178,10 +212,15 @@ var (
 				Unique:  false,
 				Columns: []*schema.Column{CantusColumns[10]},
 			},
+			{
+				Name:    "cantus_created_at_id",
+				Unique:  false,
+				Columns: []*schema.Column{CantusColumns[1], CantusColumns[0]},
+			},
 		},
 	}
-	// CasbinRulesColumns holds the columns for the "casbin_rules" table.
-	CasbinRulesColumns = []*schema.Column{
+	// AppCasbinRulesColumns holds the columns for the "app_casbin_rules" table.
+	AppCasbinRulesColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "ptype", Type: field.TypeString},
 		{Name: "v0", Type: field.TypeString, Default: ""},
@@ -191,16 +230,16 @@ var (
 		{Name: "v4", Type: field.TypeString, Default: ""},
 		{Name: "v5", Type: field.TypeString, Default: ""},
 	}
-	// CasbinRulesTable holds the schema information for the "casbin_rules" table.
-	CasbinRulesTable = &schema.Table{
-		Name:       "casbin_rules",
-		Columns:    CasbinRulesColumns,
-		PrimaryKey: []*schema.Column{CasbinRulesColumns[0]},
+	// AppCasbinRulesTable holds the schema information for the "app_casbin_rules" table.
+	AppCasbinRulesTable = &schema.Table{
+		Name:       "app_casbin_rules",
+		Columns:    AppCasbinRulesColumns,
+		PrimaryKey: []*schema.Column{AppCasbinRulesColumns[0]},
 		Indexes: []*schema.Index{
 			{
-				Name:    "casbinrule_ptype_v0_v1_v2_v3",
-				Unique:  false,
-				Columns: []*schema.Column{CasbinRulesColumns[1], CasbinRulesColumns[2], CasbinRulesColumns[3], CasbinRulesColumns[4], CasbinRulesColumns[5]},
+				Name:    "casbinrule_ptype_v0_v1_v2_v3_v4_v5",
+				Unique:  true,
+				Columns: []*schema.Column{AppCasbinRulesColumns[1], AppCasbinRulesColumns[2], AppCasbinRulesColumns[3], AppCasbinRulesColumns[4], AppCasbinRulesColumns[5], AppCasbinRulesColumns[6], AppCasbinRulesColumns[7]},
 			},
 		},
 	}
@@ -277,6 +316,11 @@ var (
 				Unique:  false,
 				Columns: []*schema.Column{EventsColumns[7]},
 			},
+			{
+				Name:    "event_paroki_id_created_at_id",
+				Unique:  false,
+				Columns: []*schema.Column{EventsColumns[6], EventsColumns[1], EventsColumns[0]},
+			},
 		},
 	}
 	// EventRsvpsColumns holds the columns for the "event_rsvps" table.
@@ -302,7 +346,7 @@ var (
 				Symbol:     "event_rsvps_events_rsvps",
 				Columns:    []*schema.Column{EventRsvpsColumns[9]},
 				RefColumns: []*schema.Column{EventsColumns[0]},
-				OnDelete:   schema.NoAction,
+				OnDelete:   schema.Cascade,
 			},
 		},
 		Indexes: []*schema.Index{
@@ -328,8 +372,8 @@ var (
 			},
 		},
 	}
-	// KecamatanColumns holds the columns for the "kecamatan" table.
-	KecamatanColumns = []*schema.Column{
+	// RefKecamatanColumns holds the columns for the "ref_kecamatan" table.
+	RefKecamatanColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
@@ -342,39 +386,45 @@ var (
 		{Name: "active", Type: field.TypeBool, Default: true},
 		{Name: "kota_id", Type: field.TypeUUID},
 	}
-	// KecamatanTable holds the schema information for the "kecamatan" table.
-	KecamatanTable = &schema.Table{
-		Name:       "kecamatan",
-		Columns:    KecamatanColumns,
-		PrimaryKey: []*schema.Column{KecamatanColumns[0]},
+	// RefKecamatanTable holds the schema information for the "ref_kecamatan" table.
+	RefKecamatanTable = &schema.Table{
+		Name:       "ref_kecamatan",
+		Columns:    RefKecamatanColumns,
+		PrimaryKey: []*schema.Column{RefKecamatanColumns[0]},
 		ForeignKeys: []*schema.ForeignKey{
 			{
-				Symbol:     "kecamatan_kota_kecamatan",
-				Columns:    []*schema.Column{KecamatanColumns[10]},
-				RefColumns: []*schema.Column{KotaColumns[0]},
-				OnDelete:   schema.NoAction,
+				Symbol:     "ref_kecamatan_ref_kota_kecamatan",
+				Columns:    []*schema.Column{RefKecamatanColumns[10]},
+				RefColumns: []*schema.Column{RefKotaColumns[0]},
+				OnDelete:   schema.Restrict,
 			},
 		},
 		Indexes: []*schema.Index{
 			{
-				Name:    "kecamatan_kota_id_kode",
+				Name:    "ref_kecamatan_kota_kode_active_uq",
 				Unique:  true,
-				Columns: []*schema.Column{KecamatanColumns[10], KecamatanColumns[6]},
+				Columns: []*schema.Column{RefKecamatanColumns[10], RefKecamatanColumns[6]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "deleted_at IS NULL",
+				},
 			},
 			{
-				Name:    "kecamatan_kota_id_slug",
+				Name:    "ref_kecamatan_kota_slug_active_uq",
 				Unique:  true,
-				Columns: []*schema.Column{KecamatanColumns[10], KecamatanColumns[7]},
+				Columns: []*schema.Column{RefKecamatanColumns[10], RefKecamatanColumns[7]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "deleted_at IS NULL",
+				},
 			},
 			{
 				Name:    "kecamatan_kota_id_active",
 				Unique:  false,
-				Columns: []*schema.Column{KecamatanColumns[10], KecamatanColumns[9]},
+				Columns: []*schema.Column{RefKecamatanColumns[10], RefKecamatanColumns[9]},
 			},
 		},
 	}
-	// KeluargaColumns holds the columns for the "keluarga" table.
-	KeluargaColumns = []*schema.Column{
+	// UmatKeluargaColumns holds the columns for the "umat_keluarga" table.
+	UmatKeluargaColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
@@ -395,70 +445,70 @@ var (
 		{Name: "kode_pos", Type: field.TypeString, Nullable: true},
 		{Name: "status_rumah", Type: field.TypeString, Nullable: true},
 		{Name: "status_ekonomi", Type: field.TypeString, Nullable: true},
-		{Name: "aktif", Type: field.TypeBool, Default: true},
+		{Name: "active", Type: field.TypeBool, Default: true},
 		{Name: "catatan", Type: field.TypeString, Nullable: true},
 	}
-	// KeluargaTable holds the schema information for the "keluarga" table.
-	KeluargaTable = &schema.Table{
-		Name:       "keluarga",
-		Columns:    KeluargaColumns,
-		PrimaryKey: []*schema.Column{KeluargaColumns[0]},
+	// UmatKeluargaTable holds the schema information for the "umat_keluarga" table.
+	UmatKeluargaTable = &schema.Table{
+		Name:       "umat_keluarga",
+		Columns:    UmatKeluargaColumns,
+		PrimaryKey: []*schema.Column{UmatKeluargaColumns[0]},
 		Indexes: []*schema.Index{
 			{
-				Name:    "keluarga_paroki_nomor_registrasi_active",
+				Name:    "umat_keluarga_paroki_nomor_registrasi_active",
 				Unique:  true,
-				Columns: []*schema.Column{KeluargaColumns[6], KeluargaColumns[9]},
+				Columns: []*schema.Column{UmatKeluargaColumns[6], UmatKeluargaColumns[9]},
 				Annotation: &entsql.IndexAnnotation{
 					Where: "deleted_at IS NULL",
 				},
 			},
 			{
-				Name:    "keluarga_paroki_nomor_kk_hash_active",
+				Name:    "umat_keluarga_paroki_nomor_kk_hash_active",
 				Unique:  true,
-				Columns: []*schema.Column{KeluargaColumns[6], KeluargaColumns[11]},
+				Columns: []*schema.Column{UmatKeluargaColumns[6], UmatKeluargaColumns[11]},
 				Annotation: &entsql.IndexAnnotation{
 					Where: "nomor_kk_hash IS NOT NULL AND deleted_at IS NULL",
 				},
 			},
 			{
-				Name:    "keluarga_paroki_id_wilayah_id_lingkungan_id_aktif",
+				Name:    "keluarga_paroki_id_wilayah_id_lingkungan_id_active",
 				Unique:  false,
-				Columns: []*schema.Column{KeluargaColumns[6], KeluargaColumns[7], KeluargaColumns[8], KeluargaColumns[20]},
+				Columns: []*schema.Column{UmatKeluargaColumns[6], UmatKeluargaColumns[7], UmatKeluargaColumns[8], UmatKeluargaColumns[20]},
 			},
 			{
 				Name:    "keluarga_paroki_id_lingkungan_id",
 				Unique:  false,
-				Columns: []*schema.Column{KeluargaColumns[6], KeluargaColumns[8]},
+				Columns: []*schema.Column{UmatKeluargaColumns[6], UmatKeluargaColumns[8]},
 			},
 			{
 				Name:    "keluarga_kota_id",
 				Unique:  false,
-				Columns: []*schema.Column{KeluargaColumns[14]},
+				Columns: []*schema.Column{UmatKeluargaColumns[14]},
 			},
 			{
 				Name:    "keluarga_kecamatan_id",
 				Unique:  false,
-				Columns: []*schema.Column{KeluargaColumns[15]},
+				Columns: []*schema.Column{UmatKeluargaColumns[15]},
 			},
 			{
 				Name:    "keluarga_kelurahan_id",
 				Unique:  false,
-				Columns: []*schema.Column{KeluargaColumns[16]},
+				Columns: []*schema.Column{UmatKeluargaColumns[16]},
 			},
 			{
 				Name:    "keluarga_paroki_id_nama_keluarga",
 				Unique:  false,
-				Columns: []*schema.Column{KeluargaColumns[6], KeluargaColumns[12]},
+				Columns: []*schema.Column{UmatKeluargaColumns[6], UmatKeluargaColumns[12]},
 			},
 			{
 				Name:    "keluarga_paroki_id_created_at_id",
 				Unique:  false,
-				Columns: []*schema.Column{KeluargaColumns[6], KeluargaColumns[1], KeluargaColumns[0]},
+				Columns: []*schema.Column{UmatKeluargaColumns[6], UmatKeluargaColumns[1], UmatKeluargaColumns[0]},
 			},
 		},
 	}
-	// KelurahanColumns holds the columns for the "kelurahan" table.
-	KelurahanColumns = []*schema.Column{
+	// RefKelurahanColumns holds the columns for the "ref_kelurahan" table.
+	RefKelurahanColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
@@ -472,47 +522,53 @@ var (
 		{Name: "active", Type: field.TypeBool, Default: true},
 		{Name: "kecamatan_id", Type: field.TypeUUID},
 	}
-	// KelurahanTable holds the schema information for the "kelurahan" table.
-	KelurahanTable = &schema.Table{
-		Name:       "kelurahan",
-		Columns:    KelurahanColumns,
-		PrimaryKey: []*schema.Column{KelurahanColumns[0]},
+	// RefKelurahanTable holds the schema information for the "ref_kelurahan" table.
+	RefKelurahanTable = &schema.Table{
+		Name:       "ref_kelurahan",
+		Columns:    RefKelurahanColumns,
+		PrimaryKey: []*schema.Column{RefKelurahanColumns[0]},
 		ForeignKeys: []*schema.ForeignKey{
 			{
-				Symbol:     "kelurahan_kecamatan_kelurahan",
-				Columns:    []*schema.Column{KelurahanColumns[11]},
-				RefColumns: []*schema.Column{KecamatanColumns[0]},
-				OnDelete:   schema.NoAction,
+				Symbol:     "ref_kelurahan_ref_kecamatan_kelurahan",
+				Columns:    []*schema.Column{RefKelurahanColumns[11]},
+				RefColumns: []*schema.Column{RefKecamatanColumns[0]},
+				OnDelete:   schema.Restrict,
 			},
 		},
 		Indexes: []*schema.Index{
 			{
-				Name:    "kelurahan_kecamatan_id_kode",
+				Name:    "ref_kelurahan_kecamatan_kode_active_uq",
 				Unique:  true,
-				Columns: []*schema.Column{KelurahanColumns[11], KelurahanColumns[6]},
+				Columns: []*schema.Column{RefKelurahanColumns[11], RefKelurahanColumns[6]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "deleted_at IS NULL",
+				},
 			},
 			{
-				Name:    "kelurahan_kecamatan_id_slug",
+				Name:    "ref_kelurahan_kecamatan_slug_active_uq",
 				Unique:  true,
-				Columns: []*schema.Column{KelurahanColumns[11], KelurahanColumns[7]},
+				Columns: []*schema.Column{RefKelurahanColumns[11], RefKelurahanColumns[7]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "deleted_at IS NULL",
+				},
 			},
 			{
 				Name:    "kelurahan_kecamatan_id_active",
 				Unique:  false,
-				Columns: []*schema.Column{KelurahanColumns[11], KelurahanColumns[10]},
+				Columns: []*schema.Column{RefKelurahanColumns[11], RefKelurahanColumns[10]},
 			},
 		},
 	}
-	// KeuskupanColumns holds the columns for the "keuskupan" table.
-	KeuskupanColumns = []*schema.Column{
+	// RefKeuskupanColumns holds the columns for the "ref_keuskupan" table.
+	RefKeuskupanColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
 		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
 		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
 		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
-		{Name: "kode", Type: field.TypeInt, Unique: true},
-		{Name: "slug", Type: field.TypeString, Unique: true},
+		{Name: "kode", Type: field.TypeInt},
+		{Name: "slug", Type: field.TypeString},
 		{Name: "nama", Type: field.TypeString},
 		{Name: "uskup", Type: field.TypeString, Nullable: true},
 		{Name: "alamat", Type: field.TypeString, Nullable: true},
@@ -527,51 +583,67 @@ var (
 		{Name: "kelurahan_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "kota_id", Type: field.TypeUUID, Nullable: true},
 	}
-	// KeuskupanTable holds the schema information for the "keuskupan" table.
-	KeuskupanTable = &schema.Table{
-		Name:       "keuskupan",
-		Columns:    KeuskupanColumns,
-		PrimaryKey: []*schema.Column{KeuskupanColumns[0]},
+	// RefKeuskupanTable holds the schema information for the "ref_keuskupan" table.
+	RefKeuskupanTable = &schema.Table{
+		Name:       "ref_keuskupan",
+		Columns:    RefKeuskupanColumns,
+		PrimaryKey: []*schema.Column{RefKeuskupanColumns[0]},
 		ForeignKeys: []*schema.ForeignKey{
 			{
-				Symbol:     "keuskupan_kecamatan_keuskupan",
-				Columns:    []*schema.Column{KeuskupanColumns[18]},
-				RefColumns: []*schema.Column{KecamatanColumns[0]},
+				Symbol:     "ref_keuskupan_ref_kecamatan_keuskupan",
+				Columns:    []*schema.Column{RefKeuskupanColumns[18]},
+				RefColumns: []*schema.Column{RefKecamatanColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 			{
-				Symbol:     "keuskupan_kelurahan_keuskupan",
-				Columns:    []*schema.Column{KeuskupanColumns[19]},
-				RefColumns: []*schema.Column{KelurahanColumns[0]},
+				Symbol:     "ref_keuskupan_ref_kelurahan_keuskupan",
+				Columns:    []*schema.Column{RefKeuskupanColumns[19]},
+				RefColumns: []*schema.Column{RefKelurahanColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 			{
-				Symbol:     "keuskupan_kota_keuskupan",
-				Columns:    []*schema.Column{KeuskupanColumns[20]},
-				RefColumns: []*schema.Column{KotaColumns[0]},
+				Symbol:     "ref_keuskupan_ref_kota_keuskupan",
+				Columns:    []*schema.Column{RefKeuskupanColumns[20]},
+				RefColumns: []*schema.Column{RefKotaColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 		},
 		Indexes: []*schema.Index{
 			{
+				Name:    "ref_keuskupan_kode_active_uq",
+				Unique:  true,
+				Columns: []*schema.Column{RefKeuskupanColumns[6]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "deleted_at IS NULL",
+				},
+			},
+			{
+				Name:    "ref_keuskupan_slug_active_uq",
+				Unique:  true,
+				Columns: []*schema.Column{RefKeuskupanColumns[7]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "deleted_at IS NULL",
+				},
+			},
+			{
 				Name:    "keuskupan_kota_id",
 				Unique:  false,
-				Columns: []*schema.Column{KeuskupanColumns[20]},
+				Columns: []*schema.Column{RefKeuskupanColumns[20]},
 			},
 			{
 				Name:    "keuskupan_kecamatan_id",
 				Unique:  false,
-				Columns: []*schema.Column{KeuskupanColumns[18]},
+				Columns: []*schema.Column{RefKeuskupanColumns[18]},
 			},
 			{
 				Name:    "keuskupan_kelurahan_id",
 				Unique:  false,
-				Columns: []*schema.Column{KeuskupanColumns[19]},
+				Columns: []*schema.Column{RefKeuskupanColumns[19]},
 			},
 		},
 	}
-	// KevikepanColumns holds the columns for the "kevikepan" table.
-	KevikepanColumns = []*schema.Column{
+	// RefKevikepanColumns holds the columns for the "ref_kevikepan" table.
+	RefKevikepanColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
@@ -588,34 +660,40 @@ var (
 		{Name: "active", Type: field.TypeBool, Default: true},
 		{Name: "keuskupan_id", Type: field.TypeUUID},
 	}
-	// KevikepanTable holds the schema information for the "kevikepan" table.
-	KevikepanTable = &schema.Table{
-		Name:       "kevikepan",
-		Columns:    KevikepanColumns,
-		PrimaryKey: []*schema.Column{KevikepanColumns[0]},
+	// RefKevikepanTable holds the schema information for the "ref_kevikepan" table.
+	RefKevikepanTable = &schema.Table{
+		Name:       "ref_kevikepan",
+		Columns:    RefKevikepanColumns,
+		PrimaryKey: []*schema.Column{RefKevikepanColumns[0]},
 		ForeignKeys: []*schema.ForeignKey{
 			{
-				Symbol:     "kevikepan_keuskupan_kevikepan",
-				Columns:    []*schema.Column{KevikepanColumns[14]},
-				RefColumns: []*schema.Column{KeuskupanColumns[0]},
-				OnDelete:   schema.NoAction,
+				Symbol:     "ref_kevikepan_ref_keuskupan_kevikepan",
+				Columns:    []*schema.Column{RefKevikepanColumns[14]},
+				RefColumns: []*schema.Column{RefKeuskupanColumns[0]},
+				OnDelete:   schema.Restrict,
 			},
 		},
 		Indexes: []*schema.Index{
 			{
-				Name:    "kevikepan_keuskupan_id_kode",
+				Name:    "ref_kevikepan_keuskupan_kode_active_uq",
 				Unique:  true,
-				Columns: []*schema.Column{KevikepanColumns[14], KevikepanColumns[6]},
+				Columns: []*schema.Column{RefKevikepanColumns[14], RefKevikepanColumns[6]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "deleted_at IS NULL",
+				},
 			},
 			{
-				Name:    "kevikepan_keuskupan_id_slug",
+				Name:    "ref_kevikepan_keuskupan_slug_active_uq",
 				Unique:  true,
-				Columns: []*schema.Column{KevikepanColumns[14], KevikepanColumns[7]},
+				Columns: []*schema.Column{RefKevikepanColumns[14], RefKevikepanColumns[7]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "deleted_at IS NULL",
+				},
 			},
 			{
 				Name:    "kevikepan_keuskupan_id_active",
 				Unique:  false,
-				Columns: []*schema.Column{KevikepanColumns[14], KevikepanColumns[13]},
+				Columns: []*schema.Column{RefKevikepanColumns[14], RefKevikepanColumns[13]},
 			},
 		},
 	}
@@ -635,8 +713,8 @@ var (
 		{Name: "keuskupan_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "user_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "tempat_lahir", Type: field.TypeString, Nullable: true},
-		{Name: "tanggal_lahir", Type: field.TypeTime, Nullable: true},
-		{Name: "tanggal_tahbisan", Type: field.TypeTime, Nullable: true},
+		{Name: "tanggal_lahir", Type: field.TypeString, Nullable: true},
+		{Name: "tanggal_tahbisan", Type: field.TypeString, Nullable: true},
 		{Name: "telepon", Type: field.TypeString, Nullable: true},
 		{Name: "email", Type: field.TypeString, Nullable: true},
 		{Name: "foto_url", Type: field.TypeString, Nullable: true},
@@ -680,6 +758,11 @@ var (
 				Unique:  false,
 				Columns: []*schema.Column{KlerusColumns[7]},
 			},
+			{
+				Name:    "klerus_created_at_id",
+				Unique:  false,
+				Columns: []*schema.Column{KlerusColumns[1], KlerusColumns[0]},
+			},
 		},
 	}
 	// KlerusPenugasanColumns holds the columns for the "klerus_penugasan" table.
@@ -696,9 +779,9 @@ var (
 		{Name: "jabatan", Type: field.TypeEnum, Enums: []string{"uskup", "vikjen", "sekjen", "ekonom", "vikep", "pastor_kepala", "pastor_rekan", "administrator_paroki", "diakon", "lainnya"}},
 		{Name: "keterangan_jabatan", Type: field.TypeString, Nullable: true},
 		{Name: "nomor_sk", Type: field.TypeString, Nullable: true},
-		{Name: "tanggal_mulai", Type: field.TypeTime},
-		{Name: "tanggal_selesai", Type: field.TypeTime, Nullable: true},
-		{Name: "aktif", Type: field.TypeBool, Default: true},
+		{Name: "tanggal_mulai", Type: field.TypeString},
+		{Name: "tanggal_selesai", Type: field.TypeString, Nullable: true},
+		{Name: "active", Type: field.TypeBool, Default: true},
 		{Name: "catatan", Type: field.TypeString, Nullable: true, Size: 2147483647},
 		{Name: "klerus_id", Type: field.TypeUUID},
 	}
@@ -712,58 +795,76 @@ var (
 				Symbol:     "klerus_penugasan_klerus_penugasan",
 				Columns:    []*schema.Column{KlerusPenugasanColumns[16]},
 				RefColumns: []*schema.Column{KlerusColumns[0]},
-				OnDelete:   schema.NoAction,
+				OnDelete:   schema.Cascade,
 			},
 		},
 		Indexes: []*schema.Index{
 			{
-				Name:    "kleruspenugasan_klerus_id_aktif",
+				Name:    "kleruspenugasan_klerus_id_active",
 				Unique:  false,
 				Columns: []*schema.Column{KlerusPenugasanColumns[16], KlerusPenugasanColumns[14]},
 			},
 			{
-				Name:    "kleruspenugasan_keuskupan_id_scope_type_aktif",
+				Name:    "kleruspenugasan_keuskupan_id_scope_type_active",
 				Unique:  false,
 				Columns: []*schema.Column{KlerusPenugasanColumns[6], KlerusPenugasanColumns[5], KlerusPenugasanColumns[14]},
 			},
 			{
-				Name:    "kleruspenugasan_kevikepan_id_scope_type_aktif",
+				Name:    "kleruspenugasan_kevikepan_id_scope_type_active",
 				Unique:  false,
 				Columns: []*schema.Column{KlerusPenugasanColumns[7], KlerusPenugasanColumns[5], KlerusPenugasanColumns[14]},
 			},
 			{
-				Name:    "kleruspenugasan_paroki_id_scope_type_aktif",
+				Name:    "kleruspenugasan_paroki_id_scope_type_active",
 				Unique:  false,
 				Columns: []*schema.Column{KlerusPenugasanColumns[8], KlerusPenugasanColumns[5], KlerusPenugasanColumns[14]},
 			},
 			{
-				Name:    "kleruspenugasan_jabatan_aktif",
+				Name:    "kleruspenugasan_jabatan_active",
 				Unique:  false,
 				Columns: []*schema.Column{KlerusPenugasanColumns[9], KlerusPenugasanColumns[14]},
 			},
 		},
 	}
-	// KotaColumns holds the columns for the "kota" table.
-	KotaColumns = []*schema.Column{
+	// RefKotaColumns holds the columns for the "ref_kota" table.
+	RefKotaColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
 		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
 		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
 		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
-		{Name: "kode", Type: field.TypeInt, Unique: true},
-		{Name: "slug", Type: field.TypeString, Unique: true},
+		{Name: "kode", Type: field.TypeInt},
+		{Name: "slug", Type: field.TypeString},
 		{Name: "nama", Type: field.TypeString},
 		{Name: "active", Type: field.TypeBool, Default: true},
 	}
-	// KotaTable holds the schema information for the "kota" table.
-	KotaTable = &schema.Table{
-		Name:       "kota",
-		Columns:    KotaColumns,
-		PrimaryKey: []*schema.Column{KotaColumns[0]},
+	// RefKotaTable holds the schema information for the "ref_kota" table.
+	RefKotaTable = &schema.Table{
+		Name:       "ref_kota",
+		Columns:    RefKotaColumns,
+		PrimaryKey: []*schema.Column{RefKotaColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "ref_kota_kode_active_uq",
+				Unique:  true,
+				Columns: []*schema.Column{RefKotaColumns[6]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "deleted_at IS NULL",
+				},
+			},
+			{
+				Name:    "ref_kota_slug_active_uq",
+				Unique:  true,
+				Columns: []*schema.Column{RefKotaColumns[7]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "deleted_at IS NULL",
+				},
+			},
+		},
 	}
-	// LingkunganColumns holds the columns for the "lingkungan" table.
-	LingkunganColumns = []*schema.Column{
+	// TenantLingkunganColumns holds the columns for the "tenant_lingkungan" table.
+	TenantLingkunganColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
@@ -780,34 +881,40 @@ var (
 		{Name: "active", Type: field.TypeBool, Default: true},
 		{Name: "wilayah_id", Type: field.TypeUUID},
 	}
-	// LingkunganTable holds the schema information for the "lingkungan" table.
-	LingkunganTable = &schema.Table{
-		Name:       "lingkungan",
-		Columns:    LingkunganColumns,
-		PrimaryKey: []*schema.Column{LingkunganColumns[0]},
+	// TenantLingkunganTable holds the schema information for the "tenant_lingkungan" table.
+	TenantLingkunganTable = &schema.Table{
+		Name:       "tenant_lingkungan",
+		Columns:    TenantLingkunganColumns,
+		PrimaryKey: []*schema.Column{TenantLingkunganColumns[0]},
 		ForeignKeys: []*schema.ForeignKey{
 			{
-				Symbol:     "lingkungan_wilayah_lingkungan",
-				Columns:    []*schema.Column{LingkunganColumns[14]},
-				RefColumns: []*schema.Column{WilayahColumns[0]},
-				OnDelete:   schema.NoAction,
+				Symbol:     "tenant_lingkungan_tenant_wilayah_lingkungan",
+				Columns:    []*schema.Column{TenantLingkunganColumns[14]},
+				RefColumns: []*schema.Column{TenantWilayahColumns[0]},
+				OnDelete:   schema.Restrict,
 			},
 		},
 		Indexes: []*schema.Index{
 			{
-				Name:    "lingkungan_paroki_id_kode",
+				Name:    "tenant_lingkungan_paroki_kode_active_uq",
 				Unique:  true,
-				Columns: []*schema.Column{LingkunganColumns[6], LingkunganColumns[7]},
+				Columns: []*schema.Column{TenantLingkunganColumns[6], TenantLingkunganColumns[7]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "deleted_at IS NULL",
+				},
 			},
 			{
-				Name:    "lingkungan_paroki_id_slug",
+				Name:    "tenant_lingkungan_paroki_slug_active_uq",
 				Unique:  true,
-				Columns: []*schema.Column{LingkunganColumns[6], LingkunganColumns[8]},
+				Columns: []*schema.Column{TenantLingkunganColumns[6], TenantLingkunganColumns[8]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "deleted_at IS NULL",
+				},
 			},
 			{
 				Name:    "lingkungan_paroki_id_wilayah_id_active",
 				Unique:  false,
-				Columns: []*schema.Column{LingkunganColumns[6], LingkunganColumns[14], LingkunganColumns[13]},
+				Columns: []*schema.Column{TenantLingkunganColumns[6], TenantLingkunganColumns[14], TenantLingkunganColumns[13]},
 			},
 		},
 	}
@@ -819,7 +926,7 @@ var (
 		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
 		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
 		{Name: "paroki_id", Type: field.TypeUUID},
-		{Name: "role_slug", Type: field.TypeEnum, Enums: []string{"lektor", "mazmur", "pembagi-komuni", "misdinar", "organis", "kor"}},
+		{Name: "role", Type: field.TypeString},
 		{Name: "org_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "leader_user_id", Type: field.TypeUUID, Nullable: true},
 	}
@@ -830,7 +937,7 @@ var (
 		PrimaryKey: []*schema.Column{LiturgiBidangColumns[0]},
 		Indexes: []*schema.Index{
 			{
-				Name:    "liturgibidang_paroki_id_role_slug",
+				Name:    "liturgibidang_paroki_id_role",
 				Unique:  true,
 				Columns: []*schema.Column{LiturgiBidangColumns[5], LiturgiBidangColumns[6]},
 			},
@@ -896,7 +1003,7 @@ var (
 		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
 		{Name: "paroki_id", Type: field.TypeUUID},
 		{Name: "event_id", Type: field.TypeUUID},
-		{Name: "role", Type: field.TypeEnum, Enums: []string{"lektor", "mazmur", "pembagi-komuni", "misdinar", "organis", "kor"}},
+		{Name: "role", Type: field.TypeString},
 		{Name: "slot_label", Type: field.TypeString, Nullable: true},
 		{Name: "user_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "org_id", Type: field.TypeUUID, Nullable: true},
@@ -976,7 +1083,7 @@ var (
 				Symbol:     "liturgi_petugas_member_confirmations_liturgi_petugas_member_confirmations",
 				Columns:    []*schema.Column{LiturgiPetugasMemberConfirmationsColumns[10]},
 				RefColumns: []*schema.Column{LiturgiPetugasColumns[0]},
-				OnDelete:   schema.NoAction,
+				OnDelete:   schema.Cascade,
 			},
 		},
 		Indexes: []*schema.Index{
@@ -997,8 +1104,8 @@ var (
 			},
 		},
 	}
-	// LookupsColumns holds the columns for the "lookups" table.
-	LookupsColumns = []*schema.Column{
+	// RefLookupsColumns holds the columns for the "ref_lookups" table.
+	RefLookupsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
@@ -1012,37 +1119,45 @@ var (
 		{Name: "active", Type: field.TypeBool, Default: true},
 		{Name: "paroki_id", Type: field.TypeUUID, Nullable: true},
 	}
-	// LookupsTable holds the schema information for the "lookups" table.
-	LookupsTable = &schema.Table{
-		Name:       "lookups",
-		Columns:    LookupsColumns,
-		PrimaryKey: []*schema.Column{LookupsColumns[0]},
+	// RefLookupsTable holds the schema information for the "ref_lookups" table.
+	RefLookupsTable = &schema.Table{
+		Name:       "ref_lookups",
+		Columns:    RefLookupsColumns,
+		PrimaryKey: []*schema.Column{RefLookupsColumns[0]},
 		ForeignKeys: []*schema.ForeignKey{
 			{
-				Symbol:     "lookups_paroki_lookups",
-				Columns:    []*schema.Column{LookupsColumns[11]},
-				RefColumns: []*schema.Column{ParokiColumns[0]},
+				Symbol:     "ref_lookups_ref_paroki_lookups",
+				Columns:    []*schema.Column{RefLookupsColumns[11]},
+				RefColumns: []*schema.Column{RefParokiColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 		},
 		Indexes: []*schema.Index{
 			{
-				Name:    "lookup_paroki_id_category_code",
+				Name:    "ref_lookups_paroki_category_code_active_uq",
 				Unique:  true,
-				Columns: []*schema.Column{LookupsColumns[11], LookupsColumns[6], LookupsColumns[7]},
+				Columns: []*schema.Column{RefLookupsColumns[11], RefLookupsColumns[6], RefLookupsColumns[7]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "paroki_id IS NOT NULL AND deleted_at IS NULL",
+				},
 			},
 			{
-				Name:    "lookup_global_category_code",
+				Name:    "ref_lookups_global_category_code_active_uq",
 				Unique:  true,
-				Columns: []*schema.Column{LookupsColumns[6], LookupsColumns[7]},
+				Columns: []*schema.Column{RefLookupsColumns[6], RefLookupsColumns[7]},
 				Annotation: &entsql.IndexAnnotation{
-					Where: "paroki_id IS NULL",
+					Where: "paroki_id IS NULL AND deleted_at IS NULL",
 				},
 			},
 			{
 				Name:    "lookup_paroki_id_category_sort_order",
 				Unique:  false,
-				Columns: []*schema.Column{LookupsColumns[11], LookupsColumns[6], LookupsColumns[9]},
+				Columns: []*schema.Column{RefLookupsColumns[11], RefLookupsColumns[6], RefLookupsColumns[9]},
+			},
+			{
+				Name:    "lookup_created_at_id",
+				Unique:  false,
+				Columns: []*schema.Column{RefLookupsColumns[1], RefLookupsColumns[0]},
 			},
 		},
 	}
@@ -1069,17 +1184,20 @@ var (
 		PrimaryKey: []*schema.Column{OrgInvitesColumns[0]},
 		ForeignKeys: []*schema.ForeignKey{
 			{
-				Symbol:     "org_invites_organizations_invites",
+				Symbol:     "org_invites_orgs_invites",
 				Columns:    []*schema.Column{OrgInvitesColumns[12]},
-				RefColumns: []*schema.Column{OrganizationsColumns[0]},
-				OnDelete:   schema.NoAction,
+				RefColumns: []*schema.Column{OrgsColumns[0]},
+				OnDelete:   schema.Cascade,
 			},
 		},
 		Indexes: []*schema.Index{
 			{
-				Name:    "orginvite_code",
-				Unique:  false,
+				Name:    "org_invites_code_active_uq",
+				Unique:  true,
 				Columns: []*schema.Column{OrgInvitesColumns[6]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "revoked_at IS NULL",
+				},
 			},
 			{
 				Name:    "orginvite_org_id_created_at",
@@ -1130,13 +1248,13 @@ var (
 				Symbol:     "org_jabatan_org_periode_jabatan",
 				Columns:    []*schema.Column{OrgJabatanColumns[16]},
 				RefColumns: []*schema.Column{OrgPeriodeColumns[0]},
-				OnDelete:   schema.NoAction,
+				OnDelete:   schema.Restrict,
 			},
 			{
-				Symbol:     "org_jabatan_organizations_jabatan",
+				Symbol:     "org_jabatan_orgs_jabatan",
 				Columns:    []*schema.Column{OrgJabatanColumns[17]},
-				RefColumns: []*schema.Column{OrganizationsColumns[0]},
-				OnDelete:   schema.NoAction,
+				RefColumns: []*schema.Column{OrgsColumns[0]},
+				OnDelete:   schema.Restrict,
 			},
 		},
 		Indexes: []*schema.Index{
@@ -1187,10 +1305,10 @@ var (
 		PrimaryKey: []*schema.Column{OrgMembersColumns[0]},
 		ForeignKeys: []*schema.ForeignKey{
 			{
-				Symbol:     "org_members_organizations_members",
+				Symbol:     "org_members_orgs_members",
 				Columns:    []*schema.Column{OrgMembersColumns[9]},
-				RefColumns: []*schema.Column{OrganizationsColumns[0]},
-				OnDelete:   schema.NoAction,
+				RefColumns: []*schema.Column{OrgsColumns[0]},
+				OnDelete:   schema.Cascade,
 			},
 		},
 		Indexes: []*schema.Index{
@@ -1235,17 +1353,20 @@ var (
 		PrimaryKey: []*schema.Column{OrgPeriodeColumns[0]},
 		ForeignKeys: []*schema.ForeignKey{
 			{
-				Symbol:     "org_periode_organizations_periode",
+				Symbol:     "org_periode_orgs_periode",
 				Columns:    []*schema.Column{OrgPeriodeColumns[13]},
-				RefColumns: []*schema.Column{OrganizationsColumns[0]},
-				OnDelete:   schema.NoAction,
+				RefColumns: []*schema.Column{OrgsColumns[0]},
+				OnDelete:   schema.Restrict,
 			},
 		},
 		Indexes: []*schema.Index{
 			{
-				Name:    "orgperiode_org_id_kode",
+				Name:    "org_periode_org_kode_active_uq",
 				Unique:  true,
 				Columns: []*schema.Column{OrgPeriodeColumns[13], OrgPeriodeColumns[7]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "deleted_at IS NULL",
+				},
 			},
 			{
 				Name:    "orgperiode_org_id_is_current",
@@ -1253,7 +1374,7 @@ var (
 				Columns: []*schema.Column{OrgPeriodeColumns[13], OrgPeriodeColumns[12]},
 			},
 			{
-				Name:    "orgperiode_org_id",
+				Name:    "org_periode_org_current_active_uq",
 				Unique:  true,
 				Columns: []*schema.Column{OrgPeriodeColumns[13]},
 				Annotation: &entsql.IndexAnnotation{
@@ -1267,8 +1388,8 @@ var (
 			},
 		},
 	}
-	// OrganizationsColumns holds the columns for the "organizations" table.
-	OrganizationsColumns = []*schema.Column{
+	// OrgsColumns holds the columns for the "orgs" table.
+	OrgsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
@@ -1286,67 +1407,78 @@ var (
 		{Name: "active", Type: field.TypeBool, Default: true},
 		{Name: "parent_id", Type: field.TypeUUID, Nullable: true},
 	}
-	// OrganizationsTable holds the schema information for the "organizations" table.
-	OrganizationsTable = &schema.Table{
-		Name:       "organizations",
-		Columns:    OrganizationsColumns,
-		PrimaryKey: []*schema.Column{OrganizationsColumns[0]},
+	// OrgsTable holds the schema information for the "orgs" table.
+	OrgsTable = &schema.Table{
+		Name:       "orgs",
+		Columns:    OrgsColumns,
+		PrimaryKey: []*schema.Column{OrgsColumns[0]},
 		ForeignKeys: []*schema.ForeignKey{
 			{
-				Symbol:     "organizations_organizations_children",
-				Columns:    []*schema.Column{OrganizationsColumns[15]},
-				RefColumns: []*schema.Column{OrganizationsColumns[0]},
+				Symbol:     "orgs_orgs_children",
+				Columns:    []*schema.Column{OrgsColumns[15]},
+				RefColumns: []*schema.Column{OrgsColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 		},
 		Indexes: []*schema.Index{
 			{
-				Name:    "organization_paroki_id_code",
+				Name:    "orgs_paroki_code_active_uq",
 				Unique:  true,
-				Columns: []*schema.Column{OrganizationsColumns[6], OrganizationsColumns[10]},
+				Columns: []*schema.Column{OrgsColumns[6], OrgsColumns[10]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "deleted_at IS NULL",
+				},
 			},
 			{
-				Name:    "organization_paroki_id_slug",
+				Name:    "orgs_paroki_slug_active_uq",
 				Unique:  true,
-				Columns: []*schema.Column{OrganizationsColumns[6], OrganizationsColumns[11]},
+				Columns: []*schema.Column{OrgsColumns[6], OrgsColumns[11]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "deleted_at IS NULL",
+				},
 			},
 			{
 				Name:    "organization_paroki_id_jenis_active",
 				Unique:  false,
-				Columns: []*schema.Column{OrganizationsColumns[6], OrganizationsColumns[9], OrganizationsColumns[14]},
+				Columns: []*schema.Column{OrgsColumns[6], OrgsColumns[9], OrgsColumns[14]},
 			},
 			{
 				Name:    "organization_paroki_id_parent_id",
 				Unique:  false,
-				Columns: []*schema.Column{OrganizationsColumns[6], OrganizationsColumns[15]},
+				Columns: []*schema.Column{OrgsColumns[6], OrgsColumns[15]},
 			},
 			{
 				Name:    "organization_parent_id",
 				Unique:  false,
-				Columns: []*schema.Column{OrganizationsColumns[15]},
+				Columns: []*schema.Column{OrgsColumns[15]},
 			},
 			{
 				Name:    "organization_paroki_id_wilayah_id",
 				Unique:  false,
-				Columns: []*schema.Column{OrganizationsColumns[6], OrganizationsColumns[7]},
+				Columns: []*schema.Column{OrgsColumns[6], OrgsColumns[7]},
 			},
 			{
 				Name:    "organization_paroki_id_lingkungan_id",
 				Unique:  false,
-				Columns: []*schema.Column{OrganizationsColumns[6], OrganizationsColumns[8]},
+				Columns: []*schema.Column{OrgsColumns[6], OrgsColumns[8]},
+			},
+			{
+				Name:    "organization_paroki_id_created_at_id",
+				Unique:  false,
+				Columns: []*schema.Column{OrgsColumns[6], OrgsColumns[1], OrgsColumns[0]},
 			},
 		},
 	}
-	// ParokiColumns holds the columns for the "paroki" table.
-	ParokiColumns = []*schema.Column{
+	// RefParokiColumns holds the columns for the "ref_paroki" table.
+	RefParokiColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
 		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
 		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
 		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
-		{Name: "kode", Type: field.TypeInt, Unique: true},
-		{Name: "slug", Type: field.TypeString, Unique: true},
+		{Name: "kode", Type: field.TypeInt},
+		{Name: "slug", Type: field.TypeString},
 		{Name: "kode_resmi", Type: field.TypeString, Nullable: true},
 		{Name: "nama", Type: field.TypeString},
 		{Name: "pelindung", Type: field.TypeString, Nullable: true},
@@ -1367,84 +1499,100 @@ var (
 		{Name: "kota_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "induk_id", Type: field.TypeUUID, Nullable: true},
 	}
-	// ParokiTable holds the schema information for the "paroki" table.
-	ParokiTable = &schema.Table{
-		Name:       "paroki",
-		Columns:    ParokiColumns,
-		PrimaryKey: []*schema.Column{ParokiColumns[0]},
+	// RefParokiTable holds the schema information for the "ref_paroki" table.
+	RefParokiTable = &schema.Table{
+		Name:       "ref_paroki",
+		Columns:    RefParokiColumns,
+		PrimaryKey: []*schema.Column{RefParokiColumns[0]},
 		ForeignKeys: []*schema.ForeignKey{
 			{
-				Symbol:     "paroki_kecamatan_paroki",
-				Columns:    []*schema.Column{ParokiColumns[21]},
-				RefColumns: []*schema.Column{KecamatanColumns[0]},
+				Symbol:     "ref_paroki_ref_kecamatan_paroki",
+				Columns:    []*schema.Column{RefParokiColumns[21]},
+				RefColumns: []*schema.Column{RefKecamatanColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 			{
-				Symbol:     "paroki_kelurahan_paroki",
-				Columns:    []*schema.Column{ParokiColumns[22]},
-				RefColumns: []*schema.Column{KelurahanColumns[0]},
+				Symbol:     "ref_paroki_ref_kelurahan_paroki",
+				Columns:    []*schema.Column{RefParokiColumns[22]},
+				RefColumns: []*schema.Column{RefKelurahanColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 			{
-				Symbol:     "paroki_keuskupan_paroki",
-				Columns:    []*schema.Column{ParokiColumns[23]},
-				RefColumns: []*schema.Column{KeuskupanColumns[0]},
-				OnDelete:   schema.NoAction,
+				Symbol:     "ref_paroki_ref_keuskupan_paroki",
+				Columns:    []*schema.Column{RefParokiColumns[23]},
+				RefColumns: []*schema.Column{RefKeuskupanColumns[0]},
+				OnDelete:   schema.Restrict,
 			},
 			{
-				Symbol:     "paroki_kevikepan_paroki",
-				Columns:    []*schema.Column{ParokiColumns[24]},
-				RefColumns: []*schema.Column{KevikepanColumns[0]},
+				Symbol:     "ref_paroki_ref_kevikepan_paroki",
+				Columns:    []*schema.Column{RefParokiColumns[24]},
+				RefColumns: []*schema.Column{RefKevikepanColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 			{
-				Symbol:     "paroki_kota_paroki",
-				Columns:    []*schema.Column{ParokiColumns[25]},
-				RefColumns: []*schema.Column{KotaColumns[0]},
+				Symbol:     "ref_paroki_ref_kota_paroki",
+				Columns:    []*schema.Column{RefParokiColumns[25]},
+				RefColumns: []*schema.Column{RefKotaColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 			{
-				Symbol:     "paroki_paroki_anak",
-				Columns:    []*schema.Column{ParokiColumns[26]},
-				RefColumns: []*schema.Column{ParokiColumns[0]},
+				Symbol:     "ref_paroki_ref_paroki_anak",
+				Columns:    []*schema.Column{RefParokiColumns[26]},
+				RefColumns: []*schema.Column{RefParokiColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 		},
 		Indexes: []*schema.Index{
 			{
+				Name:    "ref_paroki_kode_active_uq",
+				Unique:  true,
+				Columns: []*schema.Column{RefParokiColumns[6]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "deleted_at IS NULL",
+				},
+			},
+			{
+				Name:    "ref_paroki_slug_active_uq",
+				Unique:  true,
+				Columns: []*schema.Column{RefParokiColumns[7]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "deleted_at IS NULL",
+				},
+			},
+			{
 				Name:    "paroki_keuskupan_id_kevikepan_id_active",
 				Unique:  false,
-				Columns: []*schema.Column{ParokiColumns[23], ParokiColumns[24], ParokiColumns[20]},
+				Columns: []*schema.Column{RefParokiColumns[23], RefParokiColumns[24], RefParokiColumns[20]},
 			},
 			{
 				Name:    "paroki_kevikepan_id",
 				Unique:  false,
-				Columns: []*schema.Column{ParokiColumns[24]},
+				Columns: []*schema.Column{RefParokiColumns[24]},
 			},
 			{
 				Name:    "paroki_induk_id",
 				Unique:  false,
-				Columns: []*schema.Column{ParokiColumns[26]},
+				Columns: []*schema.Column{RefParokiColumns[26]},
 			},
 			{
 				Name:    "paroki_kota_id",
 				Unique:  false,
-				Columns: []*schema.Column{ParokiColumns[25]},
+				Columns: []*schema.Column{RefParokiColumns[25]},
 			},
 			{
 				Name:    "paroki_kecamatan_id",
 				Unique:  false,
-				Columns: []*schema.Column{ParokiColumns[21]},
+				Columns: []*schema.Column{RefParokiColumns[21]},
 			},
 			{
 				Name:    "paroki_kelurahan_id",
 				Unique:  false,
-				Columns: []*schema.Column{ParokiColumns[22]},
+				Columns: []*schema.Column{RefParokiColumns[22]},
 			},
 		},
 	}
-	// SettingsColumns holds the columns for the "settings" table.
-	SettingsColumns = []*schema.Column{
+	// AppSettingsColumns holds the columns for the "app_settings" table.
+	AppSettingsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
@@ -1453,11 +1601,11 @@ var (
 		{Name: "key", Type: field.TypeString, Unique: true},
 		{Name: "value", Type: field.TypeString, Default: ""},
 	}
-	// SettingsTable holds the schema information for the "settings" table.
-	SettingsTable = &schema.Table{
-		Name:       "settings",
-		Columns:    SettingsColumns,
-		PrimaryKey: []*schema.Column{SettingsColumns[0]},
+	// AppSettingsTable holds the schema information for the "app_settings" table.
+	AppSettingsTable = &schema.Table{
+		Name:       "app_settings",
+		Columns:    AppSettingsColumns,
+		PrimaryKey: []*schema.Column{AppSettingsColumns[0]},
 	}
 	// TenantsColumns holds the columns for the "tenants" table.
 	TenantsColumns = []*schema.Column{
@@ -1519,8 +1667,7 @@ var (
 		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
 		{Name: "user_id", Type: field.TypeUUID},
 		{Name: "role", Type: field.TypeEnum, Enums: []string{"admin", "member"}, Default: "member"},
-		{Name: "umat_admin", Type: field.TypeBool, Default: false},
-		{Name: "liturgi_admin", Type: field.TypeBool, Default: false},
+		{Name: "roles", Type: field.TypeJSON, Default: "[]"},
 		{Name: "tenant_id", Type: field.TypeUUID},
 	}
 	// TenantMembersTable holds the schema information for the "tenant_members" table.
@@ -1531,16 +1678,16 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "tenant_members_tenants_members",
-				Columns:    []*schema.Column{TenantMembersColumns[9]},
+				Columns:    []*schema.Column{TenantMembersColumns[8]},
 				RefColumns: []*schema.Column{TenantsColumns[0]},
-				OnDelete:   schema.NoAction,
+				OnDelete:   schema.Cascade,
 			},
 		},
 		Indexes: []*schema.Index{
 			{
 				Name:    "tenantmember_tenant_id_user_id",
 				Unique:  true,
-				Columns: []*schema.Column{TenantMembersColumns[9], TenantMembersColumns[5]},
+				Columns: []*schema.Column{TenantMembersColumns[8], TenantMembersColumns[5]},
 			},
 			{
 				Name:    "tenantmember_user_id",
@@ -1601,9 +1748,9 @@ var (
 		PrimaryKey: []*schema.Column{UmatColumns[0]},
 		ForeignKeys: []*schema.ForeignKey{
 			{
-				Symbol:     "umat_keluarga_anggota",
+				Symbol:     "umat_umat_keluarga_anggota",
 				Columns:    []*schema.Column{UmatColumns[41]},
-				RefColumns: []*schema.Column{KeluargaColumns[0]},
+				RefColumns: []*schema.Column{UmatKeluargaColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 		},
@@ -1690,8 +1837,7 @@ var (
 		{Name: "jenis", Type: field.TypeEnum, Enums: []string{"ktp", "kia", "kartu_pelajar", "kk"}},
 		{Name: "mime_type", Type: field.TypeEnum, Enums: []string{"image/webp", "image/jpeg", "image/png"}},
 		{Name: "size_bytes", Type: field.TypeInt},
-		{Name: "data_enc", Type: field.TypeBytes},
-		{Name: "uploaded_by", Type: field.TypeUUID},
+		{Name: "s3_key", Type: field.TypeString},
 		{Name: "keluarga_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "umat_id", Type: field.TypeUUID, Nullable: true},
 	}
@@ -1702,23 +1848,23 @@ var (
 		PrimaryKey: []*schema.Column{UmatDokumenColumns[0]},
 		ForeignKeys: []*schema.ForeignKey{
 			{
-				Symbol:     "umat_dokumen_keluarga_dokumen",
-				Columns:    []*schema.Column{UmatDokumenColumns[11]},
-				RefColumns: []*schema.Column{KeluargaColumns[0]},
-				OnDelete:   schema.SetNull,
+				Symbol:     "umat_dokumen_umat_keluarga_dokumen",
+				Columns:    []*schema.Column{UmatDokumenColumns[10]},
+				RefColumns: []*schema.Column{UmatKeluargaColumns[0]},
+				OnDelete:   schema.Cascade,
 			},
 			{
 				Symbol:     "umat_dokumen_umat_dokumen",
-				Columns:    []*schema.Column{UmatDokumenColumns[12]},
+				Columns:    []*schema.Column{UmatDokumenColumns[11]},
 				RefColumns: []*schema.Column{UmatColumns[0]},
-				OnDelete:   schema.SetNull,
+				OnDelete:   schema.Cascade,
 			},
 		},
 		Indexes: []*schema.Index{
 			{
 				Name:    "umat_dokumen_paroki_umat_jenis_uq",
 				Unique:  true,
-				Columns: []*schema.Column{UmatDokumenColumns[5], UmatDokumenColumns[12], UmatDokumenColumns[6]},
+				Columns: []*schema.Column{UmatDokumenColumns[5], UmatDokumenColumns[11], UmatDokumenColumns[6]},
 				Annotation: &entsql.IndexAnnotation{
 					Where: "umat_id IS NOT NULL",
 				},
@@ -1726,47 +1872,10 @@ var (
 			{
 				Name:    "umat_dokumen_paroki_keluarga_jenis_uq",
 				Unique:  true,
-				Columns: []*schema.Column{UmatDokumenColumns[5], UmatDokumenColumns[11], UmatDokumenColumns[6]},
+				Columns: []*schema.Column{UmatDokumenColumns[5], UmatDokumenColumns[10], UmatDokumenColumns[6]},
 				Annotation: &entsql.IndexAnnotation{
 					Where: "keluarga_id IS NOT NULL",
 				},
-			},
-		},
-	}
-	// UmatReferensiColumns holds the columns for the "umat_referensi" table.
-	UmatReferensiColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeUUID},
-		{Name: "created_at", Type: field.TypeTime},
-		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
-		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
-		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
-		{Name: "category", Type: field.TypeString},
-		{Name: "code", Type: field.TypeString},
-		{Name: "label", Type: field.TypeString},
-		{Name: "sort_order", Type: field.TypeInt, Default: 0},
-		{Name: "active", Type: field.TypeBool, Default: true},
-	}
-	// UmatReferensiTable holds the schema information for the "umat_referensi" table.
-	UmatReferensiTable = &schema.Table{
-		Name:       "umat_referensi",
-		Columns:    UmatReferensiColumns,
-		PrimaryKey: []*schema.Column{UmatReferensiColumns[0]},
-		Indexes: []*schema.Index{
-			{
-				Name:    "umatreferensi_category_code",
-				Unique:  true,
-				Columns: []*schema.Column{UmatReferensiColumns[6], UmatReferensiColumns[7]},
-			},
-			{
-				Name:    "umatreferensi_category_sort_order",
-				Unique:  false,
-				Columns: []*schema.Column{UmatReferensiColumns[6], UmatReferensiColumns[9]},
-			},
-			{
-				Name:    "umatreferensi_created_at_id",
-				Unique:  false,
-				Columns: []*schema.Column{UmatReferensiColumns[1], UmatReferensiColumns[0]},
 			},
 		},
 	}
@@ -1799,7 +1908,7 @@ var (
 				Symbol:     "umat_sakramen_umat_sakramen",
 				Columns:    []*schema.Column{UmatSakramenColumns[15]},
 				RefColumns: []*schema.Column{UmatColumns[0]},
-				OnDelete:   schema.NoAction,
+				OnDelete:   schema.Cascade,
 			},
 		},
 		Indexes: []*schema.Index{
@@ -1838,7 +1947,7 @@ var (
 		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
 		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
 		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
-		{Name: "email", Type: field.TypeString, Unique: true},
+		{Name: "email", Type: field.TypeString},
 		{Name: "name", Type: field.TypeString},
 		{Name: "phone", Type: field.TypeString, Nullable: true},
 		{Name: "gender", Type: field.TypeEnum, Nullable: true, Enums: []string{"pria", "wanita"}},
@@ -1852,7 +1961,7 @@ var (
 		{Name: "onboarded", Type: field.TypeBool, Default: false},
 		{Name: "verified", Type: field.TypeBool, Default: false},
 		{Name: "verified_at", Type: field.TypeTime, Nullable: true},
-		{Name: "cantus_admin", Type: field.TypeBool, Default: false},
+		{Name: "roles", Type: field.TypeJSON, Default: "[]"},
 		{Name: "default_keuskupan_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "default_paroki_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "last_login_at", Type: field.TypeTime, Nullable: true},
@@ -1862,6 +1971,26 @@ var (
 		Name:       "users",
 		Columns:    UsersColumns,
 		PrimaryKey: []*schema.Column{UsersColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "users_email_active_uq",
+				Unique:  true,
+				Columns: []*schema.Column{UsersColumns[6]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "deleted_at IS NULL",
+				},
+			},
+			{
+				Name:    "user_phone",
+				Unique:  false,
+				Columns: []*schema.Column{UsersColumns[8]},
+			},
+			{
+				Name:    "user_created_at_id",
+				Unique:  false,
+				Columns: []*schema.Column{UsersColumns[1], UsersColumns[0]},
+			},
+		},
 	}
 	// UserAccountsColumns holds the columns for the "user_accounts" table.
 	UserAccountsColumns = []*schema.Column{
@@ -1890,7 +2019,7 @@ var (
 				Symbol:     "user_accounts_users_accounts",
 				Columns:    []*schema.Column{UserAccountsColumns[13]},
 				RefColumns: []*schema.Column{UsersColumns[0]},
-				OnDelete:   schema.NoAction,
+				OnDelete:   schema.Cascade,
 			},
 		},
 		Indexes: []*schema.Index{
@@ -1913,7 +2042,7 @@ var (
 		{Name: "updated_at", Type: field.TypeTime},
 		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
 		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
-		{Name: "platform", Type: field.TypeEnum, Enums: []string{"android", "ios", "web"}},
+		{Name: "platform", Type: field.TypeString},
 		{Name: "token", Type: field.TypeString, Unique: true},
 		{Name: "device_name", Type: field.TypeString, Default: ""},
 		{Name: "last_used_at", Type: field.TypeTime, Nullable: true},
@@ -1930,7 +2059,7 @@ var (
 				Symbol:     "user_device_tokens_users_device_tokens",
 				Columns:    []*schema.Column{UserDeviceTokensColumns[9]},
 				RefColumns: []*schema.Column{UsersColumns[0]},
-				OnDelete:   schema.NoAction,
+				OnDelete:   schema.Cascade,
 			},
 			{
 				Symbol:     "user_device_tokens_user_sessions_device_tokens",
@@ -2046,7 +2175,7 @@ var (
 				Symbol:     "user_sessions_users_sessions",
 				Columns:    []*schema.Column{UserSessionsColumns[12]},
 				RefColumns: []*schema.Column{UsersColumns[0]},
-				OnDelete:   schema.NoAction,
+				OnDelete:   schema.Cascade,
 			},
 		},
 		Indexes: []*schema.Index{
@@ -2086,7 +2215,7 @@ var (
 				Symbol:     "user_tokens_users_tokens",
 				Columns:    []*schema.Column{UserTokensColumns[10]},
 				RefColumns: []*schema.Column{UsersColumns[0]},
-				OnDelete:   schema.NoAction,
+				OnDelete:   schema.Cascade,
 			},
 		},
 		Indexes: []*schema.Index{
@@ -2097,8 +2226,8 @@ var (
 			},
 		},
 	}
-	// WilayahColumns holds the columns for the "wilayah" table.
-	WilayahColumns = []*schema.Column{
+	// TenantWilayahColumns holds the columns for the "tenant_wilayah" table.
+	TenantWilayahColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
@@ -2114,26 +2243,32 @@ var (
 		{Name: "telepon_koordinator", Type: field.TypeString, Nullable: true},
 		{Name: "active", Type: field.TypeBool, Default: true},
 	}
-	// WilayahTable holds the schema information for the "wilayah" table.
-	WilayahTable = &schema.Table{
-		Name:       "wilayah",
-		Columns:    WilayahColumns,
-		PrimaryKey: []*schema.Column{WilayahColumns[0]},
+	// TenantWilayahTable holds the schema information for the "tenant_wilayah" table.
+	TenantWilayahTable = &schema.Table{
+		Name:       "tenant_wilayah",
+		Columns:    TenantWilayahColumns,
+		PrimaryKey: []*schema.Column{TenantWilayahColumns[0]},
 		Indexes: []*schema.Index{
 			{
-				Name:    "wilayah_paroki_id_kode",
+				Name:    "tenant_wilayah_paroki_kode_active_uq",
 				Unique:  true,
-				Columns: []*schema.Column{WilayahColumns[6], WilayahColumns[8]},
+				Columns: []*schema.Column{TenantWilayahColumns[6], TenantWilayahColumns[8]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "deleted_at IS NULL",
+				},
 			},
 			{
-				Name:    "wilayah_paroki_id_slug",
+				Name:    "tenant_wilayah_paroki_slug_active_uq",
 				Unique:  true,
-				Columns: []*schema.Column{WilayahColumns[6], WilayahColumns[9]},
+				Columns: []*schema.Column{TenantWilayahColumns[6], TenantWilayahColumns[9]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "deleted_at IS NULL",
+				},
 			},
 			{
 				Name:    "wilayah_paroki_id_jenis_active",
 				Unique:  false,
-				Columns: []*schema.Column{WilayahColumns[6], WilayahColumns[7], WilayahColumns[13]},
+				Columns: []*schema.Column{TenantWilayahColumns[6], TenantWilayahColumns[7], TenantWilayahColumns[13]},
 			},
 		},
 	}
@@ -2144,35 +2279,34 @@ var (
 		AgentProvidersTable,
 		AgentSessionsTable,
 		CantusTable,
-		CasbinRulesTable,
+		AppCasbinRulesTable,
 		EventsTable,
 		EventRsvpsTable,
-		KecamatanTable,
-		KeluargaTable,
-		KelurahanTable,
-		KeuskupanTable,
-		KevikepanTable,
+		RefKecamatanTable,
+		UmatKeluargaTable,
+		RefKelurahanTable,
+		RefKeuskupanTable,
+		RefKevikepanTable,
 		KlerusTable,
 		KlerusPenugasanTable,
-		KotaTable,
-		LingkunganTable,
+		RefKotaTable,
+		TenantLingkunganTable,
 		LiturgiBidangTable,
 		LiturgiLaguTable,
 		LiturgiPetugasTable,
 		LiturgiPetugasMemberConfirmationsTable,
-		LookupsTable,
+		RefLookupsTable,
 		OrgInvitesTable,
 		OrgJabatanTable,
 		OrgMembersTable,
 		OrgPeriodeTable,
-		OrganizationsTable,
-		ParokiTable,
-		SettingsTable,
+		OrgsTable,
+		RefParokiTable,
+		AppSettingsTable,
 		TenantsTable,
 		TenantMembersTable,
 		UmatTable,
 		UmatDokumenTable,
-		UmatReferensiTable,
 		UmatSakramenTable,
 		UsersTable,
 		UserAccountsTable,
@@ -2181,11 +2315,12 @@ var (
 		UserOtpsTable,
 		UserSessionsTable,
 		UserTokensTable,
-		WilayahTable,
+		TenantWilayahTable,
 	}
 )
 
 func init() {
+	AgentMemoriesTable.ForeignKeys[0].RefTable = AgentSessionsTable
 	AgentMemoriesTable.Annotation = &entsql.Annotation{
 		Table: "agent_memories",
 	}
@@ -2196,36 +2331,46 @@ func init() {
 	AgentProvidersTable.Annotation = &entsql.Annotation{
 		Table: "agent_providers",
 	}
+	AgentSessionsTable.ForeignKeys[0].RefTable = AgentProvidersTable
 	AgentSessionsTable.Annotation = &entsql.Annotation{
 		Table: "agent_sessions",
 	}
 	CantusTable.Annotation = &entsql.Annotation{
 		Table: "cantus",
 	}
+	AppCasbinRulesTable.Annotation = &entsql.Annotation{
+		Table: "app_casbin_rules",
+	}
+	EventsTable.Annotation = &entsql.Annotation{
+		Table: "events",
+	}
+	EventsTable.Annotation.Checks = map[string]string{
+		"events_time_order_chk": "end_at >= start_at",
+	}
 	EventRsvpsTable.ForeignKeys[0].RefTable = EventsTable
 	EventRsvpsTable.Annotation = &entsql.Annotation{
 		Table: "event_rsvps",
 	}
-	KecamatanTable.ForeignKeys[0].RefTable = KotaTable
-	KecamatanTable.Annotation = &entsql.Annotation{
-		Table: "kecamatan",
+	RefKecamatanTable.ForeignKeys[0].RefTable = RefKotaTable
+	RefKecamatanTable.Annotation = &entsql.Annotation{
+		Table: "ref_kecamatan",
 	}
-	KeluargaTable.Annotation = &entsql.Annotation{
-		Table: "keluarga",
+	UmatKeluargaTable.Annotation = &entsql.Annotation{
+		Table: "umat_keluarga",
 	}
-	KelurahanTable.ForeignKeys[0].RefTable = KecamatanTable
-	KelurahanTable.Annotation = &entsql.Annotation{
-		Table: "kelurahan",
+	RefKelurahanTable.ForeignKeys[0].RefTable = RefKecamatanTable
+	RefKelurahanTable.Annotation = &entsql.Annotation{
+		Table: "ref_kelurahan",
 	}
-	KeuskupanTable.ForeignKeys[0].RefTable = KecamatanTable
-	KeuskupanTable.ForeignKeys[1].RefTable = KelurahanTable
-	KeuskupanTable.ForeignKeys[2].RefTable = KotaTable
-	KeuskupanTable.Annotation = &entsql.Annotation{
-		Table: "keuskupan",
+	RefKeuskupanTable.ForeignKeys[0].RefTable = RefKecamatanTable
+	RefKeuskupanTable.ForeignKeys[1].RefTable = RefKelurahanTable
+	RefKeuskupanTable.ForeignKeys[2].RefTable = RefKotaTable
+	RefKeuskupanTable.Annotation = &entsql.Annotation{
+		Table: "ref_keuskupan",
 	}
-	KevikepanTable.ForeignKeys[0].RefTable = KeuskupanTable
-	KevikepanTable.Annotation = &entsql.Annotation{
-		Table: "kevikepan",
+	RefKevikepanTable.ForeignKeys[0].RefTable = RefKeuskupanTable
+	RefKevikepanTable.Annotation = &entsql.Annotation{
+		Table: "ref_kevikepan",
 	}
 	KlerusTable.Annotation = &entsql.Annotation{
 		Table: "klerus",
@@ -2234,12 +2379,15 @@ func init() {
 	KlerusPenugasanTable.Annotation = &entsql.Annotation{
 		Table: "klerus_penugasan",
 	}
-	KotaTable.Annotation = &entsql.Annotation{
-		Table: "kota",
+	KlerusPenugasanTable.Annotation.Checks = map[string]string{
+		"klerus_penugasan_scope_chk": "(scope_type = 'keuskupan' AND keuskupan_id IS NOT NULL AND kevikepan_id IS NULL AND paroki_id IS NULL) OR (scope_type = 'kevikepan' AND kevikepan_id IS NOT NULL AND paroki_id IS NULL) OR (scope_type = 'paroki' AND paroki_id IS NOT NULL)",
 	}
-	LingkunganTable.ForeignKeys[0].RefTable = WilayahTable
-	LingkunganTable.Annotation = &entsql.Annotation{
-		Table: "lingkungan",
+	RefKotaTable.Annotation = &entsql.Annotation{
+		Table: "ref_kota",
+	}
+	TenantLingkunganTable.ForeignKeys[0].RefTable = TenantWilayahTable
+	TenantLingkunganTable.Annotation = &entsql.Annotation{
+		Table: "tenant_lingkungan",
 	}
 	LiturgiBidangTable.Annotation = &entsql.Annotation{
 		Table: "liturgi_bidang",
@@ -2254,61 +2402,100 @@ func init() {
 	LiturgiPetugasMemberConfirmationsTable.Annotation = &entsql.Annotation{
 		Table: "liturgi_petugas_member_confirmations",
 	}
-	LookupsTable.ForeignKeys[0].RefTable = ParokiTable
-	OrgInvitesTable.ForeignKeys[0].RefTable = OrganizationsTable
+	RefLookupsTable.ForeignKeys[0].RefTable = RefParokiTable
+	RefLookupsTable.Annotation = &entsql.Annotation{
+		Table: "ref_lookups",
+	}
+	OrgInvitesTable.ForeignKeys[0].RefTable = OrgsTable
+	OrgInvitesTable.Annotation = &entsql.Annotation{
+		Table: "org_invites",
+	}
 	OrgJabatanTable.ForeignKeys[0].RefTable = OrgJabatanTable
 	OrgJabatanTable.ForeignKeys[1].RefTable = OrgPeriodeTable
-	OrgJabatanTable.ForeignKeys[2].RefTable = OrganizationsTable
+	OrgJabatanTable.ForeignKeys[2].RefTable = OrgsTable
 	OrgJabatanTable.Annotation = &entsql.Annotation{
 		Table: "org_jabatan",
 	}
-	OrgMembersTable.ForeignKeys[0].RefTable = OrganizationsTable
-	OrgPeriodeTable.ForeignKeys[0].RefTable = OrganizationsTable
+	OrgMembersTable.ForeignKeys[0].RefTable = OrgsTable
+	OrgMembersTable.Annotation = &entsql.Annotation{
+		Table: "org_members",
+	}
+	OrgPeriodeTable.ForeignKeys[0].RefTable = OrgsTable
 	OrgPeriodeTable.Annotation = &entsql.Annotation{
 		Table: "org_periode",
 	}
-	OrganizationsTable.ForeignKeys[0].RefTable = OrganizationsTable
-	ParokiTable.ForeignKeys[0].RefTable = KecamatanTable
-	ParokiTable.ForeignKeys[1].RefTable = KelurahanTable
-	ParokiTable.ForeignKeys[2].RefTable = KeuskupanTable
-	ParokiTable.ForeignKeys[3].RefTable = KevikepanTable
-	ParokiTable.ForeignKeys[4].RefTable = KotaTable
-	ParokiTable.ForeignKeys[5].RefTable = ParokiTable
-	ParokiTable.Annotation = &entsql.Annotation{
-		Table: "paroki",
+	OrgPeriodeTable.Annotation.Checks = map[string]string{
+		"org_periode_date_order_chk": "tanggal_selesai >= tanggal_mulai",
+	}
+	OrgsTable.ForeignKeys[0].RefTable = OrgsTable
+	OrgsTable.Annotation = &entsql.Annotation{
+		Table: "orgs",
+	}
+	RefParokiTable.ForeignKeys[0].RefTable = RefKecamatanTable
+	RefParokiTable.ForeignKeys[1].RefTable = RefKelurahanTable
+	RefParokiTable.ForeignKeys[2].RefTable = RefKeuskupanTable
+	RefParokiTable.ForeignKeys[3].RefTable = RefKevikepanTable
+	RefParokiTable.ForeignKeys[4].RefTable = RefKotaTable
+	RefParokiTable.ForeignKeys[5].RefTable = RefParokiTable
+	RefParokiTable.Annotation = &entsql.Annotation{
+		Table: "ref_paroki",
+	}
+	AppSettingsTable.Annotation = &entsql.Annotation{
+		Table: "app_settings",
 	}
 	TenantsTable.Annotation = &entsql.Annotation{
 		Table: "tenants",
+	}
+	TenantsTable.Annotation.Checks = map[string]string{
+		"tenants_scope_paroki_chk": "(scope_type = 'keuskupan' AND paroki_id IS NULL) OR (scope_type = 'paroki' AND paroki_id IS NOT NULL)",
 	}
 	TenantMembersTable.ForeignKeys[0].RefTable = TenantsTable
 	TenantMembersTable.Annotation = &entsql.Annotation{
 		Table: "tenant_members",
 	}
-	UmatTable.ForeignKeys[0].RefTable = KeluargaTable
+	UmatTable.ForeignKeys[0].RefTable = UmatKeluargaTable
 	UmatTable.Annotation = &entsql.Annotation{
 		Table: "umat",
 	}
-	UmatDokumenTable.ForeignKeys[0].RefTable = KeluargaTable
+	UmatDokumenTable.ForeignKeys[0].RefTable = UmatKeluargaTable
 	UmatDokumenTable.ForeignKeys[1].RefTable = UmatTable
 	UmatDokumenTable.Annotation = &entsql.Annotation{
 		Table: "umat_dokumen",
 	}
-	UmatReferensiTable.Annotation = &entsql.Annotation{
-		Table: "umat_referensi",
+	UmatDokumenTable.Annotation.Checks = map[string]string{
+		"umat_dokumen_owner_xor": "(umat_id IS NOT NULL) <> (keluarga_id IS NOT NULL)",
 	}
 	UmatSakramenTable.ForeignKeys[0].RefTable = UmatTable
 	UmatSakramenTable.Annotation = &entsql.Annotation{
 		Table: "umat_sakramen",
 	}
+	UsersTable.Annotation = &entsql.Annotation{
+		Table: "users",
+	}
 	UserAccountsTable.ForeignKeys[0].RefTable = UsersTable
+	UserAccountsTable.Annotation = &entsql.Annotation{
+		Table: "user_accounts",
+	}
 	UserDeviceTokensTable.ForeignKeys[0].RefTable = UsersTable
 	UserDeviceTokensTable.ForeignKeys[1].RefTable = UserSessionsTable
+	UserDeviceTokensTable.Annotation = &entsql.Annotation{
+		Table: "user_device_tokens",
+	}
+	UserNotificationLogsTable.Annotation = &entsql.Annotation{
+		Table: "user_notification_logs",
+	}
 	UserOtpsTable.Annotation = &entsql.Annotation{
 		Table: "user_otps",
 	}
 	UserSessionsTable.ForeignKeys[0].RefTable = UsersTable
+	UserSessionsTable.Annotation = &entsql.Annotation{
+		Table: "user_sessions",
+	}
 	UserTokensTable.ForeignKeys[0].RefTable = UsersTable
-	WilayahTable.Annotation = &entsql.Annotation{
-		Table: "wilayah",
+	UserTokensTable.Annotation = &entsql.Annotation{
+		Table: "user_tokens",
+	}
+	TenantWilayahTable.Annotation = &entsql.Annotation{
+		Table: "tenant_wilayah",
 	}
 }

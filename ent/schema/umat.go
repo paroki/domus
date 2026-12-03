@@ -46,7 +46,7 @@ func (Umat) Fields() []ent.Field {
 		field.String("nik_hash").Optional().Nillable(),
 		field.Enum("jenis_kelamin").Values("pria", "wanita"),
 		field.String("tempat_lahir").Optional().Nillable(),
-		field.String("tanggal_lahir").Optional().Nillable(),
+		field.String("tanggal_lahir").Optional().Nillable().Validate(ValidateYYYYMMDD),
 		field.String("golongan_darah").Optional().Nillable(),
 		field.String("suku").Optional().Nillable(),
 		field.String("agama").Optional().Nillable(),
@@ -55,7 +55,7 @@ func (Umat) Fields() []ent.Field {
 		field.String("hubungan_keluarga").Optional().Nillable(),
 		field.String("status_pernikahan").Optional().Nillable(),
 		field.Bool("almarhum").Default(false),
-		field.String("tanggal_meninggal").Optional().Nillable(),
+		field.String("tanggal_meninggal").Optional().Nillable().Validate(ValidateYYYYMMDD),
 		field.String("alamat").Optional().Nillable(),
 		field.UUID("kota_id", uuid.UUID{}).Optional().Nillable(),
 		field.UUID("kecamatan_id", uuid.UUID{}).Optional().Nillable(),
@@ -80,8 +80,10 @@ func (Umat) Edges() []ent.Edge {
 			Ref("anggota").
 			Field("keluarga_id").
 			Unique(),
-		edge.To("sakramen", UmatSakramen.Type),
-		edge.To("dokumen", UmatDokumen.Type),
+		edge.To("sakramen", UmatSakramen.Type).
+			Annotations(entsql.OnDelete(entsql.Cascade)),
+		edge.To("dokumen", UmatDokumen.Type).
+			Annotations(entsql.OnDelete(entsql.Cascade)),
 	}
 }
 

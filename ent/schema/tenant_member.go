@@ -10,7 +10,7 @@ import (
 	"github.com/google/uuid"
 )
 
-// TenantMember links a User ID to a Tenant with a workspace role and module admin flags.
+// TenantMember links a User ID to a Tenant with a workspace role and delegated specialist roles.
 type TenantMember struct {
 	ent.Schema
 }
@@ -36,12 +36,13 @@ func (TenantMember) Fields() []ent.Field {
 		field.UUID("tenant_id", uuid.UUID{}),
 		field.UUID("user_id", uuid.UUID{}),
 		field.Enum("role").Values("admin", "member").Default("member"),
-		field.Bool("umat_admin").Default(false),
-		field.Bool("liturgi_admin").Default(false),
+		field.JSON("roles", []string{}).
+			Default([]string{}).
+			Annotations(entsql.Default("[]")),
 	}
 }
 
-// Edges returns the edges of the TenantMember entity.
+// Edges returns the intra-feature edges of the TenantMember entity.
 func (TenantMember) Edges() []ent.Edge {
 	return []ent.Edge{
 		edge.From("tenant", Tenant.Type).

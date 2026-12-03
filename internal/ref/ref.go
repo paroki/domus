@@ -118,6 +118,14 @@ func (f *Feature) RegisterPermissions(ctx context.Context, e *authz.Enforcer) er
 // KlerusInUseChecker reports whether reference entities or kongregasi codes are referenced by klerus records.
 type KlerusInUseChecker = service.KlerusInUseChecker
 
+// LookupInUseChecker reports whether a lookup (parokiID, category, code) is still referenced by a feature.
+type LookupInUseChecker = service.LookupInUseChecker
+
+// RegisterLookupInUseChecker registers a feature callback checked before soft-deleting a Lookup.
+func (f *Feature) RegisterLookupInUseChecker(fn LookupInUseChecker) {
+	f.service.RegisterLookupInUseChecker(fn)
+}
+
 // GetKeuskupan returns a non-deleted Keuskupan by ID.
 func (f *Feature) GetKeuskupan(ctx context.Context, id uuid.UUID) (*Keuskupan, error) {
 	res, err := f.service.GetKeuskupan(ctx, id)

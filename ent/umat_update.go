@@ -935,6 +935,16 @@ func (_u *UmatUpdate) check() error {
 			return &ValidationError{Name: "jenis_kelamin", err: fmt.Errorf(`ent: validator failed for field "Umat.jenis_kelamin": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.TanggalLahir(); ok {
+		if err := umat.TanggalLahirValidator(v); err != nil {
+			return &ValidationError{Name: "tanggal_lahir", err: fmt.Errorf(`ent: validator failed for field "Umat.tanggal_lahir": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.TanggalMeninggal(); ok {
+		if err := umat.TanggalMeninggalValidator(v); err != nil {
+			return &ValidationError{Name: "tanggal_meninggal", err: fmt.Errorf(`ent: validator failed for field "Umat.tanggal_meninggal": %w`, err)}
+		}
+	}
 	return nil
 }
 
@@ -2219,6 +2229,16 @@ func (_u *UmatUpdateOne) check() error {
 	if v, ok := _u.mutation.JenisKelamin(); ok {
 		if err := umat.JenisKelaminValidator(v); err != nil {
 			return &ValidationError{Name: "jenis_kelamin", err: fmt.Errorf(`ent: validator failed for field "Umat.jenis_kelamin": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.TanggalLahir(); ok {
+		if err := umat.TanggalLahirValidator(v); err != nil {
+			return &ValidationError{Name: "tanggal_lahir", err: fmt.Errorf(`ent: validator failed for field "Umat.tanggal_lahir": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.TanggalMeninggal(); ok {
+		if err := umat.TanggalMeninggalValidator(v); err != nil {
+			return &ValidationError{Name: "tanggal_meninggal", err: fmt.Errorf(`ent: validator failed for field "Umat.tanggal_meninggal": %w`, err)}
 		}
 	}
 	return nil

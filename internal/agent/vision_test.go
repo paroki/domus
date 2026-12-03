@@ -8,7 +8,6 @@ import (
 
 	"github.com/cloudwego/eino/components/model"
 	"github.com/cloudwego/eino/schema"
-	"github.com/paroki/domus/ent/agentprovider"
 	"github.com/paroki/domus/internal/agent"
 	"github.com/paroki/domus/internal/agent/domain"
 	"github.com/paroki/domus/internal/cantus"
@@ -51,7 +50,7 @@ func TestExtractIdentityDocument_FakeChatModel(t *testing.T) {
 
 	prov, err := db.AgentProvider.Create().
 		SetName("Test Vision Provider").
-		SetProvider(agentprovider.ProviderGemini).
+		SetProvider("gemini").
 		SetAPIKey("test-api-key").
 		Save(ctx)
 	require.NoError(t, err)
@@ -118,14 +117,14 @@ func TestExtractCantusPartitur_FakeChatModel(t *testing.T) {
 
 	geminiProv, err := db.AgentProvider.Create().
 		SetName("Gemini Vision").
-		SetProvider(agentprovider.ProviderGemini).
+		SetProvider("gemini").
 		SetAPIKey("test-gemini-key").
 		Save(ctx)
 	require.NoError(t, err)
 
 	openaiProv, err := db.AgentProvider.Create().
 		SetName("OpenAI Fallback").
-		SetProvider(agentprovider.ProviderOpenai).
+		SetProvider("openai").
 		SetAPIKey("test-openai-key").
 		Save(ctx)
 	require.NoError(t, err)

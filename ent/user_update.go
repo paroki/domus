@@ -10,6 +10,7 @@ import (
 
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
+	"entgo.io/ent/dialect/sql/sqljson"
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
 	"github.com/paroki/domus/ent/predicate"
@@ -325,17 +326,15 @@ func (_u *UserUpdate) ClearVerifiedAt() *UserUpdate {
 	return _u
 }
 
-// SetCantusAdmin sets the "cantus_admin" field.
-func (_u *UserUpdate) SetCantusAdmin(v bool) *UserUpdate {
-	_u.mutation.SetCantusAdmin(v)
+// SetRoles sets the "roles" field.
+func (_u *UserUpdate) SetRoles(v []string) *UserUpdate {
+	_u.mutation.SetRoles(v)
 	return _u
 }
 
-// SetNillableCantusAdmin sets the "cantus_admin" field if the given value is not nil.
-func (_u *UserUpdate) SetNillableCantusAdmin(v *bool) *UserUpdate {
-	if v != nil {
-		_u.SetCantusAdmin(*v)
-	}
+// AppendRoles appends value to the "roles" field.
+func (_u *UserUpdate) AppendRoles(v []string) *UserUpdate {
+	_u.mutation.AppendRoles(v)
 	return _u
 }
 
@@ -607,6 +606,11 @@ func (_u *UserUpdate) check() error {
 			return &ValidationError{Name: "gender", err: fmt.Errorf(`ent: validator failed for field "User.gender": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.BirthDate(); ok {
+		if err := user.BirthDateValidator(v); err != nil {
+			return &ValidationError{Name: "birth_date", err: fmt.Errorf(`ent: validator failed for field "User.birth_date": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.Timezone(); ok {
 		if err := user.TimezoneValidator(v); err != nil {
 			return &ValidationError{Name: "timezone", err: fmt.Errorf(`ent: validator failed for field "User.timezone": %w`, err)}
@@ -710,8 +714,13 @@ func (_u *UserUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if _u.mutation.VerifiedAtCleared() {
 		_spec.ClearField(user.FieldVerifiedAt, field.TypeTime)
 	}
-	if value, ok := _u.mutation.CantusAdmin(); ok {
-		_spec.SetField(user.FieldCantusAdmin, field.TypeBool, value)
+	if value, ok := _u.mutation.Roles(); ok {
+		_spec.SetField(user.FieldRoles, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedRoles(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, user.FieldRoles, value)
+		})
 	}
 	if value, ok := _u.mutation.DefaultKeuskupanID(); ok {
 		_spec.SetField(user.FieldDefaultKeuskupanID, field.TypeUUID, value)
@@ -1223,17 +1232,15 @@ func (_u *UserUpdateOne) ClearVerifiedAt() *UserUpdateOne {
 	return _u
 }
 
-// SetCantusAdmin sets the "cantus_admin" field.
-func (_u *UserUpdateOne) SetCantusAdmin(v bool) *UserUpdateOne {
-	_u.mutation.SetCantusAdmin(v)
+// SetRoles sets the "roles" field.
+func (_u *UserUpdateOne) SetRoles(v []string) *UserUpdateOne {
+	_u.mutation.SetRoles(v)
 	return _u
 }
 
-// SetNillableCantusAdmin sets the "cantus_admin" field if the given value is not nil.
-func (_u *UserUpdateOne) SetNillableCantusAdmin(v *bool) *UserUpdateOne {
-	if v != nil {
-		_u.SetCantusAdmin(*v)
-	}
+// AppendRoles appends value to the "roles" field.
+func (_u *UserUpdateOne) AppendRoles(v []string) *UserUpdateOne {
+	_u.mutation.AppendRoles(v)
 	return _u
 }
 
@@ -1518,6 +1525,11 @@ func (_u *UserUpdateOne) check() error {
 			return &ValidationError{Name: "gender", err: fmt.Errorf(`ent: validator failed for field "User.gender": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.BirthDate(); ok {
+		if err := user.BirthDateValidator(v); err != nil {
+			return &ValidationError{Name: "birth_date", err: fmt.Errorf(`ent: validator failed for field "User.birth_date": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.Timezone(); ok {
 		if err := user.TimezoneValidator(v); err != nil {
 			return &ValidationError{Name: "timezone", err: fmt.Errorf(`ent: validator failed for field "User.timezone": %w`, err)}
@@ -1638,8 +1650,13 @@ func (_u *UserUpdateOne) sqlSave(ctx context.Context) (_node *User, err error) {
 	if _u.mutation.VerifiedAtCleared() {
 		_spec.ClearField(user.FieldVerifiedAt, field.TypeTime)
 	}
-	if value, ok := _u.mutation.CantusAdmin(); ok {
-		_spec.SetField(user.FieldCantusAdmin, field.TypeBool, value)
+	if value, ok := _u.mutation.Roles(); ok {
+		_spec.SetField(user.FieldRoles, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedRoles(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, user.FieldRoles, value)
+		})
 	}
 	if value, ok := _u.mutation.DefaultKeuskupanID(); ok {
 		_spec.SetField(user.FieldDefaultKeuskupanID, field.TypeUUID, value)

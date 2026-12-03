@@ -265,16 +265,16 @@ func (_c *KeluargaCreate) SetNillableStatusEkonomi(v *string) *KeluargaCreate {
 	return _c
 }
 
-// SetAktif sets the "aktif" field.
-func (_c *KeluargaCreate) SetAktif(v bool) *KeluargaCreate {
-	_c.mutation.SetAktif(v)
+// SetActive sets the "active" field.
+func (_c *KeluargaCreate) SetActive(v bool) *KeluargaCreate {
+	_c.mutation.SetActive(v)
 	return _c
 }
 
-// SetNillableAktif sets the "aktif" field if the given value is not nil.
-func (_c *KeluargaCreate) SetNillableAktif(v *bool) *KeluargaCreate {
+// SetNillableActive sets the "active" field if the given value is not nil.
+func (_c *KeluargaCreate) SetNillableActive(v *bool) *KeluargaCreate {
 	if v != nil {
-		_c.SetAktif(*v)
+		_c.SetActive(*v)
 	}
 	return _c
 }
@@ -388,9 +388,9 @@ func (_c *KeluargaCreate) defaults() error {
 		v := keluarga.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
 	}
-	if _, ok := _c.mutation.Aktif(); !ok {
-		v := keluarga.DefaultAktif
-		_c.mutation.SetAktif(v)
+	if _, ok := _c.mutation.Active(); !ok {
+		v := keluarga.DefaultActive
+		_c.mutation.SetActive(v)
 	}
 	if _, ok := _c.mutation.ID(); !ok {
 		if keluarga.DefaultID == nil {
@@ -429,8 +429,8 @@ func (_c *KeluargaCreate) check() error {
 			return &ValidationError{Name: "nama_keluarga", err: fmt.Errorf(`ent: validator failed for field "Keluarga.nama_keluarga": %w`, err)}
 		}
 	}
-	if _, ok := _c.mutation.Aktif(); !ok {
-		return &ValidationError{Name: "aktif", err: errors.New(`ent: missing required field "Keluarga.aktif"`)}
+	if _, ok := _c.mutation.Active(); !ok {
+		return &ValidationError{Name: "active", err: errors.New(`ent: missing required field "Keluarga.active"`)}
 	}
 	return nil
 }
@@ -543,9 +543,9 @@ func (_c *KeluargaCreate) createSpec() (*Keluarga, *sqlgraph.CreateSpec) {
 		_spec.SetField(keluarga.FieldStatusEkonomi, field.TypeString, value)
 		_node.StatusEkonomi = &value
 	}
-	if value, ok := _c.mutation.Aktif(); ok {
-		_spec.SetField(keluarga.FieldAktif, field.TypeBool, value)
-		_node.Aktif = value
+	if value, ok := _c.mutation.Active(); ok {
+		_spec.SetField(keluarga.FieldActive, field.TypeBool, value)
+		_node.Active = value
 	}
 	if value, ok := _c.mutation.Catatan(); ok {
 		_spec.SetField(keluarga.FieldCatatan, field.TypeString, value)

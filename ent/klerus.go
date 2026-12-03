@@ -45,9 +45,9 @@ type Klerus struct {
 	// TempatLahir holds the value of the "tempat_lahir" field.
 	TempatLahir *string `json:"tempat_lahir,omitempty"`
 	// TanggalLahir holds the value of the "tanggal_lahir" field.
-	TanggalLahir *time.Time `json:"tanggal_lahir,omitempty"`
+	TanggalLahir *string `json:"tanggal_lahir,omitempty"`
 	// TanggalTahbisan holds the value of the "tanggal_tahbisan" field.
-	TanggalTahbisan *time.Time `json:"tanggal_tahbisan,omitempty"`
+	TanggalTahbisan *string `json:"tanggal_tahbisan,omitempty"`
 	// Telepon holds the value of the "telepon" field.
 	Telepon *string `json:"telepon,omitempty"`
 	// Email holds the value of the "email" field.
@@ -89,9 +89,9 @@ func (*Klerus) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case klerus.FieldCreatedBy, klerus.FieldUpdatedBy, klerus.FieldKeuskupanID, klerus.FieldUserID:
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
-		case klerus.FieldKode, klerus.FieldNama, klerus.FieldTahbisan, klerus.FieldJenis, klerus.FieldKongregasi, klerus.FieldTempatLahir, klerus.FieldTelepon, klerus.FieldEmail, klerus.FieldFotoURL, klerus.FieldStatus, klerus.FieldCatatan:
+		case klerus.FieldKode, klerus.FieldNama, klerus.FieldTahbisan, klerus.FieldJenis, klerus.FieldKongregasi, klerus.FieldTempatLahir, klerus.FieldTanggalLahir, klerus.FieldTanggalTahbisan, klerus.FieldTelepon, klerus.FieldEmail, klerus.FieldFotoURL, klerus.FieldStatus, klerus.FieldCatatan:
 			values[i] = new(sql.NullString)
-		case klerus.FieldCreatedAt, klerus.FieldUpdatedAt, klerus.FieldDeletedAt, klerus.FieldTanggalLahir, klerus.FieldTanggalTahbisan:
+		case klerus.FieldCreatedAt, klerus.FieldUpdatedAt, klerus.FieldDeletedAt:
 			values[i] = new(sql.NullTime)
 		case klerus.FieldID:
 			values[i] = new(uuid.UUID)
@@ -202,18 +202,18 @@ func (_m *Klerus) assignValues(columns []string, values []any) error {
 				*_m.TempatLahir = value.String
 			}
 		case klerus.FieldTanggalLahir:
-			if value, ok := values[i].(*sql.NullTime); !ok {
+			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field tanggal_lahir", values[i])
 			} else if value.Valid {
-				_m.TanggalLahir = new(time.Time)
-				*_m.TanggalLahir = value.Time
+				_m.TanggalLahir = new(string)
+				*_m.TanggalLahir = value.String
 			}
 		case klerus.FieldTanggalTahbisan:
-			if value, ok := values[i].(*sql.NullTime); !ok {
+			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field tanggal_tahbisan", values[i])
 			} else if value.Valid {
-				_m.TanggalTahbisan = new(time.Time)
-				*_m.TanggalTahbisan = value.Time
+				_m.TanggalTahbisan = new(string)
+				*_m.TanggalTahbisan = value.String
 			}
 		case klerus.FieldTelepon:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -345,12 +345,12 @@ func (_m *Klerus) String() string {
 	builder.WriteString(", ")
 	if v := _m.TanggalLahir; v != nil {
 		builder.WriteString("tanggal_lahir=")
-		builder.WriteString(v.Format(time.ANSIC))
+		builder.WriteString(*v)
 	}
 	builder.WriteString(", ")
 	if v := _m.TanggalTahbisan; v != nil {
 		builder.WriteString("tanggal_tahbisan=")
-		builder.WriteString(v.Format(time.ANSIC))
+		builder.WriteString(*v)
 	}
 	builder.WriteString(", ")
 	if v := _m.Telepon; v != nil {

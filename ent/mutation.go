@@ -47,7 +47,6 @@ import (
 	"github.com/paroki/domus/ent/tenantmember"
 	"github.com/paroki/domus/ent/umat"
 	"github.com/paroki/domus/ent/umatdokumen"
-	"github.com/paroki/domus/ent/umatreferensi"
 	"github.com/paroki/domus/ent/umatsakramen"
 	"github.com/paroki/domus/ent/user"
 	"github.com/paroki/domus/ent/useraccount"
@@ -101,7 +100,6 @@ const (
 	TypeTenantMember                     = "TenantMember"
 	TypeUmat                             = "Umat"
 	TypeUmatDokumen                      = "UmatDokumen"
-	TypeUmatReferensi                    = "UmatReferensi"
 	TypeUmatSakramen                     = "UmatSakramen"
 	TypeUser                             = "User"
 	TypeUserAccount                      = "UserAccount"
@@ -116,22 +114,24 @@ const (
 // AgentMemoryMutation represents an operation that mutates the AgentMemory nodes in the graph.
 type AgentMemoryMutation struct {
 	config
-	op                Op
-	typ               string
-	id                *uuid.UUID
-	created_at        *time.Time
-	updated_at        *time.Time
-	created_by        *uuid.UUID
-	updated_by        *uuid.UUID
-	paroki_id         *uuid.UUID
-	user_id           *uuid.UUID
-	category          *agentmemory.Category
-	content           *string
-	source_session_id *uuid.UUID
-	clearedFields     map[string]struct{}
-	done              bool
-	oldValue          func(context.Context) (*AgentMemory, error)
-	predicates        []predicate.AgentMemory
+	op                    Op
+	typ                   string
+	id                    *uuid.UUID
+	created_at            *time.Time
+	updated_at            *time.Time
+	created_by            *uuid.UUID
+	updated_by            *uuid.UUID
+	paroki_id             *uuid.UUID
+	user_id               *uuid.UUID
+	category              *agentmemory.Category
+	content               *string
+	embedding             *schema.Halfvec
+	clearedFields         map[string]struct{}
+	source_session        *uuid.UUID
+	clearedsource_session bool
+	done                  bool
+	oldValue              func(context.Context) (*AgentMemory, error)
+	predicates            []predicate.AgentMemory
 }
 
 var _ ent.Mutation = (*AgentMemoryMutation)(nil)
@@ -554,12 +554,12 @@ func (m *AgentMemoryMutation) ResetContent() {
 
 // SetSourceSessionID sets the "source_session_id" field.
 func (m *AgentMemoryMutation) SetSourceSessionID(u uuid.UUID) {
-	m.source_session_id = &u
+	m.source_session = &u
 }
 
 // SourceSessionID returns the value of the "source_session_id" field in the mutation.
 func (m *AgentMemoryMutation) SourceSessionID() (r uuid.UUID, exists bool) {
-	v := m.source_session_id
+	v := m.source_session
 	if v == nil {
 		return
 	}
@@ -585,7 +585,7 @@ func (m *AgentMemoryMutation) OldSourceSessionID(ctx context.Context) (v *uuid.U
 
 // ClearSourceSessionID clears the value of the "source_session_id" field.
 func (m *AgentMemoryMutation) ClearSourceSessionID() {
-	m.source_session_id = nil
+	m.source_session = nil
 	m.clearedFields[agentmemory.FieldSourceSessionID] = struct{}{}
 }
 
@@ -597,8 +597,84 @@ func (m *AgentMemoryMutation) SourceSessionIDCleared() bool {
 
 // ResetSourceSessionID resets all changes to the "source_session_id" field.
 func (m *AgentMemoryMutation) ResetSourceSessionID() {
-	m.source_session_id = nil
+	m.source_session = nil
 	delete(m.clearedFields, agentmemory.FieldSourceSessionID)
+}
+
+// SetEmbedding sets the "embedding" field.
+func (m *AgentMemoryMutation) SetEmbedding(s schema.Halfvec) {
+	m.embedding = &s
+}
+
+// Embedding returns the value of the "embedding" field in the mutation.
+func (m *AgentMemoryMutation) Embedding() (r schema.Halfvec, exists bool) {
+	v := m.embedding
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEmbedding returns the old "embedding" field's value of the AgentMemory entity.
+// If the AgentMemory object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AgentMemoryMutation) OldEmbedding(ctx context.Context) (v *schema.Halfvec, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEmbedding is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEmbedding requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEmbedding: %w", err)
+	}
+	return oldValue.Embedding, nil
+}
+
+// ClearEmbedding clears the value of the "embedding" field.
+func (m *AgentMemoryMutation) ClearEmbedding() {
+	m.embedding = nil
+	m.clearedFields[agentmemory.FieldEmbedding] = struct{}{}
+}
+
+// EmbeddingCleared returns if the "embedding" field was cleared in this mutation.
+func (m *AgentMemoryMutation) EmbeddingCleared() bool {
+	_, ok := m.clearedFields[agentmemory.FieldEmbedding]
+	return ok
+}
+
+// ResetEmbedding resets all changes to the "embedding" field.
+func (m *AgentMemoryMutation) ResetEmbedding() {
+	m.embedding = nil
+	delete(m.clearedFields, agentmemory.FieldEmbedding)
+}
+
+// ClearSourceSession clears the "source_session" edge to the AgentSession entity.
+func (m *AgentMemoryMutation) ClearSourceSession() {
+	m.clearedsource_session = true
+	m.clearedFields[agentmemory.FieldSourceSessionID] = struct{}{}
+}
+
+// SourceSessionCleared reports if the "source_session" edge to the AgentSession entity was cleared.
+func (m *AgentMemoryMutation) SourceSessionCleared() bool {
+	return m.SourceSessionIDCleared() || m.clearedsource_session
+}
+
+// SourceSessionIDs returns the "source_session" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// SourceSessionID instead. It exists only for internal usage by the builders.
+func (m *AgentMemoryMutation) SourceSessionIDs() (ids []uuid.UUID) {
+	if id := m.source_session; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetSourceSession resets all changes to the "source_session" edge.
+func (m *AgentMemoryMutation) ResetSourceSession() {
+	m.source_session = nil
+	m.clearedsource_session = false
 }
 
 // Where appends a list predicates to the AgentMemoryMutation builder.
@@ -635,7 +711,7 @@ func (m *AgentMemoryMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *AgentMemoryMutation) Fields() []string {
-	fields := make([]string, 0, 9)
+	fields := make([]string, 0, 10)
 	if m.created_at != nil {
 		fields = append(fields, agentmemory.FieldCreatedAt)
 	}
@@ -660,8 +736,11 @@ func (m *AgentMemoryMutation) Fields() []string {
 	if m.content != nil {
 		fields = append(fields, agentmemory.FieldContent)
 	}
-	if m.source_session_id != nil {
+	if m.source_session != nil {
 		fields = append(fields, agentmemory.FieldSourceSessionID)
+	}
+	if m.embedding != nil {
+		fields = append(fields, agentmemory.FieldEmbedding)
 	}
 	return fields
 }
@@ -689,6 +768,8 @@ func (m *AgentMemoryMutation) Field(name string) (ent.Value, bool) {
 		return m.Content()
 	case agentmemory.FieldSourceSessionID:
 		return m.SourceSessionID()
+	case agentmemory.FieldEmbedding:
+		return m.Embedding()
 	}
 	return nil, false
 }
@@ -716,6 +797,8 @@ func (m *AgentMemoryMutation) OldField(ctx context.Context, name string) (ent.Va
 		return m.OldContent(ctx)
 	case agentmemory.FieldSourceSessionID:
 		return m.OldSourceSessionID(ctx)
+	case agentmemory.FieldEmbedding:
+		return m.OldEmbedding(ctx)
 	}
 	return nil, fmt.Errorf("unknown AgentMemory field %s", name)
 }
@@ -788,6 +871,13 @@ func (m *AgentMemoryMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetSourceSessionID(v)
 		return nil
+	case agentmemory.FieldEmbedding:
+		v, ok := value.(schema.Halfvec)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEmbedding(v)
+		return nil
 	}
 	return fmt.Errorf("unknown AgentMemory field %s", name)
 }
@@ -827,6 +917,9 @@ func (m *AgentMemoryMutation) ClearedFields() []string {
 	if m.FieldCleared(agentmemory.FieldSourceSessionID) {
 		fields = append(fields, agentmemory.FieldSourceSessionID)
 	}
+	if m.FieldCleared(agentmemory.FieldEmbedding) {
+		fields = append(fields, agentmemory.FieldEmbedding)
+	}
 	return fields
 }
 
@@ -849,6 +942,9 @@ func (m *AgentMemoryMutation) ClearField(name string) error {
 		return nil
 	case agentmemory.FieldSourceSessionID:
 		m.ClearSourceSessionID()
+		return nil
+	case agentmemory.FieldEmbedding:
+		m.ClearEmbedding()
 		return nil
 	}
 	return fmt.Errorf("unknown AgentMemory nullable field %s", name)
@@ -885,25 +981,37 @@ func (m *AgentMemoryMutation) ResetField(name string) error {
 	case agentmemory.FieldSourceSessionID:
 		m.ResetSourceSessionID()
 		return nil
+	case agentmemory.FieldEmbedding:
+		m.ResetEmbedding()
+		return nil
 	}
 	return fmt.Errorf("unknown AgentMemory field %s", name)
 }
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *AgentMemoryMutation) AddedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 1)
+	if m.source_session != nil {
+		edges = append(edges, agentmemory.EdgeSourceSession)
+	}
 	return edges
 }
 
 // AddedIDs returns all IDs (to other nodes) that were added for the given edge
 // name in this mutation.
 func (m *AgentMemoryMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case agentmemory.EdgeSourceSession:
+		if id := m.source_session; id != nil {
+			return []ent.Value{*id}
+		}
+	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *AgentMemoryMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 1)
 	return edges
 }
 
@@ -915,25 +1023,42 @@ func (m *AgentMemoryMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *AgentMemoryMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 1)
+	if m.clearedsource_session {
+		edges = append(edges, agentmemory.EdgeSourceSession)
+	}
 	return edges
 }
 
 // EdgeCleared returns a boolean which indicates if the edge with the given name
 // was cleared in this mutation.
 func (m *AgentMemoryMutation) EdgeCleared(name string) bool {
+	switch name {
+	case agentmemory.EdgeSourceSession:
+		return m.clearedsource_session
+	}
 	return false
 }
 
 // ClearEdge clears the value of the edge with the given name. It returns an error
 // if that edge is not defined in the schema.
 func (m *AgentMemoryMutation) ClearEdge(name string) error {
+	switch name {
+	case agentmemory.EdgeSourceSession:
+		m.ClearSourceSession()
+		return nil
+	}
 	return fmt.Errorf("unknown AgentMemory unique edge %s", name)
 }
 
 // ResetEdge resets all changes to the edge with the given name in this mutation.
 // It returns an error if the edge is not defined in the schema.
 func (m *AgentMemoryMutation) ResetEdge(name string) error {
+	switch name {
+	case agentmemory.EdgeSourceSession:
+		m.ResetSourceSession()
+		return nil
+	}
 	return fmt.Errorf("unknown AgentMemory edge %s", name)
 }
 
@@ -2162,24 +2287,27 @@ func (m *AgentMessageMutation) ResetEdge(name string) error {
 // AgentProviderMutation represents an operation that mutates the AgentProvider nodes in the graph.
 type AgentProviderMutation struct {
 	config
-	op            Op
-	typ           string
-	id            *uuid.UUID
-	created_at    *time.Time
-	updated_at    *time.Time
-	created_by    *uuid.UUID
-	updated_by    *uuid.UUID
-	name          *string
-	description   *string
-	provider      *agentprovider.Provider
-	api_key       *string
-	base_url      *string
-	models        *[]schema.AgentProviderModel
-	appendmodels  []schema.AgentProviderModel
-	clearedFields map[string]struct{}
-	done          bool
-	oldValue      func(context.Context) (*AgentProvider, error)
-	predicates    []predicate.AgentProvider
+	op              Op
+	typ             string
+	id              *uuid.UUID
+	created_at      *time.Time
+	updated_at      *time.Time
+	created_by      *uuid.UUID
+	updated_by      *uuid.UUID
+	name            *string
+	description     *string
+	provider        *string
+	api_key         *string
+	base_url        *string
+	models          *[]schema.AgentProviderModel
+	appendmodels    []schema.AgentProviderModel
+	clearedFields   map[string]struct{}
+	sessions        map[uuid.UUID]struct{}
+	removedsessions map[uuid.UUID]struct{}
+	clearedsessions bool
+	done            bool
+	oldValue        func(context.Context) (*AgentProvider, error)
+	predicates      []predicate.AgentProvider
 }
 
 var _ ent.Mutation = (*AgentProviderMutation)(nil)
@@ -2529,12 +2657,12 @@ func (m *AgentProviderMutation) ResetDescription() {
 }
 
 // SetProvider sets the "provider" field.
-func (m *AgentProviderMutation) SetProvider(a agentprovider.Provider) {
-	m.provider = &a
+func (m *AgentProviderMutation) SetProvider(s string) {
+	m.provider = &s
 }
 
 // Provider returns the value of the "provider" field in the mutation.
-func (m *AgentProviderMutation) Provider() (r agentprovider.Provider, exists bool) {
+func (m *AgentProviderMutation) Provider() (r string, exists bool) {
 	v := m.provider
 	if v == nil {
 		return
@@ -2545,7 +2673,7 @@ func (m *AgentProviderMutation) Provider() (r agentprovider.Provider, exists boo
 // OldProvider returns the old "provider" field's value of the AgentProvider entity.
 // If the AgentProvider object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *AgentProviderMutation) OldProvider(ctx context.Context) (v agentprovider.Provider, err error) {
+func (m *AgentProviderMutation) OldProvider(ctx context.Context) (v string, err error) {
 	if !m.op.Is(OpUpdateOne) {
 		return v, errors.New("OldProvider is only allowed on UpdateOne operations")
 	}
@@ -2685,6 +2813,60 @@ func (m *AgentProviderMutation) AppendedModels() ([]schema.AgentProviderModel, b
 func (m *AgentProviderMutation) ResetModels() {
 	m.models = nil
 	m.appendmodels = nil
+}
+
+// AddSessionIDs adds the "sessions" edge to the AgentSession entity by ids.
+func (m *AgentProviderMutation) AddSessionIDs(ids ...uuid.UUID) {
+	if m.sessions == nil {
+		m.sessions = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		m.sessions[ids[i]] = struct{}{}
+	}
+}
+
+// ClearSessions clears the "sessions" edge to the AgentSession entity.
+func (m *AgentProviderMutation) ClearSessions() {
+	m.clearedsessions = true
+}
+
+// SessionsCleared reports if the "sessions" edge to the AgentSession entity was cleared.
+func (m *AgentProviderMutation) SessionsCleared() bool {
+	return m.clearedsessions
+}
+
+// RemoveSessionIDs removes the "sessions" edge to the AgentSession entity by IDs.
+func (m *AgentProviderMutation) RemoveSessionIDs(ids ...uuid.UUID) {
+	if m.removedsessions == nil {
+		m.removedsessions = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		delete(m.sessions, ids[i])
+		m.removedsessions[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedSessions returns the removed IDs of the "sessions" edge to the AgentSession entity.
+func (m *AgentProviderMutation) RemovedSessionsIDs() (ids []uuid.UUID) {
+	for id := range m.removedsessions {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// SessionsIDs returns the "sessions" edge IDs in the mutation.
+func (m *AgentProviderMutation) SessionsIDs() (ids []uuid.UUID) {
+	for id := range m.sessions {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetSessions resets all changes to the "sessions" edge.
+func (m *AgentProviderMutation) ResetSessions() {
+	m.sessions = nil
+	m.clearedsessions = false
+	m.removedsessions = nil
 }
 
 // Where appends a list predicates to the AgentProviderMutation builder.
@@ -2861,7 +3043,7 @@ func (m *AgentProviderMutation) SetField(name string, value ent.Value) error {
 		m.SetDescription(v)
 		return nil
 	case agentprovider.FieldProvider:
-		v, ok := value.(agentprovider.Provider)
+		v, ok := value.(string)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
@@ -2988,49 +3170,85 @@ func (m *AgentProviderMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *AgentProviderMutation) AddedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 1)
+	if m.sessions != nil {
+		edges = append(edges, agentprovider.EdgeSessions)
+	}
 	return edges
 }
 
 // AddedIDs returns all IDs (to other nodes) that were added for the given edge
 // name in this mutation.
 func (m *AgentProviderMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case agentprovider.EdgeSessions:
+		ids := make([]ent.Value, 0, len(m.sessions))
+		for id := range m.sessions {
+			ids = append(ids, id)
+		}
+		return ids
+	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *AgentProviderMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 1)
+	if m.removedsessions != nil {
+		edges = append(edges, agentprovider.EdgeSessions)
+	}
 	return edges
 }
 
 // RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
 // the given name in this mutation.
 func (m *AgentProviderMutation) RemovedIDs(name string) []ent.Value {
+	switch name {
+	case agentprovider.EdgeSessions:
+		ids := make([]ent.Value, 0, len(m.removedsessions))
+		for id := range m.removedsessions {
+			ids = append(ids, id)
+		}
+		return ids
+	}
 	return nil
 }
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *AgentProviderMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 0)
+	edges := make([]string, 0, 1)
+	if m.clearedsessions {
+		edges = append(edges, agentprovider.EdgeSessions)
+	}
 	return edges
 }
 
 // EdgeCleared returns a boolean which indicates if the edge with the given name
 // was cleared in this mutation.
 func (m *AgentProviderMutation) EdgeCleared(name string) bool {
+	switch name {
+	case agentprovider.EdgeSessions:
+		return m.clearedsessions
+	}
 	return false
 }
 
 // ClearEdge clears the value of the edge with the given name. It returns an error
 // if that edge is not defined in the schema.
 func (m *AgentProviderMutation) ClearEdge(name string) error {
+	switch name {
+	}
 	return fmt.Errorf("unknown AgentProvider unique edge %s", name)
 }
 
 // ResetEdge resets all changes to the edge with the given name in this mutation.
 // It returns an error if the edge is not defined in the schema.
 func (m *AgentProviderMutation) ResetEdge(name string) error {
+	switch name {
+	case agentprovider.EdgeSessions:
+		m.ResetSessions()
+		return nil
+	}
 	return fmt.Errorf("unknown AgentProvider edge %s", name)
 }
 
@@ -3048,13 +3266,17 @@ type AgentSessionMutation struct {
 	paroki_id       *uuid.UUID
 	user_id         *uuid.UUID
 	title           *string
-	provider_id     *uuid.UUID
 	model_id        *string
 	last_message_at *time.Time
 	clearedFields   map[string]struct{}
+	provider        *uuid.UUID
+	clearedprovider bool
 	messages        map[uuid.UUID]struct{}
 	removedmessages map[uuid.UUID]struct{}
 	clearedmessages bool
+	memories        map[uuid.UUID]struct{}
+	removedmemories map[uuid.UUID]struct{}
+	clearedmemories bool
 	done            bool
 	oldValue        func(context.Context) (*AgentSession, error)
 	predicates      []predicate.AgentSession
@@ -3493,12 +3715,12 @@ func (m *AgentSessionMutation) ResetTitle() {
 
 // SetProviderID sets the "provider_id" field.
 func (m *AgentSessionMutation) SetProviderID(u uuid.UUID) {
-	m.provider_id = &u
+	m.provider = &u
 }
 
 // ProviderID returns the value of the "provider_id" field in the mutation.
 func (m *AgentSessionMutation) ProviderID() (r uuid.UUID, exists bool) {
-	v := m.provider_id
+	v := m.provider
 	if v == nil {
 		return
 	}
@@ -3524,7 +3746,7 @@ func (m *AgentSessionMutation) OldProviderID(ctx context.Context) (v *uuid.UUID,
 
 // ClearProviderID clears the value of the "provider_id" field.
 func (m *AgentSessionMutation) ClearProviderID() {
-	m.provider_id = nil
+	m.provider = nil
 	m.clearedFields[agentsession.FieldProviderID] = struct{}{}
 }
 
@@ -3536,7 +3758,7 @@ func (m *AgentSessionMutation) ProviderIDCleared() bool {
 
 // ResetProviderID resets all changes to the "provider_id" field.
 func (m *AgentSessionMutation) ResetProviderID() {
-	m.provider_id = nil
+	m.provider = nil
 	delete(m.clearedFields, agentsession.FieldProviderID)
 }
 
@@ -3625,6 +3847,33 @@ func (m *AgentSessionMutation) ResetLastMessageAt() {
 	m.last_message_at = nil
 }
 
+// ClearProvider clears the "provider" edge to the AgentProvider entity.
+func (m *AgentSessionMutation) ClearProvider() {
+	m.clearedprovider = true
+	m.clearedFields[agentsession.FieldProviderID] = struct{}{}
+}
+
+// ProviderCleared reports if the "provider" edge to the AgentProvider entity was cleared.
+func (m *AgentSessionMutation) ProviderCleared() bool {
+	return m.ProviderIDCleared() || m.clearedprovider
+}
+
+// ProviderIDs returns the "provider" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// ProviderID instead. It exists only for internal usage by the builders.
+func (m *AgentSessionMutation) ProviderIDs() (ids []uuid.UUID) {
+	if id := m.provider; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetProvider resets all changes to the "provider" edge.
+func (m *AgentSessionMutation) ResetProvider() {
+	m.provider = nil
+	m.clearedprovider = false
+}
+
 // AddMessageIDs adds the "messages" edge to the AgentMessage entity by ids.
 func (m *AgentSessionMutation) AddMessageIDs(ids ...uuid.UUID) {
 	if m.messages == nil {
@@ -3677,6 +3926,60 @@ func (m *AgentSessionMutation) ResetMessages() {
 	m.messages = nil
 	m.clearedmessages = false
 	m.removedmessages = nil
+}
+
+// AddMemoryIDs adds the "memories" edge to the AgentMemory entity by ids.
+func (m *AgentSessionMutation) AddMemoryIDs(ids ...uuid.UUID) {
+	if m.memories == nil {
+		m.memories = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		m.memories[ids[i]] = struct{}{}
+	}
+}
+
+// ClearMemories clears the "memories" edge to the AgentMemory entity.
+func (m *AgentSessionMutation) ClearMemories() {
+	m.clearedmemories = true
+}
+
+// MemoriesCleared reports if the "memories" edge to the AgentMemory entity was cleared.
+func (m *AgentSessionMutation) MemoriesCleared() bool {
+	return m.clearedmemories
+}
+
+// RemoveMemoryIDs removes the "memories" edge to the AgentMemory entity by IDs.
+func (m *AgentSessionMutation) RemoveMemoryIDs(ids ...uuid.UUID) {
+	if m.removedmemories == nil {
+		m.removedmemories = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		delete(m.memories, ids[i])
+		m.removedmemories[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedMemories returns the removed IDs of the "memories" edge to the AgentMemory entity.
+func (m *AgentSessionMutation) RemovedMemoriesIDs() (ids []uuid.UUID) {
+	for id := range m.removedmemories {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// MemoriesIDs returns the "memories" edge IDs in the mutation.
+func (m *AgentSessionMutation) MemoriesIDs() (ids []uuid.UUID) {
+	for id := range m.memories {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetMemories resets all changes to the "memories" edge.
+func (m *AgentSessionMutation) ResetMemories() {
+	m.memories = nil
+	m.clearedmemories = false
+	m.removedmemories = nil
 }
 
 // Where appends a list predicates to the AgentSessionMutation builder.
@@ -3738,7 +4041,7 @@ func (m *AgentSessionMutation) Fields() []string {
 	if m.title != nil {
 		fields = append(fields, agentsession.FieldTitle)
 	}
-	if m.provider_id != nil {
+	if m.provider != nil {
 		fields = append(fields, agentsession.FieldProviderID)
 	}
 	if m.model_id != nil {
@@ -4015,9 +4318,15 @@ func (m *AgentSessionMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *AgentSessionMutation) AddedEdges() []string {
-	edges := make([]string, 0, 1)
+	edges := make([]string, 0, 3)
+	if m.provider != nil {
+		edges = append(edges, agentsession.EdgeProvider)
+	}
 	if m.messages != nil {
 		edges = append(edges, agentsession.EdgeMessages)
+	}
+	if m.memories != nil {
+		edges = append(edges, agentsession.EdgeMemories)
 	}
 	return edges
 }
@@ -4026,9 +4335,19 @@ func (m *AgentSessionMutation) AddedEdges() []string {
 // name in this mutation.
 func (m *AgentSessionMutation) AddedIDs(name string) []ent.Value {
 	switch name {
+	case agentsession.EdgeProvider:
+		if id := m.provider; id != nil {
+			return []ent.Value{*id}
+		}
 	case agentsession.EdgeMessages:
 		ids := make([]ent.Value, 0, len(m.messages))
 		for id := range m.messages {
+			ids = append(ids, id)
+		}
+		return ids
+	case agentsession.EdgeMemories:
+		ids := make([]ent.Value, 0, len(m.memories))
+		for id := range m.memories {
 			ids = append(ids, id)
 		}
 		return ids
@@ -4038,9 +4357,12 @@ func (m *AgentSessionMutation) AddedIDs(name string) []ent.Value {
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *AgentSessionMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 1)
+	edges := make([]string, 0, 3)
 	if m.removedmessages != nil {
 		edges = append(edges, agentsession.EdgeMessages)
+	}
+	if m.removedmemories != nil {
+		edges = append(edges, agentsession.EdgeMemories)
 	}
 	return edges
 }
@@ -4055,15 +4377,27 @@ func (m *AgentSessionMutation) RemovedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case agentsession.EdgeMemories:
+		ids := make([]ent.Value, 0, len(m.removedmemories))
+		for id := range m.removedmemories {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *AgentSessionMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 1)
+	edges := make([]string, 0, 3)
+	if m.clearedprovider {
+		edges = append(edges, agentsession.EdgeProvider)
+	}
 	if m.clearedmessages {
 		edges = append(edges, agentsession.EdgeMessages)
+	}
+	if m.clearedmemories {
+		edges = append(edges, agentsession.EdgeMemories)
 	}
 	return edges
 }
@@ -4072,8 +4406,12 @@ func (m *AgentSessionMutation) ClearedEdges() []string {
 // was cleared in this mutation.
 func (m *AgentSessionMutation) EdgeCleared(name string) bool {
 	switch name {
+	case agentsession.EdgeProvider:
+		return m.clearedprovider
 	case agentsession.EdgeMessages:
 		return m.clearedmessages
+	case agentsession.EdgeMemories:
+		return m.clearedmemories
 	}
 	return false
 }
@@ -4082,6 +4420,9 @@ func (m *AgentSessionMutation) EdgeCleared(name string) bool {
 // if that edge is not defined in the schema.
 func (m *AgentSessionMutation) ClearEdge(name string) error {
 	switch name {
+	case agentsession.EdgeProvider:
+		m.ClearProvider()
+		return nil
 	}
 	return fmt.Errorf("unknown AgentSession unique edge %s", name)
 }
@@ -4090,8 +4431,14 @@ func (m *AgentSessionMutation) ClearEdge(name string) error {
 // It returns an error if the edge is not defined in the schema.
 func (m *AgentSessionMutation) ResetEdge(name string) error {
 	switch name {
+	case agentsession.EdgeProvider:
+		m.ResetProvider()
+		return nil
 	case agentsession.EdgeMessages:
 		m.ResetMessages()
+		return nil
+	case agentsession.EdgeMemories:
+		m.ResetMemories()
 		return nil
 	}
 	return fmt.Errorf("unknown AgentSession edge %s", name)
@@ -10739,7 +11086,7 @@ type KeluargaMutation struct {
 	kode_pos         *string
 	status_rumah     *string
 	status_ekonomi   *string
-	aktif            *bool
+	active           *bool
 	catatan          *string
 	clearedFields    map[string]struct{}
 	anggota          map[uuid.UUID]struct{}
@@ -11723,40 +12070,40 @@ func (m *KeluargaMutation) ResetStatusEkonomi() {
 	delete(m.clearedFields, keluarga.FieldStatusEkonomi)
 }
 
-// SetAktif sets the "aktif" field.
-func (m *KeluargaMutation) SetAktif(b bool) {
-	m.aktif = &b
+// SetActive sets the "active" field.
+func (m *KeluargaMutation) SetActive(b bool) {
+	m.active = &b
 }
 
-// Aktif returns the value of the "aktif" field in the mutation.
-func (m *KeluargaMutation) Aktif() (r bool, exists bool) {
-	v := m.aktif
+// Active returns the value of the "active" field in the mutation.
+func (m *KeluargaMutation) Active() (r bool, exists bool) {
+	v := m.active
 	if v == nil {
 		return
 	}
 	return *v, true
 }
 
-// OldAktif returns the old "aktif" field's value of the Keluarga entity.
+// OldActive returns the old "active" field's value of the Keluarga entity.
 // If the Keluarga object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *KeluargaMutation) OldAktif(ctx context.Context) (v bool, err error) {
+func (m *KeluargaMutation) OldActive(ctx context.Context) (v bool, err error) {
 	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldAktif is only allowed on UpdateOne operations")
+		return v, errors.New("OldActive is only allowed on UpdateOne operations")
 	}
 	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldAktif requires an ID field in the mutation")
+		return v, errors.New("OldActive requires an ID field in the mutation")
 	}
 	oldValue, err := m.oldValue(ctx)
 	if err != nil {
-		return v, fmt.Errorf("querying old value for OldAktif: %w", err)
+		return v, fmt.Errorf("querying old value for OldActive: %w", err)
 	}
-	return oldValue.Aktif, nil
+	return oldValue.Active, nil
 }
 
-// ResetAktif resets all changes to the "aktif" field.
-func (m *KeluargaMutation) ResetAktif() {
-	m.aktif = nil
+// ResetActive resets all changes to the "active" field.
+func (m *KeluargaMutation) ResetActive() {
+	m.active = nil
 }
 
 // SetCatatan sets the "catatan" field.
@@ -12008,8 +12355,8 @@ func (m *KeluargaMutation) Fields() []string {
 	if m.status_ekonomi != nil {
 		fields = append(fields, keluarga.FieldStatusEkonomi)
 	}
-	if m.aktif != nil {
-		fields = append(fields, keluarga.FieldAktif)
+	if m.active != nil {
+		fields = append(fields, keluarga.FieldActive)
 	}
 	if m.catatan != nil {
 		fields = append(fields, keluarga.FieldCatatan)
@@ -12060,8 +12407,8 @@ func (m *KeluargaMutation) Field(name string) (ent.Value, bool) {
 		return m.StatusRumah()
 	case keluarga.FieldStatusEkonomi:
 		return m.StatusEkonomi()
-	case keluarga.FieldAktif:
-		return m.Aktif()
+	case keluarga.FieldActive:
+		return m.Active()
 	case keluarga.FieldCatatan:
 		return m.Catatan()
 	}
@@ -12111,8 +12458,8 @@ func (m *KeluargaMutation) OldField(ctx context.Context, name string) (ent.Value
 		return m.OldStatusRumah(ctx)
 	case keluarga.FieldStatusEkonomi:
 		return m.OldStatusEkonomi(ctx)
-	case keluarga.FieldAktif:
-		return m.OldAktif(ctx)
+	case keluarga.FieldActive:
+		return m.OldActive(ctx)
 	case keluarga.FieldCatatan:
 		return m.OldCatatan(ctx)
 	}
@@ -12257,12 +12604,12 @@ func (m *KeluargaMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetStatusEkonomi(v)
 		return nil
-	case keluarga.FieldAktif:
+	case keluarga.FieldActive:
 		v, ok := value.(bool)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
-		m.SetAktif(v)
+		m.SetActive(v)
 		return nil
 	case keluarga.FieldCatatan:
 		v, ok := value.(string)
@@ -12470,8 +12817,8 @@ func (m *KeluargaMutation) ResetField(name string) error {
 	case keluarga.FieldStatusEkonomi:
 		m.ResetStatusEkonomi()
 		return nil
-	case keluarga.FieldAktif:
-		m.ResetAktif()
+	case keluarga.FieldActive:
+		m.ResetActive()
 		return nil
 	case keluarga.FieldCatatan:
 		m.ResetCatatan()
@@ -17208,8 +17555,8 @@ type KlerusMutation struct {
 	keuskupan_id     *uuid.UUID
 	user_id          *uuid.UUID
 	tempat_lahir     *string
-	tanggal_lahir    *time.Time
-	tanggal_tahbisan *time.Time
+	tanggal_lahir    *string
+	tanggal_tahbisan *string
 	telepon          *string
 	email            *string
 	foto_url         *string
@@ -17888,12 +18235,12 @@ func (m *KlerusMutation) ResetTempatLahir() {
 }
 
 // SetTanggalLahir sets the "tanggal_lahir" field.
-func (m *KlerusMutation) SetTanggalLahir(t time.Time) {
-	m.tanggal_lahir = &t
+func (m *KlerusMutation) SetTanggalLahir(s string) {
+	m.tanggal_lahir = &s
 }
 
 // TanggalLahir returns the value of the "tanggal_lahir" field in the mutation.
-func (m *KlerusMutation) TanggalLahir() (r time.Time, exists bool) {
+func (m *KlerusMutation) TanggalLahir() (r string, exists bool) {
 	v := m.tanggal_lahir
 	if v == nil {
 		return
@@ -17904,7 +18251,7 @@ func (m *KlerusMutation) TanggalLahir() (r time.Time, exists bool) {
 // OldTanggalLahir returns the old "tanggal_lahir" field's value of the Klerus entity.
 // If the Klerus object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *KlerusMutation) OldTanggalLahir(ctx context.Context) (v *time.Time, err error) {
+func (m *KlerusMutation) OldTanggalLahir(ctx context.Context) (v *string, err error) {
 	if !m.op.Is(OpUpdateOne) {
 		return v, errors.New("OldTanggalLahir is only allowed on UpdateOne operations")
 	}
@@ -17937,12 +18284,12 @@ func (m *KlerusMutation) ResetTanggalLahir() {
 }
 
 // SetTanggalTahbisan sets the "tanggal_tahbisan" field.
-func (m *KlerusMutation) SetTanggalTahbisan(t time.Time) {
-	m.tanggal_tahbisan = &t
+func (m *KlerusMutation) SetTanggalTahbisan(s string) {
+	m.tanggal_tahbisan = &s
 }
 
 // TanggalTahbisan returns the value of the "tanggal_tahbisan" field in the mutation.
-func (m *KlerusMutation) TanggalTahbisan() (r time.Time, exists bool) {
+func (m *KlerusMutation) TanggalTahbisan() (r string, exists bool) {
 	v := m.tanggal_tahbisan
 	if v == nil {
 		return
@@ -17953,7 +18300,7 @@ func (m *KlerusMutation) TanggalTahbisan() (r time.Time, exists bool) {
 // OldTanggalTahbisan returns the old "tanggal_tahbisan" field's value of the Klerus entity.
 // If the Klerus object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *KlerusMutation) OldTanggalTahbisan(ctx context.Context) (v *time.Time, err error) {
+func (m *KlerusMutation) OldTanggalTahbisan(ctx context.Context) (v *string, err error) {
 	if !m.op.Is(OpUpdateOne) {
 		return v, errors.New("OldTanggalTahbisan is only allowed on UpdateOne operations")
 	}
@@ -18564,14 +18911,14 @@ func (m *KlerusMutation) SetField(name string, value ent.Value) error {
 		m.SetTempatLahir(v)
 		return nil
 	case klerus.FieldTanggalLahir:
-		v, ok := value.(time.Time)
+		v, ok := value.(string)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetTanggalLahir(v)
 		return nil
 	case klerus.FieldTanggalTahbisan:
-		v, ok := value.(time.Time)
+		v, ok := value.(string)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
@@ -18907,9 +19254,9 @@ type KlerusPenugasanMutation struct {
 	jabatan            *kleruspenugasan.Jabatan
 	keterangan_jabatan *string
 	nomor_sk           *string
-	tanggal_mulai      *time.Time
-	tanggal_selesai    *time.Time
-	aktif              *bool
+	tanggal_mulai      *string
+	tanggal_selesai    *string
+	active             *bool
 	catatan            *string
 	clearedFields      map[string]struct{}
 	klerus             *uuid.UUID
@@ -19547,12 +19894,12 @@ func (m *KlerusPenugasanMutation) ResetNomorSk() {
 }
 
 // SetTanggalMulai sets the "tanggal_mulai" field.
-func (m *KlerusPenugasanMutation) SetTanggalMulai(t time.Time) {
-	m.tanggal_mulai = &t
+func (m *KlerusPenugasanMutation) SetTanggalMulai(s string) {
+	m.tanggal_mulai = &s
 }
 
 // TanggalMulai returns the value of the "tanggal_mulai" field in the mutation.
-func (m *KlerusPenugasanMutation) TanggalMulai() (r time.Time, exists bool) {
+func (m *KlerusPenugasanMutation) TanggalMulai() (r string, exists bool) {
 	v := m.tanggal_mulai
 	if v == nil {
 		return
@@ -19563,7 +19910,7 @@ func (m *KlerusPenugasanMutation) TanggalMulai() (r time.Time, exists bool) {
 // OldTanggalMulai returns the old "tanggal_mulai" field's value of the KlerusPenugasan entity.
 // If the KlerusPenugasan object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *KlerusPenugasanMutation) OldTanggalMulai(ctx context.Context) (v time.Time, err error) {
+func (m *KlerusPenugasanMutation) OldTanggalMulai(ctx context.Context) (v string, err error) {
 	if !m.op.Is(OpUpdateOne) {
 		return v, errors.New("OldTanggalMulai is only allowed on UpdateOne operations")
 	}
@@ -19583,12 +19930,12 @@ func (m *KlerusPenugasanMutation) ResetTanggalMulai() {
 }
 
 // SetTanggalSelesai sets the "tanggal_selesai" field.
-func (m *KlerusPenugasanMutation) SetTanggalSelesai(t time.Time) {
-	m.tanggal_selesai = &t
+func (m *KlerusPenugasanMutation) SetTanggalSelesai(s string) {
+	m.tanggal_selesai = &s
 }
 
 // TanggalSelesai returns the value of the "tanggal_selesai" field in the mutation.
-func (m *KlerusPenugasanMutation) TanggalSelesai() (r time.Time, exists bool) {
+func (m *KlerusPenugasanMutation) TanggalSelesai() (r string, exists bool) {
 	v := m.tanggal_selesai
 	if v == nil {
 		return
@@ -19599,7 +19946,7 @@ func (m *KlerusPenugasanMutation) TanggalSelesai() (r time.Time, exists bool) {
 // OldTanggalSelesai returns the old "tanggal_selesai" field's value of the KlerusPenugasan entity.
 // If the KlerusPenugasan object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *KlerusPenugasanMutation) OldTanggalSelesai(ctx context.Context) (v *time.Time, err error) {
+func (m *KlerusPenugasanMutation) OldTanggalSelesai(ctx context.Context) (v *string, err error) {
 	if !m.op.Is(OpUpdateOne) {
 		return v, errors.New("OldTanggalSelesai is only allowed on UpdateOne operations")
 	}
@@ -19631,40 +19978,40 @@ func (m *KlerusPenugasanMutation) ResetTanggalSelesai() {
 	delete(m.clearedFields, kleruspenugasan.FieldTanggalSelesai)
 }
 
-// SetAktif sets the "aktif" field.
-func (m *KlerusPenugasanMutation) SetAktif(b bool) {
-	m.aktif = &b
+// SetActive sets the "active" field.
+func (m *KlerusPenugasanMutation) SetActive(b bool) {
+	m.active = &b
 }
 
-// Aktif returns the value of the "aktif" field in the mutation.
-func (m *KlerusPenugasanMutation) Aktif() (r bool, exists bool) {
-	v := m.aktif
+// Active returns the value of the "active" field in the mutation.
+func (m *KlerusPenugasanMutation) Active() (r bool, exists bool) {
+	v := m.active
 	if v == nil {
 		return
 	}
 	return *v, true
 }
 
-// OldAktif returns the old "aktif" field's value of the KlerusPenugasan entity.
+// OldActive returns the old "active" field's value of the KlerusPenugasan entity.
 // If the KlerusPenugasan object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *KlerusPenugasanMutation) OldAktif(ctx context.Context) (v bool, err error) {
+func (m *KlerusPenugasanMutation) OldActive(ctx context.Context) (v bool, err error) {
 	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldAktif is only allowed on UpdateOne operations")
+		return v, errors.New("OldActive is only allowed on UpdateOne operations")
 	}
 	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldAktif requires an ID field in the mutation")
+		return v, errors.New("OldActive requires an ID field in the mutation")
 	}
 	oldValue, err := m.oldValue(ctx)
 	if err != nil {
-		return v, fmt.Errorf("querying old value for OldAktif: %w", err)
+		return v, fmt.Errorf("querying old value for OldActive: %w", err)
 	}
-	return oldValue.Aktif, nil
+	return oldValue.Active, nil
 }
 
-// ResetAktif resets all changes to the "aktif" field.
-func (m *KlerusPenugasanMutation) ResetAktif() {
-	m.aktif = nil
+// ResetActive resets all changes to the "active" field.
+func (m *KlerusPenugasanMutation) ResetActive() {
+	m.active = nil
 }
 
 // SetCatatan sets the "catatan" field.
@@ -19820,8 +20167,8 @@ func (m *KlerusPenugasanMutation) Fields() []string {
 	if m.tanggal_selesai != nil {
 		fields = append(fields, kleruspenugasan.FieldTanggalSelesai)
 	}
-	if m.aktif != nil {
-		fields = append(fields, kleruspenugasan.FieldAktif)
+	if m.active != nil {
+		fields = append(fields, kleruspenugasan.FieldActive)
 	}
 	if m.catatan != nil {
 		fields = append(fields, kleruspenugasan.FieldCatatan)
@@ -19862,8 +20209,8 @@ func (m *KlerusPenugasanMutation) Field(name string) (ent.Value, bool) {
 		return m.TanggalMulai()
 	case kleruspenugasan.FieldTanggalSelesai:
 		return m.TanggalSelesai()
-	case kleruspenugasan.FieldAktif:
-		return m.Aktif()
+	case kleruspenugasan.FieldActive:
+		return m.Active()
 	case kleruspenugasan.FieldCatatan:
 		return m.Catatan()
 	}
@@ -19903,8 +20250,8 @@ func (m *KlerusPenugasanMutation) OldField(ctx context.Context, name string) (en
 		return m.OldTanggalMulai(ctx)
 	case kleruspenugasan.FieldTanggalSelesai:
 		return m.OldTanggalSelesai(ctx)
-	case kleruspenugasan.FieldAktif:
-		return m.OldAktif(ctx)
+	case kleruspenugasan.FieldActive:
+		return m.OldActive(ctx)
 	case kleruspenugasan.FieldCatatan:
 		return m.OldCatatan(ctx)
 	}
@@ -20001,25 +20348,25 @@ func (m *KlerusPenugasanMutation) SetField(name string, value ent.Value) error {
 		m.SetNomorSk(v)
 		return nil
 	case kleruspenugasan.FieldTanggalMulai:
-		v, ok := value.(time.Time)
+		v, ok := value.(string)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetTanggalMulai(v)
 		return nil
 	case kleruspenugasan.FieldTanggalSelesai:
-		v, ok := value.(time.Time)
+		v, ok := value.(string)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetTanggalSelesai(v)
 		return nil
-	case kleruspenugasan.FieldAktif:
+	case kleruspenugasan.FieldActive:
 		v, ok := value.(bool)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
-		m.SetAktif(v)
+		m.SetActive(v)
 		return nil
 	case kleruspenugasan.FieldCatatan:
 		v, ok := value.(string)
@@ -20176,8 +20523,8 @@ func (m *KlerusPenugasanMutation) ResetField(name string) error {
 	case kleruspenugasan.FieldTanggalSelesai:
 		m.ResetTanggalSelesai()
 		return nil
-	case kleruspenugasan.FieldAktif:
-		m.ResetAktif()
+	case kleruspenugasan.FieldActive:
+		m.ResetActive()
 		return nil
 	case kleruspenugasan.FieldCatatan:
 		m.ResetCatatan()
@@ -22631,7 +22978,7 @@ type LiturgiBidangMutation struct {
 	created_by     *uuid.UUID
 	updated_by     *uuid.UUID
 	paroki_id      *uuid.UUID
-	role_slug      *liturgibidang.RoleSlug
+	role           *string
 	org_id         *uuid.UUID
 	leader_user_id *uuid.UUID
 	clearedFields  map[string]struct{}
@@ -22950,40 +23297,40 @@ func (m *LiturgiBidangMutation) ResetParokiID() {
 	m.paroki_id = nil
 }
 
-// SetRoleSlug sets the "role_slug" field.
-func (m *LiturgiBidangMutation) SetRoleSlug(ls liturgibidang.RoleSlug) {
-	m.role_slug = &ls
+// SetRole sets the "role" field.
+func (m *LiturgiBidangMutation) SetRole(s string) {
+	m.role = &s
 }
 
-// RoleSlug returns the value of the "role_slug" field in the mutation.
-func (m *LiturgiBidangMutation) RoleSlug() (r liturgibidang.RoleSlug, exists bool) {
-	v := m.role_slug
+// Role returns the value of the "role" field in the mutation.
+func (m *LiturgiBidangMutation) Role() (r string, exists bool) {
+	v := m.role
 	if v == nil {
 		return
 	}
 	return *v, true
 }
 
-// OldRoleSlug returns the old "role_slug" field's value of the LiturgiBidang entity.
+// OldRole returns the old "role" field's value of the LiturgiBidang entity.
 // If the LiturgiBidang object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *LiturgiBidangMutation) OldRoleSlug(ctx context.Context) (v liturgibidang.RoleSlug, err error) {
+func (m *LiturgiBidangMutation) OldRole(ctx context.Context) (v string, err error) {
 	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldRoleSlug is only allowed on UpdateOne operations")
+		return v, errors.New("OldRole is only allowed on UpdateOne operations")
 	}
 	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldRoleSlug requires an ID field in the mutation")
+		return v, errors.New("OldRole requires an ID field in the mutation")
 	}
 	oldValue, err := m.oldValue(ctx)
 	if err != nil {
-		return v, fmt.Errorf("querying old value for OldRoleSlug: %w", err)
+		return v, fmt.Errorf("querying old value for OldRole: %w", err)
 	}
-	return oldValue.RoleSlug, nil
+	return oldValue.Role, nil
 }
 
-// ResetRoleSlug resets all changes to the "role_slug" field.
-func (m *LiturgiBidangMutation) ResetRoleSlug() {
-	m.role_slug = nil
+// ResetRole resets all changes to the "role" field.
+func (m *LiturgiBidangMutation) ResetRole() {
+	m.role = nil
 }
 
 // SetOrgID sets the "org_id" field.
@@ -23134,8 +23481,8 @@ func (m *LiturgiBidangMutation) Fields() []string {
 	if m.paroki_id != nil {
 		fields = append(fields, liturgibidang.FieldParokiID)
 	}
-	if m.role_slug != nil {
-		fields = append(fields, liturgibidang.FieldRoleSlug)
+	if m.role != nil {
+		fields = append(fields, liturgibidang.FieldRole)
 	}
 	if m.org_id != nil {
 		fields = append(fields, liturgibidang.FieldOrgID)
@@ -23161,8 +23508,8 @@ func (m *LiturgiBidangMutation) Field(name string) (ent.Value, bool) {
 		return m.UpdatedBy()
 	case liturgibidang.FieldParokiID:
 		return m.ParokiID()
-	case liturgibidang.FieldRoleSlug:
-		return m.RoleSlug()
+	case liturgibidang.FieldRole:
+		return m.Role()
 	case liturgibidang.FieldOrgID:
 		return m.OrgID()
 	case liturgibidang.FieldLeaderUserID:
@@ -23186,8 +23533,8 @@ func (m *LiturgiBidangMutation) OldField(ctx context.Context, name string) (ent.
 		return m.OldUpdatedBy(ctx)
 	case liturgibidang.FieldParokiID:
 		return m.OldParokiID(ctx)
-	case liturgibidang.FieldRoleSlug:
-		return m.OldRoleSlug(ctx)
+	case liturgibidang.FieldRole:
+		return m.OldRole(ctx)
 	case liturgibidang.FieldOrgID:
 		return m.OldOrgID(ctx)
 	case liturgibidang.FieldLeaderUserID:
@@ -23236,12 +23583,12 @@ func (m *LiturgiBidangMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetParokiID(v)
 		return nil
-	case liturgibidang.FieldRoleSlug:
-		v, ok := value.(liturgibidang.RoleSlug)
+	case liturgibidang.FieldRole:
+		v, ok := value.(string)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
-		m.SetRoleSlug(v)
+		m.SetRole(v)
 		return nil
 	case liturgibidang.FieldOrgID:
 		v, ok := value.(uuid.UUID)
@@ -23348,8 +23695,8 @@ func (m *LiturgiBidangMutation) ResetField(name string) error {
 	case liturgibidang.FieldParokiID:
 		m.ResetParokiID()
 		return nil
-	case liturgibidang.FieldRoleSlug:
-		m.ResetRoleSlug()
+	case liturgibidang.FieldRole:
+		m.ResetRole()
 		return nil
 	case liturgibidang.FieldOrgID:
 		m.ResetOrgID()
@@ -24627,7 +24974,7 @@ type LiturgiPetugasMutation struct {
 	updated_by                  *uuid.UUID
 	paroki_id                   *uuid.UUID
 	event_id                    *uuid.UUID
-	role                        *liturgipetugas.Role
+	role                        *string
 	slot_label                  *string
 	user_id                     *uuid.UUID
 	org_id                      *uuid.UUID
@@ -24995,12 +25342,12 @@ func (m *LiturgiPetugasMutation) ResetEventID() {
 }
 
 // SetRole sets the "role" field.
-func (m *LiturgiPetugasMutation) SetRole(l liturgipetugas.Role) {
-	m.role = &l
+func (m *LiturgiPetugasMutation) SetRole(s string) {
+	m.role = &s
 }
 
 // Role returns the value of the "role" field in the mutation.
-func (m *LiturgiPetugasMutation) Role() (r liturgipetugas.Role, exists bool) {
+func (m *LiturgiPetugasMutation) Role() (r string, exists bool) {
 	v := m.role
 	if v == nil {
 		return
@@ -25011,7 +25358,7 @@ func (m *LiturgiPetugasMutation) Role() (r liturgipetugas.Role, exists bool) {
 // OldRole returns the old "role" field's value of the LiturgiPetugas entity.
 // If the LiturgiPetugas object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *LiturgiPetugasMutation) OldRole(ctx context.Context) (v liturgipetugas.Role, err error) {
+func (m *LiturgiPetugasMutation) OldRole(ctx context.Context) (v string, err error) {
 	if !m.op.Is(OpUpdateOne) {
 		return v, errors.New("OldRole is only allowed on UpdateOne operations")
 	}
@@ -25827,7 +26174,7 @@ func (m *LiturgiPetugasMutation) SetField(name string, value ent.Value) error {
 		m.SetEventID(v)
 		return nil
 	case liturgipetugas.FieldRole:
-		v, ok := value.(liturgipetugas.Role)
+		v, ok := value.(string)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
@@ -39196,8 +39543,8 @@ type TenantMemberMutation struct {
 	updated_by    *uuid.UUID
 	user_id       *uuid.UUID
 	role          *tenantmember.Role
-	umat_admin    *bool
-	liturgi_admin *bool
+	roles         *[]string
+	appendroles   []string
 	clearedFields map[string]struct{}
 	tenant        *uuid.UUID
 	clearedtenant bool
@@ -39588,76 +39935,55 @@ func (m *TenantMemberMutation) ResetRole() {
 	m.role = nil
 }
 
-// SetUmatAdmin sets the "umat_admin" field.
-func (m *TenantMemberMutation) SetUmatAdmin(b bool) {
-	m.umat_admin = &b
+// SetRoles sets the "roles" field.
+func (m *TenantMemberMutation) SetRoles(s []string) {
+	m.roles = &s
+	m.appendroles = nil
 }
 
-// UmatAdmin returns the value of the "umat_admin" field in the mutation.
-func (m *TenantMemberMutation) UmatAdmin() (r bool, exists bool) {
-	v := m.umat_admin
+// Roles returns the value of the "roles" field in the mutation.
+func (m *TenantMemberMutation) Roles() (r []string, exists bool) {
+	v := m.roles
 	if v == nil {
 		return
 	}
 	return *v, true
 }
 
-// OldUmatAdmin returns the old "umat_admin" field's value of the TenantMember entity.
+// OldRoles returns the old "roles" field's value of the TenantMember entity.
 // If the TenantMember object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *TenantMemberMutation) OldUmatAdmin(ctx context.Context) (v bool, err error) {
+func (m *TenantMemberMutation) OldRoles(ctx context.Context) (v []string, err error) {
 	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldUmatAdmin is only allowed on UpdateOne operations")
+		return v, errors.New("OldRoles is only allowed on UpdateOne operations")
 	}
 	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldUmatAdmin requires an ID field in the mutation")
+		return v, errors.New("OldRoles requires an ID field in the mutation")
 	}
 	oldValue, err := m.oldValue(ctx)
 	if err != nil {
-		return v, fmt.Errorf("querying old value for OldUmatAdmin: %w", err)
+		return v, fmt.Errorf("querying old value for OldRoles: %w", err)
 	}
-	return oldValue.UmatAdmin, nil
+	return oldValue.Roles, nil
 }
 
-// ResetUmatAdmin resets all changes to the "umat_admin" field.
-func (m *TenantMemberMutation) ResetUmatAdmin() {
-	m.umat_admin = nil
+// AppendRoles adds s to the "roles" field.
+func (m *TenantMemberMutation) AppendRoles(s []string) {
+	m.appendroles = append(m.appendroles, s...)
 }
 
-// SetLiturgiAdmin sets the "liturgi_admin" field.
-func (m *TenantMemberMutation) SetLiturgiAdmin(b bool) {
-	m.liturgi_admin = &b
+// AppendedRoles returns the list of values that were appended to the "roles" field in this mutation.
+func (m *TenantMemberMutation) AppendedRoles() ([]string, bool) {
+	if len(m.appendroles) == 0 {
+		return nil, false
+	}
+	return m.appendroles, true
 }
 
-// LiturgiAdmin returns the value of the "liturgi_admin" field in the mutation.
-func (m *TenantMemberMutation) LiturgiAdmin() (r bool, exists bool) {
-	v := m.liturgi_admin
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldLiturgiAdmin returns the old "liturgi_admin" field's value of the TenantMember entity.
-// If the TenantMember object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *TenantMemberMutation) OldLiturgiAdmin(ctx context.Context) (v bool, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldLiturgiAdmin is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldLiturgiAdmin requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldLiturgiAdmin: %w", err)
-	}
-	return oldValue.LiturgiAdmin, nil
-}
-
-// ResetLiturgiAdmin resets all changes to the "liturgi_admin" field.
-func (m *TenantMemberMutation) ResetLiturgiAdmin() {
-	m.liturgi_admin = nil
+// ResetRoles resets all changes to the "roles" field.
+func (m *TenantMemberMutation) ResetRoles() {
+	m.roles = nil
+	m.appendroles = nil
 }
 
 // ClearTenant clears the "tenant" edge to the Tenant entity.
@@ -39721,7 +40047,7 @@ func (m *TenantMemberMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *TenantMemberMutation) Fields() []string {
-	fields := make([]string, 0, 9)
+	fields := make([]string, 0, 8)
 	if m.created_at != nil {
 		fields = append(fields, tenantmember.FieldCreatedAt)
 	}
@@ -39743,11 +40069,8 @@ func (m *TenantMemberMutation) Fields() []string {
 	if m.role != nil {
 		fields = append(fields, tenantmember.FieldRole)
 	}
-	if m.umat_admin != nil {
-		fields = append(fields, tenantmember.FieldUmatAdmin)
-	}
-	if m.liturgi_admin != nil {
-		fields = append(fields, tenantmember.FieldLiturgiAdmin)
+	if m.roles != nil {
+		fields = append(fields, tenantmember.FieldRoles)
 	}
 	return fields
 }
@@ -39771,10 +40094,8 @@ func (m *TenantMemberMutation) Field(name string) (ent.Value, bool) {
 		return m.UserID()
 	case tenantmember.FieldRole:
 		return m.Role()
-	case tenantmember.FieldUmatAdmin:
-		return m.UmatAdmin()
-	case tenantmember.FieldLiturgiAdmin:
-		return m.LiturgiAdmin()
+	case tenantmember.FieldRoles:
+		return m.Roles()
 	}
 	return nil, false
 }
@@ -39798,10 +40119,8 @@ func (m *TenantMemberMutation) OldField(ctx context.Context, name string) (ent.V
 		return m.OldUserID(ctx)
 	case tenantmember.FieldRole:
 		return m.OldRole(ctx)
-	case tenantmember.FieldUmatAdmin:
-		return m.OldUmatAdmin(ctx)
-	case tenantmember.FieldLiturgiAdmin:
-		return m.OldLiturgiAdmin(ctx)
+	case tenantmember.FieldRoles:
+		return m.OldRoles(ctx)
 	}
 	return nil, fmt.Errorf("unknown TenantMember field %s", name)
 }
@@ -39860,19 +40179,12 @@ func (m *TenantMemberMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetRole(v)
 		return nil
-	case tenantmember.FieldUmatAdmin:
-		v, ok := value.(bool)
+	case tenantmember.FieldRoles:
+		v, ok := value.([]string)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
-		m.SetUmatAdmin(v)
-		return nil
-	case tenantmember.FieldLiturgiAdmin:
-		v, ok := value.(bool)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetLiturgiAdmin(v)
+		m.SetRoles(v)
 		return nil
 	}
 	return fmt.Errorf("unknown TenantMember field %s", name)
@@ -39959,11 +40271,8 @@ func (m *TenantMemberMutation) ResetField(name string) error {
 	case tenantmember.FieldRole:
 		m.ResetRole()
 		return nil
-	case tenantmember.FieldUmatAdmin:
-		m.ResetUmatAdmin()
-		return nil
-	case tenantmember.FieldLiturgiAdmin:
-		m.ResetLiturgiAdmin()
+	case tenantmember.FieldRoles:
+		m.ResetRoles()
 		return nil
 	}
 	return fmt.Errorf("unknown TenantMember field %s", name)
@@ -43421,8 +43730,7 @@ type UmatDokumenMutation struct {
 	mime_type       *umatdokumen.MimeType
 	size_bytes      *int
 	addsize_bytes   *int
-	data_enc        *[]byte
-	uploaded_by     *uuid.UUID
+	s3_key          *string
 	clearedFields   map[string]struct{}
 	umat            *uuid.UUID
 	clearedumat     bool
@@ -43969,76 +44277,40 @@ func (m *UmatDokumenMutation) ResetSizeBytes() {
 	m.addsize_bytes = nil
 }
 
-// SetDataEnc sets the "data_enc" field.
-func (m *UmatDokumenMutation) SetDataEnc(b []byte) {
-	m.data_enc = &b
+// SetS3Key sets the "s3_key" field.
+func (m *UmatDokumenMutation) SetS3Key(s string) {
+	m.s3_key = &s
 }
 
-// DataEnc returns the value of the "data_enc" field in the mutation.
-func (m *UmatDokumenMutation) DataEnc() (r []byte, exists bool) {
-	v := m.data_enc
+// S3Key returns the value of the "s3_key" field in the mutation.
+func (m *UmatDokumenMutation) S3Key() (r string, exists bool) {
+	v := m.s3_key
 	if v == nil {
 		return
 	}
 	return *v, true
 }
 
-// OldDataEnc returns the old "data_enc" field's value of the UmatDokumen entity.
+// OldS3Key returns the old "s3_key" field's value of the UmatDokumen entity.
 // If the UmatDokumen object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *UmatDokumenMutation) OldDataEnc(ctx context.Context) (v []byte, err error) {
+func (m *UmatDokumenMutation) OldS3Key(ctx context.Context) (v string, err error) {
 	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldDataEnc is only allowed on UpdateOne operations")
+		return v, errors.New("OldS3Key is only allowed on UpdateOne operations")
 	}
 	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldDataEnc requires an ID field in the mutation")
+		return v, errors.New("OldS3Key requires an ID field in the mutation")
 	}
 	oldValue, err := m.oldValue(ctx)
 	if err != nil {
-		return v, fmt.Errorf("querying old value for OldDataEnc: %w", err)
+		return v, fmt.Errorf("querying old value for OldS3Key: %w", err)
 	}
-	return oldValue.DataEnc, nil
+	return oldValue.S3Key, nil
 }
 
-// ResetDataEnc resets all changes to the "data_enc" field.
-func (m *UmatDokumenMutation) ResetDataEnc() {
-	m.data_enc = nil
-}
-
-// SetUploadedBy sets the "uploaded_by" field.
-func (m *UmatDokumenMutation) SetUploadedBy(u uuid.UUID) {
-	m.uploaded_by = &u
-}
-
-// UploadedBy returns the value of the "uploaded_by" field in the mutation.
-func (m *UmatDokumenMutation) UploadedBy() (r uuid.UUID, exists bool) {
-	v := m.uploaded_by
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldUploadedBy returns the old "uploaded_by" field's value of the UmatDokumen entity.
-// If the UmatDokumen object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *UmatDokumenMutation) OldUploadedBy(ctx context.Context) (v uuid.UUID, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldUploadedBy is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldUploadedBy requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldUploadedBy: %w", err)
-	}
-	return oldValue.UploadedBy, nil
-}
-
-// ResetUploadedBy resets all changes to the "uploaded_by" field.
-func (m *UmatDokumenMutation) ResetUploadedBy() {
-	m.uploaded_by = nil
+// ResetS3Key resets all changes to the "s3_key" field.
+func (m *UmatDokumenMutation) ResetS3Key() {
+	m.s3_key = nil
 }
 
 // ClearUmat clears the "umat" edge to the Umat entity.
@@ -44129,7 +44401,7 @@ func (m *UmatDokumenMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *UmatDokumenMutation) Fields() []string {
-	fields := make([]string, 0, 12)
+	fields := make([]string, 0, 11)
 	if m.created_at != nil {
 		fields = append(fields, umatdokumen.FieldCreatedAt)
 	}
@@ -44160,11 +44432,8 @@ func (m *UmatDokumenMutation) Fields() []string {
 	if m.size_bytes != nil {
 		fields = append(fields, umatdokumen.FieldSizeBytes)
 	}
-	if m.data_enc != nil {
-		fields = append(fields, umatdokumen.FieldDataEnc)
-	}
-	if m.uploaded_by != nil {
-		fields = append(fields, umatdokumen.FieldUploadedBy)
+	if m.s3_key != nil {
+		fields = append(fields, umatdokumen.FieldS3Key)
 	}
 	return fields
 }
@@ -44194,10 +44463,8 @@ func (m *UmatDokumenMutation) Field(name string) (ent.Value, bool) {
 		return m.MimeType()
 	case umatdokumen.FieldSizeBytes:
 		return m.SizeBytes()
-	case umatdokumen.FieldDataEnc:
-		return m.DataEnc()
-	case umatdokumen.FieldUploadedBy:
-		return m.UploadedBy()
+	case umatdokumen.FieldS3Key:
+		return m.S3Key()
 	}
 	return nil, false
 }
@@ -44227,10 +44494,8 @@ func (m *UmatDokumenMutation) OldField(ctx context.Context, name string) (ent.Va
 		return m.OldMimeType(ctx)
 	case umatdokumen.FieldSizeBytes:
 		return m.OldSizeBytes(ctx)
-	case umatdokumen.FieldDataEnc:
-		return m.OldDataEnc(ctx)
-	case umatdokumen.FieldUploadedBy:
-		return m.OldUploadedBy(ctx)
+	case umatdokumen.FieldS3Key:
+		return m.OldS3Key(ctx)
 	}
 	return nil, fmt.Errorf("unknown UmatDokumen field %s", name)
 }
@@ -44310,19 +44575,12 @@ func (m *UmatDokumenMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetSizeBytes(v)
 		return nil
-	case umatdokumen.FieldDataEnc:
-		v, ok := value.([]byte)
+	case umatdokumen.FieldS3Key:
+		v, ok := value.(string)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
-		m.SetDataEnc(v)
-		return nil
-	case umatdokumen.FieldUploadedBy:
-		v, ok := value.(uuid.UUID)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetUploadedBy(v)
+		m.SetS3Key(v)
 		return nil
 	}
 	return fmt.Errorf("unknown UmatDokumen field %s", name)
@@ -44445,11 +44703,8 @@ func (m *UmatDokumenMutation) ResetField(name string) error {
 	case umatdokumen.FieldSizeBytes:
 		m.ResetSizeBytes()
 		return nil
-	case umatdokumen.FieldDataEnc:
-		m.ResetDataEnc()
-		return nil
-	case umatdokumen.FieldUploadedBy:
-		m.ResetUploadedBy()
+	case umatdokumen.FieldS3Key:
+		m.ResetS3Key()
 		return nil
 	}
 	return fmt.Errorf("unknown UmatDokumen field %s", name)
@@ -44545,920 +44800,6 @@ func (m *UmatDokumenMutation) ResetEdge(name string) error {
 		return nil
 	}
 	return fmt.Errorf("unknown UmatDokumen edge %s", name)
-}
-
-// UmatReferensiMutation represents an operation that mutates the UmatReferensi nodes in the graph.
-type UmatReferensiMutation struct {
-	config
-	op            Op
-	typ           string
-	id            *uuid.UUID
-	created_at    *time.Time
-	updated_at    *time.Time
-	created_by    *uuid.UUID
-	updated_by    *uuid.UUID
-	deleted_at    *time.Time
-	category      *string
-	code          *string
-	label         *string
-	sort_order    *int
-	addsort_order *int
-	active        *bool
-	clearedFields map[string]struct{}
-	done          bool
-	oldValue      func(context.Context) (*UmatReferensi, error)
-	predicates    []predicate.UmatReferensi
-}
-
-var _ ent.Mutation = (*UmatReferensiMutation)(nil)
-
-// umatreferensiOption allows management of the mutation configuration using functional options.
-type umatreferensiOption func(*UmatReferensiMutation)
-
-// newUmatReferensiMutation creates new mutation for the UmatReferensi entity.
-func newUmatReferensiMutation(c config, op Op, opts ...umatreferensiOption) *UmatReferensiMutation {
-	m := &UmatReferensiMutation{
-		config:        c,
-		op:            op,
-		typ:           TypeUmatReferensi,
-		clearedFields: make(map[string]struct{}),
-	}
-	for _, opt := range opts {
-		opt(m)
-	}
-	return m
-}
-
-// withUmatReferensiID sets the ID field of the mutation.
-func withUmatReferensiID(id uuid.UUID) umatreferensiOption {
-	return func(m *UmatReferensiMutation) {
-		var (
-			err   error
-			once  sync.Once
-			value *UmatReferensi
-		)
-		m.oldValue = func(ctx context.Context) (*UmatReferensi, error) {
-			once.Do(func() {
-				if m.done {
-					err = errors.New("querying old values post mutation is not allowed")
-				} else {
-					value, err = m.Client().UmatReferensi.Get(ctx, id)
-				}
-			})
-			return value, err
-		}
-		m.id = &id
-	}
-}
-
-// withUmatReferensi sets the old UmatReferensi of the mutation.
-func withUmatReferensi(node *UmatReferensi) umatreferensiOption {
-	return func(m *UmatReferensiMutation) {
-		m.oldValue = func(context.Context) (*UmatReferensi, error) {
-			return node, nil
-		}
-		m.id = &node.ID
-	}
-}
-
-// Client returns a new `ent.Client` from the mutation. If the mutation was
-// executed in a transaction (ent.Tx), a transactional client is returned.
-func (m UmatReferensiMutation) Client() *Client {
-	client := &Client{config: m.config}
-	client.init()
-	return client
-}
-
-// Tx returns an `ent.Tx` for mutations that were executed in transactions;
-// it returns an error otherwise.
-func (m UmatReferensiMutation) Tx() (*Tx, error) {
-	if _, ok := m.driver.(*txDriver); !ok {
-		return nil, errors.New("ent: mutation is not running in a transaction")
-	}
-	tx := &Tx{config: m.config}
-	tx.init()
-	return tx, nil
-}
-
-// SetID sets the value of the id field. Note that this
-// operation is only accepted on creation of UmatReferensi entities.
-func (m *UmatReferensiMutation) SetID(id uuid.UUID) {
-	m.id = &id
-}
-
-// ID returns the ID value in the mutation. Note that the ID is only available
-// if it was provided to the builder or after it was returned from the database.
-func (m *UmatReferensiMutation) ID() (id uuid.UUID, exists bool) {
-	if m.id == nil {
-		return
-	}
-	return *m.id, true
-}
-
-// IDs queries the database and returns the entity ids that match the mutation's predicate.
-// That means, if the mutation is applied within a transaction with an isolation level such
-// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
-// or updated by the mutation.
-func (m *UmatReferensiMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
-	switch {
-	case m.op.Is(OpUpdateOne | OpDeleteOne):
-		id, exists := m.ID()
-		if exists {
-			return []uuid.UUID{id}, nil
-		}
-		fallthrough
-	case m.op.Is(OpUpdate | OpDelete):
-		return m.Client().UmatReferensi.Query().Where(m.predicates...).IDs(ctx)
-	default:
-		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
-	}
-}
-
-// SetCreatedAt sets the "created_at" field.
-func (m *UmatReferensiMutation) SetCreatedAt(t time.Time) {
-	m.created_at = &t
-}
-
-// CreatedAt returns the value of the "created_at" field in the mutation.
-func (m *UmatReferensiMutation) CreatedAt() (r time.Time, exists bool) {
-	v := m.created_at
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldCreatedAt returns the old "created_at" field's value of the UmatReferensi entity.
-// If the UmatReferensi object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *UmatReferensiMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
-	}
-	return oldValue.CreatedAt, nil
-}
-
-// ResetCreatedAt resets all changes to the "created_at" field.
-func (m *UmatReferensiMutation) ResetCreatedAt() {
-	m.created_at = nil
-}
-
-// SetUpdatedAt sets the "updated_at" field.
-func (m *UmatReferensiMutation) SetUpdatedAt(t time.Time) {
-	m.updated_at = &t
-}
-
-// UpdatedAt returns the value of the "updated_at" field in the mutation.
-func (m *UmatReferensiMutation) UpdatedAt() (r time.Time, exists bool) {
-	v := m.updated_at
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldUpdatedAt returns the old "updated_at" field's value of the UmatReferensi entity.
-// If the UmatReferensi object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *UmatReferensiMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
-	}
-	return oldValue.UpdatedAt, nil
-}
-
-// ResetUpdatedAt resets all changes to the "updated_at" field.
-func (m *UmatReferensiMutation) ResetUpdatedAt() {
-	m.updated_at = nil
-}
-
-// SetCreatedBy sets the "created_by" field.
-func (m *UmatReferensiMutation) SetCreatedBy(u uuid.UUID) {
-	m.created_by = &u
-}
-
-// CreatedBy returns the value of the "created_by" field in the mutation.
-func (m *UmatReferensiMutation) CreatedBy() (r uuid.UUID, exists bool) {
-	v := m.created_by
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldCreatedBy returns the old "created_by" field's value of the UmatReferensi entity.
-// If the UmatReferensi object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *UmatReferensiMutation) OldCreatedBy(ctx context.Context) (v *uuid.UUID, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldCreatedBy is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldCreatedBy requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldCreatedBy: %w", err)
-	}
-	return oldValue.CreatedBy, nil
-}
-
-// ClearCreatedBy clears the value of the "created_by" field.
-func (m *UmatReferensiMutation) ClearCreatedBy() {
-	m.created_by = nil
-	m.clearedFields[umatreferensi.FieldCreatedBy] = struct{}{}
-}
-
-// CreatedByCleared returns if the "created_by" field was cleared in this mutation.
-func (m *UmatReferensiMutation) CreatedByCleared() bool {
-	_, ok := m.clearedFields[umatreferensi.FieldCreatedBy]
-	return ok
-}
-
-// ResetCreatedBy resets all changes to the "created_by" field.
-func (m *UmatReferensiMutation) ResetCreatedBy() {
-	m.created_by = nil
-	delete(m.clearedFields, umatreferensi.FieldCreatedBy)
-}
-
-// SetUpdatedBy sets the "updated_by" field.
-func (m *UmatReferensiMutation) SetUpdatedBy(u uuid.UUID) {
-	m.updated_by = &u
-}
-
-// UpdatedBy returns the value of the "updated_by" field in the mutation.
-func (m *UmatReferensiMutation) UpdatedBy() (r uuid.UUID, exists bool) {
-	v := m.updated_by
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldUpdatedBy returns the old "updated_by" field's value of the UmatReferensi entity.
-// If the UmatReferensi object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *UmatReferensiMutation) OldUpdatedBy(ctx context.Context) (v *uuid.UUID, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldUpdatedBy is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldUpdatedBy requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldUpdatedBy: %w", err)
-	}
-	return oldValue.UpdatedBy, nil
-}
-
-// ClearUpdatedBy clears the value of the "updated_by" field.
-func (m *UmatReferensiMutation) ClearUpdatedBy() {
-	m.updated_by = nil
-	m.clearedFields[umatreferensi.FieldUpdatedBy] = struct{}{}
-}
-
-// UpdatedByCleared returns if the "updated_by" field was cleared in this mutation.
-func (m *UmatReferensiMutation) UpdatedByCleared() bool {
-	_, ok := m.clearedFields[umatreferensi.FieldUpdatedBy]
-	return ok
-}
-
-// ResetUpdatedBy resets all changes to the "updated_by" field.
-func (m *UmatReferensiMutation) ResetUpdatedBy() {
-	m.updated_by = nil
-	delete(m.clearedFields, umatreferensi.FieldUpdatedBy)
-}
-
-// SetDeletedAt sets the "deleted_at" field.
-func (m *UmatReferensiMutation) SetDeletedAt(t time.Time) {
-	m.deleted_at = &t
-}
-
-// DeletedAt returns the value of the "deleted_at" field in the mutation.
-func (m *UmatReferensiMutation) DeletedAt() (r time.Time, exists bool) {
-	v := m.deleted_at
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldDeletedAt returns the old "deleted_at" field's value of the UmatReferensi entity.
-// If the UmatReferensi object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *UmatReferensiMutation) OldDeletedAt(ctx context.Context) (v *time.Time, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldDeletedAt is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldDeletedAt requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldDeletedAt: %w", err)
-	}
-	return oldValue.DeletedAt, nil
-}
-
-// ClearDeletedAt clears the value of the "deleted_at" field.
-func (m *UmatReferensiMutation) ClearDeletedAt() {
-	m.deleted_at = nil
-	m.clearedFields[umatreferensi.FieldDeletedAt] = struct{}{}
-}
-
-// DeletedAtCleared returns if the "deleted_at" field was cleared in this mutation.
-func (m *UmatReferensiMutation) DeletedAtCleared() bool {
-	_, ok := m.clearedFields[umatreferensi.FieldDeletedAt]
-	return ok
-}
-
-// ResetDeletedAt resets all changes to the "deleted_at" field.
-func (m *UmatReferensiMutation) ResetDeletedAt() {
-	m.deleted_at = nil
-	delete(m.clearedFields, umatreferensi.FieldDeletedAt)
-}
-
-// SetCategory sets the "category" field.
-func (m *UmatReferensiMutation) SetCategory(s string) {
-	m.category = &s
-}
-
-// Category returns the value of the "category" field in the mutation.
-func (m *UmatReferensiMutation) Category() (r string, exists bool) {
-	v := m.category
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldCategory returns the old "category" field's value of the UmatReferensi entity.
-// If the UmatReferensi object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *UmatReferensiMutation) OldCategory(ctx context.Context) (v string, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldCategory is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldCategory requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldCategory: %w", err)
-	}
-	return oldValue.Category, nil
-}
-
-// ResetCategory resets all changes to the "category" field.
-func (m *UmatReferensiMutation) ResetCategory() {
-	m.category = nil
-}
-
-// SetCode sets the "code" field.
-func (m *UmatReferensiMutation) SetCode(s string) {
-	m.code = &s
-}
-
-// Code returns the value of the "code" field in the mutation.
-func (m *UmatReferensiMutation) Code() (r string, exists bool) {
-	v := m.code
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldCode returns the old "code" field's value of the UmatReferensi entity.
-// If the UmatReferensi object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *UmatReferensiMutation) OldCode(ctx context.Context) (v string, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldCode is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldCode requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldCode: %w", err)
-	}
-	return oldValue.Code, nil
-}
-
-// ResetCode resets all changes to the "code" field.
-func (m *UmatReferensiMutation) ResetCode() {
-	m.code = nil
-}
-
-// SetLabel sets the "label" field.
-func (m *UmatReferensiMutation) SetLabel(s string) {
-	m.label = &s
-}
-
-// Label returns the value of the "label" field in the mutation.
-func (m *UmatReferensiMutation) Label() (r string, exists bool) {
-	v := m.label
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldLabel returns the old "label" field's value of the UmatReferensi entity.
-// If the UmatReferensi object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *UmatReferensiMutation) OldLabel(ctx context.Context) (v string, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldLabel is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldLabel requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldLabel: %w", err)
-	}
-	return oldValue.Label, nil
-}
-
-// ResetLabel resets all changes to the "label" field.
-func (m *UmatReferensiMutation) ResetLabel() {
-	m.label = nil
-}
-
-// SetSortOrder sets the "sort_order" field.
-func (m *UmatReferensiMutation) SetSortOrder(i int) {
-	m.sort_order = &i
-	m.addsort_order = nil
-}
-
-// SortOrder returns the value of the "sort_order" field in the mutation.
-func (m *UmatReferensiMutation) SortOrder() (r int, exists bool) {
-	v := m.sort_order
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldSortOrder returns the old "sort_order" field's value of the UmatReferensi entity.
-// If the UmatReferensi object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *UmatReferensiMutation) OldSortOrder(ctx context.Context) (v int, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldSortOrder is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldSortOrder requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldSortOrder: %w", err)
-	}
-	return oldValue.SortOrder, nil
-}
-
-// AddSortOrder adds i to the "sort_order" field.
-func (m *UmatReferensiMutation) AddSortOrder(i int) {
-	if m.addsort_order != nil {
-		*m.addsort_order += i
-	} else {
-		m.addsort_order = &i
-	}
-}
-
-// AddedSortOrder returns the value that was added to the "sort_order" field in this mutation.
-func (m *UmatReferensiMutation) AddedSortOrder() (r int, exists bool) {
-	v := m.addsort_order
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// ResetSortOrder resets all changes to the "sort_order" field.
-func (m *UmatReferensiMutation) ResetSortOrder() {
-	m.sort_order = nil
-	m.addsort_order = nil
-}
-
-// SetActive sets the "active" field.
-func (m *UmatReferensiMutation) SetActive(b bool) {
-	m.active = &b
-}
-
-// Active returns the value of the "active" field in the mutation.
-func (m *UmatReferensiMutation) Active() (r bool, exists bool) {
-	v := m.active
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldActive returns the old "active" field's value of the UmatReferensi entity.
-// If the UmatReferensi object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *UmatReferensiMutation) OldActive(ctx context.Context) (v bool, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldActive is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldActive requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldActive: %w", err)
-	}
-	return oldValue.Active, nil
-}
-
-// ResetActive resets all changes to the "active" field.
-func (m *UmatReferensiMutation) ResetActive() {
-	m.active = nil
-}
-
-// Where appends a list predicates to the UmatReferensiMutation builder.
-func (m *UmatReferensiMutation) Where(ps ...predicate.UmatReferensi) {
-	m.predicates = append(m.predicates, ps...)
-}
-
-// WhereP appends storage-level predicates to the UmatReferensiMutation builder. Using this method,
-// users can use type-assertion to append predicates that do not depend on any generated package.
-func (m *UmatReferensiMutation) WhereP(ps ...func(*sql.Selector)) {
-	p := make([]predicate.UmatReferensi, len(ps))
-	for i := range ps {
-		p[i] = ps[i]
-	}
-	m.Where(p...)
-}
-
-// Op returns the operation name.
-func (m *UmatReferensiMutation) Op() Op {
-	return m.op
-}
-
-// SetOp allows setting the mutation operation.
-func (m *UmatReferensiMutation) SetOp(op Op) {
-	m.op = op
-}
-
-// Type returns the node type of this mutation (UmatReferensi).
-func (m *UmatReferensiMutation) Type() string {
-	return m.typ
-}
-
-// Fields returns all fields that were changed during this mutation. Note that in
-// order to get all numeric fields that were incremented/decremented, call
-// AddedFields().
-func (m *UmatReferensiMutation) Fields() []string {
-	fields := make([]string, 0, 10)
-	if m.created_at != nil {
-		fields = append(fields, umatreferensi.FieldCreatedAt)
-	}
-	if m.updated_at != nil {
-		fields = append(fields, umatreferensi.FieldUpdatedAt)
-	}
-	if m.created_by != nil {
-		fields = append(fields, umatreferensi.FieldCreatedBy)
-	}
-	if m.updated_by != nil {
-		fields = append(fields, umatreferensi.FieldUpdatedBy)
-	}
-	if m.deleted_at != nil {
-		fields = append(fields, umatreferensi.FieldDeletedAt)
-	}
-	if m.category != nil {
-		fields = append(fields, umatreferensi.FieldCategory)
-	}
-	if m.code != nil {
-		fields = append(fields, umatreferensi.FieldCode)
-	}
-	if m.label != nil {
-		fields = append(fields, umatreferensi.FieldLabel)
-	}
-	if m.sort_order != nil {
-		fields = append(fields, umatreferensi.FieldSortOrder)
-	}
-	if m.active != nil {
-		fields = append(fields, umatreferensi.FieldActive)
-	}
-	return fields
-}
-
-// Field returns the value of a field with the given name. The second boolean
-// return value indicates that this field was not set, or was not defined in the
-// schema.
-func (m *UmatReferensiMutation) Field(name string) (ent.Value, bool) {
-	switch name {
-	case umatreferensi.FieldCreatedAt:
-		return m.CreatedAt()
-	case umatreferensi.FieldUpdatedAt:
-		return m.UpdatedAt()
-	case umatreferensi.FieldCreatedBy:
-		return m.CreatedBy()
-	case umatreferensi.FieldUpdatedBy:
-		return m.UpdatedBy()
-	case umatreferensi.FieldDeletedAt:
-		return m.DeletedAt()
-	case umatreferensi.FieldCategory:
-		return m.Category()
-	case umatreferensi.FieldCode:
-		return m.Code()
-	case umatreferensi.FieldLabel:
-		return m.Label()
-	case umatreferensi.FieldSortOrder:
-		return m.SortOrder()
-	case umatreferensi.FieldActive:
-		return m.Active()
-	}
-	return nil, false
-}
-
-// OldField returns the old value of the field from the database. An error is
-// returned if the mutation operation is not UpdateOne, or the query to the
-// database failed.
-func (m *UmatReferensiMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
-	switch name {
-	case umatreferensi.FieldCreatedAt:
-		return m.OldCreatedAt(ctx)
-	case umatreferensi.FieldUpdatedAt:
-		return m.OldUpdatedAt(ctx)
-	case umatreferensi.FieldCreatedBy:
-		return m.OldCreatedBy(ctx)
-	case umatreferensi.FieldUpdatedBy:
-		return m.OldUpdatedBy(ctx)
-	case umatreferensi.FieldDeletedAt:
-		return m.OldDeletedAt(ctx)
-	case umatreferensi.FieldCategory:
-		return m.OldCategory(ctx)
-	case umatreferensi.FieldCode:
-		return m.OldCode(ctx)
-	case umatreferensi.FieldLabel:
-		return m.OldLabel(ctx)
-	case umatreferensi.FieldSortOrder:
-		return m.OldSortOrder(ctx)
-	case umatreferensi.FieldActive:
-		return m.OldActive(ctx)
-	}
-	return nil, fmt.Errorf("unknown UmatReferensi field %s", name)
-}
-
-// SetField sets the value of a field with the given name. It returns an error if
-// the field is not defined in the schema, or if the type mismatched the field
-// type.
-func (m *UmatReferensiMutation) SetField(name string, value ent.Value) error {
-	switch name {
-	case umatreferensi.FieldCreatedAt:
-		v, ok := value.(time.Time)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetCreatedAt(v)
-		return nil
-	case umatreferensi.FieldUpdatedAt:
-		v, ok := value.(time.Time)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetUpdatedAt(v)
-		return nil
-	case umatreferensi.FieldCreatedBy:
-		v, ok := value.(uuid.UUID)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetCreatedBy(v)
-		return nil
-	case umatreferensi.FieldUpdatedBy:
-		v, ok := value.(uuid.UUID)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetUpdatedBy(v)
-		return nil
-	case umatreferensi.FieldDeletedAt:
-		v, ok := value.(time.Time)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetDeletedAt(v)
-		return nil
-	case umatreferensi.FieldCategory:
-		v, ok := value.(string)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetCategory(v)
-		return nil
-	case umatreferensi.FieldCode:
-		v, ok := value.(string)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetCode(v)
-		return nil
-	case umatreferensi.FieldLabel:
-		v, ok := value.(string)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetLabel(v)
-		return nil
-	case umatreferensi.FieldSortOrder:
-		v, ok := value.(int)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetSortOrder(v)
-		return nil
-	case umatreferensi.FieldActive:
-		v, ok := value.(bool)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetActive(v)
-		return nil
-	}
-	return fmt.Errorf("unknown UmatReferensi field %s", name)
-}
-
-// AddedFields returns all numeric fields that were incremented/decremented during
-// this mutation.
-func (m *UmatReferensiMutation) AddedFields() []string {
-	var fields []string
-	if m.addsort_order != nil {
-		fields = append(fields, umatreferensi.FieldSortOrder)
-	}
-	return fields
-}
-
-// AddedField returns the numeric value that was incremented/decremented on a field
-// with the given name. The second boolean return value indicates that this field
-// was not set, or was not defined in the schema.
-func (m *UmatReferensiMutation) AddedField(name string) (ent.Value, bool) {
-	switch name {
-	case umatreferensi.FieldSortOrder:
-		return m.AddedSortOrder()
-	}
-	return nil, false
-}
-
-// AddField adds the value to the field with the given name. It returns an error if
-// the field is not defined in the schema, or if the type mismatched the field
-// type.
-func (m *UmatReferensiMutation) AddField(name string, value ent.Value) error {
-	switch name {
-	case umatreferensi.FieldSortOrder:
-		v, ok := value.(int)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.AddSortOrder(v)
-		return nil
-	}
-	return fmt.Errorf("unknown UmatReferensi numeric field %s", name)
-}
-
-// ClearedFields returns all nullable fields that were cleared during this
-// mutation.
-func (m *UmatReferensiMutation) ClearedFields() []string {
-	var fields []string
-	if m.FieldCleared(umatreferensi.FieldCreatedBy) {
-		fields = append(fields, umatreferensi.FieldCreatedBy)
-	}
-	if m.FieldCleared(umatreferensi.FieldUpdatedBy) {
-		fields = append(fields, umatreferensi.FieldUpdatedBy)
-	}
-	if m.FieldCleared(umatreferensi.FieldDeletedAt) {
-		fields = append(fields, umatreferensi.FieldDeletedAt)
-	}
-	return fields
-}
-
-// FieldCleared returns a boolean indicating if a field with the given name was
-// cleared in this mutation.
-func (m *UmatReferensiMutation) FieldCleared(name string) bool {
-	_, ok := m.clearedFields[name]
-	return ok
-}
-
-// ClearField clears the value of the field with the given name. It returns an
-// error if the field is not defined in the schema.
-func (m *UmatReferensiMutation) ClearField(name string) error {
-	switch name {
-	case umatreferensi.FieldCreatedBy:
-		m.ClearCreatedBy()
-		return nil
-	case umatreferensi.FieldUpdatedBy:
-		m.ClearUpdatedBy()
-		return nil
-	case umatreferensi.FieldDeletedAt:
-		m.ClearDeletedAt()
-		return nil
-	}
-	return fmt.Errorf("unknown UmatReferensi nullable field %s", name)
-}
-
-// ResetField resets all changes in the mutation for the field with the given name.
-// It returns an error if the field is not defined in the schema.
-func (m *UmatReferensiMutation) ResetField(name string) error {
-	switch name {
-	case umatreferensi.FieldCreatedAt:
-		m.ResetCreatedAt()
-		return nil
-	case umatreferensi.FieldUpdatedAt:
-		m.ResetUpdatedAt()
-		return nil
-	case umatreferensi.FieldCreatedBy:
-		m.ResetCreatedBy()
-		return nil
-	case umatreferensi.FieldUpdatedBy:
-		m.ResetUpdatedBy()
-		return nil
-	case umatreferensi.FieldDeletedAt:
-		m.ResetDeletedAt()
-		return nil
-	case umatreferensi.FieldCategory:
-		m.ResetCategory()
-		return nil
-	case umatreferensi.FieldCode:
-		m.ResetCode()
-		return nil
-	case umatreferensi.FieldLabel:
-		m.ResetLabel()
-		return nil
-	case umatreferensi.FieldSortOrder:
-		m.ResetSortOrder()
-		return nil
-	case umatreferensi.FieldActive:
-		m.ResetActive()
-		return nil
-	}
-	return fmt.Errorf("unknown UmatReferensi field %s", name)
-}
-
-// AddedEdges returns all edge names that were set/added in this mutation.
-func (m *UmatReferensiMutation) AddedEdges() []string {
-	edges := make([]string, 0, 0)
-	return edges
-}
-
-// AddedIDs returns all IDs (to other nodes) that were added for the given edge
-// name in this mutation.
-func (m *UmatReferensiMutation) AddedIDs(name string) []ent.Value {
-	return nil
-}
-
-// RemovedEdges returns all edge names that were removed in this mutation.
-func (m *UmatReferensiMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 0)
-	return edges
-}
-
-// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
-// the given name in this mutation.
-func (m *UmatReferensiMutation) RemovedIDs(name string) []ent.Value {
-	return nil
-}
-
-// ClearedEdges returns all edge names that were cleared in this mutation.
-func (m *UmatReferensiMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 0)
-	return edges
-}
-
-// EdgeCleared returns a boolean which indicates if the edge with the given name
-// was cleared in this mutation.
-func (m *UmatReferensiMutation) EdgeCleared(name string) bool {
-	return false
-}
-
-// ClearEdge clears the value of the edge with the given name. It returns an error
-// if that edge is not defined in the schema.
-func (m *UmatReferensiMutation) ClearEdge(name string) error {
-	return fmt.Errorf("unknown UmatReferensi unique edge %s", name)
-}
-
-// ResetEdge resets all changes to the edge with the given name in this mutation.
-// It returns an error if the edge is not defined in the schema.
-func (m *UmatReferensiMutation) ResetEdge(name string) error {
-	return fmt.Errorf("unknown UmatReferensi edge %s", name)
 }
 
 // UmatSakramenMutation represents an operation that mutates the UmatSakramen nodes in the graph.
@@ -46821,7 +46162,8 @@ type UserMutation struct {
 	onboarded            *bool
 	verified             *bool
 	verified_at          *time.Time
-	cantus_admin         *bool
+	roles                *[]string
+	appendroles          []string
 	default_keuskupan_id *uuid.UUID
 	default_paroki_id    *uuid.UUID
 	last_login_at        *time.Time
@@ -47735,40 +47077,55 @@ func (m *UserMutation) ResetVerifiedAt() {
 	delete(m.clearedFields, user.FieldVerifiedAt)
 }
 
-// SetCantusAdmin sets the "cantus_admin" field.
-func (m *UserMutation) SetCantusAdmin(b bool) {
-	m.cantus_admin = &b
+// SetRoles sets the "roles" field.
+func (m *UserMutation) SetRoles(s []string) {
+	m.roles = &s
+	m.appendroles = nil
 }
 
-// CantusAdmin returns the value of the "cantus_admin" field in the mutation.
-func (m *UserMutation) CantusAdmin() (r bool, exists bool) {
-	v := m.cantus_admin
+// Roles returns the value of the "roles" field in the mutation.
+func (m *UserMutation) Roles() (r []string, exists bool) {
+	v := m.roles
 	if v == nil {
 		return
 	}
 	return *v, true
 }
 
-// OldCantusAdmin returns the old "cantus_admin" field's value of the User entity.
+// OldRoles returns the old "roles" field's value of the User entity.
 // If the User object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *UserMutation) OldCantusAdmin(ctx context.Context) (v bool, err error) {
+func (m *UserMutation) OldRoles(ctx context.Context) (v []string, err error) {
 	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldCantusAdmin is only allowed on UpdateOne operations")
+		return v, errors.New("OldRoles is only allowed on UpdateOne operations")
 	}
 	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldCantusAdmin requires an ID field in the mutation")
+		return v, errors.New("OldRoles requires an ID field in the mutation")
 	}
 	oldValue, err := m.oldValue(ctx)
 	if err != nil {
-		return v, fmt.Errorf("querying old value for OldCantusAdmin: %w", err)
+		return v, fmt.Errorf("querying old value for OldRoles: %w", err)
 	}
-	return oldValue.CantusAdmin, nil
+	return oldValue.Roles, nil
 }
 
-// ResetCantusAdmin resets all changes to the "cantus_admin" field.
-func (m *UserMutation) ResetCantusAdmin() {
-	m.cantus_admin = nil
+// AppendRoles adds s to the "roles" field.
+func (m *UserMutation) AppendRoles(s []string) {
+	m.appendroles = append(m.appendroles, s...)
+}
+
+// AppendedRoles returns the list of values that were appended to the "roles" field in this mutation.
+func (m *UserMutation) AppendedRoles() ([]string, bool) {
+	if len(m.appendroles) == 0 {
+		return nil, false
+	}
+	return m.appendroles, true
+}
+
+// ResetRoles resets all changes to the "roles" field.
+func (m *UserMutation) ResetRoles() {
+	m.roles = nil
+	m.appendroles = nil
 }
 
 // SetDefaultKeuskupanID sets the "default_keuskupan_id" field.
@@ -48226,8 +47583,8 @@ func (m *UserMutation) Fields() []string {
 	if m.verified_at != nil {
 		fields = append(fields, user.FieldVerifiedAt)
 	}
-	if m.cantus_admin != nil {
-		fields = append(fields, user.FieldCantusAdmin)
+	if m.roles != nil {
+		fields = append(fields, user.FieldRoles)
 	}
 	if m.default_keuskupan_id != nil {
 		fields = append(fields, user.FieldDefaultKeuskupanID)
@@ -48284,8 +47641,8 @@ func (m *UserMutation) Field(name string) (ent.Value, bool) {
 		return m.Verified()
 	case user.FieldVerifiedAt:
 		return m.VerifiedAt()
-	case user.FieldCantusAdmin:
-		return m.CantusAdmin()
+	case user.FieldRoles:
+		return m.Roles()
 	case user.FieldDefaultKeuskupanID:
 		return m.DefaultKeuskupanID()
 	case user.FieldDefaultParokiID:
@@ -48339,8 +47696,8 @@ func (m *UserMutation) OldField(ctx context.Context, name string) (ent.Value, er
 		return m.OldVerified(ctx)
 	case user.FieldVerifiedAt:
 		return m.OldVerifiedAt(ctx)
-	case user.FieldCantusAdmin:
-		return m.OldCantusAdmin(ctx)
+	case user.FieldRoles:
+		return m.OldRoles(ctx)
 	case user.FieldDefaultKeuskupanID:
 		return m.OldDefaultKeuskupanID(ctx)
 	case user.FieldDefaultParokiID:
@@ -48489,12 +47846,12 @@ func (m *UserMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetVerifiedAt(v)
 		return nil
-	case user.FieldCantusAdmin:
-		v, ok := value.(bool)
+	case user.FieldRoles:
+		v, ok := value.([]string)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
-		m.SetCantusAdmin(v)
+		m.SetRoles(v)
 		return nil
 	case user.FieldDefaultKeuskupanID:
 		v, ok := value.(uuid.UUID)
@@ -48692,8 +48049,8 @@ func (m *UserMutation) ResetField(name string) error {
 	case user.FieldVerifiedAt:
 		m.ResetVerifiedAt()
 		return nil
-	case user.FieldCantusAdmin:
-		m.ResetCantusAdmin()
+	case user.FieldRoles:
+		m.ResetRoles()
 		return nil
 	case user.FieldDefaultKeuskupanID:
 		m.ResetDefaultKeuskupanID()
@@ -50069,7 +49426,7 @@ type UserDeviceTokenMutation struct {
 	updated_at     *time.Time
 	created_by     *uuid.UUID
 	updated_by     *uuid.UUID
-	platform       *userdevicetoken.Platform
+	platform       *string
 	token          *string
 	device_name    *string
 	last_used_at   *time.Time
@@ -50443,12 +49800,12 @@ func (m *UserDeviceTokenMutation) ResetSessionID() {
 }
 
 // SetPlatform sets the "platform" field.
-func (m *UserDeviceTokenMutation) SetPlatform(u userdevicetoken.Platform) {
-	m.platform = &u
+func (m *UserDeviceTokenMutation) SetPlatform(s string) {
+	m.platform = &s
 }
 
 // Platform returns the value of the "platform" field in the mutation.
-func (m *UserDeviceTokenMutation) Platform() (r userdevicetoken.Platform, exists bool) {
+func (m *UserDeviceTokenMutation) Platform() (r string, exists bool) {
 	v := m.platform
 	if v == nil {
 		return
@@ -50459,7 +49816,7 @@ func (m *UserDeviceTokenMutation) Platform() (r userdevicetoken.Platform, exists
 // OldPlatform returns the old "platform" field's value of the UserDeviceToken entity.
 // If the UserDeviceToken object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *UserDeviceTokenMutation) OldPlatform(ctx context.Context) (v userdevicetoken.Platform, err error) {
+func (m *UserDeviceTokenMutation) OldPlatform(ctx context.Context) (v string, err error) {
 	if !m.op.Is(OpUpdateOne) {
 		return v, errors.New("OldPlatform is only allowed on UpdateOne operations")
 	}
@@ -50827,7 +50184,7 @@ func (m *UserDeviceTokenMutation) SetField(name string, value ent.Value) error {
 		m.SetSessionID(v)
 		return nil
 	case userdevicetoken.FieldPlatform:
-		v, ok := value.(userdevicetoken.Platform)
+		v, ok := value.(string)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}

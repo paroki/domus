@@ -365,12 +365,11 @@ func (s *TenantSuite) TestTenantMembers_DelegationAndCasbinSync() {
 	u3, err := s.userFeature.EnsureUser(ctx, "u3-mem@paroki.org", "User 3", "", "email", "u3-mem@paroki.org")
 	s.Require().NoError(err)
 
-	// Reject umatAdmin/liturgiAdmin on keuskupan tenant -> 422
-	trueVal := true
+	// Reject specialist roles on keuskupan tenant -> 422
 	s.Request(fmt.Sprintf("/api/tenant/tenants/%s/members", kTenant.ID), http.MethodPost, domain.AddTenantMemberRequest{
-		UserID:    &u1.ID,
-		Role:      "admin",
-		UmatAdmin: &trueVal,
+		UserID: &u1.ID,
+		Role:   "admin",
+		Roles:  []string{"umat:admin"},
 	})
 	s.UnprocessableEntity()
 
@@ -396,16 +395,16 @@ func (s *TenantSuite) TestTenantMembers_DelegationAndCasbinSync() {
 	s.Conflict()
 	s.Equal("TENANT_LAST_ADMIN_REQUIRED", s.GetErrorResponse().Error.Code)
 
-	// Paroki members: add admin (u1) and umatAdmin (u2)
+	// Paroki members: add admin (u1) and umat:admin (u2)
 	s.Request(fmt.Sprintf("/api/tenant/tenants/%s/members", pTenant.ID), http.MethodPost, domain.AddTenantMemberRequest{
 		UserID: &u1.ID,
 		Role:   "admin",
 	})
 	s.Created()
 	s.Request(fmt.Sprintf("/api/tenant/tenants/%s/members", pTenant.ID), http.MethodPost, domain.AddTenantMemberRequest{
-		UserID:    &u2.ID,
-		Role:      "member",
-		UmatAdmin: &trueVal,
+		UserID: &u2.ID,
+		Role:   "member",
+		Roles:  []string{"umat:admin"},
 	})
 	s.Created()
 
@@ -413,7 +412,7 @@ func (s *TenantSuite) TestTenantMembers_DelegationAndCasbinSync() {
 	s.Require().NoError(err)
 	s.True(hasUmatRole)
 
-	// u2 (umat:admin) can delegate umatAdmin to u3, but cannot grant role=admin or liturgiAdmin -> 403
+	// u2 (umat:admin) can delegate umat:admin to u3, but cannot grant role=admin or liturgi:admin -> 403
 	s.loginViaOTP(u2.Email)
 	s.Request(fmt.Sprintf("/api/tenant/tenants/%s/members", pTenant.ID), http.MethodPost, domain.AddTenantMemberRequest{
 		UserID: &u3.ID,
@@ -422,16 +421,16 @@ func (s *TenantSuite) TestTenantMembers_DelegationAndCasbinSync() {
 	s.Forbidden()
 
 	s.Request(fmt.Sprintf("/api/tenant/tenants/%s/members", pTenant.ID), http.MethodPost, domain.AddTenantMemberRequest{
-		UserID:       &u3.ID,
-		Role:         "member",
-		LiturgiAdmin: &trueVal,
+		UserID: &u3.ID,
+		Role:   "member",
+		Roles:  []string{"liturgi:admin"},
 	})
 	s.Forbidden()
 
 	s.Request(fmt.Sprintf("/api/tenant/tenants/%s/members", pTenant.ID), http.MethodPost, domain.AddTenantMemberRequest{
-		UserID:    &u3.ID,
-		Role:      "member",
-		UmatAdmin: &trueVal,
+		UserID: &u3.ID,
+		Role:   "member",
+		Roles:  []string{"umat:admin"},
 	})
 	s.Created()
 

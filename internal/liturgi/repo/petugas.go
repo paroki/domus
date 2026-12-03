@@ -19,7 +19,7 @@ import (
 type CreatePetugasInput struct {
 	ParokiID    uuid.UUID
 	EventID     uuid.UUID
-	Role        liturgipetugas.Role
+	Role        string
 	SlotLabel   *string
 	UserID      *uuid.UUID
 	OrgID       *uuid.UUID
@@ -32,7 +32,7 @@ type CreatePetugasInput struct {
 
 // UpdatePetugasInput holds fields for updating a liturgi_petugas row.
 type UpdatePetugasInput struct {
-	Role                  *liturgipetugas.Role
+	Role                  *string
 	SlotLabel             *string
 	ClearSlotLabel        bool
 	UserID                *uuid.UUID

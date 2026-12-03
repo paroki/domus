@@ -14,6 +14,7 @@ import (
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
 	"github.com/paroki/domus/ent/agentprovider"
+	"github.com/paroki/domus/ent/agentsession"
 	"github.com/paroki/domus/ent/predicate"
 	"github.com/paroki/domus/ent/schema"
 )
@@ -106,13 +107,13 @@ func (_u *AgentProviderUpdate) SetNillableDescription(v *string) *AgentProviderU
 }
 
 // SetProvider sets the "provider" field.
-func (_u *AgentProviderUpdate) SetProvider(v agentprovider.Provider) *AgentProviderUpdate {
+func (_u *AgentProviderUpdate) SetProvider(v string) *AgentProviderUpdate {
 	_u.mutation.SetProvider(v)
 	return _u
 }
 
 // SetNillableProvider sets the "provider" field if the given value is not nil.
-func (_u *AgentProviderUpdate) SetNillableProvider(v *agentprovider.Provider) *AgentProviderUpdate {
+func (_u *AgentProviderUpdate) SetNillableProvider(v *string) *AgentProviderUpdate {
 	if v != nil {
 		_u.SetProvider(*v)
 	}
@@ -159,9 +160,45 @@ func (_u *AgentProviderUpdate) AppendModels(v []schema.AgentProviderModel) *Agen
 	return _u
 }
 
+// AddSessionIDs adds the "sessions" edge to the AgentSession entity by IDs.
+func (_u *AgentProviderUpdate) AddSessionIDs(ids ...uuid.UUID) *AgentProviderUpdate {
+	_u.mutation.AddSessionIDs(ids...)
+	return _u
+}
+
+// AddSessions adds the "sessions" edges to the AgentSession entity.
+func (_u *AgentProviderUpdate) AddSessions(v ...*AgentSession) *AgentProviderUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddSessionIDs(ids...)
+}
+
 // Mutation returns the AgentProviderMutation object of the builder.
 func (_u *AgentProviderUpdate) Mutation() *AgentProviderMutation {
 	return _u.mutation
+}
+
+// ClearSessions clears all "sessions" edges to the AgentSession entity.
+func (_u *AgentProviderUpdate) ClearSessions() *AgentProviderUpdate {
+	_u.mutation.ClearSessions()
+	return _u
+}
+
+// RemoveSessionIDs removes the "sessions" edge to AgentSession entities by IDs.
+func (_u *AgentProviderUpdate) RemoveSessionIDs(ids ...uuid.UUID) *AgentProviderUpdate {
+	_u.mutation.RemoveSessionIDs(ids...)
+	return _u
+}
+
+// RemoveSessions removes "sessions" edges to AgentSession entities.
+func (_u *AgentProviderUpdate) RemoveSessions(v ...*AgentSession) *AgentProviderUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveSessionIDs(ids...)
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -260,7 +297,7 @@ func (_u *AgentProviderUpdate) sqlSave(ctx context.Context) (_node int, err erro
 		_spec.SetField(agentprovider.FieldDescription, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.Provider(); ok {
-		_spec.SetField(agentprovider.FieldProvider, field.TypeEnum, value)
+		_spec.SetField(agentprovider.FieldProvider, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.APIKey(); ok {
 		_spec.SetField(agentprovider.FieldAPIKey, field.TypeString, value)
@@ -275,6 +312,51 @@ func (_u *AgentProviderUpdate) sqlSave(ctx context.Context) (_node int, err erro
 		_spec.AddModifier(func(u *sql.UpdateBuilder) {
 			sqljson.Append(u, agentprovider.FieldModels, value)
 		})
+	}
+	if _u.mutation.SessionsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   agentprovider.SessionsTable,
+			Columns: []string{agentprovider.SessionsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(agentsession.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedSessionsIDs(); len(nodes) > 0 && !_u.mutation.SessionsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   agentprovider.SessionsTable,
+			Columns: []string{agentprovider.SessionsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(agentsession.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.SessionsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   agentprovider.SessionsTable,
+			Columns: []string{agentprovider.SessionsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(agentsession.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
@@ -371,13 +453,13 @@ func (_u *AgentProviderUpdateOne) SetNillableDescription(v *string) *AgentProvid
 }
 
 // SetProvider sets the "provider" field.
-func (_u *AgentProviderUpdateOne) SetProvider(v agentprovider.Provider) *AgentProviderUpdateOne {
+func (_u *AgentProviderUpdateOne) SetProvider(v string) *AgentProviderUpdateOne {
 	_u.mutation.SetProvider(v)
 	return _u
 }
 
 // SetNillableProvider sets the "provider" field if the given value is not nil.
-func (_u *AgentProviderUpdateOne) SetNillableProvider(v *agentprovider.Provider) *AgentProviderUpdateOne {
+func (_u *AgentProviderUpdateOne) SetNillableProvider(v *string) *AgentProviderUpdateOne {
 	if v != nil {
 		_u.SetProvider(*v)
 	}
@@ -424,9 +506,45 @@ func (_u *AgentProviderUpdateOne) AppendModels(v []schema.AgentProviderModel) *A
 	return _u
 }
 
+// AddSessionIDs adds the "sessions" edge to the AgentSession entity by IDs.
+func (_u *AgentProviderUpdateOne) AddSessionIDs(ids ...uuid.UUID) *AgentProviderUpdateOne {
+	_u.mutation.AddSessionIDs(ids...)
+	return _u
+}
+
+// AddSessions adds the "sessions" edges to the AgentSession entity.
+func (_u *AgentProviderUpdateOne) AddSessions(v ...*AgentSession) *AgentProviderUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddSessionIDs(ids...)
+}
+
 // Mutation returns the AgentProviderMutation object of the builder.
 func (_u *AgentProviderUpdateOne) Mutation() *AgentProviderMutation {
 	return _u.mutation
+}
+
+// ClearSessions clears all "sessions" edges to the AgentSession entity.
+func (_u *AgentProviderUpdateOne) ClearSessions() *AgentProviderUpdateOne {
+	_u.mutation.ClearSessions()
+	return _u
+}
+
+// RemoveSessionIDs removes the "sessions" edge to AgentSession entities by IDs.
+func (_u *AgentProviderUpdateOne) RemoveSessionIDs(ids ...uuid.UUID) *AgentProviderUpdateOne {
+	_u.mutation.RemoveSessionIDs(ids...)
+	return _u
+}
+
+// RemoveSessions removes "sessions" edges to AgentSession entities.
+func (_u *AgentProviderUpdateOne) RemoveSessions(v ...*AgentSession) *AgentProviderUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveSessionIDs(ids...)
 }
 
 // Where appends a list predicates to the AgentProviderUpdate builder.
@@ -555,7 +673,7 @@ func (_u *AgentProviderUpdateOne) sqlSave(ctx context.Context) (_node *AgentProv
 		_spec.SetField(agentprovider.FieldDescription, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.Provider(); ok {
-		_spec.SetField(agentprovider.FieldProvider, field.TypeEnum, value)
+		_spec.SetField(agentprovider.FieldProvider, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.APIKey(); ok {
 		_spec.SetField(agentprovider.FieldAPIKey, field.TypeString, value)
@@ -570,6 +688,51 @@ func (_u *AgentProviderUpdateOne) sqlSave(ctx context.Context) (_node *AgentProv
 		_spec.AddModifier(func(u *sql.UpdateBuilder) {
 			sqljson.Append(u, agentprovider.FieldModels, value)
 		})
+	}
+	if _u.mutation.SessionsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   agentprovider.SessionsTable,
+			Columns: []string{agentprovider.SessionsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(agentsession.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedSessionsIDs(); len(nodes) > 0 && !_u.mutation.SessionsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   agentprovider.SessionsTable,
+			Columns: []string{agentprovider.SessionsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(agentsession.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.SessionsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   agentprovider.SessionsTable,
+			Columns: []string{agentprovider.SessionsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(agentsession.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	_node = &AgentProvider{config: _u.config}
 	_spec.Assign = _node.assignValues

@@ -44,12 +44,11 @@ func (s *UmatSuite) TestNomorGenerationAndConflict() {
 	s.Created()
 	pTenant := testutil.DecodeAs[tenantdomain.TenantResponse](s).Data
 
-	umatTrue := true
 	s.Request("/api/tenant/tenants/"+pTenant.ID.String()+"/members", http.MethodPost, tenantdomain.AddTenantMemberRequest{
-		Email:     "umat-admin@paroki.org",
-		Name:      "Admin Umat",
-		Role:      "member",
-		UmatAdmin: &umatTrue,
+		Email: "umat-admin@paroki.org",
+		Name:  "Admin Umat",
+		Role:  "member",
+		Roles: []string{"umat:admin"},
 	})
 	s.Created()
 	s.loginViaOTP("umat-admin@paroki.org")

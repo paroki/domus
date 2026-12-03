@@ -12,6 +12,7 @@ import (
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
 	"github.com/paroki/domus/ent/agentprovider"
+	"github.com/paroki/domus/ent/agentsession"
 	"github.com/paroki/domus/ent/schema"
 )
 
@@ -99,7 +100,7 @@ func (_c *AgentProviderCreate) SetNillableDescription(v *string) *AgentProviderC
 }
 
 // SetProvider sets the "provider" field.
-func (_c *AgentProviderCreate) SetProvider(v agentprovider.Provider) *AgentProviderCreate {
+func (_c *AgentProviderCreate) SetProvider(v string) *AgentProviderCreate {
 	_c.mutation.SetProvider(v)
 	return _c
 }
@@ -142,6 +143,21 @@ func (_c *AgentProviderCreate) SetNillableID(v *uuid.UUID) *AgentProviderCreate 
 		_c.SetID(*v)
 	}
 	return _c
+}
+
+// AddSessionIDs adds the "sessions" edge to the AgentSession entity by IDs.
+func (_c *AgentProviderCreate) AddSessionIDs(ids ...uuid.UUID) *AgentProviderCreate {
+	_c.mutation.AddSessionIDs(ids...)
+	return _c
+}
+
+// AddSessions adds the "sessions" edges to the AgentSession entity.
+func (_c *AgentProviderCreate) AddSessions(v ...*AgentSession) *AgentProviderCreate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddSessionIDs(ids...)
 }
 
 // Mutation returns the AgentProviderMutation object of the builder.
@@ -318,7 +334,7 @@ func (_c *AgentProviderCreate) createSpec() (*AgentProvider, *sqlgraph.CreateSpe
 		_node.Description = value
 	}
 	if value, ok := _c.mutation.Provider(); ok {
-		_spec.SetField(agentprovider.FieldProvider, field.TypeEnum, value)
+		_spec.SetField(agentprovider.FieldProvider, field.TypeString, value)
 		_node.Provider = value
 	}
 	if value, ok := _c.mutation.APIKey(); ok {
@@ -332,6 +348,22 @@ func (_c *AgentProviderCreate) createSpec() (*AgentProvider, *sqlgraph.CreateSpe
 	if value, ok := _c.mutation.Models(); ok {
 		_spec.SetField(agentprovider.FieldModels, field.TypeJSON, value)
 		_node.Models = value
+	}
+	if nodes := _c.mutation.SessionsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   agentprovider.SessionsTable,
+			Columns: []string{agentprovider.SessionsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(agentsession.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec
 }

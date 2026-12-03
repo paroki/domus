@@ -10,6 +10,7 @@ import (
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
 	"github.com/google/uuid"
+	"github.com/paroki/domus/ent/agentprovider"
 	"github.com/paroki/domus/ent/agentsession"
 )
 
@@ -48,20 +49,44 @@ type AgentSession struct {
 
 // AgentSessionEdges holds the relations/edges for other nodes in the graph.
 type AgentSessionEdges struct {
+	// Provider holds the value of the provider edge.
+	Provider *AgentProvider `json:"provider,omitempty"`
 	// Messages holds the value of the messages edge.
 	Messages []*AgentMessage `json:"messages,omitempty"`
+	// Memories holds the value of the memories edge.
+	Memories []*AgentMemory `json:"memories,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [1]bool
+	loadedTypes [3]bool
+}
+
+// ProviderOrErr returns the Provider value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e AgentSessionEdges) ProviderOrErr() (*AgentProvider, error) {
+	if e.Provider != nil {
+		return e.Provider, nil
+	} else if e.loadedTypes[0] {
+		return nil, &NotFoundError{label: agentprovider.Label}
+	}
+	return nil, &NotLoadedError{edge: "provider"}
 }
 
 // MessagesOrErr returns the Messages value or an error if the edge
 // was not loaded in eager-loading.
 func (e AgentSessionEdges) MessagesOrErr() ([]*AgentMessage, error) {
-	if e.loadedTypes[0] {
+	if e.loadedTypes[1] {
 		return e.Messages, nil
 	}
 	return nil, &NotLoadedError{edge: "messages"}
+}
+
+// MemoriesOrErr returns the Memories value or an error if the edge
+// was not loaded in eager-loading.
+func (e AgentSessionEdges) MemoriesOrErr() ([]*AgentMemory, error) {
+	if e.loadedTypes[2] {
+		return e.Memories, nil
+	}
+	return nil, &NotLoadedError{edge: "memories"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -182,9 +207,19 @@ func (_m *AgentSession) Value(name string) (ent.Value, error) {
 	return _m.selectValues.Get(name)
 }
 
+// QueryProvider queries the "provider" edge of the AgentSession entity.
+func (_m *AgentSession) QueryProvider() *AgentProviderQuery {
+	return NewAgentSessionClient(_m.config).QueryProvider(_m)
+}
+
 // QueryMessages queries the "messages" edge of the AgentSession entity.
 func (_m *AgentSession) QueryMessages() *AgentMessageQuery {
 	return NewAgentSessionClient(_m.config).QueryMessages(_m)
+}
+
+// QueryMemories queries the "memories" edge of the AgentSession entity.
+func (_m *AgentSession) QueryMemories() *AgentMemoryQuery {
+	return NewAgentSessionClient(_m.config).QueryMemories(_m)
 }
 
 // Update returns a builder for updating this AgentSession.

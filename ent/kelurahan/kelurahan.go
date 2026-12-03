@@ -45,26 +45,26 @@ const (
 	// EdgeParoki holds the string denoting the paroki edge name in mutations.
 	EdgeParoki = "paroki"
 	// Table holds the table name of the kelurahan in the database.
-	Table = "kelurahan"
+	Table = "ref_kelurahan"
 	// KecamatanTable is the table that holds the kecamatan relation/edge.
-	KecamatanTable = "kelurahan"
+	KecamatanTable = "ref_kelurahan"
 	// KecamatanInverseTable is the table name for the Kecamatan entity.
 	// It exists in this package in order to avoid circular dependency with the "kecamatan" package.
-	KecamatanInverseTable = "kecamatan"
+	KecamatanInverseTable = "ref_kecamatan"
 	// KecamatanColumn is the table column denoting the kecamatan relation/edge.
 	KecamatanColumn = "kecamatan_id"
 	// KeuskupanTable is the table that holds the keuskupan relation/edge.
-	KeuskupanTable = "keuskupan"
+	KeuskupanTable = "ref_keuskupan"
 	// KeuskupanInverseTable is the table name for the Keuskupan entity.
 	// It exists in this package in order to avoid circular dependency with the "keuskupan" package.
-	KeuskupanInverseTable = "keuskupan"
+	KeuskupanInverseTable = "ref_keuskupan"
 	// KeuskupanColumn is the table column denoting the keuskupan relation/edge.
 	KeuskupanColumn = "kelurahan_id"
 	// ParokiTable is the table that holds the paroki relation/edge.
-	ParokiTable = "paroki"
+	ParokiTable = "ref_paroki"
 	// ParokiInverseTable is the table name for the Paroki entity.
 	// It exists in this package in order to avoid circular dependency with the "paroki" package.
-	ParokiInverseTable = "paroki"
+	ParokiInverseTable = "ref_paroki"
 	// ParokiColumn is the table column denoting the paroki relation/edge.
 	ParokiColumn = "kelurahan_id"
 )

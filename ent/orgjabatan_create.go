@@ -373,6 +373,16 @@ func (_c *OrgJabatanCreate) check() error {
 			return &ValidationError{Name: "jabatan", err: fmt.Errorf(`ent: validator failed for field "OrgJabatan.jabatan": %w`, err)}
 		}
 	}
+	if v, ok := _c.mutation.StartDate(); ok {
+		if err := orgjabatan.StartDateValidator(v); err != nil {
+			return &ValidationError{Name: "start_date", err: fmt.Errorf(`ent: validator failed for field "OrgJabatan.start_date": %w`, err)}
+		}
+	}
+	if v, ok := _c.mutation.EndDate(); ok {
+		if err := orgjabatan.EndDateValidator(v); err != nil {
+			return &ValidationError{Name: "end_date", err: fmt.Errorf(`ent: validator failed for field "OrgJabatan.end_date": %w`, err)}
+		}
+	}
 	if _, ok := _c.mutation.Urutan(); !ok {
 		return &ValidationError{Name: "urutan", err: errors.New(`ent: missing required field "OrgJabatan.urutan"`)}
 	}

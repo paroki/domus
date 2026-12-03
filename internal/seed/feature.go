@@ -264,16 +264,16 @@ func queryCurrentCounts(ctx context.Context, db *sql.DB) (SnapshotCounts, error)
 	var c SnapshotCounts
 	err := db.QueryRowContext(ctx, `
 		SELECT
-			(SELECT count(*) FROM kota WHERE deleted_at IS NULL),
-			(SELECT count(*) FROM kecamatan WHERE deleted_at IS NULL),
-			(SELECT count(*) FROM kelurahan WHERE deleted_at IS NULL),
-			(SELECT count(*) FROM lookups WHERE deleted_at IS NULL AND paroki_id IS NULL),
-			(SELECT count(*) FROM keuskupan WHERE deleted_at IS NULL),
-			(SELECT count(*) FROM kevikepan WHERE deleted_at IS NULL),
-			(SELECT count(*) FROM paroki WHERE deleted_at IS NULL),
-			(SELECT count(*) FROM wilayah WHERE deleted_at IS NULL),
-			(SELECT count(*) FROM lingkungan WHERE deleted_at IS NULL),
-			(SELECT count(*) FROM umat_referensi WHERE deleted_at IS NULL)
+			(SELECT count(*) FROM ref_kota WHERE deleted_at IS NULL),
+			(SELECT count(*) FROM ref_kecamatan WHERE deleted_at IS NULL),
+			(SELECT count(*) FROM ref_kelurahan WHERE deleted_at IS NULL),
+			(SELECT count(*) FROM ref_lookups WHERE deleted_at IS NULL AND paroki_id IS NULL),
+			(SELECT count(*) FROM ref_keuskupan WHERE deleted_at IS NULL),
+			(SELECT count(*) FROM ref_kevikepan WHERE deleted_at IS NULL),
+			(SELECT count(*) FROM ref_paroki WHERE deleted_at IS NULL),
+			(SELECT count(*) FROM tenant_wilayah WHERE deleted_at IS NULL),
+			(SELECT count(*) FROM tenant_lingkungan WHERE deleted_at IS NULL),
+			0
 	`).Scan(
 		&c.Kota,
 		&c.Kecamatan,

@@ -11,7 +11,9 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
+	"github.com/paroki/domus/ent/agentmemory"
 	"github.com/paroki/domus/ent/agentmessage"
+	"github.com/paroki/domus/ent/agentprovider"
 	"github.com/paroki/domus/ent/agentsession"
 )
 
@@ -174,6 +176,11 @@ func (_c *AgentSessionCreate) SetNillableID(v *uuid.UUID) *AgentSessionCreate {
 	return _c
 }
 
+// SetProvider sets the "provider" edge to the AgentProvider entity.
+func (_c *AgentSessionCreate) SetProvider(v *AgentProvider) *AgentSessionCreate {
+	return _c.SetProviderID(v.ID)
+}
+
 // AddMessageIDs adds the "messages" edge to the AgentMessage entity by IDs.
 func (_c *AgentSessionCreate) AddMessageIDs(ids ...uuid.UUID) *AgentSessionCreate {
 	_c.mutation.AddMessageIDs(ids...)
@@ -187,6 +194,21 @@ func (_c *AgentSessionCreate) AddMessages(v ...*AgentMessage) *AgentSessionCreat
 		ids[i] = v[i].ID
 	}
 	return _c.AddMessageIDs(ids...)
+}
+
+// AddMemoryIDs adds the "memories" edge to the AgentMemory entity by IDs.
+func (_c *AgentSessionCreate) AddMemoryIDs(ids ...uuid.UUID) *AgentSessionCreate {
+	_c.mutation.AddMemoryIDs(ids...)
+	return _c
+}
+
+// AddMemories adds the "memories" edges to the AgentMemory entity.
+func (_c *AgentSessionCreate) AddMemories(v ...*AgentMemory) *AgentSessionCreate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddMemoryIDs(ids...)
 }
 
 // Mutation returns the AgentSessionMutation object of the builder.
@@ -348,10 +370,6 @@ func (_c *AgentSessionCreate) createSpec() (*AgentSession, *sqlgraph.CreateSpec)
 		_spec.SetField(agentsession.FieldTitle, field.TypeString, value)
 		_node.Title = value
 	}
-	if value, ok := _c.mutation.ProviderID(); ok {
-		_spec.SetField(agentsession.FieldProviderID, field.TypeUUID, value)
-		_node.ProviderID = &value
-	}
 	if value, ok := _c.mutation.ModelID(); ok {
 		_spec.SetField(agentsession.FieldModelID, field.TypeString, value)
 		_node.ModelID = &value
@@ -359,6 +377,23 @@ func (_c *AgentSessionCreate) createSpec() (*AgentSession, *sqlgraph.CreateSpec)
 	if value, ok := _c.mutation.LastMessageAt(); ok {
 		_spec.SetField(agentsession.FieldLastMessageAt, field.TypeTime, value)
 		_node.LastMessageAt = value
+	}
+	if nodes := _c.mutation.ProviderIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   agentsession.ProviderTable,
+			Columns: []string{agentsession.ProviderColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(agentprovider.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.ProviderID = &nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
 	}
 	if nodes := _c.mutation.MessagesIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
@@ -369,6 +404,22 @@ func (_c *AgentSessionCreate) createSpec() (*AgentSession, *sqlgraph.CreateSpec)
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(agentmessage.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.MemoriesIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   agentsession.MemoriesTable,
+			Columns: []string{agentsession.MemoriesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(agentmemory.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {

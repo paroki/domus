@@ -40,10 +40,8 @@ type UmatDokumen struct {
 	MimeType umatdokumen.MimeType `json:"mime_type,omitempty"`
 	// SizeBytes holds the value of the "size_bytes" field.
 	SizeBytes int `json:"size_bytes,omitempty"`
-	// DataEnc holds the value of the "data_enc" field.
-	DataEnc []byte `json:"data_enc,omitempty"`
-	// UploadedBy holds the value of the "uploaded_by" field.
-	UploadedBy uuid.UUID `json:"uploaded_by,omitempty"`
+	// S3Key holds the value of the "s3_key" field.
+	S3Key string `json:"s3_key,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the UmatDokumenQuery when eager-loading is set.
 	Edges        UmatDokumenEdges `json:"edges"`
@@ -90,15 +88,13 @@ func (*UmatDokumen) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case umatdokumen.FieldCreatedBy, umatdokumen.FieldUpdatedBy, umatdokumen.FieldUmatID, umatdokumen.FieldKeluargaID:
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
-		case umatdokumen.FieldDataEnc:
-			values[i] = new([]byte)
 		case umatdokumen.FieldSizeBytes:
 			values[i] = new(sql.NullInt64)
-		case umatdokumen.FieldJenis, umatdokumen.FieldMimeType:
+		case umatdokumen.FieldJenis, umatdokumen.FieldMimeType, umatdokumen.FieldS3Key:
 			values[i] = new(sql.NullString)
 		case umatdokumen.FieldCreatedAt, umatdokumen.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
-		case umatdokumen.FieldID, umatdokumen.FieldParokiID, umatdokumen.FieldUploadedBy:
+		case umatdokumen.FieldID, umatdokumen.FieldParokiID:
 			values[i] = new(uuid.UUID)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -185,17 +181,11 @@ func (_m *UmatDokumen) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.SizeBytes = int(value.Int64)
 			}
-		case umatdokumen.FieldDataEnc:
-			if value, ok := values[i].(*[]byte); !ok {
-				return fmt.Errorf("unexpected type %T for field data_enc", values[i])
-			} else if value != nil {
-				_m.DataEnc = *value
-			}
-		case umatdokumen.FieldUploadedBy:
-			if value, ok := values[i].(*uuid.UUID); !ok {
-				return fmt.Errorf("unexpected type %T for field uploaded_by", values[i])
-			} else if value != nil {
-				_m.UploadedBy = *value
+		case umatdokumen.FieldS3Key:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field s3_key", values[i])
+			} else if value.Valid {
+				_m.S3Key = value.String
 			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
@@ -281,11 +271,8 @@ func (_m *UmatDokumen) String() string {
 	builder.WriteString("size_bytes=")
 	builder.WriteString(fmt.Sprintf("%v", _m.SizeBytes))
 	builder.WriteString(", ")
-	builder.WriteString("data_enc=")
-	builder.WriteString(fmt.Sprintf("%v", _m.DataEnc))
-	builder.WriteString(", ")
-	builder.WriteString("uploaded_by=")
-	builder.WriteString(fmt.Sprintf("%v", _m.UploadedBy))
+	builder.WriteString("s3_key=")
+	builder.WriteString(_m.S3Key)
 	builder.WriteByte(')')
 	return builder.String()
 }

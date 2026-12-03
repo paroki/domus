@@ -72,6 +72,9 @@ func (s *Service) CreateOrgInvite(
 		if exists {
 			return domain.OrgInviteResponse{}, domain.ErrInviteCodeConflict
 		}
+		if err := s.repo.RevokeInactiveOrgInvitesByCode(ctx, code, now); err != nil {
+			return domain.OrgInviteResponse{}, err
+		}
 	} else {
 		var genErr error
 		code, genErr = s.generateUniqueInviteCode(ctx, now)
@@ -90,6 +93,9 @@ func (s *Service) CreateOrgInvite(
 		CreatedBy: p.UserID,
 	})
 	if err != nil {
+		if ent.IsConstraintError(err) {
+			return domain.OrgInviteResponse{}, domain.ErrInviteCodeConflict
+		}
 		return domain.OrgInviteResponse{}, err
 	}
 	return toOrgInviteResponse(inv), nil

@@ -36,7 +36,7 @@ func (UmatSakramen) Fields() []ent.Field {
 		field.UUID("paroki_id", uuid.UUID{}),
 		field.UUID("umat_id", uuid.UUID{}),
 		field.Enum("jenis").Values("baptis", "komuni_pertama", "krisma", "perkawinan", "imamat", "perminyakan", "kematian"),
-		field.String("tanggal").Optional().Nillable(),
+		field.String("tanggal").Optional().Nillable().Validate(ValidateYYYYMMDD),
 		field.UUID("keuskupan_id", uuid.UUID{}).Optional().Nillable(),
 		field.UUID("paroki_sakramen_id", uuid.UUID{}).Optional().Nillable(),
 		field.String("keuskupan_nama").Optional().Nillable(),

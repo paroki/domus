@@ -3,7 +3,6 @@
 package userdevicetoken
 
 import (
-	"fmt"
 	"time"
 
 	"entgo.io/ent"
@@ -97,6 +96,8 @@ var (
 	DefaultUpdatedAt func() time.Time
 	// UpdateDefaultUpdatedAt holds the default value on update for the "updated_at" field.
 	UpdateDefaultUpdatedAt func() time.Time
+	// PlatformValidator is a validator for the "platform" field. It is called by the builders before save.
+	PlatformValidator func(string) error
 	// TokenValidator is a validator for the "token" field. It is called by the builders before save.
 	TokenValidator func(string) error
 	// DefaultDeviceName holds the default value on creation for the "device_name" field.
@@ -104,30 +105,6 @@ var (
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() uuid.UUID
 )
-
-// Platform defines the type for the "platform" enum field.
-type Platform string
-
-// Platform values.
-const (
-	PlatformAndroid Platform = "android"
-	PlatformIos     Platform = "ios"
-	PlatformWeb     Platform = "web"
-)
-
-func (pl Platform) String() string {
-	return string(pl)
-}
-
-// PlatformValidator is a validator for the "platform" field enum values. It is called by the builders before save.
-func PlatformValidator(pl Platform) error {
-	switch pl {
-	case PlatformAndroid, PlatformIos, PlatformWeb:
-		return nil
-	default:
-		return fmt.Errorf("userdevicetoken: invalid enum value for platform field: %q", pl)
-	}
-}
 
 // OrderOption defines the ordering options for the UserDeviceToken queries.
 type OrderOption func(*sql.Selector)

@@ -40,6 +40,28 @@ func (r *Repository) CreateOrgInvite(ctx context.Context, in OrgInviteInput) (*e
 	return q.Save(ctx)
 }
 
+// RevokeInactiveOrgInvitesByCode marks expired or exhausted unrevoked invites with code as revoked
+// so the active partial unique index allows reusing the code.
+func (r *Repository) RevokeInactiveOrgInvitesByCode(ctx context.Context, code string, now time.Time) error {
+	_, err := r.client.OrgInvite.Update().
+		Where(
+			orginvite.CodeEQ(code),
+			orginvite.RevokedAtIsNil(),
+			func(s *sql.Selector) {
+				s.Where(sql.Or(
+					sql.LTE(s.C(orginvite.FieldExpiresAt), now),
+					sql.And(
+						sql.NotNull(s.C(orginvite.FieldMaxUses)),
+						sql.ColumnsGTE(s.C(orginvite.FieldUsedCount), s.C(orginvite.FieldMaxUses)),
+					),
+				))
+			},
+		).
+		SetRevokedAt(now).
+		Save(ctx)
+	return err
+}
+
 // SearchOrgInvites returns paginated OrgInvite rows for orgID.
 func (r *Repository) SearchOrgInvites(
 	ctx context.Context,

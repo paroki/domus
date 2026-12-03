@@ -108,3 +108,11 @@ func (f *Feature) IsParokiInUseByKlerus(ctx context.Context, parokiID uuid.UUID)
 func (f *Feature) IsKongregasiInUseByKlerus(ctx context.Context, code string) (bool, error) {
 	return f.service.IsKongregasiInUseByKlerus(ctx, code)
 }
+
+// IsLookupInUse reports whether a ref lookup row is referenced by any non-deleted klerus.
+func (f *Feature) IsLookupInUse(ctx context.Context, parokiID *uuid.UUID, category, code string) (bool, error) {
+	if parokiID != nil || category != "kongregasi" {
+		return false, nil
+	}
+	return f.service.IsKongregasiInUseByKlerus(ctx, code)
+}

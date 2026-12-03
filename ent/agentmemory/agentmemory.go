@@ -8,6 +8,7 @@ import (
 
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
+	"entgo.io/ent/dialect/sql/sqlgraph"
 	"github.com/google/uuid"
 )
 
@@ -34,8 +35,19 @@ const (
 	FieldContent = "content"
 	// FieldSourceSessionID holds the string denoting the source_session_id field in the database.
 	FieldSourceSessionID = "source_session_id"
+	// FieldEmbedding holds the string denoting the embedding field in the database.
+	FieldEmbedding = "embedding"
+	// EdgeSourceSession holds the string denoting the source_session edge name in mutations.
+	EdgeSourceSession = "source_session"
 	// Table holds the table name of the agentmemory in the database.
 	Table = "agent_memories"
+	// SourceSessionTable is the table that holds the source_session relation/edge.
+	SourceSessionTable = "agent_memories"
+	// SourceSessionInverseTable is the table name for the AgentSession entity.
+	// It exists in this package in order to avoid circular dependency with the "agentsession" package.
+	SourceSessionInverseTable = "agent_sessions"
+	// SourceSessionColumn is the table column denoting the source_session relation/edge.
+	SourceSessionColumn = "source_session_id"
 )
 
 // Columns holds all SQL columns for agentmemory fields.
@@ -50,6 +62,7 @@ var Columns = []string{
 	FieldCategory,
 	FieldContent,
 	FieldSourceSessionID,
+	FieldEmbedding,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -159,4 +172,23 @@ func ByContent(opts ...sql.OrderTermOption) OrderOption {
 // BySourceSessionID orders the results by the source_session_id field.
 func BySourceSessionID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldSourceSessionID, opts...).ToFunc()
+}
+
+// ByEmbedding orders the results by the embedding field.
+func ByEmbedding(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldEmbedding, opts...).ToFunc()
+}
+
+// BySourceSessionField orders the results by source_session field.
+func BySourceSessionField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newSourceSessionStep(), sql.OrderByField(field, opts...))
+	}
+}
+func newSourceSessionStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(SourceSessionInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, true, SourceSessionTable, SourceSessionColumn),
+	)
 }

@@ -84,7 +84,7 @@ func TestRootCmd_SubcommandsAndMigrateCLI(t *testing.T) {
 	}
 	defer func() { _ = schemaDB.Close() }()
 
-	for _, tbl := range []string{"users", "settings", "agent_providers", "agent_memories"} {
+	for _, tbl := range []string{"users", "app_settings", "agent_providers", "agent_memories"} {
 		var found string
 		if err := schemaDB.QueryRowContext(ctx, "SELECT table_name FROM information_schema.tables WHERE table_schema = current_schema() AND table_name = $1", tbl).Scan(&found); err != nil {
 			t.Fatalf("expected %s table to exist: %v", tbl, err)

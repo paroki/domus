@@ -68,7 +68,7 @@ func (s *Service) SearchKeluarga(
 	if req.Filter != nil {
 		f.WilayahID = req.Filter.WilayahID
 		f.LingkunganID = req.Filter.LingkunganID
-		f.Aktif = req.Filter.Aktif
+		f.Active = req.Filter.Active
 		f.NamaKeluarga = strings.TrimSpace(req.Filter.NamaKeluarga)
 		if kk := strings.TrimSpace(req.Filter.NomorKK); kk != "" && s.cipher != nil {
 			f.NomorKKHash = s.cipher.BlindIndex(kk)
@@ -171,11 +171,11 @@ func (s *Service) CreateKeluarga(ctx context.Context, parokiID uuid.UUID, req do
 	if err != nil {
 		return domain.KeluargaDetailResponse{}, err
 	}
-	statusRumah, err := s.validateLookupField(ctx, "statusRumah", "status_rumah", req.StatusRumah)
+	statusRumah, err := s.validateLookupField(ctx, parokiID, "statusRumah", "status_rumah", req.StatusRumah)
 	if err != nil {
 		return domain.KeluargaDetailResponse{}, err
 	}
-	statusEkonomi, err := s.validateLookupField(ctx, "statusEkonomi", "status_ekonomi", req.StatusEkonomi)
+	statusEkonomi, err := s.validateLookupField(ctx, parokiID, "statusEkonomi", "status_ekonomi", req.StatusEkonomi)
 	if err != nil {
 		return domain.KeluargaDetailResponse{}, err
 	}
@@ -194,9 +194,9 @@ func (s *Service) CreateKeluarga(ctx context.Context, parokiID uuid.UUID, req do
 		}
 	}
 
-	aktif := true
-	if req.Aktif != nil {
-		aktif = *req.Aktif
+	active := true
+	if req.Active != nil {
+		active = *req.Active
 	}
 
 	var created *ent.Keluarga
@@ -217,7 +217,7 @@ func (s *Service) CreateKeluarga(ctx context.Context, parokiID uuid.UUID, req do
 				c.SetParokiID(parokiID).
 					SetNomorRegistrasi(nomorReg).
 					SetNamaKeluarga(nama).
-					SetAktif(aktif).
+					SetActive(active).
 					SetNillableWilayahID(wilayahID).
 					SetNillableLingkunganID(lingkunganID).
 					SetNillableNomorKkEnc(kkEnc).
@@ -335,11 +335,11 @@ func (s *Service) UpdateKeluarga(ctx context.Context, parokiID, id uuid.UUID, re
 	if err != nil {
 		return domain.KeluargaDetailResponse{}, err
 	}
-	statusRumah, err := s.validateLookupField(ctx, "statusRumah", "status_rumah", req.StatusRumah)
+	statusRumah, err := s.validateLookupField(ctx, parokiID, "statusRumah", "status_rumah", req.StatusRumah)
 	if err != nil {
 		return domain.KeluargaDetailResponse{}, err
 	}
-	statusEkonomi, err := s.validateLookupField(ctx, "statusEkonomi", "status_ekonomi", req.StatusEkonomi)
+	statusEkonomi, err := s.validateLookupField(ctx, parokiID, "statusEkonomi", "status_ekonomi", req.StatusEkonomi)
 	if err != nil {
 		return domain.KeluargaDetailResponse{}, err
 	}
@@ -386,8 +386,8 @@ func (s *Service) UpdateKeluarga(ctx context.Context, parokiID, id uuid.UUID, re
 		setOrClearKeluargaStr(statusRumah, u.SetStatusRumah, u.ClearStatusRumah)
 		setOrClearKeluargaStr(statusEkonomi, u.SetStatusEkonomi, u.ClearStatusEkonomi)
 		setOrClearKeluargaStr(req.Catatan, u.SetCatatan, u.ClearCatatan)
-		if req.Aktif != nil {
-			u.SetAktif(*req.Aktif)
+		if req.Active != nil {
+			u.SetActive(*req.Active)
 		}
 		return u
 	})
@@ -465,7 +465,7 @@ func (s *Service) toKeluargaListItem(k *ent.Keluarga) domain.KeluargaListItemRes
 		KodePos:         k.KodePos,
 		StatusRumah:     k.StatusRumah,
 		StatusEkonomi:   k.StatusEkonomi,
-		Aktif:           k.Aktif,
+		Active:          k.Active,
 		Catatan:         k.Catatan,
 		CreatedAt:       k.CreatedAt,
 		UpdatedAt:       k.UpdatedAt,
@@ -504,7 +504,7 @@ func (s *Service) toKeluargaDetail(k *ent.Keluarga) domain.KeluargaDetailRespons
 		KodePos:         k.KodePos,
 		StatusRumah:     k.StatusRumah,
 		StatusEkonomi:   k.StatusEkonomi,
-		Aktif:           k.Aktif,
+		Active:          k.Active,
 		Catatan:         k.Catatan,
 		Anggota:         anggota,
 		CreatedAt:       k.CreatedAt,

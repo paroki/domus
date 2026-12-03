@@ -45,7 +45,6 @@ import (
 	"github.com/paroki/domus/ent/tenantmember"
 	"github.com/paroki/domus/ent/umat"
 	"github.com/paroki/domus/ent/umatdokumen"
-	"github.com/paroki/domus/ent/umatreferensi"
 	"github.com/paroki/domus/ent/umatsakramen"
 	"github.com/paroki/domus/ent/user"
 	"github.com/paroki/domus/ent/useraccount"
@@ -148,7 +147,6 @@ func checkColumn(t, c string) error {
 			tenantmember.Table:                     tenantmember.ValidColumn,
 			umat.Table:                             umat.ValidColumn,
 			umatdokumen.Table:                      umatdokumen.ValidColumn,
-			umatreferensi.Table:                    umatreferensi.ValidColumn,
 			umatsakramen.Table:                     umatsakramen.ValidColumn,
 			user.Table:                             user.ValidColumn,
 			useraccount.Table:                      useraccount.ValidColumn,

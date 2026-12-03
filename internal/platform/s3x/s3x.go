@@ -207,6 +207,51 @@ func (c *Client) GetObject(ctx context.Context, key string) ([]byte, string, err
 	return data, resp.Header.Get("Content-Type"), nil
 }
 
+// DeleteObject removes the object at key using AWS4-HMAC-SHA256 header signing.
+// A 404 Not Found response is treated as success for idempotency.
+func (c *Client) DeleteObject(ctx context.Context, key string) error {
+	cleanKey, err := normalizeKey(key)
+	if err != nil {
+		return err
+	}
+
+	host, canonicalURI := c.objectLocation(cleanKey)
+	targetURL := fmt.Sprintf("%s://%s%s", c.endpointURL.Scheme, host, canonicalURI)
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodDelete, targetURL, nil)
+	if err != nil {
+		return fmt.Errorf("s3x: build request: %w", err)
+	}
+	req.Host = host
+
+	now := c.now().UTC()
+	amzDate := now.Format("20060102T150405Z")
+	dateStamp := now.Format("20060102")
+	payloadHash := sha256Hex(nil)
+
+	headers := map[string]string{
+		"host":                 host,
+		"x-amz-content-sha256": payloadHash,
+		"x-amz-date":           amzDate,
+	}
+	req.Header.Set("x-amz-content-sha256", payloadHash)
+	req.Header.Set("x-amz-date", amzDate)
+
+	c.signRequest(req, http.MethodDelete, canonicalURI, payloadHash, amzDate, dateStamp, headers)
+
+	resp, err := c.httpClient.Do(req)
+	if err != nil {
+		return fmt.Errorf("s3x: delete object %q: %w", cleanKey, err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+
+	if resp.StatusCode == http.StatusNotFound || (resp.StatusCode >= http.StatusOK && resp.StatusCode < http.StatusMultipleChoices) {
+		return nil
+	}
+	body, _ := io.ReadAll(io.LimitReader(resp.Body, maxErrResponseRead))
+	return fmt.Errorf("s3x: delete object %q failed with status %d: %s", cleanKey, resp.StatusCode, strings.TrimSpace(string(body)))
+}
+
 func (c *Client) signRequest(
 	req *http.Request,
 	method, canonicalURI, payloadHash, amzDate, dateStamp string,

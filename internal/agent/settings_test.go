@@ -7,7 +7,6 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	"github.com/paroki/domus/ent/agentprovider"
 	"github.com/paroki/domus/internal/agent"
 	"github.com/paroki/domus/internal/agent/domain"
 	"github.com/paroki/domus/internal/agent/repo"
@@ -98,7 +97,7 @@ func TestRegisterSettings_PromptsAndModelValidation(t *testing.T) {
 
 	prov, err := db.AgentProvider.Create().
 		SetName("Gemini").
-		SetProvider(agentprovider.ProviderGemini).
+		SetProvider("gemini").
 		SetAPIKey("enc-key").
 		Save(ctx)
 	require.NoError(t, err)
@@ -158,13 +157,13 @@ func TestRegisterSettings_EmbeddingResetTransitionOnly(t *testing.T) {
 
 	prov1, err := db.AgentProvider.Create().
 		SetName("Gemini 1").
-		SetProvider(agentprovider.ProviderGemini).
+		SetProvider("gemini").
 		SetAPIKey("enc-1").
 		Save(ctx)
 	require.NoError(t, err)
 	prov2, err := db.AgentProvider.Create().
 		SetName("OpenAI 2").
-		SetProvider(agentprovider.ProviderOpenai).
+		SetProvider("openai").
 		SetAPIKey("enc-2").
 		Save(ctx)
 	require.NoError(t, err)

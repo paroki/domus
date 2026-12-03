@@ -2,12 +2,15 @@ package umat
 
 import (
 	"context"
+	"strings"
 
 	"github.com/gofiber/fiber/v3"
 	"github.com/google/uuid"
 	"github.com/paroki/domus/ent"
 	"github.com/paroki/domus/internal/platform/authz"
 	"github.com/paroki/domus/internal/platform/crypt"
+	"github.com/paroki/domus/internal/platform/s3x"
+	"github.com/paroki/domus/internal/platform/setting"
 	"github.com/paroki/domus/internal/ref"
 	"github.com/paroki/domus/internal/tenant"
 	"github.com/paroki/domus/internal/umat/domain"
@@ -17,15 +20,24 @@ import (
 	"github.com/paroki/domus/internal/user"
 )
 
+// Setting keys for umat encrypted identity document S3 storage.
+const (
+	SettingS3Endpoint        = "storage.s3.endpoint"
+	SettingS3Region          = "storage.s3.region"
+	SettingS3Bucket          = "storage.s3.bucket"
+	SettingS3AccessKeyID     = "storage.s3.access_key_id"
+	SettingS3SecretAccessKey = "storage.s3.secret_access_key"
+	SettingS3PublicBaseURL   = "storage.s3.public_base_url"
+)
+
 // Re-export read-only DTO types for downstream features.
 type UmatBasic = domain.UmatLookupItemResponse
 
 // Feature-owned Casbin roles and resource permissions.
 var (
-	RoleAdmin     = domain.RoleAdmin
-	PermKeluarga  = domain.PermKeluarga
-	PermUmat      = domain.PermUmat
-	PermReferensi = domain.PermReferensi
+	RoleAdmin    = domain.RoleAdmin
+	PermKeluarga = domain.PermKeluarga
+	PermUmat     = domain.PermUmat
 )
 
 // Option configures optional dependencies on the umat Feature.
@@ -79,6 +91,13 @@ func (a tenantRefAdapter) GetParoki(ctx context.Context, parokiID uuid.UUID) (*r
 	return a.refs.GetParoki(ctx, parokiID)
 }
 
+func (a tenantRefAdapter) HasActiveLookup(ctx context.Context, parokiID uuid.UUID, category, code string) (bool, error) {
+	if a.refs == nil {
+		return false, nil
+	}
+	return a.refs.HasActiveLookup(ctx, parokiID, category, code)
+}
+
 // Feature wires parishioner (umat) and household (keluarga) administration.
 type Feature struct {
 	service  *service.Service
@@ -98,7 +117,7 @@ func New(db *ent.Client, enforcer *authz.Enforcer, users *user.Feature, refs *re
 	}
 	r := repo.New(db)
 	var refReader service.RefReader
-	if o.tenants != nil {
+	if o.tenants != nil || refs != nil {
 		refReader = tenantRefAdapter{refs: refs, tenants: o.tenants}
 	}
 	svc := service.New(r, enforcer, refReader, cipher)
@@ -123,7 +142,6 @@ func (f *Feature) Register(api fiber.Router) {
 		f.users.Require(PermKeluarga, authz.ActionWrite, parokiDomainFromContext),
 		f.users.Require(PermUmat, authz.ActionRead, parokiDomainFromContext),
 		f.users.Require(PermUmat, authz.ActionWrite, parokiDomainFromContext),
-		f.users.Require(PermReferensi, authz.ActionRead),
 	)
 }
 
@@ -147,12 +165,6 @@ func (f *Feature) RegisterPermissions(ctx context.Context, e *authz.Enforcer) er
 		{RoleAdmin, PermKeluarga, authz.ActionWrite},
 		{RoleAdmin, PermUmat, authz.ActionRead},
 		{RoleAdmin, PermUmat, authz.ActionWrite},
-		{user.RoleSuperAdmin, PermReferensi, authz.ActionRead},
-		{user.RoleSuperAdmin, PermReferensi, authz.ActionWrite},
-		{"tenant:keuskupan-admin", PermReferensi, authz.ActionRead},
-		{"tenant:keuskupan-admin", PermReferensi, authz.ActionWrite},
-		{RoleAdmin, PermReferensi, authz.ActionRead},
-		{user.RoleUser, PermReferensi, authz.ActionRead},
 	}
 	for _, p := range policies {
 		if err := e.AddPermissionForRole(ctx, p.role, authz.DomainGlobal, p.perm, p.act); err != nil {
@@ -160,6 +172,98 @@ func (f *Feature) RegisterPermissions(ctx context.Context, e *authz.Enforcer) er
 		}
 	}
 	return nil
+}
+
+// RegisterSettings registers S3 Storage descriptors and hot-reload listener for encrypted identity documents.
+func (f *Feature) RegisterSettings(s *setting.Store) {
+	s.Register(setting.Descriptor{
+		Key:         SettingS3Endpoint,
+		Group:       "S3 Storage",
+		Label:       "Endpoint URL",
+		Description: "URL dasar endpoint S3 (MinIO, Cloudflare R2, AWS S3, Garage, atau SeaweedFS).",
+		Secret:      false,
+		Placeholder: "https://s3.example.com",
+	})
+	s.Register(setting.Descriptor{
+		Key:          SettingS3Region,
+		Group:        "S3 Storage",
+		Label:        "Region",
+		Description:  "Region S3 untuk penandatanganan SigV4.",
+		Secret:       false,
+		DefaultValue: "us-east-1",
+		Placeholder:  "us-east-1",
+	})
+	s.Register(setting.Descriptor{
+		Key:         SettingS3Bucket,
+		Group:       "S3 Storage",
+		Label:       "Bucket Name",
+		Description: "Nama bucket S3 tempat berkas media dan dokumen terenkripsi disimpan.",
+		Secret:      false,
+		Placeholder: "domus-media",
+	})
+	s.Register(setting.Descriptor{
+		Key:         SettingS3AccessKeyID,
+		Group:       "S3 Storage",
+		Label:       "Access Key ID",
+		Description: "Access Key ID untuk autentikasi S3.",
+		Secret:      false,
+		Placeholder: "AKIA...",
+	})
+	s.Register(setting.Descriptor{
+		Key:         SettingS3SecretAccessKey,
+		Group:       "S3 Storage",
+		Label:       "Secret Access Key",
+		Description: "Secret Access Key untuk autentikasi S3 (disimpan terenkripsi).",
+		Secret:      true,
+		Placeholder: "••••••••",
+	})
+	s.Register(setting.Descriptor{
+		Key:         SettingS3PublicBaseURL,
+		Group:       "S3 Storage",
+		Label:       "Public Base URL (Opsional)",
+		Description: "URL publik CDN atau bucket jika media dapat diakses langsung tanpa presigned URL.",
+		Secret:      false,
+		Placeholder: "https://cdn.example.com",
+	})
+
+	s.OnChange(func(_ context.Context, values map[string]string) error {
+		endpoint := strings.TrimSpace(values[SettingS3Endpoint])
+		region := strings.TrimSpace(values[SettingS3Region])
+		bucket := strings.TrimSpace(values[SettingS3Bucket])
+		accessKeyID := strings.TrimSpace(values[SettingS3AccessKeyID])
+		secretAccessKey := strings.TrimSpace(values[SettingS3SecretAccessKey])
+		publicBaseURL := strings.TrimSpace(values[SettingS3PublicBaseURL])
+
+		if endpoint == "" && bucket == "" && accessKeyID == "" && secretAccessKey == "" && publicBaseURL == "" {
+			f.service.SetS3Client(nil)
+			return nil
+		}
+
+		client, err := s3x.New(s3x.Config{
+			Endpoint:        endpoint,
+			Region:          region,
+			Bucket:          bucket,
+			AccessKeyID:     accessKeyID,
+			SecretAccessKey: secretAccessKey,
+			PublicBaseURL:   publicBaseURL,
+			ForcePathStyle:  true,
+		})
+		if err != nil {
+			return err
+		}
+		f.service.SetS3Client(client)
+		return nil
+	})
+}
+
+// SetS3Client sets the S3 client used for encrypted identity document storage.
+func (f *Feature) SetS3Client(c *s3x.Client) {
+	f.service.SetS3Client(c)
+}
+
+// IsLookupInUse reports whether a ref lookup row is referenced by any active Keluarga or Umat record.
+func (f *Feature) IsLookupInUse(ctx context.Context, parokiID *uuid.UUID, category, code string) (bool, error) {
+	return f.service.IsLookupInUse(ctx, parokiID, category, code)
 }
 
 // GetBasic returns a PII-free Umat summary by ID within parokiID.

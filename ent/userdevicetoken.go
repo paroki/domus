@@ -33,7 +33,7 @@ type UserDeviceToken struct {
 	// SessionID holds the value of the "session_id" field.
 	SessionID *uuid.UUID `json:"session_id,omitempty"`
 	// Platform holds the value of the "platform" field.
-	Platform userdevicetoken.Platform `json:"platform,omitempty"`
+	Platform string `json:"platform,omitempty"`
 	// Token holds the value of the "token" field.
 	Token string `json:"token,omitempty"`
 	// DeviceName holds the value of the "device_name" field.
@@ -156,7 +156,7 @@ func (_m *UserDeviceToken) assignValues(columns []string, values []any) error {
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field platform", values[i])
 			} else if value.Valid {
-				_m.Platform = userdevicetoken.Platform(value.String)
+				_m.Platform = value.String
 			}
 		case userdevicetoken.FieldToken:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -248,7 +248,7 @@ func (_m *UserDeviceToken) String() string {
 	}
 	builder.WriteString(", ")
 	builder.WriteString("platform=")
-	builder.WriteString(fmt.Sprintf("%v", _m.Platform))
+	builder.WriteString(_m.Platform)
 	builder.WriteString(", ")
 	builder.WriteString("token=")
 	builder.WriteString(_m.Token)

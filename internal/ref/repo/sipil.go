@@ -95,14 +95,16 @@ func (r *Repository) FindKotaByID(ctx context.Context, id uuid.UUID) (*ent.Kota,
 func (r *Repository) FindKotaByKodeIncludeDeleted(ctx context.Context, kode int) (*ent.Kota, error) {
 	return r.client.Kota.Query().
 		Where(kota.KodeEQ(kode)).
-		Only(ctx)
+		Order(ent.Desc(kota.FieldCreatedAt), ent.Desc(kota.FieldID)).
+		First(ctx)
 }
 
 // FindKotaBySlugIncludeDeleted returns a Kota by slug, including soft-deleted rows.
 func (r *Repository) FindKotaBySlugIncludeDeleted(ctx context.Context, slug string) (*ent.Kota, error) {
 	return r.client.Kota.Query().
 		Where(kota.SlugEQ(slug)).
-		Only(ctx)
+		Order(ent.Desc(kota.FieldCreatedAt), ent.Desc(kota.FieldID)).
+		First(ctx)
 }
 
 // CreateKota inserts a new Kota.
@@ -229,14 +231,16 @@ func (r *Repository) FindKecamatanInKota(ctx context.Context, kotaID, kecamatanI
 func (r *Repository) FindKecamatanByKotaAndKodeIncludeDeleted(ctx context.Context, kotaID uuid.UUID, kode int) (*ent.Kecamatan, error) {
 	return r.client.Kecamatan.Query().
 		Where(kecamatan.KotaIDEQ(kotaID), kecamatan.KodeEQ(kode)).
-		Only(ctx)
+		Order(ent.Desc(kecamatan.FieldCreatedAt), ent.Desc(kecamatan.FieldID)).
+		First(ctx)
 }
 
 // FindKecamatanByKotaAndSlugIncludeDeleted returns a Kecamatan by (kotaID, slug), including soft-deleted rows.
 func (r *Repository) FindKecamatanByKotaAndSlugIncludeDeleted(ctx context.Context, kotaID uuid.UUID, slug string) (*ent.Kecamatan, error) {
 	return r.client.Kecamatan.Query().
 		Where(kecamatan.KotaIDEQ(kotaID), kecamatan.SlugEQ(slug)).
-		Only(ctx)
+		Order(ent.Desc(kecamatan.FieldCreatedAt), ent.Desc(kecamatan.FieldID)).
+		First(ctx)
 }
 
 // CreateKecamatan inserts a new Kecamatan.
@@ -369,14 +373,16 @@ func (r *Repository) FindKelurahanInKecamatan(ctx context.Context, kecamatanID, 
 func (r *Repository) FindKelurahanByKecamatanAndKodeIncludeDeleted(ctx context.Context, kecamatanID uuid.UUID, kode int) (*ent.Kelurahan, error) {
 	return r.client.Kelurahan.Query().
 		Where(kelurahan.KecamatanIDEQ(kecamatanID), kelurahan.KodeEQ(kode)).
-		Only(ctx)
+		Order(ent.Desc(kelurahan.FieldCreatedAt), ent.Desc(kelurahan.FieldID)).
+		First(ctx)
 }
 
 // FindKelurahanByKecamatanAndSlugIncludeDeleted returns a Kelurahan by (kecamatanID, slug), including soft-deleted rows.
 func (r *Repository) FindKelurahanByKecamatanAndSlugIncludeDeleted(ctx context.Context, kecamatanID uuid.UUID, slug string) (*ent.Kelurahan, error) {
 	return r.client.Kelurahan.Query().
 		Where(kelurahan.KecamatanIDEQ(kecamatanID), kelurahan.SlugEQ(slug)).
-		Only(ctx)
+		Order(ent.Desc(kelurahan.FieldCreatedAt), ent.Desc(kelurahan.FieldID)).
+		First(ctx)
 }
 
 // CreateKelurahan inserts a new Kelurahan.

@@ -100,7 +100,7 @@ func (_c *UserDeviceTokenCreate) SetNillableSessionID(v *uuid.UUID) *UserDeviceT
 }
 
 // SetPlatform sets the "platform" field.
-func (_c *UserDeviceTokenCreate) SetPlatform(v userdevicetoken.Platform) *UserDeviceTokenCreate {
+func (_c *UserDeviceTokenCreate) SetPlatform(v string) *UserDeviceTokenCreate {
 	_c.mutation.SetPlatform(v)
 	return _c
 }
@@ -313,7 +313,7 @@ func (_c *UserDeviceTokenCreate) createSpec() (*UserDeviceToken, *sqlgraph.Creat
 		_node.UpdatedBy = &value
 	}
 	if value, ok := _c.mutation.Platform(); ok {
-		_spec.SetField(userdevicetoken.FieldPlatform, field.TypeEnum, value)
+		_spec.SetField(userdevicetoken.FieldPlatform, field.TypeString, value)
 		_node.Platform = value
 	}
 	if value, ok := _c.mutation.Token(); ok {

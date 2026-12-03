@@ -30,13 +30,12 @@ func (h *Handler) SearchUsers(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	var status string
-	var cantusAdmin *bool
+	var status, role string
 	if req.Filter != nil {
 		status = req.Filter.Status
-		cantusAdmin = req.Filter.CantusAdmin
+		role = req.Filter.Role
 	}
-	items, hasMore, err := h.service.SearchUsers(c.Context(), req.Q, status, cantusAdmin, cursorT, cursorID, limit)
+	items, hasMore, err := h.service.SearchUsers(c.Context(), req.Q, status, role, cursorT, cursorID, limit)
 	if err != nil {
 		return err
 	}

@@ -105,13 +105,13 @@ func (_u *LiturgiPetugasUpdate) SetNillableEventID(v *uuid.UUID) *LiturgiPetugas
 }
 
 // SetRole sets the "role" field.
-func (_u *LiturgiPetugasUpdate) SetRole(v liturgipetugas.Role) *LiturgiPetugasUpdate {
+func (_u *LiturgiPetugasUpdate) SetRole(v string) *LiturgiPetugasUpdate {
 	_u.mutation.SetRole(v)
 	return _u
 }
 
 // SetNillableRole sets the "role" field if the given value is not nil.
-func (_u *LiturgiPetugasUpdate) SetNillableRole(v *liturgipetugas.Role) *LiturgiPetugasUpdate {
+func (_u *LiturgiPetugasUpdate) SetNillableRole(v *string) *LiturgiPetugasUpdate {
 	if v != nil {
 		_u.SetRole(*v)
 	}
@@ -463,7 +463,7 @@ func (_u *LiturgiPetugasUpdate) sqlSave(ctx context.Context) (_node int, err err
 		_spec.SetField(liturgipetugas.FieldEventID, field.TypeUUID, value)
 	}
 	if value, ok := _u.mutation.Role(); ok {
-		_spec.SetField(liturgipetugas.FieldRole, field.TypeEnum, value)
+		_spec.SetField(liturgipetugas.FieldRole, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.SlotLabel(); ok {
 		_spec.SetField(liturgipetugas.FieldSlotLabel, field.TypeString, value)
@@ -665,13 +665,13 @@ func (_u *LiturgiPetugasUpdateOne) SetNillableEventID(v *uuid.UUID) *LiturgiPetu
 }
 
 // SetRole sets the "role" field.
-func (_u *LiturgiPetugasUpdateOne) SetRole(v liturgipetugas.Role) *LiturgiPetugasUpdateOne {
+func (_u *LiturgiPetugasUpdateOne) SetRole(v string) *LiturgiPetugasUpdateOne {
 	_u.mutation.SetRole(v)
 	return _u
 }
 
 // SetNillableRole sets the "role" field if the given value is not nil.
-func (_u *LiturgiPetugasUpdateOne) SetNillableRole(v *liturgipetugas.Role) *LiturgiPetugasUpdateOne {
+func (_u *LiturgiPetugasUpdateOne) SetNillableRole(v *string) *LiturgiPetugasUpdateOne {
 	if v != nil {
 		_u.SetRole(*v)
 	}
@@ -1053,7 +1053,7 @@ func (_u *LiturgiPetugasUpdateOne) sqlSave(ctx context.Context) (_node *LiturgiP
 		_spec.SetField(liturgipetugas.FieldEventID, field.TypeUUID, value)
 	}
 	if value, ok := _u.mutation.Role(); ok {
-		_spec.SetField(liturgipetugas.FieldRole, field.TypeEnum, value)
+		_spec.SetField(liturgipetugas.FieldRole, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.SlotLabel(); ok {
 		_spec.SetField(liturgipetugas.FieldSlotLabel, field.TypeString, value)

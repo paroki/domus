@@ -151,9 +151,9 @@ func StatusEkonomi(v string) predicate.Keluarga {
 	return predicate.Keluarga(sql.FieldEQ(FieldStatusEkonomi, v))
 }
 
-// Aktif applies equality check predicate on the "aktif" field. It's identical to AktifEQ.
-func Aktif(v bool) predicate.Keluarga {
-	return predicate.Keluarga(sql.FieldEQ(FieldAktif, v))
+// Active applies equality check predicate on the "active" field. It's identical to ActiveEQ.
+func Active(v bool) predicate.Keluarga {
+	return predicate.Keluarga(sql.FieldEQ(FieldActive, v))
 }
 
 // Catatan applies equality check predicate on the "catatan" field. It's identical to CatatanEQ.
@@ -1261,14 +1261,14 @@ func StatusEkonomiContainsFold(v string) predicate.Keluarga {
 	return predicate.Keluarga(sql.FieldContainsFold(FieldStatusEkonomi, v))
 }
 
-// AktifEQ applies the EQ predicate on the "aktif" field.
-func AktifEQ(v bool) predicate.Keluarga {
-	return predicate.Keluarga(sql.FieldEQ(FieldAktif, v))
+// ActiveEQ applies the EQ predicate on the "active" field.
+func ActiveEQ(v bool) predicate.Keluarga {
+	return predicate.Keluarga(sql.FieldEQ(FieldActive, v))
 }
 
-// AktifNEQ applies the NEQ predicate on the "aktif" field.
-func AktifNEQ(v bool) predicate.Keluarga {
-	return predicate.Keluarga(sql.FieldNEQ(FieldAktif, v))
+// ActiveNEQ applies the NEQ predicate on the "active" field.
+func ActiveNEQ(v bool) predicate.Keluarga {
+	return predicate.Keluarga(sql.FieldNEQ(FieldActive, v))
 }
 
 // CatatanEQ applies the EQ predicate on the "catatan" field.

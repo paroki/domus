@@ -74,7 +74,7 @@ func (f *Feature) CreateProvider(ctx context.Context, req domain.CreateAgentProv
 	row, err := f.db.AgentProvider.Create().
 		SetName(name).
 		SetDescription(desc).
-		SetProvider(agentprovider.Provider(req.Provider)).
+		SetProvider(req.Provider).
 		SetAPIKey(encKey).
 		SetBaseURL(baseURL).
 		SetModels(schemaModels).
@@ -121,7 +121,7 @@ func (f *Feature) UpdateProvider(ctx context.Context, id uuid.UUID, req domain.U
 	}
 	if req.Provider != nil && *req.Provider != nextProvider {
 		nextProvider = *req.Provider
-		upd.SetProvider(agentprovider.Provider(nextProvider))
+		upd.SetProvider(nextProvider)
 		credentialsChanged = true
 	}
 	if req.BaseURL != nil {

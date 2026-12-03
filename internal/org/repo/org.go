@@ -87,18 +87,20 @@ func (r *Repository) FindOrgInParoki(ctx context.Context, parokiID, orgID uuid.U
 		Only(ctx)
 }
 
-// FindOrgByCodeIncludeDeleted returns an Organization in parokiID by code, including soft-deleted rows.
+// FindOrgByCodeIncludeDeleted returns the most recent Organization in parokiID by code, including soft-deleted rows.
 func (r *Repository) FindOrgByCodeIncludeDeleted(ctx context.Context, parokiID uuid.UUID, code int) (*ent.Organization, error) {
 	return r.client.Organization.Query().
 		Where(organization.ParokiIDEQ(parokiID), organization.CodeEQ(code)).
-		Only(ctx)
+		Order(ent.Desc(organization.FieldCreatedAt), ent.Desc(organization.FieldID)).
+		First(ctx)
 }
 
-// FindOrgBySlugIncludeDeleted returns an Organization in parokiID by slug, including soft-deleted rows.
+// FindOrgBySlugIncludeDeleted returns the most recent Organization in parokiID by slug, including soft-deleted rows.
 func (r *Repository) FindOrgBySlugIncludeDeleted(ctx context.Context, parokiID uuid.UUID, slug string) (*ent.Organization, error) {
 	return r.client.Organization.Query().
 		Where(organization.ParokiIDEQ(parokiID), organization.SlugEQ(slug)).
-		Only(ctx)
+		Order(ent.Desc(organization.FieldCreatedAt), ent.Desc(organization.FieldID)).
+		First(ctx)
 }
 
 // CreateOrg inserts a new Organization row.

@@ -2,6 +2,8 @@ package schema
 
 import (
 	"entgo.io/ent"
+	"entgo.io/ent/dialect/entsql"
+	"entgo.io/ent/schema"
 	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
 	"entgo.io/ent/schema/index"
@@ -11,6 +13,13 @@ import (
 // UserDeviceToken stores native push device tokens (FCM/APNs) bound to a User and optional UserSession.
 type UserDeviceToken struct {
 	ent.Schema
+}
+
+// Annotations returns the table annotations for UserDeviceToken.
+func (UserDeviceToken) Annotations() []schema.Annotation {
+	return []schema.Annotation{
+		entsql.Annotation{Table: "user_device_tokens"},
+	}
 }
 
 // Mixin returns the shared mixins for UserDeviceToken.
@@ -26,14 +35,14 @@ func (UserDeviceToken) Fields() []ent.Field {
 	return []ent.Field{
 		field.UUID("user_id", uuid.UUID{}),
 		field.UUID("session_id", uuid.UUID{}).Optional().Nillable(),
-		field.Enum("platform").Values("android", "ios", "web"),
+		field.String("platform").NotEmpty(),
 		field.String("token").NotEmpty().Unique(),
 		field.String("device_name").Default(""),
 		field.Time("last_used_at").Optional().Nillable(),
 	}
 }
 
-// Edges returns the edges of the UserDeviceToken entity.
+// Edges returns the intra-feature edges of the UserDeviceToken entity.
 func (UserDeviceToken) Edges() []ent.Edge {
 	return []ent.Edge{
 		edge.From("user", User.Type).

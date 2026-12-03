@@ -44,11 +44,11 @@ type KlerusPenugasan struct {
 	// NomorSk holds the value of the "nomor_sk" field.
 	NomorSk *string `json:"nomor_sk,omitempty"`
 	// TanggalMulai holds the value of the "tanggal_mulai" field.
-	TanggalMulai time.Time `json:"tanggal_mulai,omitempty"`
+	TanggalMulai string `json:"tanggal_mulai,omitempty"`
 	// TanggalSelesai holds the value of the "tanggal_selesai" field.
-	TanggalSelesai *time.Time `json:"tanggal_selesai,omitempty"`
-	// Aktif holds the value of the "aktif" field.
-	Aktif bool `json:"aktif,omitempty"`
+	TanggalSelesai *string `json:"tanggal_selesai,omitempty"`
+	// Active holds the value of the "active" field.
+	Active bool `json:"active,omitempty"`
 	// Catatan holds the value of the "catatan" field.
 	Catatan *string `json:"catatan,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
@@ -84,11 +84,11 @@ func (*KlerusPenugasan) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case kleruspenugasan.FieldCreatedBy, kleruspenugasan.FieldUpdatedBy, kleruspenugasan.FieldKeuskupanID, kleruspenugasan.FieldKevikepanID, kleruspenugasan.FieldParokiID:
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
-		case kleruspenugasan.FieldAktif:
+		case kleruspenugasan.FieldActive:
 			values[i] = new(sql.NullBool)
-		case kleruspenugasan.FieldScopeType, kleruspenugasan.FieldJabatan, kleruspenugasan.FieldKeteranganJabatan, kleruspenugasan.FieldNomorSk, kleruspenugasan.FieldCatatan:
+		case kleruspenugasan.FieldScopeType, kleruspenugasan.FieldJabatan, kleruspenugasan.FieldKeteranganJabatan, kleruspenugasan.FieldNomorSk, kleruspenugasan.FieldTanggalMulai, kleruspenugasan.FieldTanggalSelesai, kleruspenugasan.FieldCatatan:
 			values[i] = new(sql.NullString)
-		case kleruspenugasan.FieldCreatedAt, kleruspenugasan.FieldUpdatedAt, kleruspenugasan.FieldTanggalMulai, kleruspenugasan.FieldTanggalSelesai:
+		case kleruspenugasan.FieldCreatedAt, kleruspenugasan.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
 		case kleruspenugasan.FieldID, kleruspenugasan.FieldKlerusID:
 			values[i] = new(uuid.UUID)
@@ -193,23 +193,23 @@ func (_m *KlerusPenugasan) assignValues(columns []string, values []any) error {
 				*_m.NomorSk = value.String
 			}
 		case kleruspenugasan.FieldTanggalMulai:
-			if value, ok := values[i].(*sql.NullTime); !ok {
+			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field tanggal_mulai", values[i])
 			} else if value.Valid {
-				_m.TanggalMulai = value.Time
+				_m.TanggalMulai = value.String
 			}
 		case kleruspenugasan.FieldTanggalSelesai:
-			if value, ok := values[i].(*sql.NullTime); !ok {
+			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field tanggal_selesai", values[i])
 			} else if value.Valid {
-				_m.TanggalSelesai = new(time.Time)
-				*_m.TanggalSelesai = value.Time
+				_m.TanggalSelesai = new(string)
+				*_m.TanggalSelesai = value.String
 			}
-		case kleruspenugasan.FieldAktif:
+		case kleruspenugasan.FieldActive:
 			if value, ok := values[i].(*sql.NullBool); !ok {
-				return fmt.Errorf("unexpected type %T for field aktif", values[i])
+				return fmt.Errorf("unexpected type %T for field active", values[i])
 			} else if value.Valid {
-				_m.Aktif = value.Bool
+				_m.Active = value.Bool
 			}
 		case kleruspenugasan.FieldCatatan:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -310,15 +310,15 @@ func (_m *KlerusPenugasan) String() string {
 	}
 	builder.WriteString(", ")
 	builder.WriteString("tanggal_mulai=")
-	builder.WriteString(_m.TanggalMulai.Format(time.ANSIC))
+	builder.WriteString(_m.TanggalMulai)
 	builder.WriteString(", ")
 	if v := _m.TanggalSelesai; v != nil {
 		builder.WriteString("tanggal_selesai=")
-		builder.WriteString(v.Format(time.ANSIC))
+		builder.WriteString(*v)
 	}
 	builder.WriteString(", ")
-	builder.WriteString("aktif=")
-	builder.WriteString(fmt.Sprintf("%v", _m.Aktif))
+	builder.WriteString("active=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Active))
 	builder.WriteString(", ")
 	if v := _m.Catatan; v != nil {
 		builder.WriteString("catatan=")

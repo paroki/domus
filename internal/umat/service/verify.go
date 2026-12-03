@@ -2,6 +2,8 @@ package service
 
 import (
 	"context"
+	"fmt"
+	"log/slog"
 	"strings"
 	"time"
 
@@ -76,26 +78,41 @@ func (s *Service) VerifyAndSyncCensus(ctx context.Context, in user.VerifyConfirm
 		jenis    umatdokumen.Jenis
 		mimeType umatdokumen.MimeType
 		size     int
-		dataEnc  []byte
+		s3Key    string
 	}
 	docs := make([]preparedDoc, 0, len(in.Documents))
-	for _, d := range in.Documents {
-		jenis := umatdokumen.Jenis(d.Jenis)
-		switch jenis {
-		case umatdokumen.JenisKtp, umatdokumen.JenisKia, umatdokumen.JenisKartuPelajar, umatdokumen.JenisKk:
-		default:
-			return user.VerifyConfirmResult{}, domain.ValidationError("dokumen", "INVALID_JENIS", "Unsupported document type.")
+	var uploadedKeys []string
+	if len(in.Documents) > 0 {
+		s3Client := s.getS3Client()
+		if s3Client == nil {
+			return user.VerifyConfirmResult{}, domain.ValidationError("dokumen", "STORAGE_UNAVAILABLE", "Object storage is not configured.")
 		}
-		mimeType, enc, err := s.validateAndEncryptDokumen(d.Jenis, d.Data)
-		if err != nil {
-			return user.VerifyConfirmResult{}, err
+		for _, d := range in.Documents {
+			jenis := umatdokumen.Jenis(d.Jenis)
+			switch jenis {
+			case umatdokumen.JenisKtp, umatdokumen.JenisKia, umatdokumen.JenisKartuPelajar, umatdokumen.JenisKk:
+			default:
+				return user.VerifyConfirmResult{}, domain.ValidationError("dokumen", "INVALID_JENIS", "Unsupported document type.")
+			}
+			mimeType, enc, err := s.validateAndEncryptDokumen(d.Jenis, d.Data)
+			if err != nil {
+				return user.VerifyConfirmResult{}, err
+			}
+			key := fmt.Sprintf("umat-dokumen/%s/%s.enc", in.ParokiID.String(), uuid.NewString())
+			if err := s3Client.PutObject(ctx, key, enc, "application/octet-stream"); err != nil {
+				for _, k := range uploadedKeys {
+					_ = s3Client.DeleteObject(ctx, k)
+				}
+				return user.VerifyConfirmResult{}, err
+			}
+			uploadedKeys = append(uploadedKeys, key)
+			docs = append(docs, preparedDoc{
+				jenis:    jenis,
+				mimeType: mimeType,
+				size:     len(d.Data),
+				s3Key:    key,
+			})
 		}
-		docs = append(docs, preparedDoc{
-			jenis:    jenis,
-			mimeType: mimeType,
-			size:     len(d.Data),
-			dataEnc:  enc,
-		})
 	}
 
 	wilayahID, lingkunganID, _, _, err := s.resolveTerritorial(ctx, in.ParokiID, in.WilayahID, in.LingkunganID, nil, nil)
@@ -104,6 +121,7 @@ func (s *Service) VerifyAndSyncCensus(ctx context.Context, in user.VerifyConfirm
 	}
 
 	var result user.VerifyConfirmResult
+	var replacedKeys []string
 	err = s.repo.WithTx(ctx, func(txRepo *repo.Repository) error {
 		var keluargaRow *ent.Keluarga
 		if in.Payload.KK != nil {
@@ -172,8 +190,12 @@ func (s *Service) VerifyAndSyncCensus(ctx context.Context, in user.VerifyConfirm
 			} else {
 				uID = &callerUmat.ID
 			}
-			if _, err := txRepo.UpsertDokumen(ctx, in.ParokiID, uID, kID, d.jenis, d.mimeType, d.size, d.dataEnc, in.UserID); err != nil {
+			_, oldKey, err := txRepo.UpsertDokumen(ctx, in.ParokiID, uID, kID, d.jenis, d.mimeType, d.size, d.s3Key, in.UserID)
+			if err != nil {
 				return err
+			}
+			if oldKey != "" && oldKey != d.s3Key {
+				replacedKeys = append(replacedKeys, oldKey)
 			}
 		}
 
@@ -188,7 +210,19 @@ func (s *Service) VerifyAndSyncCensus(ctx context.Context, in user.VerifyConfirm
 		return nil
 	})
 	if err != nil {
+		if s3Client := s.getS3Client(); s3Client != nil {
+			for _, k := range uploadedKeys {
+				_ = s3Client.DeleteObject(ctx, k)
+			}
+		}
 		return user.VerifyConfirmResult{}, err
+	}
+	if s3Client := s.getS3Client(); s3Client != nil {
+		for _, k := range replacedKeys {
+			if delErr := s3Client.DeleteObject(ctx, k); delErr != nil {
+				slog.WarnContext(ctx, "umat: failed to delete replaced dokumen object from S3", "s3Key", k, "err", delErr)
+			}
+		}
 	}
 	return result, nil
 }
@@ -345,7 +379,7 @@ func (s *Service) upsertVerifyKeluarga(
 			SetNamaKeluarga(namaKeluarga).
 			SetNomorKkEnc(kkEnc).
 			SetNomorKkHash(kkHash).
-			SetAktif(true).
+			SetActive(true).
 			SetNillableWilayahID(wilayahID).
 			SetNillableLingkunganID(lingkunganID).
 			SetNillableAlamat(trimOptString(kk.Alamat))

@@ -3,6 +3,7 @@
 package ent
 
 import (
+	"encoding/json"
 	"fmt"
 	"strings"
 	"time"
@@ -33,10 +34,8 @@ type TenantMember struct {
 	UserID uuid.UUID `json:"user_id,omitempty"`
 	// Role holds the value of the "role" field.
 	Role tenantmember.Role `json:"role,omitempty"`
-	// UmatAdmin holds the value of the "umat_admin" field.
-	UmatAdmin bool `json:"umat_admin,omitempty"`
-	// LiturgiAdmin holds the value of the "liturgi_admin" field.
-	LiturgiAdmin bool `json:"liturgi_admin,omitempty"`
+	// Roles holds the value of the "roles" field.
+	Roles []string `json:"roles,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the TenantMemberQuery when eager-loading is set.
 	Edges        TenantMemberEdges `json:"edges"`
@@ -70,8 +69,8 @@ func (*TenantMember) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case tenantmember.FieldCreatedBy, tenantmember.FieldUpdatedBy:
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
-		case tenantmember.FieldUmatAdmin, tenantmember.FieldLiturgiAdmin:
-			values[i] = new(sql.NullBool)
+		case tenantmember.FieldRoles:
+			values[i] = new([]byte)
 		case tenantmember.FieldRole:
 			values[i] = new(sql.NullString)
 		case tenantmember.FieldCreatedAt, tenantmember.FieldUpdatedAt:
@@ -143,17 +142,13 @@ func (_m *TenantMember) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.Role = tenantmember.Role(value.String)
 			}
-		case tenantmember.FieldUmatAdmin:
-			if value, ok := values[i].(*sql.NullBool); !ok {
-				return fmt.Errorf("unexpected type %T for field umat_admin", values[i])
-			} else if value.Valid {
-				_m.UmatAdmin = value.Bool
-			}
-		case tenantmember.FieldLiturgiAdmin:
-			if value, ok := values[i].(*sql.NullBool); !ok {
-				return fmt.Errorf("unexpected type %T for field liturgi_admin", values[i])
-			} else if value.Valid {
-				_m.LiturgiAdmin = value.Bool
+		case tenantmember.FieldRoles:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field roles", values[i])
+			} else if value != nil && len(*value) > 0 {
+				if err := json.Unmarshal(*value, &_m.Roles); err != nil {
+					return fmt.Errorf("unmarshal field roles: %w", err)
+				}
 			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
@@ -221,11 +216,8 @@ func (_m *TenantMember) String() string {
 	builder.WriteString("role=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Role))
 	builder.WriteString(", ")
-	builder.WriteString("umat_admin=")
-	builder.WriteString(fmt.Sprintf("%v", _m.UmatAdmin))
-	builder.WriteString(", ")
-	builder.WriteString("liturgi_admin=")
-	builder.WriteString(fmt.Sprintf("%v", _m.LiturgiAdmin))
+	builder.WriteString("roles=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Roles))
 	builder.WriteByte(')')
 	return builder.String()
 }

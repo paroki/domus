@@ -174,6 +174,15 @@ func (s *Service) CreateKlerus(ctx context.Context, p authx.Principal, req domai
 		}
 	}
 
+	tglLahir, err := normalizeDatePtr(req.TanggalLahir, "tanggalLahir")
+	if err != nil {
+		return domain.KlerusResponse{}, err
+	}
+	tglTahbisan, err := normalizeDatePtr(req.TanggalTahbisan, "tanggalTahbisan")
+	if err != nil {
+		return domain.KlerusResponse{}, err
+	}
+
 	created, err := s.repo.CreateKlerus(ctx, repo.KlerusInput{
 		Kode:            kode,
 		Nama:            nama,
@@ -183,8 +192,8 @@ func (s *Service) CreateKlerus(ctx context.Context, p authx.Principal, req domai
 		KeuskupanID:     cleanUUIDPtr(req.KeuskupanID),
 		UserID:          cleanUUIDPtr(req.UserID),
 		TempatLahir:     trimOptNonEmpty(req.TempatLahir),
-		TanggalLahir:    req.TanggalLahir,
-		TanggalTahbisan: req.TanggalTahbisan,
+		TanggalLahir:    tglLahir,
+		TanggalTahbisan: tglTahbisan,
 		Telepon:         telepon,
 		Email:           email,
 		FotoURL:         trimOptNonEmpty(req.FotoURL),
@@ -233,12 +242,21 @@ func (s *Service) UpdateKlerus(ctx context.Context, p authx.Principal, id uuid.U
 		}
 	}
 
+	tglLahir, err := normalizeDatePtrForUpdate(req.TanggalLahir, "tanggalLahir")
+	if err != nil {
+		return domain.KlerusResponse{}, err
+	}
+	tglTahbisan, err := normalizeDatePtrForUpdate(req.TanggalTahbisan, "tanggalTahbisan")
+	if err != nil {
+		return domain.KlerusResponse{}, err
+	}
+
 	upd := repo.KlerusUpdateInput{
 		KeuskupanID:     req.KeuskupanID,
 		UserID:          req.UserID,
 		TempatLahir:     trimOpt(req.TempatLahir),
-		TanggalLahir:    req.TanggalLahir,
-		TanggalTahbisan: req.TanggalTahbisan,
+		TanggalLahir:    tglLahir,
+		TanggalTahbisan: tglTahbisan,
 		FotoURL:         trimOpt(req.FotoURL),
 		Status:          req.Status,
 		Catatan:         trimOpt(req.Catatan),
@@ -349,7 +367,7 @@ func (s *Service) UpdateKlerus(ctx context.Context, p authx.Principal, id uuid.U
 			return err
 		}
 		if closeAssignments {
-			closed, err := txRepo.CloseActiveAssignmentsByKlerus(ctx, id, time.Now().UTC())
+			closed, err := txRepo.CloseActiveAssignmentsByKlerus(ctx, id, time.Now().UTC().Format("2006-01-02"))
 			if err != nil {
 				return err
 			}
@@ -452,10 +470,15 @@ func (s *Service) CreatePenugasan(
 	if !domain.IsValidScopeJabatan(req.ScopeType, req.Jabatan) {
 		return domain.KlerusPenugasanResponse{}, domain.ValidationError("jabatan", "INVALID_SCOPE_JABATAN", "Jabatan is not valid for the selected scopeType.")
 	}
-	if req.TanggalMulai.IsZero() {
-		return domain.KlerusPenugasanResponse{}, domain.ValidationError("tanggalMulai", "REQUIRED", "tanggalMulai is required.")
+	tglMulai, err := normalizeRequiredDate(req.TanggalMulai, "tanggalMulai")
+	if err != nil {
+		return domain.KlerusPenugasanResponse{}, err
 	}
-	if req.TanggalSelesai != nil && req.TanggalSelesai.Before(req.TanggalMulai) {
+	tglSelesai, err := normalizeDatePtr(req.TanggalSelesai, "tanggalSelesai")
+	if err != nil {
+		return domain.KlerusPenugasanResponse{}, err
+	}
+	if tglSelesai != nil && *tglSelesai < tglMulai {
 		return domain.KlerusPenugasanResponse{}, domain.ValidationError("tanggalSelesai", "INVALID_DATE_RANGE", "tanggalSelesai cannot be before tanggalMulai.")
 	}
 
@@ -468,18 +491,18 @@ func (s *Service) CreatePenugasan(
 		return domain.KlerusPenugasanResponse{}, err
 	}
 
-	aktif := true
-	if req.Aktif != nil {
-		aktif = *req.Aktif
+	active := true
+	if req.Active != nil {
+		active = *req.Active
 	}
-	if aktif && isInactiveKlerusStatus(string(k.Status)) {
-		return domain.KlerusPenugasanResponse{}, domain.ValidationError("aktif", "KLERUS_INACTIVE", "Cannot activate assignment for wafat, emeritus, or nonaktif klerus.")
+	if active && isInactiveKlerusStatus(string(k.Status)) {
+		return domain.KlerusPenugasanResponse{}, domain.ValidationError("active", "KLERUS_INACTIVE", "Cannot activate assignment for wafat, emeritus, or nonaktif klerus.")
 	}
 
 	var created *ent.KlerusPenugasan
 	err = s.repo.WithTx(ctx, func(txRepo *repo.Repository) error {
-		if aktif && domain.IsSingleLeaderJabatan(req.ScopeType, req.Jabatan) {
-			if err := txRepo.ClosePreviousSingleLeader(ctx, req.ScopeType, unitID, nil, req.TanggalMulai); err != nil {
+		if active && domain.IsSingleLeaderJabatan(req.ScopeType, req.Jabatan) {
+			if err := txRepo.ClosePreviousSingleLeader(ctx, req.ScopeType, unitID, nil, tglMulai); err != nil {
 				return err
 			}
 		}
@@ -493,9 +516,9 @@ func (s *Service) CreatePenugasan(
 			Jabatan:           req.Jabatan,
 			KeteranganJabatan: trimOptNonEmpty(req.KeteranganJabatan),
 			NomorSK:           trimOptNonEmpty(req.NomorSK),
-			TanggalMulai:      req.TanggalMulai,
-			TanggalSelesai:    req.TanggalSelesai,
-			Aktif:             aktif,
+			TanggalMulai:      tglMulai,
+			TanggalSelesai:    tglSelesai,
+			Active:            active,
 			Catatan:           trimOptNonEmpty(req.Catatan),
 		})
 		return createErr
@@ -545,14 +568,31 @@ func (s *Service) UpdatePenugasan(
 	}
 
 	targetMulai := existing.TanggalMulai
+	var updMulai *string
 	if req.TanggalMulai != nil {
-		targetMulai = *req.TanggalMulai
+		norm, err := normalizeRequiredDate(*req.TanggalMulai, "tanggalMulai")
+		if err != nil {
+			return domain.KlerusPenugasanResponse{}, err
+		}
+		targetMulai = norm
+		updMulai = &norm
 	}
 	targetSelesai := existing.TanggalSelesai
+	var updSelesai *string
+	clearSelesai := false
 	if req.TanggalSelesai != nil {
-		targetSelesai = req.TanggalSelesai
+		norm, err := normalizeDatePtr(req.TanggalSelesai, "tanggalSelesai")
+		if err != nil {
+			return domain.KlerusPenugasanResponse{}, err
+		}
+		targetSelesai = norm
+		if norm == nil {
+			clearSelesai = true
+		} else {
+			updSelesai = norm
+		}
 	}
-	if targetSelesai != nil && targetSelesai.Before(targetMulai) {
+	if targetSelesai != nil && *targetSelesai < targetMulai {
 		return domain.KlerusPenugasanResponse{}, domain.ValidationError("tanggalSelesai", "INVALID_DATE_RANGE", "tanggalSelesai cannot be before tanggalMulai.")
 	}
 
@@ -577,11 +617,11 @@ func (s *Service) UpdatePenugasan(
 		return domain.KlerusPenugasanResponse{}, err
 	}
 
-	targetAktif := existing.Aktif
-	if req.Aktif != nil {
-		targetAktif = *req.Aktif
+	targetActive := existing.Active
+	if req.Active != nil {
+		targetActive = *req.Active
 	}
-	if targetAktif {
+	if targetActive {
 		k, err := s.repo.FindKlerusByID(ctx, klerusID)
 		if ent.IsNotFound(err) {
 			return domain.KlerusPenugasanResponse{}, domain.ErrKlerusNotFound
@@ -590,7 +630,7 @@ func (s *Service) UpdatePenugasan(
 			return domain.KlerusPenugasanResponse{}, err
 		}
 		if isInactiveKlerusStatus(string(k.Status)) {
-			return domain.KlerusPenugasanResponse{}, domain.ValidationError("aktif", "KLERUS_INACTIVE", "Cannot activate assignment for wafat, emeritus, or nonaktif klerus.")
+			return domain.KlerusPenugasanResponse{}, domain.ValidationError("active", "KLERUS_INACTIVE", "Cannot activate assignment for wafat, emeritus, or nonaktif klerus.")
 		}
 	}
 
@@ -605,16 +645,16 @@ func (s *Service) UpdatePenugasan(
 		Jabatan:             req.Jabatan,
 		KeteranganJabatan:   trimOpt(req.KeteranganJabatan),
 		NomorSK:             trimOpt(req.NomorSK),
-		TanggalMulai:        req.TanggalMulai,
-		TanggalSelesai:      req.TanggalSelesai,
-		ClearTanggalSelesai: req.Aktif != nil && *req.Aktif && req.TanggalSelesai == nil,
-		Aktif:               req.Aktif,
+		TanggalMulai:        updMulai,
+		TanggalSelesai:      updSelesai,
+		ClearTanggalSelesai: clearSelesai || (req.Active != nil && *req.Active && req.TanggalSelesai == nil),
+		Active:              req.Active,
 		Catatan:             trimOpt(req.Catatan),
 	}
 
 	var updated *ent.KlerusPenugasan
 	err = s.repo.WithTx(ctx, func(txRepo *repo.Repository) error {
-		if targetAktif && domain.IsSingleLeaderJabatan(targetScope, targetJabatan) {
+		if targetActive && domain.IsSingleLeaderJabatan(targetScope, targetJabatan) {
 			if err := txRepo.ClosePreviousSingleLeader(ctx, targetScope, unitID, &penugasanID, targetMulai); err != nil {
 				return err
 			}
@@ -1051,6 +1091,45 @@ func mapKlerusConstraintError(err error) error {
 	return domain.ErrKlerusCodeConflict
 }
 
+func normalizeRequiredDate(raw, field string) (string, error) {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return "", domain.ValidationError(field, "REQUIRED", field+" is required.")
+	}
+	if _, err := time.Parse("2006-01-02", trimmed); err != nil {
+		return "", domain.ValidationError(field, "INVALID_DATE", field+" must use YYYY-MM-DD format.")
+	}
+	return trimmed, nil
+}
+
+func normalizeDatePtr(raw *string, field string) (*string, error) {
+	if raw == nil {
+		return nil, nil
+	}
+	trimmed := strings.TrimSpace(*raw)
+	if trimmed == "" {
+		return nil, nil
+	}
+	if _, err := time.Parse("2006-01-02", trimmed); err != nil {
+		return nil, domain.ValidationError(field, "INVALID_DATE", field+" must use YYYY-MM-DD format.")
+	}
+	return &trimmed, nil
+}
+
+func normalizeDatePtrForUpdate(raw *string, field string) (*string, error) {
+	if raw == nil {
+		return nil, nil
+	}
+	trimmed := strings.TrimSpace(*raw)
+	if trimmed == "" {
+		return &trimmed, nil
+	}
+	if _, err := time.Parse("2006-01-02", trimmed); err != nil {
+		return nil, domain.ValidationError(field, "INVALID_DATE", field+" must use YYYY-MM-DD format.")
+	}
+	return &trimmed, nil
+}
+
 func toPenugasanResponse(p *ent.KlerusPenugasan) domain.KlerusPenugasanResponse {
 	res := domain.KlerusPenugasanResponse{
 		ID:                p.ID,
@@ -1064,7 +1143,7 @@ func toPenugasanResponse(p *ent.KlerusPenugasan) domain.KlerusPenugasanResponse 
 		NomorSK:           p.NomorSk,
 		TanggalMulai:      p.TanggalMulai,
 		TanggalSelesai:    p.TanggalSelesai,
-		Aktif:             p.Aktif,
+		Active:            p.Active,
 		Catatan:           p.Catatan,
 		CreatedAt:         p.CreatedAt,
 		UpdatedAt:         p.UpdatedAt,

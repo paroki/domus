@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -9,6 +10,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/paroki/domus/ent"
 	"github.com/paroki/domus/internal/platform/authx"
+	"github.com/paroki/domus/internal/platform/authz"
 	"github.com/paroki/domus/internal/ref/domain"
 	"github.com/paroki/domus/internal/ref/repo"
 )
@@ -143,7 +145,7 @@ func (s *Service) GetLookup(ctx context.Context, p authx.Principal, id uuid.UUID
 func (s *Service) CreateLookup(ctx context.Context, p authx.Principal, req domain.CreateLookupRequest) (domain.LookupResponse, error) {
 	var parokiID *uuid.UUID
 	if req.Global {
-		if !s.isSuperAdmin(p) {
+		if !s.canWriteGlobalLookup(p) {
 			return domain.LookupResponse{}, domain.ErrRefForbidden
 		}
 	} else {
@@ -173,7 +175,7 @@ func (s *Service) CreateLookup(ctx context.Context, p authx.Principal, req domai
 	if err != nil {
 		return domain.LookupResponse{}, err
 	}
-	code, err := normalizeCode(req.Code)
+	code, err := normalizeLookupCode(req.Code)
 	if err != nil {
 		return domain.LookupResponse{}, err
 	}
@@ -241,7 +243,7 @@ func (s *Service) UpdateLookup(ctx context.Context, p authx.Principal, id uuid.U
 	targetCode := existing.Code
 	var codePtr *string
 	if req.Code != nil {
-		normCode, err := normalizeCode(*req.Code)
+		normCode, err := normalizeLookupCode(*req.Code)
 		if err != nil {
 			return domain.LookupResponse{}, err
 		}
@@ -296,6 +298,15 @@ func (s *Service) DeleteLookup(ctx context.Context, p authx.Principal, id uuid.U
 			return domain.ErrInUse
 		}
 	}
+	for _, check := range s.lookupCheckers {
+		inUse, err := check(ctx, existing.ParokiID, existing.Category, existing.Code)
+		if err != nil {
+			return err
+		}
+		if inUse {
+			return domain.ErrInUse
+		}
+	}
 	return s.repo.SoftDeleteLookup(ctx, id, time.Now().UTC())
 }
 
@@ -328,9 +339,23 @@ func (s *Service) Bootstrap(ctx context.Context) error {
 	return nil
 }
 
+func (s *Service) canWriteGlobalLookup(p authx.Principal) bool {
+	if s.isSuperAdmin(p) {
+		return true
+	}
+	if slices.Contains(p.Roles, roleKeuskupanAdmin) {
+		return true
+	}
+	if s.enforcer != nil && p.UserID != uuid.Nil {
+		ok, err := s.enforcer.HasRoleInAnyDomain(authz.UserSubject(p.UserID), roleKeuskupanAdmin)
+		return err == nil && ok
+	}
+	return false
+}
+
 func (s *Service) authorizeLookupWrite(ctx context.Context, p authx.Principal, row *ent.Lookup) error {
 	if row.ParokiID == nil {
-		if !s.isSuperAdmin(p) {
+		if !s.canWriteGlobalLookup(p) {
 			return domain.ErrRefForbidden
 		}
 		return nil

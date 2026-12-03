@@ -54,8 +54,8 @@ const (
 	FieldStatusRumah = "status_rumah"
 	// FieldStatusEkonomi holds the string denoting the status_ekonomi field in the database.
 	FieldStatusEkonomi = "status_ekonomi"
-	// FieldAktif holds the string denoting the aktif field in the database.
-	FieldAktif = "aktif"
+	// FieldActive holds the string denoting the active field in the database.
+	FieldActive = "active"
 	// FieldCatatan holds the string denoting the catatan field in the database.
 	FieldCatatan = "catatan"
 	// EdgeAnggota holds the string denoting the anggota edge name in mutations.
@@ -63,7 +63,7 @@ const (
 	// EdgeDokumen holds the string denoting the dokumen edge name in mutations.
 	EdgeDokumen = "dokumen"
 	// Table holds the table name of the keluarga in the database.
-	Table = "keluarga"
+	Table = "umat_keluarga"
 	// AnggotaTable is the table that holds the anggota relation/edge.
 	AnggotaTable = "umat"
 	// AnggotaInverseTable is the table name for the Umat entity.
@@ -102,7 +102,7 @@ var Columns = []string{
 	FieldKodePos,
 	FieldStatusRumah,
 	FieldStatusEkonomi,
-	FieldAktif,
+	FieldActive,
 	FieldCatatan,
 }
 
@@ -133,8 +133,8 @@ var (
 	NomorRegistrasiValidator func(string) error
 	// NamaKeluargaValidator is a validator for the "nama_keluarga" field. It is called by the builders before save.
 	NamaKeluargaValidator func(string) error
-	// DefaultAktif holds the default value on creation for the "aktif" field.
-	DefaultAktif bool
+	// DefaultActive holds the default value on creation for the "active" field.
+	DefaultActive bool
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() uuid.UUID
 )
@@ -242,9 +242,9 @@ func ByStatusEkonomi(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldStatusEkonomi, opts...).ToFunc()
 }
 
-// ByAktif orders the results by the aktif field.
-func ByAktif(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldAktif, opts...).ToFunc()
+// ByActive orders the results by the active field.
+func ByActive(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldActive, opts...).ToFunc()
 }
 
 // ByCatatan orders the results by the catatan field.

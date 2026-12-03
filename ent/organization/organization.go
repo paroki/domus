@@ -60,13 +60,13 @@ const (
 	// EdgeJabatan holds the string denoting the jabatan edge name in mutations.
 	EdgeJabatan = "jabatan"
 	// Table holds the table name of the organization in the database.
-	Table = "organizations"
+	Table = "orgs"
 	// ParentTable is the table that holds the parent relation/edge.
-	ParentTable = "organizations"
+	ParentTable = "orgs"
 	// ParentColumn is the table column denoting the parent relation/edge.
 	ParentColumn = "parent_id"
 	// ChildrenTable is the table that holds the children relation/edge.
-	ChildrenTable = "organizations"
+	ChildrenTable = "orgs"
 	// ChildrenColumn is the table column denoting the children relation/edge.
 	ChildrenColumn = "parent_id"
 	// MembersTable is the table that holds the members relation/edge.

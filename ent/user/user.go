@@ -55,8 +55,8 @@ const (
 	FieldVerified = "verified"
 	// FieldVerifiedAt holds the string denoting the verified_at field in the database.
 	FieldVerifiedAt = "verified_at"
-	// FieldCantusAdmin holds the string denoting the cantus_admin field in the database.
-	FieldCantusAdmin = "cantus_admin"
+	// FieldRoles holds the string denoting the roles field in the database.
+	FieldRoles = "roles"
 	// FieldDefaultKeuskupanID holds the string denoting the default_keuskupan_id field in the database.
 	FieldDefaultKeuskupanID = "default_keuskupan_id"
 	// FieldDefaultParokiID holds the string denoting the default_paroki_id field in the database.
@@ -125,7 +125,7 @@ var Columns = []string{
 	FieldOnboarded,
 	FieldVerified,
 	FieldVerifiedAt,
-	FieldCantusAdmin,
+	FieldRoles,
 	FieldDefaultKeuskupanID,
 	FieldDefaultParokiID,
 	FieldLastLoginAt,
@@ -158,6 +158,8 @@ var (
 	EmailValidator func(string) error
 	// NameValidator is a validator for the "name" field. It is called by the builders before save.
 	NameValidator func(string) error
+	// BirthDateValidator is a validator for the "birth_date" field. It is called by the builders before save.
+	BirthDateValidator func(string) error
 	// DefaultTimezone holds the default value on creation for the "timezone" field.
 	DefaultTimezone string
 	// TimezoneValidator is a validator for the "timezone" field. It is called by the builders before save.
@@ -172,8 +174,8 @@ var (
 	DefaultOnboarded bool
 	// DefaultVerified holds the default value on creation for the "verified" field.
 	DefaultVerified bool
-	// DefaultCantusAdmin holds the default value on creation for the "cantus_admin" field.
-	DefaultCantusAdmin bool
+	// DefaultRoles holds the default value on creation for the "roles" field.
+	DefaultRoles []string
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() uuid.UUID
 )
@@ -328,11 +330,6 @@ func ByVerified(opts ...sql.OrderTermOption) OrderOption {
 // ByVerifiedAt orders the results by the verified_at field.
 func ByVerifiedAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldVerifiedAt, opts...).ToFunc()
-}
-
-// ByCantusAdmin orders the results by the cantus_admin field.
-func ByCantusAdmin(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldCantusAdmin, opts...).ToFunc()
 }
 
 // ByDefaultKeuskupanID orders the results by the default_keuskupan_id field.

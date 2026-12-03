@@ -203,9 +203,11 @@ func wireFeatures(
 	refFeature := ref.New(db, enforcer, userFeature)
 	klerusFeature := klerus.New(db, enforcer, userFeature, refFeature)
 	refFeature.SetKlerusInUseChecker(klerusFeature)
+	refFeature.RegisterLookupInUseChecker(klerusFeature.IsLookupInUse)
 	tenantFeature := tenant.New(db, enforcer, userFeature, refFeature)
 	userFeature.SetParokiTenantDirectory(tenantFeature)
 	umatFeature := umat.New(db, enforcer, userFeature, refFeature, rc.cipher, umat.WithTenant(tenantFeature))
+	refFeature.RegisterLookupInUseChecker(umatFeature.IsLookupInUse)
 	cantusFeature := cantus.New(db, enforcer, userFeature)
 	orgFeature := org.New(db, enforcer, userFeature, refFeature, rc.orgCfg, org.WithUmat(umatFeature), org.WithTenant(tenantFeature))
 	umatFeature.SetOrgInUseChecker(orgFeature.HasActiveJabatanByUmat)
@@ -243,7 +245,7 @@ func wireFeatures(
 	if err := authz.RegisterFeatures(ctx, enforcer, userFeature, refFeature, klerusFeature, tenantFeature, orgFeature, eventFeature, liturgiFeature, umatFeature, cantusFeature, agentFeature, seedFeature); err != nil {
 		return nil, nil, nil, fmt.Errorf("register authz features: %w", err)
 	}
-	setting.RegisterFeatures(settingStore, userFeature, refFeature, orgFeature, eventFeature, cantusFeature, agentFeature)
+	setting.RegisterFeatures(settingStore, userFeature, refFeature, orgFeature, eventFeature, cantusFeature, umatFeature, agentFeature)
 	if err := settingStore.Load(ctx); err != nil {
 		return nil, nil, nil, fmt.Errorf("load settings: %w", err)
 	}

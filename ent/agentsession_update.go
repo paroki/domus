@@ -12,7 +12,9 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
+	"github.com/paroki/domus/ent/agentmemory"
 	"github.com/paroki/domus/ent/agentmessage"
+	"github.com/paroki/domus/ent/agentprovider"
 	"github.com/paroki/domus/ent/agentsession"
 	"github.com/paroki/domus/ent/predicate"
 )
@@ -192,6 +194,11 @@ func (_u *AgentSessionUpdate) SetNillableLastMessageAt(v *time.Time) *AgentSessi
 	return _u
 }
 
+// SetProvider sets the "provider" edge to the AgentProvider entity.
+func (_u *AgentSessionUpdate) SetProvider(v *AgentProvider) *AgentSessionUpdate {
+	return _u.SetProviderID(v.ID)
+}
+
 // AddMessageIDs adds the "messages" edge to the AgentMessage entity by IDs.
 func (_u *AgentSessionUpdate) AddMessageIDs(ids ...uuid.UUID) *AgentSessionUpdate {
 	_u.mutation.AddMessageIDs(ids...)
@@ -207,9 +214,30 @@ func (_u *AgentSessionUpdate) AddMessages(v ...*AgentMessage) *AgentSessionUpdat
 	return _u.AddMessageIDs(ids...)
 }
 
+// AddMemoryIDs adds the "memories" edge to the AgentMemory entity by IDs.
+func (_u *AgentSessionUpdate) AddMemoryIDs(ids ...uuid.UUID) *AgentSessionUpdate {
+	_u.mutation.AddMemoryIDs(ids...)
+	return _u
+}
+
+// AddMemories adds the "memories" edges to the AgentMemory entity.
+func (_u *AgentSessionUpdate) AddMemories(v ...*AgentMemory) *AgentSessionUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddMemoryIDs(ids...)
+}
+
 // Mutation returns the AgentSessionMutation object of the builder.
 func (_u *AgentSessionUpdate) Mutation() *AgentSessionMutation {
 	return _u.mutation
+}
+
+// ClearProvider clears the "provider" edge to the AgentProvider entity.
+func (_u *AgentSessionUpdate) ClearProvider() *AgentSessionUpdate {
+	_u.mutation.ClearProvider()
+	return _u
 }
 
 // ClearMessages clears all "messages" edges to the AgentMessage entity.
@@ -231,6 +259,27 @@ func (_u *AgentSessionUpdate) RemoveMessages(v ...*AgentMessage) *AgentSessionUp
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveMessageIDs(ids...)
+}
+
+// ClearMemories clears all "memories" edges to the AgentMemory entity.
+func (_u *AgentSessionUpdate) ClearMemories() *AgentSessionUpdate {
+	_u.mutation.ClearMemories()
+	return _u
+}
+
+// RemoveMemoryIDs removes the "memories" edge to AgentMemory entities by IDs.
+func (_u *AgentSessionUpdate) RemoveMemoryIDs(ids ...uuid.UUID) *AgentSessionUpdate {
+	_u.mutation.RemoveMemoryIDs(ids...)
+	return _u
+}
+
+// RemoveMemories removes "memories" edges to AgentMemory entities.
+func (_u *AgentSessionUpdate) RemoveMemories(v ...*AgentMemory) *AgentSessionUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveMemoryIDs(ids...)
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -314,12 +363,6 @@ func (_u *AgentSessionUpdate) sqlSave(ctx context.Context) (_node int, err error
 	if value, ok := _u.mutation.Title(); ok {
 		_spec.SetField(agentsession.FieldTitle, field.TypeString, value)
 	}
-	if value, ok := _u.mutation.ProviderID(); ok {
-		_spec.SetField(agentsession.FieldProviderID, field.TypeUUID, value)
-	}
-	if _u.mutation.ProviderIDCleared() {
-		_spec.ClearField(agentsession.FieldProviderID, field.TypeUUID)
-	}
 	if value, ok := _u.mutation.ModelID(); ok {
 		_spec.SetField(agentsession.FieldModelID, field.TypeString, value)
 	}
@@ -328,6 +371,35 @@ func (_u *AgentSessionUpdate) sqlSave(ctx context.Context) (_node int, err error
 	}
 	if value, ok := _u.mutation.LastMessageAt(); ok {
 		_spec.SetField(agentsession.FieldLastMessageAt, field.TypeTime, value)
+	}
+	if _u.mutation.ProviderCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   agentsession.ProviderTable,
+			Columns: []string{agentsession.ProviderColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(agentprovider.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ProviderIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   agentsession.ProviderTable,
+			Columns: []string{agentsession.ProviderColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(agentprovider.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	if _u.mutation.MessagesCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -367,6 +439,51 @@ func (_u *AgentSessionUpdate) sqlSave(ctx context.Context) (_node int, err error
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(agentmessage.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.MemoriesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   agentsession.MemoriesTable,
+			Columns: []string{agentsession.MemoriesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(agentmemory.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedMemoriesIDs(); len(nodes) > 0 && !_u.mutation.MemoriesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   agentsession.MemoriesTable,
+			Columns: []string{agentsession.MemoriesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(agentmemory.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.MemoriesIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   agentsession.MemoriesTable,
+			Columns: []string{agentsession.MemoriesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(agentmemory.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -556,6 +673,11 @@ func (_u *AgentSessionUpdateOne) SetNillableLastMessageAt(v *time.Time) *AgentSe
 	return _u
 }
 
+// SetProvider sets the "provider" edge to the AgentProvider entity.
+func (_u *AgentSessionUpdateOne) SetProvider(v *AgentProvider) *AgentSessionUpdateOne {
+	return _u.SetProviderID(v.ID)
+}
+
 // AddMessageIDs adds the "messages" edge to the AgentMessage entity by IDs.
 func (_u *AgentSessionUpdateOne) AddMessageIDs(ids ...uuid.UUID) *AgentSessionUpdateOne {
 	_u.mutation.AddMessageIDs(ids...)
@@ -571,9 +693,30 @@ func (_u *AgentSessionUpdateOne) AddMessages(v ...*AgentMessage) *AgentSessionUp
 	return _u.AddMessageIDs(ids...)
 }
 
+// AddMemoryIDs adds the "memories" edge to the AgentMemory entity by IDs.
+func (_u *AgentSessionUpdateOne) AddMemoryIDs(ids ...uuid.UUID) *AgentSessionUpdateOne {
+	_u.mutation.AddMemoryIDs(ids...)
+	return _u
+}
+
+// AddMemories adds the "memories" edges to the AgentMemory entity.
+func (_u *AgentSessionUpdateOne) AddMemories(v ...*AgentMemory) *AgentSessionUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddMemoryIDs(ids...)
+}
+
 // Mutation returns the AgentSessionMutation object of the builder.
 func (_u *AgentSessionUpdateOne) Mutation() *AgentSessionMutation {
 	return _u.mutation
+}
+
+// ClearProvider clears the "provider" edge to the AgentProvider entity.
+func (_u *AgentSessionUpdateOne) ClearProvider() *AgentSessionUpdateOne {
+	_u.mutation.ClearProvider()
+	return _u
 }
 
 // ClearMessages clears all "messages" edges to the AgentMessage entity.
@@ -595,6 +738,27 @@ func (_u *AgentSessionUpdateOne) RemoveMessages(v ...*AgentMessage) *AgentSessio
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveMessageIDs(ids...)
+}
+
+// ClearMemories clears all "memories" edges to the AgentMemory entity.
+func (_u *AgentSessionUpdateOne) ClearMemories() *AgentSessionUpdateOne {
+	_u.mutation.ClearMemories()
+	return _u
+}
+
+// RemoveMemoryIDs removes the "memories" edge to AgentMemory entities by IDs.
+func (_u *AgentSessionUpdateOne) RemoveMemoryIDs(ids ...uuid.UUID) *AgentSessionUpdateOne {
+	_u.mutation.RemoveMemoryIDs(ids...)
+	return _u
+}
+
+// RemoveMemories removes "memories" edges to AgentMemory entities.
+func (_u *AgentSessionUpdateOne) RemoveMemories(v ...*AgentMemory) *AgentSessionUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveMemoryIDs(ids...)
 }
 
 // Where appends a list predicates to the AgentSessionUpdate builder.
@@ -708,12 +872,6 @@ func (_u *AgentSessionUpdateOne) sqlSave(ctx context.Context) (_node *AgentSessi
 	if value, ok := _u.mutation.Title(); ok {
 		_spec.SetField(agentsession.FieldTitle, field.TypeString, value)
 	}
-	if value, ok := _u.mutation.ProviderID(); ok {
-		_spec.SetField(agentsession.FieldProviderID, field.TypeUUID, value)
-	}
-	if _u.mutation.ProviderIDCleared() {
-		_spec.ClearField(agentsession.FieldProviderID, field.TypeUUID)
-	}
 	if value, ok := _u.mutation.ModelID(); ok {
 		_spec.SetField(agentsession.FieldModelID, field.TypeString, value)
 	}
@@ -722,6 +880,35 @@ func (_u *AgentSessionUpdateOne) sqlSave(ctx context.Context) (_node *AgentSessi
 	}
 	if value, ok := _u.mutation.LastMessageAt(); ok {
 		_spec.SetField(agentsession.FieldLastMessageAt, field.TypeTime, value)
+	}
+	if _u.mutation.ProviderCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   agentsession.ProviderTable,
+			Columns: []string{agentsession.ProviderColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(agentprovider.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ProviderIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   agentsession.ProviderTable,
+			Columns: []string{agentsession.ProviderColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(agentprovider.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	if _u.mutation.MessagesCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -761,6 +948,51 @@ func (_u *AgentSessionUpdateOne) sqlSave(ctx context.Context) (_node *AgentSessi
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(agentmessage.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.MemoriesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   agentsession.MemoriesTable,
+			Columns: []string{agentsession.MemoriesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(agentmemory.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedMemoriesIDs(); len(nodes) > 0 && !_u.mutation.MemoriesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   agentsession.MemoriesTable,
+			Columns: []string{agentsession.MemoriesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(agentmemory.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.MemoriesIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   agentsession.MemoriesTable,
+			Columns: []string{agentsession.MemoriesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(agentmemory.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {

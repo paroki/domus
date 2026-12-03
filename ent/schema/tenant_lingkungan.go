@@ -18,7 +18,7 @@ type Lingkungan struct {
 // Annotations returns the table annotations for Lingkungan.
 func (Lingkungan) Annotations() []schema.Annotation {
 	return []schema.Annotation{
-		entsql.Annotation{Table: "lingkungan"},
+		entsql.Annotation{Table: "tenant_lingkungan"},
 	}
 }
 
@@ -46,7 +46,7 @@ func (Lingkungan) Fields() []ent.Field {
 	}
 }
 
-// Edges returns the edges of the Lingkungan entity.
+// Edges returns the intra-feature edges of the Lingkungan entity.
 func (Lingkungan) Edges() []ent.Edge {
 	return []ent.Edge{
 		edge.From("wilayah", Wilayah.Type).
@@ -60,8 +60,14 @@ func (Lingkungan) Edges() []ent.Edge {
 // Indexes returns the indexes for the Lingkungan entity.
 func (Lingkungan) Indexes() []ent.Index {
 	return []ent.Index{
-		index.Fields("paroki_id", "kode").Unique(),
-		index.Fields("paroki_id", "slug").Unique(),
+		index.Fields("paroki_id", "kode").
+			Unique().
+			Annotations(entsql.IndexWhere("deleted_at IS NULL")).
+			StorageKey("tenant_lingkungan_paroki_kode_active_uq"),
+		index.Fields("paroki_id", "slug").
+			Unique().
+			Annotations(entsql.IndexWhere("deleted_at IS NULL")).
+			StorageKey("tenant_lingkungan_paroki_slug_active_uq"),
 		index.Fields("paroki_id", "wilayah_id", "active"),
 	}
 }

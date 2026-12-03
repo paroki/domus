@@ -359,16 +359,16 @@ func (_u *KeluargaUpdate) ClearStatusEkonomi() *KeluargaUpdate {
 	return _u
 }
 
-// SetAktif sets the "aktif" field.
-func (_u *KeluargaUpdate) SetAktif(v bool) *KeluargaUpdate {
-	_u.mutation.SetAktif(v)
+// SetActive sets the "active" field.
+func (_u *KeluargaUpdate) SetActive(v bool) *KeluargaUpdate {
+	_u.mutation.SetActive(v)
 	return _u
 }
 
-// SetNillableAktif sets the "aktif" field if the given value is not nil.
-func (_u *KeluargaUpdate) SetNillableAktif(v *bool) *KeluargaUpdate {
+// SetNillableActive sets the "active" field if the given value is not nil.
+func (_u *KeluargaUpdate) SetNillableActive(v *bool) *KeluargaUpdate {
 	if v != nil {
-		_u.SetAktif(*v)
+		_u.SetActive(*v)
 	}
 	return _u
 }
@@ -635,8 +635,8 @@ func (_u *KeluargaUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if _u.mutation.StatusEkonomiCleared() {
 		_spec.ClearField(keluarga.FieldStatusEkonomi, field.TypeString)
 	}
-	if value, ok := _u.mutation.Aktif(); ok {
-		_spec.SetField(keluarga.FieldAktif, field.TypeBool, value)
+	if value, ok := _u.mutation.Active(); ok {
+		_spec.SetField(keluarga.FieldActive, field.TypeBool, value)
 	}
 	if value, ok := _u.mutation.Catatan(); ok {
 		_spec.SetField(keluarga.FieldCatatan, field.TypeString, value)
@@ -1082,16 +1082,16 @@ func (_u *KeluargaUpdateOne) ClearStatusEkonomi() *KeluargaUpdateOne {
 	return _u
 }
 
-// SetAktif sets the "aktif" field.
-func (_u *KeluargaUpdateOne) SetAktif(v bool) *KeluargaUpdateOne {
-	_u.mutation.SetAktif(v)
+// SetActive sets the "active" field.
+func (_u *KeluargaUpdateOne) SetActive(v bool) *KeluargaUpdateOne {
+	_u.mutation.SetActive(v)
 	return _u
 }
 
-// SetNillableAktif sets the "aktif" field if the given value is not nil.
-func (_u *KeluargaUpdateOne) SetNillableAktif(v *bool) *KeluargaUpdateOne {
+// SetNillableActive sets the "active" field if the given value is not nil.
+func (_u *KeluargaUpdateOne) SetNillableActive(v *bool) *KeluargaUpdateOne {
 	if v != nil {
-		_u.SetAktif(*v)
+		_u.SetActive(*v)
 	}
 	return _u
 }
@@ -1388,8 +1388,8 @@ func (_u *KeluargaUpdateOne) sqlSave(ctx context.Context) (_node *Keluarga, err 
 	if _u.mutation.StatusEkonomiCleared() {
 		_spec.ClearField(keluarga.FieldStatusEkonomi, field.TypeString)
 	}
-	if value, ok := _u.mutation.Aktif(); ok {
-		_spec.SetField(keluarga.FieldAktif, field.TypeBool, value)
+	if value, ok := _u.mutation.Active(); ok {
+		_spec.SetField(keluarga.FieldActive, field.TypeBool, value)
 	}
 	if value, ok := _u.mutation.Catatan(); ok {
 		_spec.SetField(keluarga.FieldCatatan, field.TypeString, value)

@@ -69,7 +69,7 @@ func (r *Repository) FindLookupByKeyIncludeDeleted(ctx context.Context, parokiID
 	} else {
 		query = query.Where(lookup.ParokiIDEQ(*parokiID))
 	}
-	return query.Only(ctx)
+	return query.Order(ent.Desc(lookup.FieldCreatedAt), ent.Desc(lookup.FieldID)).First(ctx)
 }
 
 // CreateLookup inserts a new Lookup.

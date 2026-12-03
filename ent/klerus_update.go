@@ -233,13 +233,13 @@ func (_u *KlerusUpdate) ClearTempatLahir() *KlerusUpdate {
 }
 
 // SetTanggalLahir sets the "tanggal_lahir" field.
-func (_u *KlerusUpdate) SetTanggalLahir(v time.Time) *KlerusUpdate {
+func (_u *KlerusUpdate) SetTanggalLahir(v string) *KlerusUpdate {
 	_u.mutation.SetTanggalLahir(v)
 	return _u
 }
 
 // SetNillableTanggalLahir sets the "tanggal_lahir" field if the given value is not nil.
-func (_u *KlerusUpdate) SetNillableTanggalLahir(v *time.Time) *KlerusUpdate {
+func (_u *KlerusUpdate) SetNillableTanggalLahir(v *string) *KlerusUpdate {
 	if v != nil {
 		_u.SetTanggalLahir(*v)
 	}
@@ -253,13 +253,13 @@ func (_u *KlerusUpdate) ClearTanggalLahir() *KlerusUpdate {
 }
 
 // SetTanggalTahbisan sets the "tanggal_tahbisan" field.
-func (_u *KlerusUpdate) SetTanggalTahbisan(v time.Time) *KlerusUpdate {
+func (_u *KlerusUpdate) SetTanggalTahbisan(v string) *KlerusUpdate {
 	_u.mutation.SetTanggalTahbisan(v)
 	return _u
 }
 
 // SetNillableTanggalTahbisan sets the "tanggal_tahbisan" field if the given value is not nil.
-func (_u *KlerusUpdate) SetNillableTanggalTahbisan(v *time.Time) *KlerusUpdate {
+func (_u *KlerusUpdate) SetNillableTanggalTahbisan(v *string) *KlerusUpdate {
 	if v != nil {
 		_u.SetTanggalTahbisan(*v)
 	}
@@ -471,6 +471,16 @@ func (_u *KlerusUpdate) check() error {
 			return &ValidationError{Name: "jenis", err: fmt.Errorf(`ent: validator failed for field "Klerus.jenis": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.TanggalLahir(); ok {
+		if err := klerus.TanggalLahirValidator(v); err != nil {
+			return &ValidationError{Name: "tanggal_lahir", err: fmt.Errorf(`ent: validator failed for field "Klerus.tanggal_lahir": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.TanggalTahbisan(); ok {
+		if err := klerus.TanggalTahbisanValidator(v); err != nil {
+			return &ValidationError{Name: "tanggal_tahbisan", err: fmt.Errorf(`ent: validator failed for field "Klerus.tanggal_tahbisan": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.Status(); ok {
 		if err := klerus.StatusValidator(v); err != nil {
 			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "Klerus.status": %w`, err)}
@@ -549,16 +559,16 @@ func (_u *KlerusUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		_spec.ClearField(klerus.FieldTempatLahir, field.TypeString)
 	}
 	if value, ok := _u.mutation.TanggalLahir(); ok {
-		_spec.SetField(klerus.FieldTanggalLahir, field.TypeTime, value)
+		_spec.SetField(klerus.FieldTanggalLahir, field.TypeString, value)
 	}
 	if _u.mutation.TanggalLahirCleared() {
-		_spec.ClearField(klerus.FieldTanggalLahir, field.TypeTime)
+		_spec.ClearField(klerus.FieldTanggalLahir, field.TypeString)
 	}
 	if value, ok := _u.mutation.TanggalTahbisan(); ok {
-		_spec.SetField(klerus.FieldTanggalTahbisan, field.TypeTime, value)
+		_spec.SetField(klerus.FieldTanggalTahbisan, field.TypeString, value)
 	}
 	if _u.mutation.TanggalTahbisanCleared() {
-		_spec.ClearField(klerus.FieldTanggalTahbisan, field.TypeTime)
+		_spec.ClearField(klerus.FieldTanggalTahbisan, field.TypeString)
 	}
 	if value, ok := _u.mutation.Telepon(); ok {
 		_spec.SetField(klerus.FieldTelepon, field.TypeString, value)
@@ -855,13 +865,13 @@ func (_u *KlerusUpdateOne) ClearTempatLahir() *KlerusUpdateOne {
 }
 
 // SetTanggalLahir sets the "tanggal_lahir" field.
-func (_u *KlerusUpdateOne) SetTanggalLahir(v time.Time) *KlerusUpdateOne {
+func (_u *KlerusUpdateOne) SetTanggalLahir(v string) *KlerusUpdateOne {
 	_u.mutation.SetTanggalLahir(v)
 	return _u
 }
 
 // SetNillableTanggalLahir sets the "tanggal_lahir" field if the given value is not nil.
-func (_u *KlerusUpdateOne) SetNillableTanggalLahir(v *time.Time) *KlerusUpdateOne {
+func (_u *KlerusUpdateOne) SetNillableTanggalLahir(v *string) *KlerusUpdateOne {
 	if v != nil {
 		_u.SetTanggalLahir(*v)
 	}
@@ -875,13 +885,13 @@ func (_u *KlerusUpdateOne) ClearTanggalLahir() *KlerusUpdateOne {
 }
 
 // SetTanggalTahbisan sets the "tanggal_tahbisan" field.
-func (_u *KlerusUpdateOne) SetTanggalTahbisan(v time.Time) *KlerusUpdateOne {
+func (_u *KlerusUpdateOne) SetTanggalTahbisan(v string) *KlerusUpdateOne {
 	_u.mutation.SetTanggalTahbisan(v)
 	return _u
 }
 
 // SetNillableTanggalTahbisan sets the "tanggal_tahbisan" field if the given value is not nil.
-func (_u *KlerusUpdateOne) SetNillableTanggalTahbisan(v *time.Time) *KlerusUpdateOne {
+func (_u *KlerusUpdateOne) SetNillableTanggalTahbisan(v *string) *KlerusUpdateOne {
 	if v != nil {
 		_u.SetTanggalTahbisan(*v)
 	}
@@ -1106,6 +1116,16 @@ func (_u *KlerusUpdateOne) check() error {
 			return &ValidationError{Name: "jenis", err: fmt.Errorf(`ent: validator failed for field "Klerus.jenis": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.TanggalLahir(); ok {
+		if err := klerus.TanggalLahirValidator(v); err != nil {
+			return &ValidationError{Name: "tanggal_lahir", err: fmt.Errorf(`ent: validator failed for field "Klerus.tanggal_lahir": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.TanggalTahbisan(); ok {
+		if err := klerus.TanggalTahbisanValidator(v); err != nil {
+			return &ValidationError{Name: "tanggal_tahbisan", err: fmt.Errorf(`ent: validator failed for field "Klerus.tanggal_tahbisan": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.Status(); ok {
 		if err := klerus.StatusValidator(v); err != nil {
 			return &ValidationError{Name: "status", err: fmt.Errorf(`ent: validator failed for field "Klerus.status": %w`, err)}
@@ -1201,16 +1221,16 @@ func (_u *KlerusUpdateOne) sqlSave(ctx context.Context) (_node *Klerus, err erro
 		_spec.ClearField(klerus.FieldTempatLahir, field.TypeString)
 	}
 	if value, ok := _u.mutation.TanggalLahir(); ok {
-		_spec.SetField(klerus.FieldTanggalLahir, field.TypeTime, value)
+		_spec.SetField(klerus.FieldTanggalLahir, field.TypeString, value)
 	}
 	if _u.mutation.TanggalLahirCleared() {
-		_spec.ClearField(klerus.FieldTanggalLahir, field.TypeTime)
+		_spec.ClearField(klerus.FieldTanggalLahir, field.TypeString)
 	}
 	if value, ok := _u.mutation.TanggalTahbisan(); ok {
-		_spec.SetField(klerus.FieldTanggalTahbisan, field.TypeTime, value)
+		_spec.SetField(klerus.FieldTanggalTahbisan, field.TypeString, value)
 	}
 	if _u.mutation.TanggalTahbisanCleared() {
-		_spec.ClearField(klerus.FieldTanggalTahbisan, field.TypeTime)
+		_spec.ClearField(klerus.FieldTanggalTahbisan, field.TypeString)
 	}
 	if value, ok := _u.mutation.Telepon(); ok {
 		_spec.SetField(klerus.FieldTelepon, field.TypeString, value)

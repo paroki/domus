@@ -18,7 +18,7 @@ type Keuskupan struct {
 // Annotations returns the table annotations for Keuskupan.
 func (Keuskupan) Annotations() []schema.Annotation {
 	return []schema.Annotation{
-		entsql.Annotation{Table: "keuskupan"},
+		entsql.Annotation{Table: "ref_keuskupan"},
 	}
 }
 
@@ -34,8 +34,8 @@ func (Keuskupan) Mixin() []ent.Mixin {
 // Fields returns the fields of the Keuskupan entity.
 func (Keuskupan) Fields() []ent.Field {
 	return []ent.Field{
-		field.Int("kode").Positive().Unique(),
-		field.String("slug").NotEmpty().Unique(),
+		field.Int("kode").Positive(),
+		field.String("slug").NotEmpty(),
 		field.String("nama").NotEmpty(),
 		field.String("uskup").Optional().Nillable(),
 		field.String("alamat").Optional().Nillable(),
@@ -52,11 +52,13 @@ func (Keuskupan) Fields() []ent.Field {
 	}
 }
 
-// Edges returns the edges of the Keuskupan entity.
+// Edges returns the intra-feature edges of the Keuskupan entity.
 func (Keuskupan) Edges() []ent.Edge {
 	return []ent.Edge{
-		edge.To("paroki", Paroki.Type),
-		edge.To("kevikepan", Kevikepan.Type),
+		edge.To("paroki", Paroki.Type).
+			Annotations(entsql.OnDelete(entsql.Restrict)),
+		edge.To("kevikepan", Kevikepan.Type).
+			Annotations(entsql.OnDelete(entsql.Restrict)),
 		edge.From("kota", Kota.Type).
 			Ref("keuskupan").
 			Field("kota_id").
@@ -75,6 +77,14 @@ func (Keuskupan) Edges() []ent.Edge {
 // Indexes returns the indexes for the Keuskupan entity.
 func (Keuskupan) Indexes() []ent.Index {
 	return []ent.Index{
+		index.Fields("kode").
+			Unique().
+			Annotations(entsql.IndexWhere("deleted_at IS NULL")).
+			StorageKey("ref_keuskupan_kode_active_uq"),
+		index.Fields("slug").
+			Unique().
+			Annotations(entsql.IndexWhere("deleted_at IS NULL")).
+			StorageKey("ref_keuskupan_slug_active_uq"),
 		index.Fields("kota_id"),
 		index.Fields("kecamatan_id"),
 		index.Fields("kelurahan_id"),

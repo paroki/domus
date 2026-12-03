@@ -310,6 +310,11 @@ func (_c *UmatSakramenCreate) check() error {
 			return &ValidationError{Name: "jenis", err: fmt.Errorf(`ent: validator failed for field "UmatSakramen.jenis": %w`, err)}
 		}
 	}
+	if v, ok := _c.mutation.Tanggal(); ok {
+		if err := umatsakramen.TanggalValidator(v); err != nil {
+			return &ValidationError{Name: "tanggal", err: fmt.Errorf(`ent: validator failed for field "UmatSakramen.tanggal": %w`, err)}
+		}
+	}
 	if len(_c.mutation.UmatIDs()) == 0 {
 		return &ValidationError{Name: "umat", err: errors.New(`ent: missing required edge "UmatSakramen.umat"`)}
 	}

@@ -28,7 +28,7 @@ const (
 	// FieldValue holds the string denoting the value field in the database.
 	FieldValue = "value"
 	// Table holds the table name of the setting in the database.
-	Table = "settings"
+	Table = "app_settings"
 )
 
 // Columns holds all SQL columns for setting fields.

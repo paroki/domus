@@ -1,8 +1,6 @@
 package schema
 
 import (
-	"time"
-
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/entsql"
 	"entgo.io/ent/schema"
@@ -41,20 +39,28 @@ func (AgentSession) Fields() []ent.Field {
 		field.String("title").Default("Percakapan Baru"),
 		field.UUID("provider_id", uuid.UUID{}).Optional().Nillable(),
 		field.String("model_id").Optional().Nillable(),
-		field.Time("last_message_at").Default(func() time.Time { return time.Now().UTC() }),
+		field.Time("last_message_at").Default(nowUTC),
 	}
 }
 
-// Edges returns the edges of the AgentSession entity.
+// Edges returns the intra-feature edges of the AgentSession entity.
 func (AgentSession) Edges() []ent.Edge {
 	return []ent.Edge{
-		edge.To("messages", AgentMessage.Type),
+		edge.From("provider", AgentProvider.Type).
+			Ref("sessions").
+			Field("provider_id").
+			Unique(),
+		edge.To("messages", AgentMessage.Type).
+			Annotations(entsql.OnDelete(entsql.Cascade)),
+		edge.To("memories", AgentMemory.Type).
+			Annotations(entsql.OnDelete(entsql.SetNull)),
 	}
 }
 
-// Indexes returns the indexes of the AgentSession entity.
+// Indexes returns the indexes for the AgentSession entity.
 func (AgentSession) Indexes() []ent.Index {
 	return []ent.Index{
 		index.Fields("paroki_id", "user_id", "last_message_at"),
+		index.Fields("provider_id"),
 	}
 }

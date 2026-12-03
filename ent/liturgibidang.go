@@ -28,8 +28,8 @@ type LiturgiBidang struct {
 	UpdatedBy *uuid.UUID `json:"updated_by,omitempty"`
 	// ParokiID holds the value of the "paroki_id" field.
 	ParokiID uuid.UUID `json:"paroki_id,omitempty"`
-	// RoleSlug holds the value of the "role_slug" field.
-	RoleSlug liturgibidang.RoleSlug `json:"role_slug,omitempty"`
+	// Role holds the value of the "role" field.
+	Role string `json:"role,omitempty"`
 	// OrgID holds the value of the "org_id" field.
 	OrgID *uuid.UUID `json:"org_id,omitempty"`
 	// LeaderUserID holds the value of the "leader_user_id" field.
@@ -44,7 +44,7 @@ func (*LiturgiBidang) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case liturgibidang.FieldCreatedBy, liturgibidang.FieldUpdatedBy, liturgibidang.FieldOrgID, liturgibidang.FieldLeaderUserID:
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
-		case liturgibidang.FieldRoleSlug:
+		case liturgibidang.FieldRole:
 			values[i] = new(sql.NullString)
 		case liturgibidang.FieldCreatedAt, liturgibidang.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
@@ -103,11 +103,11 @@ func (_m *LiturgiBidang) assignValues(columns []string, values []any) error {
 			} else if value != nil {
 				_m.ParokiID = *value
 			}
-		case liturgibidang.FieldRoleSlug:
+		case liturgibidang.FieldRole:
 			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field role_slug", values[i])
+				return fmt.Errorf("unexpected type %T for field role", values[i])
 			} else if value.Valid {
-				_m.RoleSlug = liturgibidang.RoleSlug(value.String)
+				_m.Role = value.String
 			}
 		case liturgibidang.FieldOrgID:
 			if value, ok := values[i].(*sql.NullScanner); !ok {
@@ -178,8 +178,8 @@ func (_m *LiturgiBidang) String() string {
 	builder.WriteString("paroki_id=")
 	builder.WriteString(fmt.Sprintf("%v", _m.ParokiID))
 	builder.WriteString(", ")
-	builder.WriteString("role_slug=")
-	builder.WriteString(fmt.Sprintf("%v", _m.RoleSlug))
+	builder.WriteString("role=")
+	builder.WriteString(_m.Role)
 	builder.WriteString(", ")
 	if v := _m.OrgID; v != nil {
 		builder.WriteString("org_id=")

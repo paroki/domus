@@ -16,7 +16,7 @@ func (r *Repository) UpsertDeviceToken(
 	ctx context.Context,
 	userID uuid.UUID,
 	sessionID *uuid.UUID,
-	platform userdevicetoken.Platform,
+	platform string,
 	token, deviceName string,
 ) (*ent.UserDeviceToken, error) {
 	existing, err := r.client.UserDeviceToken.Query().

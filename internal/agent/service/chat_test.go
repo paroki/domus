@@ -12,7 +12,6 @@ import (
 	"github.com/cloudwego/eino/schema"
 	"github.com/google/uuid"
 	"github.com/paroki/domus/ent"
-	"github.com/paroki/domus/ent/agentprovider"
 	"github.com/paroki/domus/internal/agent/domain"
 	"github.com/paroki/domus/internal/platform/authx"
 	"github.com/paroki/domus/internal/platform/errx"
@@ -238,7 +237,7 @@ func TestBuildUserChatMessage(t *testing.T) {
 		prep := &ChatTurnPrep{
 			Message: "Tolong cek lampiran ini",
 			GabrielModel: resolvedModelConfig{
-				provider: &ent.AgentProvider{Provider: agentprovider.ProviderGemini},
+				provider: &ent.AgentProvider{Provider: "gemini"},
 			},
 			Attachments: []domain.ChatAttachmentInput{
 				{Filename: "doc.pdf", MimeType: "application/pdf", SizeBytes: 9, S3Key: pdfKey},
@@ -272,7 +271,7 @@ func TestBuildUserChatMessage(t *testing.T) {
 		prep := &ChatTurnPrep{
 			Message: "",
 			GabrielModel: resolvedModelConfig{
-				provider: &ent.AgentProvider{Provider: agentprovider.ProviderOpenai},
+				provider: &ent.AgentProvider{Provider: "openai"},
 			},
 			Attachments: []domain.ChatAttachmentInput{
 				{Filename: "doc.pdf", MimeType: "application/pdf", SizeBytes: 9, S3Key: pdfKey},

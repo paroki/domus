@@ -104,14 +104,16 @@ func (r *Repository) FindKeuskupanByID(ctx context.Context, id uuid.UUID) (*ent.
 func (r *Repository) FindKeuskupanByKodeIncludeDeleted(ctx context.Context, kode int) (*ent.Keuskupan, error) {
 	return r.client.Keuskupan.Query().
 		Where(keuskupan.KodeEQ(kode)).
-		Only(ctx)
+		Order(ent.Desc(keuskupan.FieldCreatedAt), ent.Desc(keuskupan.FieldID)).
+		First(ctx)
 }
 
 // FindKeuskupanBySlugIncludeDeleted returns a Keuskupan by slug, including soft-deleted rows.
 func (r *Repository) FindKeuskupanBySlugIncludeDeleted(ctx context.Context, slug string) (*ent.Keuskupan, error) {
 	return r.client.Keuskupan.Query().
 		Where(keuskupan.SlugEQ(slug)).
-		Only(ctx)
+		Order(ent.Desc(keuskupan.FieldCreatedAt), ent.Desc(keuskupan.FieldID)).
+		First(ctx)
 }
 
 // CreateKeuskupan inserts a new Keuskupan.

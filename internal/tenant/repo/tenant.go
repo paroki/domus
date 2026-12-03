@@ -2,8 +2,10 @@ package repo
 
 import (
 	"context"
+	"encoding/json"
 	"time"
 
+	"entgo.io/ent/dialect/sql"
 	"github.com/google/uuid"
 	"github.com/paroki/domus/ent"
 	"github.com/paroki/domus/ent/agentmemory"
@@ -298,8 +300,7 @@ func (r *Repository) HasParokiDependencies(ctx context.Context, parokiID uuid.UU
 func (r *Repository) SearchTenantMembers(
 	ctx context.Context,
 	tenantID uuid.UUID,
-	q, role string,
-	umatAdmin, liturgiAdmin *bool,
+	q, role, specialistRole string,
 	cursorCreatedAt *time.Time,
 	cursorID *uuid.UUID,
 	limit int,
@@ -323,11 +324,14 @@ func (r *Repository) SearchTenantMembers(
 	if role != "" {
 		query = query.Where(tenantmember.RoleEQ(tenantmember.Role(role)))
 	}
-	if umatAdmin != nil {
-		query = query.Where(tenantmember.UmatAdminEQ(*umatAdmin))
-	}
-	if liturgiAdmin != nil {
-		query = query.Where(tenantmember.LiturgiAdminEQ(*liturgiAdmin))
+	if specialistRole != "" {
+		if raw, err := json.Marshal([]string{specialistRole}); err == nil {
+			query = query.Where(func(s *sql.Selector) {
+				s.Where(sql.P(func(b *sql.Builder) {
+					b.Ident(s.C(tenantmember.FieldRoles)).WriteString(" @> ").Arg(string(raw)).WriteString("::jsonb")
+				}))
+			})
+		}
 	}
 	if cursorCreatedAt != nil && cursorID != nil {
 		query = query.Where(tenantmember.Or(
@@ -375,33 +379,36 @@ func (r *Repository) CreateTenantMember(
 	ctx context.Context,
 	tenantID, userID uuid.UUID,
 	role tenantmember.Role,
-	umatAdmin, liturgiAdmin bool,
+	roles []string,
 ) (*ent.TenantMember, error) {
+	if roles == nil {
+		roles = []string{}
+	}
 	return r.client.TenantMember.Create().
 		SetTenantID(tenantID).
 		SetUserID(userID).
 		SetRole(role).
-		SetUmatAdmin(umatAdmin).
-		SetLiturgiAdmin(liturgiAdmin).
+		SetRoles(roles).
 		Save(ctx)
 }
 
-// UpdateTenantMember updates a TenantMember's role, umatAdmin, and/or liturgiAdmin flag.
+// UpdateTenantMember updates a TenantMember's workspace role and/or specialist roles.
 func (r *Repository) UpdateTenantMember(
 	ctx context.Context,
 	id uuid.UUID,
 	role *tenantmember.Role,
-	umatAdmin, liturgiAdmin *bool,
+	roles *[]string,
 ) (*ent.TenantMember, error) {
 	upd := r.client.TenantMember.UpdateOneID(id)
 	if role != nil {
 		upd.SetRole(*role)
 	}
-	if umatAdmin != nil {
-		upd.SetUmatAdmin(*umatAdmin)
-	}
-	if liturgiAdmin != nil {
-		upd.SetLiturgiAdmin(*liturgiAdmin)
+	if roles != nil {
+		r := *roles
+		if r == nil {
+			r = []string{}
+		}
+		upd.SetRoles(r)
 	}
 	return upd.Save(ctx)
 }

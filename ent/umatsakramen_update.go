@@ -343,6 +343,11 @@ func (_u *UmatSakramenUpdate) check() error {
 			return &ValidationError{Name: "jenis", err: fmt.Errorf(`ent: validator failed for field "UmatSakramen.jenis": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.Tanggal(); ok {
+		if err := umatsakramen.TanggalValidator(v); err != nil {
+			return &ValidationError{Name: "tanggal", err: fmt.Errorf(`ent: validator failed for field "UmatSakramen.tanggal": %w`, err)}
+		}
+	}
 	if _u.mutation.UmatCleared() && len(_u.mutation.UmatIDs()) > 0 {
 		return errors.New(`ent: clearing a required unique edge "UmatSakramen.umat"`)
 	}
@@ -803,6 +808,11 @@ func (_u *UmatSakramenUpdateOne) check() error {
 	if v, ok := _u.mutation.Jenis(); ok {
 		if err := umatsakramen.JenisValidator(v); err != nil {
 			return &ValidationError{Name: "jenis", err: fmt.Errorf(`ent: validator failed for field "UmatSakramen.jenis": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.Tanggal(); ok {
+		if err := umatsakramen.TanggalValidator(v); err != nil {
+			return &ValidationError{Name: "tanggal", err: fmt.Errorf(`ent: validator failed for field "UmatSakramen.tanggal": %w`, err)}
 		}
 	}
 	if _u.mutation.UmatCleared() && len(_u.mutation.UmatIDs()) > 0 {

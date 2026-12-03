@@ -112,38 +112,13 @@ var (
 	DefaultUpdatedAt func() time.Time
 	// UpdateDefaultUpdatedAt holds the default value on update for the "updated_at" field.
 	UpdateDefaultUpdatedAt func() time.Time
+	// RoleValidator is a validator for the "role" field. It is called by the builders before save.
+	RoleValidator func(string) error
 	// NameValidator is a validator for the "name" field. It is called by the builders before save.
 	NameValidator func(string) error
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() uuid.UUID
 )
-
-// Role defines the type for the "role" enum field.
-type Role string
-
-// Role values.
-const (
-	RoleLektor        Role = "lektor"
-	RoleMazmur        Role = "mazmur"
-	RolePembagiKomuni Role = "pembagi-komuni"
-	RoleMisdinar      Role = "misdinar"
-	RoleOrganis       Role = "organis"
-	RoleKor           Role = "kor"
-)
-
-func (r Role) String() string {
-	return string(r)
-}
-
-// RoleValidator is a validator for the "role" field enum values. It is called by the builders before save.
-func RoleValidator(r Role) error {
-	switch r {
-	case RoleLektor, RoleMazmur, RolePembagiKomuni, RoleMisdinar, RoleOrganis, RoleKor:
-		return nil
-	default:
-		return fmt.Errorf("liturgipetugas: invalid enum value for role field: %q", r)
-	}
-}
 
 // Status defines the type for the "status" enum field.
 type Status string

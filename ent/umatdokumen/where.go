@@ -96,14 +96,9 @@ func SizeBytes(v int) predicate.UmatDokumen {
 	return predicate.UmatDokumen(sql.FieldEQ(FieldSizeBytes, v))
 }
 
-// DataEnc applies equality check predicate on the "data_enc" field. It's identical to DataEncEQ.
-func DataEnc(v []byte) predicate.UmatDokumen {
-	return predicate.UmatDokumen(sql.FieldEQ(FieldDataEnc, v))
-}
-
-// UploadedBy applies equality check predicate on the "uploaded_by" field. It's identical to UploadedByEQ.
-func UploadedBy(v uuid.UUID) predicate.UmatDokumen {
-	return predicate.UmatDokumen(sql.FieldEQ(FieldUploadedBy, v))
+// S3Key applies equality check predicate on the "s3_key" field. It's identical to S3KeyEQ.
+func S3Key(v string) predicate.UmatDokumen {
+	return predicate.UmatDokumen(sql.FieldEQ(FieldS3Key, v))
 }
 
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
@@ -466,84 +461,69 @@ func SizeBytesLTE(v int) predicate.UmatDokumen {
 	return predicate.UmatDokumen(sql.FieldLTE(FieldSizeBytes, v))
 }
 
-// DataEncEQ applies the EQ predicate on the "data_enc" field.
-func DataEncEQ(v []byte) predicate.UmatDokumen {
-	return predicate.UmatDokumen(sql.FieldEQ(FieldDataEnc, v))
+// S3KeyEQ applies the EQ predicate on the "s3_key" field.
+func S3KeyEQ(v string) predicate.UmatDokumen {
+	return predicate.UmatDokumen(sql.FieldEQ(FieldS3Key, v))
 }
 
-// DataEncNEQ applies the NEQ predicate on the "data_enc" field.
-func DataEncNEQ(v []byte) predicate.UmatDokumen {
-	return predicate.UmatDokumen(sql.FieldNEQ(FieldDataEnc, v))
+// S3KeyNEQ applies the NEQ predicate on the "s3_key" field.
+func S3KeyNEQ(v string) predicate.UmatDokumen {
+	return predicate.UmatDokumen(sql.FieldNEQ(FieldS3Key, v))
 }
 
-// DataEncIn applies the In predicate on the "data_enc" field.
-func DataEncIn(vs ...[]byte) predicate.UmatDokumen {
-	return predicate.UmatDokumen(sql.FieldIn(FieldDataEnc, vs...))
+// S3KeyIn applies the In predicate on the "s3_key" field.
+func S3KeyIn(vs ...string) predicate.UmatDokumen {
+	return predicate.UmatDokumen(sql.FieldIn(FieldS3Key, vs...))
 }
 
-// DataEncNotIn applies the NotIn predicate on the "data_enc" field.
-func DataEncNotIn(vs ...[]byte) predicate.UmatDokumen {
-	return predicate.UmatDokumen(sql.FieldNotIn(FieldDataEnc, vs...))
+// S3KeyNotIn applies the NotIn predicate on the "s3_key" field.
+func S3KeyNotIn(vs ...string) predicate.UmatDokumen {
+	return predicate.UmatDokumen(sql.FieldNotIn(FieldS3Key, vs...))
 }
 
-// DataEncGT applies the GT predicate on the "data_enc" field.
-func DataEncGT(v []byte) predicate.UmatDokumen {
-	return predicate.UmatDokumen(sql.FieldGT(FieldDataEnc, v))
+// S3KeyGT applies the GT predicate on the "s3_key" field.
+func S3KeyGT(v string) predicate.UmatDokumen {
+	return predicate.UmatDokumen(sql.FieldGT(FieldS3Key, v))
 }
 
-// DataEncGTE applies the GTE predicate on the "data_enc" field.
-func DataEncGTE(v []byte) predicate.UmatDokumen {
-	return predicate.UmatDokumen(sql.FieldGTE(FieldDataEnc, v))
+// S3KeyGTE applies the GTE predicate on the "s3_key" field.
+func S3KeyGTE(v string) predicate.UmatDokumen {
+	return predicate.UmatDokumen(sql.FieldGTE(FieldS3Key, v))
 }
 
-// DataEncLT applies the LT predicate on the "data_enc" field.
-func DataEncLT(v []byte) predicate.UmatDokumen {
-	return predicate.UmatDokumen(sql.FieldLT(FieldDataEnc, v))
+// S3KeyLT applies the LT predicate on the "s3_key" field.
+func S3KeyLT(v string) predicate.UmatDokumen {
+	return predicate.UmatDokumen(sql.FieldLT(FieldS3Key, v))
 }
 
-// DataEncLTE applies the LTE predicate on the "data_enc" field.
-func DataEncLTE(v []byte) predicate.UmatDokumen {
-	return predicate.UmatDokumen(sql.FieldLTE(FieldDataEnc, v))
+// S3KeyLTE applies the LTE predicate on the "s3_key" field.
+func S3KeyLTE(v string) predicate.UmatDokumen {
+	return predicate.UmatDokumen(sql.FieldLTE(FieldS3Key, v))
 }
 
-// UploadedByEQ applies the EQ predicate on the "uploaded_by" field.
-func UploadedByEQ(v uuid.UUID) predicate.UmatDokumen {
-	return predicate.UmatDokumen(sql.FieldEQ(FieldUploadedBy, v))
+// S3KeyContains applies the Contains predicate on the "s3_key" field.
+func S3KeyContains(v string) predicate.UmatDokumen {
+	return predicate.UmatDokumen(sql.FieldContains(FieldS3Key, v))
 }
 
-// UploadedByNEQ applies the NEQ predicate on the "uploaded_by" field.
-func UploadedByNEQ(v uuid.UUID) predicate.UmatDokumen {
-	return predicate.UmatDokumen(sql.FieldNEQ(FieldUploadedBy, v))
+// S3KeyHasPrefix applies the HasPrefix predicate on the "s3_key" field.
+func S3KeyHasPrefix(v string) predicate.UmatDokumen {
+	return predicate.UmatDokumen(sql.FieldHasPrefix(FieldS3Key, v))
 }
 
-// UploadedByIn applies the In predicate on the "uploaded_by" field.
-func UploadedByIn(vs ...uuid.UUID) predicate.UmatDokumen {
-	return predicate.UmatDokumen(sql.FieldIn(FieldUploadedBy, vs...))
+// S3KeyHasSuffix applies the HasSuffix predicate on the "s3_key" field.
+func S3KeyHasSuffix(v string) predicate.UmatDokumen {
+	return predicate.UmatDokumen(sql.FieldHasSuffix(FieldS3Key, v))
 }
 
-// UploadedByNotIn applies the NotIn predicate on the "uploaded_by" field.
-func UploadedByNotIn(vs ...uuid.UUID) predicate.UmatDokumen {
-	return predicate.UmatDokumen(sql.FieldNotIn(FieldUploadedBy, vs...))
+// S3KeyEqualFold applies the EqualFold predicate on the "s3_key" field.
+func S3KeyEqualFold(v string) predicate.UmatDokumen {
+	return predicate.UmatDokumen(sql.FieldEqualFold(FieldS3Key, v))
 }
 
-// UploadedByGT applies the GT predicate on the "uploaded_by" field.
-func UploadedByGT(v uuid.UUID) predicate.UmatDokumen {
-	return predicate.UmatDokumen(sql.FieldGT(FieldUploadedBy, v))
-}
-
-// UploadedByGTE applies the GTE predicate on the "uploaded_by" field.
-func UploadedByGTE(v uuid.UUID) predicate.UmatDokumen {
-	return predicate.UmatDokumen(sql.FieldGTE(FieldUploadedBy, v))
-}
-
-// UploadedByLT applies the LT predicate on the "uploaded_by" field.
-func UploadedByLT(v uuid.UUID) predicate.UmatDokumen {
-	return predicate.UmatDokumen(sql.FieldLT(FieldUploadedBy, v))
-}
-
-// UploadedByLTE applies the LTE predicate on the "uploaded_by" field.
-func UploadedByLTE(v uuid.UUID) predicate.UmatDokumen {
-	return predicate.UmatDokumen(sql.FieldLTE(FieldUploadedBy, v))
+// S3KeyContainsFold applies the ContainsFold predicate on the "s3_key" field.
+func S3KeyContainsFold(v string) predicate.UmatDokumen {
+	return predicate.UmatDokumen(sql.FieldContainsFold(FieldS3Key, v))
 }
 
 // HasUmat applies the HasEdge predicate on the "umat" edge.

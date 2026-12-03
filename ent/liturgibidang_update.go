@@ -89,16 +89,16 @@ func (_u *LiturgiBidangUpdate) SetNillableParokiID(v *uuid.UUID) *LiturgiBidangU
 	return _u
 }
 
-// SetRoleSlug sets the "role_slug" field.
-func (_u *LiturgiBidangUpdate) SetRoleSlug(v liturgibidang.RoleSlug) *LiturgiBidangUpdate {
-	_u.mutation.SetRoleSlug(v)
+// SetRole sets the "role" field.
+func (_u *LiturgiBidangUpdate) SetRole(v string) *LiturgiBidangUpdate {
+	_u.mutation.SetRole(v)
 	return _u
 }
 
-// SetNillableRoleSlug sets the "role_slug" field if the given value is not nil.
-func (_u *LiturgiBidangUpdate) SetNillableRoleSlug(v *liturgibidang.RoleSlug) *LiturgiBidangUpdate {
+// SetNillableRole sets the "role" field if the given value is not nil.
+func (_u *LiturgiBidangUpdate) SetNillableRole(v *string) *LiturgiBidangUpdate {
 	if v != nil {
-		_u.SetRoleSlug(*v)
+		_u.SetRole(*v)
 	}
 	return _u
 }
@@ -192,9 +192,9 @@ func (_u *LiturgiBidangUpdate) defaults() error {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *LiturgiBidangUpdate) check() error {
-	if v, ok := _u.mutation.RoleSlug(); ok {
-		if err := liturgibidang.RoleSlugValidator(v); err != nil {
-			return &ValidationError{Name: "role_slug", err: fmt.Errorf(`ent: validator failed for field "LiturgiBidang.role_slug": %w`, err)}
+	if v, ok := _u.mutation.Role(); ok {
+		if err := liturgibidang.RoleValidator(v); err != nil {
+			return &ValidationError{Name: "role", err: fmt.Errorf(`ent: validator failed for field "LiturgiBidang.role": %w`, err)}
 		}
 	}
 	return nil
@@ -230,8 +230,8 @@ func (_u *LiturgiBidangUpdate) sqlSave(ctx context.Context) (_node int, err erro
 	if value, ok := _u.mutation.ParokiID(); ok {
 		_spec.SetField(liturgibidang.FieldParokiID, field.TypeUUID, value)
 	}
-	if value, ok := _u.mutation.RoleSlug(); ok {
-		_spec.SetField(liturgibidang.FieldRoleSlug, field.TypeEnum, value)
+	if value, ok := _u.mutation.Role(); ok {
+		_spec.SetField(liturgibidang.FieldRole, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.OrgID(); ok {
 		_spec.SetField(liturgibidang.FieldOrgID, field.TypeUUID, value)
@@ -325,16 +325,16 @@ func (_u *LiturgiBidangUpdateOne) SetNillableParokiID(v *uuid.UUID) *LiturgiBida
 	return _u
 }
 
-// SetRoleSlug sets the "role_slug" field.
-func (_u *LiturgiBidangUpdateOne) SetRoleSlug(v liturgibidang.RoleSlug) *LiturgiBidangUpdateOne {
-	_u.mutation.SetRoleSlug(v)
+// SetRole sets the "role" field.
+func (_u *LiturgiBidangUpdateOne) SetRole(v string) *LiturgiBidangUpdateOne {
+	_u.mutation.SetRole(v)
 	return _u
 }
 
-// SetNillableRoleSlug sets the "role_slug" field if the given value is not nil.
-func (_u *LiturgiBidangUpdateOne) SetNillableRoleSlug(v *liturgibidang.RoleSlug) *LiturgiBidangUpdateOne {
+// SetNillableRole sets the "role" field if the given value is not nil.
+func (_u *LiturgiBidangUpdateOne) SetNillableRole(v *string) *LiturgiBidangUpdateOne {
 	if v != nil {
-		_u.SetRoleSlug(*v)
+		_u.SetRole(*v)
 	}
 	return _u
 }
@@ -441,9 +441,9 @@ func (_u *LiturgiBidangUpdateOne) defaults() error {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *LiturgiBidangUpdateOne) check() error {
-	if v, ok := _u.mutation.RoleSlug(); ok {
-		if err := liturgibidang.RoleSlugValidator(v); err != nil {
-			return &ValidationError{Name: "role_slug", err: fmt.Errorf(`ent: validator failed for field "LiturgiBidang.role_slug": %w`, err)}
+	if v, ok := _u.mutation.Role(); ok {
+		if err := liturgibidang.RoleValidator(v); err != nil {
+			return &ValidationError{Name: "role", err: fmt.Errorf(`ent: validator failed for field "LiturgiBidang.role": %w`, err)}
 		}
 	}
 	return nil
@@ -496,8 +496,8 @@ func (_u *LiturgiBidangUpdateOne) sqlSave(ctx context.Context) (_node *LiturgiBi
 	if value, ok := _u.mutation.ParokiID(); ok {
 		_spec.SetField(liturgibidang.FieldParokiID, field.TypeUUID, value)
 	}
-	if value, ok := _u.mutation.RoleSlug(); ok {
-		_spec.SetField(liturgibidang.FieldRoleSlug, field.TypeEnum, value)
+	if value, ok := _u.mutation.Role(); ok {
+		_spec.SetField(liturgibidang.FieldRole, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.OrgID(); ok {
 		_spec.SetField(liturgibidang.FieldOrgID, field.TypeUUID, value)

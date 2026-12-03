@@ -14,18 +14,77 @@ import (
 	"github.com/paroki/domus/internal/user/repo"
 )
 
-const roleCantusAdmin = "cantus:admin"
+const roleCantusAdminFallback = "cantus:admin"
 
-// SearchUsers searches non-deleted users with optional query, status, cantusAdmin filters, and cursor pagination.
+func nonNilRoles(in []string) []string {
+	if len(in) == 0 {
+		return []string{}
+	}
+	out := make([]string, len(in))
+	copy(out, in)
+	return out
+}
+
+func (s *Service) normalizeGlobalRoles(in []string) ([]string, error) {
+	if len(in) == 0 {
+		return []string{}, nil
+	}
+	seen := make(map[string]struct{}, len(in))
+	out := make([]string, 0, len(in))
+	for _, raw := range in {
+		code := strings.TrimSpace(raw)
+		if code == "" {
+			continue
+		}
+		if s.enforcer != nil && len(s.enforcer.RolesByScope(authz.RoleScopeGlobal)) > 0 {
+			if !s.enforcer.IsAssignableSpecialistRole(code, authz.RoleScopeGlobal, domain.RoleUser, domain.RoleSuperAdmin) {
+				// Allow known specialist role in isolated unit tests where cantus.RegisterPermissions wasn't wired.
+				if code != roleCantusAdminFallback {
+					return nil, domain.ValidationError("globalRoles", "INVALID_ROLE", "Role "+code+" is not a valid global specialist role.")
+				}
+			}
+		} else if code == domain.RoleUser || code == domain.RoleSuperAdmin {
+			return nil, domain.ValidationError("globalRoles", "INVALID_ROLE", "Role "+code+" cannot be set in globalRoles.")
+		}
+		if _, dup := seen[code]; dup {
+			continue
+		}
+		seen[code] = struct{}{}
+		out = append(out, code)
+	}
+	slices.Sort(out)
+	return out, nil
+}
+
+func (s *Service) syncGlobalSpecialistRoles(ctx context.Context, userID uuid.UUID, oldRoles, newRoles []string) error {
+	if s.enforcer == nil {
+		return nil
+	}
+	sub := authz.UserSubject(userID)
+	for _, r := range oldRoles {
+		if !slices.Contains(newRoles, r) {
+			if err := s.enforcer.RevokeRole(ctx, sub, r, authz.DomainGlobal); err != nil {
+				return err
+			}
+		}
+	}
+	for _, r := range newRoles {
+		if err := s.enforcer.AssignRole(ctx, sub, r, authz.DomainGlobal); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// SearchUsers searches non-deleted users with optional query, status, role filters, and cursor pagination.
 func (s *Service) SearchUsers(
 	ctx context.Context,
-	q, status string,
-	cantusAdmin *bool,
+	q, status, role string,
 	cursorCreatedAt *time.Time,
 	cursorID *uuid.UUID,
 	limit int,
 ) ([]domain.UserResponse, bool, error) {
-	rows, err := s.repo.SearchUsers(ctx, strings.TrimSpace(q), status, cantusAdmin, cursorCreatedAt, cursorID, limit+1)
+	rows, err := s.repo.SearchUsers(ctx, strings.TrimSpace(q), status, strings.TrimSpace(role), cursorCreatedAt, cursorID, limit+1)
 	if err != nil {
 		return nil, false, err
 	}
@@ -59,21 +118,27 @@ func (s *Service) AdminCreateUser(ctx context.Context, req domain.AdminCreateUse
 		}
 	}
 
+	globalRoles, err := s.normalizeGlobalRoles(req.GlobalRoles)
+	if err != nil {
+		return domain.UserResponse{}, err
+	}
+
+	var prevRoles []string
 	var created *ent.User
-	err := s.repo.WithTx(ctx, func(txRepo *repo.Repository) error {
+	err = s.repo.WithTx(ctx, func(txRepo *repo.Repository) error {
 		existing, err := txRepo.FindUserByEmailIncludeDeleted(ctx, normEmail)
 		var u *ent.User
 		switch {
 		case err == nil && existing.DeletedAt == nil:
 			return domain.ErrUserEmailConflict
 		case err == nil && existing.DeletedAt != nil:
+			prevRoles = nonNilRoles(existing.Roles)
 			u, err = txRepo.ReactivateUser(ctx, existing.ID, strings.TrimSpace(req.Name), phonePtr)
-			if err == nil && req.IsCantusAdmin {
-				cantusAdmin := true
-				u, err = txRepo.UpdateUser(ctx, existing.ID, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, &cantusAdmin)
+			if err == nil && len(globalRoles) > 0 {
+				u, err = txRepo.UpdateUser(ctx, existing.ID, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, &globalRoles)
 			}
 		case ent.IsNotFound(err):
-			u, err = txRepo.CreateUser(ctx, normEmail, strings.TrimSpace(req.Name), phonePtr, req.IsCantusAdmin)
+			u, err = txRepo.CreateUser(ctx, normEmail, strings.TrimSpace(req.Name), phonePtr, globalRoles)
 		default:
 			return err
 		}
@@ -103,14 +168,8 @@ func (s *Service) AdminCreateUser(ctx context.Context, req domain.AdminCreateUse
 				return domain.UserResponse{}, err
 			}
 		}
-		if req.IsCantusAdmin {
-			if err := s.enforcer.AssignRole(ctx, sub, roleCantusAdmin, authz.DomainGlobal); err != nil {
-				return domain.UserResponse{}, err
-			}
-		} else {
-			if err := s.enforcer.RevokeRole(ctx, sub, roleCantusAdmin, authz.DomainGlobal); err != nil {
-				return domain.UserResponse{}, err
-			}
+		if err := s.syncGlobalSpecialistRoles(ctx, created.ID, prevRoles, globalRoles); err != nil {
+			return domain.UserResponse{}, err
 		}
 	}
 
@@ -181,10 +240,19 @@ func (s *Service) AdminUpdateUser(ctx context.Context, id uuid.UUID, req domain.
 		}
 	}
 
+	var rolesPtr *[]string
+	if req.GlobalRoles != nil {
+		normRoles, err := s.normalizeGlobalRoles(*req.GlobalRoles)
+		if err != nil {
+			return domain.UserResponse{}, err
+		}
+		rolesPtr = &normRoles
+	}
+
 	var updated *ent.User
 	err = s.repo.WithTx(ctx, func(txRepo *repo.Repository) error {
 		var txErr error
-		updated, txErr = txRepo.UpdateUser(ctx, id, nil, namePtr, phonePtr, nil, nil, nil, nil, nil, nil, statusPtr, nil, nil, nil, nil, req.IsCantusAdmin)
+		updated, txErr = txRepo.UpdateUser(ctx, id, nil, namePtr, phonePtr, nil, nil, nil, nil, nil, nil, statusPtr, nil, nil, nil, nil, rolesPtr)
 		if txErr != nil {
 			return txErr
 		}
@@ -213,15 +281,9 @@ func (s *Service) AdminUpdateUser(ctx context.Context, id uuid.UUID, req domain.
 				}
 			}
 		}
-		if req.IsCantusAdmin != nil {
-			if *req.IsCantusAdmin {
-				if err := s.enforcer.AssignRole(ctx, sub, roleCantusAdmin, authz.DomainGlobal); err != nil {
-					return domain.UserResponse{}, err
-				}
-			} else {
-				if err := s.enforcer.RevokeRole(ctx, sub, roleCantusAdmin, authz.DomainGlobal); err != nil {
-					return domain.UserResponse{}, err
-				}
+		if rolesPtr != nil {
+			if err := s.syncGlobalSpecialistRoles(ctx, id, nonNilRoles(u.Roles), *rolesPtr); err != nil {
+				return domain.UserResponse{}, err
 			}
 		}
 	}
@@ -266,7 +328,8 @@ func (s *Service) AdminDeleteUser(ctx context.Context, id uuid.UUID) error {
 
 	if s.enforcer != nil {
 		sub := authz.UserSubject(id)
-		for _, role := range []string{domain.RoleSuperAdmin, domain.RoleUser, roleCantusAdmin} {
+		toRevoke := append([]string{domain.RoleSuperAdmin, domain.RoleUser}, nonNilRoles(u.Roles)...)
+		for _, role := range toRevoke {
 			if err := s.enforcer.RevokeRole(ctx, sub, role, authz.DomainGlobal); err != nil {
 				return err
 			}

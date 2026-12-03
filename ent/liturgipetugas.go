@@ -31,7 +31,7 @@ type LiturgiPetugas struct {
 	// EventID holds the value of the "event_id" field.
 	EventID uuid.UUID `json:"event_id,omitempty"`
 	// Role holds the value of the "role" field.
-	Role liturgipetugas.Role `json:"role,omitempty"`
+	Role string `json:"role,omitempty"`
 	// SlotLabel holds the value of the "slot_label" field.
 	SlotLabel *string `json:"slot_label,omitempty"`
 	// UserID holds the value of the "user_id" field.
@@ -154,7 +154,7 @@ func (_m *LiturgiPetugas) assignValues(columns []string, values []any) error {
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field role", values[i])
 			} else if value.Valid {
-				_m.Role = liturgipetugas.Role(value.String)
+				_m.Role = value.String
 			}
 		case liturgipetugas.FieldSlotLabel:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -295,7 +295,7 @@ func (_m *LiturgiPetugas) String() string {
 	builder.WriteString(fmt.Sprintf("%v", _m.EventID))
 	builder.WriteString(", ")
 	builder.WriteString("role=")
-	builder.WriteString(fmt.Sprintf("%v", _m.Role))
+	builder.WriteString(_m.Role)
 	builder.WriteString(", ")
 	if v := _m.SlotLabel; v != nil {
 		builder.WriteString("slot_label=")

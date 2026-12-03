@@ -15,10 +15,13 @@ type KlerusPenugasan struct {
 	ent.Schema
 }
 
-// Annotations returns the table-level SQL annotations for KlerusPenugasan.
+// Annotations returns the table-level SQL annotations and check constraints for KlerusPenugasan.
 func (KlerusPenugasan) Annotations() []schema.Annotation {
 	return []schema.Annotation{
 		entsql.Annotation{Table: "klerus_penugasan"},
+		entsql.Checks(map[string]string{
+			"klerus_penugasan_scope_chk": "(scope_type = 'keuskupan' AND keuskupan_id IS NOT NULL AND kevikepan_id IS NULL AND paroki_id IS NULL) OR (scope_type = 'kevikepan' AND kevikepan_id IS NOT NULL AND paroki_id IS NULL) OR (scope_type = 'paroki' AND paroki_id IS NOT NULL)",
+		}),
 	}
 }
 
@@ -52,9 +55,9 @@ func (KlerusPenugasan) Fields() []ent.Field {
 		),
 		field.String("keterangan_jabatan").Optional().Nillable(),
 		field.String("nomor_sk").Optional().Nillable(),
-		field.Time("tanggal_mulai"),
-		field.Time("tanggal_selesai").Optional().Nillable(),
-		field.Bool("aktif").Default(true),
+		field.String("tanggal_mulai").NotEmpty().Validate(ValidateYYYYMMDD),
+		field.String("tanggal_selesai").Optional().Nillable().Validate(ValidateYYYYMMDD),
+		field.Bool("active").Default(true),
 		field.Text("catatan").Optional().Nillable(),
 	}
 }
@@ -73,10 +76,10 @@ func (KlerusPenugasan) Edges() []ent.Edge {
 // Indexes returns the indexes for the KlerusPenugasan entity.
 func (KlerusPenugasan) Indexes() []ent.Index {
 	return []ent.Index{
-		index.Fields("klerus_id", "aktif"),
-		index.Fields("keuskupan_id", "scope_type", "aktif"),
-		index.Fields("kevikepan_id", "scope_type", "aktif"),
-		index.Fields("paroki_id", "scope_type", "aktif"),
-		index.Fields("jabatan", "aktif"),
+		index.Fields("klerus_id", "active"),
+		index.Fields("keuskupan_id", "scope_type", "active"),
+		index.Fields("kevikepan_id", "scope_type", "active"),
+		index.Fields("paroki_id", "scope_type", "active"),
+		index.Fields("jabatan", "active"),
 	}
 }

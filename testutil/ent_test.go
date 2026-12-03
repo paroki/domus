@@ -449,7 +449,7 @@ func TestOrgSchemas_HierarchyUniquenessAndMixins(t *testing.T) {
 	require.Error(t, err)
 	assert.True(t, ent.IsConstraintError(err))
 
-	// OrgInvite code is non-unique at schema level to allow reuse after revoke/expire/exhaust.
+	// OrgInvite code is unique among unrevoked rows (WHERE revoked_at IS NULL), allowing reuse after revoke.
 	invite, err := client.OrgInvite.Create().
 		SetParokiID(parokiID).
 		SetOrganization(parent).
@@ -460,6 +460,19 @@ func TestOrgSchemas_HierarchyUniquenessAndMixins(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, 0, invite.UsedCount)
 	assert.Equal(t, orginvite.RoleMember, invite.Role)
+
+	_, err = client.OrgInvite.Create().
+		SetParokiID(parokiID).
+		SetOrganization(child).
+		SetCode("inv-org-01").
+		SetExpiresAt(time.Now().Add(24 * time.Hour)).
+		SetCreatedBy(userID).
+		Save(ctx)
+	require.Error(t, err)
+	assert.True(t, ent.IsConstraintError(err))
+
+	_, err = client.OrgInvite.UpdateOneID(invite.ID).SetRevokedAt(time.Now().UTC()).Save(ctx)
+	require.NoError(t, err)
 
 	inviteReuse, err := client.OrgInvite.Create().
 		SetParokiID(parokiID).
@@ -545,7 +558,7 @@ func TestNewEntClient_EventAndRSVPSchemas(t *testing.T) {
 
 	bidang, err := client.LiturgiBidang.Create().
 		SetParokiID(parokiID).
-		SetRoleSlug("organis").
+		SetRole("organis").
 		SetLeaderUserID(userID).
 		Save(ctx)
 	require.NoError(t, err)

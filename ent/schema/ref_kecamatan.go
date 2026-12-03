@@ -18,7 +18,7 @@ type Kecamatan struct {
 // Annotations returns the table annotations for Kecamatan.
 func (Kecamatan) Annotations() []schema.Annotation {
 	return []schema.Annotation{
-		entsql.Annotation{Table: "kecamatan"},
+		entsql.Annotation{Table: "ref_kecamatan"},
 	}
 }
 
@@ -42,7 +42,7 @@ func (Kecamatan) Fields() []ent.Field {
 	}
 }
 
-// Edges returns the edges of the Kecamatan entity.
+// Edges returns the intra-feature edges of the Kecamatan entity.
 func (Kecamatan) Edges() []ent.Edge {
 	return []ent.Edge{
 		edge.From("kota", Kota.Type).
@@ -50,17 +50,26 @@ func (Kecamatan) Edges() []ent.Edge {
 			Field("kota_id").
 			Unique().
 			Required(),
-		edge.To("kelurahan", Kelurahan.Type),
-		edge.To("keuskupan", Keuskupan.Type),
-		edge.To("paroki", Paroki.Type),
+		edge.To("kelurahan", Kelurahan.Type).
+			Annotations(entsql.OnDelete(entsql.Restrict)),
+		edge.To("keuskupan", Keuskupan.Type).
+			Annotations(entsql.OnDelete(entsql.SetNull)),
+		edge.To("paroki", Paroki.Type).
+			Annotations(entsql.OnDelete(entsql.SetNull)),
 	}
 }
 
 // Indexes returns the indexes for the Kecamatan entity.
 func (Kecamatan) Indexes() []ent.Index {
 	return []ent.Index{
-		index.Fields("kota_id", "kode").Unique(),
-		index.Fields("kota_id", "slug").Unique(),
+		index.Fields("kota_id", "kode").
+			Unique().
+			Annotations(entsql.IndexWhere("deleted_at IS NULL")).
+			StorageKey("ref_kecamatan_kota_kode_active_uq"),
+		index.Fields("kota_id", "slug").
+			Unique().
+			Annotations(entsql.IndexWhere("deleted_at IS NULL")).
+			StorageKey("ref_kecamatan_kota_slug_active_uq"),
 		index.Fields("kota_id", "active"),
 	}
 }

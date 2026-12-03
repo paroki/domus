@@ -105,9 +105,6 @@ type Umat func(*sql.Selector)
 // UmatDokumen is the predicate function for umatdokumen builders.
 type UmatDokumen func(*sql.Selector)
 
-// UmatReferensi is the predicate function for umatreferensi builders.
-type UmatReferensi func(*sql.Selector)
-
 // UmatSakramen is the predicate function for umatsakramen builders.
 type UmatSakramen func(*sql.Selector)
 

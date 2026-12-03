@@ -95,8 +95,8 @@ func TestRunMigrations_DefaultNoOpOnEmptyFS(t *testing.T) {
 	}
 
 	var count int
-	if err := db.QueryRowContext(ctx, "SELECT COUNT(*) FROM schema_migrations").Scan(&count); err != nil {
-		t.Fatalf("query schema_migrations: %v", err)
+	if err := db.QueryRowContext(ctx, "SELECT COUNT(*) FROM app_schema_migrations").Scan(&count); err != nil {
+		t.Fatalf("query app_schema_migrations: %v", err)
 	}
 	if count != 0 {
 		t.Fatalf("expected 0 applied migrations, got %d", count)
@@ -121,8 +121,8 @@ func TestRunMigrations_FromFS_Idempotent(t *testing.T) {
 	}
 
 	var count int
-	if err := db.QueryRowContext(ctx, "SELECT COUNT(*) FROM schema_migrations").Scan(&count); err != nil {
-		t.Fatalf("query schema_migrations: %v", err)
+	if err := db.QueryRowContext(ctx, "SELECT COUNT(*) FROM app_schema_migrations").Scan(&count); err != nil {
+		t.Fatalf("query app_schema_migrations: %v", err)
 	}
 	if count != 1 {
 		t.Fatalf("expected 1 applied migration, got %d", count)
@@ -154,7 +154,7 @@ func TestRunMigrations_AutoMigrate(t *testing.T) {
 		t.Fatalf("expected hook to be called twice, got %d", hookCalls)
 	}
 
-	for _, tbl := range []string{"users", "settings", "agent_providers", "agent_memories"} {
+	for _, tbl := range []string{"users", "app_settings", "app_casbin_rules", "ref_paroki", "ref_lookups", "tenant_wilayah", "umat_keluarga", "orgs", "agent_providers", "agent_memories"} {
 		var found string
 		if err := db.QueryRowContext(ctx, "SELECT table_name FROM information_schema.tables WHERE table_schema = current_schema() AND table_name = $1", tbl).Scan(&found); err != nil {
 			t.Fatalf("expected %s table to exist: %v", tbl, err)

@@ -41,12 +41,12 @@ const (
 	// EdgeParoki holds the string denoting the paroki edge name in mutations.
 	EdgeParoki = "paroki"
 	// Table holds the table name of the lookup in the database.
-	Table = "lookups"
+	Table = "ref_lookups"
 	// ParokiTable is the table that holds the paroki relation/edge.
-	ParokiTable = "lookups"
+	ParokiTable = "ref_lookups"
 	// ParokiInverseTable is the table name for the Paroki entity.
 	// It exists in this package in order to avoid circular dependency with the "paroki" package.
-	ParokiInverseTable = "paroki"
+	ParokiInverseTable = "ref_paroki"
 	// ParokiColumn is the table column denoting the paroki relation/edge.
 	ParokiColumn = "paroki_id"
 )

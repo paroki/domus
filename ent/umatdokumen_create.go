@@ -131,15 +131,9 @@ func (_c *UmatDokumenCreate) SetSizeBytes(v int) *UmatDokumenCreate {
 	return _c
 }
 
-// SetDataEnc sets the "data_enc" field.
-func (_c *UmatDokumenCreate) SetDataEnc(v []byte) *UmatDokumenCreate {
-	_c.mutation.SetDataEnc(v)
-	return _c
-}
-
-// SetUploadedBy sets the "uploaded_by" field.
-func (_c *UmatDokumenCreate) SetUploadedBy(v uuid.UUID) *UmatDokumenCreate {
-	_c.mutation.SetUploadedBy(v)
+// SetS3Key sets the "s3_key" field.
+func (_c *UmatDokumenCreate) SetS3Key(v string) *UmatDokumenCreate {
+	_c.mutation.SetS3Key(v)
 	return _c
 }
 
@@ -258,11 +252,13 @@ func (_c *UmatDokumenCreate) check() error {
 	if _, ok := _c.mutation.SizeBytes(); !ok {
 		return &ValidationError{Name: "size_bytes", err: errors.New(`ent: missing required field "UmatDokumen.size_bytes"`)}
 	}
-	if _, ok := _c.mutation.DataEnc(); !ok {
-		return &ValidationError{Name: "data_enc", err: errors.New(`ent: missing required field "UmatDokumen.data_enc"`)}
+	if _, ok := _c.mutation.S3Key(); !ok {
+		return &ValidationError{Name: "s3_key", err: errors.New(`ent: missing required field "UmatDokumen.s3_key"`)}
 	}
-	if _, ok := _c.mutation.UploadedBy(); !ok {
-		return &ValidationError{Name: "uploaded_by", err: errors.New(`ent: missing required field "UmatDokumen.uploaded_by"`)}
+	if v, ok := _c.mutation.S3Key(); ok {
+		if err := umatdokumen.S3KeyValidator(v); err != nil {
+			return &ValidationError{Name: "s3_key", err: fmt.Errorf(`ent: validator failed for field "UmatDokumen.s3_key": %w`, err)}
+		}
 	}
 	return nil
 }
@@ -331,13 +327,9 @@ func (_c *UmatDokumenCreate) createSpec() (*UmatDokumen, *sqlgraph.CreateSpec) {
 		_spec.SetField(umatdokumen.FieldSizeBytes, field.TypeInt, value)
 		_node.SizeBytes = value
 	}
-	if value, ok := _c.mutation.DataEnc(); ok {
-		_spec.SetField(umatdokumen.FieldDataEnc, field.TypeBytes, value)
-		_node.DataEnc = value
-	}
-	if value, ok := _c.mutation.UploadedBy(); ok {
-		_spec.SetField(umatdokumen.FieldUploadedBy, field.TypeUUID, value)
-		_node.UploadedBy = value
+	if value, ok := _c.mutation.S3Key(); ok {
+		_spec.SetField(umatdokumen.FieldS3Key, field.TypeString, value)
+		_node.S3Key = value
 	}
 	if nodes := _c.mutation.UmatIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{

@@ -86,6 +86,11 @@ func SessionID(v uuid.UUID) predicate.UserDeviceToken {
 	return predicate.UserDeviceToken(sql.FieldEQ(FieldSessionID, v))
 }
 
+// Platform applies equality check predicate on the "platform" field. It's identical to PlatformEQ.
+func Platform(v string) predicate.UserDeviceToken {
+	return predicate.UserDeviceToken(sql.FieldEQ(FieldPlatform, v))
+}
+
 // Token applies equality check predicate on the "token" field. It's identical to TokenEQ.
 func Token(v string) predicate.UserDeviceToken {
 	return predicate.UserDeviceToken(sql.FieldEQ(FieldToken, v))
@@ -332,23 +337,68 @@ func SessionIDNotNil() predicate.UserDeviceToken {
 }
 
 // PlatformEQ applies the EQ predicate on the "platform" field.
-func PlatformEQ(v Platform) predicate.UserDeviceToken {
+func PlatformEQ(v string) predicate.UserDeviceToken {
 	return predicate.UserDeviceToken(sql.FieldEQ(FieldPlatform, v))
 }
 
 // PlatformNEQ applies the NEQ predicate on the "platform" field.
-func PlatformNEQ(v Platform) predicate.UserDeviceToken {
+func PlatformNEQ(v string) predicate.UserDeviceToken {
 	return predicate.UserDeviceToken(sql.FieldNEQ(FieldPlatform, v))
 }
 
 // PlatformIn applies the In predicate on the "platform" field.
-func PlatformIn(vs ...Platform) predicate.UserDeviceToken {
+func PlatformIn(vs ...string) predicate.UserDeviceToken {
 	return predicate.UserDeviceToken(sql.FieldIn(FieldPlatform, vs...))
 }
 
 // PlatformNotIn applies the NotIn predicate on the "platform" field.
-func PlatformNotIn(vs ...Platform) predicate.UserDeviceToken {
+func PlatformNotIn(vs ...string) predicate.UserDeviceToken {
 	return predicate.UserDeviceToken(sql.FieldNotIn(FieldPlatform, vs...))
+}
+
+// PlatformGT applies the GT predicate on the "platform" field.
+func PlatformGT(v string) predicate.UserDeviceToken {
+	return predicate.UserDeviceToken(sql.FieldGT(FieldPlatform, v))
+}
+
+// PlatformGTE applies the GTE predicate on the "platform" field.
+func PlatformGTE(v string) predicate.UserDeviceToken {
+	return predicate.UserDeviceToken(sql.FieldGTE(FieldPlatform, v))
+}
+
+// PlatformLT applies the LT predicate on the "platform" field.
+func PlatformLT(v string) predicate.UserDeviceToken {
+	return predicate.UserDeviceToken(sql.FieldLT(FieldPlatform, v))
+}
+
+// PlatformLTE applies the LTE predicate on the "platform" field.
+func PlatformLTE(v string) predicate.UserDeviceToken {
+	return predicate.UserDeviceToken(sql.FieldLTE(FieldPlatform, v))
+}
+
+// PlatformContains applies the Contains predicate on the "platform" field.
+func PlatformContains(v string) predicate.UserDeviceToken {
+	return predicate.UserDeviceToken(sql.FieldContains(FieldPlatform, v))
+}
+
+// PlatformHasPrefix applies the HasPrefix predicate on the "platform" field.
+func PlatformHasPrefix(v string) predicate.UserDeviceToken {
+	return predicate.UserDeviceToken(sql.FieldHasPrefix(FieldPlatform, v))
+}
+
+// PlatformHasSuffix applies the HasSuffix predicate on the "platform" field.
+func PlatformHasSuffix(v string) predicate.UserDeviceToken {
+	return predicate.UserDeviceToken(sql.FieldHasSuffix(FieldPlatform, v))
+}
+
+// PlatformEqualFold applies the EqualFold predicate on the "platform" field.
+func PlatformEqualFold(v string) predicate.UserDeviceToken {
+	return predicate.UserDeviceToken(sql.FieldEqualFold(FieldPlatform, v))
+}
+
+// PlatformContainsFold applies the ContainsFold predicate on the "platform" field.
+func PlatformContainsFold(v string) predicate.UserDeviceToken {
+	return predicate.UserDeviceToken(sql.FieldContainsFold(FieldPlatform, v))
 }
 
 // TokenEQ applies the EQ predicate on the "token" field.

@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/paroki/domus/ent"
 	"github.com/paroki/domus/ent/agentmemory"
+	"github.com/paroki/domus/ent/schema"
 	"github.com/paroki/domus/internal/agent/domain"
 )
 
@@ -27,22 +28,13 @@ func (r *Repository) CreateMemory(ctx context.Context, in domain.CreateMemoryInp
 	if in.SourceSessionID != nil {
 		b.SetSourceSessionID(*in.SourceSessionID)
 	}
+	if len(embedding) == EmbeddingDimensions {
+		hv := schema.Halfvec(embedding)
+		b.SetEmbedding(hv)
+	}
 	row, err := b.Save(ctx)
 	if err != nil {
 		return domain.MemoryResponse{}, err
-	}
-	if len(embedding) == EmbeddingDimensions && r.sqlDB != nil {
-		lit, err := formatHalfvecLiteral(embedding)
-		if err != nil {
-			return domain.MemoryResponse{}, err
-		}
-		if _, err := r.sqlDB.ExecContext(
-			ctx,
-			`UPDATE "agent_memories" SET "embedding" = $1::halfvec(768) WHERE "id" = $2 AND "paroki_id" = $3 AND "user_id" = $4`,
-			lit, row.ID, in.ParokiID, in.UserID,
-		); err != nil {
-			return domain.MemoryResponse{}, err
-		}
 	}
 	return toMemoryResponse(row), nil
 }
@@ -72,34 +64,15 @@ func (r *Repository) UpdateMemory(
 	if content != nil && strings.TrimSpace(*content) != "" {
 		upd.SetContent(strings.TrimSpace(*content))
 	}
+	switch {
+	case len(embedding) == EmbeddingDimensions:
+		upd.SetEmbedding(schema.Halfvec(embedding))
+	case clearEmbedding:
+		upd.ClearEmbedding()
+	}
 	row, err := upd.Save(ctx)
 	if err != nil {
 		return domain.MemoryResponse{}, err
-	}
-
-	if r.sqlDB != nil {
-		switch {
-		case len(embedding) == EmbeddingDimensions:
-			lit, err := formatHalfvecLiteral(embedding)
-			if err != nil {
-				return domain.MemoryResponse{}, err
-			}
-			if _, err := r.sqlDB.ExecContext(
-				ctx,
-				`UPDATE "agent_memories" SET "embedding" = $1::halfvec(768) WHERE "id" = $2 AND "paroki_id" = $3 AND "user_id" = $4`,
-				lit, row.ID, parokiID, userID,
-			); err != nil {
-				return domain.MemoryResponse{}, err
-			}
-		case clearEmbedding:
-			if _, err := r.sqlDB.ExecContext(
-				ctx,
-				`UPDATE "agent_memories" SET "embedding" = NULL WHERE "id" = $1 AND "paroki_id" = $2 AND "user_id" = $3`,
-				row.ID, parokiID, userID,
-			); err != nil {
-				return domain.MemoryResponse{}, err
-			}
-		}
 	}
 	return toMemoryResponse(row), nil
 }

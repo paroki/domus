@@ -80,6 +80,11 @@ func ParokiID(v uuid.UUID) predicate.LiturgiBidang {
 	return predicate.LiturgiBidang(sql.FieldEQ(FieldParokiID, v))
 }
 
+// Role applies equality check predicate on the "role" field. It's identical to RoleEQ.
+func Role(v string) predicate.LiturgiBidang {
+	return predicate.LiturgiBidang(sql.FieldEQ(FieldRole, v))
+}
+
 // OrgID applies equality check predicate on the "org_id" field. It's identical to OrgIDEQ.
 func OrgID(v uuid.UUID) predicate.LiturgiBidang {
 	return predicate.LiturgiBidang(sql.FieldEQ(FieldOrgID, v))
@@ -310,24 +315,69 @@ func ParokiIDLTE(v uuid.UUID) predicate.LiturgiBidang {
 	return predicate.LiturgiBidang(sql.FieldLTE(FieldParokiID, v))
 }
 
-// RoleSlugEQ applies the EQ predicate on the "role_slug" field.
-func RoleSlugEQ(v RoleSlug) predicate.LiturgiBidang {
-	return predicate.LiturgiBidang(sql.FieldEQ(FieldRoleSlug, v))
+// RoleEQ applies the EQ predicate on the "role" field.
+func RoleEQ(v string) predicate.LiturgiBidang {
+	return predicate.LiturgiBidang(sql.FieldEQ(FieldRole, v))
 }
 
-// RoleSlugNEQ applies the NEQ predicate on the "role_slug" field.
-func RoleSlugNEQ(v RoleSlug) predicate.LiturgiBidang {
-	return predicate.LiturgiBidang(sql.FieldNEQ(FieldRoleSlug, v))
+// RoleNEQ applies the NEQ predicate on the "role" field.
+func RoleNEQ(v string) predicate.LiturgiBidang {
+	return predicate.LiturgiBidang(sql.FieldNEQ(FieldRole, v))
 }
 
-// RoleSlugIn applies the In predicate on the "role_slug" field.
-func RoleSlugIn(vs ...RoleSlug) predicate.LiturgiBidang {
-	return predicate.LiturgiBidang(sql.FieldIn(FieldRoleSlug, vs...))
+// RoleIn applies the In predicate on the "role" field.
+func RoleIn(vs ...string) predicate.LiturgiBidang {
+	return predicate.LiturgiBidang(sql.FieldIn(FieldRole, vs...))
 }
 
-// RoleSlugNotIn applies the NotIn predicate on the "role_slug" field.
-func RoleSlugNotIn(vs ...RoleSlug) predicate.LiturgiBidang {
-	return predicate.LiturgiBidang(sql.FieldNotIn(FieldRoleSlug, vs...))
+// RoleNotIn applies the NotIn predicate on the "role" field.
+func RoleNotIn(vs ...string) predicate.LiturgiBidang {
+	return predicate.LiturgiBidang(sql.FieldNotIn(FieldRole, vs...))
+}
+
+// RoleGT applies the GT predicate on the "role" field.
+func RoleGT(v string) predicate.LiturgiBidang {
+	return predicate.LiturgiBidang(sql.FieldGT(FieldRole, v))
+}
+
+// RoleGTE applies the GTE predicate on the "role" field.
+func RoleGTE(v string) predicate.LiturgiBidang {
+	return predicate.LiturgiBidang(sql.FieldGTE(FieldRole, v))
+}
+
+// RoleLT applies the LT predicate on the "role" field.
+func RoleLT(v string) predicate.LiturgiBidang {
+	return predicate.LiturgiBidang(sql.FieldLT(FieldRole, v))
+}
+
+// RoleLTE applies the LTE predicate on the "role" field.
+func RoleLTE(v string) predicate.LiturgiBidang {
+	return predicate.LiturgiBidang(sql.FieldLTE(FieldRole, v))
+}
+
+// RoleContains applies the Contains predicate on the "role" field.
+func RoleContains(v string) predicate.LiturgiBidang {
+	return predicate.LiturgiBidang(sql.FieldContains(FieldRole, v))
+}
+
+// RoleHasPrefix applies the HasPrefix predicate on the "role" field.
+func RoleHasPrefix(v string) predicate.LiturgiBidang {
+	return predicate.LiturgiBidang(sql.FieldHasPrefix(FieldRole, v))
+}
+
+// RoleHasSuffix applies the HasSuffix predicate on the "role" field.
+func RoleHasSuffix(v string) predicate.LiturgiBidang {
+	return predicate.LiturgiBidang(sql.FieldHasSuffix(FieldRole, v))
+}
+
+// RoleEqualFold applies the EqualFold predicate on the "role" field.
+func RoleEqualFold(v string) predicate.LiturgiBidang {
+	return predicate.LiturgiBidang(sql.FieldEqualFold(FieldRole, v))
+}
+
+// RoleContainsFold applies the ContainsFold predicate on the "role" field.
+func RoleContainsFold(v string) predicate.LiturgiBidang {
+	return predicate.LiturgiBidang(sql.FieldContainsFold(FieldRole, v))
 }
 
 // OrgIDEQ applies the EQ predicate on the "org_id" field.

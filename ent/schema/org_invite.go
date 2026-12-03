@@ -2,6 +2,8 @@ package schema
 
 import (
 	"entgo.io/ent"
+	"entgo.io/ent/dialect/entsql"
+	"entgo.io/ent/schema"
 	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
 	"entgo.io/ent/schema/index"
@@ -11,6 +13,13 @@ import (
 // OrgInvite stores an invitation code for joining an Organization.
 type OrgInvite struct {
 	ent.Schema
+}
+
+// Annotations returns the table annotations for OrgInvite.
+func (OrgInvite) Annotations() []schema.Annotation {
+	return []schema.Annotation{
+		entsql.Annotation{Table: "org_invites"},
+	}
 }
 
 // Mixin returns the shared mixins for OrgInvite.
@@ -49,7 +58,10 @@ func (OrgInvite) Edges() []ent.Edge {
 // Indexes returns the indexes for the OrgInvite entity.
 func (OrgInvite) Indexes() []ent.Index {
 	return []ent.Index{
-		index.Fields("code"),
+		index.Fields("code").
+			Unique().
+			Annotations(entsql.IndexWhere("revoked_at IS NULL")).
+			StorageKey("org_invites_code_active_uq"),
 		index.Fields("org_id", "created_at"),
 		index.Fields("paroki_id", "org_id"),
 	}

@@ -35,7 +35,7 @@ func (LiturgiPetugas) Fields() []ent.Field {
 	return []ent.Field{
 		field.UUID("paroki_id", uuid.UUID{}),
 		field.UUID("event_id", uuid.UUID{}),
-		field.Enum("role").Values("lektor", "mazmur", "pembagi-komuni", "misdinar", "organis", "kor"),
+		field.String("role").NotEmpty(),
 		field.String("slot_label").Optional().Nillable(),
 		field.UUID("user_id", uuid.UUID{}).Optional().Nillable(),
 		field.UUID("org_id", uuid.UUID{}).Optional().Nillable(),
@@ -53,7 +53,8 @@ func (LiturgiPetugas) Fields() []ent.Field {
 // Edges returns the intra-feature edges of the LiturgiPetugas entity.
 func (LiturgiPetugas) Edges() []ent.Edge {
 	return []ent.Edge{
-		edge.To("member_confirmations", LiturgiPetugasMemberConfirmation.Type),
+		edge.To("member_confirmations", LiturgiPetugasMemberConfirmation.Type).
+			Annotations(entsql.OnDelete(entsql.Cascade)),
 	}
 }
 

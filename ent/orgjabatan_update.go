@@ -437,6 +437,16 @@ func (_u *OrgJabatanUpdate) check() error {
 			return &ValidationError{Name: "jabatan", err: fmt.Errorf(`ent: validator failed for field "OrgJabatan.jabatan": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.StartDate(); ok {
+		if err := orgjabatan.StartDateValidator(v); err != nil {
+			return &ValidationError{Name: "start_date", err: fmt.Errorf(`ent: validator failed for field "OrgJabatan.start_date": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.EndDate(); ok {
+		if err := orgjabatan.EndDateValidator(v); err != nil {
+			return &ValidationError{Name: "end_date", err: fmt.Errorf(`ent: validator failed for field "OrgJabatan.end_date": %w`, err)}
+		}
+	}
 	if _u.mutation.OrganizationCleared() && len(_u.mutation.OrganizationIDs()) > 0 {
 		return errors.New(`ent: clearing a required unique edge "OrgJabatan.organization"`)
 	}
@@ -1093,6 +1103,16 @@ func (_u *OrgJabatanUpdateOne) check() error {
 	if v, ok := _u.mutation.Jabatan(); ok {
 		if err := orgjabatan.JabatanValidator(v); err != nil {
 			return &ValidationError{Name: "jabatan", err: fmt.Errorf(`ent: validator failed for field "OrgJabatan.jabatan": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.StartDate(); ok {
+		if err := orgjabatan.StartDateValidator(v); err != nil {
+			return &ValidationError{Name: "start_date", err: fmt.Errorf(`ent: validator failed for field "OrgJabatan.start_date": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.EndDate(); ok {
+		if err := orgjabatan.EndDateValidator(v); err != nil {
+			return &ValidationError{Name: "end_date", err: fmt.Errorf(`ent: validator failed for field "OrgJabatan.end_date": %w`, err)}
 		}
 	}
 	if _u.mutation.OrganizationCleared() && len(_u.mutation.OrganizationIDs()) > 0 {

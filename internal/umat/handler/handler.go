@@ -33,16 +33,7 @@ func (h *Handler) Register(
 	requireKeluargaWrite fiber.Handler,
 	requireUmatRead fiber.Handler,
 	requireUmatWrite fiber.Handler,
-	requireReferensiRead fiber.Handler,
 ) {
-	// Mount /umat/referensi without requireTenant so global dictionary works with or without X-Paroki-Id.
-	referensi := api.Group("/umat/referensi", authMW, requireAuth)
-	referensi.Post("/search", requireReferensiRead, h.SearchReferensi)
-	referensi.Get("/:id", requireReferensiRead, h.GetReferensi)
-	referensi.Post("", h.CreateReferensi)
-	referensi.Patch("/:id", h.UpdateReferensi)
-	referensi.Delete("/:id", h.DeleteReferensi)
-
 	u := api.Group("/umat", authMW, requireAuth, requireTenant)
 
 	// Static /keluarga routes MUST be registered before parameterized /:id routes.

@@ -68,24 +68,22 @@ type UpdateTenantRequest struct {
 
 // TenantMemberResponse is the public API representation of a TenantMember joined with user info.
 type TenantMemberResponse struct {
-	ID           uuid.UUID `json:"id"`
-	TenantID     uuid.UUID `json:"tenantId"`
-	UserID       uuid.UUID `json:"userId"`
-	Email        string    `json:"email"`
-	Name         string    `json:"name"`
-	Phone        *string   `json:"phone,omitempty"`
-	Role         string    `json:"role"`
-	UmatAdmin    bool      `json:"umatAdmin"`
-	LiturgiAdmin bool      `json:"liturgiAdmin"`
-	CreatedAt    time.Time `json:"createdAt"`
-	UpdatedAt    time.Time `json:"updatedAt"`
+	ID        uuid.UUID `json:"id"`
+	TenantID  uuid.UUID `json:"tenantId"`
+	UserID    uuid.UUID `json:"userId"`
+	Email     string    `json:"email"`
+	Name      string    `json:"name"`
+	Phone     *string   `json:"phone,omitempty"`
+	Role      string    `json:"role"`
+	Roles     []string  `json:"roles"`
+	CreatedAt time.Time `json:"createdAt"`
+	UpdatedAt time.Time `json:"updatedAt"`
 }
 
 // TenantMemberSearchFilter filters tenant member search results.
 type TenantMemberSearchFilter struct {
-	Role         string `json:"role,omitempty" validate:"omitempty,oneof=admin member"`
-	UmatAdmin    *bool  `json:"umatAdmin,omitempty"`
-	LiturgiAdmin *bool  `json:"liturgiAdmin,omitempty"`
+	Role           string `json:"role,omitempty" validate:"omitempty,oneof=admin member"`
+	SpecialistRole string `json:"specialistRole,omitempty"`
 }
 
 // SearchTenantMembersRequest searches members of a Tenant.
@@ -98,20 +96,18 @@ type SearchTenantMembersRequest struct {
 
 // AddTenantMemberRequest adds an existing or invited user as a member of a Tenant.
 type AddTenantMemberRequest struct {
-	UserID       *uuid.UUID `json:"userId,omitempty"`
-	Email        string     `json:"email,omitempty" validate:"omitempty,email"`
-	Name         string     `json:"name,omitempty"`
-	Phone        *string    `json:"phone,omitempty"`
-	Role         string     `json:"role,omitempty" validate:"omitempty,oneof=admin member"`
-	UmatAdmin    *bool      `json:"umatAdmin,omitempty"`
-	LiturgiAdmin *bool      `json:"liturgiAdmin,omitempty"`
+	UserID *uuid.UUID `json:"userId,omitempty"`
+	Email  string     `json:"email,omitempty" validate:"omitempty,email"`
+	Name   string     `json:"name,omitempty"`
+	Phone  *string    `json:"phone,omitempty"`
+	Role   string     `json:"role,omitempty" validate:"omitempty,oneof=admin member"`
+	Roles  []string   `json:"roles,omitempty"`
 }
 
-// UpdateTenantMemberRequest updates a tenant member's role or specialist admin flags.
+// UpdateTenantMemberRequest updates a tenant member's workspace role or specialist roles.
 type UpdateTenantMemberRequest struct {
-	Role         *string `json:"role,omitempty" validate:"omitempty,oneof=admin member"`
-	UmatAdmin    *bool   `json:"umatAdmin,omitempty"`
-	LiturgiAdmin *bool   `json:"liturgiAdmin,omitempty"`
+	Role  *string   `json:"role,omitempty" validate:"omitempty,oneof=admin member"`
+	Roles *[]string `json:"roles,omitempty"`
 }
 
 // TenantWilayahResponse is the public API representation of a Wilayah.

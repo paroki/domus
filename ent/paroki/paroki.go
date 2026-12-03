@@ -85,55 +85,55 @@ const (
 	// EdgeLookups holds the string denoting the lookups edge name in mutations.
 	EdgeLookups = "lookups"
 	// Table holds the table name of the paroki in the database.
-	Table = "paroki"
+	Table = "ref_paroki"
 	// KeuskupanTable is the table that holds the keuskupan relation/edge.
-	KeuskupanTable = "paroki"
+	KeuskupanTable = "ref_paroki"
 	// KeuskupanInverseTable is the table name for the Keuskupan entity.
 	// It exists in this package in order to avoid circular dependency with the "keuskupan" package.
-	KeuskupanInverseTable = "keuskupan"
+	KeuskupanInverseTable = "ref_keuskupan"
 	// KeuskupanColumn is the table column denoting the keuskupan relation/edge.
 	KeuskupanColumn = "keuskupan_id"
 	// KevikepanTable is the table that holds the kevikepan relation/edge.
-	KevikepanTable = "paroki"
+	KevikepanTable = "ref_paroki"
 	// KevikepanInverseTable is the table name for the Kevikepan entity.
 	// It exists in this package in order to avoid circular dependency with the "kevikepan" package.
-	KevikepanInverseTable = "kevikepan"
+	KevikepanInverseTable = "ref_kevikepan"
 	// KevikepanColumn is the table column denoting the kevikepan relation/edge.
 	KevikepanColumn = "kevikepan_id"
 	// IndukTable is the table that holds the induk relation/edge.
-	IndukTable = "paroki"
+	IndukTable = "ref_paroki"
 	// IndukColumn is the table column denoting the induk relation/edge.
 	IndukColumn = "induk_id"
 	// AnakTable is the table that holds the anak relation/edge.
-	AnakTable = "paroki"
+	AnakTable = "ref_paroki"
 	// AnakColumn is the table column denoting the anak relation/edge.
 	AnakColumn = "induk_id"
 	// KotaTable is the table that holds the kota relation/edge.
-	KotaTable = "paroki"
+	KotaTable = "ref_paroki"
 	// KotaInverseTable is the table name for the Kota entity.
 	// It exists in this package in order to avoid circular dependency with the "kota" package.
-	KotaInverseTable = "kota"
+	KotaInverseTable = "ref_kota"
 	// KotaColumn is the table column denoting the kota relation/edge.
 	KotaColumn = "kota_id"
 	// KecamatanTable is the table that holds the kecamatan relation/edge.
-	KecamatanTable = "paroki"
+	KecamatanTable = "ref_paroki"
 	// KecamatanInverseTable is the table name for the Kecamatan entity.
 	// It exists in this package in order to avoid circular dependency with the "kecamatan" package.
-	KecamatanInverseTable = "kecamatan"
+	KecamatanInverseTable = "ref_kecamatan"
 	// KecamatanColumn is the table column denoting the kecamatan relation/edge.
 	KecamatanColumn = "kecamatan_id"
 	// KelurahanTable is the table that holds the kelurahan relation/edge.
-	KelurahanTable = "paroki"
+	KelurahanTable = "ref_paroki"
 	// KelurahanInverseTable is the table name for the Kelurahan entity.
 	// It exists in this package in order to avoid circular dependency with the "kelurahan" package.
-	KelurahanInverseTable = "kelurahan"
+	KelurahanInverseTable = "ref_kelurahan"
 	// KelurahanColumn is the table column denoting the kelurahan relation/edge.
 	KelurahanColumn = "kelurahan_id"
 	// LookupsTable is the table that holds the lookups relation/edge.
-	LookupsTable = "lookups"
+	LookupsTable = "ref_lookups"
 	// LookupsInverseTable is the table name for the Lookup entity.
 	// It exists in this package in order to avoid circular dependency with the "lookup" package.
-	LookupsInverseTable = "lookups"
+	LookupsInverseTable = "ref_lookups"
 	// LookupsColumn is the table column denoting the lookups relation/edge.
 	LookupsColumn = "paroki_id"
 )

@@ -18,7 +18,7 @@ type Paroki struct {
 // Annotations returns the table annotations for Paroki.
 func (Paroki) Annotations() []schema.Annotation {
 	return []schema.Annotation{
-		entsql.Annotation{Table: "paroki"},
+		entsql.Annotation{Table: "ref_paroki"},
 	}
 }
 
@@ -37,8 +37,8 @@ func (Paroki) Fields() []ent.Field {
 		field.UUID("keuskupan_id", uuid.UUID{}),
 		field.UUID("kevikepan_id", uuid.UUID{}).Optional().Nillable(),
 		field.UUID("induk_id", uuid.UUID{}).Optional().Nillable(),
-		field.Int("kode").Positive().Unique(),
-		field.String("slug").NotEmpty().Unique(),
+		field.Int("kode").Positive(),
+		field.String("slug").NotEmpty(),
 		field.String("kode_resmi").Optional().Nillable(),
 		field.String("nama").NotEmpty(),
 		field.String("pelindung").Optional().Nillable(),
@@ -58,7 +58,7 @@ func (Paroki) Fields() []ent.Field {
 	}
 }
 
-// Edges returns the edges of the Paroki entity.
+// Edges returns the intra-feature edges of the Paroki entity.
 func (Paroki) Edges() []ent.Edge {
 	return []ent.Edge{
 		edge.From("keuskupan", Keuskupan.Type).
@@ -71,6 +71,7 @@ func (Paroki) Edges() []ent.Edge {
 			Field("kevikepan_id").
 			Unique(),
 		edge.To("anak", Paroki.Type).
+			Annotations(entsql.OnDelete(entsql.SetNull)).
 			From("induk").
 			Field("induk_id").
 			Unique(),
@@ -86,13 +87,22 @@ func (Paroki) Edges() []ent.Edge {
 			Ref("paroki").
 			Field("kelurahan_id").
 			Unique(),
-		edge.To("lookups", Lookup.Type),
+		edge.To("lookups", Lookup.Type).
+			Annotations(entsql.OnDelete(entsql.SetNull)),
 	}
 }
 
 // Indexes returns the indexes for the Paroki entity.
 func (Paroki) Indexes() []ent.Index {
 	return []ent.Index{
+		index.Fields("kode").
+			Unique().
+			Annotations(entsql.IndexWhere("deleted_at IS NULL")).
+			StorageKey("ref_paroki_kode_active_uq"),
+		index.Fields("slug").
+			Unique().
+			Annotations(entsql.IndexWhere("deleted_at IS NULL")).
+			StorageKey("ref_paroki_slug_active_uq"),
 		index.Fields("keuskupan_id", "kevikepan_id", "active"),
 		index.Fields("kevikepan_id"),
 		index.Fields("induk_id"),

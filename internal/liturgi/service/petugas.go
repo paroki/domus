@@ -7,7 +7,6 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/paroki/domus/ent"
-	"github.com/paroki/domus/ent/liturgibidang"
 	"github.com/paroki/domus/ent/liturgipetugas"
 	"github.com/paroki/domus/ent/liturgipetugasmemberconfirmation"
 	"github.com/paroki/domus/internal/event"
@@ -21,7 +20,7 @@ func (s *Service) canManageRole(ctx context.Context, p authx.Principal, roleSlug
 	if err != nil || isAdmin {
 		return isAdmin, err
 	}
-	ministry, err := s.repo.FindBidang(ctx, p.ParokiID, liturgibidang.RoleSlug(roleSlug))
+	ministry, err := s.repo.FindBidang(ctx, p.ParokiID, roleSlug)
 	if err != nil {
 		if ent.IsNotFound(err) {
 			return false, nil
@@ -146,7 +145,7 @@ func (s *Service) CreatePetugas(
 	created, err := s.repo.CreatePetugas(ctx, repo.CreatePetugasInput{
 		ParokiID:    p.ParokiID,
 		EventID:     eventID,
-		Role:        liturgipetugas.Role(req.Role),
+		Role:        req.Role,
 		SlotLabel:   trimOptionalPtr(req.SlotLabel),
 		UserID:      uid,
 		OrgID:       oid,
@@ -207,7 +206,7 @@ func (s *Service) UpdatePetugas(
 				return domain.LiturgiPetugasResponse{}, domain.ErrForbidden
 			}
 		}
-		r := liturgipetugas.Role(*req.Role)
+		r := *req.Role
 		upd.Role = &r
 	}
 
@@ -668,9 +667,6 @@ func (s *Service) DeletePetugas(ctx context.Context, p authx.Principal, eventID,
 	}
 	if !allowed {
 		return domain.ErrForbidden
-	}
-	if err := s.repo.DeletePetugasMemberConfirmationsByPetugasID(ctx, existing.ID); err != nil {
-		return err
 	}
 	return s.repo.DeletePetugas(ctx, existing.ID)
 }

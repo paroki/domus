@@ -730,37 +730,37 @@ type umatLookupInputs struct {
 	AktivitasSosial  *string
 }
 
-func (s *Service) validateUmatLookups(ctx context.Context, _ uuid.UUID, in umatLookupInputs) (umatLookupInputs, error) {
+func (s *Service) validateUmatLookups(ctx context.Context, parokiID uuid.UUID, in umatLookupInputs) (umatLookupInputs, error) {
 	var out umatLookupInputs
 	var err error
-	if out.Agama, err = s.validateLookupField(ctx, "agama", "agama", in.Agama); err != nil {
+	if out.Agama, err = s.validateLookupField(ctx, parokiID, "agama", "agama", in.Agama); err != nil {
 		return out, err
 	}
-	if out.GolonganDarah, err = s.validateLookupField(ctx, "golonganDarah", "golongan_darah", in.GolonganDarah); err != nil {
+	if out.GolonganDarah, err = s.validateLookupField(ctx, parokiID, "golonganDarah", "golongan_darah", in.GolonganDarah); err != nil {
 		return out, err
 	}
-	if out.Suku, err = s.validateLookupField(ctx, "suku", "suku", in.Suku); err != nil {
+	if out.Suku, err = s.validateLookupField(ctx, parokiID, "suku", "suku", in.Suku); err != nil {
 		return out, err
 	}
-	if out.HubunganKeluarga, err = s.validateLookupField(ctx, "hubunganKeluarga", "hubungan_keluarga", in.HubunganKeluarga); err != nil {
+	if out.HubunganKeluarga, err = s.validateLookupField(ctx, parokiID, "hubunganKeluarga", "hubungan_keluarga", in.HubunganKeluarga); err != nil {
 		return out, err
 	}
-	if out.StatusPernikahan, err = s.validateLookupField(ctx, "statusPernikahan", "status_pernikahan", in.StatusPernikahan); err != nil {
+	if out.StatusPernikahan, err = s.validateLookupField(ctx, parokiID, "statusPernikahan", "status_pernikahan", in.StatusPernikahan); err != nil {
 		return out, err
 	}
-	if out.Pendidikan, err = s.validateLookupField(ctx, "pendidikan", "pendidikan", in.Pendidikan); err != nil {
+	if out.Pendidikan, err = s.validateLookupField(ctx, parokiID, "pendidikan", "pendidikan", in.Pendidikan); err != nil {
 		return out, err
 	}
-	if out.Pekerjaan, err = s.validateLookupField(ctx, "pekerjaan", "pekerjaan", in.Pekerjaan); err != nil {
+	if out.Pekerjaan, err = s.validateLookupField(ctx, parokiID, "pekerjaan", "pekerjaan", in.Pekerjaan); err != nil {
 		return out, err
 	}
-	if out.Profesi, err = s.validateLookupField(ctx, "profesi", "profesi", in.Profesi); err != nil {
+	if out.Profesi, err = s.validateLookupField(ctx, parokiID, "profesi", "profesi", in.Profesi); err != nil {
 		return out, err
 	}
-	if out.Disabilitas, err = s.validateLookupField(ctx, "disabilitas", "disabilitas", in.Disabilitas); err != nil {
+	if out.Disabilitas, err = s.validateLookupField(ctx, parokiID, "disabilitas", "disabilitas", in.Disabilitas); err != nil {
 		return out, err
 	}
-	if out.AktivitasSosial, err = s.validateLookupField(ctx, "aktivitasSosial", "aktivitas_sosial", in.AktivitasSosial); err != nil {
+	if out.AktivitasSosial, err = s.validateLookupField(ctx, parokiID, "aktivitasSosial", "aktivitas_sosial", in.AktivitasSosial); err != nil {
 		return out, err
 	}
 	return out, nil

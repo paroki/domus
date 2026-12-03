@@ -151,9 +151,9 @@ type KlerusPenugasanResponse struct {
 	Jabatan            string     `json:"jabatan"`
 	KeteranganJabatan  *string    `json:"keteranganJabatan,omitempty"`
 	NomorSK            *string    `json:"nomorSk,omitempty"`
-	TanggalMulai       time.Time  `json:"tanggalMulai"`
-	TanggalSelesai     *time.Time `json:"tanggalSelesai,omitempty"`
-	Aktif              bool       `json:"aktif"`
+	TanggalMulai       string     `json:"tanggalMulai"`
+	TanggalSelesai     *string    `json:"tanggalSelesai,omitempty"`
+	Active             bool       `json:"active"`
 	Catatan            *string    `json:"catatan,omitempty"`
 	CreatedAt          time.Time  `json:"createdAt"`
 	UpdatedAt          time.Time  `json:"updatedAt"`
@@ -171,8 +171,8 @@ type KlerusResponse struct {
 	KeuskupanID     *uuid.UUID                `json:"keuskupanId,omitempty"`
 	UserID          *uuid.UUID                `json:"userId,omitempty"`
 	TempatLahir     *string                   `json:"tempatLahir,omitempty"`
-	TanggalLahir    *time.Time                `json:"tanggalLahir,omitempty"`
-	TanggalTahbisan *time.Time                `json:"tanggalTahbisan,omitempty"`
+	TanggalLahir    *string                   `json:"tanggalLahir,omitempty"`
+	TanggalTahbisan *string                   `json:"tanggalTahbisan,omitempty"`
 	Telepon         *string                   `json:"telepon,omitempty"`
 	Email           *string                   `json:"email,omitempty"`
 	FotoURL         *string                   `json:"fotoUrl,omitempty"`
@@ -215,8 +215,8 @@ type CreateKlerusRequest struct {
 	KeuskupanID     *uuid.UUID `json:"keuskupanId,omitempty"`
 	UserID          *uuid.UUID `json:"userId,omitempty"`
 	TempatLahir     *string    `json:"tempatLahir,omitempty"`
-	TanggalLahir    *time.Time `json:"tanggalLahir,omitempty"`
-	TanggalTahbisan *time.Time `json:"tanggalTahbisan,omitempty"`
+	TanggalLahir    *string    `json:"tanggalLahir,omitempty"`
+	TanggalTahbisan *string    `json:"tanggalTahbisan,omitempty"`
 	Telepon         *string    `json:"telepon,omitempty"`
 	Email           *string    `json:"email,omitempty"`
 	FotoURL         *string    `json:"fotoUrl,omitempty"`
@@ -234,8 +234,8 @@ type UpdateKlerusRequest struct {
 	KeuskupanID     *uuid.UUID `json:"keuskupanId,omitempty"`
 	UserID          *uuid.UUID `json:"userId,omitempty"`
 	TempatLahir     *string    `json:"tempatLahir,omitempty"`
-	TanggalLahir    *time.Time `json:"tanggalLahir,omitempty"`
-	TanggalTahbisan *time.Time `json:"tanggalTahbisan,omitempty"`
+	TanggalLahir    *string    `json:"tanggalLahir,omitempty"`
+	TanggalTahbisan *string    `json:"tanggalTahbisan,omitempty"`
 	Telepon         *string    `json:"telepon,omitempty"`
 	Email           *string    `json:"email,omitempty"`
 	FotoURL         *string    `json:"fotoUrl,omitempty"`
@@ -251,7 +251,7 @@ type KlerusPenugasanSearchFilter struct {
 	KevikepanID *uuid.UUID `json:"kevikepanId,omitempty"`
 	ParokiID    *uuid.UUID `json:"parokiId,omitempty"`
 	Jabatan     string     `json:"jabatan,omitempty" validate:"omitempty,oneof=uskup vikjen sekjen ekonom vikep pastor_kepala pastor_rekan administrator_paroki diakon lainnya"`
-	Aktif       *bool      `json:"aktif,omitempty"`
+	Active      *bool      `json:"active,omitempty"`
 }
 
 // SearchKlerusPenugasanRequest searches klerus assignments with optional filters and cursor pagination.
@@ -271,9 +271,9 @@ type CreateKlerusPenugasanRequest struct {
 	Jabatan           string     `json:"jabatan" validate:"required,oneof=uskup vikjen sekjen ekonom vikep pastor_kepala pastor_rekan administrator_paroki diakon lainnya"`
 	KeteranganJabatan *string    `json:"keteranganJabatan,omitempty"`
 	NomorSK           *string    `json:"nomorSk,omitempty"`
-	TanggalMulai      time.Time  `json:"tanggalMulai" validate:"required"`
-	TanggalSelesai    *time.Time `json:"tanggalSelesai,omitempty"`
-	Aktif             *bool      `json:"aktif,omitempty"`
+	TanggalMulai      string     `json:"tanggalMulai" validate:"required"`
+	TanggalSelesai    *string    `json:"tanggalSelesai,omitempty"`
+	Active            *bool      `json:"active,omitempty"`
 	Catatan           *string    `json:"catatan,omitempty"`
 }
 
@@ -286,8 +286,8 @@ type UpdateKlerusPenugasanRequest struct {
 	Jabatan           *string    `json:"jabatan,omitempty" validate:"omitempty,oneof=uskup vikjen sekjen ekonom vikep pastor_kepala pastor_rekan administrator_paroki diakon lainnya"`
 	KeteranganJabatan *string    `json:"keteranganJabatan,omitempty"`
 	NomorSK           *string    `json:"nomorSk,omitempty"`
-	TanggalMulai      *time.Time `json:"tanggalMulai,omitempty"`
-	TanggalSelesai    *time.Time `json:"tanggalSelesai,omitempty"`
-	Aktif             *bool      `json:"aktif,omitempty"`
+	TanggalMulai      *string    `json:"tanggalMulai,omitempty"`
+	TanggalSelesai    *string    `json:"tanggalSelesai,omitempty"`
+	Active            *bool      `json:"active,omitempty"`
 	Catatan           *string    `json:"catatan,omitempty"`
 }

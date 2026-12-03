@@ -40,7 +40,6 @@ import (
 	"github.com/paroki/domus/ent/tenantmember"
 	"github.com/paroki/domus/ent/umat"
 	"github.com/paroki/domus/ent/umatdokumen"
-	"github.com/paroki/domus/ent/umatreferensi"
 	"github.com/paroki/domus/ent/umatsakramen"
 	"github.com/paroki/domus/ent/user"
 	"github.com/paroki/domus/ent/useraccount"
@@ -141,6 +140,10 @@ func init() {
 	agentproviderDescDescription := agentproviderFields[1].Descriptor()
 	// agentprovider.DefaultDescription holds the default value on creation for the description field.
 	agentprovider.DefaultDescription = agentproviderDescDescription.Default.(string)
+	// agentproviderDescProvider is the schema descriptor for provider field.
+	agentproviderDescProvider := agentproviderFields[2].Descriptor()
+	// agentprovider.ProviderValidator is a validator for the "provider" field. It is called by the builders before save.
+	agentprovider.ProviderValidator = agentproviderDescProvider.Validators[0].(func(string) error)
 	// agentproviderDescAPIKey is the schema descriptor for api_key field.
 	agentproviderDescAPIKey := agentproviderFields[3].Descriptor()
 	// agentprovider.APIKeyValidator is a validator for the "api_key" field. It is called by the builders before save.
@@ -380,10 +383,10 @@ func init() {
 	keluargaDescNamaKeluarga := keluargaFields[6].Descriptor()
 	// keluarga.NamaKeluargaValidator is a validator for the "nama_keluarga" field. It is called by the builders before save.
 	keluarga.NamaKeluargaValidator = keluargaDescNamaKeluarga.Validators[0].(func(string) error)
-	// keluargaDescAktif is the schema descriptor for aktif field.
-	keluargaDescAktif := keluargaFields[14].Descriptor()
-	// keluarga.DefaultAktif holds the default value on creation for the aktif field.
-	keluarga.DefaultAktif = keluargaDescAktif.Default.(bool)
+	// keluargaDescActive is the schema descriptor for active field.
+	keluargaDescActive := keluargaFields[14].Descriptor()
+	// keluarga.DefaultActive holds the default value on creation for the active field.
+	keluarga.DefaultActive = keluargaDescActive.Default.(bool)
 	// keluargaDescID is the schema descriptor for id field.
 	keluargaDescID := keluargaMixinFields0[0].Descriptor()
 	// keluarga.DefaultID holds the default value on creation for the id field.
@@ -532,6 +535,14 @@ func init() {
 	klerusDescNama := klerusFields[1].Descriptor()
 	// klerus.NamaValidator is a validator for the "nama" field. It is called by the builders before save.
 	klerus.NamaValidator = klerusDescNama.Validators[0].(func(string) error)
+	// klerusDescTanggalLahir is the schema descriptor for tanggal_lahir field.
+	klerusDescTanggalLahir := klerusFields[8].Descriptor()
+	// klerus.TanggalLahirValidator is a validator for the "tanggal_lahir" field. It is called by the builders before save.
+	klerus.TanggalLahirValidator = klerusDescTanggalLahir.Validators[0].(func(string) error)
+	// klerusDescTanggalTahbisan is the schema descriptor for tanggal_tahbisan field.
+	klerusDescTanggalTahbisan := klerusFields[9].Descriptor()
+	// klerus.TanggalTahbisanValidator is a validator for the "tanggal_tahbisan" field. It is called by the builders before save.
+	klerus.TanggalTahbisanValidator = klerusDescTanggalTahbisan.Validators[0].(func(string) error)
 	// klerusDescID is the schema descriptor for id field.
 	klerusDescID := klerusMixinFields0[0].Descriptor()
 	// klerus.DefaultID holds the default value on creation for the id field.
@@ -555,10 +566,32 @@ func init() {
 	kleruspenugasan.DefaultUpdatedAt = kleruspenugasanDescUpdatedAt.Default.(func() time.Time)
 	// kleruspenugasan.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
 	kleruspenugasan.UpdateDefaultUpdatedAt = kleruspenugasanDescUpdatedAt.UpdateDefault.(func() time.Time)
-	// kleruspenugasanDescAktif is the schema descriptor for aktif field.
-	kleruspenugasanDescAktif := kleruspenugasanFields[10].Descriptor()
-	// kleruspenugasan.DefaultAktif holds the default value on creation for the aktif field.
-	kleruspenugasan.DefaultAktif = kleruspenugasanDescAktif.Default.(bool)
+	// kleruspenugasanDescTanggalMulai is the schema descriptor for tanggal_mulai field.
+	kleruspenugasanDescTanggalMulai := kleruspenugasanFields[8].Descriptor()
+	// kleruspenugasan.TanggalMulaiValidator is a validator for the "tanggal_mulai" field. It is called by the builders before save.
+	kleruspenugasan.TanggalMulaiValidator = func() func(string) error {
+		validators := kleruspenugasanDescTanggalMulai.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(tanggal_mulai string) error {
+			for _, fn := range fns {
+				if err := fn(tanggal_mulai); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// kleruspenugasanDescTanggalSelesai is the schema descriptor for tanggal_selesai field.
+	kleruspenugasanDescTanggalSelesai := kleruspenugasanFields[9].Descriptor()
+	// kleruspenugasan.TanggalSelesaiValidator is a validator for the "tanggal_selesai" field. It is called by the builders before save.
+	kleruspenugasan.TanggalSelesaiValidator = kleruspenugasanDescTanggalSelesai.Validators[0].(func(string) error)
+	// kleruspenugasanDescActive is the schema descriptor for active field.
+	kleruspenugasanDescActive := kleruspenugasanFields[10].Descriptor()
+	// kleruspenugasan.DefaultActive holds the default value on creation for the active field.
+	kleruspenugasan.DefaultActive = kleruspenugasanDescActive.Default.(bool)
 	// kleruspenugasanDescID is the schema descriptor for id field.
 	kleruspenugasanDescID := kleruspenugasanMixinFields0[0].Descriptor()
 	// kleruspenugasan.DefaultID holds the default value on creation for the id field.
@@ -660,6 +693,10 @@ func init() {
 	liturgibidang.DefaultUpdatedAt = liturgibidangDescUpdatedAt.Default.(func() time.Time)
 	// liturgibidang.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
 	liturgibidang.UpdateDefaultUpdatedAt = liturgibidangDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// liturgibidangDescRole is the schema descriptor for role field.
+	liturgibidangDescRole := liturgibidangFields[1].Descriptor()
+	// liturgibidang.RoleValidator is a validator for the "role" field. It is called by the builders before save.
+	liturgibidang.RoleValidator = liturgibidangDescRole.Validators[0].(func(string) error)
 	// liturgibidangDescID is the schema descriptor for id field.
 	liturgibidangDescID := liturgibidangMixinFields0[0].Descriptor()
 	// liturgibidang.DefaultID holds the default value on creation for the id field.
@@ -718,6 +755,10 @@ func init() {
 	liturgipetugas.DefaultUpdatedAt = liturgipetugasDescUpdatedAt.Default.(func() time.Time)
 	// liturgipetugas.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
 	liturgipetugas.UpdateDefaultUpdatedAt = liturgipetugasDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// liturgipetugasDescRole is the schema descriptor for role field.
+	liturgipetugasDescRole := liturgipetugasFields[2].Descriptor()
+	// liturgipetugas.RoleValidator is a validator for the "role" field. It is called by the builders before save.
+	liturgipetugas.RoleValidator = liturgipetugasDescRole.Validators[0].(func(string) error)
 	// liturgipetugasDescName is the schema descriptor for name field.
 	liturgipetugasDescName := liturgipetugasFields[6].Descriptor()
 	// liturgipetugas.NameValidator is a validator for the "name" field. It is called by the builders before save.
@@ -846,6 +887,14 @@ func init() {
 	orgjabatanDescJabatan := orgjabatanFields[4].Descriptor()
 	// orgjabatan.JabatanValidator is a validator for the "jabatan" field. It is called by the builders before save.
 	orgjabatan.JabatanValidator = orgjabatanDescJabatan.Validators[0].(func(string) error)
+	// orgjabatanDescStartDate is the schema descriptor for start_date field.
+	orgjabatanDescStartDate := orgjabatanFields[8].Descriptor()
+	// orgjabatan.StartDateValidator is a validator for the "start_date" field. It is called by the builders before save.
+	orgjabatan.StartDateValidator = orgjabatanDescStartDate.Validators[0].(func(string) error)
+	// orgjabatanDescEndDate is the schema descriptor for end_date field.
+	orgjabatanDescEndDate := orgjabatanFields[9].Descriptor()
+	// orgjabatan.EndDateValidator is a validator for the "end_date" field. It is called by the builders before save.
+	orgjabatan.EndDateValidator = orgjabatanDescEndDate.Validators[0].(func(string) error)
 	// orgjabatanDescUrutan is the schema descriptor for urutan field.
 	orgjabatanDescUrutan := orgjabatanFields[10].Descriptor()
 	// orgjabatan.DefaultUrutan holds the default value on creation for the urutan field.
@@ -911,11 +960,39 @@ func init() {
 	// orgperiodeDescTanggalMulai is the schema descriptor for tanggal_mulai field.
 	orgperiodeDescTanggalMulai := orgperiodeFields[4].Descriptor()
 	// orgperiode.TanggalMulaiValidator is a validator for the "tanggal_mulai" field. It is called by the builders before save.
-	orgperiode.TanggalMulaiValidator = orgperiodeDescTanggalMulai.Validators[0].(func(string) error)
+	orgperiode.TanggalMulaiValidator = func() func(string) error {
+		validators := orgperiodeDescTanggalMulai.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(tanggal_mulai string) error {
+			for _, fn := range fns {
+				if err := fn(tanggal_mulai); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
 	// orgperiodeDescTanggalSelesai is the schema descriptor for tanggal_selesai field.
 	orgperiodeDescTanggalSelesai := orgperiodeFields[5].Descriptor()
 	// orgperiode.TanggalSelesaiValidator is a validator for the "tanggal_selesai" field. It is called by the builders before save.
-	orgperiode.TanggalSelesaiValidator = orgperiodeDescTanggalSelesai.Validators[0].(func(string) error)
+	orgperiode.TanggalSelesaiValidator = func() func(string) error {
+		validators := orgperiodeDescTanggalSelesai.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(tanggal_selesai string) error {
+			for _, fn := range fns {
+				if err := fn(tanggal_selesai); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
 	// orgperiodeDescIsCurrent is the schema descriptor for is_current field.
 	orgperiodeDescIsCurrent := orgperiodeFields[7].Descriptor()
 	// orgperiode.DefaultIsCurrent holds the default value on creation for the is_current field.
@@ -1081,14 +1158,10 @@ func init() {
 	tenantmember.DefaultUpdatedAt = tenantmemberDescUpdatedAt.Default.(func() time.Time)
 	// tenantmember.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
 	tenantmember.UpdateDefaultUpdatedAt = tenantmemberDescUpdatedAt.UpdateDefault.(func() time.Time)
-	// tenantmemberDescUmatAdmin is the schema descriptor for umat_admin field.
-	tenantmemberDescUmatAdmin := tenantmemberFields[3].Descriptor()
-	// tenantmember.DefaultUmatAdmin holds the default value on creation for the umat_admin field.
-	tenantmember.DefaultUmatAdmin = tenantmemberDescUmatAdmin.Default.(bool)
-	// tenantmemberDescLiturgiAdmin is the schema descriptor for liturgi_admin field.
-	tenantmemberDescLiturgiAdmin := tenantmemberFields[4].Descriptor()
-	// tenantmember.DefaultLiturgiAdmin holds the default value on creation for the liturgi_admin field.
-	tenantmember.DefaultLiturgiAdmin = tenantmemberDescLiturgiAdmin.Default.(bool)
+	// tenantmemberDescRoles is the schema descriptor for roles field.
+	tenantmemberDescRoles := tenantmemberFields[3].Descriptor()
+	// tenantmember.DefaultRoles holds the default value on creation for the roles field.
+	tenantmember.DefaultRoles = tenantmemberDescRoles.Default.([]string)
 	// tenantmemberDescID is the schema descriptor for id field.
 	tenantmemberDescID := tenantmemberMixinFields0[0].Descriptor()
 	// tenantmember.DefaultID holds the default value on creation for the id field.
@@ -1120,10 +1193,18 @@ func init() {
 	umatDescNama := umatFields[6].Descriptor()
 	// umat.NamaValidator is a validator for the "nama" field. It is called by the builders before save.
 	umat.NamaValidator = umatDescNama.Validators[0].(func(string) error)
+	// umatDescTanggalLahir is the schema descriptor for tanggal_lahir field.
+	umatDescTanggalLahir := umatFields[12].Descriptor()
+	// umat.TanggalLahirValidator is a validator for the "tanggal_lahir" field. It is called by the builders before save.
+	umat.TanggalLahirValidator = umatDescTanggalLahir.Validators[0].(func(string) error)
 	// umatDescAlmarhum is the schema descriptor for almarhum field.
 	umatDescAlmarhum := umatFields[20].Descriptor()
 	// umat.DefaultAlmarhum holds the default value on creation for the almarhum field.
 	umat.DefaultAlmarhum = umatDescAlmarhum.Default.(bool)
+	// umatDescTanggalMeninggal is the schema descriptor for tanggal_meninggal field.
+	umatDescTanggalMeninggal := umatFields[21].Descriptor()
+	// umat.TanggalMeninggalValidator is a validator for the "tanggal_meninggal" field. It is called by the builders before save.
+	umat.TanggalMeninggalValidator = umatDescTanggalMeninggal.Validators[0].(func(string) error)
 	// umatDescID is the schema descriptor for id field.
 	umatDescID := umatMixinFields0[0].Descriptor()
 	// umat.DefaultID holds the default value on creation for the id field.
@@ -1147,53 +1228,14 @@ func init() {
 	umatdokumen.DefaultUpdatedAt = umatdokumenDescUpdatedAt.Default.(func() time.Time)
 	// umatdokumen.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
 	umatdokumen.UpdateDefaultUpdatedAt = umatdokumenDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// umatdokumenDescS3Key is the schema descriptor for s3_key field.
+	umatdokumenDescS3Key := umatdokumenFields[6].Descriptor()
+	// umatdokumen.S3KeyValidator is a validator for the "s3_key" field. It is called by the builders before save.
+	umatdokumen.S3KeyValidator = umatdokumenDescS3Key.Validators[0].(func(string) error)
 	// umatdokumenDescID is the schema descriptor for id field.
 	umatdokumenDescID := umatdokumenMixinFields0[0].Descriptor()
 	// umatdokumen.DefaultID holds the default value on creation for the id field.
 	umatdokumen.DefaultID = umatdokumenDescID.Default.(func() uuid.UUID)
-	umatreferensiMixin := schema.UmatReferensi{}.Mixin()
-	umatreferensiMixinHooks1 := umatreferensiMixin[1].Hooks()
-	umatreferensi.Hooks[0] = umatreferensiMixinHooks1[0]
-	umatreferensiMixinFields0 := umatreferensiMixin[0].Fields()
-	_ = umatreferensiMixinFields0
-	umatreferensiMixinFields1 := umatreferensiMixin[1].Fields()
-	_ = umatreferensiMixinFields1
-	umatreferensiFields := schema.UmatReferensi{}.Fields()
-	_ = umatreferensiFields
-	// umatreferensiDescCreatedAt is the schema descriptor for created_at field.
-	umatreferensiDescCreatedAt := umatreferensiMixinFields1[0].Descriptor()
-	// umatreferensi.DefaultCreatedAt holds the default value on creation for the created_at field.
-	umatreferensi.DefaultCreatedAt = umatreferensiDescCreatedAt.Default.(func() time.Time)
-	// umatreferensiDescUpdatedAt is the schema descriptor for updated_at field.
-	umatreferensiDescUpdatedAt := umatreferensiMixinFields1[1].Descriptor()
-	// umatreferensi.DefaultUpdatedAt holds the default value on creation for the updated_at field.
-	umatreferensi.DefaultUpdatedAt = umatreferensiDescUpdatedAt.Default.(func() time.Time)
-	// umatreferensi.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
-	umatreferensi.UpdateDefaultUpdatedAt = umatreferensiDescUpdatedAt.UpdateDefault.(func() time.Time)
-	// umatreferensiDescCategory is the schema descriptor for category field.
-	umatreferensiDescCategory := umatreferensiFields[0].Descriptor()
-	// umatreferensi.CategoryValidator is a validator for the "category" field. It is called by the builders before save.
-	umatreferensi.CategoryValidator = umatreferensiDescCategory.Validators[0].(func(string) error)
-	// umatreferensiDescCode is the schema descriptor for code field.
-	umatreferensiDescCode := umatreferensiFields[1].Descriptor()
-	// umatreferensi.CodeValidator is a validator for the "code" field. It is called by the builders before save.
-	umatreferensi.CodeValidator = umatreferensiDescCode.Validators[0].(func(string) error)
-	// umatreferensiDescLabel is the schema descriptor for label field.
-	umatreferensiDescLabel := umatreferensiFields[2].Descriptor()
-	// umatreferensi.LabelValidator is a validator for the "label" field. It is called by the builders before save.
-	umatreferensi.LabelValidator = umatreferensiDescLabel.Validators[0].(func(string) error)
-	// umatreferensiDescSortOrder is the schema descriptor for sort_order field.
-	umatreferensiDescSortOrder := umatreferensiFields[3].Descriptor()
-	// umatreferensi.DefaultSortOrder holds the default value on creation for the sort_order field.
-	umatreferensi.DefaultSortOrder = umatreferensiDescSortOrder.Default.(int)
-	// umatreferensiDescActive is the schema descriptor for active field.
-	umatreferensiDescActive := umatreferensiFields[4].Descriptor()
-	// umatreferensi.DefaultActive holds the default value on creation for the active field.
-	umatreferensi.DefaultActive = umatreferensiDescActive.Default.(bool)
-	// umatreferensiDescID is the schema descriptor for id field.
-	umatreferensiDescID := umatreferensiMixinFields0[0].Descriptor()
-	// umatreferensi.DefaultID holds the default value on creation for the id field.
-	umatreferensi.DefaultID = umatreferensiDescID.Default.(func() uuid.UUID)
 	umatsakramenMixin := schema.UmatSakramen{}.Mixin()
 	umatsakramenMixinHooks1 := umatsakramenMixin[1].Hooks()
 	umatsakramen.Hooks[0] = umatsakramenMixinHooks1[0]
@@ -1213,6 +1255,10 @@ func init() {
 	umatsakramen.DefaultUpdatedAt = umatsakramenDescUpdatedAt.Default.(func() time.Time)
 	// umatsakramen.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
 	umatsakramen.UpdateDefaultUpdatedAt = umatsakramenDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// umatsakramenDescTanggal is the schema descriptor for tanggal field.
+	umatsakramenDescTanggal := umatsakramenFields[3].Descriptor()
+	// umatsakramen.TanggalValidator is a validator for the "tanggal" field. It is called by the builders before save.
+	umatsakramen.TanggalValidator = umatsakramenDescTanggal.Validators[0].(func(string) error)
 	// umatsakramenDescID is the schema descriptor for id field.
 	umatsakramenDescID := umatsakramenMixinFields0[0].Descriptor()
 	// umatsakramen.DefaultID holds the default value on creation for the id field.
@@ -1244,6 +1290,10 @@ func init() {
 	userDescName := userFields[1].Descriptor()
 	// user.NameValidator is a validator for the "name" field. It is called by the builders before save.
 	user.NameValidator = userDescName.Validators[0].(func(string) error)
+	// userDescBirthDate is the schema descriptor for birth_date field.
+	userDescBirthDate := userFields[4].Descriptor()
+	// user.BirthDateValidator is a validator for the "birth_date" field. It is called by the builders before save.
+	user.BirthDateValidator = userDescBirthDate.Validators[0].(func(string) error)
 	// userDescTimezone is the schema descriptor for timezone field.
 	userDescTimezone := userFields[6].Descriptor()
 	// user.DefaultTimezone holds the default value on creation for the timezone field.
@@ -1270,10 +1320,10 @@ func init() {
 	userDescVerified := userFields[12].Descriptor()
 	// user.DefaultVerified holds the default value on creation for the verified field.
 	user.DefaultVerified = userDescVerified.Default.(bool)
-	// userDescCantusAdmin is the schema descriptor for cantus_admin field.
-	userDescCantusAdmin := userFields[14].Descriptor()
-	// user.DefaultCantusAdmin holds the default value on creation for the cantus_admin field.
-	user.DefaultCantusAdmin = userDescCantusAdmin.Default.(bool)
+	// userDescRoles is the schema descriptor for roles field.
+	userDescRoles := userFields[14].Descriptor()
+	// user.DefaultRoles holds the default value on creation for the roles field.
+	user.DefaultRoles = userDescRoles.Default.([]string)
 	// userDescID is the schema descriptor for id field.
 	userDescID := userMixinFields0[0].Descriptor()
 	// user.DefaultID holds the default value on creation for the id field.
@@ -1328,6 +1378,10 @@ func init() {
 	userdevicetoken.DefaultUpdatedAt = userdevicetokenDescUpdatedAt.Default.(func() time.Time)
 	// userdevicetoken.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
 	userdevicetoken.UpdateDefaultUpdatedAt = userdevicetokenDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// userdevicetokenDescPlatform is the schema descriptor for platform field.
+	userdevicetokenDescPlatform := userdevicetokenFields[2].Descriptor()
+	// userdevicetoken.PlatformValidator is a validator for the "platform" field. It is called by the builders before save.
+	userdevicetoken.PlatformValidator = userdevicetokenDescPlatform.Validators[0].(func(string) error)
 	// userdevicetokenDescToken is the schema descriptor for token field.
 	userdevicetokenDescToken := userdevicetokenFields[3].Descriptor()
 	// userdevicetoken.TokenValidator is a validator for the "token" field. It is called by the builders before save.

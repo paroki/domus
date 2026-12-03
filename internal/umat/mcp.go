@@ -2,7 +2,6 @@ package umat
 
 import (
 	"context"
-	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -153,7 +152,7 @@ type UmatListKeluargaInput struct {
 	Query        string `json:"query,omitempty"`
 	WilayahID    string `json:"wilayahId,omitempty"`
 	LingkunganID string `json:"lingkunganId,omitempty"`
-	Aktif        *bool  `json:"aktif,omitempty"`
+	Active       *bool  `json:"active,omitempty"`
 	Limit        int    `json:"limit,omitempty"`
 }
 
@@ -173,7 +172,7 @@ type MCPKeluarga struct {
 	KodePos         *string   `json:"kodePos,omitempty"`
 	StatusRumah     *string   `json:"statusRumah,omitempty"`
 	StatusEkonomi   *string   `json:"statusEkonomi,omitempty"`
-	Aktif           bool      `json:"aktif"`
+	Active          bool      `json:"active"`
 	Catatan         *string   `json:"catatan,omitempty"`
 	CreatedAt       time.Time `json:"createdAt"`
 	UpdatedAt       time.Time `json:"updatedAt"`
@@ -217,7 +216,7 @@ type MCPKeluargaDetail struct {
 	KodePos         *string                     `json:"kodePos,omitempty"`
 	StatusRumah     *string                     `json:"statusRumah,omitempty"`
 	StatusEkonomi   *string                     `json:"statusEkonomi,omitempty"`
-	Aktif           bool                        `json:"aktif"`
+	Active          bool                        `json:"active"`
 	Catatan         *string                     `json:"catatan,omitempty"`
 	Anggota         []MCPKeluargaAnggotaSummary `json:"anggota"`
 	CreatedAt       time.Time                   `json:"createdAt"`
@@ -245,11 +244,6 @@ func (f *Feature) RegisterMCP(s *mcp.Server) {
 		Name:        "umat_get_keluarga",
 		Description: "Get a household (Kartu Keluarga) record and its members (PII-masked; requires umat:admin).",
 	}, f.mcpUmatGetKeluarga)
-
-	mcp.AddTool(s, &mcp.Tool{
-		Name:        "umat_list_referensi",
-		Description: "List active Data Umat reference dictionary entries (global merged with parish overrides).",
-	}, f.mcpUmatListReferensi)
 }
 
 func (f *Feature) authorizeMCP(ctx context.Context, perm string) (user.Principal, error) {
@@ -259,16 +253,6 @@ func (f *Feature) authorizeMCP(ctx context.Context, perm string) (user.Principal
 	}
 	if f.enforcer == nil {
 		return user.Principal{}, httpx.Forbidden("Forbidden.")
-	}
-	if perm == PermReferensi {
-		allowed, err := f.enforcer.Enforce(authz.UserSubject(p.UserID), authz.DomainGlobal, perm, authz.ActionRead)
-		if err != nil {
-			return user.Principal{}, err
-		}
-		if !allowed {
-			return user.Principal{}, httpx.Forbidden("Forbidden.")
-		}
-		return p, nil
 	}
 	tp, err := user.RequireTenant(ctx)
 	if err != nil {
@@ -494,7 +478,7 @@ func (f *Feature) mcpUmatListKeluarga(ctx context.Context, _ *mcp.CallToolReques
 		Filter: &domain.KeluargaSearchFilter{
 			WilayahID:    wilID,
 			LingkunganID: lingID,
-			Aktif:        in.Aktif,
+			Active:       in.Active,
 		},
 	}, normalizeMCPLimit(in.Limit))
 	if err != nil {
@@ -517,7 +501,7 @@ func (f *Feature) mcpUmatListKeluarga(ctx context.Context, _ *mcp.CallToolReques
 			KodePos:         it.KodePos,
 			StatusRumah:     it.StatusRumah,
 			StatusEkonomi:   it.StatusEkonomi,
-			Aktif:           it.Aktif,
+			Active:          it.Active,
 			Catatan:         it.Catatan,
 			CreatedAt:       it.CreatedAt,
 			UpdatedAt:       it.UpdatedAt,
@@ -567,63 +551,10 @@ func (f *Feature) mcpUmatGetKeluarga(ctx context.Context, _ *mcp.CallToolRequest
 		KodePos:         d.KodePos,
 		StatusRumah:     d.StatusRumah,
 		StatusEkonomi:   d.StatusEkonomi,
-		Aktif:           d.Aktif,
+		Active:          d.Active,
 		Catatan:         d.Catatan,
 		Anggota:         anggota,
 		CreatedAt:       d.CreatedAt,
 		UpdatedAt:       d.UpdatedAt,
 	}, nil
-}
-
-// UmatListReferensiInput is the input schema for umat_list_referensi.
-type UmatListReferensiInput struct {
-	Category string `json:"category" jsonschema:"required,Referensi category (agama, golongan_darah, suku, hubungan_keluarga, status_pernikahan, status_rumah, status_ekonomi, pendidikan, pekerjaan, profesi, disabilitas, aktivitas_sosial)"`
-	Query    string `json:"q,omitempty"`
-	Limit    int    `json:"limit,omitempty"`
-}
-
-// MCPReferensiItem is a single active Data Umat referensi dictionary entry.
-type MCPReferensiItem struct {
-	ID        string `json:"id"`
-	Category  string `json:"category"`
-	Code      string `json:"code"`
-	Label     string `json:"label"`
-	SortOrder int    `json:"sortOrder"`
-}
-
-// UmatListReferensiOutput is the output of umat_list_referensi.
-type UmatListReferensiOutput struct {
-	Items []MCPReferensiItem `json:"items"`
-}
-
-func (f *Feature) mcpUmatListReferensi(ctx context.Context, _ *mcp.CallToolRequest, in UmatListReferensiInput) (*mcp.CallToolResult, UmatListReferensiOutput, error) {
-	tp, err := f.authorizeMCP(ctx, PermReferensi)
-	if err != nil {
-		return nil, UmatListReferensiOutput{}, err
-	}
-	if strings.TrimSpace(in.Category) == "" {
-		return nil, UmatListReferensiOutput{}, domain.ValidationError("category", "REQUIRED", "Category is required.")
-	}
-	activeTrue := true
-	items, _, err := f.service.SearchReferensi(ctx, tp, domain.SearchUmatReferensiRequest{
-		Q: in.Query,
-		Filter: &domain.UmatReferensiSearchFilter{
-			Category: in.Category,
-			Active:   &activeTrue,
-		},
-	}, nil, nil, normalizeMCPLimit(in.Limit))
-	if err != nil {
-		return nil, UmatListReferensiOutput{}, err
-	}
-	out := make([]MCPReferensiItem, 0, len(items))
-	for _, it := range items {
-		out = append(out, MCPReferensiItem{
-			ID:        it.ID.String(),
-			Category:  it.Category,
-			Code:      it.Code,
-			Label:     it.Label,
-			SortOrder: it.SortOrder,
-		})
-	}
-	return nil, UmatListReferensiOutput{Items: out}, nil
 }

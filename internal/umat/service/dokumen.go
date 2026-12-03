@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"log/slog"
 	"net/http"
 	"strings"
 
@@ -62,7 +63,15 @@ func (s *Service) GetDokumen(ctx context.Context, parokiID, callerUserID, dokume
 	if s.cipher == nil {
 		return "", nil, domain.ValidationError("dokumen", "CIPHER_UNAVAILABLE", "Encryption cipher is not configured.")
 	}
-	plain, err := s.cipher.DecryptBytes(doc.DataEnc)
+	s3Client := s.getS3Client()
+	if s3Client == nil {
+		return "", nil, domain.ValidationError("dokumen", "STORAGE_UNAVAILABLE", "Object storage is not configured.")
+	}
+	enc, _, err := s3Client.GetObject(ctx, doc.S3Key)
+	if err != nil {
+		return "", nil, err
+	}
+	plain, err := s.cipher.DecryptBytes(enc)
 	if err != nil {
 		return "", nil, err
 	}
@@ -81,7 +90,15 @@ func (s *Service) DeleteDokumen(ctx context.Context, parokiID, callerUserID, dok
 	if err := s.authorizeDokumenAccess(ctx, parokiID, callerUserID, doc); err != nil {
 		return err
 	}
-	return s.repo.DeleteDokumen(ctx, parokiID, dokumenID)
+	if err := s.repo.DeleteDokumen(ctx, parokiID, dokumenID); err != nil {
+		return err
+	}
+	if s3Client := s.getS3Client(); s3Client != nil && doc.S3Key != "" {
+		if delErr := s3Client.DeleteObject(ctx, doc.S3Key); delErr != nil {
+			slog.WarnContext(ctx, "umat: failed to delete dokumen object from S3", "s3Key", doc.S3Key, "err", delErr)
+		}
+	}
+	return nil
 }
 
 func (s *Service) authorizeDokumenAccess(ctx context.Context, parokiID, callerUserID uuid.UUID, doc *ent.UmatDokumen) error {

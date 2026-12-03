@@ -183,14 +183,16 @@ func (r *Repository) FindParokiBySlug(ctx context.Context, slug string) (*ent.Pa
 func (r *Repository) FindParokiByKodeIncludeDeleted(ctx context.Context, kode int) (*ent.Paroki, error) {
 	return r.client.Paroki.Query().
 		Where(paroki.KodeEQ(kode)).
-		Only(ctx)
+		Order(ent.Desc(paroki.FieldCreatedAt), ent.Desc(paroki.FieldID)).
+		First(ctx)
 }
 
 // FindParokiBySlugIncludeDeleted returns a Paroki by slug, including soft-deleted rows.
 func (r *Repository) FindParokiBySlugIncludeDeleted(ctx context.Context, slug string) (*ent.Paroki, error) {
 	return r.client.Paroki.Query().
 		Where(paroki.SlugEQ(slug)).
-		Only(ctx)
+		Order(ent.Desc(paroki.FieldCreatedAt), ent.Desc(paroki.FieldID)).
+		First(ctx)
 }
 
 // CreateParoki inserts a new Paroki.

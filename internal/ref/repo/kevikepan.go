@@ -80,14 +80,16 @@ func (r *Repository) FindKevikepanByID(ctx context.Context, id uuid.UUID) (*ent.
 func (r *Repository) FindKevikepanByKeuskupanAndKodeIncludeDeleted(ctx context.Context, keuskupanID uuid.UUID, kode int) (*ent.Kevikepan, error) {
 	return r.client.Kevikepan.Query().
 		Where(kevikepan.KeuskupanIDEQ(keuskupanID), kevikepan.KodeEQ(kode)).
-		Only(ctx)
+		Order(ent.Desc(kevikepan.FieldCreatedAt), ent.Desc(kevikepan.FieldID)).
+		First(ctx)
 }
 
 // FindKevikepanByKeuskupanAndSlugIncludeDeleted returns a Kevikepan by (keuskupanID, slug), including soft-deleted rows.
 func (r *Repository) FindKevikepanByKeuskupanAndSlugIncludeDeleted(ctx context.Context, keuskupanID uuid.UUID, slug string) (*ent.Kevikepan, error) {
 	return r.client.Kevikepan.Query().
 		Where(kevikepan.KeuskupanIDEQ(keuskupanID), kevikepan.SlugEQ(slug)).
-		Only(ctx)
+		Order(ent.Desc(kevikepan.FieldCreatedAt), ent.Desc(kevikepan.FieldID)).
+		First(ctx)
 }
 
 // CreateKevikepan inserts a new Kevikepan.

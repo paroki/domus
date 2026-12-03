@@ -10,10 +10,9 @@ import (
 
 // Feature-owned Casbin roles and resource permissions.
 var (
-	RoleAdmin     = authz.Role("umat", "admin")
-	PermKeluarga  = authz.Permission("umat", "keluarga")
-	PermUmat      = authz.Permission("umat", "umat")
-	PermReferensi = authz.Permission("umat", "referensi")
+	RoleAdmin    = authz.Role("umat", "admin")
+	PermKeluarga = authz.Permission("umat", "keluarga")
+	PermUmat     = authz.Permission("umat", "umat")
 )
 
 // AllowedReferensiCategories is the fixed set of 12 Data Umat lookup categories.
@@ -69,7 +68,7 @@ type KeluargaListItemResponse struct {
 	KodePos         *string    `json:"kodePos,omitempty"`
 	StatusRumah     *string    `json:"statusRumah,omitempty"`
 	StatusEkonomi   *string    `json:"statusEkonomi,omitempty"`
-	Aktif           bool       `json:"aktif"`
+	Active          bool       `json:"active"`
 	Catatan         *string    `json:"catatan,omitempty"`
 	CreatedAt       time.Time  `json:"createdAt"`
 	UpdatedAt       time.Time  `json:"updatedAt"`
@@ -104,7 +103,7 @@ type KeluargaDetailResponse struct {
 	KodePos         *string                  `json:"kodePos,omitempty"`
 	StatusRumah     *string                  `json:"statusRumah,omitempty"`
 	StatusEkonomi   *string                  `json:"statusEkonomi,omitempty"`
-	Aktif           bool                     `json:"aktif"`
+	Active          bool                     `json:"active"`
 	Catatan         *string                  `json:"catatan,omitempty"`
 	Anggota         []KeluargaAnggotaSummary `json:"anggota"`
 	CreatedAt       time.Time                `json:"createdAt"`
@@ -115,7 +114,7 @@ type KeluargaDetailResponse struct {
 type KeluargaSearchFilter struct {
 	WilayahID    *uuid.UUID `json:"wilayahId,omitempty"`
 	LingkunganID *uuid.UUID `json:"lingkunganId,omitempty"`
-	Aktif        *bool      `json:"aktif,omitempty"`
+	Active       *bool      `json:"active,omitempty"`
 	NomorKK      string     `json:"nomorKk,omitempty"`
 	NamaKeluarga string     `json:"namaKeluarga,omitempty"`
 }
@@ -143,7 +142,7 @@ type CreateKeluargaRequest struct {
 	KodePos         *string    `json:"kodePos,omitempty"`
 	StatusRumah     *string    `json:"statusRumah,omitempty"`
 	StatusEkonomi   *string    `json:"statusEkonomi,omitempty"`
-	Aktif           *bool      `json:"aktif,omitempty"`
+	Active          *bool      `json:"active,omitempty"`
 	Catatan         *string    `json:"catatan,omitempty"`
 }
 
@@ -161,7 +160,7 @@ type UpdateKeluargaRequest struct {
 	KodePos         *string    `json:"kodePos,omitempty"`
 	StatusRumah     *string    `json:"statusRumah,omitempty"`
 	StatusEkonomi   *string    `json:"statusEkonomi,omitempty"`
-	Aktif           *bool      `json:"aktif,omitempty"`
+	Active          *bool      `json:"active,omitempty"`
 	Catatan         *string    `json:"catatan,omitempty"`
 }
 
@@ -421,50 +420,6 @@ type LookupUmatRequest struct {
 	WilayahID    *uuid.UUID `json:"wilayahId,omitempty"`
 	LingkunganID *uuid.UUID `json:"lingkunganId,omitempty"`
 	Limit        int        `json:"limit,omitempty" validate:"omitempty,min=1,max=50"`
-}
-
-// UmatReferensiResponse is the public API representation of a UmatReferensi.
-type UmatReferensiResponse struct {
-	ID        uuid.UUID `json:"id"`
-	Category  string    `json:"category"`
-	Code      string    `json:"code"`
-	Label     string    `json:"label"`
-	SortOrder int       `json:"sortOrder"`
-	Active    bool      `json:"active"`
-	CreatedAt time.Time `json:"createdAt"`
-	UpdatedAt time.Time `json:"updatedAt"`
-}
-
-// UmatReferensiSearchFilter filters umat referensi search results.
-type UmatReferensiSearchFilter struct {
-	Category string `json:"category,omitempty"`
-	Code     string `json:"code,omitempty"`
-	Active   *bool  `json:"active,omitempty"`
-}
-
-// SearchUmatReferensiRequest searches global umat referensi entries.
-type SearchUmatReferensiRequest struct {
-	Q      string                     `json:"q,omitempty"`
-	Filter *UmatReferensiSearchFilter `json:"filter,omitempty"`
-	Cursor string                     `json:"cursor,omitempty"`
-	Limit  int                        `json:"limit,omitempty" validate:"omitempty,min=1,max=100"`
-}
-
-// CreateUmatReferensiRequest creates a global UmatReferensi.
-type CreateUmatReferensiRequest struct {
-	Category  string `json:"category" validate:"required"`
-	Code      string `json:"code" validate:"required"`
-	Label     string `json:"label" validate:"required,min=1"`
-	SortOrder int    `json:"sortOrder,omitempty"`
-}
-
-// UpdateUmatReferensiRequest updates an existing UmatReferensi.
-type UpdateUmatReferensiRequest struct {
-	Category  *string `json:"category,omitempty"`
-	Code      *string `json:"code,omitempty"`
-	Label     *string `json:"label,omitempty" validate:"omitempty,min=1"`
-	SortOrder *int    `json:"sortOrder,omitempty"`
-	Active    *bool   `json:"active,omitempty"`
 }
 
 // UmatDokumenMetaResponse represents metadata for an encrypted identity document (no bytes).

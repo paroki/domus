@@ -56,8 +56,8 @@ type Keluarga struct {
 	StatusRumah *string `json:"status_rumah,omitempty"`
 	// StatusEkonomi holds the value of the "status_ekonomi" field.
 	StatusEkonomi *string `json:"status_ekonomi,omitempty"`
-	// Aktif holds the value of the "aktif" field.
-	Aktif bool `json:"aktif,omitempty"`
+	// Active holds the value of the "active" field.
+	Active bool `json:"active,omitempty"`
 	// Catatan holds the value of the "catatan" field.
 	Catatan *string `json:"catatan,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
@@ -102,7 +102,7 @@ func (*Keluarga) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case keluarga.FieldCreatedBy, keluarga.FieldUpdatedBy, keluarga.FieldWilayahID, keluarga.FieldLingkunganID, keluarga.FieldKotaID, keluarga.FieldKecamatanID, keluarga.FieldKelurahanID:
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
-		case keluarga.FieldAktif:
+		case keluarga.FieldActive:
 			values[i] = new(sql.NullBool)
 		case keluarga.FieldNomorRegistrasi, keluarga.FieldNomorKkEnc, keluarga.FieldNomorKkHash, keluarga.FieldNamaKeluarga, keluarga.FieldAlamat, keluarga.FieldKodePos, keluarga.FieldStatusRumah, keluarga.FieldStatusEkonomi, keluarga.FieldCatatan:
 			values[i] = new(sql.NullString)
@@ -259,11 +259,11 @@ func (_m *Keluarga) assignValues(columns []string, values []any) error {
 				_m.StatusEkonomi = new(string)
 				*_m.StatusEkonomi = value.String
 			}
-		case keluarga.FieldAktif:
+		case keluarga.FieldActive:
 			if value, ok := values[i].(*sql.NullBool); !ok {
-				return fmt.Errorf("unexpected type %T for field aktif", values[i])
+				return fmt.Errorf("unexpected type %T for field active", values[i])
 			} else if value.Valid {
-				_m.Aktif = value.Bool
+				_m.Active = value.Bool
 			}
 		case keluarga.FieldCatatan:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -400,8 +400,8 @@ func (_m *Keluarga) String() string {
 		builder.WriteString(*v)
 	}
 	builder.WriteString(", ")
-	builder.WriteString("aktif=")
-	builder.WriteString(fmt.Sprintf("%v", _m.Aktif))
+	builder.WriteString("active=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Active))
 	builder.WriteString(", ")
 	if v := _m.Catatan; v != nil {
 		builder.WriteString("catatan=")

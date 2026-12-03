@@ -1041,61 +1041,49 @@ func (s *UserFeatureSuite) TestCantusAdmin_CreateUpdateDeleteReactivateAndSearch
 	adminCookie := s.issueSessionFor("Admin@Paroki.org")
 	s.SetCookie(adminCookie)
 
-	// 1. Create user with isCantusAdmin=true -> DB cantus_admin=true + Casbin "cantus:admin" on "*"
+	// 1. Create user with globalRoles=["cantus:admin"] -> DB roles + Casbin "cantus:admin" on "*"
 	s.Request("/api/users", http.MethodPost, map[string]any{
-		"email":         "cantus.admin@paroki.org",
-		"name":          "Cantus Admin",
-		"isCantusAdmin": true,
+		"email":       "cantus.admin@paroki.org",
+		"name":        "Cantus Admin",
+		"globalRoles": []string{"cantus:admin"},
 	})
 	s.Created()
 	created := testutil.DecodeAs[domain.UserResponse](&s.ApiTestSuite).Data
-	s.True(created.IsCantusAdmin)
+	s.Contains(created.GlobalRoles, "cantus:admin")
 	s.Contains(created.Roles, "cantus:admin")
 
 	roles, err := s.enforcer.RolesForUserInDomain(authz.UserSubject(created.ID), authz.DomainGlobal)
 	s.Require().NoError(err)
 	s.Contains(roles, "cantus:admin")
 
-	// 2. Search users filtered by cantusAdmin=true and cantusAdmin=false
-	trueVal := true
-	falseVal := false
+	// 2. Search users filtered by role="cantus:admin"
 	s.Request("/api/users/search", http.MethodPost, domain.SearchUsersRequest{
-		Filter: &domain.UserSearchFilter{CantusAdmin: &trueVal},
+		Filter: &domain.UserSearchFilter{Role: "cantus:admin"},
 	})
 	s.OK()
 	trueList := testutil.DecodeAs[[]domain.UserResponse](&s.ApiTestSuite).Data
 	s.Len(trueList, 1)
 	s.Equal(created.ID, trueList[0].ID)
 
-	s.Request("/api/users/search", http.MethodPost, domain.SearchUsersRequest{
-		Filter: &domain.UserSearchFilter{CantusAdmin: &falseVal},
-	})
-	s.OK()
-	falseList := testutil.DecodeAs[[]domain.UserResponse](&s.ApiTestSuite).Data
-	s.NotEmpty(falseList)
-	for _, u := range falseList {
-		s.False(u.IsCantusAdmin)
-	}
-
-	// 3. Revoke cantusAdmin via PATCH /api/users/:id
+	// 3. Revoke cantus:admin via PATCH /api/users/:id
 	s.Request("/api/users/"+created.ID.String(), http.MethodPatch, map[string]any{
-		"isCantusAdmin": false,
+		"globalRoles": []string{},
 	})
 	s.OK()
 	patched := testutil.DecodeAs[domain.UserResponse](&s.ApiTestSuite).Data
-	s.False(patched.IsCantusAdmin)
+	s.NotContains(patched.GlobalRoles, "cantus:admin")
 	s.NotContains(patched.Roles, "cantus:admin")
 
 	roles, err = s.enforcer.RolesForUserInDomain(authz.UserSubject(created.ID), authz.DomainGlobal)
 	s.Require().NoError(err)
 	s.NotContains(roles, "cantus:admin")
 
-	// 4. Promote back to cantusAdmin=true, then soft-delete -> Casbin "cantus:admin" is revoked
+	// 4. Promote back to cantus:admin, then soft-delete -> Casbin "cantus:admin" is revoked
 	s.Request("/api/users/"+created.ID.String(), http.MethodPatch, map[string]any{
-		"isCantusAdmin": true,
+		"globalRoles": []string{"cantus:admin"},
 	})
 	s.OK()
-	s.True(testutil.DecodeAs[domain.UserResponse](&s.ApiTestSuite).Data.IsCantusAdmin)
+	s.Contains(testutil.DecodeAs[domain.UserResponse](&s.ApiTestSuite).Data.GlobalRoles, "cantus:admin")
 
 	s.Request("/api/users/"+created.ID.String(), http.MethodDelete, nil)
 	s.NoContent()
@@ -1104,7 +1092,7 @@ func (s *UserFeatureSuite) TestCantusAdmin_CreateUpdateDeleteReactivateAndSearch
 	s.Require().NoError(err)
 	s.NotContains(roles, "cantus:admin")
 
-	// 5. Reactivate via AdminCreateUser without isCantusAdmin -> cantus_admin resets to false
+	// 5. Reactivate via AdminCreateUser without globalRoles -> roles resets to empty
 	s.Request("/api/users", http.MethodPost, map[string]any{
 		"email": "cantus.admin@paroki.org",
 		"name":  "Cantus Reactivated",
@@ -1112,7 +1100,7 @@ func (s *UserFeatureSuite) TestCantusAdmin_CreateUpdateDeleteReactivateAndSearch
 	s.Created()
 	reactivated := testutil.DecodeAs[domain.UserResponse](&s.ApiTestSuite).Data
 	s.Equal(created.ID, reactivated.ID)
-	s.False(reactivated.IsCantusAdmin)
+	s.Empty(reactivated.GlobalRoles)
 	s.NotContains(reactivated.Roles, "cantus:admin")
 }
 

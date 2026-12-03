@@ -158,12 +158,11 @@ func (s *LiturgiFeatureSuite) seedParish() seededParish {
 	})
 	s.Created()
 
-	litTrue := true
 	s.Request(fmt.Sprintf("/api/tenant/tenants/%s/members", tenantID), http.MethodPost, tenantdomain.AddTenantMemberRequest{
-		Email:        "litadmin@paroki.org",
-		Name:         "Liturgi Admin",
-		Role:         "member",
-		LiturgiAdmin: &litTrue,
+		Email: "litadmin@paroki.org",
+		Name:  "Liturgi Admin",
+		Role:  "member",
+		Roles: []string{"liturgi:admin"},
 	})
 	s.Created()
 	liturgiAdminID := testutil.DecodeAs[tenantdomain.TenantMemberResponse](s).Data.UserID

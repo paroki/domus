@@ -167,35 +167,35 @@ func (_c *KlerusPenugasanCreate) SetNillableNomorSk(v *string) *KlerusPenugasanC
 }
 
 // SetTanggalMulai sets the "tanggal_mulai" field.
-func (_c *KlerusPenugasanCreate) SetTanggalMulai(v time.Time) *KlerusPenugasanCreate {
+func (_c *KlerusPenugasanCreate) SetTanggalMulai(v string) *KlerusPenugasanCreate {
 	_c.mutation.SetTanggalMulai(v)
 	return _c
 }
 
 // SetTanggalSelesai sets the "tanggal_selesai" field.
-func (_c *KlerusPenugasanCreate) SetTanggalSelesai(v time.Time) *KlerusPenugasanCreate {
+func (_c *KlerusPenugasanCreate) SetTanggalSelesai(v string) *KlerusPenugasanCreate {
 	_c.mutation.SetTanggalSelesai(v)
 	return _c
 }
 
 // SetNillableTanggalSelesai sets the "tanggal_selesai" field if the given value is not nil.
-func (_c *KlerusPenugasanCreate) SetNillableTanggalSelesai(v *time.Time) *KlerusPenugasanCreate {
+func (_c *KlerusPenugasanCreate) SetNillableTanggalSelesai(v *string) *KlerusPenugasanCreate {
 	if v != nil {
 		_c.SetTanggalSelesai(*v)
 	}
 	return _c
 }
 
-// SetAktif sets the "aktif" field.
-func (_c *KlerusPenugasanCreate) SetAktif(v bool) *KlerusPenugasanCreate {
-	_c.mutation.SetAktif(v)
+// SetActive sets the "active" field.
+func (_c *KlerusPenugasanCreate) SetActive(v bool) *KlerusPenugasanCreate {
+	_c.mutation.SetActive(v)
 	return _c
 }
 
-// SetNillableAktif sets the "aktif" field if the given value is not nil.
-func (_c *KlerusPenugasanCreate) SetNillableAktif(v *bool) *KlerusPenugasanCreate {
+// SetNillableActive sets the "active" field if the given value is not nil.
+func (_c *KlerusPenugasanCreate) SetNillableActive(v *bool) *KlerusPenugasanCreate {
 	if v != nil {
-		_c.SetAktif(*v)
+		_c.SetActive(*v)
 	}
 	return _c
 }
@@ -284,9 +284,9 @@ func (_c *KlerusPenugasanCreate) defaults() error {
 		v := kleruspenugasan.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
 	}
-	if _, ok := _c.mutation.Aktif(); !ok {
-		v := kleruspenugasan.DefaultAktif
-		_c.mutation.SetAktif(v)
+	if _, ok := _c.mutation.Active(); !ok {
+		v := kleruspenugasan.DefaultActive
+		_c.mutation.SetActive(v)
 	}
 	if _, ok := _c.mutation.ID(); !ok {
 		if kleruspenugasan.DefaultID == nil {
@@ -328,8 +328,18 @@ func (_c *KlerusPenugasanCreate) check() error {
 	if _, ok := _c.mutation.TanggalMulai(); !ok {
 		return &ValidationError{Name: "tanggal_mulai", err: errors.New(`ent: missing required field "KlerusPenugasan.tanggal_mulai"`)}
 	}
-	if _, ok := _c.mutation.Aktif(); !ok {
-		return &ValidationError{Name: "aktif", err: errors.New(`ent: missing required field "KlerusPenugasan.aktif"`)}
+	if v, ok := _c.mutation.TanggalMulai(); ok {
+		if err := kleruspenugasan.TanggalMulaiValidator(v); err != nil {
+			return &ValidationError{Name: "tanggal_mulai", err: fmt.Errorf(`ent: validator failed for field "KlerusPenugasan.tanggal_mulai": %w`, err)}
+		}
+	}
+	if v, ok := _c.mutation.TanggalSelesai(); ok {
+		if err := kleruspenugasan.TanggalSelesaiValidator(v); err != nil {
+			return &ValidationError{Name: "tanggal_selesai", err: fmt.Errorf(`ent: validator failed for field "KlerusPenugasan.tanggal_selesai": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.Active(); !ok {
+		return &ValidationError{Name: "active", err: errors.New(`ent: missing required field "KlerusPenugasan.active"`)}
 	}
 	if len(_c.mutation.KlerusIDs()) == 0 {
 		return &ValidationError{Name: "klerus", err: errors.New(`ent: missing required edge "KlerusPenugasan.klerus"`)}
@@ -414,16 +424,16 @@ func (_c *KlerusPenugasanCreate) createSpec() (*KlerusPenugasan, *sqlgraph.Creat
 		_node.NomorSk = &value
 	}
 	if value, ok := _c.mutation.TanggalMulai(); ok {
-		_spec.SetField(kleruspenugasan.FieldTanggalMulai, field.TypeTime, value)
+		_spec.SetField(kleruspenugasan.FieldTanggalMulai, field.TypeString, value)
 		_node.TanggalMulai = value
 	}
 	if value, ok := _c.mutation.TanggalSelesai(); ok {
-		_spec.SetField(kleruspenugasan.FieldTanggalSelesai, field.TypeTime, value)
+		_spec.SetField(kleruspenugasan.FieldTanggalSelesai, field.TypeString, value)
 		_node.TanggalSelesai = &value
 	}
-	if value, ok := _c.mutation.Aktif(); ok {
-		_spec.SetField(kleruspenugasan.FieldAktif, field.TypeBool, value)
-		_node.Aktif = value
+	if value, ok := _c.mutation.Active(); ok {
+		_spec.SetField(kleruspenugasan.FieldActive, field.TypeBool, value)
+		_node.Active = value
 	}
 	if value, ok := _c.mutation.Catatan(); ok {
 		_spec.SetField(kleruspenugasan.FieldCatatan, field.TypeString, value)

@@ -45,33 +45,33 @@ const (
 	// EdgeParoki holds the string denoting the paroki edge name in mutations.
 	EdgeParoki = "paroki"
 	// Table holds the table name of the kecamatan in the database.
-	Table = "kecamatan"
+	Table = "ref_kecamatan"
 	// KotaTable is the table that holds the kota relation/edge.
-	KotaTable = "kecamatan"
+	KotaTable = "ref_kecamatan"
 	// KotaInverseTable is the table name for the Kota entity.
 	// It exists in this package in order to avoid circular dependency with the "kota" package.
-	KotaInverseTable = "kota"
+	KotaInverseTable = "ref_kota"
 	// KotaColumn is the table column denoting the kota relation/edge.
 	KotaColumn = "kota_id"
 	// KelurahanTable is the table that holds the kelurahan relation/edge.
-	KelurahanTable = "kelurahan"
+	KelurahanTable = "ref_kelurahan"
 	// KelurahanInverseTable is the table name for the Kelurahan entity.
 	// It exists in this package in order to avoid circular dependency with the "kelurahan" package.
-	KelurahanInverseTable = "kelurahan"
+	KelurahanInverseTable = "ref_kelurahan"
 	// KelurahanColumn is the table column denoting the kelurahan relation/edge.
 	KelurahanColumn = "kecamatan_id"
 	// KeuskupanTable is the table that holds the keuskupan relation/edge.
-	KeuskupanTable = "keuskupan"
+	KeuskupanTable = "ref_keuskupan"
 	// KeuskupanInverseTable is the table name for the Keuskupan entity.
 	// It exists in this package in order to avoid circular dependency with the "keuskupan" package.
-	KeuskupanInverseTable = "keuskupan"
+	KeuskupanInverseTable = "ref_keuskupan"
 	// KeuskupanColumn is the table column denoting the keuskupan relation/edge.
 	KeuskupanColumn = "kecamatan_id"
 	// ParokiTable is the table that holds the paroki relation/edge.
-	ParokiTable = "paroki"
+	ParokiTable = "ref_paroki"
 	// ParokiInverseTable is the table name for the Paroki entity.
 	// It exists in this package in order to avoid circular dependency with the "paroki" package.
-	ParokiInverseTable = "paroki"
+	ParokiInverseTable = "ref_paroki"
 	// ParokiColumn is the table column denoting the paroki relation/edge.
 	ParokiColumn = "kecamatan_id"
 )

@@ -83,9 +83,9 @@ func (_c *LiturgiBidangCreate) SetParokiID(v uuid.UUID) *LiturgiBidangCreate {
 	return _c
 }
 
-// SetRoleSlug sets the "role_slug" field.
-func (_c *LiturgiBidangCreate) SetRoleSlug(v liturgibidang.RoleSlug) *LiturgiBidangCreate {
-	_c.mutation.SetRoleSlug(v)
+// SetRole sets the "role" field.
+func (_c *LiturgiBidangCreate) SetRole(v string) *LiturgiBidangCreate {
+	_c.mutation.SetRole(v)
 	return _c
 }
 
@@ -203,12 +203,12 @@ func (_c *LiturgiBidangCreate) check() error {
 	if _, ok := _c.mutation.ParokiID(); !ok {
 		return &ValidationError{Name: "paroki_id", err: errors.New(`ent: missing required field "LiturgiBidang.paroki_id"`)}
 	}
-	if _, ok := _c.mutation.RoleSlug(); !ok {
-		return &ValidationError{Name: "role_slug", err: errors.New(`ent: missing required field "LiturgiBidang.role_slug"`)}
+	if _, ok := _c.mutation.Role(); !ok {
+		return &ValidationError{Name: "role", err: errors.New(`ent: missing required field "LiturgiBidang.role"`)}
 	}
-	if v, ok := _c.mutation.RoleSlug(); ok {
-		if err := liturgibidang.RoleSlugValidator(v); err != nil {
-			return &ValidationError{Name: "role_slug", err: fmt.Errorf(`ent: validator failed for field "LiturgiBidang.role_slug": %w`, err)}
+	if v, ok := _c.mutation.Role(); ok {
+		if err := liturgibidang.RoleValidator(v); err != nil {
+			return &ValidationError{Name: "role", err: fmt.Errorf(`ent: validator failed for field "LiturgiBidang.role": %w`, err)}
 		}
 	}
 	return nil
@@ -266,9 +266,9 @@ func (_c *LiturgiBidangCreate) createSpec() (*LiturgiBidang, *sqlgraph.CreateSpe
 		_spec.SetField(liturgibidang.FieldParokiID, field.TypeUUID, value)
 		_node.ParokiID = value
 	}
-	if value, ok := _c.mutation.RoleSlug(); ok {
-		_spec.SetField(liturgibidang.FieldRoleSlug, field.TypeEnum, value)
-		_node.RoleSlug = value
+	if value, ok := _c.mutation.Role(); ok {
+		_spec.SetField(liturgibidang.FieldRole, field.TypeString, value)
+		_node.Role = value
 	}
 	if value, ok := _c.mutation.OrgID(); ok {
 		_spec.SetField(liturgibidang.FieldOrgID, field.TypeUUID, value)

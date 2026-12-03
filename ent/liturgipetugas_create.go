@@ -91,7 +91,7 @@ func (_c *LiturgiPetugasCreate) SetEventID(v uuid.UUID) *LiturgiPetugasCreate {
 }
 
 // SetRole sets the "role" field.
-func (_c *LiturgiPetugasCreate) SetRole(v liturgipetugas.Role) *LiturgiPetugasCreate {
+func (_c *LiturgiPetugasCreate) SetRole(v string) *LiturgiPetugasCreate {
 	_c.mutation.SetRole(v)
 	return _c
 }
@@ -434,7 +434,7 @@ func (_c *LiturgiPetugasCreate) createSpec() (*LiturgiPetugas, *sqlgraph.CreateS
 		_node.EventID = value
 	}
 	if value, ok := _c.mutation.Role(); ok {
-		_spec.SetField(liturgipetugas.FieldRole, field.TypeEnum, value)
+		_spec.SetField(liturgipetugas.FieldRole, field.TypeString, value)
 		_node.Role = value
 	}
 	if value, ok := _c.mutation.SlotLabel(); ok {

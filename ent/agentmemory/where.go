@@ -6,8 +6,10 @@ import (
 	"time"
 
 	"entgo.io/ent/dialect/sql"
+	"entgo.io/ent/dialect/sql/sqlgraph"
 	"github.com/google/uuid"
 	"github.com/paroki/domus/ent/predicate"
+	"github.com/paroki/domus/ent/schema"
 )
 
 // ID filters vertices based on their ID field.
@@ -93,6 +95,11 @@ func Content(v string) predicate.AgentMemory {
 // SourceSessionID applies equality check predicate on the "source_session_id" field. It's identical to SourceSessionIDEQ.
 func SourceSessionID(v uuid.UUID) predicate.AgentMemory {
 	return predicate.AgentMemory(sql.FieldEQ(FieldSourceSessionID, v))
+}
+
+// Embedding applies equality check predicate on the "embedding" field. It's identical to EmbeddingEQ.
+func Embedding(v schema.Halfvec) predicate.AgentMemory {
+	return predicate.AgentMemory(sql.FieldEQ(FieldEmbedding, v))
 }
 
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
@@ -460,26 +467,6 @@ func SourceSessionIDNotIn(vs ...uuid.UUID) predicate.AgentMemory {
 	return predicate.AgentMemory(sql.FieldNotIn(FieldSourceSessionID, vs...))
 }
 
-// SourceSessionIDGT applies the GT predicate on the "source_session_id" field.
-func SourceSessionIDGT(v uuid.UUID) predicate.AgentMemory {
-	return predicate.AgentMemory(sql.FieldGT(FieldSourceSessionID, v))
-}
-
-// SourceSessionIDGTE applies the GTE predicate on the "source_session_id" field.
-func SourceSessionIDGTE(v uuid.UUID) predicate.AgentMemory {
-	return predicate.AgentMemory(sql.FieldGTE(FieldSourceSessionID, v))
-}
-
-// SourceSessionIDLT applies the LT predicate on the "source_session_id" field.
-func SourceSessionIDLT(v uuid.UUID) predicate.AgentMemory {
-	return predicate.AgentMemory(sql.FieldLT(FieldSourceSessionID, v))
-}
-
-// SourceSessionIDLTE applies the LTE predicate on the "source_session_id" field.
-func SourceSessionIDLTE(v uuid.UUID) predicate.AgentMemory {
-	return predicate.AgentMemory(sql.FieldLTE(FieldSourceSessionID, v))
-}
-
 // SourceSessionIDIsNil applies the IsNil predicate on the "source_session_id" field.
 func SourceSessionIDIsNil() predicate.AgentMemory {
 	return predicate.AgentMemory(sql.FieldIsNull(FieldSourceSessionID))
@@ -488,6 +475,79 @@ func SourceSessionIDIsNil() predicate.AgentMemory {
 // SourceSessionIDNotNil applies the NotNil predicate on the "source_session_id" field.
 func SourceSessionIDNotNil() predicate.AgentMemory {
 	return predicate.AgentMemory(sql.FieldNotNull(FieldSourceSessionID))
+}
+
+// EmbeddingEQ applies the EQ predicate on the "embedding" field.
+func EmbeddingEQ(v schema.Halfvec) predicate.AgentMemory {
+	return predicate.AgentMemory(sql.FieldEQ(FieldEmbedding, v))
+}
+
+// EmbeddingNEQ applies the NEQ predicate on the "embedding" field.
+func EmbeddingNEQ(v schema.Halfvec) predicate.AgentMemory {
+	return predicate.AgentMemory(sql.FieldNEQ(FieldEmbedding, v))
+}
+
+// EmbeddingIn applies the In predicate on the "embedding" field.
+func EmbeddingIn(vs ...schema.Halfvec) predicate.AgentMemory {
+	return predicate.AgentMemory(sql.FieldIn(FieldEmbedding, vs...))
+}
+
+// EmbeddingNotIn applies the NotIn predicate on the "embedding" field.
+func EmbeddingNotIn(vs ...schema.Halfvec) predicate.AgentMemory {
+	return predicate.AgentMemory(sql.FieldNotIn(FieldEmbedding, vs...))
+}
+
+// EmbeddingGT applies the GT predicate on the "embedding" field.
+func EmbeddingGT(v schema.Halfvec) predicate.AgentMemory {
+	return predicate.AgentMemory(sql.FieldGT(FieldEmbedding, v))
+}
+
+// EmbeddingGTE applies the GTE predicate on the "embedding" field.
+func EmbeddingGTE(v schema.Halfvec) predicate.AgentMemory {
+	return predicate.AgentMemory(sql.FieldGTE(FieldEmbedding, v))
+}
+
+// EmbeddingLT applies the LT predicate on the "embedding" field.
+func EmbeddingLT(v schema.Halfvec) predicate.AgentMemory {
+	return predicate.AgentMemory(sql.FieldLT(FieldEmbedding, v))
+}
+
+// EmbeddingLTE applies the LTE predicate on the "embedding" field.
+func EmbeddingLTE(v schema.Halfvec) predicate.AgentMemory {
+	return predicate.AgentMemory(sql.FieldLTE(FieldEmbedding, v))
+}
+
+// EmbeddingIsNil applies the IsNil predicate on the "embedding" field.
+func EmbeddingIsNil() predicate.AgentMemory {
+	return predicate.AgentMemory(sql.FieldIsNull(FieldEmbedding))
+}
+
+// EmbeddingNotNil applies the NotNil predicate on the "embedding" field.
+func EmbeddingNotNil() predicate.AgentMemory {
+	return predicate.AgentMemory(sql.FieldNotNull(FieldEmbedding))
+}
+
+// HasSourceSession applies the HasEdge predicate on the "source_session" edge.
+func HasSourceSession() predicate.AgentMemory {
+	return predicate.AgentMemory(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, SourceSessionTable, SourceSessionColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasSourceSessionWith applies the HasEdge predicate on the "source_session" edge with a given conditions (other predicates).
+func HasSourceSessionWith(preds ...predicate.AgentSession) predicate.AgentMemory {
+	return predicate.AgentMemory(func(s *sql.Selector) {
+		step := newSourceSessionStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
 }
 
 // And groups predicates with the AND operator between them.

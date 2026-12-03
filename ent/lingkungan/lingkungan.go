@@ -47,12 +47,12 @@ const (
 	// EdgeWilayah holds the string denoting the wilayah edge name in mutations.
 	EdgeWilayah = "wilayah"
 	// Table holds the table name of the lingkungan in the database.
-	Table = "lingkungan"
+	Table = "tenant_lingkungan"
 	// WilayahTable is the table that holds the wilayah relation/edge.
-	WilayahTable = "lingkungan"
+	WilayahTable = "tenant_lingkungan"
 	// WilayahInverseTable is the table name for the Wilayah entity.
 	// It exists in this package in order to avoid circular dependency with the "wilayah" package.
-	WilayahInverseTable = "wilayah"
+	WilayahInverseTable = "tenant_wilayah"
 	// WilayahColumn is the table column denoting the wilayah relation/edge.
 	WilayahColumn = "wilayah_id"
 )

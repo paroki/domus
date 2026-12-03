@@ -141,11 +141,6 @@ func VerifiedAt(v time.Time) predicate.User {
 	return predicate.User(sql.FieldEQ(FieldVerifiedAt, v))
 }
 
-// CantusAdmin applies equality check predicate on the "cantus_admin" field. It's identical to CantusAdminEQ.
-func CantusAdmin(v bool) predicate.User {
-	return predicate.User(sql.FieldEQ(FieldCantusAdmin, v))
-}
-
 // DefaultKeuskupanID applies equality check predicate on the "default_keuskupan_id" field. It's identical to DefaultKeuskupanIDEQ.
 func DefaultKeuskupanID(v uuid.UUID) predicate.User {
 	return predicate.User(sql.FieldEQ(FieldDefaultKeuskupanID, v))
@@ -959,16 +954,6 @@ func VerifiedAtIsNil() predicate.User {
 // VerifiedAtNotNil applies the NotNil predicate on the "verified_at" field.
 func VerifiedAtNotNil() predicate.User {
 	return predicate.User(sql.FieldNotNull(FieldVerifiedAt))
-}
-
-// CantusAdminEQ applies the EQ predicate on the "cantus_admin" field.
-func CantusAdminEQ(v bool) predicate.User {
-	return predicate.User(sql.FieldEQ(FieldCantusAdmin, v))
-}
-
-// CantusAdminNEQ applies the NEQ predicate on the "cantus_admin" field.
-func CantusAdminNEQ(v bool) predicate.User {
-	return predicate.User(sql.FieldNEQ(FieldCantusAdmin, v))
 }
 
 // DefaultKeuskupanIDEQ applies the EQ predicate on the "default_keuskupan_id" field.

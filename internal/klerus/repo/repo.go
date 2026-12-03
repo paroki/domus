@@ -49,8 +49,8 @@ type KlerusInput struct {
 	KeuskupanID     *uuid.UUID
 	UserID          *uuid.UUID
 	TempatLahir     *string
-	TanggalLahir    *time.Time
-	TanggalTahbisan *time.Time
+	TanggalLahir    *string
+	TanggalTahbisan *string
 	Telepon         *string
 	Email           *string
 	FotoURL         *string
@@ -69,8 +69,8 @@ type KlerusUpdateInput struct {
 	KeuskupanID     *uuid.UUID
 	UserID          *uuid.UUID
 	TempatLahir     *string
-	TanggalLahir    *time.Time
-	TanggalTahbisan *time.Time
+	TanggalLahir    *string
+	TanggalTahbisan *string
 	Telepon         *string
 	Email           *string
 	FotoURL         *string
@@ -88,9 +88,9 @@ type PenugasanInput struct {
 	Jabatan           string
 	KeteranganJabatan *string
 	NomorSK           *string
-	TanggalMulai      time.Time
-	TanggalSelesai    *time.Time
-	Aktif             bool
+	TanggalMulai      string
+	TanggalSelesai    *string
+	Active            bool
 	Catatan           *string
 }
 
@@ -106,10 +106,10 @@ type PenugasanUpdateInput struct {
 	Jabatan             *string
 	KeteranganJabatan   *string
 	NomorSK             *string
-	TanggalMulai        *time.Time
-	TanggalSelesai      *time.Time
+	TanggalMulai        *string
+	TanggalSelesai      *string
 	ClearTanggalSelesai bool
-	Aktif               *bool
+	Active              *bool
 	Catatan             *string
 }
 
@@ -159,7 +159,7 @@ func (r *Repository) SearchKlerus(
 			penugasanPreds = append(penugasanPreds, kleruspenugasan.JabatanEQ(kleruspenugasan.Jabatan(f.Jabatan)))
 		}
 		if f.PenugasanAktif != nil {
-			penugasanPreds = append(penugasanPreds, kleruspenugasan.AktifEQ(*f.PenugasanAktif))
+			penugasanPreds = append(penugasanPreds, kleruspenugasan.ActiveEQ(*f.PenugasanAktif))
 		}
 		if f.KeuskupanID != nil && *f.KeuskupanID != uuid.Nil {
 			if len(penugasanPreds) == 0 {
@@ -188,7 +188,7 @@ func (r *Repository) SearchKlerus(
 
 	return query.
 		WithPenugasan(func(pq *ent.KlerusPenugasanQuery) {
-			pq.Order(ent.Desc(kleruspenugasan.FieldAktif), ent.Desc(kleruspenugasan.FieldTanggalMulai), ent.Desc(kleruspenugasan.FieldCreatedAt))
+			pq.Order(ent.Desc(kleruspenugasan.FieldActive), ent.Desc(kleruspenugasan.FieldTanggalMulai), ent.Desc(kleruspenugasan.FieldCreatedAt))
 		}).
 		Order(ent.Desc(klerus.FieldCreatedAt), ent.Desc(klerus.FieldID)).
 		Limit(limit + 1).
@@ -200,7 +200,7 @@ func (r *Repository) FindKlerusByID(ctx context.Context, id uuid.UUID) (*ent.Kle
 	return r.client.Klerus.Query().
 		Where(klerus.IDEQ(id), klerus.DeletedAtIsNil()).
 		WithPenugasan(func(pq *ent.KlerusPenugasanQuery) {
-			pq.Order(ent.Desc(kleruspenugasan.FieldAktif), ent.Desc(kleruspenugasan.FieldTanggalMulai), ent.Desc(kleruspenugasan.FieldCreatedAt))
+			pq.Order(ent.Desc(kleruspenugasan.FieldActive), ent.Desc(kleruspenugasan.FieldTanggalMulai), ent.Desc(kleruspenugasan.FieldCreatedAt))
 		}).
 		Only(ctx)
 }
@@ -276,10 +276,10 @@ func (r *Repository) UpdateKlerus(ctx context.Context, id uuid.UUID, in KlerusUp
 		setOrClearString(in.TempatLahir, upd.SetTempatLahir, upd.ClearTempatLahir)
 	}
 	if in.TanggalLahir != nil {
-		upd.SetTanggalLahir(*in.TanggalLahir)
+		setOrClearString(in.TanggalLahir, upd.SetTanggalLahir, upd.ClearTanggalLahir)
 	}
 	if in.TanggalTahbisan != nil {
-		upd.SetTanggalTahbisan(*in.TanggalTahbisan)
+		setOrClearString(in.TanggalTahbisan, upd.SetTanggalTahbisan, upd.ClearTanggalTahbisan)
 	}
 	if in.Telepon != nil {
 		setOrClearString(in.Telepon, upd.SetTelepon, upd.ClearTelepon)
@@ -348,8 +348,8 @@ func (r *Repository) SearchPenugasan(
 		if f.Jabatan != "" {
 			query = query.Where(kleruspenugasan.JabatanEQ(kleruspenugasan.Jabatan(f.Jabatan)))
 		}
-		if f.Aktif != nil {
-			query = query.Where(kleruspenugasan.AktifEQ(*f.Aktif))
+		if f.Active != nil {
+			query = query.Where(kleruspenugasan.ActiveEQ(*f.Active))
 		}
 	}
 
@@ -384,26 +384,26 @@ func (r *Repository) FindPenugasanByID(ctx context.Context, klerusID, penugasanI
 // ListActivePenugasanByKlerus returns all active assignments for klerusID.
 func (r *Repository) ListActivePenugasanByKlerus(ctx context.Context, klerusID uuid.UUID) ([]*ent.KlerusPenugasan, error) {
 	return r.client.KlerusPenugasan.Query().
-		Where(kleruspenugasan.KlerusIDEQ(klerusID), kleruspenugasan.AktifEQ(true)).
+		Where(kleruspenugasan.KlerusIDEQ(klerusID), kleruspenugasan.ActiveEQ(true)).
 		All(ctx)
 }
 
 // HasActivePenugasan reports whether klerusID has any active assignment.
 func (r *Repository) HasActivePenugasan(ctx context.Context, klerusID uuid.UUID) (bool, error) {
 	return r.client.KlerusPenugasan.Query().
-		Where(kleruspenugasan.KlerusIDEQ(klerusID), kleruspenugasan.AktifEQ(true)).
+		Where(kleruspenugasan.KlerusIDEQ(klerusID), kleruspenugasan.ActiveEQ(true)).
 		Exist(ctx)
 }
 
 // CloseActiveAssignmentsByKlerus marks all active assignments for klerusID as inactive and returns the closed rows.
-func (r *Repository) CloseActiveAssignmentsByKlerus(ctx context.Context, klerusID uuid.UUID, endDate time.Time) ([]*ent.KlerusPenugasan, error) {
+func (r *Repository) CloseActiveAssignmentsByKlerus(ctx context.Context, klerusID uuid.UUID, endDate string) ([]*ent.KlerusPenugasan, error) {
 	rows, err := r.ListActivePenugasanByKlerus(ctx, klerusID)
 	if err != nil {
 		return nil, err
 	}
 	for _, row := range rows {
-		upd := r.client.KlerusPenugasan.UpdateOneID(row.ID).SetAktif(false)
-		if row.TanggalSelesai == nil && !row.TanggalMulai.After(endDate) {
+		upd := r.client.KlerusPenugasan.UpdateOneID(row.ID).SetActive(false)
+		if row.TanggalSelesai == nil && row.TanggalMulai <= endDate {
 			upd.SetTanggalSelesai(endDate)
 		}
 		if err := upd.Exec(ctx); err != nil {
@@ -419,10 +419,10 @@ func (r *Repository) ClosePreviousSingleLeader(
 	scopeType string,
 	unitID uuid.UUID,
 	excludeID *uuid.UUID,
-	newStartDate time.Time,
+	newStartDate string,
 ) error {
 	preds := []predicate.KlerusPenugasan{
-		kleruspenugasan.AktifEQ(true),
+		kleruspenugasan.ActiveEQ(true),
 		kleruspenugasan.ScopeTypeEQ(kleruspenugasan.ScopeType(scopeType)),
 	}
 	if excludeID != nil && *excludeID != uuid.Nil {
@@ -451,14 +451,14 @@ func (r *Repository) ClosePreviousSingleLeader(
 	if _, err := r.client.KlerusPenugasan.Update().
 		Where(preds...).
 		Where(kleruspenugasan.TanggalSelesaiIsNil(), kleruspenugasan.TanggalMulaiLTE(newStartDate)).
-		SetAktif(false).
+		SetActive(false).
 		SetTanggalSelesai(newStartDate).
 		Save(ctx); err != nil {
 		return err
 	}
 	_, err := r.client.KlerusPenugasan.Update().
 		Where(preds...).
-		SetAktif(false).
+		SetActive(false).
 		Save(ctx)
 	return err
 }
@@ -467,7 +467,7 @@ func (r *Repository) ClosePreviousSingleLeader(
 func (r *Repository) FindActiveSingleLeader(ctx context.Context, scopeType string, unitID uuid.UUID) (*ent.KlerusPenugasan, error) {
 	q := r.client.KlerusPenugasan.Query().
 		Where(
-			kleruspenugasan.AktifEQ(true),
+			kleruspenugasan.ActiveEQ(true),
 			kleruspenugasan.ScopeTypeEQ(kleruspenugasan.ScopeType(scopeType)),
 			kleruspenugasan.HasKlerusWith(klerus.DeletedAtIsNil()),
 		).
@@ -505,7 +505,7 @@ func (r *Repository) CreatePenugasan(ctx context.Context, in PenugasanInput) (*e
 		SetNillableNomorSk(in.NomorSK).
 		SetTanggalMulai(in.TanggalMulai).
 		SetNillableTanggalSelesai(in.TanggalSelesai).
-		SetAktif(in.Aktif).
+		SetActive(in.Active).
 		SetNillableCatatan(in.Catatan).
 		Save(ctx)
 }
@@ -548,8 +548,8 @@ func (r *Repository) UpdatePenugasan(ctx context.Context, id uuid.UUID, in Penug
 	} else if in.TanggalSelesai != nil {
 		upd.SetTanggalSelesai(*in.TanggalSelesai)
 	}
-	if in.Aktif != nil {
-		upd.SetAktif(*in.Aktif)
+	if in.Active != nil {
+		upd.SetActive(*in.Active)
 	}
 	if in.Catatan != nil {
 		setOrClearPenugasanString(in.Catatan, upd.SetCatatan, upd.ClearCatatan)

@@ -67,5 +67,6 @@ func (Cantus) Indexes() []ent.Index {
 		index.Fields("sumber", "nomor"),
 		index.Fields("jenis", "sumber", "status"),
 		index.Fields("judul"),
+		index.Fields("created_at", "id"),
 	}
 }

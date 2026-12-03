@@ -2,6 +2,8 @@ package schema
 
 import (
 	"entgo.io/ent"
+	"entgo.io/ent/dialect/entsql"
+	"entgo.io/ent/schema"
 	"entgo.io/ent/schema/field"
 	"entgo.io/ent/schema/index"
 	"github.com/google/uuid"
@@ -10,6 +12,13 @@ import (
 // UserNotificationLog stores ephemeral deduplication records for dispatched notifications.
 type UserNotificationLog struct {
 	ent.Schema
+}
+
+// Annotations returns the table annotations for UserNotificationLog.
+func (UserNotificationLog) Annotations() []schema.Annotation {
+	return []schema.Annotation{
+		entsql.Annotation{Table: "user_notification_logs"},
+	}
 }
 
 // Mixin returns the shared mixins for UserNotificationLog.

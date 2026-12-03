@@ -111,7 +111,7 @@ const (
 	KeluargaTable = "umat"
 	// KeluargaInverseTable is the table name for the Keluarga entity.
 	// It exists in this package in order to avoid circular dependency with the "keluarga" package.
-	KeluargaInverseTable = "keluarga"
+	KeluargaInverseTable = "umat_keluarga"
 	// KeluargaColumn is the table column denoting the keluarga relation/edge.
 	KeluargaColumn = "keluarga_id"
 	// SakramenTable is the table that holds the sakramen relation/edge.
@@ -203,8 +203,12 @@ var (
 	NomorIndukValidator func(string) error
 	// NamaValidator is a validator for the "nama" field. It is called by the builders before save.
 	NamaValidator func(string) error
+	// TanggalLahirValidator is a validator for the "tanggal_lahir" field. It is called by the builders before save.
+	TanggalLahirValidator func(string) error
 	// DefaultAlmarhum holds the default value on creation for the "almarhum" field.
 	DefaultAlmarhum bool
+	// TanggalMeninggalValidator is a validator for the "tanggal_meninggal" field. It is called by the builders before save.
+	TanggalMeninggalValidator func(string) error
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() uuid.UUID
 )

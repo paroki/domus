@@ -104,31 +104,9 @@ func (_c *TenantMemberCreate) SetNillableRole(v *tenantmember.Role) *TenantMembe
 	return _c
 }
 
-// SetUmatAdmin sets the "umat_admin" field.
-func (_c *TenantMemberCreate) SetUmatAdmin(v bool) *TenantMemberCreate {
-	_c.mutation.SetUmatAdmin(v)
-	return _c
-}
-
-// SetNillableUmatAdmin sets the "umat_admin" field if the given value is not nil.
-func (_c *TenantMemberCreate) SetNillableUmatAdmin(v *bool) *TenantMemberCreate {
-	if v != nil {
-		_c.SetUmatAdmin(*v)
-	}
-	return _c
-}
-
-// SetLiturgiAdmin sets the "liturgi_admin" field.
-func (_c *TenantMemberCreate) SetLiturgiAdmin(v bool) *TenantMemberCreate {
-	_c.mutation.SetLiturgiAdmin(v)
-	return _c
-}
-
-// SetNillableLiturgiAdmin sets the "liturgi_admin" field if the given value is not nil.
-func (_c *TenantMemberCreate) SetNillableLiturgiAdmin(v *bool) *TenantMemberCreate {
-	if v != nil {
-		_c.SetLiturgiAdmin(*v)
-	}
+// SetRoles sets the "roles" field.
+func (_c *TenantMemberCreate) SetRoles(v []string) *TenantMemberCreate {
+	_c.mutation.SetRoles(v)
 	return _c
 }
 
@@ -206,13 +184,9 @@ func (_c *TenantMemberCreate) defaults() error {
 		v := tenantmember.DefaultRole
 		_c.mutation.SetRole(v)
 	}
-	if _, ok := _c.mutation.UmatAdmin(); !ok {
-		v := tenantmember.DefaultUmatAdmin
-		_c.mutation.SetUmatAdmin(v)
-	}
-	if _, ok := _c.mutation.LiturgiAdmin(); !ok {
-		v := tenantmember.DefaultLiturgiAdmin
-		_c.mutation.SetLiturgiAdmin(v)
+	if _, ok := _c.mutation.Roles(); !ok {
+		v := tenantmember.DefaultRoles
+		_c.mutation.SetRoles(v)
 	}
 	if _, ok := _c.mutation.ID(); !ok {
 		if tenantmember.DefaultID == nil {
@@ -246,11 +220,8 @@ func (_c *TenantMemberCreate) check() error {
 			return &ValidationError{Name: "role", err: fmt.Errorf(`ent: validator failed for field "TenantMember.role": %w`, err)}
 		}
 	}
-	if _, ok := _c.mutation.UmatAdmin(); !ok {
-		return &ValidationError{Name: "umat_admin", err: errors.New(`ent: missing required field "TenantMember.umat_admin"`)}
-	}
-	if _, ok := _c.mutation.LiturgiAdmin(); !ok {
-		return &ValidationError{Name: "liturgi_admin", err: errors.New(`ent: missing required field "TenantMember.liturgi_admin"`)}
+	if _, ok := _c.mutation.Roles(); !ok {
+		return &ValidationError{Name: "roles", err: errors.New(`ent: missing required field "TenantMember.roles"`)}
 	}
 	if len(_c.mutation.TenantIDs()) == 0 {
 		return &ValidationError{Name: "tenant", err: errors.New(`ent: missing required edge "TenantMember.tenant"`)}
@@ -314,13 +285,9 @@ func (_c *TenantMemberCreate) createSpec() (*TenantMember, *sqlgraph.CreateSpec)
 		_spec.SetField(tenantmember.FieldRole, field.TypeEnum, value)
 		_node.Role = value
 	}
-	if value, ok := _c.mutation.UmatAdmin(); ok {
-		_spec.SetField(tenantmember.FieldUmatAdmin, field.TypeBool, value)
-		_node.UmatAdmin = value
-	}
-	if value, ok := _c.mutation.LiturgiAdmin(); ok {
-		_spec.SetField(tenantmember.FieldLiturgiAdmin, field.TypeBool, value)
-		_node.LiturgiAdmin = value
+	if value, ok := _c.mutation.Roles(); ok {
+		_spec.SetField(tenantmember.FieldRoles, field.TypeJSON, value)
+		_node.Roles = value
 	}
 	if nodes := _c.mutation.TenantIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{

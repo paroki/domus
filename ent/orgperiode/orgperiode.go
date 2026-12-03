@@ -53,7 +53,7 @@ const (
 	OrganizationTable = "org_periode"
 	// OrganizationInverseTable is the table name for the Organization entity.
 	// It exists in this package in order to avoid circular dependency with the "organization" package.
-	OrganizationInverseTable = "organizations"
+	OrganizationInverseTable = "orgs"
 	// OrganizationColumn is the table column denoting the organization relation/edge.
 	OrganizationColumn = "org_id"
 	// JabatanTable is the table that holds the jabatan relation/edge.

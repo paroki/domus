@@ -9,7 +9,6 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	"github.com/paroki/domus/ent/agentprovider"
 	"github.com/paroki/domus/internal/agent"
 	"github.com/paroki/domus/internal/agent/domain"
 	"github.com/paroki/domus/internal/agent/driver"
@@ -39,7 +38,7 @@ func TestDeleteProvider_InUseGuard(t *testing.T) {
 
 	prov, err := db.AgentProvider.Create().
 		SetName("OpenAI").
-		SetProvider(agentprovider.ProviderOpenai).
+		SetProvider("openai").
 		SetAPIKey("sk-plain").
 		Save(ctx)
 	require.NoError(t, err)
@@ -85,7 +84,7 @@ func TestSyncProviderModels_Preserves4xxSentinels(t *testing.T) {
 
 	prov, err := db.AgentProvider.Create().
 		SetName("OpenAI").
-		SetProvider(agentprovider.ProviderOpenai).
+		SetProvider("openai").
 		SetAPIKey("sk-plain").
 		SetBaseURL(srv.URL).
 		Save(ctx)

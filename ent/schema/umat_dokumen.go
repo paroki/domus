@@ -10,15 +10,18 @@ import (
 	"github.com/google/uuid"
 )
 
-// UmatDokumen stores encrypted identity document images for a parishioner or household.
+// UmatDokumen stores metadata and S3 object key for AES-256-GCM encrypted identity document images.
 type UmatDokumen struct {
 	ent.Schema
 }
 
-// Annotations returns the table annotations for UmatDokumen.
+// Annotations returns the table annotations and check constraints for UmatDokumen.
 func (UmatDokumen) Annotations() []schema.Annotation {
 	return []schema.Annotation{
 		entsql.Annotation{Table: "umat_dokumen"},
+		entsql.Checks(map[string]string{
+			"umat_dokumen_owner_xor": "(umat_id IS NOT NULL) <> (keluarga_id IS NOT NULL)",
+		}),
 	}
 }
 
@@ -39,8 +42,7 @@ func (UmatDokumen) Fields() []ent.Field {
 		field.Enum("jenis").Values("ktp", "kia", "kartu_pelajar", "kk"),
 		field.Enum("mime_type").NamedValues("WebP", "image/webp", "JPEG", "image/jpeg", "PNG", "image/png"),
 		field.Int("size_bytes"),
-		field.Bytes("data_enc"),
-		field.UUID("uploaded_by", uuid.UUID{}),
+		field.String("s3_key").NotEmpty(),
 	}
 }
 

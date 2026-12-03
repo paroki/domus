@@ -12,6 +12,8 @@ import (
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
 	"github.com/paroki/domus/ent/agentmemory"
+	"github.com/paroki/domus/ent/agentsession"
+	"github.com/paroki/domus/ent/schema"
 )
 
 // AgentMemoryCreate is the builder for creating a AgentMemory entity.
@@ -123,6 +125,12 @@ func (_c *AgentMemoryCreate) SetNillableSourceSessionID(v *uuid.UUID) *AgentMemo
 	return _c
 }
 
+// SetEmbedding sets the "embedding" field.
+func (_c *AgentMemoryCreate) SetEmbedding(v schema.Halfvec) *AgentMemoryCreate {
+	_c.mutation.SetEmbedding(v)
+	return _c
+}
+
 // SetID sets the "id" field.
 func (_c *AgentMemoryCreate) SetID(v uuid.UUID) *AgentMemoryCreate {
 	_c.mutation.SetID(v)
@@ -135,6 +143,11 @@ func (_c *AgentMemoryCreate) SetNillableID(v *uuid.UUID) *AgentMemoryCreate {
 		_c.SetID(*v)
 	}
 	return _c
+}
+
+// SetSourceSession sets the "source_session" edge to the AgentSession entity.
+func (_c *AgentMemoryCreate) SetSourceSession(v *AgentSession) *AgentMemoryCreate {
+	return _c.SetSourceSessionID(v.ID)
 }
 
 // Mutation returns the AgentMemoryMutation object of the builder.
@@ -299,9 +312,26 @@ func (_c *AgentMemoryCreate) createSpec() (*AgentMemory, *sqlgraph.CreateSpec) {
 		_spec.SetField(agentmemory.FieldContent, field.TypeString, value)
 		_node.Content = value
 	}
-	if value, ok := _c.mutation.SourceSessionID(); ok {
-		_spec.SetField(agentmemory.FieldSourceSessionID, field.TypeUUID, value)
-		_node.SourceSessionID = &value
+	if value, ok := _c.mutation.Embedding(); ok {
+		_spec.SetField(agentmemory.FieldEmbedding, field.TypeOther, value)
+		_node.Embedding = &value
+	}
+	if nodes := _c.mutation.SourceSessionIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   agentmemory.SourceSessionTable,
+			Columns: []string{agentmemory.SourceSessionColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(agentsession.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.SourceSessionID = &nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec
 }

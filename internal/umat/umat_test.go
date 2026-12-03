@@ -19,6 +19,7 @@ import (
 	entumat "github.com/paroki/domus/ent/umat"
 	"github.com/paroki/domus/internal/platform/authz"
 	"github.com/paroki/domus/internal/platform/crypt"
+	"github.com/paroki/domus/internal/platform/s3x"
 	"github.com/paroki/domus/internal/ref"
 	refdomain "github.com/paroki/domus/internal/ref/domain"
 	"github.com/paroki/domus/internal/tenant"
@@ -79,11 +80,50 @@ func (s *UmatSuite) SetupTest() {
 	s.refFeature = ref.New(s.client, s.enforcer, s.userFeature)
 	s.tenantFeature = tenant.New(s.client, s.enforcer, s.userFeature, s.refFeature)
 	s.umatFeature = umat.New(s.client, s.enforcer, s.userFeature, s.refFeature, cipher, umat.WithTenant(s.tenantFeature))
+	s.refFeature.RegisterLookupInUseChecker(s.umatFeature.IsLookupInUse)
 	s.umatFeature.SetOrgInUseChecker(func(ctx context.Context, parokiID, umatID uuid.UUID) (bool, error) {
 		return s.client.OrgJabatan.Query().
 			Where(orgjabatan.ParokiIDEQ(parokiID), orgjabatan.UmatIDEQ(umatID), orgjabatan.DeletedAtIsNil()).
 			Exist(ctx)
 	})
+
+	// In-memory S3 stub for encrypted UmatDokumen tests.
+	var s3Mu sync.Mutex
+	s3Objects := make(map[string][]byte)
+	s3Server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		s3Mu.Lock()
+		defer s3Mu.Unlock()
+		switch r.Method {
+		case http.MethodPut:
+			body, _ := io.ReadAll(r.Body)
+			s3Objects[r.URL.Path] = body
+			w.WriteHeader(http.StatusOK)
+		case http.MethodGet:
+			data, ok := s3Objects[r.URL.Path]
+			if !ok {
+				w.WriteHeader(http.StatusNotFound)
+				return
+			}
+			w.Header().Set("Content-Type", "application/octet-stream")
+			_, _ = w.Write(data)
+		case http.MethodDelete:
+			delete(s3Objects, r.URL.Path)
+			w.WriteHeader(http.StatusNoContent)
+		default:
+			w.WriteHeader(http.StatusMethodNotAllowed)
+		}
+	}))
+	s.T().Cleanup(s3Server.Close)
+	s3Client, err := s3x.New(s3x.Config{
+		Endpoint:        s3Server.URL,
+		Region:          "us-east-1",
+		Bucket:          "test-bucket",
+		AccessKeyID:     "test-key",
+		SecretAccessKey: "test-secret",
+		ForcePathStyle:  true,
+	})
+	s.Require().NoError(err)
+	s.umatFeature.SetS3Client(s3Client)
 
 	ctx := context.Background()
 	s.Require().NoError(authz.RegisterFeatures(ctx, s.enforcer, s.userFeature, s.refFeature, s.tenantFeature, s.umatFeature))
@@ -277,12 +317,11 @@ func (s *UmatSuite) TestUmatAdminRBAC_LeastPrivilegeAndGetMeEnrichment() {
 	s.Created()
 	pTenant := testutil.DecodeAs[tenantdomain.TenantResponse](s).Data
 
-	umatTrue := true
 	s.Request("/api/tenant/tenants/"+pTenant.ID.String()+"/members", http.MethodPost, tenantdomain.AddTenantMemberRequest{
-		Email:     "umat-admin@paroki.org",
-		Name:      "Admin Umat",
-		Role:      "member",
-		UmatAdmin: &umatTrue,
+		Email: "umat-admin@paroki.org",
+		Name:  "Admin Umat",
+		Role:  "member",
+		Roles: []string{umat.RoleAdmin},
 	})
 	s.Created()
 
@@ -341,12 +380,11 @@ func (s *UmatSuite) TestKeluargaAndUmatCRUD_EncryptionMaskingAndValidations() {
 	})
 	s.Created()
 
-	umatTrue := true
 	s.Request("/api/tenant/tenants/"+pTenant.ID.String()+"/members", http.MethodPost, tenantdomain.AddTenantMemberRequest{
-		Email:     "uadmin@paroki.org",
-		Name:      "Umat Admin",
-		Role:      "member",
-		UmatAdmin: &umatTrue,
+		Email: "uadmin@paroki.org",
+		Name:  "Umat Admin",
+		Role:  "member",
+		Roles: []string{umat.RoleAdmin},
 	})
 	s.Created()
 
@@ -394,10 +432,10 @@ func (s *UmatSuite) TestKeluargaAndUmatCRUD_EncryptionMaskingAndValidations() {
 	s.Request("/api/umat/search", http.MethodPost, domain.SearchUmatRequest{})
 	s.Forbidden()
 
-	// Create active global umat referensi entries as super-admin, then switch to umat:admin.
-	s.Request("/api/umat/referensi", http.MethodPost, domain.CreateUmatReferensiRequest{Category: "status_rumah", Code: "milik_sendiri", Label: "Milik Sendiri"})
+	// Create active global lookup entries as super-admin, then switch to umat:admin.
+	s.Request("/api/ref/lookups", http.MethodPost, refdomain.CreateLookupRequest{Global: true, Category: "status_rumah", Code: "milik_sendiri", Label: "Milik Sendiri"})
 	s.Created()
-	s.Request("/api/umat/referensi", http.MethodPost, domain.CreateUmatReferensiRequest{Category: "agama", Code: "katolik", Label: "Katolik"})
+	s.Request("/api/ref/lookups", http.MethodPost, refdomain.CreateLookupRequest{Global: true, Category: "agama", Code: "katolik", Label: "Katolik"})
 	s.Created()
 
 	s.loginViaOTP("uadmin@paroki.org")
@@ -594,12 +632,11 @@ func (s *UmatSuite) TestUmatSakramen_UpsertUpdateDeleteAndCanonicalOrdering() {
 	s.Created()
 	pDomTenant := testutil.DecodeAs[tenantdomain.TenantResponse](s).Data
 
-	umatTrue := true
 	s.Request("/api/tenant/tenants/"+pDomTenant.ID.String()+"/members", http.MethodPost, tenantdomain.AddTenantMemberRequest{
-		Email:     "uadmin-sak@paroki.org",
-		Name:      "Umat Admin Sakramen",
-		Role:      "member",
-		UmatAdmin: &umatTrue,
+		Email: "uadmin-sak@paroki.org",
+		Name:  "Umat Admin Sakramen",
+		Role:  "member",
+		Roles: []string{umat.RoleAdmin},
 	})
 	s.Created()
 
@@ -884,23 +921,25 @@ func (s *UmatSuite) TestUmatReferensi_Global_RBAC_FilterCode_AndInUseGuard() {
 	s.Require().NoError(s.enforcer.AssignRole(ctx, authz.UserSubject(uAdminUser.ID), umat.RoleAdmin, authz.ParokiDomain(paroki.ID)))
 	s.Require().NoError(s.enforcer.AssignRole(ctx, authz.UserSubject(pAdminUser.ID), tenant.RoleParokiAdmin, authz.ParokiDomain(paroki.ID)))
 
-	// 1. Super-admin creates global referensi WITHOUT X-Paroki-Id.
+	// 1. Super-admin creates global lookup WITHOUT X-Paroki-Id.
 	s.SetHeader("X-Paroki-Id", "")
 	defer s.SetHeader("X-Paroki-Id", "")
 
-	s.Request("/api/umat/referensi", http.MethodPost, domain.CreateUmatReferensiRequest{
+	s.Request("/api/ref/lookups", http.MethodPost, refdomain.CreateLookupRequest{
+		Global:    true,
 		Category:  "agama",
 		Code:      "katolik",
 		Label:     "Katolik Global",
 		SortOrder: 1,
 	})
 	s.Created()
-	globalAgama := testutil.DecodeAs[domain.UmatReferensiResponse](s).Data
+	globalAgama := testutil.DecodeAs[refdomain.LookupResponse](s).Data
 	s.Equal("katolik", globalAgama.Code)
 
 	// 1-char blood type codes ("a", "b", "o") pass validation.
 	for idx, code := range []string{"a", "b", "o"} {
-		s.Request("/api/umat/referensi", http.MethodPost, domain.CreateUmatReferensiRequest{
+		s.Request("/api/ref/lookups", http.MethodPost, refdomain.CreateLookupRequest{
+			Global:    true,
 			Category:  "golongan_darah",
 			Code:      code,
 			Label:     "Golongan " + code,
@@ -909,37 +948,32 @@ func (s *UmatSuite) TestUmatReferensi_Global_RBAC_FilterCode_AndInUseGuard() {
 		s.Created()
 	}
 
-	// Invalid category -> 422 VALIDATION_ERROR.
-	s.Request("/api/umat/referensi", http.MethodPost, domain.CreateUmatReferensiRequest{
-		Category: "status_paroki",
-		Code:     "aktif",
-		Label:    "Aktif",
-	})
-	s.UnprocessableEntity()
-
-	// 2. Keuskupan-admin CAN create/update/delete global referensi WITHOUT X-Paroki-Id.
+	// 2. Keuskupan-admin CAN create/update/delete global lookup WITHOUT X-Paroki-Id.
 	s.loginViaOTP("keuskupanadmin-ref@paroki.org")
-	s.Request("/api/umat/referensi", http.MethodPost, domain.CreateUmatReferensiRequest{
+	s.Request("/api/ref/lookups", http.MethodPost, refdomain.CreateLookupRequest{
+		Global:    true,
 		Category:  "status_rumah",
 		Code:      "kontrak",
 		Label:     "Kontrak",
 		SortOrder: 1,
 	})
 	s.Created()
-	rumahRef := testutil.DecodeAs[domain.UmatReferensiResponse](s).Data
+	rumahRef := testutil.DecodeAs[refdomain.LookupResponse](s).Data
 
-	// Duplicate (category, code) -> 409 UMAT_REFERENSI_CONFLICT.
-	s.Request("/api/umat/referensi", http.MethodPost, domain.CreateUmatReferensiRequest{
+	// Duplicate (category, code) -> 409 REF_CONFLICT.
+	s.Request("/api/ref/lookups", http.MethodPost, refdomain.CreateLookupRequest{
+		Global:   true,
 		Category: "status_rumah",
 		Code:     "kontrak",
 		Label:    "Duplicate",
 	})
 	s.Conflict()
-	s.Equal("UMAT_REFERENSI_CONFLICT", s.GetErrorResponse().Error.Code)
+	s.Equal("REF_CODE_CONFLICT", s.GetErrorResponse().Error.Code)
 
-	// 3. Paroki-admin without write permission -> 403 on write.
+	// 3. Paroki-admin without global write permission -> 403 on global write.
 	s.loginViaOTP("parokiadmin-ref@paroki.org")
-	s.Request("/api/umat/referensi", http.MethodPost, domain.CreateUmatReferensiRequest{
+	s.Request("/api/ref/lookups", http.MethodPost, refdomain.CreateLookupRequest{
+		Global:   true,
 		Category: "agama",
 		Code:     "hindu",
 		Label:    "Hindu",
@@ -948,43 +982,39 @@ func (s *UmatSuite) TestUmatReferensi_Global_RBAC_FilterCode_AndInUseGuard() {
 
 	// 4. Regular user (user:user) -> 200 on search (including without X-Paroki-Id) & get, 403 on write.
 	s.loginViaOTP("user-ref@paroki.org")
-	s.Request("/api/umat/referensi/search", http.MethodPost, domain.SearchUmatReferensiRequest{
-		Filter: &domain.UmatReferensiSearchFilter{Category: "agama", Code: "katolik"},
+	s.Request("/api/ref/lookups/search", http.MethodPost, refdomain.SearchLookupsRequest{
+		Filter: &refdomain.LookupSearchFilter{Category: "agama", Code: "katolik"},
 	})
 	s.OK()
-	searchRes := testutil.DecodeAs[[]domain.UmatReferensiResponse](s).Data
+	searchRes := testutil.DecodeAs[[]refdomain.LookupResponse](s).Data
 	s.Len(searchRes, 1)
 	s.Equal("Katolik Global", searchRes[0].Label)
 
-	s.Request("/api/umat/referensi/"+globalAgama.ID.String(), http.MethodGet, nil)
+	s.Request("/api/ref/lookups/"+globalAgama.ID.String(), http.MethodGet, nil)
 	s.OK()
 
-	s.Request("/api/umat/referensi", http.MethodPost, domain.CreateUmatReferensiRequest{
+	s.Request("/api/ref/lookups", http.MethodPost, refdomain.CreateLookupRequest{
+		Global:   true,
 		Category: "agama",
 		Code:     "buddha",
 		Label:    "Buddha",
 	})
 	s.Forbidden()
-	s.Request("/api/umat/referensi/"+globalAgama.ID.String(), http.MethodPatch, domain.UpdateUmatReferensiRequest{Label: ptrStr("X")})
+	s.Request("/api/ref/lookups/"+globalAgama.ID.String(), http.MethodPatch, refdomain.UpdateLookupRequest{Label: ptrStr("X")})
 	s.Forbidden()
-	s.Request("/api/umat/referensi/"+globalAgama.ID.String(), http.MethodDelete, nil)
+	s.Request("/api/ref/lookups/"+globalAgama.ID.String(), http.MethodDelete, nil)
 	s.Forbidden()
 
-	// 5. umat:admin CANNOT write global referensi (403), but CAN use referensi in Keluarga/Umat.
+	// 5. umat:admin CANNOT write global lookup (403), but CAN use lookup in Keluarga/Umat.
 	s.loginViaOTP("umatadmin-ref@paroki.org")
 	s.SetHeader("X-Paroki-Id", paroki.ID.String())
-	s.Request("/api/umat/referensi", http.MethodPost, domain.CreateUmatReferensiRequest{
+	s.Request("/api/ref/lookups", http.MethodPost, refdomain.CreateLookupRequest{
+		Global:   true,
 		Category: "agama",
 		Code:     "buddha",
 		Label:    "Buddha",
 	})
 	s.Forbidden()
-
-	// Invalid category in search -> 422 VALIDATION_ERROR.
-	s.Request("/api/umat/referensi/search", http.MethodPost, domain.SearchUmatReferensiRequest{
-		Filter: &domain.UmatReferensiSearchFilter{Category: "bad_cat"},
-	})
-	s.UnprocessableEntity()
 
 	// Create Keluarga with unknown status_rumah -> 422 VALIDATION_ERROR.
 	s.Request("/api/umat/keluarga", http.MethodPost, domain.CreateKeluargaRequest{
@@ -1035,12 +1065,12 @@ func (s *UmatSuite) TestUmatReferensi_Global_RBAC_FilterCode_AndInUseGuard() {
 	s.OK()
 	s.Empty(testutil.DecodeAs[[]domain.UmatListItemResponse](s).Data)
 
-	// Delete status_rumah while in use (by keuskupan-admin) -> 409 UMAT_IN_USE.
+	// Delete status_rumah while in use (by keuskupan-admin) -> 409 REF_IN_USE.
 	s.loginViaOTP("keuskupanadmin-ref@paroki.org")
 	s.SetHeader("X-Paroki-Id", "")
-	s.Request("/api/umat/referensi/"+rumahRef.ID.String(), http.MethodDelete, nil)
+	s.Request("/api/ref/lookups/"+rumahRef.ID.String(), http.MethodDelete, nil)
 	s.Conflict()
-	s.Equal("UMAT_IN_USE", s.GetErrorResponse().Error.Code)
+	s.Equal("REF_IN_USE", s.GetErrorResponse().Error.Code)
 
 	// Delete Umat & Keluarga -> Delete status_rumah succeeds -> Re-create reactivates same ID.
 	s.loginViaOTP("umatadmin-ref@paroki.org")
@@ -1052,16 +1082,17 @@ func (s *UmatSuite) TestUmatReferensi_Global_RBAC_FilterCode_AndInUseGuard() {
 
 	s.loginViaOTP("keuskupanadmin-ref@paroki.org")
 	s.SetHeader("X-Paroki-Id", "")
-	s.Request("/api/umat/referensi/"+rumahRef.ID.String(), http.MethodDelete, nil)
+	s.Request("/api/ref/lookups/"+rumahRef.ID.String(), http.MethodDelete, nil)
 	s.NoContent()
 
-	s.Request("/api/umat/referensi", http.MethodPost, domain.CreateUmatReferensiRequest{
+	s.Request("/api/ref/lookups", http.MethodPost, refdomain.CreateLookupRequest{
+		Global:   true,
 		Category: "status_rumah",
 		Code:     "kontrak",
 		Label:    "Kontrak Reactivated",
 	})
 	s.Created()
-	reactivated := testutil.DecodeAs[domain.UmatReferensiResponse](s).Data
+	reactivated := testutil.DecodeAs[refdomain.LookupResponse](s).Data
 	s.Equal(rumahRef.ID, reactivated.ID)
 	s.Equal("Kontrak Reactivated", reactivated.Label)
 }

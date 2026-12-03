@@ -864,7 +864,7 @@ func (s *OrgFeatureSuite) TestDeleteOrganization_InUseWithEvent() {
 	// Active LiturgiBidang referencing orgRow.ID blocks deletion with 409 ORG_IN_USE.
 	bidangRow, err := s.client.LiturgiBidang.Create().
 		SetParokiID(parokiID).
-		SetRoleSlug("kor").
+		SetRole("kor").
 		SetOrgID(orgRow.ID).
 		Save(ctx)
 	s.Require().NoError(err)

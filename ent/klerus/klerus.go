@@ -122,6 +122,10 @@ var (
 	KodeValidator func(string) error
 	// NamaValidator is a validator for the "nama" field. It is called by the builders before save.
 	NamaValidator func(string) error
+	// TanggalLahirValidator is a validator for the "tanggal_lahir" field. It is called by the builders before save.
+	TanggalLahirValidator func(string) error
+	// TanggalTahbisanValidator is a validator for the "tanggal_tahbisan" field. It is called by the builders before save.
+	TanggalTahbisanValidator func(string) error
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() uuid.UUID
 )

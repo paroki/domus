@@ -2,6 +2,7 @@ package repo
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"slices"
 	"time"
@@ -56,11 +57,12 @@ func (r *Repository) FindUserByEmail(ctx context.Context, email string) (*ent.Us
 		Only(ctx)
 }
 
-// FindUserByEmailIncludeDeleted returns the user matching email, including soft-deleted records.
+// FindUserByEmailIncludeDeleted returns the most recent user matching email, including soft-deleted records.
 func (r *Repository) FindUserByEmailIncludeDeleted(ctx context.Context, email string) (*ent.User, error) {
 	return r.client.User.Query().
 		Where(user.EmailEQ(email)).
-		Only(ctx)
+		Order(ent.Desc(user.FieldCreatedAt), ent.Desc(user.FieldID)).
+		First(ctx)
 }
 
 // ReactivateUser restores a soft-deleted user to active status with fresh profile fields.
@@ -69,7 +71,7 @@ func (r *Repository) ReactivateUser(ctx context.Context, id uuid.UUID, name stri
 		ClearDeletedAt().
 		SetStatus(user.StatusActive).
 		SetOnboarded(false).
-		SetCantusAdmin(false).
+		SetRoles([]string{}).
 		SetName(name).
 		ClearGender().
 		ClearBirthDate().
@@ -96,11 +98,14 @@ func (r *Repository) FindUserByID(ctx context.Context, id uuid.UUID) (*ent.User,
 }
 
 // CreateUser inserts a new User record.
-func (r *Repository) CreateUser(ctx context.Context, email, name string, phone *string, cantusAdmin bool) (*ent.User, error) {
+func (r *Repository) CreateUser(ctx context.Context, email, name string, phone *string, roles []string) (*ent.User, error) {
+	if roles == nil {
+		roles = []string{}
+	}
 	q := r.client.User.Create().
 		SetEmail(email).
 		SetName(name).
-		SetCantusAdmin(cantusAdmin)
+		SetRoles(roles)
 	if phone != nil && *phone != "" {
 		q.SetPhone(*phone)
 	}
@@ -760,7 +765,7 @@ func (r *Repository) UpdateUser(
 	notifyPush *bool,
 	notifyWhatsapp *bool,
 	notifyTelegram *bool,
-	cantusAdmin *bool,
+	roles *[]string,
 ) (*ent.User, error) {
 	upd := r.client.User.UpdateOneID(id)
 	if email != nil {
@@ -829,8 +834,12 @@ func (r *Repository) UpdateUser(
 	if notifyTelegram != nil {
 		upd.SetNotifyTelegram(*notifyTelegram)
 	}
-	if cantusAdmin != nil {
-		upd.SetCantusAdmin(*cantusAdmin)
+	if roles != nil {
+		r := *roles
+		if r == nil {
+			r = []string{}
+		}
+		upd.SetRoles(r)
 	}
 	return upd.Save(ctx)
 }
@@ -1045,7 +1054,7 @@ func (r *Repository) SearchUsers(
 	ctx context.Context,
 	q string,
 	status string,
-	cantusAdmin *bool,
+	role string,
 	cursorCreatedAt *time.Time,
 	cursorID *uuid.UUID,
 	limit int,
@@ -1060,8 +1069,14 @@ func (r *Repository) SearchUsers(
 	if status != "" {
 		query = query.Where(user.StatusEQ(user.Status(status)))
 	}
-	if cantusAdmin != nil {
-		query = query.Where(user.CantusAdminEQ(*cantusAdmin))
+	if role != "" {
+		if raw, err := json.Marshal([]string{role}); err == nil {
+			query = query.Where(func(s *sql.Selector) {
+				s.Where(sql.P(func(b *sql.Builder) {
+					b.Ident(s.C(user.FieldRoles)).WriteString(" @> ").Arg(string(raw)).WriteString("::jsonb")
+				}))
+			})
+		}
 	}
 	if cursorCreatedAt != nil && cursorID != nil {
 		query = query.Where(user.Or(

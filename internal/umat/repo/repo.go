@@ -46,7 +46,7 @@ type KeluargaFilter struct {
 	Q            string
 	WilayahID    *uuid.UUID
 	LingkunganID *uuid.UUID
-	Aktif        *bool
+	Active       *bool
 	NomorKKHash  string
 	NamaKeluarga string
 	Sort         string
@@ -92,8 +92,8 @@ func (r *Repository) SearchKeluarga(ctx context.Context, parokiID uuid.UUID, f K
 	if f.LingkunganID != nil && *f.LingkunganID != uuid.Nil {
 		q = q.Where(keluarga.LingkunganIDEQ(*f.LingkunganID))
 	}
-	if f.Aktif != nil {
-		q = q.Where(keluarga.AktifEQ(*f.Aktif))
+	if f.Active != nil {
+		q = q.Where(keluarga.ActiveEQ(*f.Active))
 	}
 	if f.NomorKKHash != "" {
 		q = q.Where(keluarga.NomorKkHashEQ(f.NomorKKHash))
@@ -151,9 +151,57 @@ func (r *Repository) UpdateKeluarga(ctx context.Context, id uuid.UUID, build fun
 	return build(r.client.Keluarga.UpdateOneID(id)).Save(ctx)
 }
 
-// SoftDeleteKeluarga sets deleted_at and aktif=false on a Keluarga.
+// SoftDeleteKeluarga sets deleted_at and active=false on a Keluarga.
 func (r *Repository) SoftDeleteKeluarga(ctx context.Context, id uuid.UUID, at time.Time) error {
-	return r.client.Keluarga.UpdateOneID(id).SetDeletedAt(at).SetAktif(false).Exec(ctx)
+	return r.client.Keluarga.UpdateOneID(id).SetDeletedAt(at).SetActive(false).Exec(ctx)
+}
+
+// IsLookupInUse reports whether any non-deleted Keluarga or Umat row references code for category.
+// If parokiID is non-nil, only rows belonging to that parish are checked.
+func (r *Repository) IsLookupInUse(ctx context.Context, parokiID *uuid.UUID, category, code string) (bool, error) {
+	switch category {
+	case "status_rumah", "status_ekonomi":
+		q := r.client.Keluarga.Query().Where(keluarga.DeletedAtIsNil())
+		if parokiID != nil && *parokiID != uuid.Nil {
+			q = q.Where(keluarga.ParokiIDEQ(*parokiID))
+		}
+		if category == "status_rumah" {
+			q = q.Where(keluarga.StatusRumahEQ(code))
+		} else {
+			q = q.Where(keluarga.StatusEkonomiEQ(code))
+		}
+		return q.Exist(ctx)
+	default:
+		q := r.client.Umat.Query().Where(umat.DeletedAtIsNil())
+		if parokiID != nil && *parokiID != uuid.Nil {
+			q = q.Where(umat.ParokiIDEQ(*parokiID))
+		}
+		switch category {
+		case "agama":
+			q = q.Where(umat.AgamaEQ(code))
+		case "golongan_darah":
+			q = q.Where(umat.GolonganDarahEQ(code))
+		case "suku":
+			q = q.Where(umat.SukuEQ(code))
+		case "hubungan_keluarga":
+			q = q.Where(umat.HubunganKeluargaEQ(code))
+		case "status_pernikahan":
+			q = q.Where(umat.StatusPernikahanEQ(code))
+		case "pendidikan":
+			q = q.Where(umat.PendidikanEQ(code))
+		case "pekerjaan":
+			q = q.Where(umat.PekerjaanEQ(code))
+		case "profesi":
+			q = q.Where(umat.ProfesiEQ(code))
+		case "disabilitas":
+			q = q.Where(umat.DisabilitasEQ(code))
+		case "aktivitas_sosial":
+			q = q.Where(umat.AktivitasSosialEQ(code))
+		default:
+			return false, nil
+		}
+		return q.Exist(ctx)
+	}
 }
 
 // HasActiveUmatByKeluarga reports whether any non-deleted Umat references keluargaID in parokiID.

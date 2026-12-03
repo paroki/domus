@@ -9,7 +9,6 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/paroki/domus/ent"
-	"github.com/paroki/domus/ent/liturgibidang"
 	"github.com/paroki/domus/internal/event"
 	"github.com/paroki/domus/internal/liturgi/domain"
 	"github.com/paroki/domus/internal/liturgi/repo"
@@ -145,7 +144,7 @@ func (s *Service) ListBidang(ctx context.Context, p authx.Principal) ([]domain.L
 	orgIDs := make([]uuid.UUID, 0, len(rows))
 	userIDs := make([]uuid.UUID, 0, len(rows))
 	for _, row := range rows {
-		bySlug[string(row.RoleSlug)] = row
+		bySlug[row.Role] = row
 		if row.OrgID != nil {
 			orgIDs = append(orgIDs, *row.OrgID)
 		}
@@ -264,7 +263,7 @@ func (s *Service) UpdateBidang(
 	if _, err := s.repo.UpsertBidang(
 		ctx,
 		p.ParokiID,
-		liturgibidang.RoleSlug(roleSlug),
+		roleSlug,
 		orgID,
 		clearOrg,
 		leaderUserID,
@@ -458,7 +457,7 @@ func (s *Service) ListMyTugas(
 	}
 	bidangOrgByRole := make(map[string]*uuid.UUID, len(bidangRows))
 	for _, m := range bidangRows {
-		bidangOrgByRole[string(m.RoleSlug)] = m.OrgID
+		bidangOrgByRole[m.Role] = m.OrgID
 	}
 	canManageRole := make(map[string]bool, len(domain.BidangRoles))
 	for _, roleSlug := range domain.BidangRoles {

@@ -59,7 +59,7 @@ type UserResponse struct {
 	VerifiedAt         *time.Time             `json:"verifiedAt,omitempty"`
 	UmatID             *uuid.UUID             `json:"umatId,omitempty"`
 	NomorInduk         *string                `json:"nomorInduk,omitempty"`
-	IsCantusAdmin      bool                   `json:"isCantusAdmin"`
+	GlobalRoles        []string               `json:"globalRoles"`
 	LinkedProviders    []string               `json:"linkedProviders,omitempty"`
 	ActiveKeuskupanID  *uuid.UUID             `json:"activeKeuskupanId,omitempty"`
 	ActiveParokiID     *uuid.UUID             `json:"activeParokiId,omitempty"`
@@ -198,8 +198,8 @@ type SearchTokensRequest struct {
 
 // UserSearchFilter filters the admin user directory search.
 type UserSearchFilter struct {
-	Status      string `json:"status,omitempty" validate:"omitempty,oneof=active disabled"`
-	CantusAdmin *bool  `json:"cantusAdmin,omitempty"`
+	Status string `json:"status,omitempty" validate:"omitempty,oneof=active disabled"`
+	Role   string `json:"role,omitempty"`
 }
 
 // SearchUsersRequest searches the user directory with optional query, filter, and cursor pagination.
@@ -210,22 +210,22 @@ type SearchUsersRequest struct {
 	Limit  int               `json:"limit,omitempty" validate:"omitempty,min=1,max=100"`
 }
 
-// AdminCreateUserRequest creates a new user (and optionally appoints Super Admin or Cantus Admin).
+// AdminCreateUserRequest creates a new user and assigns global roles.
 type AdminCreateUserRequest struct {
-	Email         string  `json:"email" validate:"required,email"`
-	Name          string  `json:"name" validate:"required,min=1"`
-	Phone         *string `json:"phone,omitempty"`
-	IsSuperAdmin  bool    `json:"isSuperAdmin"`
-	IsCantusAdmin bool    `json:"isCantusAdmin,omitempty"`
+	Email        string   `json:"email" validate:"required,email"`
+	Name         string   `json:"name" validate:"required,min=1"`
+	Phone        *string  `json:"phone,omitempty"`
+	IsSuperAdmin bool     `json:"isSuperAdmin"`
+	GlobalRoles  []string `json:"globalRoles,omitempty"`
 }
 
-// AdminUpdateUserRequest updates user profile, status, Super Admin, or Cantus Admin role.
+// AdminUpdateUserRequest updates user profile, status, Super Admin, or global specialist roles.
 type AdminUpdateUserRequest struct {
-	Name          *string `json:"name,omitempty" validate:"omitempty,min=1"`
-	Phone         *string `json:"phone,omitempty"`
-	Status        *string `json:"status,omitempty" validate:"omitempty,oneof=active disabled"`
-	IsSuperAdmin  *bool   `json:"isSuperAdmin,omitempty"`
-	IsCantusAdmin *bool   `json:"isCantusAdmin,omitempty"`
+	Name         *string   `json:"name,omitempty" validate:"omitempty,min=1"`
+	Phone        *string   `json:"phone,omitempty"`
+	Status       *string   `json:"status,omitempty" validate:"omitempty,oneof=active disabled"`
+	IsSuperAdmin *bool     `json:"isSuperAdmin,omitempty"`
+	GlobalRoles  *[]string `json:"globalRoles,omitempty"`
 }
 
 // RegisterDeviceTokenRequest registers or updates a native or web push device token for the current user.

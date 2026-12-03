@@ -18,7 +18,7 @@ type Keluarga struct {
 // Annotations returns the table annotations for Keluarga.
 func (Keluarga) Annotations() []schema.Annotation {
 	return []schema.Annotation{
-		entsql.Annotation{Table: "keluarga"},
+		entsql.Annotation{Table: "umat_keluarga"},
 	}
 }
 
@@ -48,7 +48,7 @@ func (Keluarga) Fields() []ent.Field {
 		field.String("kode_pos").Optional().Nillable(),
 		field.String("status_rumah").Optional().Nillable(),
 		field.String("status_ekonomi").Optional().Nillable(),
-		field.Bool("aktif").Default(true),
+		field.Bool("active").Default(true),
 		field.String("catatan").Optional().Nillable(),
 	}
 }
@@ -56,8 +56,10 @@ func (Keluarga) Fields() []ent.Field {
 // Edges returns the intra-feature edges of the Keluarga entity.
 func (Keluarga) Edges() []ent.Edge {
 	return []ent.Edge{
-		edge.To("anggota", Umat.Type),
-		edge.To("dokumen", UmatDokumen.Type),
+		edge.To("anggota", Umat.Type).
+			Annotations(entsql.OnDelete(entsql.SetNull)),
+		edge.To("dokumen", UmatDokumen.Type).
+			Annotations(entsql.OnDelete(entsql.Cascade)),
 	}
 }
 
@@ -67,12 +69,12 @@ func (Keluarga) Indexes() []ent.Index {
 		index.Fields("paroki_id", "nomor_registrasi").
 			Unique().
 			Annotations(entsql.IndexWhere("deleted_at IS NULL")).
-			StorageKey("keluarga_paroki_nomor_registrasi_active"),
+			StorageKey("umat_keluarga_paroki_nomor_registrasi_active"),
 		index.Fields("paroki_id", "nomor_kk_hash").
 			Unique().
 			Annotations(entsql.IndexWhere("nomor_kk_hash IS NOT NULL AND deleted_at IS NULL")).
-			StorageKey("keluarga_paroki_nomor_kk_hash_active"),
-		index.Fields("paroki_id", "wilayah_id", "lingkungan_id", "aktif"),
+			StorageKey("umat_keluarga_paroki_nomor_kk_hash_active"),
+		index.Fields("paroki_id", "wilayah_id", "lingkungan_id", "active"),
 		index.Fields("paroki_id", "lingkungan_id"),
 		index.Fields("kota_id"),
 		index.Fields("kecamatan_id"),

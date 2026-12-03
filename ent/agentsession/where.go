@@ -506,26 +506,6 @@ func ProviderIDNotIn(vs ...uuid.UUID) predicate.AgentSession {
 	return predicate.AgentSession(sql.FieldNotIn(FieldProviderID, vs...))
 }
 
-// ProviderIDGT applies the GT predicate on the "provider_id" field.
-func ProviderIDGT(v uuid.UUID) predicate.AgentSession {
-	return predicate.AgentSession(sql.FieldGT(FieldProviderID, v))
-}
-
-// ProviderIDGTE applies the GTE predicate on the "provider_id" field.
-func ProviderIDGTE(v uuid.UUID) predicate.AgentSession {
-	return predicate.AgentSession(sql.FieldGTE(FieldProviderID, v))
-}
-
-// ProviderIDLT applies the LT predicate on the "provider_id" field.
-func ProviderIDLT(v uuid.UUID) predicate.AgentSession {
-	return predicate.AgentSession(sql.FieldLT(FieldProviderID, v))
-}
-
-// ProviderIDLTE applies the LTE predicate on the "provider_id" field.
-func ProviderIDLTE(v uuid.UUID) predicate.AgentSession {
-	return predicate.AgentSession(sql.FieldLTE(FieldProviderID, v))
-}
-
 // ProviderIDIsNil applies the IsNil predicate on the "provider_id" field.
 func ProviderIDIsNil() predicate.AgentSession {
 	return predicate.AgentSession(sql.FieldIsNull(FieldProviderID))
@@ -651,6 +631,29 @@ func LastMessageAtLTE(v time.Time) predicate.AgentSession {
 	return predicate.AgentSession(sql.FieldLTE(FieldLastMessageAt, v))
 }
 
+// HasProvider applies the HasEdge predicate on the "provider" edge.
+func HasProvider() predicate.AgentSession {
+	return predicate.AgentSession(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, ProviderTable, ProviderColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasProviderWith applies the HasEdge predicate on the "provider" edge with a given conditions (other predicates).
+func HasProviderWith(preds ...predicate.AgentProvider) predicate.AgentSession {
+	return predicate.AgentSession(func(s *sql.Selector) {
+		step := newProviderStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
 // HasMessages applies the HasEdge predicate on the "messages" edge.
 func HasMessages() predicate.AgentSession {
 	return predicate.AgentSession(func(s *sql.Selector) {
@@ -666,6 +669,29 @@ func HasMessages() predicate.AgentSession {
 func HasMessagesWith(preds ...predicate.AgentMessage) predicate.AgentSession {
 	return predicate.AgentSession(func(s *sql.Selector) {
 		step := newMessagesStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasMemories applies the HasEdge predicate on the "memories" edge.
+func HasMemories() predicate.AgentSession {
+	return predicate.AgentSession(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, MemoriesTable, MemoriesColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasMemoriesWith applies the HasEdge predicate on the "memories" edge with a given conditions (other predicates).
+func HasMemoriesWith(preds ...predicate.AgentMemory) predicate.AgentSession {
+	return predicate.AgentSession(func(s *sql.Selector) {
+		step := newMemoriesStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)

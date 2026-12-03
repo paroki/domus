@@ -2,6 +2,8 @@ package schema
 
 import (
 	"entgo.io/ent"
+	"entgo.io/ent/dialect/entsql"
+	"entgo.io/ent/schema"
 	"entgo.io/ent/schema/field"
 	"entgo.io/ent/schema/index"
 )
@@ -9,6 +11,13 @@ import (
 // CasbinRule stores Casbin policy and role-grouping tuples.
 type CasbinRule struct {
 	ent.Schema
+}
+
+// Annotations returns the table annotations for CasbinRule.
+func (CasbinRule) Annotations() []schema.Annotation {
+	return []schema.Annotation{
+		entsql.Annotation{Table: "app_casbin_rules"},
+	}
 }
 
 // Mixin returns the shared mixins for CasbinRule.
@@ -31,9 +40,9 @@ func (CasbinRule) Fields() []ent.Field {
 	}
 }
 
-// Indexes returns the composite lookup index for CasbinRule.
+// Indexes returns the unique policy tuple index for CasbinRule.
 func (CasbinRule) Indexes() []ent.Index {
 	return []ent.Index{
-		index.Fields("ptype", "v0", "v1", "v2", "v3"),
+		index.Fields("ptype", "v0", "v1", "v2", "v3", "v4", "v5").Unique(),
 	}
 }

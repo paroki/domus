@@ -2,6 +2,8 @@ package schema
 
 import (
 	"entgo.io/ent"
+	"entgo.io/ent/dialect/entsql"
+	"entgo.io/ent/schema"
 	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
 	"entgo.io/ent/schema/index"
@@ -11,6 +13,13 @@ import (
 // UserAccount links an external identity provider account to a User.
 type UserAccount struct {
 	ent.Schema
+}
+
+// Annotations returns the table annotations for UserAccount.
+func (UserAccount) Annotations() []schema.Annotation {
+	return []schema.Annotation{
+		entsql.Annotation{Table: "user_accounts"},
+	}
 }
 
 // Mixin returns the shared mixins for UserAccount.

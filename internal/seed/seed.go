@@ -229,7 +229,7 @@ func RunSnapshot(ctx context.Context, db *sql.DB, snap *Snapshot, opts Options) 
 	if rep.Kota, err = seedKota(ctx, tx, snap.Kota, now, opts.Update); err != nil {
 		return Report{}, fmt.Errorf("seed kota: %w", err)
 	}
-	kotaIDs, err := loadCodeIDMap(ctx, tx, "SELECT kode, id FROM kota")
+	kotaIDs, err := loadCodeIDMap(ctx, tx, "SELECT kode, id FROM ref_kota WHERE deleted_at IS NULL")
 	if err != nil {
 		return Report{}, fmt.Errorf("load kota ids: %w", err)
 	}
@@ -238,7 +238,7 @@ func RunSnapshot(ctx context.Context, db *sql.DB, snap *Snapshot, opts Options) 
 	if rep.Kecamatan, err = seedKecamatan(ctx, tx, snap.Kecamatan, kotaIDs, now, opts.Update); err != nil {
 		return Report{}, fmt.Errorf("seed kecamatan: %w", err)
 	}
-	kecIDs, err := loadCodeIDMap(ctx, tx, "SELECT kode, id FROM kecamatan")
+	kecIDs, err := loadCodeIDMap(ctx, tx, "SELECT kode, id FROM ref_kecamatan WHERE deleted_at IS NULL")
 	if err != nil {
 		return Report{}, fmt.Errorf("load kecamatan ids: %w", err)
 	}
@@ -247,7 +247,7 @@ func RunSnapshot(ctx context.Context, db *sql.DB, snap *Snapshot, opts Options) 
 	if rep.Kelurahan, err = seedKelurahan(ctx, tx, snap.Kelurahan, kecIDs, now, opts.Update); err != nil {
 		return Report{}, fmt.Errorf("seed kelurahan: %w", err)
 	}
-	kelIDs, err := loadCodeIDMap(ctx, tx, "SELECT kode, id FROM kelurahan")
+	kelIDs, err := loadCodeIDMap(ctx, tx, "SELECT kode, id FROM ref_kelurahan WHERE deleted_at IS NULL")
 	if err != nil {
 		return Report{}, fmt.Errorf("load kelurahan ids: %w", err)
 	}
@@ -261,7 +261,7 @@ func RunSnapshot(ctx context.Context, db *sql.DB, snap *Snapshot, opts Options) 
 	if rep.Keuskupan, err = seedKeuskupan(ctx, tx, snap.Keuskupan, now, opts.Update); err != nil {
 		return Report{}, fmt.Errorf("seed keuskupan: %w", err)
 	}
-	keuskupanIDs, err := loadCodeIDMap(ctx, tx, "SELECT kode, id FROM keuskupan")
+	keuskupanIDs, err := loadCodeIDMap(ctx, tx, "SELECT kode, id FROM ref_keuskupan WHERE deleted_at IS NULL")
 	if err != nil {
 		return Report{}, fmt.Errorf("load keuskupan ids: %w", err)
 	}
@@ -270,7 +270,7 @@ func RunSnapshot(ctx context.Context, db *sql.DB, snap *Snapshot, opts Options) 
 	if rep.Kevikepan, err = seedKevikepan(ctx, tx, snap.Kevikepan, keuskupanIDs, now, opts.Update); err != nil {
 		return Report{}, fmt.Errorf("seed kevikepan: %w", err)
 	}
-	kevikepanIDs, err := loadScopedCodeIDMap(ctx, tx, "SELECT keuskupan_id, kode, id FROM kevikepan")
+	kevikepanIDs, err := loadScopedCodeIDMap(ctx, tx, "SELECT keuskupan_id, kode, id FROM ref_kevikepan WHERE deleted_at IS NULL")
 	if err != nil {
 		return Report{}, fmt.Errorf("load kevikepan ids: %w", err)
 	}
@@ -279,7 +279,7 @@ func RunSnapshot(ctx context.Context, db *sql.DB, snap *Snapshot, opts Options) 
 	if rep.Paroki, err = seedParoki(ctx, tx, snap.Paroki, keuskupanIDs, kevikepanIDs, kotaIDs, kecIDs, kelIDs, now, opts.Update); err != nil {
 		return Report{}, fmt.Errorf("seed paroki: %w", err)
 	}
-	parokiIDs, err := loadCodeIDMap(ctx, tx, "SELECT kode, id FROM paroki")
+	parokiIDs, err := loadCodeIDMap(ctx, tx, "SELECT kode, id FROM ref_paroki WHERE deleted_at IS NULL")
 	if err != nil {
 		return Report{}, fmt.Errorf("load paroki ids: %w", err)
 	}
@@ -292,7 +292,7 @@ func RunSnapshot(ctx context.Context, db *sql.DB, snap *Snapshot, opts Options) 
 	if rep.Wilayah, err = seedWilayah(ctx, tx, snap.Wilayah, parokiIDs, now, opts.Update); err != nil {
 		return Report{}, fmt.Errorf("seed wilayah: %w", err)
 	}
-	wilayahIDs, err := loadScopedCodeIDMap(ctx, tx, "SELECT paroki_id, kode, id FROM wilayah")
+	wilayahIDs, err := loadScopedCodeIDMap(ctx, tx, "SELECT paroki_id, kode, id FROM tenant_wilayah WHERE deleted_at IS NULL")
 	if err != nil {
 		return Report{}, fmt.Errorf("load wilayah ids: %w", err)
 	}
@@ -429,11 +429,11 @@ func seedKota(ctx context.Context, tx *sql.Tx, items []KotaRow, now time.Time, u
 	for _, it := range items {
 		rows = append(rows, []any{newID(), now, now, it.Kode, it.Slug, it.Nama, true})
 	}
-	suffix := "ON CONFLICT (kode) DO NOTHING"
+	suffix := "ON CONFLICT (kode) WHERE deleted_at IS NULL DO NOTHING"
 	if update {
-		suffix = "ON CONFLICT (kode) DO UPDATE SET slug = EXCLUDED.slug, nama = EXCLUDED.nama, updated_at = EXCLUDED.updated_at"
+		suffix = "ON CONFLICT (kode) WHERE deleted_at IS NULL DO UPDATE SET slug = EXCLUDED.slug, nama = EXCLUDED.nama, updated_at = EXCLUDED.updated_at"
 	}
-	return execBatchedInsert(ctx, tx, "INSERT INTO kota (id, created_at, updated_at, kode, slug, nama, active) VALUES ", 7, suffix, rows)
+	return execBatchedInsert(ctx, tx, "INSERT INTO ref_kota (id, created_at, updated_at, kode, slug, nama, active) VALUES ", 7, suffix, rows)
 }
 
 func seedKecamatan(ctx context.Context, tx *sql.Tx, items []KecamatanRow, kotaIDs map[int]uuid.UUID, now time.Time, update bool) (int64, error) {
@@ -445,11 +445,11 @@ func seedKecamatan(ctx context.Context, tx *sql.Tx, items []KecamatanRow, kotaID
 		}
 		rows = append(rows, []any{newID(), now, now, kotaID, it.Kode, it.Slug, it.Nama, true})
 	}
-	suffix := "ON CONFLICT (kota_id, kode) DO NOTHING"
+	suffix := "ON CONFLICT (kota_id, kode) WHERE deleted_at IS NULL DO NOTHING"
 	if update {
-		suffix = "ON CONFLICT (kota_id, kode) DO UPDATE SET slug = EXCLUDED.slug, nama = EXCLUDED.nama, updated_at = EXCLUDED.updated_at"
+		suffix = "ON CONFLICT (kota_id, kode) WHERE deleted_at IS NULL DO UPDATE SET slug = EXCLUDED.slug, nama = EXCLUDED.nama, updated_at = EXCLUDED.updated_at"
 	}
-	return execBatchedInsert(ctx, tx, "INSERT INTO kecamatan (id, created_at, updated_at, kota_id, kode, slug, nama, active) VALUES ", 8, suffix, rows)
+	return execBatchedInsert(ctx, tx, "INSERT INTO ref_kecamatan (id, created_at, updated_at, kota_id, kode, slug, nama, active) VALUES ", 8, suffix, rows)
 }
 
 func seedKelurahan(ctx context.Context, tx *sql.Tx, items []KelurahanRow, kecIDs map[int]uuid.UUID, now time.Time, update bool) (int64, error) {
@@ -461,11 +461,11 @@ func seedKelurahan(ctx context.Context, tx *sql.Tx, items []KelurahanRow, kecIDs
 		}
 		rows = append(rows, []any{newID(), now, now, kecID, it.Kode, it.Slug, it.Nama, it.KodePos, true})
 	}
-	suffix := "ON CONFLICT (kecamatan_id, kode) DO NOTHING"
+	suffix := "ON CONFLICT (kecamatan_id, kode) WHERE deleted_at IS NULL DO NOTHING"
 	if update {
-		suffix = "ON CONFLICT (kecamatan_id, kode) DO UPDATE SET slug = EXCLUDED.slug, nama = EXCLUDED.nama, kode_pos = EXCLUDED.kode_pos, updated_at = EXCLUDED.updated_at"
+		suffix = "ON CONFLICT (kecamatan_id, kode) WHERE deleted_at IS NULL DO UPDATE SET slug = EXCLUDED.slug, nama = EXCLUDED.nama, kode_pos = EXCLUDED.kode_pos, updated_at = EXCLUDED.updated_at"
 	}
-	return execBatchedInsert(ctx, tx, "INSERT INTO kelurahan (id, created_at, updated_at, kecamatan_id, kode, slug, nama, kode_pos, active) VALUES ", 9, suffix, rows)
+	return execBatchedInsert(ctx, tx, "INSERT INTO ref_kelurahan (id, created_at, updated_at, kecamatan_id, kode, slug, nama, kode_pos, active) VALUES ", 9, suffix, rows)
 }
 
 func seedLookups(ctx context.Context, tx *sql.Tx, items []LookupRow, now time.Time, update bool) (int64, error) {
@@ -473,11 +473,11 @@ func seedLookups(ctx context.Context, tx *sql.Tx, items []LookupRow, now time.Ti
 	for _, it := range items {
 		rows = append(rows, []any{newID(), now, now, nil, it.Category, it.Code, it.Label, it.SortOrder, true})
 	}
-	suffix := "ON CONFLICT (category, code) WHERE paroki_id IS NULL DO NOTHING"
+	suffix := "ON CONFLICT (category, code) WHERE paroki_id IS NULL AND deleted_at IS NULL DO NOTHING"
 	if update {
-		suffix = "ON CONFLICT (category, code) WHERE paroki_id IS NULL DO UPDATE SET label = EXCLUDED.label, sort_order = EXCLUDED.sort_order, updated_at = EXCLUDED.updated_at"
+		suffix = "ON CONFLICT (category, code) WHERE paroki_id IS NULL AND deleted_at IS NULL DO UPDATE SET label = EXCLUDED.label, sort_order = EXCLUDED.sort_order, updated_at = EXCLUDED.updated_at"
 	}
-	return execBatchedInsert(ctx, tx, "INSERT INTO lookups (id, created_at, updated_at, paroki_id, category, code, label, sort_order, active) VALUES ", 9, suffix, rows)
+	return execBatchedInsert(ctx, tx, "INSERT INTO ref_lookups (id, created_at, updated_at, paroki_id, category, code, label, sort_order, active) VALUES ", 9, suffix, rows)
 }
 
 func seedKeuskupan(ctx context.Context, tx *sql.Tx, items []KeuskupanRow, now time.Time, update bool) (int64, error) {
@@ -485,11 +485,11 @@ func seedKeuskupan(ctx context.Context, tx *sql.Tx, items []KeuskupanRow, now ti
 	for _, it := range items {
 		rows = append(rows, []any{newID(), now, now, it.Kode, it.Slug, it.Nama, true})
 	}
-	suffix := "ON CONFLICT (kode) DO NOTHING"
+	suffix := "ON CONFLICT (kode) WHERE deleted_at IS NULL DO NOTHING"
 	if update {
-		suffix = "ON CONFLICT (kode) DO UPDATE SET slug = EXCLUDED.slug, nama = EXCLUDED.nama, updated_at = EXCLUDED.updated_at"
+		suffix = "ON CONFLICT (kode) WHERE deleted_at IS NULL DO UPDATE SET slug = EXCLUDED.slug, nama = EXCLUDED.nama, updated_at = EXCLUDED.updated_at"
 	}
-	return execBatchedInsert(ctx, tx, "INSERT INTO keuskupan (id, created_at, updated_at, kode, slug, nama, active) VALUES ", 7, suffix, rows)
+	return execBatchedInsert(ctx, tx, "INSERT INTO ref_keuskupan (id, created_at, updated_at, kode, slug, nama, active) VALUES ", 7, suffix, rows)
 }
 
 func seedKevikepan(ctx context.Context, tx *sql.Tx, items []KevikepanRow, keuskupanIDs map[int]uuid.UUID, now time.Time, update bool) (int64, error) {
@@ -501,11 +501,11 @@ func seedKevikepan(ctx context.Context, tx *sql.Tx, items []KevikepanRow, keusku
 		}
 		rows = append(rows, []any{newID(), now, now, keuskupanID, it.Kode, it.Slug, it.Nama, true})
 	}
-	suffix := "ON CONFLICT (keuskupan_id, kode) DO NOTHING"
+	suffix := "ON CONFLICT (keuskupan_id, kode) WHERE deleted_at IS NULL DO NOTHING"
 	if update {
-		suffix = "ON CONFLICT (keuskupan_id, kode) DO UPDATE SET slug = EXCLUDED.slug, nama = EXCLUDED.nama, updated_at = EXCLUDED.updated_at"
+		suffix = "ON CONFLICT (keuskupan_id, kode) WHERE deleted_at IS NULL DO UPDATE SET slug = EXCLUDED.slug, nama = EXCLUDED.nama, updated_at = EXCLUDED.updated_at"
 	}
-	return execBatchedInsert(ctx, tx, "INSERT INTO kevikepan (id, created_at, updated_at, keuskupan_id, kode, slug, nama, active) VALUES ", 8, suffix, rows)
+	return execBatchedInsert(ctx, tx, "INSERT INTO ref_kevikepan (id, created_at, updated_at, keuskupan_id, kode, slug, nama, active) VALUES ", 8, suffix, rows)
 }
 
 func optUUID(m map[int]uuid.UUID, code *int) *uuid.UUID {
@@ -571,9 +571,9 @@ func seedParoki(
 			active,
 		})
 	}
-	suffix := "ON CONFLICT (kode) DO NOTHING"
+	suffix := "ON CONFLICT (kode) WHERE deleted_at IS NULL DO NOTHING"
 	if update {
-		suffix = `ON CONFLICT (kode) DO UPDATE SET
+		suffix = `ON CONFLICT (kode) WHERE deleted_at IS NULL DO UPDATE SET
 			keuskupan_id = EXCLUDED.keuskupan_id,
 			kevikepan_id = EXCLUDED.kevikepan_id,
 			slug = EXCLUDED.slug,
@@ -593,14 +593,14 @@ func seedParoki(
 			active = EXCLUDED.active,
 			updated_at = EXCLUDED.updated_at`
 	}
-	prefix := "INSERT INTO paroki (id, created_at, updated_at, keuskupan_id, kevikepan_id, kode, slug, kode_resmi, nama, pelindung, alamat, kota_id, kecamatan_id, kelurahan_id, telepon, fax, email, latitude, longitude, status_paroki, active) VALUES "
+	prefix := "INSERT INTO ref_paroki (id, created_at, updated_at, keuskupan_id, kevikepan_id, kode, slug, kode_resmi, nama, pelindung, alamat, kota_id, kecamatan_id, kelurahan_id, telepon, fax, email, latitude, longitude, status_paroki, active) VALUES "
 	return execBatchedInsert(ctx, tx, prefix, 21, suffix, rows)
 }
 
 func linkParokiInduk(ctx context.Context, tx *sql.Tx, items []ParokiRow, parokiIDs map[int]uuid.UUID, now time.Time, update bool) error {
-	query := "UPDATE paroki SET induk_id = $1, updated_at = $2 WHERE id = $3 AND induk_id IS NULL"
+	query := "UPDATE ref_paroki SET induk_id = $1, updated_at = $2 WHERE id = $3 AND induk_id IS NULL"
 	if update {
-		query = "UPDATE paroki SET induk_id = $1, updated_at = $2 WHERE id = $3"
+		query = "UPDATE ref_paroki SET induk_id = $1, updated_at = $2 WHERE id = $3"
 	}
 	for _, it := range items {
 		if it.IndukKode == nil {
@@ -631,11 +631,11 @@ func seedWilayah(ctx context.Context, tx *sql.Tx, items []WilayahRow, parokiIDs 
 		}
 		rows = append(rows, []any{newID(), now, now, parokiID, jenis, it.Kode, it.Slug, it.Nama, true})
 	}
-	suffix := "ON CONFLICT (paroki_id, kode) DO NOTHING"
+	suffix := "ON CONFLICT (paroki_id, kode) WHERE deleted_at IS NULL DO NOTHING"
 	if update {
-		suffix = "ON CONFLICT (paroki_id, kode) DO UPDATE SET jenis = EXCLUDED.jenis, slug = EXCLUDED.slug, nama = EXCLUDED.nama, updated_at = EXCLUDED.updated_at"
+		suffix = "ON CONFLICT (paroki_id, kode) WHERE deleted_at IS NULL DO UPDATE SET jenis = EXCLUDED.jenis, slug = EXCLUDED.slug, nama = EXCLUDED.nama, updated_at = EXCLUDED.updated_at"
 	}
-	return execBatchedInsert(ctx, tx, "INSERT INTO wilayah (id, created_at, updated_at, paroki_id, jenis, kode, slug, nama, active) VALUES ", 9, suffix, rows)
+	return execBatchedInsert(ctx, tx, "INSERT INTO tenant_wilayah (id, created_at, updated_at, paroki_id, jenis, kode, slug, nama, active) VALUES ", 9, suffix, rows)
 }
 
 func seedLingkungan(ctx context.Context, tx *sql.Tx, items []LingkunganRow, parokiIDs map[int]uuid.UUID, wilayahIDs map[scopedKey]uuid.UUID, now time.Time, update bool) (int64, error) {
@@ -651,21 +651,17 @@ func seedLingkungan(ctx context.Context, tx *sql.Tx, items []LingkunganRow, paro
 		}
 		rows = append(rows, []any{newID(), now, now, parokiID, wilayahID, it.Kode, it.Slug, it.Nama, true})
 	}
-	suffix := "ON CONFLICT (paroki_id, kode) DO NOTHING"
+	suffix := "ON CONFLICT (paroki_id, kode) WHERE deleted_at IS NULL DO NOTHING"
 	if update {
-		suffix = "ON CONFLICT (paroki_id, kode) DO UPDATE SET wilayah_id = EXCLUDED.wilayah_id, slug = EXCLUDED.slug, nama = EXCLUDED.nama, updated_at = EXCLUDED.updated_at"
+		suffix = "ON CONFLICT (paroki_id, kode) WHERE deleted_at IS NULL DO UPDATE SET wilayah_id = EXCLUDED.wilayah_id, slug = EXCLUDED.slug, nama = EXCLUDED.nama, updated_at = EXCLUDED.updated_at"
 	}
-	return execBatchedInsert(ctx, tx, "INSERT INTO lingkungan (id, created_at, updated_at, paroki_id, wilayah_id, kode, slug, nama, active) VALUES ", 9, suffix, rows)
+	return execBatchedInsert(ctx, tx, "INSERT INTO tenant_lingkungan (id, created_at, updated_at, paroki_id, wilayah_id, kode, slug, nama, active) VALUES ", 9, suffix, rows)
 }
 
 func seedUmatReferensi(ctx context.Context, tx *sql.Tx, items []UmatReferensiRow, now time.Time, update bool) (int64, error) {
-	rows := make([][]any, 0, len(items))
+	lookups := make([]LookupRow, 0, len(items))
 	for _, it := range items {
-		rows = append(rows, []any{newID(), now, now, it.Category, it.Code, it.Label, it.SortOrder, true})
+		lookups = append(lookups, LookupRow(it))
 	}
-	suffix := "ON CONFLICT (category, code) DO NOTHING"
-	if update {
-		suffix = "ON CONFLICT (category, code) DO UPDATE SET label = EXCLUDED.label, sort_order = EXCLUDED.sort_order, updated_at = EXCLUDED.updated_at"
-	}
-	return execBatchedInsert(ctx, tx, "INSERT INTO umat_referensi (id, created_at, updated_at, category, code, label, sort_order, active) VALUES ", 8, suffix, rows)
+	return seedLookups(ctx, tx, lookups, now, update)
 }

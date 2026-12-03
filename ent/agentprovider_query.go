@@ -4,6 +4,7 @@ package ent
 
 import (
 	"context"
+	"database/sql/driver"
 	"fmt"
 	"math"
 
@@ -13,16 +14,18 @@ import (
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
 	"github.com/paroki/domus/ent/agentprovider"
+	"github.com/paroki/domus/ent/agentsession"
 	"github.com/paroki/domus/ent/predicate"
 )
 
 // AgentProviderQuery is the builder for querying AgentProvider entities.
 type AgentProviderQuery struct {
 	config
-	ctx        *QueryContext
-	order      []agentprovider.OrderOption
-	inters     []Interceptor
-	predicates []predicate.AgentProvider
+	ctx          *QueryContext
+	order        []agentprovider.OrderOption
+	inters       []Interceptor
+	predicates   []predicate.AgentProvider
+	withSessions *AgentSessionQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -57,6 +60,28 @@ func (_q *AgentProviderQuery) Unique(unique bool) *AgentProviderQuery {
 func (_q *AgentProviderQuery) Order(o ...agentprovider.OrderOption) *AgentProviderQuery {
 	_q.order = append(_q.order, o...)
 	return _q
+}
+
+// QuerySessions chains the current query on the "sessions" edge.
+func (_q *AgentProviderQuery) QuerySessions() *AgentSessionQuery {
+	query := (&AgentSessionClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(agentprovider.Table, agentprovider.FieldID, selector),
+			sqlgraph.To(agentsession.Table, agentsession.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, agentprovider.SessionsTable, agentprovider.SessionsColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
 }
 
 // First returns the first AgentProvider entity from the query.
@@ -246,15 +271,27 @@ func (_q *AgentProviderQuery) Clone() *AgentProviderQuery {
 		return nil
 	}
 	return &AgentProviderQuery{
-		config:     _q.config,
-		ctx:        _q.ctx.Clone(),
-		order:      append([]agentprovider.OrderOption{}, _q.order...),
-		inters:     append([]Interceptor{}, _q.inters...),
-		predicates: append([]predicate.AgentProvider{}, _q.predicates...),
+		config:       _q.config,
+		ctx:          _q.ctx.Clone(),
+		order:        append([]agentprovider.OrderOption{}, _q.order...),
+		inters:       append([]Interceptor{}, _q.inters...),
+		predicates:   append([]predicate.AgentProvider{}, _q.predicates...),
+		withSessions: _q.withSessions.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
 	}
+}
+
+// WithSessions tells the query-builder to eager-load the nodes that are connected to
+// the "sessions" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *AgentProviderQuery) WithSessions(opts ...func(*AgentSessionQuery)) *AgentProviderQuery {
+	query := (&AgentSessionClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withSessions = query
+	return _q
 }
 
 // GroupBy is used to group vertices by one or more fields/columns.
@@ -333,8 +370,11 @@ func (_q *AgentProviderQuery) prepareQuery(ctx context.Context) error {
 
 func (_q *AgentProviderQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*AgentProvider, error) {
 	var (
-		nodes = []*AgentProvider{}
-		_spec = _q.querySpec()
+		nodes       = []*AgentProvider{}
+		_spec       = _q.querySpec()
+		loadedTypes = [1]bool{
+			_q.withSessions != nil,
+		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
 		return (*AgentProvider).scanValues(nil, columns)
@@ -342,6 +382,7 @@ func (_q *AgentProviderQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([
 	_spec.Assign = func(columns []string, values []any) error {
 		node := &AgentProvider{config: _q.config}
 		nodes = append(nodes, node)
+		node.Edges.loadedTypes = loadedTypes
 		return node.assignValues(columns, values)
 	}
 	for i := range hooks {
@@ -353,7 +394,48 @@ func (_q *AgentProviderQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([
 	if len(nodes) == 0 {
 		return nodes, nil
 	}
+	if query := _q.withSessions; query != nil {
+		if err := _q.loadSessions(ctx, query, nodes,
+			func(n *AgentProvider) { n.Edges.Sessions = []*AgentSession{} },
+			func(n *AgentProvider, e *AgentSession) { n.Edges.Sessions = append(n.Edges.Sessions, e) }); err != nil {
+			return nil, err
+		}
+	}
 	return nodes, nil
+}
+
+func (_q *AgentProviderQuery) loadSessions(ctx context.Context, query *AgentSessionQuery, nodes []*AgentProvider, init func(*AgentProvider), assign func(*AgentProvider, *AgentSession)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[uuid.UUID]*AgentProvider)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(agentsession.FieldProviderID)
+	}
+	query.Where(predicate.AgentSession(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(agentprovider.SessionsColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.ProviderID
+		if fk == nil {
+			return fmt.Errorf(`foreign-key "provider_id" is nil for node %v`, n.ID)
+		}
+		node, ok := nodeids[*fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "provider_id" returned %v for node %v`, *fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
 }
 
 func (_q *AgentProviderQuery) sqlCount(ctx context.Context) (int, error) {

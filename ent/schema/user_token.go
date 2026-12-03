@@ -2,6 +2,8 @@ package schema
 
 import (
 	"entgo.io/ent"
+	"entgo.io/ent/dialect/entsql"
+	"entgo.io/ent/schema"
 	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
 	"entgo.io/ent/schema/index"
@@ -11,6 +13,13 @@ import (
 // UserToken stores Personal Access Tokens (PATs) for a User.
 type UserToken struct {
 	ent.Schema
+}
+
+// Annotations returns the table annotations for UserToken.
+func (UserToken) Annotations() []schema.Annotation {
+	return []schema.Annotation{
+		entsql.Annotation{Table: "user_tokens"},
+	}
 }
 
 // Mixin returns the shared mixins for UserToken.
