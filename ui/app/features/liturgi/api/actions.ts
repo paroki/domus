@@ -6,6 +6,7 @@ import type {
   CreateLiturgiJadwalRequest,
   CreateLiturgiLaguRequest,
   CreateLiturgiPetugasRequest,
+  RespondLiturgiPetugasMemberRequest,
   RespondLiturgiPetugasRequest,
   UpdateLiturgiBidangRequest,
   UpdateLiturgiJadwalRequest,
@@ -176,6 +177,62 @@ export function useRespondLiturgiPetugasFeed() {
           params: { path: { eventId, petugasId } },
           body,
         }),
+      ),
+    onSuccess: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: liturgiKeys.all }),
+        qc.invalidateQueries({ queryKey: ["event"] }),
+      ]),
+  });
+}
+
+export function useRespondLiturgiPetugasMember(eventId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      petugasId,
+      body,
+    }: {
+      petugasId: string;
+      body: RespondLiturgiPetugasMemberRequest;
+    }) =>
+      unwrap(
+        api.PUT(
+          "/liturgi/jadwal/{eventId}/petugas/{petugasId}/member-confirmation",
+          {
+            params: { path: { eventId, petugasId } },
+            body,
+          },
+        ),
+      ),
+    onSuccess: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: liturgiKeys.all }),
+        qc.invalidateQueries({ queryKey: ["event"] }),
+      ]),
+  });
+}
+
+export function useRespondLiturgiPetugasMemberFeed() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      eventId,
+      petugasId,
+      body,
+    }: {
+      eventId: string;
+      petugasId: string;
+      body: RespondLiturgiPetugasMemberRequest;
+    }) =>
+      unwrap(
+        api.PUT(
+          "/liturgi/jadwal/{eventId}/petugas/{petugasId}/member-confirmation",
+          {
+            params: { path: { eventId, petugasId } },
+            body,
+          },
+        ),
       ),
     onSuccess: () =>
       Promise.all([

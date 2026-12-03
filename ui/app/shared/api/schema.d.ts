@@ -1029,6 +1029,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/liturgi/jadwal/{eventId}/petugas/{petugasId}/member-confirmation": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Confirm or decline member attendance for org liturgy assignment
+     * @description Allows an active member of the assigned organization to confirm or decline their personal attendance for a Mass schedule assignment.
+     */
+    put: operations["respondLiturgiPetugasMember"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/liturgi/jadwal/{eventId}/petugas/{petugasId}/respond": {
     parameters: {
       query?: never;
@@ -3933,14 +3953,26 @@ export interface components {
       updatedAt?: string;
       urutan?: number;
     };
+    "domain.LiturgiPetugasMemberConfirmationResponse": {
+      id?: string;
+      note?: string;
+      petugasId?: string;
+      respondedAt?: string;
+      status?: string;
+      userId?: string;
+      userName?: string;
+    };
     "domain.LiturgiPetugasResponse": {
       canApproveSubstitute?: boolean;
       canConfirm?: boolean;
+      canConfirmMember?: boolean;
       canEdit?: boolean;
       canRespond?: boolean;
       createdAt?: string;
       eventId?: string;
       id?: string;
+      memberConfirmations?: components["schemas"]["domain.LiturgiPetugasMemberConfirmationResponse"][];
+      myMemberConfirmation?: components["schemas"]["domain.LiturgiPetugasMemberConfirmationResponse"];
       name?: string;
       note?: string;
       orgId?: string;
@@ -4217,6 +4249,11 @@ export interface components {
     "domain.RequestOTPResponse": {
       expiresInSeconds?: number;
       message?: string;
+    };
+    "domain.RespondLiturgiPetugasMemberRequest": {
+      note?: string;
+      /** @enum {string} */
+      status: "confirmed" | "declined";
     };
     "domain.RespondLiturgiPetugasRequest": {
       note?: string;
@@ -5594,6 +5631,11 @@ export interface components {
     };
     "httpx.Envelope-domain_LiturgiLaguResponse": {
       data?: components["schemas"]["domain.LiturgiLaguResponse"];
+      error?: components["schemas"]["httpx.ErrorPayload"];
+      meta?: components["schemas"]["httpx.Meta"];
+    };
+    "httpx.Envelope-domain_LiturgiPetugasMemberConfirmationResponse": {
+      data?: components["schemas"]["domain.LiturgiPetugasMemberConfirmationResponse"];
       error?: components["schemas"]["httpx.ErrorPayload"];
       meta?: components["schemas"]["httpx.Meta"];
     };
@@ -9731,6 +9773,81 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["httpx.Envelope-domain_LiturgiPetugasResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+    };
+  };
+  respondLiturgiPetugasMember: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Mass schedule event UUID */
+        eventId: string;
+        /** @description Officer assignment UUID */
+        petugasId: string;
+      };
+      cookie?: never;
+    };
+    /** @description Member attendance confirmation payload */
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["domain.RespondLiturgiPetugasMemberRequest"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-domain_LiturgiPetugasMemberConfirmationResponse"];
         };
       };
       /** @description Bad Request */

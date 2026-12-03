@@ -1055,6 +1055,15 @@ const id = {
     petugasDeleteDescription:
       "Hapus penugasan {{name}} dari jadwal Misa ini? Tindakan ini tidak dapat dibatalkan.",
     petugasOrgIndicator: "Organisasi / Kelompok",
+    petugasMemberConfirmCta: "Saya Hadir",
+    petugasMemberDeclineCta: "Tidak Hadir",
+    petugasMemberConfirmedBadge: "Anda Hadir",
+    petugasMemberDeclinedBadge: "Anda Tidak Hadir",
+    petugasMemberSummary: "{{confirmed}} hadir · {{declined}} tidak hadir",
+    petugasMemberListTitle: "Kehadiran Anggota",
+    petugasMemberEmpty: "Belum ada anggota yang mengonfirmasi kehadiran.",
+    petugasMemberRespondSubtitle:
+      "Konfirmasikan kehadiran pribadi Anda untuk tugas kelompok ini.",
     laguCardTitle: "Daftar Lagu Perayaan",
     laguAddCta: "+ Tambah Lagu",
     laguEmpty: "Belum ada daftar lagu untuk perayaan Misa ini.",

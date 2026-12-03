@@ -21,6 +21,7 @@ import {
   rsvpStatusMeta,
   visibilityMeta,
 } from "~/features/event/model";
+import { useRespondLiturgiPetugasMemberFeed } from "~/features/liturgi/api/actions";
 import {
   useActiveParoki,
   useLiturgiJadwalList,
@@ -42,6 +43,21 @@ import { Button, buttonClass } from "~/shared/ui/Button";
 import { Card } from "~/shared/ui/Card";
 
 export { deriveAutoRsvpStatus };
+
+/** Summarizes per-member attendance confirmation counts for an org duty row. */
+export function summarizeMemberConfirmations(petugas: LiturgiPetugas): {
+  confirmed: number;
+  declined: number;
+} {
+  const list = petugas.memberConfirmations ?? [];
+  let confirmed = 0;
+  let declined = 0;
+  for (const item of list) {
+    if (item.status === "confirmed") confirmed += 1;
+    else if (item.status === "declined") declined += 1;
+  }
+  return { confirmed, declined };
+}
 
 const MAX_VISIBLE_DUTIES = 4;
 const HOME_EVENTS_LIMIT = 6;
@@ -289,6 +305,7 @@ export function HomeEventFeeds({
 }: HomeEventFeedsProps) {
   const { t } = useTranslation();
   const { data: activeParoki } = useActiveParoki();
+  const respondMemberFeed = useRespondLiturgiPetugasMemberFeed();
   const timeZone = activeParoki?.timezone;
   const [nowMs, setNowMs] = useState(() => Date.now());
   const nowIso = new Date(Math.floor(nowMs / 60_000) * 60_000).toISOString();
@@ -412,12 +429,41 @@ export function HomeEventFeeds({
     return assignedOrgId ? myOrgNames.get(assignedOrgId) : undefined;
   };
 
-  const renderDutyRow = (petugas: LiturgiPetugas, eventId: string) => {
+  const handleMemberConfirmation = async (
+    eventId: string,
+    petugasId: string,
+    nextStatus: "confirmed" | "declined",
+    jadwal?: LiturgiJadwal,
+  ) => {
+    await respondMemberFeed.mutateAsync({
+      eventId,
+      petugasId,
+      body: { status: nextStatus },
+    });
+    if (jadwal) {
+      const autoRsvpStatus = deriveAutoRsvpStatus(jadwal, nextStatus);
+      if (autoRsvpStatus) {
+        await api
+          .POST("/events/{id}/rsvp", {
+            params: { path: { id: eventId } },
+            body: { status: autoRsvpStatus },
+          })
+          .catch(() => undefined);
+      }
+    }
+  };
+
+  const renderDutyRow = (
+    petugas: LiturgiPetugas,
+    eventId: string,
+    jadwal?: LiturgiJadwal,
+  ) => {
     const petugasId = petugas.id ?? "";
     const bidang = getLiturgiBidangMeta(petugas.role);
     const statusMeta = petugasStatusMeta(petugas.status);
     const assignedOrgName = resolveAssignedOrgName(petugas);
     const substituteLabel = formatSubstituteLabel(petugas);
+    const memberSummary = summarizeMemberConfirmations(petugas);
     const isSettled =
       petugas.status === "confirmed" || petugas.status === "declined";
     const metaParts = [
@@ -426,6 +472,10 @@ export function HomeEventFeeds({
         ? t("home.feeds.assignedViaOrg", { org: assignedOrgName })
         : undefined,
       substituteLabel || undefined,
+      petugas.orgId &&
+      (memberSummary.confirmed > 0 || memberSummary.declined > 0)
+        ? t("liturgi.petugasMemberSummary", memberSummary)
+        : undefined,
     ].filter(Boolean);
 
     return (
@@ -437,22 +487,79 @@ export function HomeEventFeeds({
           <Badge tone={statusMeta.tone} className="px-2 py-0.5 text-xs">
             {statusMeta.label}
           </Badge>
+          {petugas.myMemberConfirmation && (
+            <Badge
+              tone={
+                petugas.myMemberConfirmation.status === "confirmed"
+                  ? "success"
+                  : "danger"
+              }
+              className="px-2 py-0.5 text-xs"
+            >
+              {petugas.myMemberConfirmation.status === "confirmed"
+                ? t("liturgi.petugasMemberConfirmedBadge")
+                : t("liturgi.petugasMemberDeclinedBadge")}
+            </Badge>
+          )}
           <span className="text-sm text-fg">{metaParts.join(" · ")}</span>
         </div>
-        {petugas.canRespond && eventId && petugasId ? (
-          <Link
-            to={`/liturgi/${eventId}/petugas/${petugasId}/respond?returnTo=%2F`}
-            className={`${buttonClass(isSettled ? "outline" : "primary")} min-h-11 px-3.5 text-sm`}
-          >
-            {isSettled
-              ? t("home.feeds.changeDuty")
-              : t("home.feeds.respondDuty")}
-          </Link>
-        ) : !petugas.canRespond ? (
-          <span className="text-xs text-muted">
-            {t("home.feeds.dutyManagedHint")}
-          </span>
-        ) : null}
+        <div className="flex flex-wrap items-center gap-2">
+          {petugas.canConfirmMember && eventId && petugasId ? (
+            <>
+              {petugas.myMemberConfirmation?.status !== "confirmed" && (
+                <Button
+                  type="button"
+                  variant="primary"
+                  disabled={respondMemberFeed.isPending}
+                  onClick={() =>
+                    void handleMemberConfirmation(
+                      eventId,
+                      petugasId,
+                      "confirmed",
+                      jadwal,
+                    )
+                  }
+                  className="min-h-11 px-3.5 text-sm"
+                >
+                  <Check aria-hidden className="size-4" />
+                  {t("liturgi.petugasMemberConfirmCta")}
+                </Button>
+              )}
+              {petugas.myMemberConfirmation?.status !== "declined" && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={respondMemberFeed.isPending}
+                  onClick={() =>
+                    void handleMemberConfirmation(
+                      eventId,
+                      petugasId,
+                      "declined",
+                      jadwal,
+                    )
+                  }
+                  className="min-h-11 px-3.5 text-sm"
+                >
+                  {t("liturgi.petugasMemberDeclineCta")}
+                </Button>
+              )}
+            </>
+          ) : null}
+          {petugas.canRespond && eventId && petugasId ? (
+            <Link
+              to={`/liturgi/${eventId}/petugas/${petugasId}/respond?returnTo=%2F`}
+              className={`${buttonClass(isSettled ? "outline" : "primary")} min-h-11 px-3.5 text-sm`}
+            >
+              {isSettled
+                ? t("home.feeds.changeDuty")
+                : t("home.feeds.respondDuty")}
+            </Link>
+          ) : !petugas.canConfirmMember ? (
+            <span className="text-xs text-muted">
+              {t("home.feeds.dutyManagedHint")}
+            </span>
+          ) : null}
+        </div>
       </div>
     );
   };
@@ -547,7 +654,7 @@ export function HomeEventFeeds({
           </div>
 
           <div className="flex flex-col gap-2">
-            {duties.map((d) => renderDutyRow(d.petugas, eventId))}
+            {duties.map((d) => renderDutyRow(d.petugas, eventId, d.jadwal))}
           </div>
         </Card>
       );
@@ -707,7 +814,7 @@ export function HomeEventFeeds({
         >
           {jadwal.title}
         </Link>
-        {renderDutyRow(petugas, eventId)}
+        {renderDutyRow(petugas, eventId, jadwal)}
       </Card>
     );
   };

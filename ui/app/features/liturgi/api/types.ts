@@ -8,6 +8,8 @@ export type UpdateLiturgiBidangRequest =
 
 export type LiturgiJadwal = Schemas["domain.LiturgiJadwalResponse"];
 export type LiturgiPetugas = Schemas["domain.LiturgiPetugasResponse"];
+export type LiturgiPetugasMemberConfirmation =
+  Schemas["domain.LiturgiPetugasMemberConfirmationResponse"];
 export type LiturgiLagu = Schemas["domain.LiturgiLaguResponse"];
 export type LiturgiRSVP = Schemas["domain.LiturgiRSVPResponse"];
 export type LiturgiRSVPSummary = Schemas["domain.LiturgiRSVPSummaryResponse"];
@@ -27,6 +29,8 @@ export type UpdateLiturgiPetugasRequest =
   Schemas["domain.UpdateLiturgiPetugasRequest"];
 export type RespondLiturgiPetugasRequest =
   Schemas["domain.RespondLiturgiPetugasRequest"];
+export type RespondLiturgiPetugasMemberRequest =
+  Schemas["domain.RespondLiturgiPetugasMemberRequest"];
 export type ApproveLiturgiPenggantiRequest =
   Schemas["domain.ApproveLiturgiPenggantiRequest"];
 

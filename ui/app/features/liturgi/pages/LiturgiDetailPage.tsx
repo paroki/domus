@@ -27,6 +27,8 @@ import {
   useDeleteLiturgiPetugas,
   useDeleteLiturgiRSVP,
   useRespondLiturgiPetugas,
+  useRespondLiturgiPetugasMember,
+  useSyncLiturgiAutoRsvp,
   useUpdateLiturgiJadwal,
   useUpsertLiturgiRSVP,
 } from "../api/actions";
@@ -39,6 +41,7 @@ import {
 import type { LiturgiLagu, LiturgiPetugas } from "../api/types";
 import {
   DEFAULT_PAROKI_TIMEZONE,
+  deriveAutoRsvpStatus,
   formatLiturgiRange,
   formatParokiTimezoneShort,
   formatRespondedAt,
@@ -89,6 +92,8 @@ export default function LiturgiDetailPage() {
   const upsertRSVP = useUpsertLiturgiRSVP(eventId);
   const deleteRSVP = useDeleteLiturgiRSVP(eventId);
   const respondPetugas = useRespondLiturgiPetugas(eventId);
+  const respondPetugasMember = useRespondLiturgiPetugasMember(eventId);
+  const syncAutoRsvp = useSyncLiturgiAutoRsvp(eventId);
   const approveSubstitute = useApproveLiturgiPengganti(eventId);
   const deletePetugas = useDeleteLiturgiPetugas(eventId);
   const deleteLagu = useDeleteLiturgiLagu(eventId);
@@ -238,6 +243,29 @@ export default function LiturgiDetailPage() {
         petugasId,
         body: { status: "confirmed" },
       });
+    } catch (err) {
+      setActionError(resolveLiturgiError(err));
+    }
+  }
+
+  async function handleMemberConfirmation(
+    petugasId: string,
+    nextStatus: "confirmed" | "declined",
+  ) {
+    setActionError(null);
+    try {
+      await respondPetugasMember.mutateAsync({
+        petugasId,
+        body: { status: nextStatus },
+      });
+      if (schedule) {
+        const autoRsvpStatus = deriveAutoRsvpStatus(schedule, nextStatus);
+        if (autoRsvpStatus) {
+          await syncAutoRsvp
+            .mutateAsync({ status: autoRsvpStatus })
+            .catch(() => undefined);
+        }
+      }
     } catch (err) {
       setActionError(resolveLiturgiError(err));
     }
@@ -651,6 +679,13 @@ export default function LiturgiDetailPage() {
                         p.respondedAt,
                         parokiTimezone,
                       );
+                      const memberConfs = p.memberConfirmations ?? [];
+                      const confirmedCount = memberConfs.filter(
+                        (c) => c.status === "confirmed",
+                      ).length;
+                      const declinedCount = memberConfs.filter(
+                        (c) => c.status === "declined",
+                      ).length;
 
                       return (
                         <li
@@ -672,6 +707,21 @@ export default function LiturgiDetailPage() {
                                   </Badge>
                                 )}
                                 <Badge tone={pMeta.tone}>{pMeta.label}</Badge>
+                                {p.myMemberConfirmation && (
+                                  <Badge
+                                    tone={
+                                      p.myMemberConfirmation.status ===
+                                      "confirmed"
+                                        ? "success"
+                                        : "danger"
+                                    }
+                                  >
+                                    {p.myMemberConfirmation.status ===
+                                    "confirmed"
+                                      ? t("liturgi.petugasMemberConfirmedBadge")
+                                      : t("liturgi.petugasMemberDeclinedBadge")}
+                                  </Badge>
+                                )}
                               </div>
                               {respondedLabel && (
                                 <p className="text-xs text-muted">
@@ -686,9 +736,79 @@ export default function LiturgiDetailPage() {
                                   {subLabel}
                                 </p>
                               )}
+                              {p.orgId && memberConfs.length > 0 && (
+                                <div className="mt-2 space-y-1.5 rounded-lg border border-line/70 bg-canvas/70 px-3 py-2">
+                                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                                    <span className="font-medium text-fg">
+                                      {t("liturgi.petugasMemberListTitle")}
+                                    </span>
+                                    <span className="text-muted">
+                                      {t("liturgi.petugasMemberSummary", {
+                                        confirmed: confirmedCount,
+                                        declined: declinedCount,
+                                      })}
+                                    </span>
+                                  </div>
+                                  <ul className="flex flex-wrap gap-1.5">
+                                    {memberConfs.map((mc) => (
+                                      <li key={mc.id}>
+                                        <Badge
+                                          tone={
+                                            mc.status === "confirmed"
+                                              ? "success"
+                                              : "danger"
+                                          }
+                                        >
+                                          {mc.userName}
+                                        </Badge>
+                                      </li>
+                                    ))}
+                                  </ul>
+                                </div>
+                              )}
                             </div>
 
                             <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-end">
+                              {p.canConfirmMember && p.id && (
+                                <>
+                                  {p.myMemberConfirmation?.status !==
+                                    "confirmed" && (
+                                    <Button
+                                      type="button"
+                                      variant="primary"
+                                      disabled={respondPetugasMember.isPending}
+                                      onClick={() =>
+                                        handleMemberConfirmation(
+                                          p.id as string,
+                                          "confirmed",
+                                        )
+                                      }
+                                      className="h-11 w-full sm:w-auto"
+                                    >
+                                      <Check aria-hidden className="size-4" />
+                                      {t("liturgi.petugasMemberConfirmCta")}
+                                    </Button>
+                                  )}
+                                  {p.myMemberConfirmation?.status !==
+                                    "declined" && (
+                                    <Button
+                                      type="button"
+                                      variant="outline"
+                                      disabled={respondPetugasMember.isPending}
+                                      onClick={() =>
+                                        handleMemberConfirmation(
+                                          p.id as string,
+                                          "declined",
+                                        )
+                                      }
+                                      className="h-11 w-full sm:w-auto"
+                                    >
+                                      {t("liturgi.petugasMemberDeclineCta")}
+                                    </Button>
+                                  )}
+                                </>
+                              )}
+
                               {p.canRespond && p.id && (
                                 <>
                                   {p.status !== "confirmed" && (

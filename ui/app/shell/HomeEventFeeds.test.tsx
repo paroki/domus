@@ -9,6 +9,7 @@ import {
   matchDutiesForFeed,
   mergeFeedEvents,
   partitionDutiesForFeed,
+  summarizeMemberConfirmations,
 } from "./HomeEventFeeds";
 
 test("matchDutiesForFeed filters user/substitute/org assignments and puts pending first", () => {
@@ -191,5 +192,52 @@ test("mergeFeedEvents combines org and paroki events without duplicates", () => 
   assert.deepEqual(
     merged.map((e) => e.id),
     ["e-org-1", "e-shared", "e-paroki-1"],
+  );
+});
+
+test("summarizeMemberConfirmations counts confirmed and declined member responses", () => {
+  assert.deepEqual(
+    summarizeMemberConfirmations({
+      id: "p-org",
+      role: "kor",
+      status: "assigned",
+      orgId: "org-1",
+      canConfirmMember: true,
+      memberConfirmations: [
+        {
+          id: "mc-1",
+          petugasId: "p-org",
+          userId: "u-1",
+          userName: "Ana",
+          status: "confirmed",
+          respondedAt: "2026-12-01T10:00:00Z",
+        },
+        {
+          id: "mc-2",
+          petugasId: "p-org",
+          userId: "u-2",
+          userName: "Budi",
+          status: "confirmed",
+          respondedAt: "2026-12-01T10:05:00Z",
+        },
+        {
+          id: "mc-3",
+          petugasId: "p-org",
+          userId: "u-3",
+          userName: "Cici",
+          status: "declined",
+          respondedAt: "2026-12-01T10:10:00Z",
+        },
+      ],
+    }),
+    { confirmed: 2, declined: 1 },
+  );
+  assert.deepEqual(
+    summarizeMemberConfirmations({
+      id: "p-empty",
+      role: "lektor",
+      status: "assigned",
+    }),
+    { confirmed: 0, declined: 0 },
   );
 });

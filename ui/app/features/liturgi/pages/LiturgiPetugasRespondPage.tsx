@@ -11,6 +11,7 @@ import { InductiveFormSection, InductivePageHeader } from "~/shared/ui/iui";
 import { resolveReturnTo } from "~/shared/util/return-to";
 import {
   useRespondLiturgiPetugas,
+  useRespondLiturgiPetugasMember,
   useSyncLiturgiAutoRsvp,
 } from "../api/actions";
 import { resolveLiturgiError } from "../api/errors";
@@ -66,7 +67,12 @@ export default function LiturgiPetugasRespondPage() {
   );
   const orgsQuery = useLiturgiOrgs(Boolean(parokiId));
   const respondMutation = useRespondLiturgiPetugas(eventId);
+  const respondMemberMutation = useRespondLiturgiPetugasMember(eventId);
   const syncAutoRsvp = useSyncLiturgiAutoRsvp(eventId);
+
+  const isMemberOnlyMode = Boolean(
+    petugas && !petugas.canRespond && petugas.canConfirmMember,
+  );
 
   const [status, setStatus] = useState<RespondStatus>("confirmed");
   const [note, setNote] = useState("");
@@ -78,6 +84,16 @@ export default function LiturgiPetugasRespondPage() {
 
   useEffect(() => {
     if (!petugas) return;
+    if (!petugas.canRespond && petugas.canConfirmMember) {
+      setStatus(
+        petugas.myMemberConfirmation?.status === "declined"
+          ? "declined"
+          : "confirmed",
+      );
+      setNote(petugas.myMemberConfirmation?.note ?? "");
+      setSubMode("none");
+      return;
+    }
     setStatus(petugas.status === "declined" ? "declined" : "confirmed");
     setNote(petugas.note ?? "");
     if (petugas.substituteUserId) {
@@ -101,7 +117,7 @@ export default function LiturgiPetugasRespondPage() {
     e.preventDefault();
     setErrorMsg(null);
 
-    if (status === "declined") {
+    if (!isMemberOnlyMode && status === "declined") {
       if (subMode === "user" && !substituteUserId) {
         setErrorMsg(t("liturgi.validationMemberRequired"));
         return;
@@ -117,25 +133,35 @@ export default function LiturgiPetugasRespondPage() {
     }
 
     try {
-      await respondMutation.mutateAsync({
-        petugasId,
-        body: {
-          status,
-          note: note.trim() || undefined,
-          substituteUserId:
-            status === "declined" && subMode === "user"
-              ? substituteUserId
-              : undefined,
-          substituteOrgId:
-            status === "declined" && subMode === "org"
-              ? substituteOrgId
-              : undefined,
-          substituteName:
-            status === "declined" && subMode === "manual"
-              ? substituteName.trim()
-              : undefined,
-        },
-      });
+      if (isMemberOnlyMode) {
+        await respondMemberMutation.mutateAsync({
+          petugasId,
+          body: {
+            status,
+            note: note.trim() || undefined,
+          },
+        });
+      } else {
+        await respondMutation.mutateAsync({
+          petugasId,
+          body: {
+            status,
+            note: note.trim() || undefined,
+            substituteUserId:
+              status === "declined" && subMode === "user"
+                ? substituteUserId
+                : undefined,
+            substituteOrgId:
+              status === "declined" && subMode === "org"
+                ? substituteOrgId
+                : undefined,
+            substituteName:
+              status === "declined" && subMode === "manual"
+                ? substituteName.trim()
+                : undefined,
+          },
+        });
+      }
       if (schedule) {
         const autoRsvpStatus = deriveAutoRsvpStatus(schedule, status);
         if (autoRsvpStatus) {
@@ -163,7 +189,11 @@ export default function LiturgiPetugasRespondPage() {
           { label: t("liturgi.petugasRespondTitle") },
         ]}
         title={t("liturgi.petugasRespondTitle")}
-        subtitle={t("liturgi.petugasRespondSubtitle")}
+        subtitle={
+          isMemberOnlyMode
+            ? t("liturgi.petugasMemberRespondSubtitle")
+            : t("liturgi.petugasRespondSubtitle")
+        }
         action={
           <Link
             to={returnTo}
@@ -194,6 +224,23 @@ export default function LiturgiPetugasRespondPage() {
             )}
             <span className="text-sm font-medium text-fg">{petugas.name}</span>
           </div>
+          {petugas.orgId && (petugas.memberConfirmations?.length ?? 0) > 0 && (
+            <div className="mt-2 space-y-1.5 border-t border-line/60 pt-2">
+              <p className="text-xs font-medium text-fg">
+                {t("liturgi.petugasMemberListTitle")}
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {petugas.memberConfirmations?.map((mc) => (
+                  <Badge
+                    key={mc.id}
+                    tone={mc.status === "confirmed" ? "success" : "danger"}
+                  >
+                    {mc.userName}
+                  </Badge>
+                ))}
+              </div>
+            </div>
+          )}
         </Card>
       )}
 
@@ -213,7 +260,9 @@ export default function LiturgiPetugasRespondPage() {
                 onClick={() => setStatus("confirmed")}
                 className="h-11 w-full sm:w-auto"
               >
-                {t("liturgi.petugasRespondReadyOption")}
+                {isMemberOnlyMode
+                  ? t("liturgi.petugasMemberConfirmCta")
+                  : t("liturgi.petugasRespondReadyOption")}
               </Button>
               <Button
                 type="button"
@@ -221,7 +270,9 @@ export default function LiturgiPetugasRespondPage() {
                 onClick={() => setStatus("declined")}
                 className="h-11 w-full sm:w-auto"
               >
-                {t("liturgi.petugasRespondDeclineOption")}
+                {isMemberOnlyMode
+                  ? t("liturgi.petugasMemberDeclineCta")
+                  : t("liturgi.petugasRespondDeclineOption")}
               </Button>
             </div>
 
@@ -238,7 +289,7 @@ export default function LiturgiPetugasRespondPage() {
           </div>
         </InductiveFormSection>
 
-        {status === "declined" && (
+        {!isMemberOnlyMode && status === "declined" && (
           <InductiveFormSection
             title={t("liturgi.petugasSubstituteSectionTitle")}
           >
@@ -325,10 +376,12 @@ export default function LiturgiPetugasRespondPage() {
           </Link>
           <Button
             type="submit"
-            disabled={respondMutation.isPending}
+            disabled={
+              respondMutation.isPending || respondMemberMutation.isPending
+            }
             className="h-11 w-full sm:w-auto"
           >
-            {respondMutation.isPending
+            {respondMutation.isPending || respondMemberMutation.isPending
               ? t("liturgi.creating")
               : t("liturgi.petugasRespondSubmit")}
           </Button>
