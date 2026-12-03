@@ -1,7 +1,6 @@
 import {
   ArrowLeft,
   CalendarDays,
-  ExternalLink,
   MapPin,
   Music,
   Pencil,
@@ -35,12 +34,10 @@ import {
   useDeleteLiturgiJadwal,
   useDeleteLiturgiLagu,
   useDeleteLiturgiPetugas,
-  useDeleteLiturgiRSVP,
   useRespondLiturgiPetugas,
   useRespondLiturgiPetugasMember,
   useSyncLiturgiAutoRsvp,
   useUpdateLiturgiJadwal,
-  useUpsertLiturgiRSVP,
 } from "../api/actions";
 import { resolveLiturgiError } from "../api/errors";
 import {
@@ -69,8 +66,6 @@ import type { Route } from "./+types/LiturgiDetailPage";
 export function meta({}: Route.MetaArgs) {
   return [{ title: `${i18n.t("liturgi.detailTitle")} · Domus` }];
 }
-
-type RsvpChoice = "going" | "maybe" | "not_going";
 
 type ConfirmTarget =
   | { type: "cancel-toggle"; nextStatus: "cancelled" | "scheduled" }
@@ -120,8 +115,6 @@ export default function LiturgiDetailPage() {
 
   const updateSchedule = useUpdateLiturgiJadwal(eventId);
   const deleteSchedule = useDeleteLiturgiJadwal();
-  const upsertRSVP = useUpsertLiturgiRSVP(eventId);
-  const deleteRSVP = useDeleteLiturgiRSVP(eventId);
   const respondPetugas = useRespondLiturgiPetugas(eventId);
   const respondPetugasMember = useRespondLiturgiPetugasMember(eventId);
   const syncAutoRsvp = useSyncLiturgiAutoRsvp(eventId);
@@ -139,7 +132,6 @@ export default function LiturgiDetailPage() {
   const [rsvpDeadline, setRsvpDeadline] = useState("");
   const [clearRsvpDeadline, setClearRsvpDeadline] = useState(false);
 
-  const [rsvpNote, setRsvpNote] = useState("");
   const [actionError, setActionError] = useState<string | null>(null);
   const [confirmTarget, setConfirmTarget] = useState<ConfirmTarget>(null);
 
@@ -155,7 +147,6 @@ export default function LiturgiDetailPage() {
       toLocalDatetimeInputValue(schedule.rsvpDeadline, parokiTimezone),
     );
     setClearRsvpDeadline(false);
-    setRsvpNote(schedule.myRsvp?.note ?? "");
   }, [schedule, parokiTimezone]);
 
   if (!hasParish) {
@@ -203,7 +194,11 @@ export default function LiturgiDetailPage() {
   const sortedLagu = [...(schedule.lagu ?? [])].sort(
     (a, b) => (a.urutan ?? 0) - (b.urutan ?? 0),
   );
-  const myRsvpStatus = schedule.myRsvp?.status as RsvpChoice | undefined;
+  const myRsvpStatus = schedule.myRsvp?.status as
+    | "going"
+    | "maybe"
+    | "not_going"
+    | undefined;
 
   async function handleSaveInfo(e: FormEvent) {
     e.preventDefault();
@@ -240,28 +235,6 @@ export default function LiturgiDetailPage() {
             : undefined,
       });
       setEditingInfo(false);
-    } catch (err) {
-      setActionError(resolveLiturgiError(err));
-    }
-  }
-
-  async function handleSubmitRsvp(status: RsvpChoice) {
-    setActionError(null);
-    try {
-      await upsertRSVP.mutateAsync({
-        status,
-        note: rsvpNote.trim() || undefined,
-      });
-    } catch (err) {
-      setActionError(resolveLiturgiError(err));
-    }
-  }
-
-  async function handleDeleteRsvp() {
-    setActionError(null);
-    try {
-      await deleteRSVP.mutateAsync();
-      setRsvpNote("");
     } catch (err) {
       setActionError(resolveLiturgiError(err));
     }
@@ -400,13 +373,46 @@ export default function LiturgiDetailPage() {
         title={schedule.title ?? t("liturgi.detailTitle")}
         subtitle={`${statusMeta.label} · ${formatLiturgiRange(schedule.startAt, schedule.endAt, parokiTimezone)}`}
         action={
-          <Link
-            to={`/event/${schedule.id}`}
-            className={`${buttonClass("outline")} h-11 w-full sm:w-auto`}
-          >
-            <ExternalLink aria-hidden className="size-4" />
-            {t("liturgi.viewInEventCalendar")}
-          </Link>
+          schedule.rsvpEnabled ? (
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
+                {myRsvpStatus && (
+                  <Badge
+                    tone={
+                      myRsvpStatus === "going"
+                        ? "success"
+                        : myRsvpStatus === "not_going"
+                          ? "danger"
+                          : "warning"
+                    }
+                  >
+                    {myRsvpStatus === "going"
+                      ? t("liturgi.rsvpGoing")
+                      : myRsvpStatus === "maybe"
+                        ? t("liturgi.rsvpMaybe")
+                        : t("liturgi.rsvpNotGoing")}
+                  </Badge>
+                )}
+                <span className="tabular-nums">
+                  {`${schedule.rsvpSummary?.going ?? 0} ${t("liturgi.rsvpGoing")} · ${schedule.rsvpSummary?.maybe ?? 0} ${t("liturgi.rsvpMaybe")} · ${schedule.rsvpSummary?.notGoing ?? 0} ${t("liturgi.rsvpNotGoing")}`}
+                </span>
+              </div>
+              {schedule.canRsvp && schedule.rsvpOpen ? (
+                <Link
+                  to={`/event/${schedule.id}/rsvp`}
+                  className={`${buttonClass(myRsvpStatus ? "outline" : "primary")} h-11 w-full shrink-0 sm:w-auto`}
+                >
+                  {myRsvpStatus
+                    ? t("liturgi.rsvpEditCta")
+                    : t("liturgi.rsvpConfirmCta")}
+                </Link>
+              ) : (
+                <span className="text-xs text-muted">
+                  {t("liturgi.rsvpClosedShort")}
+                </span>
+              )}
+            </div>
+          ) : undefined
         }
       />
 
@@ -656,116 +662,7 @@ export default function LiturgiDetailPage() {
               )}
             </Card>
 
-            {/* Card 2: RSVP Kehadiran Umat */}
-            <Card className="space-y-4 p-4 sm:p-6">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-base font-semibold text-fg">
-                  {t("liturgi.rsvpCardTitle")}
-                </h2>
-                {myRsvpStatus && (
-                  <Badge
-                    tone={
-                      myRsvpStatus === "going"
-                        ? "success"
-                        : myRsvpStatus === "not_going"
-                          ? "danger"
-                          : "warning"
-                    }
-                  >
-                    {t("liturgi.rsvpMyStatus")}:{" "}
-                    {myRsvpStatus === "going"
-                      ? t("liturgi.rsvpGoing")
-                      : myRsvpStatus === "maybe"
-                        ? t("liturgi.rsvpMaybe")
-                        : t("liturgi.rsvpNotGoing")}
-                  </Badge>
-                )}
-              </div>
-
-              <div className="grid grid-cols-3 divide-x divide-line rounded-lg bg-surface-2/40">
-                <div className="p-3 text-center">
-                  <p className="text-lg font-bold tabular-nums text-fg">
-                    {schedule.rsvpSummary?.going ?? 0}
-                  </p>
-                  <p className="text-xs text-muted">{t("liturgi.rsvpGoing")}</p>
-                </div>
-                <div className="p-3 text-center">
-                  <p className="text-lg font-bold tabular-nums text-fg">
-                    {schedule.rsvpSummary?.maybe ?? 0}
-                  </p>
-                  <p className="text-xs text-muted">{t("liturgi.rsvpMaybe")}</p>
-                </div>
-                <div className="p-3 text-center">
-                  <p className="text-lg font-bold tabular-nums text-fg">
-                    {schedule.rsvpSummary?.notGoing ?? 0}
-                  </p>
-                  <p className="text-xs text-muted">
-                    {t("liturgi.rsvpNotGoing")}
-                  </p>
-                </div>
-              </div>
-
-              {schedule.canRsvp && schedule.rsvpOpen ? (
-                <div className="space-y-3">
-                  <input
-                    type="text"
-                    aria-label={t("liturgi.rsvpNotePlaceholder")}
-                    value={rsvpNote}
-                    onChange={(e) => setRsvpNote(e.target.value)}
-                    placeholder={t("liturgi.rsvpNotePlaceholder")}
-                    className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-base text-fg placeholder:text-muted sm:text-sm"
-                  />
-                  <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-                    <Button
-                      type="button"
-                      variant={myRsvpStatus === "going" ? "primary" : "outline"}
-                      disabled={upsertRSVP.isPending}
-                      onClick={() => handleSubmitRsvp("going")}
-                      className="h-11 w-full sm:w-auto"
-                    >
-                      {t("liturgi.rsvpGoing")}
-                    </Button>
-                    <Button
-                      type="button"
-                      variant={myRsvpStatus === "maybe" ? "primary" : "outline"}
-                      disabled={upsertRSVP.isPending}
-                      onClick={() => handleSubmitRsvp("maybe")}
-                      className="h-11 w-full sm:w-auto"
-                    >
-                      {t("liturgi.rsvpMaybe")}
-                    </Button>
-                    <Button
-                      type="button"
-                      variant={
-                        myRsvpStatus === "not_going" ? "danger" : "outline"
-                      }
-                      disabled={upsertRSVP.isPending}
-                      onClick={() => handleSubmitRsvp("not_going")}
-                      className="h-11 w-full sm:w-auto"
-                    >
-                      {t("liturgi.rsvpNotGoing")}
-                    </Button>
-                    {schedule.myRsvp && (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        disabled={deleteRSVP.isPending}
-                        onClick={handleDeleteRsvp}
-                        className="h-11 w-full sm:w-auto"
-                      >
-                        {t("liturgi.rsvpRemove")}
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              ) : (
-                <p className="text-sm text-muted">
-                  {t("liturgi.rsvpClosedNote")}
-                </p>
-              )}
-            </Card>
-
-            {/* Zona Bahaya (pada tab Ringkasan & RSVP) */}
+            {/* Zona Bahaya (pada tab Ringkasan) */}
             {schedule.canManageSchedule && (
               <InductiveDangerZone
                 title={t("liturgi.dangerZoneTitle")}
