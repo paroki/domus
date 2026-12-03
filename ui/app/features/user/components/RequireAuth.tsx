@@ -25,7 +25,7 @@ export default function RequireAuth() {
     } else if (error instanceof ApiError && error.status === 401) {
       setActiveParoki(null);
       clearActiveKeuskupanId();
-      clearPersistedQueryCache(qc);
+      clearPersistedQueryCache(qc, { keepMe: true });
     }
   }, [me, error, qc]);
 

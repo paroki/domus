@@ -92,7 +92,7 @@ export function createQueryClient(): QueryClient {
     queryCache: new QueryCache({
       onError(error) {
         if (error instanceof ApiError && error.status === 401) {
-          clearPersistedQueryCache(qc);
+          clearPersistedQueryCache(qc, { keepMe: true });
         }
       },
     }),
