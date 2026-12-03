@@ -43,7 +43,7 @@ export default function OrgInviteCreatePage() {
       const parsedMax = maxUses.trim()
         ? Number.parseInt(maxUses.trim(), 10)
         : undefined;
-      const normalizedCode = code.trim().toLowerCase();
+      const normalizedCode = code.replace(/\s+/g, "").toLowerCase();
       await createInvite.mutateAsync({
         code: normalizedCode || undefined,
         role,
@@ -98,7 +98,9 @@ export default function OrgInviteCreatePage() {
                 <input
                   type="text"
                   value={code}
-                  onChange={(e) => setCode(e.target.value.toLowerCase())}
+                  onChange={(e) =>
+                    setCode(e.target.value.replace(/\s+/g, "").toLowerCase())
+                  }
                   autoCapitalize="none"
                   autoCorrect="off"
                   spellCheck={false}

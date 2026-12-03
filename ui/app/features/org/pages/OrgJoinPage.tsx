@@ -37,7 +37,8 @@ export function meta({}: Route.MetaArgs) {
 
 export default function OrgJoinPage() {
   const { t } = useTranslation();
-  const { code = "" } = useParams();
+  const { code: rawCode = "" } = useParams();
+  const code = rawCode.replace(/\s+/g, "").toLowerCase();
   const navigate = useNavigate();
 
   const previewQuery = useOrgInvitePreview(code);
@@ -128,7 +129,7 @@ export default function OrgJoinPage() {
 
   function handleCodeEntrySubmit(e: FormEvent) {
     e.preventDefault();
-    const norm = entryCode.trim().toLowerCase();
+    const norm = entryCode.replace(/\s+/g, "").toLowerCase();
     if (!norm) return;
     navigate(`/org/join/${encodeURIComponent(norm)}`);
   }
@@ -156,7 +157,9 @@ export default function OrgJoinPage() {
                 type="text"
                 required
                 value={entryCode}
-                onChange={(e) => setEntryCode(e.target.value.toLowerCase())}
+                onChange={(e) =>
+                  setEntryCode(e.target.value.replace(/\s+/g, "").toLowerCase())
+                }
                 autoCapitalize="none"
                 autoCorrect="off"
                 spellCheck={false}

@@ -83,7 +83,7 @@ export default function LoginPage() {
   const [params] = useSearchParams();
   const redirectTo = sanitizeRedirect(params.get("redirect"));
   const initialInviteCode = (params.get("inviteCode") ?? "")
-    .trim()
+    .replace(/\s+/g, "")
     .toLowerCase();
 
   const {
@@ -119,7 +119,7 @@ export default function LoginPage() {
     {},
   );
 
-  const normalizedInviteCode = inviteCode.trim().toLowerCase();
+  const normalizedInviteCode = inviteCode.replace(/\s+/g, "").toLowerCase();
   const activeChannel: OtpChannel | null =
     selectedChannel && otpChannels.includes(selectedChannel)
       ? selectedChannel
@@ -651,7 +651,9 @@ export default function LoginPage() {
                         type="text"
                         value={inviteCode}
                         onChange={(e) => {
-                          setInviteCode(e.target.value.toLowerCase());
+                          setInviteCode(
+                            e.target.value.replace(/\s+/g, "").toLowerCase(),
+                          );
                           if (errorMsg) setErrorMsg(null);
                         }}
                         autoCapitalize="none"
