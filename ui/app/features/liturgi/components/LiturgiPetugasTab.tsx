@@ -67,7 +67,11 @@ export function LiturgiPetugasTab({
       </div>
 
       <div className="space-y-5">
-        {LITURGI_BIDANG.map((ministry) => {
+        {LITURGI_BIDANG.filter(
+          (ministry) =>
+            manageableRoles.size > 0 ||
+            groupedPetugas[ministry.slug].length > 0,
+        ).map((ministry) => {
           const rows = groupedPetugas[ministry.slug];
           const canAddRole = manageableRoles.has(ministry.slug);
           return (
@@ -154,7 +158,9 @@ export function LiturgiPetugasTab({
                             </div>
                             {respondedLabel && (
                               <p className="text-xs text-muted">
-                                Direspon: {respondedLabel}
+                                {t("liturgi.petugasRespondedPrefix", {
+                                  time: respondedLabel,
+                                })}
                               </p>
                             )}
                             {p.note && (
@@ -197,88 +203,90 @@ export function LiturgiPetugasTab({
                             )}
                           </div>
 
-                          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-end">
-                            {p.canConfirmMember && p.id && (
-                              <>
-                                {p.myMemberConfirmation?.status !==
-                                  "confirmed" && (
-                                  <Button
-                                    type="button"
-                                    variant="primary"
-                                    disabled={isRespondingMember}
-                                    onClick={() =>
-                                      onMemberConfirmation(
-                                        p.id as string,
-                                        "confirmed",
-                                      )
-                                    }
-                                    className="h-11 w-full sm:w-auto"
-                                  >
-                                    <Check aria-hidden className="size-4" />
-                                    {t("liturgi.petugasMemberConfirmCta")}
-                                  </Button>
-                                )}
-                                {p.myMemberConfirmation?.status !==
-                                  "declined" && (
-                                  <Button
-                                    type="button"
-                                    variant="outline"
-                                    disabled={isRespondingMember}
-                                    onClick={() =>
-                                      onMemberConfirmation(
-                                        p.id as string,
-                                        "declined",
-                                      )
-                                    }
-                                    className="h-11 w-full sm:w-auto"
-                                  >
-                                    {t("liturgi.petugasMemberDeclineCta")}
-                                  </Button>
-                                )}
-                              </>
-                            )}
+                          <div className="flex flex-col gap-2 sm:items-end">
+                            <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-end">
+                              {p.canConfirmMember && p.id && (
+                                <>
+                                  {p.myMemberConfirmation?.status !==
+                                    "confirmed" && (
+                                    <Button
+                                      type="button"
+                                      variant="primary"
+                                      disabled={isRespondingMember}
+                                      onClick={() =>
+                                        onMemberConfirmation(
+                                          p.id as string,
+                                          "confirmed",
+                                        )
+                                      }
+                                      className="h-11 w-full sm:w-auto"
+                                    >
+                                      <Check aria-hidden className="size-4" />
+                                      {t("liturgi.petugasMemberConfirmCta")}
+                                    </Button>
+                                  )}
+                                  {p.myMemberConfirmation?.status !==
+                                    "declined" && (
+                                    <Button
+                                      type="button"
+                                      variant="outline"
+                                      disabled={isRespondingMember}
+                                      onClick={() =>
+                                        onMemberConfirmation(
+                                          p.id as string,
+                                          "declined",
+                                        )
+                                      }
+                                      className="h-11 w-full sm:w-auto"
+                                    >
+                                      {t("liturgi.petugasMemberDeclineCta")}
+                                    </Button>
+                                  )}
+                                </>
+                              )}
 
-                            {p.canRespond && p.id && (
-                              <>
-                                {p.status !== "confirmed" && (
-                                  <Button
-                                    type="button"
-                                    variant="primary"
-                                    disabled={isRespondingPetugas}
-                                    onClick={() =>
-                                      onReadyPetugas(p.id as string)
-                                    }
-                                    className="h-11 w-full sm:w-auto"
+                              {p.canRespond && p.id && (
+                                <>
+                                  {p.status !== "confirmed" && (
+                                    <Button
+                                      type="button"
+                                      variant="primary"
+                                      disabled={isRespondingPetugas}
+                                      onClick={() =>
+                                        onReadyPetugas(p.id as string)
+                                      }
+                                      className="h-11 w-full sm:w-auto"
+                                    >
+                                      <Check aria-hidden className="size-4" />
+                                      {t("liturgi.petugasReadyCta")}
+                                    </Button>
+                                  )}
+                                  <Link
+                                    to={`/liturgi/${scheduleId}/petugas/${p.id}/respond`}
+                                    className={`${buttonClass("outline")} h-11 w-full sm:w-auto`}
                                   >
-                                    <Check aria-hidden className="size-4" />
-                                    {t("liturgi.petugasReadyCta")}
-                                  </Button>
-                                )}
-                                <Link
-                                  to={`/liturgi/${scheduleId}/petugas/${p.id}/respond`}
-                                  className={`${buttonClass("outline")} h-11 w-full sm:w-auto`}
+                                    {t("liturgi.petugasRespondCta")}
+                                  </Link>
+                                </>
+                              )}
+
+                              {canApproveSub && p.id && (
+                                <Button
+                                  type="button"
+                                  variant="primary"
+                                  disabled={isApprovingSubstitute}
+                                  onClick={() =>
+                                    onApproveSubstitute(p.id as string)
+                                  }
+                                  className="h-11 w-full sm:w-auto"
                                 >
-                                  {t("liturgi.petugasRespondCta")}
-                                </Link>
-                              </>
-                            )}
-
-                            {canApproveSub && p.id && (
-                              <Button
-                                type="button"
-                                variant="primary"
-                                disabled={isApprovingSubstitute}
-                                onClick={() =>
-                                  onApproveSubstitute(p.id as string)
-                                }
-                                className="h-11 w-full sm:w-auto"
-                              >
-                                {t("liturgi.petugasApproveSubstituteCta")}
-                              </Button>
-                            )}
+                                  {t("liturgi.petugasApproveSubstituteCta")}
+                                </Button>
+                              )}
+                            </div>
 
                             {p.canEdit && p.id && (
-                              <>
+                              <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-row">
                                 <Link
                                   to={`/liturgi/${scheduleId}/petugas/${p.id}/edit`}
                                   className={`${buttonClass("outline")} h-11 w-full sm:w-auto`}
@@ -295,7 +303,7 @@ export function LiturgiPetugasTab({
                                   <Trash2 aria-hidden className="size-4" />
                                   {t("liturgi.petugasDeleteCta")}
                                 </Button>
-                              </>
+                              </div>
                             )}
                           </div>
                         </div>
@@ -307,6 +315,20 @@ export function LiturgiPetugasTab({
             </section>
           );
         })}
+        {manageableRoles.size === 0 &&
+          (() => {
+            const emptyCount = LITURGI_BIDANG.filter(
+              (m) => groupedPetugas[m.slug].length === 0,
+            ).length;
+            if (emptyCount === 0) return null;
+            return (
+              <p className="border-t border-line pt-3 text-xs text-muted">
+                {emptyCount === LITURGI_BIDANG.length
+                  ? t("liturgi.petugasEmptyMinistry")
+                  : t("liturgi.petugasEmptySummary", { count: emptyCount })}
+              </p>
+            );
+          })()}
       </div>
     </Card>
   );

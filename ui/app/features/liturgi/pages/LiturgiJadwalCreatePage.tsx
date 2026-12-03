@@ -98,10 +98,18 @@ export default function LiturgiJadwalCreatePage() {
         rsvpEnabled,
         rsvpDeadline: deadlineIso || undefined,
       });
+      const feedbackState = {
+        state: {
+          feedback: {
+            tone: "success" as const,
+            message: t("liturgi.statusScheduleCreated"),
+          },
+        },
+      };
       if (created?.id) {
-        navigate(`/liturgi/${created.id}`);
+        navigate(`/liturgi/${created.id}`, feedbackState);
       } else {
-        navigate("/liturgi");
+        navigate("/liturgi", feedbackState);
       }
     } catch (err) {
       setErrorMsg(resolveLiturgiError(err));

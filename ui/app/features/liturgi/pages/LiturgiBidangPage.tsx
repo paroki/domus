@@ -7,6 +7,7 @@ import i18n from "~/shared/i18n";
 import { Badge } from "~/shared/ui/Badge";
 import { Button, buttonClass } from "~/shared/ui/Button";
 import { Card } from "~/shared/ui/Card";
+import { Combobox, type ComboboxOption } from "~/shared/ui/Combobox";
 import { InductiveEmptyState, InductivePageHeader } from "~/shared/ui/iui";
 import { useUpdateLiturgiBidang } from "../api/actions";
 import { resolveLiturgiError } from "../api/errors";
@@ -71,6 +72,38 @@ export default function LiturgiBidangPage() {
 
   const orgs = orgsQuery.data ?? [];
   const members = membersQuery.data ?? [];
+  const editingRow = editingRole ? bySlug.get(editingRole) : undefined;
+  const memberOptions: ComboboxOption[] = [
+    ...(selectedMemberFallback(editingRow, members) ?? []),
+    ...members
+      .filter((m) => Boolean(m.userId))
+      .map((m) => ({
+        value: m.userId as string,
+        label: m.name || m.email || (m.userId as string),
+        keywords: m.email ?? undefined,
+      })),
+  ];
+
+  function selectedMemberFallback(
+    currentRow: LiturgiBidang | undefined,
+    list: typeof members,
+  ): ComboboxOption[] | null {
+    if (
+      currentRow?.leaderUserId &&
+      !list.some((m) => m.userId === currentRow.leaderUserId)
+    ) {
+      return [
+        {
+          value: currentRow.leaderUserId,
+          label:
+            currentRow.leaderName ||
+            currentRow.leaderEmail ||
+            currentRow.leaderUserId,
+        },
+      ];
+    }
+    return null;
+  }
 
   function startEdit(slug: LiturgiRoleSlug, row?: LiturgiBidang) {
     setFeedback(null);
@@ -235,48 +268,20 @@ export default function LiturgiBidangPage() {
                       </select>
                     </label>
 
-                    <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-                      {t("liturgi.ministriesLeaderLabel")}
-                      <input
-                        type="search"
-                        value={memberSearch}
-                        onChange={(e) => setMemberSearch(e.target.value)}
-                        placeholder={t("users.searchPlaceholder")}
-                        className="h-11 w-full rounded-lg border border-line bg-canvas px-3 text-base text-fg placeholder:text-muted sm:text-sm"
-                      />
-                      <span
-                        aria-live="polite"
-                        className="text-xs font-normal text-muted"
-                      >
-                        {t("liturgi.memberSearchCount", {
-                          count: members.length,
-                        })}
-                      </span>
-                      <select
+                    <div className="flex flex-col gap-1.5 text-sm font-medium text-fg">
+                      <label htmlFor={`bidang-leader-${meta.slug}`}>
+                        {t("liturgi.ministriesLeaderLabel")}
+                      </label>
+                      <Combobox
+                        id={`bidang-leader-${meta.slug}`}
                         value={selectedLeaderUserId}
-                        onChange={(e) =>
-                          setSelectedLeaderUserId(e.target.value)
-                        }
-                        className="h-11 w-full rounded-lg border border-line bg-canvas px-3 text-base text-fg sm:text-sm"
-                      >
-                        <option value="">
-                          {t("liturgi.ministriesLeaderNone")}
-                        </option>
-                        {row?.leaderUserId &&
-                          !members.some(
-                            (m) => m.userId === row.leaderUserId,
-                          ) && (
-                            <option value={row.leaderUserId}>
-                              {row.leaderName || row.leaderEmail}
-                            </option>
-                          )}
-                        {members.map((m) => (
-                          <option key={m.userId} value={m.userId}>
-                            {m.name || m.email}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
+                        options={memberOptions}
+                        onChange={setSelectedLeaderUserId}
+                        onQueryChange={setMemberSearch}
+                        placeholder={t("liturgi.ministriesLeaderNone")}
+                        loading={membersQuery.isFetching}
+                      />
+                    </div>
 
                     <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end">
                       <Button

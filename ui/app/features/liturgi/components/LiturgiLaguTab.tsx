@@ -1,7 +1,6 @@
 import { ExternalLink, Music, Pencil, Plus, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { Badge } from "~/shared/ui/Badge";
 import { Button, buttonClass } from "~/shared/ui/Button";
 import { Card } from "~/shared/ui/Card";
 import type { LiturgiLagu } from "../api/types";
@@ -54,40 +53,33 @@ export function LiturgiLaguTab({
               lagu.urutan && lagu.urutan > 0 ? lagu.urutan : idx + 1;
             const codeLabel = [lagu.sumber, lagu.nomor]
               .filter(Boolean)
-              .join(" · ");
+              .join(" ");
 
             return (
               <li
                 key={lagu.id}
                 className="flex flex-col gap-3 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
               >
-                <div className="space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-full border border-line bg-canvas text-xs font-semibold tabular-nums text-fg">
-                      {orderNumber}
-                    </span>
-                    {partLabel && <Badge tone="neutral">{partLabel}</Badge>}
-                    {codeLabel && <Badge tone="neutral">{codeLabel}</Badge>}
-                    {lagu.nadaDasar && (
-                      <Badge tone="neutral">{`1=${lagu.nadaDasar}`}</Badge>
-                    )}
-                    {lagu.cantusId && (
-                      <Badge tone="success">
-                        {t("liturgi.laguCatalogBadge")}
-                      </Badge>
-                    )}
-                  </div>
+                <div className="min-w-0 flex-1 space-y-1">
+                  <p className="text-xs font-medium text-muted">
+                    <span className="tabular-nums">{orderNumber}.</span>{" "}
+                    {partLabel && <span>{partLabel}</span>}
+                    {codeLabel && <span> · {codeLabel}</span>}
+                  </p>
                   <div>
                     {lagu.cantusId ? (
                       <Link
                         to={`/cantus/${lagu.cantusId}`}
-                        className="inline-flex items-center gap-1.5 py-1 text-sm font-semibold text-primary hover:underline"
+                        className="inline-flex items-center gap-1.5 py-0.5 text-base font-semibold text-primary hover:underline"
                       >
-                        {lagu.judul}
-                        <ExternalLink aria-hidden className="size-3.5" />
+                        <span>{lagu.judul}</span>
+                        <ExternalLink
+                          aria-hidden
+                          className="size-3.5 shrink-0"
+                        />
                       </Link>
                     ) : (
-                      <span className="text-sm font-semibold text-fg">
+                      <span className="text-base font-semibold text-fg">
                         {lagu.judul}
                       </span>
                     )}

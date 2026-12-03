@@ -6,6 +6,7 @@ import { useMe } from "~/shared/api/session";
 import i18n from "~/shared/i18n";
 import { Button, buttonClass } from "~/shared/ui/Button";
 import { Card } from "~/shared/ui/Card";
+import { Combobox, type ComboboxOption } from "~/shared/ui/Combobox";
 import { InductiveFormSection, InductivePageHeader } from "~/shared/ui/iui";
 import {
   useCreateLiturgiPetugas,
@@ -13,11 +14,17 @@ import {
 } from "../api/actions";
 import { resolveLiturgiError } from "../api/errors";
 import {
+  useActiveParoki,
   useLiturgiJadwal,
   useLiturgiOrgs,
   useLiturgiParokiMembers,
 } from "../api/queries";
-import { getLiturgiBidangMeta, LITURGI_BIDANG } from "../model";
+import { LiturgiScheduleContextCard } from "../components/LiturgiScheduleContextCard";
+import {
+  DEFAULT_PAROKI_TIMEZONE,
+  getLiturgiBidangMeta,
+  LITURGI_BIDANG,
+} from "../model";
 import type { Route } from "./+types/LiturgiPetugasFormPage";
 
 export function meta({}: Route.MetaArgs) {
@@ -35,6 +42,9 @@ export default function LiturgiPetugasFormPage() {
 
   const { data: me } = useMe();
   const parokiId = me?.activeParokiId ?? "";
+  const activeParokiQuery = useActiveParoki();
+  const parokiTimezone =
+    activeParokiQuery.data?.timezone || DEFAULT_PAROKI_TIMEZONE;
   const scheduleQuery = useLiturgiJadwal(eventId, Boolean(parokiId));
   const schedule = scheduleQuery.data;
 
@@ -96,6 +106,25 @@ export default function LiturgiPetugasFormPage() {
 
   const members = membersQuery.data ?? [];
   const orgs = orgsQuery.data ?? [];
+  const memberOptions: ComboboxOption[] = useMemo(() => {
+    const base: ComboboxOption[] = members
+      .filter((m) => Boolean(m.userId))
+      .map((m) => ({
+        value: m.userId as string,
+        label: m.email ? `${m.name} (${m.email})` : (m.name ?? ""),
+        keywords: m.email ?? undefined,
+      }));
+    if (
+      existingPetugas?.userId &&
+      !base.some((o) => o.value === existingPetugas.userId)
+    ) {
+      base.unshift({
+        value: existingPetugas.userId,
+        label: existingPetugas.name || existingPetugas.userId,
+      });
+    }
+    return base;
+  }, [members, existingPetugas]);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -148,7 +177,14 @@ export default function LiturgiPetugasFormPage() {
           name: mode === "manual" ? manualName.trim() : resolvedName,
         });
       }
-      navigate(`/liturgi/${eventId}`);
+      navigate(`/liturgi/${eventId}`, {
+        state: {
+          feedback: {
+            tone: "success",
+            message: t("liturgi.statusPetugasSaved"),
+          },
+        },
+      });
     } catch (err) {
       setErrorMsg(resolveLiturgiError(err));
     }
@@ -158,6 +194,44 @@ export default function LiturgiPetugasFormPage() {
     ? t("liturgi.petugasFormEditTitle")
     : t("liturgi.petugasFormCreateTitle");
   const pending = createPetugas.isPending || updatePetugas.isPending;
+
+  if (scheduleQuery.isLoading) {
+    return (
+      <div className="mx-auto max-w-3xl px-4 py-8">
+        <Card role="status" className="p-6">
+          <p className="text-sm text-muted">{t("liturgi.loadingDetail")}</p>
+        </Card>
+      </div>
+    );
+  }
+
+  if (scheduleQuery.isError || !schedule) {
+    return (
+      <div className="mx-auto max-w-3xl space-y-4 px-4 py-8">
+        <Link
+          to={`/liturgi/${eventId}`}
+          className={`${buttonClass("outline")} h-11 w-fit`}
+        >
+          <ArrowLeft aria-hidden className="size-4" />
+          {t("liturgi.backToDetail")}
+        </Link>
+        <Card
+          role="alert"
+          className="flex flex-col items-start gap-3 border-danger/30 bg-danger-bg p-4 text-sm text-danger-fg sm:flex-row sm:items-center sm:justify-between"
+        >
+          <span>{resolveLiturgiError(scheduleQuery.error)}</span>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => scheduleQuery.refetch()}
+            className="h-11 shrink-0 bg-surface text-fg"
+          >
+            {t("liturgi.retryCta")}
+          </Button>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8 sm:px-6">
@@ -182,6 +256,11 @@ export default function LiturgiPetugasFormPage() {
             {t("liturgi.backToDetail")}
           </Link>
         }
+      />
+
+      <LiturgiScheduleContextCard
+        schedule={schedule}
+        parokiTimezone={parokiTimezone}
       />
 
       <form onSubmit={handleSubmit} className="max-w-2xl space-y-5">
@@ -243,6 +322,7 @@ export default function LiturgiPetugasFormPage() {
                   <Button
                     key={item.key}
                     type="button"
+                    aria-pressed={mode === item.key}
                     variant={mode === item.key ? "primary" : "outline"}
                     onClick={() => setMode(item.key)}
                     className="h-11 w-full sm:w-auto"
@@ -254,34 +334,22 @@ export default function LiturgiPetugasFormPage() {
             </div>
 
             {mode === "user" && (
-              <div className="space-y-2">
-                <input
-                  type="search"
-                  value={memberSearch}
-                  onChange={(e) => setMemberSearch(e.target.value)}
-                  placeholder={t("liturgi.petugasSearchMemberPlaceholder")}
-                  aria-label={t("liturgi.petugasSearchMemberPlaceholder")}
-                  className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-base text-fg placeholder:text-muted sm:text-sm"
-                />
-                <span aria-live="polite" className="block text-xs text-muted">
-                  {t("liturgi.memberSearchCount", { count: members.length })}
-                </span>
-                <select
-                  aria-invalid={Boolean(errorMsg && !userId)}
-                  aria-describedby={
-                    errorMsg ? "liturgi-petugas-error" : undefined
-                  }
+              <div className="flex flex-col gap-1.5 text-sm font-medium text-fg">
+                <label htmlFor="petugas-member-combobox">
+                  {t("liturgi.petugasModeUser")}{" "}
+                  <span aria-hidden="true" className="text-danger">
+                    *
+                  </span>
+                </label>
+                <Combobox
+                  id="petugas-member-combobox"
                   value={userId}
-                  onChange={(e) => setUserId(e.target.value)}
-                  className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-base text-fg sm:text-sm"
-                >
-                  <option value="">{t("liturgi.petugasSelectMember")}</option>
-                  {members.map((m) => (
-                    <option key={m.userId} value={m.userId}>
-                      {m.name} {m.email ? `(${m.email})` : ""}
-                    </option>
-                  ))}
-                </select>
+                  options={memberOptions}
+                  onChange={setUserId}
+                  onQueryChange={setMemberSearch}
+                  placeholder={t("liturgi.petugasSelectMember")}
+                  loading={membersQuery.isFetching}
+                />
               </div>
             )}
 

@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useSearchParams } from "react-router";
+import { Link, useLocation, useSearchParams } from "react-router";
 import { useMe } from "~/shared/api/session";
 import i18n from "~/shared/i18n";
 import { Badge } from "~/shared/ui/Badge";
@@ -35,6 +35,7 @@ import {
   LITURGI_BIDANG,
   type LiturgiRoleSlug,
   petugasStatusMeta,
+  scheduleStatusMeta,
 } from "../model";
 import type { Route } from "./+types/LiturgiJadwalPage";
 
@@ -44,9 +45,15 @@ export function meta({}: Route.MetaArgs) {
 
 export default function LiturgiJadwalPage() {
   const { t } = useTranslation();
+  const locationRouter = useLocation();
   const { data: me } = useMe();
   const { data: activeParoki } = useActiveParoki();
   const [searchParams, setSearchParams] = useSearchParams();
+  const navFeedback = (
+    locationRouter.state as {
+      feedback?: { tone: "success" | "error"; message: string };
+    } | null
+  )?.feedback;
 
   const qParam = searchParams.get("q") ?? "";
   const fromParam = searchParams.get("from") ?? "";
@@ -221,6 +228,7 @@ export default function LiturgiJadwalPage() {
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
+            aria-pressed={!hasFilter && !qParam}
             onClick={resetFilters}
             className={`min-h-11 rounded-full px-4 text-xs font-semibold transition-colors ${
               !hasFilter && !qParam
@@ -233,6 +241,7 @@ export default function LiturgiJadwalPage() {
 
           <button
             type="button"
+            aria-pressed={assignedToMe}
             onClick={() =>
               updateParam("assignedToMe", assignedToMe ? undefined : "true")
             }
@@ -247,6 +256,7 @@ export default function LiturgiJadwalPage() {
 
           <button
             type="button"
+            aria-pressed={hasDeclined}
             onClick={() =>
               updateParam("hasDeclined", hasDeclined ? undefined : "true")
             }
@@ -291,6 +301,7 @@ export default function LiturgiJadwalPage() {
                   <button
                     key={m.slug}
                     type="button"
+                    aria-pressed={active}
                     onClick={() =>
                       updateParam("role", active ? undefined : m.slug)
                     }
@@ -308,6 +319,19 @@ export default function LiturgiJadwalPage() {
           </div>
         )}
       </InductiveFilterBar>
+
+      {navFeedback?.message && (
+        <Card
+          role={navFeedback.tone === "error" ? "alert" : "status"}
+          className={`px-4 py-3 text-sm ${
+            navFeedback.tone === "error"
+              ? "border-danger/30 bg-danger-bg text-danger-fg"
+              : "border-primary/30 bg-primary/10 text-fg"
+          }`}
+        >
+          {navFeedback.message}
+        </Card>
+      )}
 
       {schedulesQuery.isLoading ? (
         <Card role="status" className="p-6 text-sm text-muted">
@@ -355,14 +379,21 @@ export default function LiturgiJadwalPage() {
         />
       ) : (
         <>
-          {/* Mobile Card Stack (< lg) */}
-          <div className="space-y-3 lg:hidden">
+          {/* Mobile & Tablet Card Stack (< xl) */}
+          <div className="space-y-3 xl:hidden">
             {schedules.map((s) => {
               const grouped = groupPetugasByRole(s.petugas);
               const myDuty = isUserAssignedToSchedule(s.petugas, me?.id);
               const mySlots = (s.petugas ?? []).filter(
                 (p) => p.userId && p.userId === me?.id,
               );
+              const filledMinistries = LITURGI_BIDANG.filter(
+                (m) => grouped[m.slug].length > 0,
+              ).length;
+              const hasDeclinedSlot = (s.petugas ?? []).some(
+                (p) => p.status === "declined",
+              );
+              const isCancelled = s.status === "cancelled";
               return (
                 <Link
                   key={s.id}
@@ -371,7 +402,16 @@ export default function LiturgiJadwalPage() {
                 >
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="min-w-0 flex-1">
-                      <h2 className="text-base font-bold text-fg">{s.title}</h2>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h2 className="text-base font-bold text-fg">
+                          {s.title}
+                        </h2>
+                        {isCancelled && (
+                          <Badge tone="danger">
+                            {scheduleStatusMeta(s.status).label}
+                          </Badge>
+                        )}
+                      </div>
                       <p className="mt-1 flex items-center gap-1.5 text-xs text-muted">
                         <CalendarDays
                           aria-hidden
@@ -415,54 +455,26 @@ export default function LiturgiJadwalPage() {
                     </div>
                   </div>
 
-                  <div className="mt-3 grid grid-cols-2 gap-2 border-t border-line pt-3 sm:grid-cols-3">
-                    {LITURGI_BIDANG.map((m) => {
-                      const slots = grouped[m.slug];
-                      const hasDeclinedSlot = slots.some(
-                        (p) => p.status === "declined",
-                      );
-                      const isEmpty = slots.length === 0;
-                      const names = slots
-                        .map((p) => p.name || p.slotLabel)
-                        .filter(Boolean)
-                        .join(", ");
-                      return (
-                        <div
-                          key={m.slug}
-                          className={`rounded-lg border px-2.5 py-2 text-xs ${
-                            hasDeclinedSlot
-                              ? "border-danger/40 bg-danger-bg/50"
-                              : isEmpty
-                                ? "border-line bg-canvas text-muted"
-                                : "border-line bg-surface-2/40"
-                          }`}
-                        >
-                          <div className="flex items-center justify-between gap-1 font-semibold">
-                            <span>{m.shortLabel}</span>
-                            <span
-                              className={
-                                hasDeclinedSlot
-                                  ? "text-danger-fg"
-                                  : "text-muted"
-                              }
-                            >
-                              {slots.length}
-                            </span>
-                          </div>
-                          <p className="mt-0.5 truncate text-xs text-muted">
-                            {names || "—"}
-                          </p>
-                        </div>
-                      );
-                    })}
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2.5 text-xs">
+                    <span className="text-muted">
+                      {t("liturgi.mobileReadinessSummary", {
+                        filled: filledMinistries,
+                        total: LITURGI_BIDANG.length,
+                      })}
+                    </span>
+                    {hasDeclinedSlot && (
+                      <Badge tone="danger">
+                        {t("liturgi.mobileDeclinedAlert")}
+                      </Badge>
+                    )}
                   </div>
                 </Link>
               );
             })}
           </div>
 
-          {/* Desktop 7-Column Matrix (lg+) */}
-          <div className="hidden overflow-x-auto rounded-xl border border-line bg-surface lg:block">
+          {/* Desktop 7-Column Matrix (xl+) */}
+          <div className="hidden overflow-x-auto rounded-xl border border-line bg-surface xl:block">
             <table className="w-full border-collapse text-left text-sm">
               <thead>
                 <tr className="border-b border-line bg-surface-2/60 text-xs font-semibold text-muted">
@@ -503,6 +515,11 @@ export default function LiturgiJadwalPage() {
                           </p>
                         )}
                         <div className="mt-2 flex flex-wrap gap-1">
+                          {s.status === "cancelled" && (
+                            <Badge tone="danger">
+                              {scheduleStatusMeta(s.status).label}
+                            </Badge>
+                          )}
                           {myDuty && (
                             <Badge tone="success">
                               {t("liturgi.yourDutyBadge")}
@@ -510,7 +527,9 @@ export default function LiturgiJadwalPage() {
                           )}
                           {s.rsvpEnabled && s.rsvpSummary && (
                             <Badge tone="neutral">
-                              Hadir: {s.rsvpSummary.going ?? 0}
+                              {t("liturgi.matrixRsvpGoing", {
+                                count: s.rsvpSummary.going ?? 0,
+                              })}
                             </Badge>
                           )}
                         </div>

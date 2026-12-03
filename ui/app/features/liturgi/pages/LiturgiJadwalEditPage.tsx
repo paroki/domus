@@ -1,4 +1,4 @@
-import { ArrowLeft, ShieldAlert } from "lucide-react";
+import { ArrowLeft, Church, ShieldAlert } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router";
@@ -6,7 +6,11 @@ import { useMe } from "~/shared/api/session";
 import i18n from "~/shared/i18n";
 import { Button, buttonClass } from "~/shared/ui/Button";
 import { Card } from "~/shared/ui/Card";
-import { InductiveFormSection, InductivePageHeader } from "~/shared/ui/iui";
+import {
+  InductiveEmptyState,
+  InductiveFormSection,
+  InductivePageHeader,
+} from "~/shared/ui/iui";
 import { useUpdateLiturgiJadwal } from "../api/actions";
 import { resolveLiturgiError } from "../api/errors";
 import { useActiveParoki, useLiturgiJadwal } from "../api/queries";
@@ -66,14 +70,11 @@ export default function LiturgiJadwalEditPage() {
   if (!hasParish) {
     return (
       <div className="mx-auto max-w-4xl px-4 py-8">
-        <Card className="p-6">
-          <h1 className="text-xl font-bold text-fg">
-            {t("liturgi.noParishTitle")}
-          </h1>
-          <p className="mt-2 text-sm text-muted">
-            {t("liturgi.noParishDescription")}
-          </p>
-        </Card>
+        <InductiveEmptyState
+          icon={Church}
+          title={t("liturgi.noParishTitle")}
+          description={t("liturgi.noParishDescription")}
+        />
       </div>
     );
   }
@@ -156,7 +157,15 @@ export default function LiturgiJadwalEditPage() {
             ? fromLocalDatetimeInputValue(rsvpDeadline, parokiTimezone)
             : undefined,
       });
-      navigate(`/liturgi/${eventId}`, { replace: true });
+      navigate(`/liturgi/${eventId}`, {
+        replace: true,
+        state: {
+          feedback: {
+            tone: "success",
+            message: t("liturgi.statusScheduleUpdated"),
+          },
+        },
+      });
     } catch (err) {
       setErrorMsg(resolveLiturgiError(err));
     }
@@ -197,158 +206,155 @@ export default function LiturgiJadwalEditPage() {
         </Card>
       )}
 
-      <Card className="p-4 sm:p-6">
-        <form onSubmit={handleSubmit} className="space-y-6">
-          <InductiveFormSection
-            title={t("liturgi.scheduleInfoTitle")}
-            description={t("liturgi.createSubtitle")}
-          >
+      <form onSubmit={handleSubmit} className="max-w-2xl space-y-5">
+        <InductiveFormSection
+          title={t("liturgi.scheduleInfoTitle")}
+          description={t("liturgi.createSubtitle")}
+        >
+          <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
+            <span>
+              {t("liturgi.fieldTitle")}{" "}
+              <span aria-hidden className="text-danger">
+                *
+              </span>
+            </span>
+            <input
+              type="text"
+              required
+              aria-invalid={Boolean(errorMsg && !title.trim())}
+              aria-describedby={
+                errorMsg && !title.trim() ? "liturgi-edit-error" : undefined
+              }
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-base text-fg sm:text-sm"
+            />
+          </label>
+
+          <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
+            {t("liturgi.fieldLocation")}
+            <input
+              type="text"
+              value={location}
+              onChange={(e) => setLocation(e.target.value)}
+              className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-base text-fg sm:text-sm"
+            />
+          </label>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
               <span>
-                {t("liturgi.fieldTitle")}{" "}
-                <span aria-hidden className="text-danger-fg">
+                {`${t("liturgi.fieldStartAt")} (${tzShort})`}{" "}
+                <span aria-hidden className="text-danger">
                   *
                 </span>
               </span>
               <input
-                type="text"
+                type="datetime-local"
                 required
-                aria-invalid={Boolean(errorMsg && !title.trim())}
+                aria-invalid={Boolean(errorMsg && !startAt)}
                 aria-describedby={
-                  errorMsg && !title.trim() ? "liturgi-edit-error" : undefined
+                  errorMsg && !startAt ? "liturgi-edit-error" : undefined
                 }
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
+                value={startAt}
+                onChange={(e) => setStartAt(e.target.value)}
                 className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-base text-fg sm:text-sm"
               />
             </label>
 
             <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-              {t("liturgi.fieldLocation")}
+              <span>
+                {`${t("liturgi.fieldEndAt")} (${tzShort})`}{" "}
+                <span aria-hidden className="text-danger">
+                  *
+                </span>
+              </span>
               <input
-                type="text"
-                value={location}
-                onChange={(e) => setLocation(e.target.value)}
-                className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-base text-fg sm:text-sm"
-              />
-            </label>
-
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-                <span>
-                  {`${t("liturgi.fieldStartAt")} (${tzShort})`}{" "}
-                  <span aria-hidden className="text-danger-fg">
-                    *
-                  </span>
-                </span>
-                <input
-                  type="datetime-local"
-                  required
-                  aria-invalid={Boolean(errorMsg && !startAt)}
-                  aria-describedby={
-                    errorMsg && !startAt ? "liturgi-edit-error" : undefined
-                  }
-                  value={startAt}
-                  onChange={(e) => setStartAt(e.target.value)}
-                  className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-base text-fg sm:text-sm"
-                />
-              </label>
-
-              <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-                <span>
-                  {`${t("liturgi.fieldEndAt")} (${tzShort})`}{" "}
-                  <span aria-hidden className="text-danger-fg">
-                    *
-                  </span>
-                </span>
-                <input
-                  type="datetime-local"
-                  required
-                  aria-invalid={Boolean(
-                    errorMsg &&
-                      (!endAt ||
-                        (startAt && new Date(endAt) <= new Date(startAt))),
-                  )}
-                  aria-describedby={
-                    errorMsg &&
+                type="datetime-local"
+                required
+                aria-invalid={Boolean(
+                  errorMsg &&
                     (!endAt ||
-                      (startAt && new Date(endAt) <= new Date(startAt)))
-                      ? "liturgi-edit-error"
-                      : undefined
-                  }
-                  value={endAt}
-                  onChange={(e) => setEndAt(e.target.value)}
-                  className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-base text-fg sm:text-sm"
+                      (startAt && new Date(endAt) <= new Date(startAt))),
+                )}
+                aria-describedby={
+                  errorMsg &&
+                  (!endAt || (startAt && new Date(endAt) <= new Date(startAt)))
+                    ? "liturgi-edit-error"
+                    : undefined
+                }
+                value={endAt}
+                onChange={(e) => setEndAt(e.target.value)}
+                className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-base text-fg sm:text-sm"
+              />
+            </label>
+          </div>
+
+          <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
+            {t("liturgi.fieldDescription")}
+            <textarea
+              rows={3}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              className="w-full rounded-lg border border-line bg-canvas px-3.5 py-2.5 text-base text-fg sm:text-sm"
+            />
+          </label>
+
+          <label className="flex min-h-11 items-center gap-2.5 text-sm font-medium text-fg">
+            <input
+              type="checkbox"
+              checked={rsvpEnabled}
+              onChange={(e) => setRsvpEnabled(e.target.checked)}
+              className="size-4 rounded border-line"
+            />
+            {t("liturgi.fieldRsvpEnabled")}
+          </label>
+
+          {rsvpEnabled && (
+            <div className="space-y-2">
+              <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
+                {`${t("liturgi.fieldRsvpDeadline")} (${tzShort})`}
+                <input
+                  type="datetime-local"
+                  disabled={clearRsvpDeadline}
+                  value={clearRsvpDeadline ? "" : rsvpDeadline}
+                  onChange={(e) => setRsvpDeadline(e.target.value)}
+                  className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-base text-fg disabled:opacity-50 sm:text-sm"
                 />
               </label>
-            </div>
-
-            <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-              {t("liturgi.fieldDescription")}
-              <textarea
-                rows={3}
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                className="w-full rounded-lg border border-line bg-canvas px-3.5 py-2.5 text-base text-fg sm:text-sm"
-              />
-            </label>
-
-            <label className="flex min-h-11 items-center gap-2.5 text-sm font-medium text-fg">
-              <input
-                type="checkbox"
-                checked={rsvpEnabled}
-                onChange={(e) => setRsvpEnabled(e.target.checked)}
-                className="size-4 rounded border-line"
-              />
-              {t("liturgi.fieldRsvpEnabled")}
-            </label>
-
-            {rsvpEnabled && (
-              <div className="space-y-2">
-                <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-                  {`${t("liturgi.fieldRsvpDeadline")} (${tzShort})`}
+              {schedule.rsvpDeadline && (
+                <label className="flex min-h-11 items-center gap-2 text-xs text-muted">
                   <input
-                    type="datetime-local"
-                    disabled={clearRsvpDeadline}
-                    value={clearRsvpDeadline ? "" : rsvpDeadline}
-                    onChange={(e) => setRsvpDeadline(e.target.value)}
-                    className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-base text-fg disabled:opacity-50 sm:text-sm"
+                    type="checkbox"
+                    checked={clearRsvpDeadline}
+                    onChange={(e) => setClearRsvpDeadline(e.target.checked)}
+                    className="size-4 rounded border-line"
                   />
+                  {t("liturgi.scheduleClearRsvpDeadline")}
                 </label>
-                {schedule.rsvpDeadline && (
-                  <label className="flex min-h-11 items-center gap-2 text-xs text-muted">
-                    <input
-                      type="checkbox"
-                      checked={clearRsvpDeadline}
-                      onChange={(e) => setClearRsvpDeadline(e.target.checked)}
-                      className="size-4 rounded border-line"
-                    />
-                    {t("liturgi.scheduleClearRsvpDeadline")}
-                  </label>
-                )}
-              </div>
-            )}
-          </InductiveFormSection>
+              )}
+            </div>
+          )}
+        </InductiveFormSection>
 
-          <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-            <Link
-              to={`/liturgi/${eventId}`}
-              className={`${buttonClass("outline")} h-11 w-full sm:w-auto`}
-            >
-              {t("liturgi.ministriesCancel")}
-            </Link>
-            <Button
-              type="submit"
-              disabled={updateSchedule.isPending}
-              className="h-11 w-full sm:w-auto"
-            >
-              {updateSchedule.isPending
-                ? t("liturgi.scheduleSaving")
-                : t("liturgi.scheduleSaveCta")}
-            </Button>
-          </div>
-        </form>
-      </Card>
+        <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+          <Link
+            to={`/liturgi/${eventId}`}
+            className={`${buttonClass("outline")} h-11 w-full sm:w-auto`}
+          >
+            {t("liturgi.ministriesCancel")}
+          </Link>
+          <Button
+            type="submit"
+            disabled={updateSchedule.isPending}
+            className="h-11 w-full sm:w-auto"
+          >
+            {updateSchedule.isPending
+              ? t("liturgi.scheduleSaving")
+              : t("liturgi.scheduleSaveCta")}
+          </Button>
+        </div>
+      </form>
     </div>
   );
 }

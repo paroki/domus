@@ -11,12 +11,15 @@ import { InductiveFormSection, InductivePageHeader } from "~/shared/ui/iui";
 import { useCreateLiturgiLagu, useUpdateLiturgiLagu } from "../api/actions";
 import { resolveLiturgiError } from "../api/errors";
 import {
+  useActiveParoki,
   useLiturgiCantusSearch,
   useLiturgiJadwal,
   useLiturgiSongPartLookups,
 } from "../api/queries";
 import type { CantusItem } from "../api/types";
+import { LiturgiScheduleContextCard } from "../components/LiturgiScheduleContextCard";
 import {
+  DEFAULT_PAROKI_TIMEZONE,
   defaultSongPartUrutan,
   mergeCantusIntoLaguForm,
   resolveSongPartOptions,
@@ -36,6 +39,9 @@ export default function LiturgiLaguFormPage() {
   const { data: me } = useMe();
   const hasParish = Boolean(me?.activeParokiId);
 
+  const activeParokiQuery = useActiveParoki();
+  const parokiTimezone =
+    activeParokiQuery.data?.timezone || DEFAULT_PAROKI_TIMEZONE;
   const scheduleQuery = useLiturgiJadwal(eventId, hasParish);
   const schedule = scheduleQuery.data;
   const songPartLookupsQuery = useLiturgiSongPartLookups(hasParish);
@@ -155,7 +161,14 @@ export default function LiturgiLaguFormPage() {
           note: formState.note.trim() || undefined,
         });
       }
-      navigate(`/liturgi/${eventId}`);
+      navigate(`/liturgi/${eventId}?tab=lagu`, {
+        state: {
+          feedback: {
+            tone: "success",
+            message: t("liturgi.statusLaguSaved"),
+          },
+        },
+      });
     } catch (err) {
       setErrorMsg(resolveLiturgiError(err));
     }
@@ -165,6 +178,44 @@ export default function LiturgiLaguFormPage() {
     ? t("liturgi.laguFormEditTitle")
     : t("liturgi.laguFormCreateTitle");
   const pending = createLagu.isPending || updateLagu.isPending;
+
+  if (scheduleQuery.isLoading) {
+    return (
+      <div className="mx-auto max-w-3xl px-4 py-8">
+        <Card role="status" className="p-6">
+          <p className="text-sm text-muted">{t("liturgi.loadingDetail")}</p>
+        </Card>
+      </div>
+    );
+  }
+
+  if (scheduleQuery.isError || !schedule) {
+    return (
+      <div className="mx-auto max-w-3xl space-y-4 px-4 py-8">
+        <Link
+          to={`/liturgi/${eventId}`}
+          className={`${buttonClass("outline")} h-11 w-fit`}
+        >
+          <ArrowLeft aria-hidden className="size-4" />
+          {t("liturgi.backToDetail")}
+        </Link>
+        <Card
+          role="alert"
+          className="flex flex-col items-start gap-3 border-danger/30 bg-danger-bg p-4 text-sm text-danger-fg sm:flex-row sm:items-center sm:justify-between"
+        >
+          <span>{resolveLiturgiError(scheduleQuery.error)}</span>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => scheduleQuery.refetch()}
+            className="h-11 shrink-0 bg-surface text-fg"
+          >
+            {t("liturgi.retryCta")}
+          </Button>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8 sm:px-6">
@@ -182,13 +233,18 @@ export default function LiturgiLaguFormPage() {
         subtitle={t("liturgi.laguFormSubtitle")}
         action={
           <Link
-            to={`/liturgi/${eventId}`}
+            to={`/liturgi/${eventId}?tab=lagu`}
             className={`${buttonClass("outline")} h-11 w-full sm:w-auto`}
           >
             <ArrowLeft aria-hidden className="size-4" />
             {t("liturgi.backToDetail")}
           </Link>
         }
+      />
+
+      <LiturgiScheduleContextCard
+        schedule={schedule}
+        parokiTimezone={parokiTimezone}
       />
 
       <form onSubmit={handleSubmit} className="max-w-2xl space-y-5">
@@ -238,6 +294,12 @@ export default function LiturgiLaguFormPage() {
               </div>
             )}
 
+            {cantusSearchQuery.isFetching && (
+              <p role="status" className="text-xs text-muted">
+                {t("liturgi.laguCantusSearching")}
+              </p>
+            )}
+
             {cantusResults.length === 0 ? (
               <p className="text-sm text-muted">
                 {debouncedCantusQ.length > 0
@@ -273,7 +335,11 @@ export default function LiturgiLaguFormPage() {
                               .join(" · ")}
                           </p>
                         </div>
-                        {selected && <Badge tone="success">Dipilih</Badge>}
+                        {selected && (
+                          <Badge tone="success">
+                            {t("liturgi.laguCantusSelected")}
+                          </Badge>
+                        )}
                       </button>
                     </li>
                   );
