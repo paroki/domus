@@ -20,6 +20,7 @@ import {
   loginAsUser,
 } from "./auth";
 import { config } from "./config";
+import { startMockGowaServer, stopMockGowaServer } from "./mock-gowa";
 import { startMockLLMServer, stopMockLLMServer } from "./mock-llm";
 import { startMockSMTPServer, stopMockSMTPServer } from "./mock-smtp";
 import { startServers, stopServers } from "./servers";
@@ -34,7 +35,8 @@ const coverageMap = libCoverage.createCoverageMap({});
 BeforeAll({ timeout: 240_000 }, async () => {
   mockLlmBaseUrl = await startMockLLMServer();
   const smtpPort = await startMockSMTPServer();
-  await startServers({ smtpPort });
+  const gowaBaseUrl = await startMockGowaServer();
+  await startServers({ smtpPort, gowaBaseUrl });
   browser = await chromium.launch();
 });
 
@@ -121,6 +123,7 @@ After(async function (this: DomusWorld) {
 AfterAll(async () => {
   await browser?.close();
   await stopServers();
+  await stopMockGowaServer();
   await stopMockSMTPServer();
   await stopMockLLMServer();
 

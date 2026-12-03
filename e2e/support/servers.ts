@@ -73,6 +73,7 @@ async function waitForHttp(
 
 export async function startServers(opts?: {
   smtpPort?: number;
+  gowaBaseUrl?: string;
 }): Promise<void> {
   if (!config.autoStart) return;
 
@@ -113,6 +114,11 @@ export async function startServers(opts?: {
         ? {
             APP_SMTP_HOST: "127.0.0.1",
             APP_SMTP_PORT: String(opts.smtpPort),
+          }
+        : {}),
+      ...(opts?.gowaBaseUrl
+        ? {
+            APP_GOWA_BASE_URL: opts.gowaBaseUrl,
           }
         : {}),
     },
