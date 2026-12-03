@@ -9,6 +9,7 @@ import (
 	"github.com/cloudwego/eino/components/tool"
 	"github.com/cloudwego/eino/schema"
 	"github.com/eino-contrib/jsonschema"
+	"github.com/google/uuid"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -32,6 +33,28 @@ var (
 		"liturgi_list_misa": true,
 		"liturgi_set_lagu":  true,
 	}
+
+	// ChannelWhatsAppGroup identifies the shared WhatsApp organization group channel.
+	ChannelWhatsAppGroup = "whatsapp_group"
+
+	waGroupMikaelTools = map[string]bool{
+		"event_list": true,
+		"event_get":  true,
+	}
+	waGroupRafaelTools = map[string]bool{
+		"org_list_members":   true,
+		"org_list_jabatan":   true,
+		"ref_get_paroki":     true,
+		"tenant_get_current": true,
+	}
+	waGroupGregoriusTools = map[string]bool{
+		"liturgi_list_misa":  true,
+		"liturgi_list_tugas": true,
+	}
+	waGroupSesiliaTools = map[string]bool{
+		"cantus_search": true,
+		"cantus_get":    true,
+	}
 )
 
 // MCPToolSet holds partitioned MCP tools for each specialist sub-agent.
@@ -44,12 +67,14 @@ type MCPToolSet struct {
 }
 
 type mcpToolAdapter struct {
-	session  *mcp.ClientSession
-	mcpTool  *mcp.Tool
-	toolInfo *schema.ToolInfo
+	session     *mcp.ClientSession
+	mcpTool     *mcp.Tool
+	toolInfo    *schema.ToolInfo
+	channel     string
+	linkedOrgID uuid.UUID
 }
 
-func newMCPToolAdapter(session *mcp.ClientSession, mt *mcp.Tool) (*mcpToolAdapter, error) {
+func newMCPToolAdapter(session *mcp.ClientSession, mt *mcp.Tool, channel string, linkedOrgID uuid.UUID) (*mcpToolAdapter, error) {
 	var params *schema.ParamsOneOf
 	if mt.InputSchema != nil {
 		raw, err := json.Marshal(mt.InputSchema)
@@ -63,8 +88,10 @@ func newMCPToolAdapter(session *mcp.ClientSession, mt *mcp.Tool) (*mcpToolAdapte
 		params = schema.NewParamsOneOfByJSONSchema(&js)
 	}
 	return &mcpToolAdapter{
-		session: session,
-		mcpTool: mt,
+		session:     session,
+		mcpTool:     mt,
+		channel:     channel,
+		linkedOrgID: linkedOrgID,
 		toolInfo: &schema.ToolInfo{
 			Name:        mt.Name,
 			Desc:        mt.Description,
@@ -84,6 +111,20 @@ func (a *mcpToolAdapter) InvokableRun(ctx context.Context, argumentsInJSON strin
 			return "", fmt.Errorf("invalid arguments JSON for %s: %w", a.mcpTool.Name, err)
 		}
 	}
+	isGroupOrgTool := a.channel == ChannelWhatsAppGroup &&
+		(a.mcpTool.Name == "org_list_members" || a.mcpTool.Name == "org_list_jabatan")
+	if isGroupOrgTool {
+		if args == nil {
+			args = make(map[string]any)
+		}
+		if rawOrgID, ok := args["orgId"]; ok && rawOrgID != nil {
+			reqOrgID := strings.TrimSpace(fmt.Sprint(rawOrgID))
+			if reqOrgID != "" && reqOrgID != a.linkedOrgID.String() {
+				return "", fmt.Errorf("tool %s error: cross-org orgId is not allowed", a.mcpTool.Name)
+			}
+		}
+		args["orgId"] = a.linkedOrgID.String()
+	}
 	res, err := a.session.CallTool(ctx, &mcp.CallToolParams{
 		Name:      a.mcpTool.Name,
 		Arguments: args,
@@ -101,16 +142,66 @@ func (a *mcpToolAdapter) InvokableRun(ctx context.Context, argumentsInJSON strin
 	if res.IsError {
 		return fmt.Sprintf("Tool %s error: %s", a.mcpTool.Name, text), nil
 	}
+	if isGroupOrgTool {
+		text = redactOrgPIIJSON(text)
+	}
 	return text, nil
+}
+
+func redactOrgPIIJSON(raw string) string {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return raw
+	}
+	var v any
+	if err := json.Unmarshal([]byte(trimmed), &v); err != nil {
+		return raw
+	}
+	stripPIIKeys(v)
+	b, err := json.Marshal(v)
+	if err != nil {
+		return raw
+	}
+	return string(b)
+}
+
+func stripPIIKeys(v any) {
+	switch val := v.(type) {
+	case map[string]any:
+		for k, child := range val {
+			if strings.EqualFold(k, "phone") || strings.EqualFold(k, "email") {
+				delete(val, k)
+				continue
+			}
+			stripPIIKeys(child)
+		}
+	case []any:
+		for _, item := range val {
+			stripPIIKeys(item)
+		}
+	}
 }
 
 // LoadMCPTools lists tools from an open in-process MCP ClientSession and partitions them
 // by Go-constant routing rules across Mikael, Rafael, Yosef, Gregorius, and Sesilia.
 func LoadMCPTools(ctx context.Context, session *mcp.ClientSession) (MCPToolSet, error) {
+	return LoadMCPToolsForChannel(ctx, session, "web", uuid.Nil)
+}
+
+// LoadMCPToolsForChannel lists tools from an open in-process MCP ClientSession and partitions them
+// according to channel policy. On ChannelWhatsAppGroup, only the strict read-only allowlist is loaded
+// (Yosef receives zero tools) and org_list_members/org_list_jabatan enforce linkedOrgID + PII redaction.
+func LoadMCPToolsForChannel(
+	ctx context.Context,
+	session *mcp.ClientSession,
+	channel string,
+	linkedOrgID uuid.UUID,
+) (MCPToolSet, error) {
 	var set MCPToolSet
 	if session == nil {
 		return set, nil
 	}
+	isWAGroup := channel == ChannelWhatsAppGroup
 	for mt, iterErr := range session.Tools(ctx, nil) {
 		if iterErr != nil {
 			return MCPToolSet{}, iterErr
@@ -119,17 +210,25 @@ func LoadMCPTools(ctx context.Context, session *mcp.ClientSession) (MCPToolSet, 
 			continue
 		}
 
-		toMikael := hasAnyPrefix(mt.Name, MikaelMCPPrefixes)
-		toRafael := hasAnyPrefix(mt.Name, RafaelMCPPrefixes)
-		toYosef := hasAnyPrefix(mt.Name, YosefMCPPrefixes) || YosefSharedMCPTools[mt.Name]
-		toGregorius := hasAnyPrefix(mt.Name, GregoriusMCPPrefixes) && !GregoriusExcluded[mt.Name]
-		toSesilia := hasAnyPrefix(mt.Name, SesiliaMCPPrefixes) || SesiliaSharedTools[mt.Name]
+		var toMikael, toRafael, toYosef, toGregorius, toSesilia bool
+		if isWAGroup {
+			toMikael = waGroupMikaelTools[mt.Name]
+			toRafael = waGroupRafaelTools[mt.Name]
+			toGregorius = waGroupGregoriusTools[mt.Name]
+			toSesilia = waGroupSesiliaTools[mt.Name]
+		} else {
+			toMikael = hasAnyPrefix(mt.Name, MikaelMCPPrefixes)
+			toRafael = hasAnyPrefix(mt.Name, RafaelMCPPrefixes)
+			toYosef = hasAnyPrefix(mt.Name, YosefMCPPrefixes) || YosefSharedMCPTools[mt.Name]
+			toGregorius = hasAnyPrefix(mt.Name, GregoriusMCPPrefixes) && !GregoriusExcluded[mt.Name]
+			toSesilia = hasAnyPrefix(mt.Name, SesiliaMCPPrefixes) || SesiliaSharedTools[mt.Name]
+		}
 
 		if !toMikael && !toRafael && !toYosef && !toGregorius && !toSesilia {
 			continue
 		}
 
-		adapter, err := newMCPToolAdapter(session, mt)
+		adapter, err := newMCPToolAdapter(session, mt, channel, linkedOrgID)
 		if err != nil {
 			return MCPToolSet{}, err
 		}

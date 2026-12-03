@@ -177,6 +177,9 @@ func buildSupervisorRunner(ctx context.Context, cfg supervisorConfig) (*adk.Runn
 	subAgents := make(map[string]bool, len(specs))
 
 	for _, sp := range specs {
+		if cfg.PromptContext.Channel == ChannelWhatsAppGroup && len(sp.tools) == 0 {
+			continue
+		}
 		agent, err := adk.NewChatModelAgent(ctx, &adk.ChatModelAgentConfig{
 			Name:          sp.name,
 			Description:   sp.desc,

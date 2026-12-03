@@ -182,62 +182,13 @@ func (s *Service) PrepareChat(ctx context.Context, p authx.Principal, req domain
 	}
 
 	// Resolve Gabriel model (session override if valid, otherwise agent.model.gabriel)
-	var gabrielCfg resolvedModelConfig
-	if existingSess != nil && existingSess.ProviderID != nil && existingSess.ModelID != nil && strings.TrimSpace(*existingSess.ModelID) != "" {
-		if prov, key, err := s.loadProviderWithKey(ctx, *existingSess.ProviderID); err == nil {
-			gabrielCfg = resolvedModelConfig{provider: prov, plainKey: key, modelID: strings.TrimSpace(*existingSess.ModelID)}
-		}
+	models, err := s.resolveTurnModels(ctx, existingSess)
+	if err != nil {
+		releaseOnError()
+		return nil, err
 	}
-	if gabrielCfg.provider == nil {
-		prov, key, mid, err := s.resolveSettingModel(ctx, settingModelGabriel, false)
-		if err != nil {
-			releaseOnError()
-			return nil, err
-		}
-		gabrielCfg = resolvedModelConfig{provider: prov, plainKey: key, modelID: mid}
-	}
-
-	resolveOptionalModel := func(key string) resolvedModelConfig {
-		if prov, keyStr, mid, err := s.resolveSettingModel(ctx, key, true); err == nil {
-			return resolvedModelConfig{provider: prov, plainKey: keyStr, modelID: mid}
-		}
-		return gabrielCfg
-	}
-	mikaelCfg := resolveOptionalModel(settingModelMikael)
-	rafaelCfg := resolveOptionalModel(settingModelRafael)
-	yosefCfg := resolveOptionalModel(settingModelYosef)
-	gregoriusCfg := resolveOptionalModel(settingModelGregorius)
-	sesiliaCfg := resolveOptionalModel(settingModelSesilia)
-
-	gabPrompt := s.resolvePrompt(settingPromptGab, prompts.Gabriel)
-	mikPrompt := s.resolvePrompt(settingPromptMik, prompts.Mikael)
-	rafPrompt := s.resolvePrompt(settingPromptRaf, prompts.Rafael)
-	yosPrompt := s.resolvePrompt(settingPromptYos, prompts.Yosef)
-	gregPrompt := s.resolvePrompt(settingPromptGreg, prompts.Gregorius)
-	sesPrompt := s.resolvePrompt(settingPromptSes, prompts.Sesilia)
-
-	var userName, parokiName, userTZ, parokiTZ string
-	if s.db != nil {
-		if u, err := s.db.User.Query().Where(entuser.IDEQ(p.UserID)).Only(ctx); err == nil {
-			userName = u.Name
-			userTZ = strings.TrimSpace(u.Timezone)
-		}
-		if pr, err := s.db.Paroki.Query().Where(paroki.IDEQ(p.ParokiID)).Only(ctx); err == nil {
-			parokiName = pr.Nama
-		}
-		if t, err := s.db.Tenant.Query().Where(
-			tenant.DeletedAtIsNil(),
-			tenant.ScopeTypeEQ(tenant.ScopeTypeParoki),
-			tenant.ParokiIDEQ(p.ParokiID),
-			tenant.StatusEQ(tenant.StatusActive),
-		).Only(ctx); err == nil && strings.TrimSpace(t.Timezone) != "" {
-			parokiTZ = strings.TrimSpace(t.Timezone)
-		}
-	}
-	parokiLoc, resolvedParokiTZ := loadTimezoneOrDefault(parokiTZ, defaultParokiTimezone)
-	if userTZ == "" {
-		userTZ = resolvedParokiTZ
-	}
+	promptsCfg := s.resolveTurnPrompts()
+	userName, parokiName, userTZ, resolvedParokiTZ, parokiLoc := s.loadParokiAndUserContext(ctx, p)
 
 	var pagePath, pageTitle, activeEntity string
 	if req.PageContext != nil {
@@ -285,18 +236,18 @@ func (s *Service) PrepareChat(ctx context.Context, p authx.Principal, req domain
 		SessionTitle:    title,
 		Message:         msg,
 		Attachments:     attachments,
-		GabrielModel:    gabrielCfg,
-		MikaelModel:     mikaelCfg,
-		RafaelModel:     rafaelCfg,
-		YosefModel:      yosefCfg,
-		GregoriusModel:  gregoriusCfg,
-		SesiliaModel:    sesiliaCfg,
-		GabrielPrompt:   gabPrompt,
-		MikaelPrompt:    mikPrompt,
-		RafaelPrompt:    rafPrompt,
-		YosefPrompt:     yosPrompt,
-		GregoriusPrompt: gregPrompt,
-		SesiliaPrompt:   sesPrompt,
+		GabrielModel:    models.Gabriel,
+		MikaelModel:     models.Mikael,
+		RafaelModel:     models.Rafael,
+		YosefModel:      models.Yosef,
+		GregoriusModel:  models.Gregorius,
+		SesiliaModel:    models.Sesilia,
+		GabrielPrompt:   promptsCfg.Gabriel,
+		MikaelPrompt:    promptsCfg.Mikael,
+		RafaelPrompt:    promptsCfg.Rafael,
+		YosefPrompt:     promptsCfg.Yosef,
+		GregoriusPrompt: promptsCfg.Gregorius,
+		SesiliaPrompt:   promptsCfg.Sesilia,
 		PromptContext: PromptContext{
 			UserName:          userName,
 			ParokiName:        parokiName,
@@ -426,10 +377,7 @@ func (s *Service) ExecuteChatStream(prep *ChatTurnPrep, writeEvent func(StreamEv
 	sesiliaTools := appendTools(mcpTools.Sesilia)
 
 	newModel := func(cfg resolvedModelConfig) (model.ToolCallingChatModel, error) {
-		if s.chatFactory != nil {
-			return s.chatFactory(turnCtx, string(cfg.provider.Provider), cfg.provider.BaseURL, cfg.plainKey, cfg.modelID)
-		}
-		return s.drivers.NewChatModel(turnCtx, string(cfg.provider.Provider), cfg.provider.BaseURL, cfg.plainKey, cfg.modelID)
+		return s.newChatModel(turnCtx, cfg)
 	}
 
 	gabModel, err := newModel(prep.GabrielModel)
@@ -700,6 +648,99 @@ loop:
 	})
 
 	s.dispatchMemoryExtraction(prep.Principal, sessionID, prep.Message, res.finalText)
+}
+
+type resolvedTurnModels struct {
+	Gabriel   resolvedModelConfig
+	Mikael    resolvedModelConfig
+	Rafael    resolvedModelConfig
+	Yosef     resolvedModelConfig
+	Gregorius resolvedModelConfig
+	Sesilia   resolvedModelConfig
+}
+
+type resolvedTurnPrompts struct {
+	Gabriel   string
+	Mikael    string
+	Rafael    string
+	Yosef     string
+	Gregorius string
+	Sesilia   string
+}
+
+func (s *Service) resolveTurnModels(ctx context.Context, existingSess *domain.SessionResponse) (resolvedTurnModels, error) {
+	var gabrielCfg resolvedModelConfig
+	if existingSess != nil && existingSess.ProviderID != nil && existingSess.ModelID != nil && strings.TrimSpace(*existingSess.ModelID) != "" {
+		if prov, key, err := s.loadProviderWithKey(ctx, *existingSess.ProviderID); err == nil {
+			gabrielCfg = resolvedModelConfig{provider: prov, plainKey: key, modelID: strings.TrimSpace(*existingSess.ModelID)}
+		}
+	}
+	if gabrielCfg.provider == nil {
+		prov, key, mid, err := s.resolveSettingModel(ctx, settingModelGabriel, false)
+		if err != nil {
+			return resolvedTurnModels{}, err
+		}
+		gabrielCfg = resolvedModelConfig{provider: prov, plainKey: key, modelID: mid}
+	}
+
+	resolveOptionalModel := func(key string) resolvedModelConfig {
+		if prov, keyStr, mid, err := s.resolveSettingModel(ctx, key, true); err == nil {
+			return resolvedModelConfig{provider: prov, plainKey: keyStr, modelID: mid}
+		}
+		return gabrielCfg
+	}
+	return resolvedTurnModels{
+		Gabriel:   gabrielCfg,
+		Mikael:    resolveOptionalModel(settingModelMikael),
+		Rafael:    resolveOptionalModel(settingModelRafael),
+		Yosef:     resolveOptionalModel(settingModelYosef),
+		Gregorius: resolveOptionalModel(settingModelGregorius),
+		Sesilia:   resolveOptionalModel(settingModelSesilia),
+	}, nil
+}
+
+func (s *Service) resolveTurnPrompts() resolvedTurnPrompts {
+	return resolvedTurnPrompts{
+		Gabriel:   s.resolvePrompt(settingPromptGab, prompts.Gabriel),
+		Mikael:    s.resolvePrompt(settingPromptMik, prompts.Mikael),
+		Rafael:    s.resolvePrompt(settingPromptRaf, prompts.Rafael),
+		Yosef:     s.resolvePrompt(settingPromptYos, prompts.Yosef),
+		Gregorius: s.resolvePrompt(settingPromptGreg, prompts.Gregorius),
+		Sesilia:   s.resolvePrompt(settingPromptSes, prompts.Sesilia),
+	}
+}
+
+func (s *Service) loadParokiAndUserContext(ctx context.Context, p authx.Principal) (userName, parokiName, userTZ, resolvedParokiTZ string, parokiLoc *time.Location) {
+	var parokiTZ string
+	if s.db != nil {
+		if u, err := s.db.User.Query().Where(entuser.IDEQ(p.UserID)).Only(ctx); err == nil {
+			userName = u.Name
+			userTZ = strings.TrimSpace(u.Timezone)
+		}
+		if pr, err := s.db.Paroki.Query().Where(paroki.IDEQ(p.ParokiID)).Only(ctx); err == nil {
+			parokiName = pr.Nama
+		}
+		if t, err := s.db.Tenant.Query().Where(
+			tenant.DeletedAtIsNil(),
+			tenant.ScopeTypeEQ(tenant.ScopeTypeParoki),
+			tenant.ParokiIDEQ(p.ParokiID),
+			tenant.StatusEQ(tenant.StatusActive),
+		).Only(ctx); err == nil && strings.TrimSpace(t.Timezone) != "" {
+			parokiTZ = strings.TrimSpace(t.Timezone)
+		}
+	}
+	parokiLoc, resolvedParokiTZ = loadTimezoneOrDefault(parokiTZ, defaultParokiTimezone)
+	if userTZ == "" {
+		userTZ = resolvedParokiTZ
+	}
+	return userName, parokiName, userTZ, resolvedParokiTZ, parokiLoc
+}
+
+func (s *Service) newChatModel(ctx context.Context, cfg resolvedModelConfig) (model.ToolCallingChatModel, error) {
+	if s.chatFactory != nil {
+		return s.chatFactory(ctx, string(cfg.provider.Provider), cfg.provider.BaseURL, cfg.plainKey, cfg.modelID)
+	}
+	return s.drivers.NewChatModel(ctx, string(cfg.provider.Provider), cfg.provider.BaseURL, cfg.plainKey, cfg.modelID)
 }
 
 // BuildUserChatMessage is exposed for unit testing via buildUserChatMessage.

@@ -9,6 +9,7 @@ import (
 	"github.com/paroki/domus/ent"
 	"github.com/paroki/domus/ent/agentmessage"
 	"github.com/paroki/domus/ent/agentsession"
+	"github.com/paroki/domus/ent/predicate"
 	"github.com/paroki/domus/ent/schema"
 	"github.com/paroki/domus/internal/agent/domain"
 )
@@ -24,6 +25,7 @@ func (r *Repository) CreateSession(
 	q := r.client.AgentSession.Create().
 		SetParokiID(parokiID).
 		SetUserID(userID).
+		SetChannel(agentsession.ChannelWeb).
 		SetLastMessageAt(time.Now().UTC())
 	if trimmed := strings.TrimSpace(title); trimmed != "" {
 		q.SetTitle(trimmed)
@@ -48,6 +50,7 @@ func (r *Repository) GetSession(ctx context.Context, parokiID, userID, sessionID
 			agentsession.IDEQ(sessionID),
 			agentsession.ParokiIDEQ(parokiID),
 			agentsession.UserIDEQ(userID),
+			agentsession.ChannelEQ(agentsession.ChannelWeb),
 			agentsession.DeletedAtIsNil(),
 		).
 		Only(ctx)
@@ -100,6 +103,7 @@ func (r *Repository) SoftDeleteSession(ctx context.Context, parokiID, userID, se
 			agentsession.IDEQ(sessionID),
 			agentsession.ParokiIDEQ(parokiID),
 			agentsession.UserIDEQ(userID),
+			agentsession.ChannelEQ(agentsession.ChannelWeb),
 			agentsession.DeletedAtIsNil(),
 		).
 		SetDeletedAt(time.Now().UTC()).
@@ -133,6 +137,7 @@ func (r *Repository) SearchSessions(
 		Where(
 			agentsession.ParokiIDEQ(parokiID),
 			agentsession.UserIDEQ(userID),
+			agentsession.ChannelEQ(agentsession.ChannelWeb),
 			agentsession.DeletedAtIsNil(),
 		)
 	if trimmedQ := strings.TrimSpace(q); trimmedQ != "" {
@@ -167,6 +172,87 @@ func (r *Repository) SearchSessions(
 	return out, hasMore, nil
 }
 
+// GetOrCreateOrgGroupSession returns the active shared WhatsApp group session for (parokiID, orgID),
+// creating one if none exists yet.
+func (r *Repository) GetOrCreateOrgGroupSession(
+	ctx context.Context,
+	parokiID, orgID uuid.UUID,
+	title string,
+) (domain.SessionResponse, error) {
+	queryActive := func() (*ent.AgentSession, error) {
+		return r.client.AgentSession.Query().
+			Where(
+				agentsession.ParokiIDEQ(parokiID),
+				agentsession.OrgIDEQ(orgID),
+				agentsession.ChannelEQ(agentsession.ChannelWhatsappGroup),
+				agentsession.DeletedAtIsNil(),
+			).
+			Only(ctx)
+	}
+
+	row, err := queryActive()
+	if err == nil {
+		return toSessionResponse(row), nil
+	}
+	if !ent.IsNotFound(err) {
+		return domain.SessionResponse{}, err
+	}
+
+	q := r.client.AgentSession.Create().
+		SetParokiID(parokiID).
+		SetOrgID(orgID).
+		SetChannel(agentsession.ChannelWhatsappGroup).
+		SetLastMessageAt(time.Now().UTC())
+	if trimmed := strings.TrimSpace(title); trimmed != "" {
+		q.SetTitle(trimmed)
+	}
+	created, err := q.Save(ctx)
+	if err != nil {
+		if ent.IsConstraintError(err) {
+			if existing, qErr := queryActive(); qErr == nil {
+				return toSessionResponse(existing), nil
+			}
+		}
+		return domain.SessionResponse{}, err
+	}
+	return toSessionResponse(created), nil
+}
+
+// SoftDeleteOrgGroupSession soft-deletes the active shared WhatsApp group session for (parokiID, orgID).
+// It is idempotent and returns nil if no active group session exists.
+func (r *Repository) SoftDeleteOrgGroupSession(ctx context.Context, parokiID, orgID uuid.UUID) error {
+	_, err := r.client.AgentSession.Update().
+		Where(
+			agentsession.ParokiIDEQ(parokiID),
+			agentsession.OrgIDEQ(orgID),
+			agentsession.ChannelEQ(agentsession.ChannelWhatsappGroup),
+			agentsession.DeletedAtIsNil(),
+		).
+		SetDeletedAt(time.Now().UTC()).
+		Save(ctx)
+	return err
+}
+
+func (r *Repository) getActiveSessionForTurn(ctx context.Context, parokiID, userID, sessionID uuid.UUID) (*ent.AgentSession, error) {
+	row, err := r.client.AgentSession.Query().
+		Where(
+			agentsession.IDEQ(sessionID),
+			agentsession.ParokiIDEQ(parokiID),
+			agentsession.DeletedAtIsNil(),
+		).
+		Only(ctx)
+	if ent.IsNotFound(err) {
+		return nil, domain.ErrSessionNotFound
+	}
+	if err != nil {
+		return nil, err
+	}
+	if row.Channel == agentsession.ChannelWeb && (row.UserID == nil || *row.UserID != userID) {
+		return nil, domain.ErrSessionNotFound
+	}
+	return row, nil
+}
+
 // AppendMessages appends a batch of messages to an active session scoped to (parokiID, userID)
 // and updates session.last_message_at.
 func (r *Repository) AppendMessages(
@@ -174,7 +260,7 @@ func (r *Repository) AppendMessages(
 	parokiID, userID, sessionID uuid.UUID,
 	msgs []domain.AppendMessageInput,
 ) ([]domain.MessageResponse, error) {
-	if _, err := r.GetSession(ctx, parokiID, userID, sessionID); err != nil {
+	if _, err := r.getActiveSessionForTurn(ctx, parokiID, userID, sessionID); err != nil {
 		return nil, err
 	}
 	if len(msgs) == 0 {
@@ -239,15 +325,19 @@ func (r *Repository) AppendMessages(
 
 // ListMessages lists messages in chronological order for an active session scoped to (parokiID, userID).
 func (r *Repository) ListMessages(ctx context.Context, parokiID, userID, sessionID uuid.UUID, limit int) ([]domain.MessageResponse, error) {
-	if _, err := r.GetSession(ctx, parokiID, userID, sessionID); err != nil {
+	sess, err := r.getActiveSessionForTurn(ctx, parokiID, userID, sessionID)
+	if err != nil {
 		return nil, err
 	}
+	preds := []predicate.AgentMessage{
+		agentmessage.SessionIDEQ(sessionID),
+		agentmessage.ParokiIDEQ(parokiID),
+	}
+	if sess.UserID != nil {
+		preds = append(preds, agentmessage.UserIDEQ(userID))
+	}
 	q := r.client.AgentMessage.Query().
-		Where(
-			agentmessage.SessionIDEQ(sessionID),
-			agentmessage.ParokiIDEQ(parokiID),
-			agentmessage.UserIDEQ(userID),
-		).
+		Where(preds...).
 		Order(ent.Asc(agentmessage.FieldCreatedAt), ent.Asc(agentmessage.FieldID))
 	if limit > 0 {
 		q = q.Limit(limit)
@@ -264,14 +354,10 @@ func (r *Repository) ListMessages(ctx context.Context, parokiID, userID, session
 }
 
 func toSessionResponse(row *ent.AgentSession) domain.SessionResponse {
-	var userID uuid.UUID
-	if row.UserID != nil {
-		userID = *row.UserID
-	}
 	return domain.SessionResponse{
 		ID:            row.ID,
 		ParokiID:      row.ParokiID,
-		UserID:        userID,
+		UserID:        row.UserID,
 		Title:         row.Title,
 		ProviderID:    row.ProviderID,
 		ModelID:       row.ModelID,

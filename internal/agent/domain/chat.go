@@ -1,6 +1,10 @@
 package domain
 
-import "github.com/google/uuid"
+import (
+	"time"
+
+	"github.com/google/uuid"
+)
 
 const (
 	// MaxAgentFileBytes is the maximum allowed size for a single agent chat attachment (20 MiB).
@@ -63,4 +67,33 @@ type NavigationPayload struct {
 	Label        string `json:"label"`
 	Description  string `json:"description,omitempty"`
 	AutoRedirect bool   `json:"autoRedirect"`
+}
+
+// RecentGroupMessage represents an ephemeral WhatsApp group message pulled for turn context.
+type RecentGroupMessage struct {
+	SenderName string
+	Content    string
+	Timestamp  time.Time
+	IsFromBot  bool
+}
+
+// QuotedMessage represents the quoted/replied-to message in a WhatsApp group turn.
+type QuotedMessage struct {
+	SenderName string
+	Content    string
+}
+
+// GroupTurnRequest is the input for non-SSE WhatsApp group agent execution.
+type GroupTurnRequest struct {
+	OrgID          uuid.UUID
+	OrgName        string
+	OrgJenis       string
+	OrgDescription string
+	OrgAgentPrompt string
+	SenderName     string
+	MessageID      string
+	Text           string
+	Quoted         *QuotedMessage
+	RecentMessages []RecentGroupMessage
+	Attachments    []ChatAttachmentInput
 }

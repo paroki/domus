@@ -17,7 +17,7 @@ type ToolCallRecord struct {
 type SessionResponse struct {
 	ID            uuid.UUID  `json:"id"`
 	ParokiID      uuid.UUID  `json:"parokiId"`
-	UserID        uuid.UUID  `json:"userId"`
+	UserID        *uuid.UUID `json:"userId,omitempty"`
 	Title         string     `json:"title"`
 	ProviderID    *uuid.UUID `json:"providerId,omitempty"`
 	ModelID       *string    `json:"modelId,omitempty"`
@@ -65,7 +65,7 @@ type SearchSessionsRequest struct {
 type SessionDetailResponse struct {
 	ID                  uuid.UUID         `json:"id"`
 	ParokiID            uuid.UUID         `json:"parokiId"`
-	UserID              uuid.UUID         `json:"userId"`
+	UserID              *uuid.UUID        `json:"userId,omitempty"`
 	Title               string            `json:"title"`
 	ProviderID          *uuid.UUID        `json:"providerId,omitempty"`
 	ModelID             *string           `json:"modelId,omitempty"`

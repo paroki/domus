@@ -6,6 +6,7 @@ import (
 	"log/slog"
 
 	"github.com/gofiber/fiber/v3"
+	"github.com/google/uuid"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/paroki/domus/ent"
 	"github.com/paroki/domus/internal/agent/domain"
@@ -14,12 +15,16 @@ import (
 	"github.com/paroki/domus/internal/agent/repo"
 	"github.com/paroki/domus/internal/agent/service"
 	"github.com/paroki/domus/internal/cantus"
+	"github.com/paroki/domus/internal/platform/authx"
 	"github.com/paroki/domus/internal/platform/authz"
 	"github.com/paroki/domus/internal/platform/crypt"
 	"github.com/paroki/domus/internal/platform/s3x"
 	"github.com/paroki/domus/internal/platform/setting"
 	"github.com/paroki/domus/internal/user"
 )
+
+// MaxFileBytes is the maximum allowed size for a single agent attachment (20 MiB).
+const MaxFileBytes = domain.MaxAgentFileBytes
 
 // Re-exported Casbin permissions for the agent feature.
 var (
@@ -168,6 +173,21 @@ func (f *Feature) SetS3Client(c *s3x.Client) {
 	if f.service != nil {
 		f.service.SetS3Client(c)
 	}
+}
+
+// ExecuteGroupTurn executes a non-SSE AI turn on a shared organization WhatsApp group session.
+func (f *Feature) ExecuteGroupTurn(ctx context.Context, p authx.Principal, req domain.GroupTurnRequest) (string, error) {
+	return f.service.ExecuteGroupTurn(ctx, p, req)
+}
+
+// UploadGroupFile validates and uploads a WhatsApp group media attachment (20 MiB max, image/PDF only).
+func (f *Feature) UploadGroupFile(ctx context.Context, p authx.Principal, filename string, data []byte) (domain.UploadAgentFileResponse, error) {
+	return f.service.UploadGroupFile(ctx, p, filename, data)
+}
+
+// SoftDeleteOrgGroupSession soft-deletes the active shared WhatsApp group session for (parokiID, orgID).
+func (f *Feature) SoftDeleteOrgGroupSession(ctx context.Context, parokiID, orgID uuid.UUID) error {
+	return f.service.SoftDeleteOrgGroupSession(ctx, parokiID, orgID)
 }
 
 // RegisterPermissions registers agent feature policies with the Casbin enforcer.

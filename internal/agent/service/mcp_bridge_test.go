@@ -2,11 +2,13 @@ package service_test
 
 import (
 	"context"
+	"encoding/json"
 	"log/slog"
 	"testing"
 	"time"
 
 	"github.com/cloudwego/eino/components/tool"
+	"github.com/google/uuid"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/paroki/domus/internal/agent/service"
 	"github.com/paroki/domus/internal/platform/authx"
@@ -127,4 +129,97 @@ func TestLoadMCPTools_RoutingAndTenantIsolation(t *testing.T) {
 	out, err := refGetParoki.InvokableRun(turnCtx, `{}`)
 	require.NoError(t, err)
 	require.Contains(t, out, paroki.ID.String())
+}
+
+func TestLoadMCPToolsForChannel_WhatsAppGroupAllowlistAndPII(t *testing.T) {
+	ctx := context.Background()
+	linkedOrgID := uuid.New()
+	otherOrgID := uuid.New()
+
+	srv := mcp.NewServer(&mcp.Implementation{Name: "test", Version: "1.0"}, nil)
+	noopHandler := func(_ context.Context, _ *mcp.CallToolRequest, _ struct{}) (*mcp.CallToolResult, map[string]string, error) {
+		return nil, map[string]string{"ok": "1"}, nil
+	}
+
+	// Register all 10 allowlisted tools + disallowed write/PII tools.
+	for _, name := range []string{
+		"event_list", "event_get", "event_create",
+		"org_list_jabatan", "ref_get_paroki", "tenant_get_current", "user_get_me", "klerus_list",
+		"umat_search", "umat_get",
+		"liturgi_list_misa", "liturgi_list_tugas", "liturgi_create_misa", "liturgi_set_lagu",
+		"cantus_search", "cantus_get", "cantus_create",
+	} {
+		mcp.AddTool(srv, &mcp.Tool{Name: name, Description: name}, noopHandler)
+	}
+
+	type orgMembersArgs struct {
+		OrgID string `json:"orgId"`
+	}
+	var seenOrgID string
+	mcp.AddTool(srv, &mcp.Tool{Name: "org_list_members", Description: "list members"}, func(_ context.Context, _ *mcp.CallToolRequest, args orgMembersArgs) (*mcp.CallToolResult, map[string]any, error) {
+		seenOrgID = args.OrgID
+		return nil, map[string]any{
+			"members": []map[string]any{
+				{
+					"id":    uuid.NewString(),
+					"name":  "Budi Santoso",
+					"role":  "ketua",
+					"phone": "+6281234567890",
+					"email": "budi@example.com",
+				},
+			},
+		}, nil
+	})
+
+	sess, err := mcpx.ConnectInMemory(ctx, srv)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = sess.Close() })
+
+	set, err := service.LoadMCPToolsForChannel(ctx, sess, service.ChannelWhatsAppGroup, linkedOrgID)
+	require.NoError(t, err)
+
+	collectNames := func(tools []tool.BaseTool) []string {
+		names := make([]string, 0, len(tools))
+		for _, tl := range tools {
+			info, infoErr := tl.Info(ctx)
+			require.NoError(t, infoErr)
+			names = append(names, info.Name)
+		}
+		return names
+	}
+
+	require.ElementsMatch(t, []string{"event_list", "event_get"}, collectNames(set.Mikael))
+	require.ElementsMatch(t, []string{"org_list_members", "org_list_jabatan", "ref_get_paroki", "tenant_get_current"}, collectNames(set.Rafael))
+	require.Empty(t, set.Yosef)
+	require.ElementsMatch(t, []string{"liturgi_list_misa", "liturgi_list_tugas"}, collectNames(set.Gregorius))
+	require.ElementsMatch(t, []string{"cantus_search", "cantus_get"}, collectNames(set.Sesilia))
+
+	var orgMembersTool tool.InvokableTool
+	for _, tl := range set.Rafael {
+		info, infoErr := tl.Info(ctx)
+		require.NoError(t, infoErr)
+		if info.Name == "org_list_members" {
+			orgMembersTool = tl.(tool.InvokableTool)
+			break
+		}
+	}
+	require.NotNil(t, orgMembersTool)
+
+	// Cross-org orgId must be rejected with an error.
+	_, err = orgMembersTool.InvokableRun(ctx, `{"orgId":"`+otherOrgID.String()+`"}`)
+	require.Error(t, err)
+
+	// Omitted orgId is locked to linkedOrgID and phone/email are stripped from output.
+	out, err := orgMembersTool.InvokableRun(ctx, `{}`)
+	require.NoError(t, err)
+	require.Equal(t, linkedOrgID.String(), seenOrgID)
+
+	var parsed map[string]any
+	require.NoError(t, json.Unmarshal([]byte(out), &parsed))
+	members := parsed["members"].([]any)
+	require.Len(t, members, 1)
+	member := members[0].(map[string]any)
+	require.Equal(t, "Budi Santoso", member["name"])
+	require.NotContains(t, member, "phone")
+	require.NotContains(t, member, "email")
 }

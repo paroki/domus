@@ -23,12 +23,41 @@ var allowedAgentMIMEs = map[string]string{
 	"text/csv":        ".csv",
 }
 
+var allowedGroupAgentMIMEs = map[string]string{
+	"application/pdf": ".pdf",
+	"image/jpeg":      ".jpg",
+	"image/png":       ".png",
+	"image/webp":      ".webp",
+}
+
 // UploadFile validates a chat attachment and uploads it to S3 under the tenant/user prefix.
 func (s *Service) UploadFile(
 	ctx context.Context,
 	p authx.Principal,
 	filename string,
 	data []byte,
+) (domain.UploadAgentFileResponse, error) {
+	return s.uploadFileWithAllowlist(ctx, p, filename, data, allowedAgentMIMEs, true)
+}
+
+// UploadGroupFile validates a WhatsApp group attachment (20 MiB max, strictly image/jpeg, image/png,
+// image/webp, or application/pdf) and uploads it to S3 under the tenant/user prefix.
+func (s *Service) UploadGroupFile(
+	ctx context.Context,
+	p authx.Principal,
+	filename string,
+	data []byte,
+) (domain.UploadAgentFileResponse, error) {
+	return s.uploadFileWithAllowlist(ctx, p, filename, data, allowedGroupAgentMIMEs, false)
+}
+
+func (s *Service) uploadFileWithAllowlist(
+	ctx context.Context,
+	p authx.Principal,
+	filename string,
+	data []byte,
+	allowlist map[string]string,
+	allowTextExtFallback bool,
 ) (domain.UploadAgentFileResponse, error) {
 	client := s.getS3Client()
 	if client == nil {
@@ -41,7 +70,7 @@ func (s *Service) UploadFile(
 		return domain.UploadAgentFileResponse{}, domain.ValidationError("file", "FILE_TOO_LARGE", "File exceeds 20 MiB maximum size.")
 	}
 
-	mimeType, ext, ok := detectAgentFileMIME(filename, data)
+	mimeType, ext, ok := detectMIMEFromAllowlist(filename, data, allowlist, allowTextExtFallback)
 	if !ok {
 		return domain.UploadAgentFileResponse{}, domain.ValidationError("file", "INVALID_MIME", "Unsupported file type.")
 	}
@@ -74,21 +103,25 @@ func (s *Service) UploadFile(
 	}, nil
 }
 
-func detectAgentFileMIME(filename string, data []byte) (mimeType, ext string, ok bool) {
+func detectMIMEFromAllowlist(
+	filename string,
+	data []byte,
+	allowlist map[string]string,
+	allowTextExtFallback bool,
+) (mimeType, ext string, ok bool) {
 	detected := http.DetectContentType(data[:min(512, len(data))])
 	if semi := strings.IndexByte(detected, ';'); semi >= 0 {
 		detected = strings.TrimSpace(detected[:semi])
 	}
-	fileExt := strings.ToLower(filepath.Ext(filename))
-	if detected == "text/plain" {
-		switch fileExt {
+	if allowTextExtFallback && detected == "text/plain" {
+		switch strings.ToLower(filepath.Ext(filename)) {
 		case ".md", ".markdown":
 			detected = "text/markdown"
 		case ".csv":
 			detected = "text/csv"
 		}
 	}
-	defaultExt, found := allowedAgentMIMEs[detected]
+	defaultExt, found := allowlist[detected]
 	if !found {
 		return "", "", false
 	}
