@@ -57,7 +57,7 @@ Feature: Umat administration, Kartu Keluarga, 3-step Umat wizard, and Sakramen
     When I sign in as super admin
     And I open "/settings/lookups?category=agama"
     And I try to delete umat referensi "Katolik E2E"
-    Then I see umat error "Item masih digunakan dan tidak dapat dihapus."
+    Then I see umat error "Data masih digunakan oleh data lain dan tidak dapat dihapus."
     Given I am signed in as umat admin on the active paroki
     When I open "/umat"
     And I open umat detail for "Budi Ref E2E"
