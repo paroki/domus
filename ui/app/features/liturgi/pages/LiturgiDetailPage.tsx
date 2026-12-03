@@ -910,8 +910,10 @@ export default function LiturgiDetailPage() {
           <p className="text-sm text-muted">{t("liturgi.laguEmpty")}</p>
         ) : (
           <ul className="space-y-3">
-            {sortedLagu.map((lagu) => {
+            {sortedLagu.map((lagu, idx) => {
               const partLabel = songPartLabel(lagu.bagian, songPartLookups);
+              const orderNumber =
+                lagu.urutan && lagu.urutan > 0 ? lagu.urutan : idx + 1;
               const codeLabel = [lagu.sumber, lagu.nomor]
                 .filter(Boolean)
                 .join(" · ");
@@ -923,6 +925,9 @@ export default function LiturgiDetailPage() {
                 >
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
+                      <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-full border border-line bg-canvas text-xs font-semibold tabular-nums text-fg">
+                        {orderNumber}
+                      </span>
                       {partLabel && <Badge tone="neutral">{partLabel}</Badge>}
                       {codeLabel && <Badge tone="neutral">{codeLabel}</Badge>}
                       {lagu.nadaDasar && (

@@ -82,6 +82,7 @@ export const DEFAULT_LITURGI_SONG_PARTS = [
   "BPI",
   "Persembahan",
   "Sanctus",
+  "Pater Noster",
   "Agnus Dei",
   "Komuni",
   "Madah Syukur",
@@ -317,19 +318,26 @@ function toSongPartCode(label: string): string {
 export function resolveSongPartOptions(
   lookups?: Array<{ code?: string; label?: string; active?: boolean }>,
 ): Array<{ value: string; label: string }> {
-  const active = (lookups ?? []).filter(
-    (item) => item.active !== false && item.code && item.label,
-  );
-  if (active.length > 0) {
-    return active.map((item) => ({
-      value: item.code as string,
-      label: item.label as string,
-    }));
-  }
-  return DEFAULT_LITURGI_SONG_PARTS.map((label) => ({
+  const merged = DEFAULT_LITURGI_SONG_PARTS.map((label) => ({
     value: toSongPartCode(label),
-    label,
+    label: label as string,
   }));
+  const indexByCode = new Map(
+    merged.map((opt, idx) => [opt.value.toLowerCase(), idx]),
+  );
+
+  for (const item of lookups ?? []) {
+    if (item.active === false || !item.code || !item.label) continue;
+    const key = item.code.toLowerCase();
+    const existingIdx = indexByCode.get(key);
+    if (existingIdx !== undefined) {
+      merged[existingIdx] = { value: item.code, label: item.label };
+    } else {
+      indexByCode.set(key, merged.length);
+      merged.push({ value: item.code, label: item.label });
+    }
+  }
+  return merged;
 }
 
 export function songPartLabel(
@@ -344,6 +352,18 @@ export function songPartLabel(
       opt.label.toLowerCase() === bagian.toLowerCase(),
   );
   return found?.label ?? bagian;
+}
+
+export function defaultSongPartUrutan(
+  bagian: string,
+  options: Array<{ value: string; label: string }> = resolveSongPartOptions(),
+  fallback = 1,
+): number {
+  const key = bagian.trim().toLowerCase();
+  const idx = options.findIndex(
+    (opt) => opt.value.toLowerCase() === key || opt.label.toLowerCase() === key,
+  );
+  return idx >= 0 ? idx + 1 : fallback;
 }
 
 export interface LaguFormValues {

@@ -16,7 +16,11 @@ import {
   useLiturgiSongPartLookups,
 } from "../api/queries";
 import type { CantusItem } from "../api/types";
-import { mergeCantusIntoLaguForm, resolveSongPartOptions } from "../model";
+import {
+  defaultSongPartUrutan,
+  mergeCantusIntoLaguForm,
+  resolveSongPartOptions,
+} from "../model";
 import type { Route } from "./+types/LiturgiLaguFormPage";
 
 export function meta({}: Route.MetaArgs) {
@@ -49,7 +53,9 @@ export default function LiturgiLaguFormPage() {
   const updateLagu = useUpdateLiturgiLagu(eventId);
 
   const [bagian, setBagian] = useState("pembuka");
-  const [urutan, setUrutan] = useState(0);
+  const [isCustomBagian, setIsCustomBagian] = useState(false);
+  const [urutan, setUrutan] = useState(1);
+  const [urutanTouched, setUrutanTouched] = useState(false);
   const [formState, setFormState] = useState({
     cantusId: "",
     sumber: "",
@@ -74,7 +80,15 @@ export default function LiturgiLaguFormPage() {
 
   useEffect(() => {
     if (isEdit && existingLagu) {
-      setBagian(existingLagu.bagian ?? songPartOptions[0]?.value ?? "pembuka");
+      const nextBagian =
+        existingLagu.bagian ?? songPartOptions[0]?.value ?? "pembuka";
+      setBagian(nextBagian);
+      setIsCustomBagian(
+        Boolean(nextBagian) &&
+          !songPartOptions.some(
+            (opt) => opt.value.toLowerCase() === nextBagian.toLowerCase(),
+          ),
+      );
       setUrutan(existingLagu.urutan ?? 0);
       setFormState({
         cantusId: existingLagu.cantusId ?? "",
@@ -99,6 +113,12 @@ export default function LiturgiLaguFormPage() {
     e.preventDefault();
     setErrorMsg(null);
 
+    const trimmedBagian = bagian.trim();
+    if (!trimmedBagian) {
+      setErrorMsg(t("liturgi.validationBagianRequired"));
+      return;
+    }
+
     const trimmedJudul = formState.judul.trim();
     if (!trimmedJudul) {
       setErrorMsg(t("liturgi.validationJudulRequired"));
@@ -112,7 +132,7 @@ export default function LiturgiLaguFormPage() {
         await updateLagu.mutateAsync({
           laguId,
           body: {
-            bagian,
+            bagian: trimmedBagian,
             urutan,
             cantusId: formState.cantusId || undefined,
             clearCantusId: clearedCantus ? true : undefined,
@@ -125,7 +145,7 @@ export default function LiturgiLaguFormPage() {
         });
       } else {
         await createLagu.mutateAsync({
-          bagian,
+          bagian: trimmedBagian,
           urutan,
           cantusId: formState.cantusId || undefined,
           sumber: formState.sumber.trim() || undefined,
@@ -260,31 +280,69 @@ export default function LiturgiLaguFormPage() {
         <InductiveFormSection title={pageTitle}>
           <div className="space-y-4">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-                {t("liturgi.laguFieldBagian")}
-                <select
-                  value={bagian}
-                  onChange={(e) => setBagian(e.target.value)}
-                  className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-base text-fg sm:text-sm"
-                >
-                  {songPartOptions.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
+              <div className="flex flex-col gap-1.5 text-sm font-medium text-fg">
+                <label className="flex flex-col gap-1.5">
+                  {t("liturgi.laguFieldBagian")}
+                  <select
+                    value={isCustomBagian ? "__custom__" : bagian}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      if (val === "__custom__") {
+                        setIsCustomBagian(true);
+                        if (
+                          songPartOptions.some(
+                            (opt) =>
+                              opt.value.toLowerCase() === bagian.toLowerCase(),
+                          )
+                        ) {
+                          setBagian("");
+                        }
+                      } else {
+                        setIsCustomBagian(false);
+                        setBagian(val);
+                        if (!isEdit && !urutanTouched) {
+                          setUrutan(
+                            defaultSongPartUrutan(val, songPartOptions),
+                          );
+                        }
+                      }
+                    }}
+                    className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-base text-fg sm:text-sm"
+                  >
+                    {songPartOptions.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                    <option value="__custom__">
+                      {t("liturgi.laguBagianCustomOption")}
                     </option>
-                  ))}
-                  {bagian &&
-                    !songPartOptions.some((opt) => opt.value === bagian) && (
-                      <option value={bagian}>{bagian}</option>
-                    )}
-                </select>
-              </label>
+                  </select>
+                </label>
+                {isCustomBagian && (
+                  <input
+                    type="text"
+                    value={bagian}
+                    maxLength={64}
+                    onChange={(e) => setBagian(e.target.value)}
+                    placeholder={t("liturgi.laguFieldBagianCustomPlaceholder")}
+                    aria-label={t("liturgi.laguFieldBagian")}
+                    className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-base font-normal text-fg placeholder:text-muted sm:text-sm"
+                  />
+                )}
+              </div>
 
               <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
                 {t("liturgi.laguFieldUrutan")}
                 <input
                   type="number"
+                  min={0}
                   value={urutan}
-                  onChange={(e) => setUrutan(Number(e.target.value) || 0)}
+                  onChange={(e) => {
+                    const parsed = Number.parseInt(e.target.value, 10);
+                    setUrutanTouched(true);
+                    setUrutan(Number.isNaN(parsed) ? 0 : parsed);
+                  }}
                   className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-base text-fg sm:text-sm"
                 />
               </label>

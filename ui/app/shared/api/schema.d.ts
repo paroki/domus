@@ -3143,6 +3143,7 @@ export interface components {
       jenis?: "lagu" | "mazmur" | "profan";
       kategori?: string;
       nadaDasar?: string;
+      nomor?: string;
       slug?: string;
       /** @enum {string} */
       status?: "draft" | "published";

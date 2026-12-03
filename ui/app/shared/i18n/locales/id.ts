@@ -1165,6 +1165,8 @@ const id = {
     laguFormSubtitle:
       "Pilih lagu dari Katalog Cantus atau masukkan detail lagu secara manual.",
     laguFieldBagian: "Bagian Liturgi",
+    laguBagianCustomOption: "Bagian Kustom…",
+    laguFieldBagianCustomPlaceholder: "Contoh: Malam Kudus, Doa Umat",
     laguFieldUrutan: "Urutan",
     laguCantusSearchTitle: "Cari dari Katalog Nyanyian (Cantus)",
     laguCantusSearchPlaceholder: "Cari judul, nomor (PS-320), atau sumber…",
@@ -1186,6 +1188,7 @@ const id = {
     validationOrgRequired: "Pilih organisasi atau kelompok terlebih dahulu.",
     validationNameRequired: "Nama petugas wajib diisi.",
     validationJudulRequired: "Judul lagu wajib diisi.",
+    validationBagianRequired: "Bagian liturgi wajib diisi.",
   },
   settings: {
     title: "Pengaturan",

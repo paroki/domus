@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   canManageLiturgiGlobal,
   DEFAULT_LITURGI_SONG_PARTS,
+  defaultSongPartUrutan,
   formatLiturgiRange,
   formatParokiTimezoneShort,
   formatRespondedAt,
@@ -38,10 +39,11 @@ test("LITURGI_BIDANG defines 6 canonical roles in fixed order", () => {
   assert.equal(getLiturgiBidangMeta("unknown"), undefined);
 });
 
-test("DEFAULT_LITURGI_SONG_PARTS has 11 standard Mass song parts", () => {
-  assert.equal(DEFAULT_LITURGI_SONG_PARTS.length, 11);
+test("DEFAULT_LITURGI_SONG_PARTS has 12 standard Mass song parts", () => {
+  assert.equal(DEFAULT_LITURGI_SONG_PARTS.length, 12);
   assert.equal(DEFAULT_LITURGI_SONG_PARTS[0], "Pembuka");
-  assert.equal(DEFAULT_LITURGI_SONG_PARTS[10], "Penutup");
+  assert.equal(DEFAULT_LITURGI_SONG_PARTS[7], "Pater Noster");
+  assert.equal(DEFAULT_LITURGI_SONG_PARTS[11], "Penutup");
 });
 
 test("canManageLiturgiGlobal recognizes liturgi:admin and tenant:paroki-admin", () => {
@@ -136,17 +138,38 @@ test("substitute helpers detect and format declined substitute proposals", () =>
 
 test("song part helpers resolve lookups/defaults and merge Cantus catalog auto-fill", () => {
   const defaults = resolveSongPartOptions();
-  assert.equal(defaults.length, 11);
+  assert.equal(defaults.length, 12);
   assert.deepEqual(defaults[0], { value: "pembuka", label: "Pembuka" });
-  assert.deepEqual(defaults[7], { value: "agnus-dei", label: "Agnus Dei" });
+  assert.deepEqual(defaults[7], {
+    value: "pater-noster",
+    label: "Pater Noster",
+  });
+  assert.deepEqual(defaults[8], { value: "agnus-dei", label: "Agnus Dei" });
+
+  const mergedParts = resolveSongPartOptions([
+    { code: "pembuka", label: "Lagu Pembukaan", active: true },
+    { code: "malam-kudus", label: "Malam Kudus", active: true },
+  ]);
+  assert.equal(mergedParts.length, 13);
+  assert.equal(mergedParts[0]?.label, "Lagu Pembukaan");
+  assert.deepEqual(mergedParts[12], {
+    value: "malam-kudus",
+    label: "Malam Kudus",
+  });
 
   assert.equal(songPartLabel("agnus-dei"), "Agnus Dei");
+  assert.equal(songPartLabel("pater-noster"), "Pater Noster");
+  assert.equal(songPartLabel("Malam Kudus"), "Malam Kudus");
   assert.equal(
     songPartLabel("pembuka", [
       { code: "pembuka", label: "Lagu Pembukaan", active: true },
     ]),
     "Lagu Pembukaan",
   );
+  assert.equal(defaultSongPartUrutan("pembuka"), 1);
+  assert.equal(defaultSongPartUrutan("pater-noster"), 8);
+  assert.equal(defaultSongPartUrutan("penutup"), 12);
+  assert.equal(defaultSongPartUrutan("Malam Kudus", undefined, 2), 2);
 
   const merged = mergeCantusIntoLaguForm(
     {
