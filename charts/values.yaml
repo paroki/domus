@@ -31,6 +31,8 @@ config:
   autoMigrate: false
   # -- Optional comma-separated extra CORS origins (APP_CORS_ORIGINS).
   corsOrigins: ""
+  # -- Optional public base URL for WhatsApp reminder links (APP_PUBLIC_URL).
+  publicUrl: ""
   user:
     # -- Bootstrap super admin email (USER_SUPER_ADMIN_EMAIL).
     superAdminEmail: ""

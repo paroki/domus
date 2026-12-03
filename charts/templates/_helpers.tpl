@@ -83,6 +83,10 @@ Environment variables from values.config.
 - name: APP_CORS_ORIGINS
   value: {{ . | quote }}
 {{- end }}
+{{- with $c.publicUrl }}
+- name: APP_PUBLIC_URL
+  value: {{ . | quote }}
+{{- end }}
 {{- with .Values.config.user }}
 {{- with .superAdminEmail }}
 - name: USER_SUPER_ADMIN_EMAIL
