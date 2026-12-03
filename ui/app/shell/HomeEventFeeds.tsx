@@ -630,17 +630,17 @@ export function HomeEventFeeds({
                 ) : null}
               </div>
 
-              <div className="flex flex-wrap items-center gap-x-3">
+              <div className="mt-1 flex flex-wrap items-baseline gap-x-3">
                 <Link
                   to={`/liturgi/${eventId}`}
-                  className="inline-flex min-h-11 w-fit items-center rounded-sm py-1 text-base font-semibold text-fg no-underline hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  className="-my-2 inline-flex min-h-11 w-fit items-center rounded-sm text-base font-semibold leading-snug text-fg no-underline hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 >
                   {title}
                 </Link>
                 {ev ? (
                   <Link
                     to={`/event/${eventId}`}
-                    className="inline-flex min-h-11 items-center rounded-sm text-xs font-medium text-muted no-underline hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                    className="-my-2 inline-flex min-h-11 items-center rounded-sm text-xs font-medium text-primary/85 no-underline hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                   >
                     {t("home.feeds.viewEventDetail")}
                   </Link>
@@ -648,7 +648,9 @@ export function HomeEventFeeds({
               </div>
 
               {metaParts.length > 0 ? (
-                <p className="text-sm text-muted">{metaParts.join(" · ")}</p>
+                <p className="mt-1 text-sm text-muted">
+                  {metaParts.join(" · ")}
+                </p>
               ) : null}
             </div>
           </div>
@@ -724,12 +726,14 @@ export function HomeEventFeeds({
               ) : null}
             </div>
 
-            <Link
-              to={`/event/${eventId}`}
-              className="inline-flex min-h-11 w-fit items-center rounded-sm py-1 text-base font-semibold text-fg no-underline hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-            >
-              {ev.title}
-            </Link>
+            <div className="mt-1">
+              <Link
+                to={`/event/${eventId}`}
+                className="-my-2 inline-flex min-h-11 w-fit items-center rounded-sm text-base font-semibold leading-snug text-fg no-underline hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              >
+                {ev.title}
+              </Link>
+            </div>
 
             <p className="mt-1 text-sm text-muted">
               {eventMetaParts.join(" · ")}
@@ -810,7 +814,7 @@ export function HomeEventFeeds({
         </div>
         <Link
           to={`/liturgi/${eventId}`}
-          className="inline-flex min-h-11 w-fit items-center rounded-sm py-1 text-base font-semibold text-fg no-underline hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          className="-my-2 inline-flex min-h-11 w-fit items-center rounded-sm text-base font-semibold leading-snug text-fg no-underline hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         >
           {jadwal.title}
         </Link>
@@ -857,11 +861,11 @@ export function HomeEventFeeds({
         aria-label={t("home.feeds.unifiedTitle")}
         className="flex flex-col gap-3"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
           <h2 className="text-xs font-semibold uppercase tracking-wider text-muted">
             {t("home.feeds.unifiedTitle")}
           </h2>
-          <div className="flex flex-wrap items-center gap-3 text-xs font-semibold">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-0 text-xs font-semibold">
             {totalPendingDuties > 0 ? (
               <>
                 <Link
@@ -870,7 +874,7 @@ export function HomeEventFeeds({
                 >
                   {t("home.feeds.viewAllDuties", { count: totalPendingDuties })}
                 </Link>
-                <span aria-hidden className="text-line">
+                <span aria-hidden className="hidden text-line sm:inline">
                   ·
                 </span>
               </>
@@ -881,7 +885,7 @@ export function HomeEventFeeds({
             >
               {t("home.feeds.viewSchedule")}
             </Link>
-            <span aria-hidden className="text-line">
+            <span aria-hidden className="hidden text-line sm:inline">
               ·
             </span>
             <Link
@@ -937,7 +941,7 @@ export function HomeEventFeeds({
             <p>{t("home.feeds.unifiedEmpty")}</p>
           </Card>
         ) : (
-          <div className="flex flex-col gap-5">
+          <div className="flex flex-col gap-6">
             {horizonGroups.map((group) => (
               <div key={group.horizon} className="flex flex-col gap-3">
                 <h3 className="text-sm font-semibold text-fg">

@@ -101,7 +101,7 @@ function AppGrid({
             <Link
               key={app.id}
               to={app.path}
-              className="flex min-h-11 items-start gap-3.5 rounded-xl border border-line bg-surface p-4 text-fg no-underline transition-colors hover:border-primary/40 hover:bg-fg/4"
+              className="flex min-h-11 items-start gap-3.5 rounded-xl border border-line bg-surface p-4 text-fg no-underline transition-colors hover:border-primary/40 hover:bg-fg/4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               {content}
             </Link>
@@ -249,7 +249,7 @@ export default function HomePage() {
                     onClick={() => {
                       if (p.id) switchParoki.mutate({ activeParokiId: p.id });
                     }}
-                    className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-canvas px-3 py-2 text-sm font-medium text-fg transition-colors hover:border-primary/40 hover:bg-fg/6 disabled:opacity-50"
+                    className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-canvas px-3 py-2 text-sm font-medium text-fg transition-colors hover:border-primary/40 hover:bg-fg/6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-50"
                   >
                     <Church
                       aria-hidden
@@ -291,7 +291,7 @@ export default function HomePage() {
                   {[1, 2, 3, 4].map((n) => (
                     <div
                       key={n}
-                      className="h-20 animate-pulse rounded-2xl border border-line bg-surface motion-reduce:animate-none"
+                      className="h-20 animate-pulse rounded-xl border border-line bg-surface motion-reduce:animate-none"
                     />
                   ))}
                 </div>
@@ -302,7 +302,7 @@ export default function HomePage() {
                   {[1, 2, 3].map((n) => (
                     <div
                       key={n}
-                      className="h-20 animate-pulse rounded-2xl border border-line bg-surface motion-reduce:animate-none"
+                      className="h-20 animate-pulse rounded-xl border border-line bg-surface motion-reduce:animate-none"
                     />
                   ))}
                 </div>
@@ -347,7 +347,7 @@ export default function HomePage() {
                   aria-controls={`home-tabpanel-${tab.id}`}
                   tabIndex={selected ? 0 : -1}
                   onClick={() => selectTab(tab.id)}
-                  className={`-mb-px inline-flex min-h-11 shrink-0 items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-semibold transition-colors ${
+                  className={`-mb-px inline-flex min-h-11 shrink-0 items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                     selected
                       ? "border-primary text-primary"
                       : "border-transparent text-muted hover:border-line hover:text-fg"
