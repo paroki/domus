@@ -1,6 +1,9 @@
 {
   "name": "domus",
   "private": true,
+  "workspaces": [
+    "ui"
+  ],
   "scripts": {
     "prepare": "husky"
   },
