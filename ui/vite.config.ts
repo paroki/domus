@@ -20,7 +20,7 @@ export default defineConfig(({ mode }) => {
   return {
     // Expose only APP_SENTRY_* (never APP_DB_URL etc.) to the client bundle.
     envPrefix: ["VITE_", "APP_SENTRY_"],
-    build: { sourcemap: true },
+    build: { sourcemap: Boolean(process.env.APP_SENTRY_AUTH_TOKEN) },
     plugins: [
       tailwindcss(),
       reactRouter(),
