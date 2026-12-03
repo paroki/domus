@@ -48,22 +48,11 @@ export function LiturgiPetugasTab({
 
   return (
     <Card className="space-y-5 p-4 sm:p-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-2">
-          <Users aria-hidden className="size-5 text-muted" />
-          <h2 className="text-base font-semibold text-fg">
-            {t("liturgi.petugasCardTitle")}
-          </h2>
-        </div>
-        {manageableRoles.size > 0 && (
-          <Link
-            to={`/liturgi/${scheduleId}/petugas/new`}
-            className={`${buttonClass("primary")} h-11 w-full sm:w-auto`}
-          >
-            <Plus aria-hidden className="size-4" />
-            {t("liturgi.petugasAddCta")}
-          </Link>
-        )}
+      <div className="flex items-center gap-2">
+        <Users aria-hidden className="size-5 text-muted" />
+        <h2 className="text-base font-semibold text-fg">
+          {t("liturgi.petugasCardTitle")}
+        </h2>
       </div>
 
       <div className="space-y-5">

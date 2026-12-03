@@ -13,11 +13,13 @@ export function InductivePageHeader({
   breadcrumbs,
   title,
   subtitle,
+  meta,
   action,
 }: {
   breadcrumbs: BreadcrumbItem[];
   title: string;
   subtitle: string;
+  meta?: ReactNode;
   action?: ReactNode;
 }) {
   return (
@@ -50,6 +52,7 @@ export function InductivePageHeader({
         </nav>
         <h1 className="text-2xl font-bold text-fg">{title}</h1>
         <p className="text-sm text-muted">{subtitle}</p>
+        {meta}
       </div>
       {action ? (
         <div className="w-full shrink-0 sm:w-auto [&>*]:w-full sm:[&>*]:w-auto">

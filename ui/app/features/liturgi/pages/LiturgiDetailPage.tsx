@@ -321,6 +321,86 @@ export default function LiturgiDetailPage() {
     .filter(Boolean)
     .join(" · ");
 
+  const myRsvpLabel =
+    myRsvpStatus === "going"
+      ? t("liturgi.rsvpGoing")
+      : myRsvpStatus === "maybe"
+        ? t("liturgi.rsvpMaybe")
+        : myRsvpStatus === "not_going"
+          ? t("liturgi.rsvpNotGoing")
+          : null;
+
+  const myRsvpTone =
+    myRsvpStatus === "going"
+      ? "success"
+      : myRsvpStatus === "not_going"
+        ? "danger"
+        : "warning";
+
+  const canInteractRsvp = Boolean(
+    schedule.rsvpEnabled && schedule.canRsvp && schedule.rsvpOpen,
+  );
+
+  const headerMeta =
+    schedule.status === "cancelled" || schedule.rsvpEnabled ? (
+      <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
+        {schedule.status === "cancelled" && (
+          <Badge tone="danger">{statusMeta.label}</Badge>
+        )}
+        {schedule.rsvpEnabled && (
+          <span className="tabular-nums">
+            {`${schedule.rsvpSummary?.going ?? 0} ${t("liturgi.rsvpGoing")} · ${schedule.rsvpSummary?.maybe ?? 0} ${t("liturgi.rsvpMaybe")} · ${schedule.rsvpSummary?.notGoing ?? 0} ${t("liturgi.rsvpNotGoing")}`}
+          </span>
+        )}
+        {schedule.rsvpEnabled && !canInteractRsvp && (
+          <>
+            {myRsvpStatus && myRsvpLabel && (
+              <Badge tone={myRsvpTone}>{myRsvpLabel}</Badge>
+            )}
+            <span>· {t("liturgi.rsvpClosedShort")}</span>
+          </>
+        )}
+      </div>
+    ) : undefined;
+
+  const rsvpAction = canInteractRsvp ? (
+    <Link
+      to={`/event/${schedule.id}/rsvp`}
+      className={`${buttonClass(myRsvpStatus ? "outline" : "primary")} h-11 w-full shrink-0 sm:w-auto`}
+      aria-label={
+        myRsvpLabel
+          ? `${myRsvpLabel} — ${t("liturgi.rsvpEditCta")}`
+          : t("liturgi.rsvpConfirmCta")
+      }
+    >
+      {myRsvpStatus && myRsvpLabel ? (
+        <>
+          <Badge tone={myRsvpTone}>{myRsvpLabel}</Badge>
+          <Pencil aria-hidden className="size-3.5 text-muted" />
+          <span>{t("liturgi.rsvpEditCta")}</span>
+        </>
+      ) : (
+        t("liturgi.rsvpConfirmCta")
+      )}
+    </Link>
+  ) : null;
+
+  const headerAction =
+    rsvpAction || schedule.canManageSchedule ? (
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+        {rsvpAction}
+        {schedule.canManageSchedule && (
+          <Link
+            to={`/liturgi/${schedule.id}/edit`}
+            className={`${buttonClass("outline")} h-11 w-full shrink-0 sm:w-auto`}
+          >
+            <Pencil aria-hidden className="size-4" />
+            {t("liturgi.scheduleEditCta")}
+          </Link>
+        )}
+      </div>
+    ) : undefined;
+
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-8 sm:px-6">
       <InductivePageHeader
@@ -331,66 +411,9 @@ export default function LiturgiDetailPage() {
         ]}
         title={schedule.title ?? t("liturgi.detailTitle")}
         subtitle={headerSubtitle}
-        action={
-          schedule.canManageSchedule ? (
-            <Link
-              to={`/liturgi/${schedule.id}/edit`}
-              className={`${buttonClass("outline")} h-11 w-full shrink-0 sm:w-auto`}
-            >
-              <Pencil aria-hidden className="size-4" />
-              {t("liturgi.scheduleEditCta")}
-            </Link>
-          ) : undefined
-        }
+        meta={headerMeta}
+        action={headerAction}
       />
-
-      {(schedule.status === "cancelled" || schedule.rsvpEnabled) && (
-        <div className="flex flex-col gap-3 rounded-xl border border-line bg-surface px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
-            {schedule.status === "cancelled" && (
-              <Badge tone="danger">{statusMeta.label}</Badge>
-            )}
-            {schedule.rsvpEnabled && myRsvpStatus && (
-              <Badge
-                tone={
-                  myRsvpStatus === "going"
-                    ? "success"
-                    : myRsvpStatus === "not_going"
-                      ? "danger"
-                      : "warning"
-                }
-              >
-                {myRsvpStatus === "going"
-                  ? t("liturgi.rsvpGoing")
-                  : myRsvpStatus === "maybe"
-                    ? t("liturgi.rsvpMaybe")
-                    : t("liturgi.rsvpNotGoing")}
-              </Badge>
-            )}
-            {schedule.rsvpEnabled && (
-              <span className="tabular-nums">
-                {`${schedule.rsvpSummary?.going ?? 0} ${t("liturgi.rsvpGoing")} · ${schedule.rsvpSummary?.maybe ?? 0} ${t("liturgi.rsvpMaybe")} · ${schedule.rsvpSummary?.notGoing ?? 0} ${t("liturgi.rsvpNotGoing")}`}
-              </span>
-            )}
-          </div>
-
-          {schedule.rsvpEnabled &&
-            (schedule.canRsvp && schedule.rsvpOpen ? (
-              <Link
-                to={`/event/${schedule.id}/rsvp`}
-                className={`${buttonClass(myRsvpStatus ? "outline" : "primary")} h-11 w-full shrink-0 sm:w-auto`}
-              >
-                {myRsvpStatus
-                  ? t("liturgi.rsvpEditCta")
-                  : t("liturgi.rsvpConfirmCta")}
-              </Link>
-            ) : (
-              <span className="text-xs text-muted">
-                {t("liturgi.rsvpClosedShort")}
-              </span>
-            ))}
-        </div>
-      )}
 
       {schedule.description && (
         <p className="whitespace-pre-line text-sm text-muted">
