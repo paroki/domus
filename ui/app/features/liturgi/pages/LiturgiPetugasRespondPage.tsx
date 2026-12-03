@@ -165,9 +165,12 @@ export default function LiturgiPetugasRespondPage() {
       if (schedule) {
         const autoRsvpStatus = deriveAutoRsvpStatus(schedule, status);
         if (autoRsvpStatus) {
-          await syncAutoRsvp
-            .mutateAsync({ status: autoRsvpStatus })
-            .catch(() => undefined);
+          try {
+            await syncAutoRsvp.mutateAsync({ status: autoRsvpStatus });
+          } catch {
+            setErrorMsg(t("liturgi.statusAutoRsvpFailed"));
+            return;
+          }
         }
       }
       navigate(returnTo);
@@ -246,7 +249,10 @@ export default function LiturgiPetugasRespondPage() {
 
       <form onSubmit={handleSubmit} className="max-w-2xl space-y-5">
         {errorMsg && (
-          <Card className="border-danger/30 bg-danger-bg px-4 py-3 text-sm text-danger-fg">
+          <Card
+            role="alert"
+            className="border-danger/30 bg-danger-bg px-4 py-3 text-sm text-danger-fg"
+          >
             {errorMsg}
           </Card>
         )}
@@ -322,8 +328,12 @@ export default function LiturgiPetugasRespondPage() {
                     value={memberSearch}
                     onChange={(e) => setMemberSearch(e.target.value)}
                     placeholder={t("liturgi.petugasSearchMemberPlaceholder")}
+                    aria-label={t("liturgi.petugasSearchMemberPlaceholder")}
                     className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-base text-fg placeholder:text-muted sm:text-sm"
                   />
+                  <span aria-live="polite" className="block text-xs text-muted">
+                    {t("liturgi.memberSearchCount", { count: members.length })}
+                  </span>
                   <select
                     value={substituteUserId}
                     onChange={(e) => setSubstituteUserId(e.target.value)}

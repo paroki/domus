@@ -115,7 +115,10 @@ export default function LiturgiBidangPage() {
         title={t("liturgi.ministriesTitle")}
         subtitle={t("liturgi.ministriesSubtitle")}
         action={
-          <Link to="/liturgi" className={buttonClass("outline")}>
+          <Link
+            to="/liturgi"
+            className={`${buttonClass("outline")} h-11 w-full sm:w-auto`}
+          >
             <ArrowLeft aria-hidden className="size-4" />
             {t("liturgi.ministriesBack")}
           </Link>
@@ -124,6 +127,7 @@ export default function LiturgiBidangPage() {
 
       {feedback && (
         <Card
+          role={feedback.tone === "error" ? "alert" : "status"}
           className={`px-4 py-3 text-sm ${
             feedback.tone === "error"
               ? "border-danger/30 bg-danger-bg text-danger-fg"
@@ -135,7 +139,28 @@ export default function LiturgiBidangPage() {
       )}
 
       {ministriesQuery.isLoading ? (
-        <Card className="p-6 text-sm text-muted">{t("auth.loading")}</Card>
+        <Card role="status" className="p-6 text-sm text-muted">
+          {t("auth.loading")}
+        </Card>
+      ) : ministriesQuery.isError ? (
+        <Card
+          role="alert"
+          className="flex flex-col items-start gap-3 border-danger/30 bg-danger-bg p-5 text-sm text-danger-fg sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div>
+            <p className="font-semibold">{t("liturgi.loadErrorTitle")}</p>
+            <p className="mt-0.5">
+              {resolveLiturgiError(ministriesQuery.error)}
+            </p>
+          </div>
+          <Button
+            variant="outline"
+            onClick={() => ministriesQuery.refetch()}
+            className="h-11 shrink-0 bg-surface text-fg"
+          >
+            {t("liturgi.retryCta")}
+          </Button>
+        </Card>
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {LITURGI_BIDANG.map((meta) => {
@@ -156,7 +181,7 @@ export default function LiturgiBidangPage() {
                   {canEdit && !isEditing && (
                     <Button
                       variant="outline"
-                      className="h-9 shrink-0 px-3 text-xs"
+                      className="h-11 shrink-0 px-3.5 text-xs"
                       onClick={() => startEdit(meta.slug, row)}
                     >
                       <Pencil aria-hidden className="size-3.5" />
@@ -219,6 +244,14 @@ export default function LiturgiBidangPage() {
                         placeholder={t("users.searchPlaceholder")}
                         className="h-11 w-full rounded-lg border border-line bg-canvas px-3 text-base text-fg placeholder:text-muted sm:text-sm"
                       />
+                      <span
+                        aria-live="polite"
+                        className="text-xs font-normal text-muted"
+                      >
+                        {t("liturgi.memberSearchCount", {
+                          count: members.length,
+                        })}
+                      </span>
                       <select
                         value={selectedLeaderUserId}
                         onChange={(e) =>

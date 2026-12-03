@@ -176,6 +176,15 @@ export default function LiturgiJadwalEditPage() {
         ]}
         title={t("liturgi.scheduleEditCta")}
         subtitle={`${schedule.title ?? t("liturgi.detailTitle")} · ${formatLiturgiRange(schedule.startAt, schedule.endAt, parokiTimezone)}`}
+        action={
+          <Link
+            to={`/liturgi/${eventId}`}
+            className={`${buttonClass("outline")} h-11 w-full sm:w-auto`}
+          >
+            <ArrowLeft aria-hidden className="size-4" />
+            {t("liturgi.backToDetail")}
+          </Link>
+        }
       />
 
       {errorMsg && (

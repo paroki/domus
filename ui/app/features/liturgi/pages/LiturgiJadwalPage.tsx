@@ -1,9 +1,11 @@
 import {
   CalendarDays,
+  ChevronDown,
   Church,
   MapPin,
   Plus,
   Search,
+  SlidersHorizontal,
   Users,
 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -19,6 +21,7 @@ import {
   InductiveFilterBar,
   InductivePageHeader,
 } from "~/shared/ui/iui";
+import { resolveLiturgiError } from "../api/errors";
 import { useActiveParoki, useLiturgiJadwalList } from "../api/queries";
 import type { LiturgiJadwal } from "../api/types";
 import {
@@ -26,6 +29,7 @@ import {
   DEFAULT_PAROKI_TIMEZONE,
   formatLiturgiRange,
   fromLocalDatetimeInputValue,
+  getLiturgiBidangMeta,
   groupPetugasByRole,
   isUserAssignedToSchedule,
   LITURGI_BIDANG,
@@ -90,6 +94,11 @@ export default function LiturgiJadwalPage() {
     assignedToMe ||
     hasDeclined ||
     Boolean(roleParam);
+  const advancedFilterCount =
+    (fromParam ? 1 : 0) + (toParam ? 1 : 0) + (roleParam ? 1 : 0);
+  const [advancedFiltersOpen, setAdvancedFiltersOpen] = useState(
+    advancedFilterCount > 0,
+  );
 
   const schedulesQuery = useLiturgiJadwalList(
     {
@@ -169,9 +178,9 @@ export default function LiturgiJadwalPage() {
         }
       />
 
-      <InductiveFilterBar className="flex-col items-stretch gap-4">
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
-          <div className="relative md:col-span-2">
+      <InductiveFilterBar className="flex-col items-stretch gap-3">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div className="relative flex-1">
             <Search
               aria-hidden
               className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted"
@@ -186,32 +195,34 @@ export default function LiturgiJadwalPage() {
             />
           </div>
 
-          <label className="flex flex-col gap-1 text-xs font-medium text-muted">
-            {t("liturgi.filterFromLabel")}
-            <input
-              type="date"
-              value={fromParam}
-              onChange={(e) => updateParam("from", e.target.value)}
-              className="h-11 w-full rounded-lg border border-line bg-canvas px-3 text-base text-fg sm:text-sm"
+          <Button
+            type="button"
+            variant={advancedFiltersOpen ? "primary" : "outline"}
+            aria-expanded={advancedFiltersOpen}
+            onClick={() => setAdvancedFiltersOpen((prev) => !prev)}
+            className="h-11 w-full shrink-0 sm:w-auto"
+          >
+            <SlidersHorizontal aria-hidden className="size-4" />
+            {t("liturgi.filterAdvancedToggle")}
+            {advancedFilterCount > 0 && (
+              <Badge tone="neutral">
+                {t("liturgi.filterCountActive", { count: advancedFilterCount })}
+              </Badge>
+            )}
+            <ChevronDown
+              aria-hidden
+              className={`size-4 transition-transform ${
+                advancedFiltersOpen ? "rotate-180" : ""
+              }`}
             />
-          </label>
-
-          <label className="flex flex-col gap-1 text-xs font-medium text-muted">
-            {t("liturgi.filterToLabel")}
-            <input
-              type="date"
-              value={toParam}
-              onChange={(e) => updateParam("to", e.target.value)}
-              className="h-11 w-full rounded-lg border border-line bg-canvas px-3 text-base text-fg sm:text-sm"
-            />
-          </label>
+          </Button>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={resetFilters}
-            className={`min-h-10 rounded-full px-3.5 text-xs font-semibold transition-colors ${
+            className={`min-h-11 rounded-full px-4 text-xs font-semibold transition-colors ${
               !hasFilter && !qParam
                 ? "bg-primary text-on-primary"
                 : "border border-line bg-surface text-muted hover:text-fg"
@@ -225,7 +236,7 @@ export default function LiturgiJadwalPage() {
             onClick={() =>
               updateParam("assignedToMe", assignedToMe ? undefined : "true")
             }
-            className={`min-h-10 rounded-full px-3.5 text-xs font-semibold transition-colors ${
+            className={`min-h-11 rounded-full px-4 text-xs font-semibold transition-colors ${
               assignedToMe
                 ? "bg-primary text-on-primary"
                 : "border border-line bg-surface text-muted hover:text-fg"
@@ -239,7 +250,7 @@ export default function LiturgiJadwalPage() {
             onClick={() =>
               updateParam("hasDeclined", hasDeclined ? undefined : "true")
             }
-            className={`min-h-10 rounded-full px-3.5 text-xs font-semibold transition-colors ${
+            className={`min-h-11 rounded-full px-4 text-xs font-semibold transition-colors ${
               hasDeclined
                 ? "bg-danger text-on-danger"
                 : "border border-line bg-surface text-muted hover:text-fg"
@@ -247,29 +258,80 @@ export default function LiturgiJadwalPage() {
           >
             {t("liturgi.filterHasDeclined")}
           </button>
-
-          {LITURGI_BIDANG.map((m) => {
-            const active = roleParam === m.slug;
-            return (
-              <button
-                key={m.slug}
-                type="button"
-                onClick={() => updateParam("role", active ? undefined : m.slug)}
-                className={`min-h-10 rounded-full px-3.5 text-xs font-semibold transition-colors ${
-                  active
-                    ? "bg-primary text-on-primary"
-                    : "border border-line bg-surface text-muted hover:text-fg"
-                }`}
-              >
-                {m.label}
-              </button>
-            );
-          })}
         </div>
+
+        {advancedFiltersOpen && (
+          <div className="space-y-3 border-t border-line pt-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <label className="flex flex-col gap-1 text-xs font-medium text-muted">
+                {t("liturgi.filterFromLabel")}
+                <input
+                  type="date"
+                  value={fromParam}
+                  onChange={(e) => updateParam("from", e.target.value)}
+                  className="h-11 w-full rounded-lg border border-line bg-canvas px-3 text-base text-fg sm:text-sm"
+                />
+              </label>
+
+              <label className="flex flex-col gap-1 text-xs font-medium text-muted">
+                {t("liturgi.filterToLabel")}
+                <input
+                  type="date"
+                  value={toParam}
+                  onChange={(e) => updateParam("to", e.target.value)}
+                  className="h-11 w-full rounded-lg border border-line bg-canvas px-3 text-base text-fg sm:text-sm"
+                />
+              </label>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {LITURGI_BIDANG.map((m) => {
+                const active = roleParam === m.slug;
+                return (
+                  <button
+                    key={m.slug}
+                    type="button"
+                    onClick={() =>
+                      updateParam("role", active ? undefined : m.slug)
+                    }
+                    className={`min-h-11 rounded-full px-4 text-xs font-semibold transition-colors ${
+                      active
+                        ? "bg-primary text-on-primary"
+                        : "border border-line bg-surface text-muted hover:text-fg"
+                    }`}
+                  >
+                    {m.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </InductiveFilterBar>
 
       {schedulesQuery.isLoading ? (
-        <Card className="p-6 text-sm text-muted">{t("auth.loading")}</Card>
+        <Card role="status" className="p-6 text-sm text-muted">
+          {t("auth.loading")}
+        </Card>
+      ) : schedulesQuery.isError ? (
+        <Card
+          role="alert"
+          className="flex flex-col items-start gap-3 border-danger/30 bg-danger-bg p-5 text-sm text-danger-fg sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div>
+            <p className="font-semibold">{t("liturgi.loadErrorTitle")}</p>
+            <p className="mt-0.5">
+              {resolveLiturgiError(schedulesQuery.error)}
+            </p>
+          </div>
+          <Button
+            variant="outline"
+            onClick={() => schedulesQuery.refetch()}
+            className="h-11 shrink-0 bg-surface text-fg"
+          >
+            {t("liturgi.retryCta")}
+          </Button>
+        </Card>
       ) : schedules.length === 0 ? (
         <InductiveEmptyState
           icon={Church}
@@ -298,6 +360,9 @@ export default function LiturgiJadwalPage() {
             {schedules.map((s) => {
               const grouped = groupPetugasByRole(s.petugas);
               const myDuty = isUserAssignedToSchedule(s.petugas, me?.id);
+              const mySlots = (s.petugas ?? []).filter(
+                (p) => p.userId && p.userId === me?.id,
+              );
               return (
                 <Link
                   key={s.id}
@@ -322,11 +387,25 @@ export default function LiturgiJadwalPage() {
                       )}
                     </div>
                     <div className="flex flex-wrap items-center gap-1.5">
-                      {myDuty && (
-                        <Badge tone="success">
-                          {t("liturgi.yourDutyBadge")}
-                        </Badge>
-                      )}
+                      {myDuty &&
+                        (mySlots.length > 0 ? (
+                          mySlots.map((slot) => {
+                            const st = petugasStatusMeta(slot.status);
+                            const roleLabel =
+                              slot.slotLabel ||
+                              getLiturgiBidangMeta(slot.role)?.shortLabel ||
+                              slot.role;
+                            return (
+                              <Badge key={slot.id} tone={st.tone}>
+                                {roleLabel} · {st.label}
+                              </Badge>
+                            );
+                          })
+                        ) : (
+                          <Badge tone="success">
+                            {t("liturgi.yourDutyBadge")}
+                          </Badge>
+                        ))}
                       {s.rsvpEnabled && s.rsvpSummary && (
                         <Badge tone="neutral">
                           <Users aria-hidden className="mr-1 inline size-3" />
@@ -387,7 +466,7 @@ export default function LiturgiJadwalPage() {
             <table className="w-full border-collapse text-left text-sm">
               <thead>
                 <tr className="border-b border-line bg-surface-2/60 text-xs font-semibold text-muted">
-                  <th className="min-w-56 px-4 py-3">
+                  <th className="sticky left-0 z-10 min-w-56 border-r border-line bg-surface-2 px-4 py-3">
                     {t("liturgi.matrixScheduleCol")}
                   </th>
                   {LITURGI_BIDANG.map((m) => (
@@ -404,7 +483,7 @@ export default function LiturgiJadwalPage() {
                   const manageable = new Set(s.manageableRoles ?? []);
                   return (
                     <tr key={s.id} className="align-top hover:bg-surface-2/25">
-                      <td className="px-4 py-3">
+                      <td className="sticky left-0 z-10 border-r border-line bg-surface px-4 py-3">
                         <Link
                           to={`/liturgi/${s.id}`}
                           className="font-semibold text-fg no-underline hover:text-primary"
@@ -439,18 +518,21 @@ export default function LiturgiJadwalPage() {
 
                       {LITURGI_BIDANG.map((m) => {
                         const slots = grouped[m.slug];
-                        const cellHref = manageable.has(m.slug)
-                          ? `/liturgi/${s.id}/petugas/new?role=${m.slug}`
-                          : `/liturgi/${s.id}`;
+                        const canManageRole = manageable.has(m.slug);
                         return (
                           <td key={m.slug} className="px-3 py-3">
                             {slots.length === 0 ? (
-                              <Link
-                                to={cellHref}
-                                className="inline-block text-xs text-muted no-underline hover:text-primary"
-                              >
-                                —
-                              </Link>
+                              canManageRole ? (
+                                <Link
+                                  to={`/liturgi/${s.id}/petugas/new?role=${m.slug}`}
+                                  className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-dashed border-line px-2.5 py-1 text-xs font-medium text-muted no-underline transition-colors hover:border-primary/50 hover:text-primary"
+                                >
+                                  <Plus aria-hidden className="size-3.5" />
+                                  {t("liturgi.petugasAddShort")}
+                                </Link>
+                              ) : (
+                                <span className="text-xs text-muted">—</span>
+                              )
                             ) : (
                               <div className="flex flex-col gap-1.5">
                                 {slots.map((slot) => {

@@ -186,12 +186,16 @@ export default function LiturgiPetugasFormPage() {
 
       <form onSubmit={handleSubmit} className="max-w-2xl space-y-5">
         {errorMsg && (
-          <Card className="border-danger/30 bg-danger-bg px-4 py-3 text-sm text-danger-fg">
+          <Card
+            id="liturgi-petugas-error"
+            role="alert"
+            className="border-danger/30 bg-danger-bg px-4 py-3 text-sm text-danger-fg"
+          >
             {errorMsg}
           </Card>
         )}
 
-        <InductiveFormSection title={pageTitle}>
+        <InductiveFormSection title={t("liturgi.petugasCardTitle")}>
           <div className="space-y-4">
             <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
               {t("liturgi.petugasFieldRole")}
@@ -256,9 +260,17 @@ export default function LiturgiPetugasFormPage() {
                   value={memberSearch}
                   onChange={(e) => setMemberSearch(e.target.value)}
                   placeholder={t("liturgi.petugasSearchMemberPlaceholder")}
+                  aria-label={t("liturgi.petugasSearchMemberPlaceholder")}
                   className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-base text-fg placeholder:text-muted sm:text-sm"
                 />
+                <span aria-live="polite" className="block text-xs text-muted">
+                  {t("liturgi.memberSearchCount", { count: members.length })}
+                </span>
                 <select
+                  aria-invalid={Boolean(errorMsg && !userId)}
+                  aria-describedby={
+                    errorMsg ? "liturgi-petugas-error" : undefined
+                  }
                   value={userId}
                   onChange={(e) => setUserId(e.target.value)}
                   className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-base text-fg sm:text-sm"
@@ -275,8 +287,17 @@ export default function LiturgiPetugasFormPage() {
 
             {mode === "org" && (
               <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-                {t("liturgi.petugasModeOrg")}
+                <span>
+                  {t("liturgi.petugasModeOrg")}{" "}
+                  <span aria-hidden="true" className="text-danger">
+                    *
+                  </span>
+                </span>
                 <select
+                  aria-invalid={Boolean(errorMsg && !orgId)}
+                  aria-describedby={
+                    errorMsg ? "liturgi-petugas-error" : undefined
+                  }
                   value={orgId}
                   onChange={(e) => setOrgId(e.target.value)}
                   className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-base text-fg sm:text-sm"
@@ -293,9 +314,18 @@ export default function LiturgiPetugasFormPage() {
 
             {mode === "manual" && (
               <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-                {t("liturgi.petugasFieldManualName")}
+                <span>
+                  {t("liturgi.petugasFieldManualName")}{" "}
+                  <span aria-hidden="true" className="text-danger">
+                    *
+                  </span>
+                </span>
                 <input
                   type="text"
+                  aria-invalid={Boolean(errorMsg && !manualName.trim())}
+                  aria-describedby={
+                    errorMsg ? "liturgi-petugas-error" : undefined
+                  }
                   value={manualName}
                   onChange={(e) => setManualName(e.target.value)}
                   placeholder={t("liturgi.petugasFieldManualPlaceholder")}

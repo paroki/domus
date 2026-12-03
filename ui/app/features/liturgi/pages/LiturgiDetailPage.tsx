@@ -94,7 +94,10 @@ export default function LiturgiDetailPage() {
   const deletePetugas = useDeleteLiturgiPetugas(eventId);
   const deleteLagu = useDeleteLiturgiLagu(eventId);
 
-  const [actionError, setActionError] = useState<string | null>(null);
+  const [actionFeedback, setActionFeedback] = useState<{
+    tone: "success" | "error";
+    message: string;
+  } | null>(null);
   const [confirmTarget, setConfirmTarget] = useState<ConfirmTarget>(null);
 
   if (!hasParish) {
@@ -149,14 +152,21 @@ export default function LiturgiDetailPage() {
     | undefined;
 
   async function handleReadyPetugas(petugasId: string) {
-    setActionError(null);
+    setActionFeedback(null);
     try {
       await respondPetugas.mutateAsync({
         petugasId,
         body: { status: "confirmed" },
       });
+      setActionFeedback({
+        tone: "success",
+        message: t("liturgi.statusReadySuccess"),
+      });
     } catch (err) {
-      setActionError(resolveLiturgiError(err));
+      setActionFeedback({
+        tone: "error",
+        message: resolveLiturgiError(err),
+      });
     }
   }
 
@@ -164,53 +174,94 @@ export default function LiturgiDetailPage() {
     petugasId: string,
     nextStatus: "confirmed" | "declined",
   ) {
-    setActionError(null);
+    setActionFeedback(null);
     try {
       await respondPetugasMember.mutateAsync({
         petugasId,
         body: { status: nextStatus },
       });
+      const baseMsg =
+        nextStatus === "confirmed"
+          ? t("liturgi.statusMemberConfirmed")
+          : t("liturgi.statusMemberDeclined");
       if (schedule) {
         const autoRsvpStatus = deriveAutoRsvpStatus(schedule, nextStatus);
         if (autoRsvpStatus) {
-          await syncAutoRsvp
-            .mutateAsync({ status: autoRsvpStatus })
-            .catch(() => undefined);
+          try {
+            await syncAutoRsvp.mutateAsync({ status: autoRsvpStatus });
+            const rsvpLabel =
+              autoRsvpStatus === "going"
+                ? t("liturgi.rsvpGoing")
+                : t("liturgi.rsvpNotGoing");
+            setActionFeedback({
+              tone: "success",
+              message: `${baseMsg} ${t("liturgi.statusAutoRsvpSynced", { status: rsvpLabel })}`,
+            });
+            return;
+          } catch {
+            setActionFeedback({
+              tone: "error",
+              message: t("liturgi.statusAutoRsvpFailed"),
+            });
+            return;
+          }
         }
       }
+      setActionFeedback({ tone: "success", message: baseMsg });
     } catch (err) {
-      setActionError(resolveLiturgiError(err));
+      setActionFeedback({
+        tone: "error",
+        message: resolveLiturgiError(err),
+      });
     }
   }
 
   async function handleApproveSubstitute(petugasId: string) {
-    setActionError(null);
+    setActionFeedback(null);
     try {
       await approveSubstitute.mutateAsync({
         petugasId,
         body: { markConfirmed: false },
       });
+      setActionFeedback({
+        tone: "success",
+        message: t("liturgi.statusSubstituteApproved"),
+      });
     } catch (err) {
-      setActionError(resolveLiturgiError(err));
+      setActionFeedback({
+        tone: "error",
+        message: resolveLiturgiError(err),
+      });
     }
   }
 
   async function handleConfirmDialog() {
     if (!confirmTarget) return;
-    setActionError(null);
+    setActionFeedback(null);
     try {
       if (confirmTarget.type === "delete-petugas") {
         if (confirmTarget.petugas.id) {
           await deletePetugas.mutateAsync(confirmTarget.petugas.id);
         }
+        setActionFeedback({
+          tone: "success",
+          message: t("liturgi.statusPetugasDeleted"),
+        });
       } else if (confirmTarget.type === "delete-lagu") {
         if (confirmTarget.lagu.id) {
           await deleteLagu.mutateAsync(confirmTarget.lagu.id);
         }
+        setActionFeedback({
+          tone: "success",
+          message: t("liturgi.statusLaguDeleted"),
+        });
       }
       setConfirmTarget(null);
     } catch (err) {
-      setActionError(resolveLiturgiError(err));
+      setActionFeedback({
+        tone: "error",
+        message: resolveLiturgiError(err),
+      });
       setConfirmTarget(null);
     }
   }
@@ -338,12 +389,16 @@ export default function LiturgiDetailPage() {
         </p>
       )}
 
-      {actionError && (
+      {actionFeedback && (
         <Card
-          role="alert"
-          className="border-danger/30 bg-danger-bg px-4 py-3 text-sm text-danger-fg"
+          role={actionFeedback.tone === "error" ? "alert" : "status"}
+          className={`px-4 py-3 text-sm ${
+            actionFeedback.tone === "error"
+              ? "border-danger/30 bg-danger-bg text-danger-fg"
+              : "border-primary/30 bg-primary/10 text-fg"
+          }`}
         >
-          {actionError}
+          {actionFeedback.message}
         </Card>
       )}
 

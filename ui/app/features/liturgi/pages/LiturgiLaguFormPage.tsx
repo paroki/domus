@@ -193,7 +193,11 @@ export default function LiturgiLaguFormPage() {
 
       <form onSubmit={handleSubmit} className="max-w-2xl space-y-5">
         {errorMsg && (
-          <Card className="border-danger/30 bg-danger-bg px-4 py-3 text-sm text-danger-fg">
+          <Card
+            id="liturgi-lagu-error"
+            role="alert"
+            className="border-danger/30 bg-danger-bg px-4 py-3 text-sm text-danger-fg"
+          >
             {errorMsg}
           </Card>
         )}
@@ -236,7 +240,9 @@ export default function LiturgiLaguFormPage() {
 
             {cantusResults.length === 0 ? (
               <p className="text-sm text-muted">
-                {t("liturgi.laguCantusEmpty")}
+                {debouncedCantusQ.length > 0
+                  ? t("liturgi.laguCantusEmpty")
+                  : t("liturgi.laguCantusHint")}
               </p>
             ) : (
               <ul className="max-h-56 space-y-2 overflow-y-auto pr-1">
@@ -277,12 +283,17 @@ export default function LiturgiLaguFormPage() {
           </div>
         </InductiveFormSection>
 
-        <InductiveFormSection title={pageTitle}>
+        <InductiveFormSection title={t("liturgi.laguCardTitle")}>
           <div className="space-y-4">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="flex flex-col gap-1.5 text-sm font-medium text-fg">
                 <label className="flex flex-col gap-1.5">
-                  {t("liturgi.laguFieldBagian")}
+                  <span>
+                    {t("liturgi.laguFieldBagian")}{" "}
+                    <span aria-hidden="true" className="text-danger">
+                      *
+                    </span>
+                  </span>
                   <select
                     value={isCustomBagian ? "__custom__" : bagian}
                     onChange={(e) => {
@@ -322,6 +333,10 @@ export default function LiturgiLaguFormPage() {
                 {isCustomBagian && (
                   <input
                     type="text"
+                    aria-invalid={Boolean(errorMsg && !bagian.trim())}
+                    aria-describedby={
+                      errorMsg ? "liturgi-lagu-error" : undefined
+                    }
                     value={bagian}
                     maxLength={64}
                     onChange={(e) => setBagian(e.target.value)}
@@ -377,10 +392,17 @@ export default function LiturgiLaguFormPage() {
             </div>
 
             <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-              {t("liturgi.laguFieldJudul")}
+              <span>
+                {t("liturgi.laguFieldJudul")}{" "}
+                <span aria-hidden="true" className="text-danger">
+                  *
+                </span>
+              </span>
               <input
                 type="text"
                 required
+                aria-invalid={Boolean(errorMsg && !formState.judul.trim())}
+                aria-describedby={errorMsg ? "liturgi-lagu-error" : undefined}
                 value={formState.judul}
                 onChange={(e) =>
                   setFormState((p) => ({ ...p, judul: e.target.value }))

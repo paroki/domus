@@ -128,18 +128,29 @@ export default function LiturgiJadwalCreatePage() {
 
       <form onSubmit={handleSubmit} className="max-w-2xl space-y-5">
         {errorMsg && (
-          <Card className="border-danger/30 bg-danger-bg px-4 py-3 text-sm text-danger-fg">
+          <Card
+            id="liturgi-create-error"
+            role="alert"
+            className="border-danger/30 bg-danger-bg px-4 py-3 text-sm text-danger-fg"
+          >
             {errorMsg}
           </Card>
         )}
 
-        <InductiveFormSection title={t("liturgi.createTitle")}>
+        <InductiveFormSection title={t("liturgi.scheduleInfoTitle")}>
           <div className="space-y-4">
             <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-              {t("liturgi.fieldTitle")}
+              <span>
+                {t("liturgi.fieldTitle")}{" "}
+                <span aria-hidden="true" className="text-danger">
+                  *
+                </span>
+              </span>
               <input
                 type="text"
                 required
+                aria-invalid={Boolean(errorMsg && !title.trim())}
+                aria-describedby={errorMsg ? "liturgi-create-error" : undefined}
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder={t("liturgi.fieldTitlePlaceholder")}
@@ -160,10 +171,19 @@ export default function LiturgiJadwalCreatePage() {
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-                {`${t("liturgi.fieldStartAt")} (${tzShort})`}
+                <span>
+                  {`${t("liturgi.fieldStartAt")} (${tzShort})`}{" "}
+                  <span aria-hidden="true" className="text-danger">
+                    *
+                  </span>
+                </span>
                 <input
                   type="datetime-local"
                   required
+                  aria-invalid={Boolean(errorMsg && !startAt)}
+                  aria-describedby={
+                    errorMsg ? "liturgi-create-error" : undefined
+                  }
                   value={startAt}
                   onChange={(e) => setStartAt(e.target.value)}
                   className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-base text-fg sm:text-sm"
@@ -171,10 +191,19 @@ export default function LiturgiJadwalCreatePage() {
               </label>
 
               <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-                {`${t("liturgi.fieldEndAt")} (${tzShort})`}
+                <span>
+                  {`${t("liturgi.fieldEndAt")} (${tzShort})`}{" "}
+                  <span aria-hidden="true" className="text-danger">
+                    *
+                  </span>
+                </span>
                 <input
                   type="datetime-local"
                   required
+                  aria-invalid={Boolean(errorMsg && !endAt)}
+                  aria-describedby={
+                    errorMsg ? "liturgi-create-error" : undefined
+                  }
                   value={endAt}
                   onChange={(e) => setEndAt(e.target.value)}
                   className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-base text-fg sm:text-sm"
