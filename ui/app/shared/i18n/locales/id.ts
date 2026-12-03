@@ -1067,6 +1067,7 @@ const id = {
     validationStartEndRequired: "Waktu mulai dan waktu selesai wajib diisi.",
     validationEndAfterStart: "Waktu selesai harus setelah waktu mulai.",
     detailTitle: "Detail Perayaan Misa",
+    loadingDetail: "Memuat detail perayaan Misa…",
     detailTabsLabel: "Bagian detail perayaan Misa",
     tabRingkasan: "Ringkasan",
     tabPetugas: "Petugas",

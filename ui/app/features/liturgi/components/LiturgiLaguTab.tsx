@@ -81,7 +81,7 @@ export function LiturgiLaguTab({
                     {lagu.cantusId ? (
                       <Link
                         to={`/cantus/${lagu.cantusId}`}
-                        className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
+                        className="inline-flex items-center gap-1.5 py-1 text-sm font-semibold text-primary hover:underline"
                       >
                         {lagu.judul}
                         <ExternalLink aria-hidden className="size-3.5" />

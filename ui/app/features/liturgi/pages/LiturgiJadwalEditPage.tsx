@@ -81,8 +81,8 @@ export default function LiturgiJadwalEditPage() {
   if (scheduleQuery.isLoading) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-8">
-        <Card className="p-6">
-          <p className="text-sm text-muted">Memuat detail perayaan Misa…</p>
+        <Card role="status" className="p-6">
+          <p className="text-sm text-muted">{t("liturgi.loadingDetail")}</p>
         </Card>
       </div>
     );
@@ -180,6 +180,7 @@ export default function LiturgiJadwalEditPage() {
 
       {errorMsg && (
         <Card
+          id="liturgi-edit-error"
           role="alert"
           className="border-danger/30 bg-danger-bg px-4 py-3 text-sm text-danger-fg"
         >
@@ -194,10 +195,19 @@ export default function LiturgiJadwalEditPage() {
             description={t("liturgi.createSubtitle")}
           >
             <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-              {t("liturgi.fieldTitle")}
+              <span>
+                {t("liturgi.fieldTitle")}{" "}
+                <span aria-hidden className="text-danger-fg">
+                  *
+                </span>
+              </span>
               <input
                 type="text"
                 required
+                aria-invalid={Boolean(errorMsg && !title.trim())}
+                aria-describedby={
+                  errorMsg && !title.trim() ? "liturgi-edit-error" : undefined
+                }
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-base text-fg sm:text-sm"
@@ -216,10 +226,19 @@ export default function LiturgiJadwalEditPage() {
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-                {`${t("liturgi.fieldStartAt")} (${tzShort})`}
+                <span>
+                  {`${t("liturgi.fieldStartAt")} (${tzShort})`}{" "}
+                  <span aria-hidden className="text-danger-fg">
+                    *
+                  </span>
+                </span>
                 <input
                   type="datetime-local"
                   required
+                  aria-invalid={Boolean(errorMsg && !startAt)}
+                  aria-describedby={
+                    errorMsg && !startAt ? "liturgi-edit-error" : undefined
+                  }
                   value={startAt}
                   onChange={(e) => setStartAt(e.target.value)}
                   className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-base text-fg sm:text-sm"
@@ -227,10 +246,27 @@ export default function LiturgiJadwalEditPage() {
               </label>
 
               <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-                {`${t("liturgi.fieldEndAt")} (${tzShort})`}
+                <span>
+                  {`${t("liturgi.fieldEndAt")} (${tzShort})`}{" "}
+                  <span aria-hidden className="text-danger-fg">
+                    *
+                  </span>
+                </span>
                 <input
                   type="datetime-local"
                   required
+                  aria-invalid={Boolean(
+                    errorMsg &&
+                      (!endAt ||
+                        (startAt && new Date(endAt) <= new Date(startAt))),
+                  )}
+                  aria-describedby={
+                    errorMsg &&
+                    (!endAt ||
+                      (startAt && new Date(endAt) <= new Date(startAt)))
+                      ? "liturgi-edit-error"
+                      : undefined
+                  }
                   value={endAt}
                   onChange={(e) => setEndAt(e.target.value)}
                   className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-base text-fg sm:text-sm"

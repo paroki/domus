@@ -370,7 +370,7 @@ export default function LiturgiJadwalPage() {
                               {slots.length}
                             </span>
                           </div>
-                          <p className="mt-0.5 truncate text-[11px] text-muted">
+                          <p className="mt-0.5 truncate text-xs text-muted">
                             {names || "—"}
                           </p>
                         </div>
@@ -462,7 +462,7 @@ export default function LiturgiJadwalPage() {
                                       className="block rounded-lg border border-line bg-canvas p-2 text-xs no-underline transition-colors hover:border-primary/40"
                                     >
                                       {slot.slotLabel && (
-                                        <span className="block text-[11px] font-medium text-muted">
+                                        <span className="block text-xs font-medium text-muted">
                                           {slot.slotLabel}
                                         </span>
                                       )}

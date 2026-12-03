@@ -115,8 +115,8 @@ export default function LiturgiDetailPage() {
   if (scheduleQuery.isLoading) {
     return (
       <div className="mx-auto max-w-5xl px-4 py-8">
-        <Card className="p-6">
-          <p className="text-sm text-muted">Memuat detail perayaan Misa…</p>
+        <Card role="status" className="p-6">
+          <p className="text-sm text-muted">{t("liturgi.loadingDetail")}</p>
         </Card>
       </div>
     );
@@ -424,7 +424,7 @@ export default function LiturgiDetailPage() {
           />
         )}
 
-        {/* Tab 3: Daftar Lagu Perayaan */}
+        {/* Tab 2: Daftar Lagu Perayaan */}
         {activeTab === "lagu" && (
           <LiturgiLaguTab
             scheduleId={schedule.id ?? eventId}
