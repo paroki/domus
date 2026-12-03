@@ -31,6 +31,7 @@ jobs:
         uses: oven-sh/setup-bun@v2
 
       - name: Install dependencies
+        working-directory: .
         run: bun install --frozen-lockfile
 
       - name: Run Biome check
@@ -156,7 +157,7 @@ jobs:
         uses: oven-sh/setup-bun@v2
 
       - name: Install UI dependencies
-        run: bun install --frozen-lockfile --cwd ui
+        run: bun install --frozen-lockfile
 
       - name: Install E2E dependencies
         run: bun install --frozen-lockfile --cwd e2e
