@@ -43,7 +43,7 @@ import {
   USER_GENDERS,
   USER_ROUTES,
 } from "./model";
-import LoginPage from "./pages/LoginPage";
+import LoginPage, { LoginWizard } from "./pages/LoginPage";
 import MePage from "./pages/MePage";
 import TelegramLinkPage from "./pages/TelegramLinkPage";
 import TokenCreatePage from "./pages/TokenCreatePage";
@@ -441,8 +441,34 @@ test("resolveLoginOtpChannels & resolveDefaultOtpChannel enforce email -> whatsa
   );
 });
 
-test("LoginPage renders empty-state, single-channel, and 2-channel tablist based on configured providers", () => {
-  const renderLogin = (providers: string[], otpChannels: string[]) => {
+test("LoginPage renders 2-step wizard path selection and WhatsApp-only OTP in Step 2", () => {
+  const renderStep1 = (
+    providers: string[],
+    otpChannels: string[],
+    entry = "/login",
+  ) => {
+    const qc = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    qc.setQueryData(userKeys.providers(), { providers, otpChannels });
+    return renderToStaticMarkup(
+      createElement(
+        QueryClientProvider,
+        { client: qc },
+        createElement(
+          MemoryRouter,
+          { initialEntries: [entry] },
+          createElement(LoginPage, {
+            loaderData: undefined,
+            params: {},
+            matches: [] as never,
+          }),
+        ),
+      ),
+    );
+  };
+
+  const renderStep2 = (providers: string[], otpChannels: string[]) => {
     const qc = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
@@ -454,41 +480,45 @@ test("LoginPage renders empty-state, single-channel, and 2-channel tablist based
         createElement(
           MemoryRouter,
           { initialEntries: ["/login"] },
-          createElement(LoginPage, {
-            loaderData: undefined,
-            params: {},
-            matches: [] as never,
-          }),
+          createElement(LoginWizard, { initialStep: "auth" }),
         ),
       ),
     );
   };
 
-  // 0 providers + 0 otpChannels -> empty notice banner, no OTP form
-  const emptyHtml = renderLogin([], []);
+  // No whatsapp OTP (even with OAuth/email/telegram configured) -> empty notice banner
+  const emptyHtml = renderStep1(["google"], ["email", "telegram"]);
   assert.ok(emptyHtml.includes('role="status"'));
   assert.ok(emptyHtml.includes("Belum ada metode login yang dikonfigurasi"));
-  assert.ok(!emptyHtml.includes('role="tablist"'));
+  assert.ok(!emptyHtml.includes('role="radiogroup"'));
   assert.ok(!emptyHtml.includes('type="submit"'));
 
-  // OAuth only, 0 otpChannels -> no divider and no OTP form
-  const oauthOnlyHtml = renderLogin(["google"], []);
-  assert.ok(oauthOnlyHtml.includes("Google"));
-  assert.ok(!oauthOnlyHtml.includes("atau masuk dengan"));
-  assert.ok(!oauthOnlyHtml.includes('role="status"'));
-  assert.ok(!oauthOnlyHtml.includes('type="submit"'));
+  // Step 1: User Baru (redeem invite code) appears before Sudah Punya Akun
+  const step1Html = renderStep1(["google"], ["whatsapp"]);
+  assert.ok(step1Html.includes("Langkah 1 dari 2"));
+  assert.ok(step1Html.includes('role="radiogroup"'));
+  assert.ok(
+    step1Html.indexOf("User Baru") < step1Html.indexOf("Sudah Punya Akun"),
+  );
+  assert.ok(step1Html.includes("Lanjutkan"));
 
-  // 1 channel (whatsapp) -> renders WhatsApp form directly without tablist
-  const waOnlyHtml = renderLogin([], ["whatsapp"]);
-  assert.ok(!waOnlyHtml.includes('role="tablist"'));
-  assert.ok(waOnlyHtml.includes('type="tel"'));
+  // Step 1 with ?inviteCode=... pre-selects User Baru and pre-fills invite code
+  const inviteHtml = renderStep1(
+    ["google"],
+    ["whatsapp"],
+    "/login?inviteCode=pkrbt1937",
+  );
+  assert.ok(inviteHtml.includes('value="pkrbt1937"'));
+  assert.ok(inviteHtml.includes("Kode Undangan"));
 
-  // 2 channels (telegram, whatsapp) -> renders grid-cols-2 tablist ordered whatsapp -> telegram
-  const twoChHtml = renderLogin([], ["telegram", "whatsapp"]);
-  assert.ok(twoChHtml.includes('role="tablist"'));
-  assert.ok(twoChHtml.includes("grid-cols-2"));
-  assert.ok(twoChHtml.includes('type="tel"'));
-  assert.ok(twoChHtml.indexOf("WhatsApp") < twoChHtml.indexOf("Telegram"));
+  // Step 2: WhatsApp OTP only, ignoring OAuth and other OTP channels
+  const step2Html = renderStep2(["google"], ["email", "whatsapp", "telegram"]);
+  assert.ok(step2Html.includes("Langkah 2 dari 2"));
+  assert.ok(step2Html.includes("Verifikasi WhatsApp"));
+  assert.ok(step2Html.includes('type="tel"'));
+  assert.ok(!step2Html.includes('role="tablist"'));
+  assert.ok(!step2Html.includes("Google"));
+  assert.ok(!step2Html.includes("Telegram"));
 });
 
 test("resolveInviteOtpChannels orders whatsapp before email and excludes telegram", () => {

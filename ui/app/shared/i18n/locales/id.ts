@@ -181,6 +181,17 @@ const id = {
   auth: {
     title: "Masuk ke Domus",
     subtitle: "Administrasi paroki tanpa kata sandi.",
+    stepIndicator: "Langkah {{current}} dari {{total}}",
+    step1Heading: "Pilih jenis akun",
+    step2Heading: "Verifikasi WhatsApp",
+    pathNewTitle: "User Baru",
+    pathNewDescription:
+      "Redeem kode undangan dari sekretariat atau pengurus paroki.",
+    pathExistingTitle: "Sudah Punya Akun",
+    pathExistingDescription: "Masuk ke akun Domus Anda yang sudah terdaftar.",
+    continueStep: "Lanjutkan",
+    changePath: "Ubah",
+    inviteCodeRequired: "Masukkan kode undangan untuk melanjutkan.",
     loading: "Memuat sesi…",
     continueWith: "Masuk dengan {{provider}}",
     iosStandaloneOauthWarning:
@@ -193,9 +204,9 @@ const id = {
     channelTelegram: "Telegram",
     otpChannelTabsLabel: "Kanal OTP",
     hasInviteCode: "Punya kode undangan organisasi?",
-    inviteCodeLabel: "Kode Undangan (opsional)",
+    inviteCodeLabel: "Kode Undangan",
     inviteCodePlaceholder: "Contoh: pkrbt1937 atau melayani",
-    fullNameNewUserLabel: "Nama lengkap (untuk pengguna baru)",
+    fullNameNewUserLabel: "Nama lengkap (opsional)",
     fullNamePlaceholder: "Nama lengkap Anda",
     emailLabel: "Alamat email",
     emailPlaceholder: "nama@paroki.org",
@@ -221,6 +232,7 @@ const id = {
     verifyingOtp: "Memverifikasi…",
     resendIn: "Kirim ulang dalam {{seconds}} dtk",
     resendOtp: "Kirim ulang kode",
+    changeWhatsapp: "Ganti nomor",
     changeEmail: "Ganti tujuan",
     genericError: "Terjadi kesalahan. Silakan coba lagi.",
     providersError:
@@ -1158,7 +1170,6 @@ const id = {
     backToSettings: "Kembali ke Pengaturan",
     launcher: {
       telegram: "Telegram",
-      whatsapp: "WhatsApp",
       aiProvider: "AI Provider",
       aiAgent: "AI Agent",
       s3: "S3 Storage",
@@ -1167,8 +1178,6 @@ const id = {
     channels: {
       telegramTitle: "Pengaturan Telegram",
       telegramSubtitle: "Konfigurasi token bot dan integrasi Telegram.",
-      whatsappTitle: "Pengaturan WhatsApp",
-      whatsappSubtitle: "Konfigurasi integrasi GOWA WhatsApp.",
       s3Title: "Pengaturan S3 Storage",
       s3Subtitle:
         "Konfigurasi penyimpanan objek S3 untuk unggahan berkas media Cantus.",
