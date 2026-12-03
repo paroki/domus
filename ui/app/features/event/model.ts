@@ -273,3 +273,31 @@ export function formatEventRange(
   }
   return `${dateFmt.format(start)}, ${timeFmt.format(start)} – ${dateFmt.format(end)}, ${timeFmt.format(end)} ${tzShort}`;
 }
+
+export type EventDetailTab = "info" | "petugas" | "lagu" | "rsvp";
+
+export function isParishMassEvent(ev?: {
+  orgId?: string | null;
+  jenis?: string | null;
+}): boolean {
+  return Boolean(ev && !ev.orgId && ev.jenis === "misa");
+}
+
+export function canCreateParishMisa(roles?: string[] | null): boolean {
+  if (!roles?.length) return false;
+  return (
+    roles.includes("liturgi:admin") ||
+    roles.includes("tenant:paroki-admin") ||
+    roles.includes("user:super-admin")
+  );
+}
+
+export function parseEventDetailTab(
+  raw: string | null,
+  allowedTabs: readonly EventDetailTab[],
+): EventDetailTab {
+  if (raw && allowedTabs.includes(raw as EventDetailTab)) {
+    return raw as EventDetailTab;
+  }
+  return allowedTabs[0] ?? "info";
+}

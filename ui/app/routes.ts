@@ -23,6 +23,7 @@ export default [
     route("onboarding", "./features/user/pages/OnboardingPage.tsx"),
     layout("./shell/AppShell.tsx", [
       index("./shell/HomePage.tsx"),
+      route("event/:eventId", "./shell/UnifiedEventDetailPage.tsx"),
       ...Object.values(featureRoutes).flat(),
     ]),
   ]),

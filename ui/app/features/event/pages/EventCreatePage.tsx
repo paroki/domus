@@ -1,7 +1,7 @@
 import { CalendarDays, Trash2 } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useNavigate } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import { useMe } from "~/shared/api/session";
 import i18n from "~/shared/i18n";
 import { Button, buttonClass } from "~/shared/ui/Button";
@@ -24,6 +24,7 @@ import {
   EventMediaUploadButton,
 } from "../components/EventMediaUploadButton";
 import {
+  canCreateParishMisa,
   DEFAULT_PAROKI_TIMEZONE,
   type EventVisibility,
   formatParokiTimezoneShort,
@@ -43,6 +44,7 @@ export function meta({}: Route.MetaArgs) {
 export default function EventCreatePage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { data: me, isLoading: meLoading } = useMe();
   const hasParish = Boolean(me?.activeParokiId);
 
@@ -52,20 +54,23 @@ export default function EventCreatePage() {
   const tzShort = formatParokiTimezoneShort(parokiTimezone);
   const isParokiAdmin = Boolean(
     me?.roles?.includes("tenant:paroki-admin") ||
-      me?.roles?.includes("tenant:paroki-admin"),
+      me?.roles?.includes("user:super-admin"),
   );
+  const isLiturgiAdmin = Boolean(me?.roles?.includes("liturgi:admin"));
+  const canCreateParishEvent = canCreateParishMisa(me?.roles);
 
   const orgsQuery = useEventOrgs(hasParish);
   const orgs = orgsQuery.data ?? [];
   const adminOrgs = orgs.filter((o) => o.myRole === "admin");
-  const canCreateEvent = isParokiAdmin || adminOrgs.length > 0;
+  const canCreateEvent = canCreateParishEvent || adminOrgs.length > 0;
 
   const typeLookupsQuery = useEventTypeLookups(hasParish);
   const eventTypeOptions = mergeEventTypeOptions(typeLookupsQuery.data ?? []);
 
+  const initialJenis = searchParams.get("jenis")?.trim().toLowerCase() ?? "";
   const [orgId, setOrgId] = useState("");
   const [title, setTitle] = useState("");
-  const [jenis, setJenis] = useState("");
+  const [jenis, setJenis] = useState(initialJenis);
   const [startAt, setStartAt] = useState("");
   const [endAt, setEndAt] = useState("");
   const [location, setLocation] = useState("");
@@ -89,8 +94,11 @@ export default function EventCreatePage() {
   const createEvent = useCreateEvent();
 
   const selectedOrgId =
-    orgId || (isParokiAdmin ? PAROKI_OPTION : adminOrgs[0]?.id || "");
+    orgId || (canCreateParishEvent ? PAROKI_OPTION : adminOrgs[0]?.id || "");
   const isCreatingParokiEvent = selectedOrgId === PAROKI_OPTION;
+  const lockJenisToMisa =
+    isCreatingParokiEvent && isLiturgiAdmin && !isParokiAdmin;
+  const effectiveJenis = lockJenisToMisa ? "misa" : jenis;
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -103,7 +111,7 @@ export default function EventCreatePage() {
       const created = await createEvent.mutateAsync({
         orgId: isCreatingParokiEvent ? undefined : selectedOrgId,
         title: title.trim(),
-        jenis: jenis || undefined,
+        jenis: effectiveJenis || undefined,
         startAt: fromLocalDatetimeInputValue(startAt, parokiTimezone),
         endAt: fromLocalDatetimeInputValue(endAt, parokiTimezone),
         location: location.trim() || undefined,
@@ -130,7 +138,12 @@ export default function EventCreatePage() {
             }
           : undefined,
       });
-      navigate(created?.id ? `/event/${created.id}` : "/event", {
+      const detailUrl = created?.id
+        ? isCreatingParokiEvent && effectiveJenis === "misa"
+          ? `/event/${created.id}?tab=petugas`
+          : `/event/${created.id}`
+        : "/event";
+      navigate(detailUrl, {
         replace: true,
       });
     } catch (err) {
@@ -208,7 +221,7 @@ export default function EventCreatePage() {
                 className="h-11 w-full rounded-lg border border-line bg-canvas px-3 text-base sm:text-sm text-fg"
                 required
               >
-                {isParokiAdmin && (
+                {canCreateParishEvent && (
                   <option value={PAROKI_OPTION}>Paroki (Tingkat Paroki)</option>
                 )}
                 {adminOrgs.map((o) => (
@@ -251,9 +264,10 @@ export default function EventCreatePage() {
             <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
               Jenis Kegiatan
               <select
-                value={jenis}
+                value={effectiveJenis}
                 onChange={(e) => setJenis(e.target.value)}
-                className="h-11 w-full rounded-lg border border-line bg-canvas px-3 text-base sm:text-sm text-fg"
+                disabled={lockJenisToMisa}
+                className="h-11 w-full rounded-lg border border-line bg-canvas px-3 text-base sm:text-sm text-fg disabled:opacity-60"
               >
                 <option value="">Tanpa Jenis / Umum</option>
                 {eventTypeOptions.map((opt) => (

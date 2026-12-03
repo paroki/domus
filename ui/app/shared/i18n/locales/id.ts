@@ -907,10 +907,9 @@ const id = {
     rsvpSummaryTitle: "Ringkasan Kehadiran",
     rsvpRosterTitle: "Daftar Kehadiran Anggota",
     rsvpRestrictedTitle: "Khusus Anggota Organisasi",
-    liturgiShortcutTitle: "Petugas & Lagu Liturgi",
-    liturgiShortcutDescription:
-      "Penugasan 6 bidang petugas liturgi dan daftar lagu perayaan untuk Misa ini dikelola melalui fitur Liturgi.",
-    liturgiShortcutCta: "Lihat Petugas & Lagu Liturgi",
+    detailTabsLabel: "Bagian detail kegiatan",
+    tabInfo: "Info",
+    tabRsvp: "Kehadiran",
     recurrenceTitle: "Pengulangan Jadwal",
     recurrenceToggle: "Jadikan kegiatan berulang",
     recurrenceFreqLabel: "Frekuensi",

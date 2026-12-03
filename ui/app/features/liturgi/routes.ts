@@ -2,18 +2,22 @@ import { type RouteConfig, route } from "@react-router/dev/routes";
 
 export default [
   route("liturgi", "./features/liturgi/pages/LiturgiJadwalPage.tsx"),
-  route("liturgi/new", "./features/liturgi/pages/LiturgiJadwalCreatePage.tsx", {
+  route("liturgi/new", "./features/liturgi/pages/LiturgiNewRedirectPage.tsx", {
     id: "liturgi-new",
   }),
   route("liturgi/bidang", "./features/liturgi/pages/LiturgiBidangPage.tsx", {
     id: "liturgi-bidang",
   }),
-  route("liturgi/:eventId", "./features/liturgi/pages/LiturgiDetailPage.tsx", {
-    id: "liturgi-detail",
-  }),
+  route(
+    "liturgi/:eventId",
+    "./features/liturgi/pages/LiturgiDetailRedirectPage.tsx",
+    {
+      id: "liturgi-detail",
+    },
+  ),
   route(
     "liturgi/:eventId/edit",
-    "./features/liturgi/pages/LiturgiJadwalEditPage.tsx",
+    "./features/liturgi/pages/LiturgiEditRedirectPage.tsx",
     { id: "liturgi-edit" },
   ),
   route(

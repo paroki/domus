@@ -1,19 +1,33 @@
 import {
   CalendarDays,
   CalendarPlus,
-  Church,
   Download,
   ExternalLink,
   FileText,
+  Info,
+  type LucideIcon,
   Pencil,
   Trash2,
+  Users,
   X,
 } from "lucide-react";
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import {
+  type FormEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useNavigate, useParams } from "react-router";
+import {
+  Link,
+  useLocation,
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from "react-router";
 import { useMe } from "~/shared/api/session";
-import i18n from "~/shared/i18n";
 import { Badge } from "~/shared/ui/Badge";
 import { Button, buttonClass } from "~/shared/ui/Button";
 import { Card } from "~/shared/ui/Card";
@@ -22,7 +36,6 @@ import {
   InductiveDangerZone,
   InductiveEmptyState,
   InductivePageHeader,
-  InductiveStepCard,
 } from "~/shared/ui/iui";
 import { MediaViewer } from "~/shared/ui/media-viewer/MediaViewer";
 import { useDeleteEvent, useUpdateEvent } from "../api/actions";
@@ -38,6 +51,7 @@ import { RecurrenceScopeField } from "../components/RecurrenceScopeField";
 import {
   computeEventLifecycle,
   DEFAULT_PAROKI_TIMEZONE,
+  type EventDetailTab,
   type EventScope,
   type EventVisibility,
   eventTypeLabel,
@@ -45,20 +59,48 @@ import {
   formatParokiTimezoneShort,
   formatRecurrenceBadge,
   fromLocalDatetimeInputValue,
+  isParishMassEvent,
   lifecycleMeta,
   mergeEventTypeOptions,
+  parseEventDetailTab,
   toLocalDatetimeInputValue,
   visibilityMeta,
 } from "../model";
-import type { Route } from "./+types/EventDetailPage";
 
-export function meta({}: Route.MetaArgs) {
-  return [{ title: `${i18n.t("event.title")} · Domus` }];
+export interface EventDetailExtraTab {
+  id: "petugas" | "lagu";
+  label: string;
+  icon: LucideIcon;
+  count?: number;
+  content: ReactNode;
 }
 
-export default function EventDetailPage() {
+export interface EventDetailExtensionResult {
+  tabs: EventDetailExtraTab[];
+  feedback?: { tone: "success" | "error"; message: string } | null;
+  dialogs?: ReactNode;
+}
+
+export interface EventDetailPageProps {
+  useExtraTabs?: (ctx: {
+    eventId: string;
+    parokiTimezone: string;
+    hasParish: boolean;
+    isParishMass: boolean;
+  }) => EventDetailExtensionResult;
+}
+
+function useNoopExtraTabs(): EventDetailExtensionResult {
+  return { tabs: [] };
+}
+
+export default function EventDetailPage({
+  useExtraTabs = useNoopExtraTabs,
+}: EventDetailPageProps = {}) {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const locationRouter = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { eventId = "" } = useParams();
   const { data: me } = useMe();
   const hasParish = Boolean(me?.activeParokiId);
@@ -75,6 +117,26 @@ export default function EventDetailPage() {
   const eventQuery = useEvent(eventId, hasParish);
   const ev = eventQuery.data;
   const canManage = Boolean(ev?.canManage);
+  const isParishMass = isParishMassEvent(ev);
+  const isParokiAdmin = Boolean(
+    me?.roles?.includes("tenant:paroki-admin") ||
+      me?.roles?.includes("user:super-admin"),
+  );
+  const isLiturgiAdminOnly =
+    Boolean(me?.roles?.includes("liturgi:admin")) && !isParokiAdmin;
+  const lockJenisToMisa = canManage && isLiturgiAdminOnly && isParishMass;
+
+  const extension = useExtraTabs({
+    eventId,
+    parokiTimezone,
+    hasParish,
+    isParishMass,
+  });
+
+  const tabRefs = useRef<
+    Partial<Record<EventDetailTab, HTMLButtonElement | null>>
+  >({});
+  const editTriggeredRef = useRef(false);
 
   const updateEvent = useUpdateEvent(eventId);
   const deleteEvent = useDeleteEvent();
@@ -156,6 +218,24 @@ export default function EventDetailPage() {
     }
   }, [editError]);
 
+  useEffect(() => {
+    if (editTriggeredRef.current) return;
+    if (ev && canManage && searchParams.get("edit") === "1") {
+      editTriggeredRef.current = true;
+      setEditSaved(false);
+      setEditError(null);
+      setEditing(true);
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          next.delete("edit");
+          return next;
+        },
+        { replace: true, state: locationRouter.state },
+      );
+    }
+  }, [ev, canManage, searchParams, setSearchParams, locationRouter.state]);
+
   if (!hasParish) {
     return (
       <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-8">
@@ -170,10 +250,26 @@ export default function EventDetailPage() {
 
   if (eventQuery.isLoading) {
     return (
-      <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-8">
-        <Card className="p-4 sm:p-6">
-          <p className="text-sm text-muted">{t("event.loadingDetail")}</p>
-        </Card>
+      <div
+        role="status"
+        aria-label={t("event.loadingDetail")}
+        className="mx-auto flex max-w-5xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8"
+      >
+        <div className="space-y-3 rounded-xl border border-line bg-surface p-4 sm:p-6">
+          <div className="h-4 w-40 animate-pulse rounded bg-surface-2 motion-reduce:animate-none" />
+          <div className="h-7 w-2/3 animate-pulse rounded bg-surface-2 motion-reduce:animate-none" />
+          <div className="h-4 w-56 animate-pulse rounded bg-surface-2 motion-reduce:animate-none" />
+        </div>
+        <div className="space-y-4 rounded-xl border border-line bg-surface p-4 sm:p-6">
+          <div className="flex gap-2">
+            <div className="h-6 w-24 animate-pulse rounded-full bg-surface-2 motion-reduce:animate-none" />
+            <div className="h-6 w-20 animate-pulse rounded-full bg-surface-2 motion-reduce:animate-none" />
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="h-12 animate-pulse rounded-lg bg-surface-2 motion-reduce:animate-none" />
+            <div className="h-12 animate-pulse rounded-lg bg-surface-2 motion-reduce:animate-none" />
+          </div>
+        </div>
       </div>
     );
   }
@@ -212,6 +308,80 @@ export default function EventDetailPage() {
   const visMeta = visibilityMeta(ev.visibility ?? "public");
   const isCancelled = ev.status === "cancelled";
   const recurrenceBadge = formatRecurrenceBadge(ev);
+
+  const routeState = locationRouter.state as {
+    feedback?: { tone: "success" | "error"; message: string };
+  } | null;
+  const activeFeedback = extension.feedback ?? routeState?.feedback ?? null;
+
+  const extraTabs = isParishMass ? extension.tabs : [];
+  const tabs: Array<{
+    id: EventDetailTab;
+    label: string;
+    icon: LucideIcon;
+    count?: number;
+  }> = [
+    {
+      id: "info",
+      label: t("event.tabInfo"),
+      icon: Info,
+    },
+    ...extraTabs.map(({ id, label, icon, count }) => ({
+      id,
+      label,
+      icon,
+      count,
+    })),
+    ...(ev.canRsvp || ev.rsvpEnabled
+      ? [
+          {
+            id: "rsvp" as const,
+            label: t("event.tabRsvp"),
+            icon: Users,
+            count: ev.rsvpSummary?.going,
+          },
+        ]
+      : []),
+  ];
+
+  const activeTab = parseEventDetailTab(
+    searchParams.get("tab"),
+    tabs.map((tab) => tab.id),
+  );
+  const activeExtraTab = extraTabs.find((tab) => tab.id === activeTab);
+
+  function selectTab(tab: EventDetailTab) {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (tab === "info") {
+          next.delete("tab");
+        } else {
+          next.set("tab", tab);
+        }
+        return next;
+      },
+      { replace: true, state: locationRouter.state },
+    );
+  }
+
+  function handleTabKeyDown(
+    e: ReactKeyboardEvent<HTMLButtonElement>,
+    index: number,
+  ) {
+    let nextIndex: number | null = null;
+    if (e.key === "ArrowRight") nextIndex = (index + 1) % tabs.length;
+    else if (e.key === "ArrowLeft")
+      nextIndex = (index - 1 + tabs.length) % tabs.length;
+    else if (e.key === "Home") nextIndex = 0;
+    else if (e.key === "End") nextIndex = tabs.length - 1;
+    if (nextIndex === null) return;
+    e.preventDefault();
+    const nextTab = tabs[nextIndex];
+    if (!nextTab) return;
+    selectTab(nextTab.id);
+    tabRefs.current[nextTab.id]?.focus();
+  }
 
   async function handleSaveEdit(e: FormEvent) {
     e.preventDefault();
@@ -346,6 +516,19 @@ export default function EventDetailPage() {
         title={ev.title ?? ""}
         subtitle={formatEventRange(ev.startAt, ev.endAt, parokiTimezone)}
       />
+
+      {activeFeedback && (
+        <Card
+          role={activeFeedback.tone === "error" ? "alert" : "status"}
+          className={`px-4 py-3 text-sm ${
+            activeFeedback.tone === "error"
+              ? "border-danger/30 bg-danger-bg text-danger-fg"
+              : "border-primary/30 bg-primary/10 text-fg"
+          }`}
+        >
+          {activeFeedback.message}
+        </Card>
+      )}
 
       {isCancelled && (
         <div
@@ -531,8 +714,9 @@ export default function EventDetailPage() {
                   {t("event.typeLabel")}
                   <select
                     value={jenis}
+                    disabled={lockJenisToMisa}
                     onChange={(e) => setJenis(e.target.value)}
-                    className="h-11 w-full rounded-lg border border-line bg-canvas px-3 text-base text-fg sm:text-sm"
+                    className="h-11 w-full rounded-lg border border-line bg-canvas px-3 text-base text-fg disabled:opacity-60 sm:text-sm"
                   >
                     <option value="">{t("event.noTypeOption")}</option>
                     {eventTypeOptions.map((opt) => (
@@ -762,300 +946,377 @@ export default function EventDetailPage() {
         )}
       </Card>
 
-      <EventRsvpSection
-        eventId={eventId}
-        ev={ev}
-        parokiTimezone={parokiTimezone}
-        hasParish={hasParish}
-      />
-
-      {ev.jenis === "misa" && (
-        <InductiveStepCard
-          to={`/liturgi/${ev.id}`}
-          icon={Church}
-          plate={1}
-          title={t("event.liturgiShortcutCta")}
-          description={t("event.liturgiShortcutDescription")}
-          badge={
-            <Badge tone="neutral">{t("event.liturgiShortcutTitle")}</Badge>
-          }
-        />
+      {tabs.length > 1 && (
+        <div className="relative">
+          <div
+            role="tablist"
+            aria-label={t("event.detailTabsLabel")}
+            className="flex gap-1 overflow-x-auto overflow-y-hidden border-b border-line pr-6 [scrollbar-width:none] sm:pr-0 [&::-webkit-scrollbar]:hidden"
+          >
+            {tabs.map((tab, index) => {
+              const Icon = tab.icon;
+              const selected = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  ref={(el) => {
+                    tabRefs.current[tab.id] = el;
+                  }}
+                  type="button"
+                  role="tab"
+                  id={`event-tab-${tab.id}`}
+                  tabIndex={selected ? 0 : -1}
+                  aria-selected={selected}
+                  aria-controls={`event-tabpanel-${tab.id}`}
+                  onClick={() => selectTab(tab.id)}
+                  onKeyDown={(e) => handleTabKeyDown(e, index)}
+                  className={`inline-flex min-h-11 shrink-0 items-center gap-2 border-b-2 px-3 py-2.5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary sm:px-4 ${
+                    selected
+                      ? "border-primary text-primary"
+                      : "border-transparent text-muted hover:border-line hover:text-fg"
+                  }`}
+                >
+                  <Icon aria-hidden className="size-4" />
+                  <span>{tab.label}</span>
+                  {tab.count !== undefined && (
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums ${
+                        selected
+                          ? "bg-primary/15 text-primary"
+                          : "bg-surface-2 text-muted"
+                      }`}
+                    >
+                      {tab.count}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-canvas to-transparent sm:hidden"
+          />
+        </div>
       )}
 
-      {(canManage || Boolean(ev.note)) && (
-        <Card className="space-y-4 p-4 sm:p-6">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-lg font-semibold text-fg">
-              {t("event.noteCardTitle")}
-            </h2>
-            {canManage && !editingNote && (
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => {
-                  setNoteDraft(ev.note ?? "");
-                  setNoteError(null);
-                  setNoteSaved(false);
-                  setEditingNote(true);
-                }}
-                className="w-full sm:w-auto"
-              >
-                <Pencil aria-hidden className="size-4" />
-                {t("event.editNoteAction")}
-              </Button>
-            )}
-          </div>
+      {activeTab === "rsvp" && (
+        <div
+          role="tabpanel"
+          id="event-tabpanel-rsvp"
+          aria-labelledby="event-tab-rsvp"
+          className="flex flex-col gap-6"
+        >
+          <EventRsvpSection
+            eventId={eventId}
+            ev={ev}
+            parokiTimezone={parokiTimezone}
+            hasParish={hasParish}
+          />
+        </div>
+      )}
 
-          {noteSaved && !editingNote && (
-            <p
-              role="status"
-              aria-live="polite"
-              className="rounded-lg border border-success-fg/30 bg-success-bg px-3.5 py-2 text-sm font-medium text-success-fg"
-            >
-              {t("event.noteSavedFeedback")}
-            </p>
-          )}
+      {activeExtraTab && (
+        <div
+          role="tabpanel"
+          id={`event-tabpanel-${activeExtraTab.id}`}
+          aria-labelledby={`event-tab-${activeExtraTab.id}`}
+          className="flex flex-col gap-6"
+        >
+          {activeExtraTab.content}
+        </div>
+      )}
 
-          {noteError && (
-            <div
-              role="alert"
-              className="rounded-lg border border-danger-fg/30 bg-danger-bg px-3.5 py-2.5 text-sm text-danger-fg"
-            >
-              {noteError}
-            </div>
-          )}
-
-          {!editingNote ? (
-            ev.note ? (
-              <p className="whitespace-pre-line text-sm text-fg">{ev.note}</p>
-            ) : (
-              <p className="text-sm text-muted">{t("event.noteEmpty")}</p>
-            )
-          ) : (
-            <form onSubmit={handleSaveNote} className="space-y-3">
-              <textarea
-                rows={5}
-                aria-label={t("event.noteCardTitle")}
-                value={noteDraft}
-                onChange={(e) => setNoteDraft(e.target.value)}
-                placeholder={t("event.notePlaceholder")}
-                className="w-full rounded-lg border border-line bg-canvas px-3.5 py-2.5 text-base text-fg placeholder:text-muted sm:text-sm"
-              />
-              <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-between">
-                {ev.note ? (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    disabled={updateEvent.isPending}
-                    onClick={() => setPendingDeleteNote(true)}
-                    className="w-full sm:w-auto"
-                  >
-                    {t("event.deleteNoteAction")}
-                  </Button>
-                ) : (
-                  <span />
-                )}
-                <div className="flex flex-col-reverse gap-2 sm:flex-row">
+      {activeTab === "info" && (
+        <div
+          {...(tabs.length > 1
+            ? { role: "tabpanel" as const, "aria-labelledby": "event-tab-info" }
+            : {})}
+          id="event-tabpanel-info"
+          className="flex flex-col gap-6"
+        >
+          {(canManage || Boolean(ev.note)) && (
+            <Card className="space-y-4 p-4 sm:p-6">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="text-lg font-semibold text-fg">
+                  {t("event.noteCardTitle")}
+                </h2>
+                {canManage && !editingNote && (
                   <Button
                     type="button"
                     variant="outline"
                     onClick={() => {
+                      setNoteDraft(ev.note ?? "");
                       setNoteError(null);
-                      setEditingNote(false);
+                      setNoteSaved(false);
+                      setEditingNote(true);
                     }}
                     className="w-full sm:w-auto"
                   >
-                    {t("event.cancelAction")}
+                    <Pencil aria-hidden className="size-4" />
+                    {t("event.editNoteAction")}
                   </Button>
-                  <Button
-                    type="submit"
-                    disabled={updateEvent.isPending}
-                    className="w-full sm:w-auto"
-                  >
-                    {updateEvent.isPending
-                      ? t("event.savingAction")
-                      : t("event.saveNoteAction")}
-                  </Button>
-                </div>
+                )}
               </div>
-            </form>
-          )}
-        </Card>
-      )}
 
-      {(canManage || (ev.attachments?.length ?? 0) > 0) && (
-        <Card className="space-y-4 p-4 sm:p-6">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-lg font-semibold text-fg">
-              {t("event.attachmentsCardTitle")}
-            </h2>
-            {canManage && (ev.attachments?.length ?? 0) >= 10 && (
-              <span className="text-xs text-muted">
-                {t("event.attachmentsLimitReached")}
-              </span>
-            )}
-            {canManage && (ev.attachments?.length ?? 0) < 10 && (
-              <EventMediaUploadButton
-                accept={EVENT_ATTACHMENT_ACCEPT}
-                label={t("event.uploadAttachmentAction")}
-                disabled={updateEvent.isPending}
-                onUploaded={async (res, filename) => {
-                  setAttachmentsError(null);
-                  const current = ev.attachments ?? [];
-                  try {
-                    await updateEvent.mutateAsync({
-                      attachments: [
-                        ...current,
-                        {
-                          type: res.type,
-                          title: res.title || filename,
-                          s3Key: res.s3Key,
-                          viewUrl: res.viewUrl,
-                          downloadUrl: res.downloadUrl,
-                          mimeType: res.mimeType,
-                          sizeBytes: res.sizeBytes,
-                        },
-                      ],
-                    });
-                  } catch (err) {
-                    setAttachmentsError(resolveEventError(err));
-                  }
-                }}
-                onError={(msg) => setAttachmentsError(msg)}
-              />
-            )}
-          </div>
-
-          {attachmentsError && (
-            <div
-              role="alert"
-              className="rounded-lg border border-danger-fg/30 bg-danger-bg px-3.5 py-2.5 text-sm text-danger-fg"
-            >
-              {attachmentsError}
-            </div>
-          )}
-
-          {(ev.attachments?.length ?? 0) === 0 ? (
-            <p className="text-sm text-muted">{t("event.attachmentsEmpty")}</p>
-          ) : (
-            <ul className="divide-y divide-line rounded-lg border border-line">
-              {(ev.attachments ?? []).map((att, idx) => (
-                <li
-                  key={`${att.s3Key || att.viewUrl}-${idx}`}
-                  className="flex flex-col gap-2 px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between"
+              {noteSaved && !editingNote && (
+                <p
+                  role="status"
+                  aria-live="polite"
+                  className="rounded-lg border border-success-fg/30 bg-success-bg px-3.5 py-2 text-sm font-medium text-success-fg"
                 >
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <FileText
-                      aria-hidden
-                      className="size-4 shrink-0 text-muted"
-                    />
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-medium text-fg">
-                        {att.title}
-                      </p>
-                      <p className="text-xs text-muted">
-                        {att.type === "image"
-                          ? t("event.attachmentTypeImage")
-                          : att.type === "pdf"
-                            ? t("event.attachmentTypePdf")
-                            : t("event.attachmentTypeDocument")}
-                        {att.sizeBytes
-                          ? ` · ${Math.max(1, Math.round(att.sizeBytes / 1024))} KB`
-                          : ""}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    {(att.type === "pdf" || att.type === "image") &&
-                    att.viewUrl ? (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        onClick={() => setPreviewAttachmentIndex(idx)}
-                      >
-                        <FileText aria-hidden className="size-3.5" />
-                        {t("event.viewAttachmentAction")}
-                      </Button>
-                    ) : (
-                      <a
-                        href={att.viewUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className={buttonClass("outline")}
-                      >
-                        <ExternalLink aria-hidden className="size-3.5" />
-                        {t("event.viewAttachmentAction")}
-                      </a>
-                    )}
-                    <a
-                      href={att.downloadUrl || att.viewUrl}
-                      download={att.title}
-                      className={buttonClass("outline")}
-                    >
-                      <Download aria-hidden className="size-3.5" />
-                      {t("event.downloadAttachmentAction")}
-                    </a>
-                    {canManage && (
+                  {t("event.noteSavedFeedback")}
+                </p>
+              )}
+
+              {noteError && (
+                <div
+                  role="alert"
+                  className="rounded-lg border border-danger-fg/30 bg-danger-bg px-3.5 py-2.5 text-sm text-danger-fg"
+                >
+                  {noteError}
+                </div>
+              )}
+
+              {!editingNote ? (
+                ev.note ? (
+                  <p className="whitespace-pre-line text-sm text-fg">
+                    {ev.note}
+                  </p>
+                ) : (
+                  <p className="text-sm text-muted">{t("event.noteEmpty")}</p>
+                )
+              ) : (
+                <form onSubmit={handleSaveNote} className="space-y-3">
+                  <textarea
+                    rows={5}
+                    aria-label={t("event.noteCardTitle")}
+                    value={noteDraft}
+                    onChange={(e) => setNoteDraft(e.target.value)}
+                    placeholder={t("event.notePlaceholder")}
+                    className="w-full rounded-lg border border-line bg-canvas px-3.5 py-2.5 text-base text-fg placeholder:text-muted sm:text-sm"
+                  />
+                  <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-between">
+                    {ev.note ? (
                       <Button
                         type="button"
                         variant="outline"
                         disabled={updateEvent.isPending}
-                        onClick={() => setPendingRemoveAttachmentIndex(idx)}
-                        aria-label={t("event.removeAttachmentLabel", {
-                          title: att.title ?? "",
-                        })}
+                        onClick={() => setPendingDeleteNote(true)}
+                        className="w-full sm:w-auto"
                       >
-                        <Trash2 aria-hidden className="size-4" />
+                        {t("event.deleteNoteAction")}
                       </Button>
+                    ) : (
+                      <span />
                     )}
+                    <div className="flex flex-col-reverse gap-2 sm:flex-row">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => {
+                          setNoteError(null);
+                          setEditingNote(false);
+                        }}
+                        className="w-full sm:w-auto"
+                      >
+                        {t("event.cancelAction")}
+                      </Button>
+                      <Button
+                        type="submit"
+                        disabled={updateEvent.isPending}
+                        className="w-full sm:w-auto"
+                      >
+                        {updateEvent.isPending
+                          ? t("event.savingAction")
+                          : t("event.saveNoteAction")}
+                      </Button>
+                    </div>
                   </div>
-                </li>
-              ))}
-            </ul>
+                </form>
+              )}
+            </Card>
           )}
-        </Card>
-      )}
 
-      {canManage && dangerError && (
-        <div
-          role="alert"
-          className="rounded-lg border border-danger-fg/30 bg-danger-bg px-4 py-3 text-sm text-danger-fg"
-        >
-          {dangerError}
+          {(canManage || (ev.attachments?.length ?? 0) > 0) && (
+            <Card className="space-y-4 p-4 sm:p-6">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="text-lg font-semibold text-fg">
+                  {t("event.attachmentsCardTitle")}
+                </h2>
+                {canManage && (ev.attachments?.length ?? 0) >= 10 && (
+                  <span className="text-xs text-muted">
+                    {t("event.attachmentsLimitReached")}
+                  </span>
+                )}
+                {canManage && (ev.attachments?.length ?? 0) < 10 && (
+                  <EventMediaUploadButton
+                    accept={EVENT_ATTACHMENT_ACCEPT}
+                    label={t("event.uploadAttachmentAction")}
+                    disabled={updateEvent.isPending}
+                    onUploaded={async (res, filename) => {
+                      setAttachmentsError(null);
+                      const current = ev.attachments ?? [];
+                      try {
+                        await updateEvent.mutateAsync({
+                          attachments: [
+                            ...current,
+                            {
+                              type: res.type,
+                              title: res.title || filename,
+                              s3Key: res.s3Key,
+                              viewUrl: res.viewUrl,
+                              downloadUrl: res.downloadUrl,
+                              mimeType: res.mimeType,
+                              sizeBytes: res.sizeBytes,
+                            },
+                          ],
+                        });
+                      } catch (err) {
+                        setAttachmentsError(resolveEventError(err));
+                      }
+                    }}
+                    onError={(msg) => setAttachmentsError(msg)}
+                  />
+                )}
+              </div>
+
+              {attachmentsError && (
+                <div
+                  role="alert"
+                  className="rounded-lg border border-danger-fg/30 bg-danger-bg px-3.5 py-2.5 text-sm text-danger-fg"
+                >
+                  {attachmentsError}
+                </div>
+              )}
+
+              {(ev.attachments?.length ?? 0) === 0 ? (
+                <p className="text-sm text-muted">
+                  {t("event.attachmentsEmpty")}
+                </p>
+              ) : (
+                <ul className="divide-y divide-line rounded-lg border border-line">
+                  {(ev.attachments ?? []).map((att, idx) => (
+                    <li
+                      key={`${att.s3Key || att.viewUrl}-${idx}`}
+                      className="flex flex-col gap-2 px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between"
+                    >
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <FileText
+                          aria-hidden
+                          className="size-4 shrink-0 text-muted"
+                        />
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-medium text-fg">
+                            {att.title}
+                          </p>
+                          <p className="text-xs text-muted">
+                            {att.type === "image"
+                              ? t("event.attachmentTypeImage")
+                              : att.type === "pdf"
+                                ? t("event.attachmentTypePdf")
+                                : t("event.attachmentTypeDocument")}
+                            {att.sizeBytes
+                              ? ` · ${Math.max(1, Math.round(att.sizeBytes / 1024))} KB`
+                              : ""}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {(att.type === "pdf" || att.type === "image") &&
+                        att.viewUrl ? (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => setPreviewAttachmentIndex(idx)}
+                          >
+                            <FileText aria-hidden className="size-3.5" />
+                            {t("event.viewAttachmentAction")}
+                          </Button>
+                        ) : (
+                          <a
+                            href={att.viewUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className={buttonClass("outline")}
+                          >
+                            <ExternalLink aria-hidden className="size-3.5" />
+                            {t("event.viewAttachmentAction")}
+                          </a>
+                        )}
+                        <a
+                          href={att.downloadUrl || att.viewUrl}
+                          download={att.title}
+                          className={buttonClass("outline")}
+                        >
+                          <Download aria-hidden className="size-3.5" />
+                          {t("event.downloadAttachmentAction")}
+                        </a>
+                        {canManage && (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            disabled={updateEvent.isPending}
+                            onClick={() => setPendingRemoveAttachmentIndex(idx)}
+                            aria-label={t("event.removeAttachmentLabel", {
+                              title: att.title ?? "",
+                            })}
+                          >
+                            <Trash2 aria-hidden className="size-4" />
+                          </Button>
+                        )}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Card>
+          )}
+
+          {canManage && dangerError && (
+            <div
+              role="alert"
+              className="rounded-lg border border-danger-fg/30 bg-danger-bg px-4 py-3 text-sm text-danger-fg"
+            >
+              {dangerError}
+            </div>
+          )}
+
+          {canManage && (
+            <InductiveDangerZone
+              title={t("event.dangerZoneTitle")}
+              description={t("event.dangerZoneDescription")}
+              action={
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  {!isCancelled && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={updateEvent.isPending}
+                      onClick={() => setPendingCancelToggle(true)}
+                      className="w-full sm:w-auto"
+                    >
+                      {t("event.cancelEvent")}
+                    </Button>
+                  )}
+                  <Button
+                    type="button"
+                    variant="danger"
+                    disabled={deleteEvent.isPending}
+                    onClick={() => setPendingDeleteEvent(true)}
+                    className="w-full sm:w-auto"
+                  >
+                    <Trash2 aria-hidden className="size-4" />
+                    {t("event.deleteEvent")}
+                  </Button>
+                </div>
+              }
+            />
+          )}
         </div>
       )}
 
-      {canManage && (
-        <InductiveDangerZone
-          title={t("event.dangerZoneTitle")}
-          description={t("event.dangerZoneDescription")}
-          action={
-            <div className="flex flex-col gap-2 sm:flex-row">
-              {!isCancelled && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={updateEvent.isPending}
-                  onClick={() => setPendingCancelToggle(true)}
-                  className="w-full sm:w-auto"
-                >
-                  {t("event.cancelEvent")}
-                </Button>
-              )}
-              <Button
-                type="button"
-                variant="danger"
-                disabled={deleteEvent.isPending}
-                onClick={() => setPendingDeleteEvent(true)}
-                className="w-full sm:w-auto"
-              >
-                <Trash2 aria-hidden className="size-4" />
-                {t("event.deleteEvent")}
-              </Button>
-            </div>
-          }
-        />
-      )}
+      {extension.dialogs}
 
       <ConfirmDialog
         open={pendingCancelToggle}
