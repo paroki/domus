@@ -610,7 +610,7 @@ export default function EventDetailPage({
     }
   }
 
-  const hasMoreMenuItems = !isCancelled || canManage;
+  const hasMoreMenuItems = !isCancelled || Boolean(ev.seriesId && canManage);
   const showRsvpQuickAction =
     !canManage && (ev.canRsvp || ev.rsvpEnabled) && activeTab !== "rsvp";
 
@@ -720,43 +720,6 @@ export default function EventDetailPage({
                           <Repeat aria-hidden className="size-4 text-muted" />
                           <span>Perpanjang Seri</span>
                         </Link>
-                      )}
-                      {canManage && (
-                        <>
-                          {(!isCancelled || ev.seriesId) && (
-                            <div
-                              role="separator"
-                              className="my-1 border-t border-line"
-                            />
-                          )}
-                          {!isCancelled && (
-                            <button
-                              type="button"
-                              role="menuitem"
-                              disabled={updateEvent.isPending}
-                              onClick={() => {
-                                setMoreMenuOpen(false);
-                                setPendingCancelToggle(true);
-                              }}
-                              className="flex min-h-11 w-full items-center gap-2.5 px-3.5 py-2 text-left text-sm text-fg hover:bg-surface-2 disabled:opacity-50"
-                            >
-                              <span>{t("event.cancelEvent")}</span>
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            role="menuitem"
-                            disabled={deleteEvent.isPending}
-                            onClick={() => {
-                              setMoreMenuOpen(false);
-                              setPendingDeleteEvent(true);
-                            }}
-                            className="flex min-h-11 w-full items-center gap-2.5 px-3.5 py-2 text-left text-sm text-danger-fg hover:bg-danger-bg disabled:opacity-50"
-                          >
-                            <Trash2 aria-hidden className="size-4" />
-                            <span>{t("event.deleteEvent")}</span>
-                          </button>
-                        </>
                       )}
                     </div>
                   )}
@@ -1611,6 +1574,32 @@ export default function EventDetailPage({
               className="rounded-lg border border-danger-fg/30 bg-danger-bg px-4 py-3 text-sm text-danger-fg"
             >
               {dangerError}
+            </div>
+          )}
+
+          {canManage && (
+            <div className="flex flex-col gap-2 pt-2 sm:flex-row">
+              {!isCancelled && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={updateEvent.isPending}
+                  onClick={() => setPendingCancelToggle(true)}
+                  className="w-full sm:w-auto"
+                >
+                  {t("event.cancelEvent")}
+                </Button>
+              )}
+              <Button
+                type="button"
+                variant="danger"
+                disabled={deleteEvent.isPending}
+                onClick={() => setPendingDeleteEvent(true)}
+                className="w-full sm:w-auto"
+              >
+                <Trash2 aria-hidden className="size-4" />
+                {t("event.deleteEvent")}
+              </Button>
             </div>
           )}
         </div>
