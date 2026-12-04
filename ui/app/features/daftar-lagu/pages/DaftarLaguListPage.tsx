@@ -13,44 +13,48 @@ import {
   InductivePageHeader,
 } from "~/shared/ui/iui";
 import { useDebouncedValue } from "~/shared/util/use-debounced-value";
-import { resolveSetlistError } from "../api/errors";
-import { useSetlistOrgs, useSetlistSearch } from "../api/queries";
-import { canCreateParishSetlist, type SetlistScopeFilter } from "../model";
+import { resolveDaftarLaguError } from "../api/errors";
+import { useDaftarLaguOrgs, useDaftarLaguSearch } from "../api/queries";
+import {
+  canCreateParishDaftarLagu,
+  type DaftarLaguScopeFilter,
+} from "../model";
 
 export function meta() {
-  return [{ title: `${i18n.t("setlist.title")} · Domus` }];
+  return [{ title: `${i18n.t("daftarLagu.title")} · Domus` }];
 }
 
 const SCOPE_CHIPS: ReadonlyArray<{
-  value: SetlistScopeFilter;
+  value: DaftarLaguScopeFilter;
   labelKey:
-    | "setlist.filterAll"
-    | "setlist.filterParoki"
-    | "setlist.filterMyOrgs";
+    | "daftarLagu.filterAll"
+    | "daftarLagu.filterParoki"
+    | "daftarLagu.filterMyOrgs";
 }> = [
-  { value: "all", labelKey: "setlist.filterAll" },
-  { value: "paroki", labelKey: "setlist.filterParoki" },
-  { value: "my_orgs", labelKey: "setlist.filterMyOrgs" },
+  { value: "all", labelKey: "daftarLagu.filterAll" },
+  { value: "paroki", labelKey: "daftarLagu.filterParoki" },
+  { value: "my_orgs", labelKey: "daftarLagu.filterMyOrgs" },
 ];
 
-export default function SetlistListPage() {
+export default function DaftarLaguListPage() {
   const { t } = useTranslation();
   const { data: me, isLoading: meLoading } = useMe();
   const hasParish = Boolean(me?.activeParokiId);
   const [searchParams, setSearchParams] = useSearchParams();
 
   const rawScope = searchParams.get("scope");
-  const scope: SetlistScopeFilter =
+  const scope: DaftarLaguScopeFilter =
     rawScope === "paroki" || rawScope === "my_orgs" ? rawScope : "all";
 
   const [qInput, setQInput] = useState(searchParams.get("q") ?? "");
   const debouncedQ = useDebouncedValue(qInput.trim(), 250);
 
-  const orgsQuery = useSetlistOrgs(hasParish);
+  const orgsQuery = useDaftarLaguOrgs(hasParish);
   const adminOrgs = (orgsQuery.data ?? []).filter((o) => o.myRole === "admin");
-  const canCreate = canCreateParishSetlist(me?.roles) || adminOrgs.length > 0;
+  const canCreate =
+    canCreateParishDaftarLagu(me?.roles) || adminOrgs.length > 0;
 
-  const searchQuery = useSetlistSearch(
+  const searchQuery = useDaftarLaguSearch(
     {
       q: debouncedQ || undefined,
       filter:
@@ -83,8 +87,8 @@ export default function SetlistListPage() {
       <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
         <InductiveEmptyState
           icon={ListMusic}
-          title={t("setlist.noParishTitle")}
-          description={t("setlist.noParishDescription")}
+          title={t("daftarLagu.noParishTitle")}
+          description={t("daftarLagu.noParishDescription")}
         />
       </div>
     );
@@ -94,17 +98,20 @@ export default function SetlistListPage() {
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-8 sm:px-6">
       <InductivePageHeader
         breadcrumbs={[
-          { label: t("setlist.breadcrumbHome"), to: "/" },
-          { label: t("setlist.title") },
+          { label: t("daftarLagu.breadcrumbHome"), to: "/" },
+          { label: t("daftarLagu.title") },
         ]}
-        title={t("setlist.title")}
-        subtitle={t("setlist.subtitle")}
+        title={t("daftarLagu.title")}
+        subtitle={t("daftarLagu.subtitle")}
         action={
           canCreate ? (
-            <Link to="/setlist/new" className="w-full no-underline sm:w-auto">
+            <Link
+              to="/daftar-lagu/new"
+              className="w-full no-underline sm:w-auto"
+            >
               <Button className="h-11 w-full sm:w-auto">
                 <Plus aria-hidden className="size-4" />
-                {t("setlist.createCta")}
+                {t("daftarLagu.createCta")}
               </Button>
             </Link>
           ) : undefined
@@ -125,8 +132,8 @@ export default function SetlistListPage() {
                 setQInput(e.target.value);
                 updateParam("q", e.target.value.trim());
               }}
-              placeholder={t("setlist.searchPlaceholder")}
-              aria-label={t("setlist.searchPlaceholder")}
+              placeholder={t("daftarLagu.searchPlaceholder")}
+              aria-label={t("daftarLagu.searchPlaceholder")}
               className="h-11 w-full rounded-lg border border-line bg-canvas pr-3.5 pl-10 text-base text-fg placeholder:text-muted sm:text-sm"
             />
           </div>
@@ -156,7 +163,7 @@ export default function SetlistListPage() {
       {searchQuery.isLoading ? (
         <div
           role="status"
-          aria-label={t("setlist.loadingList")}
+          aria-label={t("daftarLagu.loadingList")}
           className="space-y-3"
         >
           {[0, 1, 2].map((i) => (
@@ -168,31 +175,31 @@ export default function SetlistListPage() {
         </div>
       ) : searchQuery.isError ? (
         <Card className="border-danger/30 bg-danger-bg p-4 text-sm text-danger-fg">
-          {resolveSetlistError(searchQuery.error)}
+          {resolveDaftarLaguError(searchQuery.error)}
         </Card>
       ) : rows.length === 0 ? (
         <InductiveEmptyState
           icon={ListMusic}
           title={
             debouncedQ || scope !== "all"
-              ? t("setlist.emptyFilteredTitle")
-              : t("setlist.emptyTitle")
+              ? t("daftarLagu.emptyFilteredTitle")
+              : t("daftarLagu.emptyTitle")
           }
           description={
             debouncedQ || scope !== "all"
-              ? t("setlist.emptyFilteredDescription")
-              : t("setlist.emptyDescription")
+              ? t("daftarLagu.emptyFilteredDescription")
+              : t("daftarLagu.emptyDescription")
           }
           action={
             debouncedQ || scope !== "all" ? (
               <Button type="button" variant="outline" onClick={resetFilters}>
-                {t("setlist.resetFilterCta")}
+                {t("daftarLagu.resetFilterCta")}
               </Button>
             ) : canCreate ? (
-              <Link to="/setlist/new" className="no-underline">
+              <Link to="/daftar-lagu/new" className="no-underline">
                 <Button className="h-11">
                   <Plus aria-hidden className="size-4" />
-                  {t("setlist.createCta")}
+                  {t("daftarLagu.createCta")}
                 </Button>
               </Link>
             ) : undefined
@@ -200,29 +207,29 @@ export default function SetlistListPage() {
         />
       ) : (
         <div className="space-y-3">
-          {rows.map((sl) => (
+          {rows.map((dl) => (
             <Link
-              key={sl.id}
-              to={`/setlist/${sl.id}`}
+              key={dl.id}
+              to={`/daftar-lagu/${dl.id}`}
               className="block no-underline"
             >
               <Card className="flex items-center justify-between gap-4 p-4 transition-colors hover:border-primary/40 sm:p-5">
                 <div className="min-w-0 flex-1 space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2">
-                    <Badge tone={sl.orgId ? "warning" : "neutral"}>
-                      {sl.orgName || t("setlist.parishOwnerBadge")}
+                    <Badge tone={dl.orgId ? "warning" : "neutral"}>
+                      {dl.orgName || t("daftarLagu.parishOwnerBadge")}
                     </Badge>
                     <Badge tone="success">
-                      <span className="tabular-nums">{sl.itemCount ?? 0}</span>{" "}
-                      {t("setlist.songUnit")}
+                      <span className="tabular-nums">{dl.itemCount ?? 0}</span>{" "}
+                      {t("daftarLagu.songUnit")}
                     </Badge>
                   </div>
                   <h2 className="truncate text-base font-semibold text-fg">
-                    {sl.title}
+                    {dl.title}
                   </h2>
-                  {sl.description && (
+                  {dl.description && (
                     <p className="line-clamp-2 text-sm text-muted">
-                      {sl.description}
+                      {dl.description}
                     </p>
                   )}
                 </div>
@@ -244,8 +251,8 @@ export default function SetlistListPage() {
                 className="h-11"
               >
                 {searchQuery.isFetchingNextPage
-                  ? t("setlist.loadingMore")
-                  : t("setlist.loadMore")}
+                  ? t("daftarLagu.loadingMore")
+                  : t("daftarLagu.loadMore")}
               </Button>
             </div>
           )}

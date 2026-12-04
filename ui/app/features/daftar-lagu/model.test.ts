@@ -1,20 +1,20 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { ApiError } from "~/shared/api/client";
-import { resolveSetlistError } from "./api/errors";
+import { resolveDaftarLaguError } from "./api/errors";
 import {
-  canCreateParishSetlist,
-  DEFAULT_SETLIST_SONG_PARTS,
+  canCreateParishDaftarLagu,
+  DEFAULT_DAFTAR_LAGU_SONG_PARTS,
   defaultSongPartUrutan,
-  mergeCantusIntoSetlistItem,
+  mergeCantusIntoDaftarLaguItem,
   resolveSongPartOptions,
   songPartLabel,
-  sortSetlistItems,
+  sortDaftarLaguItems,
 } from "./model";
-import setlistRoutes from "./routes";
+import daftarLaguRoutes from "./routes";
 
 test("song part helpers resolve defaults, custom lookups, and urutan", () => {
-  assert.equal(DEFAULT_SETLIST_SONG_PARTS.length, 12);
+  assert.equal(DEFAULT_DAFTAR_LAGU_SONG_PARTS.length, 12);
 
   const options = resolveSongPartOptions([
     { code: "pembuka", label: "Lagu Pembuka", active: true },
@@ -41,8 +41,8 @@ test("song part helpers resolve defaults, custom lookups, and urutan", () => {
   assert.equal(defaultSongPartUrutan("unknown", options, 99), 99);
 });
 
-test("mergeCantusIntoSetlistItem auto-fills fields and preserves existing when absent", () => {
-  const merged = mergeCantusIntoSetlistItem(
+test("mergeCantusIntoDaftarLaguItem auto-fills fields and preserves existing when absent", () => {
+  const merged = mergeCantusIntoDaftarLaguItem(
     {
       cantusId: "",
       sumber: "MB",
@@ -66,7 +66,7 @@ test("mergeCantusIntoSetlistItem auto-fills fields and preserves existing when a
     nadaDasar: "D",
   });
 
-  const partial = mergeCantusIntoSetlistItem(
+  const partial = mergeCantusIntoDaftarLaguItem(
     {
       cantusId: "",
       sumber: "MB",
@@ -83,18 +83,18 @@ test("mergeCantusIntoSetlistItem auto-fills fields and preserves existing when a
   assert.equal(partial.nadaDasar, "");
 });
 
-test("canCreateParishSetlist checks parish, liturgi, kor, and organis roles", () => {
-  assert.equal(canCreateParishSetlist(undefined), false);
-  assert.equal(canCreateParishSetlist(["user:member"]), false);
-  assert.equal(canCreateParishSetlist(["liturgi:kor"]), true);
-  assert.equal(canCreateParishSetlist(["liturgi:organis"]), true);
-  assert.equal(canCreateParishSetlist(["liturgi:admin"]), true);
-  assert.equal(canCreateParishSetlist(["tenant:paroki-admin"]), true);
-  assert.equal(canCreateParishSetlist(["user:super-admin"]), true);
+test("canCreateParishDaftarLagu checks parish, liturgi, kor, and organis roles", () => {
+  assert.equal(canCreateParishDaftarLagu(undefined), false);
+  assert.equal(canCreateParishDaftarLagu(["user:member"]), false);
+  assert.equal(canCreateParishDaftarLagu(["liturgi:kor"]), true);
+  assert.equal(canCreateParishDaftarLagu(["liturgi:organis"]), true);
+  assert.equal(canCreateParishDaftarLagu(["liturgi:admin"]), true);
+  assert.equal(canCreateParishDaftarLagu(["tenant:paroki-admin"]), true);
+  assert.equal(canCreateParishDaftarLagu(["user:super-admin"]), true);
 });
 
-test("sortSetlistItems sorts by urutan ascending then createdAt", () => {
-  const sorted = sortSetlistItems([
+test("sortDaftarLaguItems sorts by urutan ascending then createdAt", () => {
+  const sorted = sortDaftarLaguItems([
     { id: "3", urutan: 2, createdAt: "2026-01-01T10:00:00Z" },
     { id: "1", urutan: 1, createdAt: "2026-01-01T11:00:00Z" },
     { id: "2", urutan: 1, createdAt: "2026-01-01T09:00:00Z" },
@@ -105,25 +105,29 @@ test("sortSetlistItems sorts by urutan ascending then createdAt", () => {
   );
 });
 
-test("resolveSetlistError maps setlist error codes and falls back safely", () => {
+test("resolveDaftarLaguError maps daftar lagu error codes and falls back safely", () => {
   assert.equal(
-    resolveSetlistError(new ApiError(404, "SETLIST_NOT_FOUND", "not found")),
-    "Setlist tidak ditemukan.",
+    resolveDaftarLaguError(
+      new ApiError(404, "DAFTAR_LAGU_NOT_FOUND", "not found"),
+    ),
+    "Daftar Lagu tidak ditemukan.",
   );
   assert.equal(
-    resolveSetlistError(new ApiError(403, "SETLIST_FORBIDDEN", "forbidden")),
-    "Anda tidak memiliki izin untuk mengelola setlist ini.",
+    resolveDaftarLaguError(
+      new ApiError(403, "DAFTAR_LAGU_FORBIDDEN", "forbidden"),
+    ),
+    "Anda tidak memiliki izin untuk mengelola Daftar Lagu ini.",
   );
-  assert.equal(resolveSetlistError(new Error("boom"), "Fallback"), "boom");
-  assert.equal(resolveSetlistError(null, "Fallback"), "Fallback");
+  assert.equal(resolveDaftarLaguError(new Error("boom"), "Fallback"), "boom");
+  assert.equal(resolveDaftarLaguError(null, "Fallback"), "Fallback");
 });
 
-test("setlist routes register static /setlist/new before /setlist/:setlistId", () => {
-  const paths = setlistRoutes.map((r) => r.path);
+test("daftar lagu routes register static /daftar-lagu/new before /daftar-lagu/:daftarLaguId", () => {
+  const paths = daftarLaguRoutes.map((r) => r.path);
   assert.deepEqual(paths, [
-    "setlist",
-    "setlist/new",
-    "setlist/:setlistId",
-    "setlist/:setlistId/edit",
+    "daftar-lagu",
+    "daftar-lagu/new",
+    "daftar-lagu/:daftarLaguId",
+    "daftar-lagu/:daftarLaguId/edit",
   ]);
 });

@@ -1,4 +1,4 @@
-export const DEFAULT_SETLIST_SONG_PARTS = [
+export const DEFAULT_DAFTAR_LAGU_SONG_PARTS = [
   "Pembuka",
   "Kyrie",
   "Gloria",
@@ -13,7 +13,7 @@ export const DEFAULT_SETLIST_SONG_PARTS = [
   "Penutup",
 ] as const;
 
-export type SetlistScopeFilter = "all" | "paroki" | "my_orgs";
+export type DaftarLaguScopeFilter = "all" | "paroki" | "my_orgs";
 
 function toSongPartCode(label: string): string {
   return label.trim().toLowerCase().replace(/\s+/g, "-");
@@ -22,7 +22,7 @@ function toSongPartCode(label: string): string {
 export function resolveSongPartOptions(
   lookups?: Array<{ code?: string; label?: string; active?: boolean }>,
 ): Array<{ value: string; label: string }> {
-  const merged = DEFAULT_SETLIST_SONG_PARTS.map((label) => ({
+  const merged = DEFAULT_DAFTAR_LAGU_SONG_PARTS.map((label) => ({
     value: toSongPartCode(label),
     label: label as string,
   }));
@@ -70,7 +70,7 @@ export function defaultSongPartUrutan(
   return idx >= 0 ? idx + 1 : fallback;
 }
 
-export interface SetlistItemFormValues {
+export interface DaftarLaguItemFormValues {
   cantusId: string;
   sumber: string;
   nomor: string;
@@ -78,7 +78,9 @@ export interface SetlistItemFormValues {
   nadaDasar: string;
 }
 
-export function mergeCantusIntoSetlistItem<T extends SetlistItemFormValues>(
+export function mergeCantusIntoDaftarLaguItem<
+  T extends DaftarLaguItemFormValues,
+>(
   prev: T,
   cantus: {
     id?: string;
@@ -98,7 +100,7 @@ export function mergeCantusIntoSetlistItem<T extends SetlistItemFormValues>(
   };
 }
 
-export function canCreateParishSetlist(roles?: string[] | null): boolean {
+export function canCreateParishDaftarLagu(roles?: string[] | null): boolean {
   if (!roles?.length) return false;
   return (
     roles.includes("liturgi:admin") ||
@@ -109,7 +111,7 @@ export function canCreateParishSetlist(roles?: string[] | null): boolean {
   );
 }
 
-export function sortSetlistItems<
+export function sortDaftarLaguItems<
   T extends { urutan?: number; createdAt?: string },
 >(items?: readonly T[]): T[] {
   return [...(items ?? [])].sort((a, b) => {

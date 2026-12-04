@@ -112,12 +112,12 @@ export function useActiveParoki(enabled = true) {
   });
 }
 
-export function useEventSetlists(enabled = true) {
+export function useEventDaftarLaguList(enabled = true) {
   return useQuery({
-    queryKey: eventKeys.setlists(),
+    queryKey: eventKeys.daftarLaguList(),
     enabled,
     queryFn: () =>
-      unwrap(api.POST("/setlists/search", { body: { limit: 100 } })),
+      unwrap(api.POST("/daftar-lagu/search", { body: { limit: 100 } })),
   });
 }
 

@@ -210,15 +210,20 @@ test("unified event detail helpers identify parish mass, creation role, and tab 
     parseEventDetailTab("petugas", [
       "info",
       "petugas",
-      "setlist",
+      "daftar-lagu",
       "lagu",
       "rsvp",
     ]),
     "petugas",
   );
   assert.equal(
-    parseEventDetailTab("setlist", ["info", "petugas", "setlist", "rsvp"]),
-    "setlist",
+    parseEventDetailTab("daftar-lagu", [
+      "info",
+      "petugas",
+      "daftar-lagu",
+      "rsvp",
+    ]),
+    "daftar-lagu",
   );
   assert.equal(
     parseEventDetailTab("lagu", ["info", "petugas", "lagu"]),

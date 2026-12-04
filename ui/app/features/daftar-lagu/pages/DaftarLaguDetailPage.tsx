@@ -24,28 +24,28 @@ import {
 } from "~/shared/ui/iui";
 import { useDebouncedValue } from "~/shared/util/use-debounced-value";
 import {
-  useCreateSetlistItem,
-  useDeleteSetlist,
-  useDeleteSetlistItem,
-  useUpdateSetlistItem,
+  useCreateDaftarLaguItem,
+  useDeleteDaftarLagu,
+  useDeleteDaftarLaguItem,
+  useUpdateDaftarLaguItem,
 } from "../api/actions";
-import { resolveSetlistError } from "../api/errors";
+import { resolveDaftarLaguError } from "../api/errors";
 import {
-  useSetlistCantusSearch,
-  useSetlistDetail,
-  useSetlistSongPartLookups,
+  useDaftarLaguCantusSearch,
+  useDaftarLaguDetail,
+  useDaftarLaguSongPartLookups,
 } from "../api/queries";
-import type { CantusItem, SetlistItem } from "../api/types";
+import type { CantusItem, DaftarLaguItem } from "../api/types";
 import {
   defaultSongPartUrutan,
-  mergeCantusIntoSetlistItem,
+  mergeCantusIntoDaftarLaguItem,
   resolveSongPartOptions,
   songPartLabel,
-  sortSetlistItems,
+  sortDaftarLaguItems,
 } from "../model";
 
 export function meta() {
-  return [{ title: `${i18n.t("setlist.detailMetaTitle")} · Domus` }];
+  return [{ title: `${i18n.t("daftarLagu.detailMetaTitle")} · Domus` }];
 }
 
 const CUSTOM_BAGIAN_VALUE = "__CUSTOM__";
@@ -80,18 +80,18 @@ function createInitialItemForm(
   };
 }
 
-export default function SetlistDetailPage() {
+export default function DaftarLaguDetailPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { setlistId = "" } = useParams();
+  const { daftarLaguId = "" } = useParams();
   const { data: me, isLoading: meLoading } = useMe();
   const hasParish = Boolean(me?.activeParokiId);
 
-  const detailQuery = useSetlistDetail(setlistId, hasParish);
-  const setlist = detailQuery.data;
-  const canManage = Boolean(setlist?.canManage);
+  const detailQuery = useDaftarLaguDetail(daftarLaguId, hasParish);
+  const daftarLagu = detailQuery.data;
+  const canManage = Boolean(daftarLagu?.canManage);
 
-  const songPartLookupsQuery = useSetlistSongPartLookups(hasParish);
+  const songPartLookupsQuery = useDaftarLaguSongPartLookups(hasParish);
   const songPartLookups = songPartLookupsQuery.data ?? [];
   const songPartOptions = useMemo(
     () => resolveSongPartOptions(songPartLookups),
@@ -99,23 +99,23 @@ export default function SetlistDetailPage() {
   );
 
   const sortedItems = useMemo(
-    () => sortSetlistItems(setlist?.items),
-    [setlist?.items],
+    () => sortDaftarLaguItems(daftarLagu?.items),
+    [daftarLagu?.items],
   );
 
-  const createItem = useCreateSetlistItem(setlistId);
-  const updateItem = useUpdateSetlistItem(setlistId);
-  const deleteItem = useDeleteSetlistItem(setlistId);
-  const deleteSetlist = useDeleteSetlist();
+  const createItem = useCreateDaftarLaguItem(daftarLaguId);
+  const updateItem = useUpdateDaftarLaguItem(daftarLaguId);
+  const deleteItem = useDeleteDaftarLaguItem(daftarLaguId);
+  const deleteDaftarLagu = useDeleteDaftarLagu();
 
   const [formOpen, setFormOpen] = useState(false);
-  const [editingItem, setEditingItem] = useState<SetlistItem | null>(null);
+  const [editingItem, setEditingItem] = useState<DaftarLaguItem | null>(null);
   const [formState, setFormState] = useState<ItemFormState>(() =>
     createInitialItemForm(songPartOptions, 0),
   );
   const [cantusInput, setCantusInput] = useState("");
   const debouncedCantusQ = useDebouncedValue(cantusInput.trim(), 250);
-  const cantusSearchQuery = useSetlistCantusSearch(
+  const cantusSearchQuery = useDaftarLaguCantusSearch(
     debouncedCantusQ,
     hasParish && formOpen,
   );
@@ -127,8 +127,8 @@ export default function SetlistDetailPage() {
   } | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [pendingDeleteItem, setPendingDeleteItem] =
-    useState<SetlistItem | null>(null);
-  const [pendingDeleteSetlist, setPendingDeleteSetlist] = useState(false);
+    useState<DaftarLaguItem | null>(null);
+  const [pendingDeleteDaftarLagu, setPendingDeleteDaftarLagu] = useState(false);
 
   function openAddForm() {
     setEditingItem(null);
@@ -138,7 +138,7 @@ export default function SetlistDetailPage() {
     setFormOpen(true);
   }
 
-  function openEditForm(item: SetlistItem) {
+  function openEditForm(item: DaftarLaguItem) {
     const nextBagian = item.bagian ?? songPartOptions[0]?.value ?? "pembuka";
     const isCustom =
       Boolean(nextBagian) &&
@@ -170,7 +170,7 @@ export default function SetlistDetailPage() {
   }
 
   function handleSelectCantus(cantus: CantusItem) {
-    setFormState((prev) => mergeCantusIntoSetlistItem(prev, cantus));
+    setFormState((prev) => mergeCantusIntoDaftarLaguItem(prev, cantus));
     setCantusInput("");
   }
 
@@ -181,12 +181,12 @@ export default function SetlistDetailPage() {
 
     const trimmedBagian = formState.bagian.trim();
     if (!trimmedBagian) {
-      setFormError(t("setlist.validationBagianRequired"));
+      setFormError(t("daftarLagu.validationBagianRequired"));
       return;
     }
     const trimmedJudul = formState.judul.trim();
     if (!trimmedJudul && !formState.cantusId) {
-      setFormError(t("setlist.validationJudulRequired"));
+      setFormError(t("daftarLagu.validationJudulRequired"));
       return;
     }
 
@@ -222,11 +222,11 @@ export default function SetlistDetailPage() {
       }
       setFeedback({
         tone: "success",
-        message: t("setlist.statusItemSaved"),
+        message: t("daftarLagu.statusItemSaved"),
       });
       closeForm();
     } catch (err) {
-      setFormError(resolveSetlistError(err));
+      setFormError(resolveDaftarLaguError(err));
     }
   }
 
@@ -238,27 +238,27 @@ export default function SetlistDetailPage() {
       setPendingDeleteItem(null);
       setFeedback({
         tone: "success",
-        message: t("setlist.statusItemDeleted"),
+        message: t("daftarLagu.statusItemDeleted"),
       });
     } catch (err) {
       setPendingDeleteItem(null);
       setFeedback({
         tone: "error",
-        message: resolveSetlistError(err),
+        message: resolveDaftarLaguError(err),
       });
     }
   }
 
-  async function handleConfirmDeleteSetlist() {
-    if (!setlistId) return;
+  async function handleConfirmDeleteDaftarLagu() {
+    if (!daftarLaguId) return;
     try {
-      await deleteSetlist.mutateAsync(setlistId);
-      navigate("/setlist", { replace: true });
+      await deleteDaftarLagu.mutateAsync(daftarLaguId);
+      navigate("/daftar-lagu", { replace: true });
     } catch (err) {
-      setPendingDeleteSetlist(false);
+      setPendingDeleteDaftarLagu(false);
       setFeedback({
         tone: "error",
-        message: resolveSetlistError(err),
+        message: resolveDaftarLaguError(err),
       });
     }
   }
@@ -268,8 +268,8 @@ export default function SetlistDetailPage() {
       <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
         <InductiveEmptyState
           icon={ListMusic}
-          title={t("setlist.noParishTitle")}
-          description={t("setlist.noParishDescription")}
+          title={t("daftarLagu.noParishTitle")}
+          description={t("daftarLagu.noParishDescription")}
         />
       </div>
     );
@@ -279,7 +279,7 @@ export default function SetlistDetailPage() {
     return (
       <div
         role="status"
-        aria-label={t("setlist.loadingDetail")}
+        aria-label={t("daftarLagu.loadingDetail")}
         className="mx-auto max-w-4xl space-y-4 px-4 py-8 sm:px-6"
       >
         <div className="h-8 w-56 animate-pulse rounded bg-surface-2 motion-reduce:animate-none" />
@@ -289,13 +289,13 @@ export default function SetlistDetailPage() {
     );
   }
 
-  if (detailQuery.isError || !setlist) {
+  if (detailQuery.isError || !daftarLagu) {
     return (
       <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
         <Card className="border-danger/30 bg-danger-bg p-4 text-sm text-danger-fg">
           {detailQuery.isError
-            ? resolveSetlistError(detailQuery.error)
-            : t("setlist.notFound")}
+            ? resolveDaftarLaguError(detailQuery.error)
+            : t("daftarLagu.notFound")}
         </Card>
       </div>
     );
@@ -307,21 +307,21 @@ export default function SetlistDetailPage() {
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-8 sm:px-6">
       <InductivePageHeader
         breadcrumbs={[
-          { label: t("setlist.breadcrumbHome"), to: "/" },
-          { label: t("setlist.title"), to: "/setlist" },
-          { label: setlist.title ?? "" },
+          { label: t("daftarLagu.breadcrumbHome"), to: "/" },
+          { label: t("daftarLagu.title"), to: "/daftar-lagu" },
+          { label: daftarLagu.title ?? "" },
         ]}
-        title={setlist.title ?? ""}
-        subtitle={setlist.description ?? ""}
+        title={daftarLagu.title ?? ""}
+        subtitle={daftarLagu.description ?? ""}
         action={
           canManage ? (
             <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
               <Link
-                to={`/setlist/${setlistId}/edit`}
+                to={`/daftar-lagu/${daftarLaguId}/edit`}
                 className={`${buttonClass("outline")} h-11 w-full sm:w-auto`}
               >
                 <Pencil aria-hidden className="size-4" />
-                {t("setlist.editMetaCta")}
+                {t("daftarLagu.editMetaCta")}
               </Link>
               <Button
                 type="button"
@@ -329,7 +329,7 @@ export default function SetlistDetailPage() {
                 className="h-11 w-full sm:w-auto"
               >
                 <Plus aria-hidden className="size-4" />
-                {t("setlist.addItemCta")}
+                {t("daftarLagu.addItemCta")}
               </Button>
             </div>
           ) : undefined
@@ -337,12 +337,12 @@ export default function SetlistDetailPage() {
       />
 
       <div className="flex flex-wrap items-center gap-2">
-        <Badge tone={setlist.orgId ? "warning" : "neutral"}>
-          {setlist.orgName || t("setlist.parishOwnerBadge")}
+        <Badge tone={daftarLagu.orgId ? "warning" : "neutral"}>
+          {daftarLagu.orgName || t("daftarLagu.parishOwnerBadge")}
         </Badge>
         <Badge tone="success">
           <span className="tabular-nums">{sortedItems.length}</span>{" "}
-          {t("setlist.songUnit")}
+          {t("daftarLagu.songUnit")}
         </Badge>
       </div>
 
@@ -365,8 +365,8 @@ export default function SetlistDetailPage() {
           <div className="flex items-center justify-between gap-2 border-b border-line pb-3">
             <h2 className="text-base font-semibold text-fg">
               {editingItem
-                ? t("setlist.itemFormEditTitle")
-                : t("setlist.itemFormAddTitle")}
+                ? t("daftarLagu.itemFormEditTitle")
+                : t("daftarLagu.itemFormAddTitle")}
             </h2>
             <Button
               type="button"
@@ -374,7 +374,7 @@ export default function SetlistDetailPage() {
               onClick={closeForm}
               className="h-11"
             >
-              {t("setlist.cancelCta")}
+              {t("daftarLagu.cancelCta")}
             </Button>
           </div>
 
@@ -389,7 +389,7 @@ export default function SetlistDetailPage() {
 
           <div className="space-y-2 rounded-lg border border-line bg-surface-2 p-3.5">
             <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-              {t("setlist.cantusSearchLabel")}
+              {t("daftarLagu.cantusSearchLabel")}
               <div className="relative">
                 <Search
                   aria-hidden
@@ -399,7 +399,7 @@ export default function SetlistDetailPage() {
                   type="search"
                   value={cantusInput}
                   onChange={(e) => setCantusInput(e.target.value)}
-                  placeholder={t("setlist.cantusSearchPlaceholder")}
+                  placeholder={t("daftarLagu.cantusSearchPlaceholder")}
                   className="h-11 w-full rounded-lg border border-line bg-canvas pr-3.5 pl-10 text-base text-fg placeholder:text-muted sm:text-sm"
                 />
               </div>
@@ -408,7 +408,7 @@ export default function SetlistDetailPage() {
             {formState.cantusId && (
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-surface px-3 py-2 text-xs">
                 <span className="font-medium text-fg">
-                  {t("setlist.cantusLinkedLabel")}{" "}
+                  {t("daftarLagu.cantusLinkedLabel")}{" "}
                   <span className="text-primary">{formState.judul}</span>
                 </span>
                 <button
@@ -419,7 +419,7 @@ export default function SetlistDetailPage() {
                   className="inline-flex min-h-11 items-center gap-1 font-medium text-muted hover:text-fg sm:min-h-0"
                 >
                   <Unlink aria-hidden className="size-3.5" />
-                  {t("setlist.cantusUnlinkCta")}
+                  {t("daftarLagu.cantusUnlinkCta")}
                 </button>
               </div>
             )}
@@ -428,11 +428,11 @@ export default function SetlistDetailPage() {
               <div className="max-h-48 overflow-y-auto rounded-lg border border-line bg-surface">
                 {cantusSearchQuery.isLoading ? (
                   <p className="p-3 text-xs text-muted">
-                    {t("setlist.cantusSearching")}
+                    {t("daftarLagu.cantusSearching")}
                   </p>
                 ) : cantusResults.length === 0 ? (
                   <p className="p-3 text-xs text-muted">
-                    {t("setlist.cantusNoResults")}
+                    {t("daftarLagu.cantusNoResults")}
                   </p>
                 ) : (
                   <ul className="divide-y divide-line">
@@ -462,7 +462,7 @@ export default function SetlistDetailPage() {
           <form onSubmit={handleSaveItem} className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-                {t("setlist.bagianLabel")}
+                {t("daftarLagu.bagianLabel")}
                 <select
                   value={
                     formState.isCustomBagian
@@ -500,13 +500,13 @@ export default function SetlistDetailPage() {
                     </option>
                   ))}
                   <option value={CUSTOM_BAGIAN_VALUE}>
-                    {t("setlist.bagianCustomOption")}
+                    {t("daftarLagu.bagianCustomOption")}
                   </option>
                 </select>
               </label>
 
               <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-                {t("setlist.urutanLabel")}
+                {t("daftarLagu.urutanLabel")}
                 <input
                   type="number"
                   min={0}
@@ -524,7 +524,7 @@ export default function SetlistDetailPage() {
 
             {formState.isCustomBagian && (
               <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-                {t("setlist.bagianCustomLabel")}
+                {t("daftarLagu.bagianCustomLabel")}
                 <input
                   type="text"
                   value={formState.bagian}
@@ -534,7 +534,7 @@ export default function SetlistDetailPage() {
                       bagian: e.target.value,
                     }))
                   }
-                  placeholder={t("setlist.bagianCustomPlaceholder")}
+                  placeholder={t("daftarLagu.bagianCustomPlaceholder")}
                   className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-base text-fg placeholder:text-muted sm:text-sm"
                   required
                 />
@@ -543,7 +543,7 @@ export default function SetlistDetailPage() {
 
             <div className="grid gap-4 sm:grid-cols-3">
               <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-                {t("setlist.sumberLabel")}
+                {t("daftarLagu.sumberLabel")}
                 <input
                   type="text"
                   value={formState.sumber}
@@ -559,7 +559,7 @@ export default function SetlistDetailPage() {
               </label>
 
               <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-                {t("setlist.nomorLabel")}
+                {t("daftarLagu.nomorLabel")}
                 <input
                   type="text"
                   value={formState.nomor}
@@ -572,7 +572,7 @@ export default function SetlistDetailPage() {
               </label>
 
               <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-                {t("setlist.nadaDasarLabel")}
+                {t("daftarLagu.nadaDasarLabel")}
                 <input
                   type="text"
                   value={formState.nadaDasar}
@@ -589,28 +589,28 @@ export default function SetlistDetailPage() {
             </div>
 
             <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-              {t("setlist.judulLabel")}
+              {t("daftarLagu.judulLabel")}
               <input
                 type="text"
                 value={formState.judul}
                 onChange={(e) =>
                   setFormState((prev) => ({ ...prev, judul: e.target.value }))
                 }
-                placeholder={t("setlist.judulPlaceholder")}
+                placeholder={t("daftarLagu.judulPlaceholder")}
                 className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-base text-fg placeholder:text-muted sm:text-sm"
                 required={!formState.cantusId}
               />
             </label>
 
             <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-              {t("setlist.noteLabel")}
+              {t("daftarLagu.noteLabel")}
               <input
                 type="text"
                 value={formState.note}
                 onChange={(e) =>
                   setFormState((prev) => ({ ...prev, note: e.target.value }))
                 }
-                placeholder={t("setlist.notePlaceholder")}
+                placeholder={t("daftarLagu.notePlaceholder")}
                 className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-base text-fg placeholder:text-muted sm:text-sm"
               />
             </label>
@@ -622,7 +622,7 @@ export default function SetlistDetailPage() {
                 onClick={closeForm}
                 className="h-11 w-full sm:w-auto"
               >
-                {t("setlist.cancelCta")}
+                {t("daftarLagu.cancelCta")}
               </Button>
               <Button
                 type="submit"
@@ -630,8 +630,8 @@ export default function SetlistDetailPage() {
                 className="h-11 w-full sm:w-auto"
               >
                 {itemMutationPending
-                  ? t("setlist.savingCta")
-                  : t("setlist.saveItemCta")}
+                  ? t("daftarLagu.savingCta")
+                  : t("daftarLagu.saveItemCta")}
               </Button>
             </div>
           </form>
@@ -642,12 +642,12 @@ export default function SetlistDetailPage() {
         <div className="flex items-center gap-2">
           <Music aria-hidden className="size-5 text-muted" />
           <h2 className="text-base font-semibold text-fg">
-            {t("setlist.itemsCardTitle")}
+            {t("daftarLagu.itemsCardTitle")}
           </h2>
         </div>
 
         {sortedItems.length === 0 ? (
-          <p className="text-sm text-muted">{t("setlist.itemsEmpty")}</p>
+          <p className="text-sm text-muted">{t("daftarLagu.itemsEmpty")}</p>
         ) : (
           <ul className="divide-y divide-line/70">
             {sortedItems.map((item, idx) => {
@@ -702,7 +702,7 @@ export default function SetlistDetailPage() {
                         className="h-11 w-full sm:w-auto"
                       >
                         <Pencil aria-hidden className="size-4" />
-                        {t("setlist.editItemCta")}
+                        {t("daftarLagu.editItemCta")}
                       </Button>
                       <Button
                         type="button"
@@ -711,7 +711,7 @@ export default function SetlistDetailPage() {
                         className="h-11 w-full sm:w-auto"
                       >
                         <Trash2 aria-hidden className="size-4" />
-                        {t("setlist.deleteItemCta")}
+                        {t("daftarLagu.deleteItemCta")}
                       </Button>
                     </div>
                   )}
@@ -724,17 +724,17 @@ export default function SetlistDetailPage() {
 
       {canManage && (
         <InductiveDangerZone
-          title={t("setlist.dangerZoneTitle")}
-          description={t("setlist.dangerZoneDescription")}
+          title={t("daftarLagu.dangerZoneTitle")}
+          description={t("daftarLagu.dangerZoneDescription")}
           action={
             <Button
               type="button"
               variant="danger"
-              onClick={() => setPendingDeleteSetlist(true)}
+              onClick={() => setPendingDeleteDaftarLagu(true)}
               className="h-11 w-full sm:w-auto"
             >
               <Trash2 aria-hidden className="size-4" />
-              {t("setlist.deleteSetlistCta")}
+              {t("daftarLagu.deleteDaftarLaguCta")}
             </Button>
           }
         />
@@ -742,11 +742,11 @@ export default function SetlistDetailPage() {
 
       <ConfirmDialog
         open={pendingDeleteItem !== null}
-        title={t("setlist.itemDeleteTitle")}
-        description={t("setlist.itemDeleteDescription", {
+        title={t("daftarLagu.itemDeleteTitle")}
+        description={t("daftarLagu.itemDeleteDescription", {
           title: pendingDeleteItem?.judul ?? "",
         })}
-        confirmLabel={t("setlist.deleteItemCta")}
+        confirmLabel={t("daftarLagu.deleteItemCta")}
         confirmVariant="danger"
         pending={deleteItem.isPending}
         onConfirm={handleConfirmDeleteItem}
@@ -754,16 +754,16 @@ export default function SetlistDetailPage() {
       />
 
       <ConfirmDialog
-        open={pendingDeleteSetlist}
-        title={t("setlist.deleteTitle")}
-        description={t("setlist.deleteDescription", {
-          title: setlist.title ?? "",
+        open={pendingDeleteDaftarLagu}
+        title={t("daftarLagu.deleteTitle")}
+        description={t("daftarLagu.deleteDescription", {
+          title: daftarLagu.title ?? "",
         })}
-        confirmLabel={t("setlist.deleteSetlistCta")}
+        confirmLabel={t("daftarLagu.deleteDaftarLaguCta")}
         confirmVariant="danger"
-        pending={deleteSetlist.isPending}
-        onConfirm={handleConfirmDeleteSetlist}
-        onCancel={() => setPendingDeleteSetlist(false)}
+        pending={deleteDaftarLagu.isPending}
+        onConfirm={handleConfirmDeleteDaftarLagu}
+        onCancel={() => setPendingDeleteDaftarLagu(false)}
       />
     </div>
   );

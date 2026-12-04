@@ -12,37 +12,37 @@ import {
   InductivePageHeader,
 } from "~/shared/ui/iui";
 import {
-  useCreateSetlist,
-  useUpdateEventSetlist,
-  useUpdateSetlist,
+  useCreateDaftarLagu,
+  useUpdateDaftarLagu,
+  useUpdateEventDaftarLagu,
 } from "../api/actions";
-import { resolveSetlistError } from "../api/errors";
-import { useSetlistDetail, useSetlistOrgs } from "../api/queries";
-import { canCreateParishSetlist } from "../model";
+import { resolveDaftarLaguError } from "../api/errors";
+import { useDaftarLaguDetail, useDaftarLaguOrgs } from "../api/queries";
+import { canCreateParishDaftarLagu } from "../model";
 
 const PAROKI_OPTION = "__PAROKI__";
 
 export function meta() {
-  return [{ title: `${i18n.t("setlist.formMetaTitle")} · Domus` }];
+  return [{ title: `${i18n.t("daftarLagu.formMetaTitle")} · Domus` }];
 }
 
-export default function SetlistFormPage() {
+export default function DaftarLaguFormPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { setlistId } = useParams();
+  const { daftarLaguId } = useParams();
   const [searchParams] = useSearchParams();
-  const isEdit = Boolean(setlistId);
+  const isEdit = Boolean(daftarLaguId);
   const linkedEventId = searchParams.get("eventId")?.trim() ?? "";
 
   const { data: me, isLoading: meLoading } = useMe();
   const hasParish = Boolean(me?.activeParokiId);
 
-  const detailQuery = useSetlistDetail(setlistId, isEdit && hasParish);
+  const detailQuery = useDaftarLaguDetail(daftarLaguId, isEdit && hasParish);
   const existing = detailQuery.data;
 
-  const orgsQuery = useSetlistOrgs(hasParish);
+  const orgsQuery = useDaftarLaguOrgs(hasParish);
   const adminOrgs = (orgsQuery.data ?? []).filter((o) => o.myRole === "admin");
-  const canParish = canCreateParishSetlist(me?.roles);
+  const canParish = canCreateParishDaftarLagu(me?.roles);
   const canCreate = canParish || adminOrgs.length > 0;
 
   const [orgId, setOrgId] = useState("");
@@ -51,9 +51,9 @@ export default function SetlistFormPage() {
   const [linkToEvent, setLinkToEvent] = useState(Boolean(linkedEventId));
   const [formError, setFormError] = useState<string | null>(null);
 
-  const createSetlist = useCreateSetlist();
-  const updateSetlist = useUpdateSetlist(setlistId ?? "");
-  const attachToEvent = useUpdateEventSetlist(linkedEventId);
+  const createDaftarLagu = useCreateDaftarLagu();
+  const updateDaftarLagu = useUpdateDaftarLagu(daftarLaguId ?? "");
+  const attachToEvent = useUpdateEventDaftarLagu(linkedEventId);
 
   useEffect(() => {
     if (isEdit && existing) {
@@ -72,45 +72,45 @@ export default function SetlistFormPage() {
 
     const trimmedTitle = title.trim();
     if (!trimmedTitle) {
-      setFormError(t("setlist.validationTitleRequired"));
+      setFormError(t("daftarLagu.validationTitleRequired"));
       return;
     }
 
     try {
-      if (isEdit && setlistId) {
+      if (isEdit && daftarLaguId) {
         const trimmedDesc = description.trim();
-        await updateSetlist.mutateAsync({
+        await updateDaftarLagu.mutateAsync({
           title: trimmedTitle,
           description: trimmedDesc || undefined,
           clearDescription:
             !trimmedDesc && existing?.description ? true : undefined,
         });
-        navigate(`/setlist/${setlistId}`, { replace: true });
+        navigate(`/daftar-lagu/${daftarLaguId}`, { replace: true });
         return;
       }
 
       if (!selectedOrgId) {
-        setFormError(t("setlist.validationOwnerRequired"));
+        setFormError(t("daftarLagu.validationOwnerRequired"));
         return;
       }
 
-      const created = await createSetlist.mutateAsync({
+      const created = await createDaftarLagu.mutateAsync({
         orgId: isParishOwner ? undefined : selectedOrgId,
         title: trimmedTitle,
         description: description.trim() || undefined,
       });
 
       if (created?.id && linkedEventId && linkToEvent) {
-        await attachToEvent.mutateAsync({ setlistId: created.id });
-        navigate(`/event/${linkedEventId}?tab=setlist`, { replace: true });
+        await attachToEvent.mutateAsync({ daftarLaguId: created.id });
+        navigate(`/event/${linkedEventId}?tab=daftar-lagu`, { replace: true });
         return;
       }
 
-      navigate(created?.id ? `/setlist/${created.id}` : "/setlist", {
+      navigate(created?.id ? `/daftar-lagu/${created.id}` : "/daftar-lagu", {
         replace: true,
       });
     } catch (err) {
-      setFormError(resolveSetlistError(err));
+      setFormError(resolveDaftarLaguError(err));
     }
   }
 
@@ -119,8 +119,8 @@ export default function SetlistFormPage() {
       <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
         <InductiveEmptyState
           icon={ListMusic}
-          title={t("setlist.noParishTitle")}
-          description={t("setlist.noParishDescription")}
+          title={t("daftarLagu.noParishTitle")}
+          description={t("daftarLagu.noParishDescription")}
         />
       </div>
     );
@@ -130,7 +130,7 @@ export default function SetlistFormPage() {
     return (
       <div
         role="status"
-        aria-label={t("setlist.loadingDetail")}
+        aria-label={t("daftarLagu.loadingDetail")}
         className="mx-auto max-w-3xl space-y-4 px-4 py-8 sm:px-6"
       >
         <div className="h-8 w-48 animate-pulse rounded bg-surface-2 motion-reduce:animate-none" />
@@ -144,8 +144,8 @@ export default function SetlistFormPage() {
       <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
         <Card className="border-danger/30 bg-danger-bg p-4 text-sm text-danger-fg">
           {detailQuery.isError
-            ? resolveSetlistError(detailQuery.error)
-            : t("setlist.notFound")}
+            ? resolveDaftarLaguError(detailQuery.error)
+            : t("daftarLagu.notFound")}
         </Card>
       </div>
     );
@@ -156,11 +156,11 @@ export default function SetlistFormPage() {
       <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
         <InductiveEmptyState
           icon={ListMusic}
-          title={t("setlist.forbiddenTitle")}
-          description={t("setlist.forbiddenDescription")}
+          title={t("daftarLagu.forbiddenTitle")}
+          description={t("daftarLagu.forbiddenDescription")}
           action={
-            <Link to="/setlist" className={buttonClass("outline")}>
-              {t("setlist.backToList")}
+            <Link to="/daftar-lagu" className={buttonClass("outline")}>
+              {t("daftarLagu.backToList")}
             </Link>
           }
         />
@@ -169,40 +169,47 @@ export default function SetlistFormPage() {
   }
 
   const pending =
-    createSetlist.isPending ||
-    updateSetlist.isPending ||
+    createDaftarLagu.isPending ||
+    updateDaftarLagu.isPending ||
     attachToEvent.isPending;
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8 sm:px-6">
       <InductivePageHeader
         breadcrumbs={[
-          { label: t("setlist.breadcrumbHome"), to: "/" },
-          { label: t("setlist.title"), to: "/setlist" },
-          ...(isEdit && setlistId
-            ? [{ label: existing?.title ?? "...", to: `/setlist/${setlistId}` }]
+          { label: t("daftarLagu.breadcrumbHome"), to: "/" },
+          { label: t("daftarLagu.title"), to: "/daftar-lagu" },
+          ...(isEdit && daftarLaguId
+            ? [
+                {
+                  label: existing?.title ?? "...",
+                  to: `/daftar-lagu/${daftarLaguId}`,
+                },
+              ]
             : []),
           {
-            label: isEdit ? t("setlist.editTitle") : t("setlist.createTitle"),
+            label: isEdit
+              ? t("daftarLagu.editTitle")
+              : t("daftarLagu.createTitle"),
           },
         ]}
-        title={isEdit ? t("setlist.editTitle") : t("setlist.createTitle")}
+        title={isEdit ? t("daftarLagu.editTitle") : t("daftarLagu.createTitle")}
         subtitle={
-          isEdit ? t("setlist.editSubtitle") : t("setlist.createSubtitle")
+          isEdit ? t("daftarLagu.editSubtitle") : t("daftarLagu.createSubtitle")
         }
         action={
           <Link
             to={
-              isEdit && setlistId
-                ? `/setlist/${setlistId}`
+              isEdit && daftarLaguId
+                ? `/daftar-lagu/${daftarLaguId}`
                 : linkedEventId
-                  ? `/event/${linkedEventId}?tab=setlist`
-                  : "/setlist"
+                  ? `/event/${linkedEventId}?tab=daftar-lagu`
+                  : "/daftar-lagu"
             }
             className={`${buttonClass("outline")} h-11 w-full sm:w-auto`}
           >
             <ArrowLeft aria-hidden className="size-4" />
-            {t("setlist.cancelCta")}
+            {t("daftarLagu.cancelCta")}
           </Link>
         }
       />
@@ -218,13 +225,13 @@ export default function SetlistFormPage() {
 
       <form onSubmit={handleSubmit} className="space-y-6">
         <InductiveFormSection
-          title={t("setlist.formSectionTitle")}
-          description={t("setlist.formSectionDescription")}
+          title={t("daftarLagu.formSectionTitle")}
+          description={t("daftarLagu.formSectionDescription")}
         >
           <div className="space-y-4">
             {!isEdit && (
               <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-                {t("setlist.ownerLabel")}
+                {t("daftarLagu.ownerLabel")}
                 <select
                   value={selectedOrgId}
                   onChange={(e) => setOrgId(e.target.value)}
@@ -232,7 +239,7 @@ export default function SetlistFormPage() {
                 >
                   {canParish && (
                     <option value={PAROKI_OPTION}>
-                      {t("setlist.parishOwnerOption")}
+                      {t("daftarLagu.parishOwnerOption")}
                     </option>
                   )}
                   {adminOrgs.map((org) => (
@@ -245,24 +252,24 @@ export default function SetlistFormPage() {
             )}
 
             <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-              {t("setlist.titleLabel")}
+              {t("daftarLagu.titleLabel")}
               <input
                 type="text"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder={t("setlist.titlePlaceholder")}
+                placeholder={t("daftarLagu.titlePlaceholder")}
                 className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-base text-fg placeholder:text-muted sm:text-sm"
                 required
               />
             </label>
 
             <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-              {t("setlist.descriptionLabel")}
+              {t("daftarLagu.descriptionLabel")}
               <textarea
                 rows={3}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder={t("setlist.descriptionPlaceholder")}
+                placeholder={t("daftarLagu.descriptionPlaceholder")}
                 className="w-full rounded-lg border border-line bg-canvas px-3.5 py-2.5 text-base text-fg placeholder:text-muted sm:text-sm"
               />
             </label>
@@ -275,7 +282,7 @@ export default function SetlistFormPage() {
                   onChange={(e) => setLinkToEvent(e.target.checked)}
                   className="size-4 rounded border-line"
                 />
-                {t("setlist.linkToEventCheckbox")}
+                {t("daftarLagu.linkToEventCheckbox")}
               </label>
             )}
           </div>
@@ -284,15 +291,15 @@ export default function SetlistFormPage() {
         <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
           <Link
             to={
-              isEdit && setlistId
-                ? `/setlist/${setlistId}`
+              isEdit && daftarLaguId
+                ? `/daftar-lagu/${daftarLaguId}`
                 : linkedEventId
-                  ? `/event/${linkedEventId}?tab=setlist`
-                  : "/setlist"
+                  ? `/event/${linkedEventId}?tab=daftar-lagu`
+                  : "/daftar-lagu"
             }
             className={`${buttonClass("outline")} h-11 w-full sm:w-auto`}
           >
-            {t("setlist.cancelCta")}
+            {t("daftarLagu.cancelCta")}
           </Link>
           <Button
             type="submit"
@@ -300,10 +307,10 @@ export default function SetlistFormPage() {
             className="h-11 w-full sm:w-auto"
           >
             {pending
-              ? t("setlist.savingCta")
+              ? t("daftarLagu.savingCta")
               : isEdit
-                ? t("setlist.saveChangesCta")
-                : t("setlist.createSubmitCta")}
+                ? t("daftarLagu.saveChangesCta")
+                : t("daftarLagu.createSubmitCta")}
           </Button>
         </div>
       </form>

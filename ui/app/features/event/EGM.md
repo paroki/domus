@@ -16,7 +16,7 @@ Parish events feature module supporting event creation (including recurring sche
 ## Invariants
 
 - Recurring event generation is capped at `MAX_RECURRENCE_OCCURRENCES` (`52`) [model.ts:MAX_RECURRENCE_OCCURRENCES].
-- `/event/:eventId?tab=info|petugas|setlist|lagu|rsvp` is the single detail URL; unknown or disallowed tabs fall back to the first allowed tab [model.ts:parseEventDetailTab].
+- `/event/:eventId?tab=info|petugas|daftar-lagu|lagu|rsvp` is the single detail URL; unknown or disallowed tabs fall back to the first allowed tab [model.ts:parseEventDetailTab].
 - Event datetime conversions default to `DEFAULT_PAROKI_TIMEZONE` (`"Asia/Makassar"`) when no parish timezone is provided [model.ts:DEFAULT_PAROKI_TIMEZONE].
 
 ## Side Effects
