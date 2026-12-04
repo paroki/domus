@@ -444,16 +444,16 @@ Then(
 );
 
 When(
-  "I create a setlist titled {string}",
+  "I create a daftar lagu titled {string}",
   async function (this: DomusWorld, title: string) {
-    await this.pages.liturgi.createSetlist(title);
+    await this.pages.liturgi.createDaftarLagu(title);
   },
 );
 
 When(
-  "I attach setlist {string} to the active liturgi schedule",
+  "I attach daftar lagu {string} to the active liturgi schedule",
   async function (this: DomusWorld, title: string) {
-    await this.pages.liturgi.attachSetlistToEvent(title);
+    await this.pages.liturgi.attachDaftarLaguToEvent(title);
   },
 );
 

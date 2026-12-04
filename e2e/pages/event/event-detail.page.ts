@@ -200,7 +200,7 @@ export class EventDetailPage extends BasePage {
   }
 
   async openTab(
-    tabId: "info" | "petugas" | "setlist" | "lagu" | "rsvp",
+    tabId: "info" | "petugas" | "daftar-lagu" | "lagu" | "rsvp",
   ): Promise<void> {
     const tab = this.page.locator(`#event-tab-${tabId}`);
     await tab.waitFor({ state: "visible", timeout: 10_000 });
@@ -352,7 +352,7 @@ export class EventDetailPage extends BasePage {
       .locator("#event-tab-petugas")
       .waitFor({ state: "visible", timeout: 10_000 });
     await this.page
-      .locator("#event-tab-setlist")
+      .locator("#event-tab-daftar-lagu")
       .waitFor({ state: "visible", timeout: 10_000 });
   }
 
