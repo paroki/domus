@@ -206,6 +206,21 @@ export default function EventDetailPage({
   const [previewAttachmentIndex, setPreviewAttachmentIndex] = useState<
     number | null
   >(null);
+  const previewCloseBtnRef = useRef<HTMLButtonElement | null>(null);
+  const previewTriggerRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (previewAttachmentIndex === null) return;
+    previewCloseBtnRef.current?.focus();
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        setPreviewAttachmentIndex(null);
+        previewTriggerRef.current?.focus();
+      }
+    }
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [previewAttachmentIndex]);
   const [editScope, setEditScope] = useState<EventScope>("single");
   const [cancelScope, setCancelScope] = useState<EventScope>("single");
   const [deleteScope, setDeleteScope] = useState<EventScope>("single");
@@ -1384,7 +1399,13 @@ export default function EventDetailPage({
                           <Button
                             type="button"
                             variant="outline"
-                            onClick={() => setPreviewAttachmentIndex(idx)}
+                            onClick={() => {
+                              previewTriggerRef.current =
+                                document.activeElement instanceof HTMLElement
+                                  ? document.activeElement
+                                  : null;
+                              setPreviewAttachmentIndex(idx);
+                            }}
                           >
                             <FileText aria-hidden className="size-3.5" />
                             {t("event.viewAttachmentAction")}
@@ -1564,10 +1585,15 @@ export default function EventDetailPage({
                   {ev.attachments[previewAttachmentIndex]?.title}
                 </span>
                 <Button
+                  ref={previewCloseBtnRef}
                   type="button"
                   variant="ghost"
                   size="sm"
-                  onClick={() => setPreviewAttachmentIndex(null)}
+                  className="min-h-11 min-w-11 px-0"
+                  onClick={() => {
+                    setPreviewAttachmentIndex(null);
+                    previewTriggerRef.current?.focus();
+                  }}
                   aria-label={t("mediaViewer.exitFullscreen")}
                 >
                   <X aria-hidden className="size-4" />
