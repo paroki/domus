@@ -25,6 +25,7 @@ import {
 import { useTranslation } from "react-i18next";
 import {
   Link,
+  useBlocker,
   useLocation,
   useNavigate,
   useParams,
@@ -196,18 +197,22 @@ export default function EventDetailPage({
   const [attachmentsError, setAttachmentsError] = useState<string | null>(null);
   const [dangerError, setDangerError] = useState<string | null>(null);
   const editErrorRef = useRef<HTMLDivElement | null>(null);
+  const dangerErrorRef = useRef<HTMLDivElement | null>(null);
   const [pendingCancelToggle, setPendingCancelToggle] = useState(false);
   const [pendingDeleteEvent, setPendingDeleteEvent] = useState(false);
   const [pendingDeleteNote, setPendingDeleteNote] = useState(false);
+  const [pendingDiscardEdit, setPendingDiscardEdit] = useState(false);
   const [pendingRemoveAttachmentIndex, setPendingRemoveAttachmentIndex] =
     useState<number | null>(null);
   const [previewAttachmentIndex, setPreviewAttachmentIndex] = useState<
     number | null
   >(null);
+  const previewDialogRef = useRef<HTMLDivElement | null>(null);
   const previewCloseBtnRef = useRef<HTMLButtonElement | null>(null);
   const previewTriggerRef = useRef<HTMLElement | null>(null);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const moreMenuRef = useRef<HTMLDivElement | null>(null);
+  const moreMenuBtnRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
     if (previewAttachmentIndex === null) return;
@@ -216,6 +221,23 @@ export default function EventDetailPage({
       if (e.key === "Escape") {
         setPreviewAttachmentIndex(null);
         previewTriggerRef.current?.focus();
+        return;
+      }
+      if (e.key !== "Tab" || !previewDialogRef.current) return;
+      const focusables = Array.from(
+        previewDialogRef.current.querySelectorAll<HTMLElement>(
+          'button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])',
+        ),
+      );
+      if (focusables.length === 0) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
       }
     }
     document.addEventListener("keydown", onKeyDown);
@@ -260,6 +282,54 @@ export default function EventDetailPage({
     resetEditFields();
   }, [ev, parokiTimezone, editing, editingNote]);
 
+  const isEditDirty = Boolean(
+    editing &&
+      ev &&
+      (title !== (ev.title ?? "") ||
+        jenis !== (ev.jenis ?? "") ||
+        setlistId !== (ev.setlistId ?? "") ||
+        startAt !== toLocalDatetimeInputValue(ev.startAt, parokiTimezone) ||
+        endAt !== toLocalDatetimeInputValue(ev.endAt, parokiTimezone) ||
+        location !== (ev.location ?? "") ||
+        locationUrl !== (ev.locationUrl ?? "") ||
+        clearLocationUrl ||
+        placeId !== (ev.placeId ?? null) ||
+        clearPlaceId ||
+        coverUrl !== (ev.coverUrl ?? "") ||
+        coverS3Key !== (ev.coverS3Key ?? "") ||
+        clearCover ||
+        description !== (ev.description ?? "") ||
+        visibility !== ((ev.visibility ?? "public") as EventVisibility) ||
+        rsvpEnabled !== (ev.rsvpEnabled ?? true) ||
+        rsvpDeadline !==
+          toLocalDatetimeInputValue(ev.rsvpDeadline, parokiTimezone) ||
+        clearRsvpDeadline),
+  );
+
+  const blocker = useBlocker(
+    ({ currentLocation, nextLocation }) =>
+      isEditDirty && currentLocation.pathname !== nextLocation.pathname,
+  );
+
+  useEffect(() => {
+    if (!isEditDirty) return;
+    function handleBeforeUnload(e: BeforeUnloadEvent) {
+      e.preventDefault();
+      e.returnValue = "";
+    }
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [isEditDirty]);
+
+  useEffect(() => {
+    if (!ev?.title) return;
+    const prevTitle = document.title;
+    document.title = `${ev.title} · Domus`;
+    return () => {
+      document.title = prevTitle;
+    };
+  }, [ev?.title]);
+
   useEffect(() => {
     if (editError) {
       editErrorRef.current?.scrollIntoView({
@@ -269,6 +339,16 @@ export default function EventDetailPage({
       editErrorRef.current?.focus({ preventScroll: true });
     }
   }, [editError]);
+
+  useEffect(() => {
+    if (dangerError) {
+      dangerErrorRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "nearest",
+      });
+      dangerErrorRef.current?.focus({ preventScroll: true });
+    }
+  }, [dangerError]);
 
   useEffect(() => {
     if (editTriggeredRef.current) return;
@@ -299,7 +379,10 @@ export default function EventDetailPage({
       }
     }
     function handleEscape(e: KeyboardEvent) {
-      if (e.key === "Escape") setMoreMenuOpen(false);
+      if (e.key === "Escape") {
+        setMoreMenuOpen(false);
+        moreMenuBtnRef.current?.focus();
+      }
     }
     document.addEventListener("mousedown", handleOutsideClick);
     document.addEventListener("keydown", handleEscape);
@@ -543,6 +626,7 @@ export default function EventDetailPage({
     setNoteError(null);
     setNoteSaved(false);
     const trimmed = noteDraft.trim();
+    if (!trimmed && !ev?.note) return;
     try {
       await updateEvent.mutateAsync(
         trimmed ? { note: trimmed } : { clearNote: true },
@@ -680,6 +764,7 @@ export default function EventDetailPage({
               {hasMoreMenuItems && (
                 <div ref={moreMenuRef} className="relative shrink-0">
                   <Button
+                    ref={moreMenuBtnRef}
                     type="button"
                     variant="outline"
                     aria-haspopup="menu"
@@ -1104,11 +1189,20 @@ export default function EventDetailPage({
               />
             )}
 
-            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <div className="sticky bottom-16 z-20 -mx-4 flex flex-col-reverse gap-2 border-t border-line bg-surface px-4 py-3 sm:static sm:mx-0 sm:flex-row sm:items-center sm:justify-end sm:border-0 sm:bg-transparent sm:p-0">
+              {isEditDirty && (
+                <span className="text-center text-xs font-medium text-muted sm:mr-auto sm:text-left">
+                  {t("event.unsavedChangesBadge")}
+                </span>
+              )}
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => {
+                  if (isEditDirty) {
+                    setPendingDiscardEdit(true);
+                    return;
+                  }
                   resetEditFields();
                   setEditError(null);
                   setEditing(false);
@@ -1337,6 +1431,7 @@ export default function EventDetailPage({
               <div className="flex flex-wrap items-center gap-2">
                 {!ev.note && !editingNote && !noteSaved && !noteError && (
                   <Button
+                    ref={moreMenuBtnRef}
                     type="button"
                     variant="outline"
                     onClick={() => {
@@ -1374,6 +1469,7 @@ export default function EventDetailPage({
                 </h2>
                 {canManage && !editingNote && (
                   <Button
+                    ref={moreMenuBtnRef}
                     type="button"
                     variant="outline"
                     onClick={() => {
@@ -1455,7 +1551,10 @@ export default function EventDetailPage({
                       </Button>
                       <Button
                         type="submit"
-                        disabled={updateEvent.isPending}
+                        disabled={
+                          updateEvent.isPending ||
+                          (!noteDraft.trim() && !ev.note)
+                        }
                         className="w-full sm:w-auto"
                       >
                         {updateEvent.isPending
@@ -1549,7 +1648,7 @@ export default function EventDetailPage({
                             <FileText aria-hidden className="size-3.5" />
                             {t("event.viewAttachmentAction")}
                           </Button>
-                        ) : (
+                        ) : att.viewUrl ? (
                           <a
                             href={att.viewUrl}
                             target="_blank"
@@ -1559,15 +1658,17 @@ export default function EventDetailPage({
                             <ExternalLink aria-hidden className="size-3.5" />
                             {t("event.viewAttachmentAction")}
                           </a>
+                        ) : null}
+                        {(att.downloadUrl || att.viewUrl) && (
+                          <a
+                            href={att.downloadUrl || att.viewUrl}
+                            download={att.title}
+                            className={buttonClass("outline")}
+                          >
+                            <Download aria-hidden className="size-3.5" />
+                            {t("event.downloadAttachmentAction")}
+                          </a>
                         )}
-                        <a
-                          href={att.downloadUrl || att.viewUrl}
-                          download={att.title}
-                          className={buttonClass("outline")}
-                        >
-                          <Download aria-hidden className="size-3.5" />
-                          {t("event.downloadAttachmentAction")}
-                        </a>
                         {canManage && (
                           <Button
                             type="button"
@@ -1591,6 +1692,8 @@ export default function EventDetailPage({
 
           {canManage && dangerError && (
             <div
+              ref={dangerErrorRef}
+              tabIndex={-1}
               role="alert"
               className="rounded-lg border border-danger-fg/30 bg-danger-bg px-4 py-3 text-sm text-danger-fg"
             >
@@ -1599,28 +1702,33 @@ export default function EventDetailPage({
           )}
 
           {canManage && (
-            <div className="flex flex-col gap-2 pt-2 sm:flex-row">
-              {!isCancelled && (
+            <div className="space-y-2.5 border-t border-line pt-4">
+              <p className="text-xs font-medium uppercase tracking-wide text-muted">
+                {t("event.dangerZoneTitle")}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {!isCancelled && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={updateEvent.isPending}
+                    onClick={() => setPendingCancelToggle(true)}
+                    className="flex-1 sm:flex-initial"
+                  >
+                    {t("event.cancelEvent")}
+                  </Button>
+                )}
                 <Button
                   type="button"
-                  variant="outline"
-                  disabled={updateEvent.isPending}
-                  onClick={() => setPendingCancelToggle(true)}
-                  className="w-full sm:w-auto"
+                  variant="danger-outline"
+                  disabled={deleteEvent.isPending}
+                  onClick={() => setPendingDeleteEvent(true)}
+                  className="flex-1 sm:flex-initial"
                 >
-                  {t("event.cancelEvent")}
+                  <Trash2 aria-hidden className="size-4" />
+                  {t("event.deleteEvent")}
                 </Button>
-              )}
-              <Button
-                type="button"
-                variant="outline"
-                disabled={deleteEvent.isPending}
-                onClick={() => setPendingDeleteEvent(true)}
-                className="w-full !border-danger-fg/30 !text-danger-fg hover:!bg-danger-bg sm:w-auto"
-              >
-                <Trash2 aria-hidden className="size-4" />
-                {t("event.deleteEvent")}
-              </Button>
+              </div>
             </div>
           )}
         </div>
@@ -1701,6 +1809,27 @@ export default function EventDetailPage({
         onCancel={() => setPendingRemoveAttachmentIndex(null)}
       />
 
+      <ConfirmDialog
+        open={pendingDiscardEdit || blocker.state === "blocked"}
+        title={t("event.unsavedChangesTitle")}
+        description={t("event.unsavedChangesDescription")}
+        confirmLabel={t("event.discardChangesAction")}
+        cancelLabel={t("event.keepEditingAction")}
+        confirmVariant="danger"
+        onConfirm={() => {
+          const wasBlocked = blocker.state === "blocked";
+          setPendingDiscardEdit(false);
+          resetEditFields();
+          setEditError(null);
+          setEditing(false);
+          if (wasBlocked) blocker.proceed();
+        }}
+        onCancel={() => {
+          setPendingDiscardEdit(false);
+          if (blocker.state === "blocked") blocker.reset();
+        }}
+      />
+
       {previewAttachmentIndex !== null &&
         ev.attachments?.[previewAttachmentIndex]?.viewUrl && (
           <div
@@ -1710,9 +1839,24 @@ export default function EventDetailPage({
               ev.attachments[previewAttachmentIndex]?.title ||
               t("event.viewAttachmentAction")
             }
+            onClick={(e) => {
+              if (e.target === e.currentTarget) {
+                setPreviewAttachmentIndex(null);
+                previewTriggerRef.current?.focus();
+              }
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") {
+                setPreviewAttachmentIndex(null);
+                previewTriggerRef.current?.focus();
+              }
+            }}
             className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-2 sm:p-6"
           >
-            <div className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-line bg-canvas shadow-xl">
+            <div
+              ref={previewDialogRef}
+              className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-line bg-canvas shadow-xl"
+            >
               <div className="flex items-center justify-between gap-2 border-b border-line bg-surface px-4 py-2.5">
                 <span className="truncate text-sm font-semibold text-fg">
                   {ev.attachments[previewAttachmentIndex]?.title}

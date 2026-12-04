@@ -1,6 +1,11 @@
 import type { ButtonHTMLAttributes, Ref } from "react";
 
-export type ButtonVariant = "primary" | "outline" | "ghost" | "danger";
+export type ButtonVariant =
+  | "primary"
+  | "outline"
+  | "ghost"
+  | "danger"
+  | "danger-outline";
 export type ButtonSize = "md" | "sm";
 
 const base =
@@ -17,6 +22,8 @@ const variants: Record<ButtonVariant, string> = {
     "border border-primary bg-transparent text-primary hover:bg-primary/10",
   ghost: "bg-transparent text-primary hover:bg-primary/10",
   danger: "bg-danger text-on-danger hover:opacity-90",
+  "danger-outline":
+    "border border-danger-fg/30 bg-transparent text-danger-fg hover:bg-danger-bg",
 };
 
 /** Class names for button styling; use on <Link> or <a> too. */

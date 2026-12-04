@@ -996,6 +996,12 @@ const id = {
       "Konfirmasi kehadiran ditutup sementara hingga kegiatan dijadwalkan kembali.",
     errorEndBeforeStart: "Waktu selesai harus setelah waktu mulai.",
     editSavedFeedback: "Perubahan kegiatan disimpan.",
+    unsavedChangesTitle: "Buang perubahan yang belum disimpan?",
+    unsavedChangesDescription:
+      "Ada perubahan kegiatan yang belum disimpan. Yakin ingin meninggalkan formulir ini?",
+    discardChangesAction: "Buang Perubahan",
+    keepEditingAction: "Lanjut Ubah",
+    unsavedChangesBadge: "Belum disimpan",
     noteSavedFeedback: "Catatan kegiatan disimpan.",
     editSectionBasic: "Informasi Utama",
     editSectionSchedule: "Waktu & Lokasi",
