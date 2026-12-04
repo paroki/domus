@@ -339,7 +339,7 @@ export default function EventRsvpPage() {
                       className="min-h-11 text-danger-fg hover:bg-danger-bg"
                     >
                       <Trash2 aria-hidden className="size-4" />
-                      {t("event.rsvpRemove")}
+                      {t("event.removeRsvp")}
                     </Button>
                   ) : null}
                 </div>
@@ -351,9 +351,9 @@ export default function EventRsvpPage() {
 
       <ConfirmDialog
         open={confirmClear}
-        title={t("event.rsvpRemove")}
+        title={t("event.removeRsvp")}
         description={t("home.feeds.clearedStatus")}
-        confirmLabel={t("event.rsvpRemove")}
+        confirmLabel={t("event.removeRsvp")}
         cancelLabel={t("home.feeds.cancelEdit")}
         confirmVariant="danger"
         pending={deleteRSVP.isPending}
