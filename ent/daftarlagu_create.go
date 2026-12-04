@@ -11,25 +11,25 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
-	"github.com/paroki/domus/ent/setlist"
-	"github.com/paroki/domus/ent/setlistitem"
+	"github.com/paroki/domus/ent/daftarlagu"
+	"github.com/paroki/domus/ent/daftarlaguitem"
 )
 
-// SetlistCreate is the builder for creating a Setlist entity.
-type SetlistCreate struct {
+// DaftarLaguCreate is the builder for creating a DaftarLagu entity.
+type DaftarLaguCreate struct {
 	config
-	mutation *SetlistMutation
+	mutation *DaftarLaguMutation
 	hooks    []Hook
 }
 
 // SetCreatedAt sets the "created_at" field.
-func (_c *SetlistCreate) SetCreatedAt(v time.Time) *SetlistCreate {
+func (_c *DaftarLaguCreate) SetCreatedAt(v time.Time) *DaftarLaguCreate {
 	_c.mutation.SetCreatedAt(v)
 	return _c
 }
 
 // SetNillableCreatedAt sets the "created_at" field if the given value is not nil.
-func (_c *SetlistCreate) SetNillableCreatedAt(v *time.Time) *SetlistCreate {
+func (_c *DaftarLaguCreate) SetNillableCreatedAt(v *time.Time) *DaftarLaguCreate {
 	if v != nil {
 		_c.SetCreatedAt(*v)
 	}
@@ -37,13 +37,13 @@ func (_c *SetlistCreate) SetNillableCreatedAt(v *time.Time) *SetlistCreate {
 }
 
 // SetUpdatedAt sets the "updated_at" field.
-func (_c *SetlistCreate) SetUpdatedAt(v time.Time) *SetlistCreate {
+func (_c *DaftarLaguCreate) SetUpdatedAt(v time.Time) *DaftarLaguCreate {
 	_c.mutation.SetUpdatedAt(v)
 	return _c
 }
 
 // SetNillableUpdatedAt sets the "updated_at" field if the given value is not nil.
-func (_c *SetlistCreate) SetNillableUpdatedAt(v *time.Time) *SetlistCreate {
+func (_c *DaftarLaguCreate) SetNillableUpdatedAt(v *time.Time) *DaftarLaguCreate {
 	if v != nil {
 		_c.SetUpdatedAt(*v)
 	}
@@ -51,13 +51,13 @@ func (_c *SetlistCreate) SetNillableUpdatedAt(v *time.Time) *SetlistCreate {
 }
 
 // SetCreatedBy sets the "created_by" field.
-func (_c *SetlistCreate) SetCreatedBy(v uuid.UUID) *SetlistCreate {
+func (_c *DaftarLaguCreate) SetCreatedBy(v uuid.UUID) *DaftarLaguCreate {
 	_c.mutation.SetCreatedBy(v)
 	return _c
 }
 
 // SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
-func (_c *SetlistCreate) SetNillableCreatedBy(v *uuid.UUID) *SetlistCreate {
+func (_c *DaftarLaguCreate) SetNillableCreatedBy(v *uuid.UUID) *DaftarLaguCreate {
 	if v != nil {
 		_c.SetCreatedBy(*v)
 	}
@@ -65,13 +65,13 @@ func (_c *SetlistCreate) SetNillableCreatedBy(v *uuid.UUID) *SetlistCreate {
 }
 
 // SetUpdatedBy sets the "updated_by" field.
-func (_c *SetlistCreate) SetUpdatedBy(v uuid.UUID) *SetlistCreate {
+func (_c *DaftarLaguCreate) SetUpdatedBy(v uuid.UUID) *DaftarLaguCreate {
 	_c.mutation.SetUpdatedBy(v)
 	return _c
 }
 
 // SetNillableUpdatedBy sets the "updated_by" field if the given value is not nil.
-func (_c *SetlistCreate) SetNillableUpdatedBy(v *uuid.UUID) *SetlistCreate {
+func (_c *DaftarLaguCreate) SetNillableUpdatedBy(v *uuid.UUID) *DaftarLaguCreate {
 	if v != nil {
 		_c.SetUpdatedBy(*v)
 	}
@@ -79,13 +79,13 @@ func (_c *SetlistCreate) SetNillableUpdatedBy(v *uuid.UUID) *SetlistCreate {
 }
 
 // SetDeletedAt sets the "deleted_at" field.
-func (_c *SetlistCreate) SetDeletedAt(v time.Time) *SetlistCreate {
+func (_c *DaftarLaguCreate) SetDeletedAt(v time.Time) *DaftarLaguCreate {
 	_c.mutation.SetDeletedAt(v)
 	return _c
 }
 
 // SetNillableDeletedAt sets the "deleted_at" field if the given value is not nil.
-func (_c *SetlistCreate) SetNillableDeletedAt(v *time.Time) *SetlistCreate {
+func (_c *DaftarLaguCreate) SetNillableDeletedAt(v *time.Time) *DaftarLaguCreate {
 	if v != nil {
 		_c.SetDeletedAt(*v)
 	}
@@ -93,19 +93,19 @@ func (_c *SetlistCreate) SetNillableDeletedAt(v *time.Time) *SetlistCreate {
 }
 
 // SetParokiID sets the "paroki_id" field.
-func (_c *SetlistCreate) SetParokiID(v uuid.UUID) *SetlistCreate {
+func (_c *DaftarLaguCreate) SetParokiID(v uuid.UUID) *DaftarLaguCreate {
 	_c.mutation.SetParokiID(v)
 	return _c
 }
 
 // SetOrgID sets the "org_id" field.
-func (_c *SetlistCreate) SetOrgID(v uuid.UUID) *SetlistCreate {
+func (_c *DaftarLaguCreate) SetOrgID(v uuid.UUID) *DaftarLaguCreate {
 	_c.mutation.SetOrgID(v)
 	return _c
 }
 
 // SetNillableOrgID sets the "org_id" field if the given value is not nil.
-func (_c *SetlistCreate) SetNillableOrgID(v *uuid.UUID) *SetlistCreate {
+func (_c *DaftarLaguCreate) SetNillableOrgID(v *uuid.UUID) *DaftarLaguCreate {
 	if v != nil {
 		_c.SetOrgID(*v)
 	}
@@ -113,19 +113,19 @@ func (_c *SetlistCreate) SetNillableOrgID(v *uuid.UUID) *SetlistCreate {
 }
 
 // SetTitle sets the "title" field.
-func (_c *SetlistCreate) SetTitle(v string) *SetlistCreate {
+func (_c *DaftarLaguCreate) SetTitle(v string) *DaftarLaguCreate {
 	_c.mutation.SetTitle(v)
 	return _c
 }
 
 // SetDescription sets the "description" field.
-func (_c *SetlistCreate) SetDescription(v string) *SetlistCreate {
+func (_c *DaftarLaguCreate) SetDescription(v string) *DaftarLaguCreate {
 	_c.mutation.SetDescription(v)
 	return _c
 }
 
 // SetNillableDescription sets the "description" field if the given value is not nil.
-func (_c *SetlistCreate) SetNillableDescription(v *string) *SetlistCreate {
+func (_c *DaftarLaguCreate) SetNillableDescription(v *string) *DaftarLaguCreate {
 	if v != nil {
 		_c.SetDescription(*v)
 	}
@@ -133,27 +133,27 @@ func (_c *SetlistCreate) SetNillableDescription(v *string) *SetlistCreate {
 }
 
 // SetID sets the "id" field.
-func (_c *SetlistCreate) SetID(v uuid.UUID) *SetlistCreate {
+func (_c *DaftarLaguCreate) SetID(v uuid.UUID) *DaftarLaguCreate {
 	_c.mutation.SetID(v)
 	return _c
 }
 
 // SetNillableID sets the "id" field if the given value is not nil.
-func (_c *SetlistCreate) SetNillableID(v *uuid.UUID) *SetlistCreate {
+func (_c *DaftarLaguCreate) SetNillableID(v *uuid.UUID) *DaftarLaguCreate {
 	if v != nil {
 		_c.SetID(*v)
 	}
 	return _c
 }
 
-// AddItemIDs adds the "items" edge to the SetlistItem entity by IDs.
-func (_c *SetlistCreate) AddItemIDs(ids ...uuid.UUID) *SetlistCreate {
+// AddItemIDs adds the "items" edge to the DaftarLaguItem entity by IDs.
+func (_c *DaftarLaguCreate) AddItemIDs(ids ...uuid.UUID) *DaftarLaguCreate {
 	_c.mutation.AddItemIDs(ids...)
 	return _c
 }
 
-// AddItems adds the "items" edges to the SetlistItem entity.
-func (_c *SetlistCreate) AddItems(v ...*SetlistItem) *SetlistCreate {
+// AddItems adds the "items" edges to the DaftarLaguItem entity.
+func (_c *DaftarLaguCreate) AddItems(v ...*DaftarLaguItem) *DaftarLaguCreate {
 	ids := make([]uuid.UUID, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
@@ -161,13 +161,13 @@ func (_c *SetlistCreate) AddItems(v ...*SetlistItem) *SetlistCreate {
 	return _c.AddItemIDs(ids...)
 }
 
-// Mutation returns the SetlistMutation object of the builder.
-func (_c *SetlistCreate) Mutation() *SetlistMutation {
+// Mutation returns the DaftarLaguMutation object of the builder.
+func (_c *DaftarLaguCreate) Mutation() *DaftarLaguMutation {
 	return _c.mutation
 }
 
-// Save creates the Setlist in the database.
-func (_c *SetlistCreate) Save(ctx context.Context) (*Setlist, error) {
+// Save creates the DaftarLagu in the database.
+func (_c *DaftarLaguCreate) Save(ctx context.Context) (*DaftarLagu, error) {
 	if err := _c.defaults(); err != nil {
 		return nil, err
 	}
@@ -175,7 +175,7 @@ func (_c *SetlistCreate) Save(ctx context.Context) (*Setlist, error) {
 }
 
 // SaveX calls Save and panics if Save returns an error.
-func (_c *SetlistCreate) SaveX(ctx context.Context) *Setlist {
+func (_c *DaftarLaguCreate) SaveX(ctx context.Context) *DaftarLagu {
 	v, err := _c.Save(ctx)
 	if err != nil {
 		panic(err)
@@ -184,67 +184,67 @@ func (_c *SetlistCreate) SaveX(ctx context.Context) *Setlist {
 }
 
 // Exec executes the query.
-func (_c *SetlistCreate) Exec(ctx context.Context) error {
+func (_c *DaftarLaguCreate) Exec(ctx context.Context) error {
 	_, err := _c.Save(ctx)
 	return err
 }
 
 // ExecX is like Exec, but panics if an error occurs.
-func (_c *SetlistCreate) ExecX(ctx context.Context) {
+func (_c *DaftarLaguCreate) ExecX(ctx context.Context) {
 	if err := _c.Exec(ctx); err != nil {
 		panic(err)
 	}
 }
 
 // defaults sets the default values of the builder before save.
-func (_c *SetlistCreate) defaults() error {
+func (_c *DaftarLaguCreate) defaults() error {
 	if _, ok := _c.mutation.CreatedAt(); !ok {
-		if setlist.DefaultCreatedAt == nil {
-			return fmt.Errorf("ent: uninitialized setlist.DefaultCreatedAt (forgotten import ent/runtime?)")
+		if daftarlagu.DefaultCreatedAt == nil {
+			return fmt.Errorf("ent: uninitialized daftarlagu.DefaultCreatedAt (forgotten import ent/runtime?)")
 		}
-		v := setlist.DefaultCreatedAt()
+		v := daftarlagu.DefaultCreatedAt()
 		_c.mutation.SetCreatedAt(v)
 	}
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
-		if setlist.DefaultUpdatedAt == nil {
-			return fmt.Errorf("ent: uninitialized setlist.DefaultUpdatedAt (forgotten import ent/runtime?)")
+		if daftarlagu.DefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized daftarlagu.DefaultUpdatedAt (forgotten import ent/runtime?)")
 		}
-		v := setlist.DefaultUpdatedAt()
+		v := daftarlagu.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
 	}
 	if _, ok := _c.mutation.ID(); !ok {
-		if setlist.DefaultID == nil {
-			return fmt.Errorf("ent: uninitialized setlist.DefaultID (forgotten import ent/runtime?)")
+		if daftarlagu.DefaultID == nil {
+			return fmt.Errorf("ent: uninitialized daftarlagu.DefaultID (forgotten import ent/runtime?)")
 		}
-		v := setlist.DefaultID()
+		v := daftarlagu.DefaultID()
 		_c.mutation.SetID(v)
 	}
 	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
-func (_c *SetlistCreate) check() error {
+func (_c *DaftarLaguCreate) check() error {
 	if _, ok := _c.mutation.CreatedAt(); !ok {
-		return &ValidationError{Name: "created_at", err: errors.New(`ent: missing required field "Setlist.created_at"`)}
+		return &ValidationError{Name: "created_at", err: errors.New(`ent: missing required field "DaftarLagu.created_at"`)}
 	}
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
-		return &ValidationError{Name: "updated_at", err: errors.New(`ent: missing required field "Setlist.updated_at"`)}
+		return &ValidationError{Name: "updated_at", err: errors.New(`ent: missing required field "DaftarLagu.updated_at"`)}
 	}
 	if _, ok := _c.mutation.ParokiID(); !ok {
-		return &ValidationError{Name: "paroki_id", err: errors.New(`ent: missing required field "Setlist.paroki_id"`)}
+		return &ValidationError{Name: "paroki_id", err: errors.New(`ent: missing required field "DaftarLagu.paroki_id"`)}
 	}
 	if _, ok := _c.mutation.Title(); !ok {
-		return &ValidationError{Name: "title", err: errors.New(`ent: missing required field "Setlist.title"`)}
+		return &ValidationError{Name: "title", err: errors.New(`ent: missing required field "DaftarLagu.title"`)}
 	}
 	if v, ok := _c.mutation.Title(); ok {
-		if err := setlist.TitleValidator(v); err != nil {
-			return &ValidationError{Name: "title", err: fmt.Errorf(`ent: validator failed for field "Setlist.title": %w`, err)}
+		if err := daftarlagu.TitleValidator(v); err != nil {
+			return &ValidationError{Name: "title", err: fmt.Errorf(`ent: validator failed for field "DaftarLagu.title": %w`, err)}
 		}
 	}
 	return nil
 }
 
-func (_c *SetlistCreate) sqlSave(ctx context.Context) (*Setlist, error) {
+func (_c *DaftarLaguCreate) sqlSave(ctx context.Context) (*DaftarLagu, error) {
 	if err := _c.check(); err != nil {
 		return nil, err
 	}
@@ -267,60 +267,60 @@ func (_c *SetlistCreate) sqlSave(ctx context.Context) (*Setlist, error) {
 	return _node, nil
 }
 
-func (_c *SetlistCreate) createSpec() (*Setlist, *sqlgraph.CreateSpec) {
+func (_c *DaftarLaguCreate) createSpec() (*DaftarLagu, *sqlgraph.CreateSpec) {
 	var (
-		_node = &Setlist{config: _c.config}
-		_spec = sqlgraph.NewCreateSpec(setlist.Table, sqlgraph.NewFieldSpec(setlist.FieldID, field.TypeUUID))
+		_node = &DaftarLagu{config: _c.config}
+		_spec = sqlgraph.NewCreateSpec(daftarlagu.Table, sqlgraph.NewFieldSpec(daftarlagu.FieldID, field.TypeUUID))
 	)
 	if id, ok := _c.mutation.ID(); ok {
 		_node.ID = id
 		_spec.ID.Value = &id
 	}
 	if value, ok := _c.mutation.CreatedAt(); ok {
-		_spec.SetField(setlist.FieldCreatedAt, field.TypeTime, value)
+		_spec.SetField(daftarlagu.FieldCreatedAt, field.TypeTime, value)
 		_node.CreatedAt = value
 	}
 	if value, ok := _c.mutation.UpdatedAt(); ok {
-		_spec.SetField(setlist.FieldUpdatedAt, field.TypeTime, value)
+		_spec.SetField(daftarlagu.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
 	}
 	if value, ok := _c.mutation.CreatedBy(); ok {
-		_spec.SetField(setlist.FieldCreatedBy, field.TypeUUID, value)
+		_spec.SetField(daftarlagu.FieldCreatedBy, field.TypeUUID, value)
 		_node.CreatedBy = &value
 	}
 	if value, ok := _c.mutation.UpdatedBy(); ok {
-		_spec.SetField(setlist.FieldUpdatedBy, field.TypeUUID, value)
+		_spec.SetField(daftarlagu.FieldUpdatedBy, field.TypeUUID, value)
 		_node.UpdatedBy = &value
 	}
 	if value, ok := _c.mutation.DeletedAt(); ok {
-		_spec.SetField(setlist.FieldDeletedAt, field.TypeTime, value)
+		_spec.SetField(daftarlagu.FieldDeletedAt, field.TypeTime, value)
 		_node.DeletedAt = &value
 	}
 	if value, ok := _c.mutation.ParokiID(); ok {
-		_spec.SetField(setlist.FieldParokiID, field.TypeUUID, value)
+		_spec.SetField(daftarlagu.FieldParokiID, field.TypeUUID, value)
 		_node.ParokiID = value
 	}
 	if value, ok := _c.mutation.OrgID(); ok {
-		_spec.SetField(setlist.FieldOrgID, field.TypeUUID, value)
+		_spec.SetField(daftarlagu.FieldOrgID, field.TypeUUID, value)
 		_node.OrgID = &value
 	}
 	if value, ok := _c.mutation.Title(); ok {
-		_spec.SetField(setlist.FieldTitle, field.TypeString, value)
+		_spec.SetField(daftarlagu.FieldTitle, field.TypeString, value)
 		_node.Title = value
 	}
 	if value, ok := _c.mutation.Description(); ok {
-		_spec.SetField(setlist.FieldDescription, field.TypeString, value)
+		_spec.SetField(daftarlagu.FieldDescription, field.TypeString, value)
 		_node.Description = &value
 	}
 	if nodes := _c.mutation.ItemsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   setlist.ItemsTable,
-			Columns: []string{setlist.ItemsColumn},
+			Table:   daftarlagu.ItemsTable,
+			Columns: []string{daftarlagu.ItemsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(setlistitem.FieldID, field.TypeUUID),
+				IDSpec: sqlgraph.NewFieldSpec(daftarlaguitem.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -331,27 +331,27 @@ func (_c *SetlistCreate) createSpec() (*Setlist, *sqlgraph.CreateSpec) {
 	return _node, _spec
 }
 
-// SetlistCreateBulk is the builder for creating many Setlist entities in bulk.
-type SetlistCreateBulk struct {
+// DaftarLaguCreateBulk is the builder for creating many DaftarLagu entities in bulk.
+type DaftarLaguCreateBulk struct {
 	config
 	err      error
-	builders []*SetlistCreate
+	builders []*DaftarLaguCreate
 }
 
-// Save creates the Setlist entities in the database.
-func (_c *SetlistCreateBulk) Save(ctx context.Context) ([]*Setlist, error) {
+// Save creates the DaftarLagu entities in the database.
+func (_c *DaftarLaguCreateBulk) Save(ctx context.Context) ([]*DaftarLagu, error) {
 	if _c.err != nil {
 		return nil, _c.err
 	}
 	specs := make([]*sqlgraph.CreateSpec, len(_c.builders))
-	nodes := make([]*Setlist, len(_c.builders))
+	nodes := make([]*DaftarLagu, len(_c.builders))
 	mutators := make([]Mutator, len(_c.builders))
 	for i := range _c.builders {
 		func(i int, root context.Context) {
 			builder := _c.builders[i]
 			builder.defaults()
 			var mut Mutator = MutateFunc(func(ctx context.Context, m Mutation) (Value, error) {
-				mutation, ok := m.(*SetlistMutation)
+				mutation, ok := m.(*DaftarLaguMutation)
 				if !ok {
 					return nil, fmt.Errorf("unexpected mutation type %T", m)
 				}
@@ -394,7 +394,7 @@ func (_c *SetlistCreateBulk) Save(ctx context.Context) ([]*Setlist, error) {
 }
 
 // SaveX is like Save, but panics if an error occurs.
-func (_c *SetlistCreateBulk) SaveX(ctx context.Context) []*Setlist {
+func (_c *DaftarLaguCreateBulk) SaveX(ctx context.Context) []*DaftarLagu {
 	v, err := _c.Save(ctx)
 	if err != nil {
 		panic(err)
@@ -403,13 +403,13 @@ func (_c *SetlistCreateBulk) SaveX(ctx context.Context) []*Setlist {
 }
 
 // Exec executes the query.
-func (_c *SetlistCreateBulk) Exec(ctx context.Context) error {
+func (_c *DaftarLaguCreateBulk) Exec(ctx context.Context) error {
 	_, err := _c.Save(ctx)
 	return err
 }
 
 // ExecX is like Exec, but panics if an error occurs.
-func (_c *SetlistCreateBulk) ExecX(ctx context.Context) {
+func (_c *DaftarLaguCreateBulk) ExecX(ctx context.Context) {
 	if err := _c.Exec(ctx); err != nil {
 		panic(err)
 	}

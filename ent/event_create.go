@@ -375,16 +375,16 @@ func (_c *EventCreate) SetNillableSeriesCount(v *int) *EventCreate {
 	return _c
 }
 
-// SetSetlistID sets the "setlist_id" field.
-func (_c *EventCreate) SetSetlistID(v uuid.UUID) *EventCreate {
-	_c.mutation.SetSetlistID(v)
+// SetDaftarLaguID sets the "daftar_lagu_id" field.
+func (_c *EventCreate) SetDaftarLaguID(v uuid.UUID) *EventCreate {
+	_c.mutation.SetDaftarLaguID(v)
 	return _c
 }
 
-// SetNillableSetlistID sets the "setlist_id" field if the given value is not nil.
-func (_c *EventCreate) SetNillableSetlistID(v *uuid.UUID) *EventCreate {
+// SetNillableDaftarLaguID sets the "daftar_lagu_id" field if the given value is not nil.
+func (_c *EventCreate) SetNillableDaftarLaguID(v *uuid.UUID) *EventCreate {
 	if v != nil {
-		_c.SetSetlistID(*v)
+		_c.SetDaftarLaguID(*v)
 	}
 	return _c
 }
@@ -687,9 +687,9 @@ func (_c *EventCreate) createSpec() (*Event, *sqlgraph.CreateSpec) {
 		_spec.SetField(event.FieldSeriesCount, field.TypeInt, value)
 		_node.SeriesCount = &value
 	}
-	if value, ok := _c.mutation.SetlistID(); ok {
-		_spec.SetField(event.FieldSetlistID, field.TypeUUID, value)
-		_node.SetlistID = &value
+	if value, ok := _c.mutation.DaftarLaguID(); ok {
+		_spec.SetField(event.FieldDaftarLaguID, field.TypeUUID, value)
+		_node.DaftarLaguID = &value
 	}
 	if nodes := _c.mutation.RsvpsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{

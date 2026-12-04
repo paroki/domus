@@ -24,6 +24,10 @@ type Tx struct {
 	Cantus *CantusClient
 	// CasbinRule is the client for interacting with the CasbinRule builders.
 	CasbinRule *CasbinRuleClient
+	// DaftarLagu is the client for interacting with the DaftarLagu builders.
+	DaftarLagu *DaftarLaguClient
+	// DaftarLaguItem is the client for interacting with the DaftarLaguItem builders.
+	DaftarLaguItem *DaftarLaguItemClient
 	// Event is the client for interacting with the Event builders.
 	Event *EventClient
 	// EventRSVP is the client for interacting with the EventRSVP builders.
@@ -70,10 +74,6 @@ type Tx struct {
 	Organization *OrganizationClient
 	// Paroki is the client for interacting with the Paroki builders.
 	Paroki *ParokiClient
-	// Setlist is the client for interacting with the Setlist builders.
-	Setlist *SetlistClient
-	// SetlistItem is the client for interacting with the SetlistItem builders.
-	SetlistItem *SetlistItemClient
 	// Setting is the client for interacting with the Setting builders.
 	Setting *SettingClient
 	// Tenant is the client for interacting with the Tenant builders.
@@ -239,6 +239,8 @@ func (tx *Tx) init() {
 	tx.AgentSession = NewAgentSessionClient(tx.config)
 	tx.Cantus = NewCantusClient(tx.config)
 	tx.CasbinRule = NewCasbinRuleClient(tx.config)
+	tx.DaftarLagu = NewDaftarLaguClient(tx.config)
+	tx.DaftarLaguItem = NewDaftarLaguItemClient(tx.config)
 	tx.Event = NewEventClient(tx.config)
 	tx.EventRSVP = NewEventRSVPClient(tx.config)
 	tx.Kecamatan = NewKecamatanClient(tx.config)
@@ -262,8 +264,6 @@ func (tx *Tx) init() {
 	tx.OrgPeriode = NewOrgPeriodeClient(tx.config)
 	tx.Organization = NewOrganizationClient(tx.config)
 	tx.Paroki = NewParokiClient(tx.config)
-	tx.Setlist = NewSetlistClient(tx.config)
-	tx.SetlistItem = NewSetlistItemClient(tx.config)
 	tx.Setting = NewSettingClient(tx.config)
 	tx.Tenant = NewTenantClient(tx.config)
 	tx.TenantMember = NewTenantMemberClient(tx.config)

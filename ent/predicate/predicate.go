@@ -24,6 +24,12 @@ type Cantus func(*sql.Selector)
 // CasbinRule is the predicate function for casbinrule builders.
 type CasbinRule func(*sql.Selector)
 
+// DaftarLagu is the predicate function for daftarlagu builders.
+type DaftarLagu func(*sql.Selector)
+
+// DaftarLaguItem is the predicate function for daftarlaguitem builders.
+type DaftarLaguItem func(*sql.Selector)
+
 // Event is the predicate function for event builders.
 type Event func(*sql.Selector)
 
@@ -92,12 +98,6 @@ type Organization func(*sql.Selector)
 
 // Paroki is the predicate function for paroki builders.
 type Paroki func(*sql.Selector)
-
-// Setlist is the predicate function for setlist builders.
-type Setlist func(*sql.Selector)
-
-// SetlistItem is the predicate function for setlistitem builders.
-type SetlistItem func(*sql.Selector)
 
 // Setting is the predicate function for setting builders.
 type Setting func(*sql.Selector)

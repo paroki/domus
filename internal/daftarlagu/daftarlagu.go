@@ -1,4 +1,4 @@
-package setlist
+package daftarlagu
 
 import (
 	"context"
@@ -7,26 +7,26 @@ import (
 	"github.com/google/uuid"
 	"github.com/paroki/domus/ent"
 	"github.com/paroki/domus/internal/cantus"
+	"github.com/paroki/domus/internal/daftarlagu/domain"
+	"github.com/paroki/domus/internal/daftarlagu/handler"
+	"github.com/paroki/domus/internal/daftarlagu/repo"
+	"github.com/paroki/domus/internal/daftarlagu/service"
 	"github.com/paroki/domus/internal/org"
 	"github.com/paroki/domus/internal/platform/authx"
 	"github.com/paroki/domus/internal/platform/authz"
-	"github.com/paroki/domus/internal/setlist/domain"
-	"github.com/paroki/domus/internal/setlist/handler"
-	"github.com/paroki/domus/internal/setlist/repo"
-	"github.com/paroki/domus/internal/setlist/service"
 	"github.com/paroki/domus/internal/tenant"
 	"github.com/paroki/domus/internal/user"
 )
 
 // Feature-owned Casbin resource permission.
-var PermSetlists = authz.Permission("setlist", "setlists")
+var PermDaftarLagu = authz.Permission("daftarlagu", "daftar-lagu")
 
 // Re-export read-only DTO types for cross-feature consumers.
 type (
-	SetlistSummary = service.Summary
-	Setlist        = domain.SetlistResponse
-	SetlistDetail  = domain.SetlistDetailResponse
-	SetlistItem    = domain.SetlistItemResponse
+	DaftarLaguSummary = service.Summary
+	DaftarLagu        = domain.DaftarLaguResponse
+	DaftarLaguDetail  = domain.DaftarLaguDetailResponse
+	DaftarLaguItem    = domain.DaftarLaguItemResponse
 )
 
 type orgReaderAdapter struct {
@@ -81,14 +81,14 @@ func (a cantusReaderAdapter) GetCantus(ctx context.Context, id uuid.UUID) (*serv
 	}, nil
 }
 
-// Feature wires the Master Setlist domain, HTTP handlers, permissions, and MCP tools.
+// Feature wires the Daftar Lagu domain, HTTP handlers, permissions, and MCP tools.
 type Feature struct {
 	service *service.Service
 	handler *handler.Handler
 	users   *user.Feature
 }
 
-// New constructs the setlist Feature.
+// New constructs the daftarlagu Feature.
 func New(db *ent.Client, enforcer *authz.Enforcer, users *user.Feature, orgs *org.Feature, cantusFeat *cantus.Feature) *Feature {
 	r := repo.New(db)
 	var orgReader service.OrgReader
@@ -108,39 +108,39 @@ func New(db *ent.Client, enforcer *authz.Enforcer, users *user.Feature, orgs *or
 	}
 }
 
-// SetMusicLeaderChecker registers a callback checked when authorizing parish-wide setlist management.
+// SetMusicLeaderChecker registers a callback checked when authorizing parish-wide daftar lagu management.
 func (f *Feature) SetMusicLeaderChecker(fn func(ctx context.Context, p authx.Principal) (bool, error)) {
 	f.service.SetMusicLeaderChecker(fn)
 }
 
-// IsCantusInUse reports whether cantusID is referenced by any item of a non-deleted Setlist.
+// IsCantusInUse reports whether cantusID is referenced by any item of a non-deleted DaftarLagu.
 func (f *Feature) IsCantusInUse(ctx context.Context, cantusID uuid.UUID) (bool, error) {
 	return f.service.IsCantusInUse(ctx, cantusID)
 }
 
-// IsOrgInUse reports whether orgID owns any non-deleted Setlist.
+// IsOrgInUse reports whether orgID owns any non-deleted DaftarLagu.
 func (f *Feature) IsOrgInUse(ctx context.Context, orgID uuid.UUID) (bool, error) {
 	return f.service.IsOrgInUse(ctx, orgID)
 }
 
-// GetSetlistSummary returns minimal metadata for a non-deleted Setlist in parokiID.
-func (f *Feature) GetSetlistSummary(ctx context.Context, parokiID, setlistID uuid.UUID) (*SetlistSummary, error) {
-	return f.service.GetSummary(ctx, parokiID, setlistID)
+// GetDaftarLaguSummary returns minimal metadata for a non-deleted DaftarLagu in parokiID.
+func (f *Feature) GetDaftarLaguSummary(ctx context.Context, parokiID, daftarLaguID uuid.UUID) (*DaftarLaguSummary, error) {
+	return f.service.GetSummary(ctx, parokiID, daftarLaguID)
 }
 
-// Register mounts /setlists routes under /api.
+// Register mounts /daftar-lagu routes under /api.
 func (f *Feature) Register(api fiber.Router) {
 	f.handler.Register(
 		api,
 		f.users.AuthenticateMiddleware(),
 		f.users.RequireAuth(),
 		requireTenantMiddleware(),
-		f.users.Require(PermSetlists, authz.ActionRead),
-		f.users.Require(PermSetlists, authz.ActionWrite),
+		f.users.Require(PermDaftarLagu, authz.ActionRead),
+		f.users.Require(PermDaftarLagu, authz.ActionWrite),
 	)
 }
 
-// RegisterPermissions registers setlist feature policies with the Casbin enforcer.
+// RegisterPermissions registers daftarlagu feature policies with the Casbin enforcer.
 func (f *Feature) RegisterPermissions(ctx context.Context, e *authz.Enforcer) error {
 	if e == nil {
 		return nil
@@ -155,7 +155,7 @@ func (f *Feature) RegisterPermissions(ctx context.Context, e *authz.Enforcer) er
 		{tenant.RoleParokiAdmin, authz.ActionWrite},
 	}
 	for _, p := range policies {
-		if err := e.AddPermissionForRole(ctx, p.role, authz.DomainGlobal, PermSetlists, p.act); err != nil {
+		if err := e.AddPermissionForRole(ctx, p.role, authz.DomainGlobal, PermDaftarLagu, p.act); err != nil {
 			return err
 		}
 	}

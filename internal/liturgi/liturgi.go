@@ -225,9 +225,9 @@ func (f *Feature) IsCantusInUse(ctx context.Context, cantusID uuid.UUID) (bool, 
 	return f.service.IsCantusInUse(ctx, cantusID)
 }
 
-// CanManageMusicSetlist reports whether p is a leader (or mapped org admin) of the kor or organis liturgical bidang.
-func (f *Feature) CanManageMusicSetlist(ctx context.Context, p authx.Principal) (bool, error) {
-	return f.service.CanManageMusicSetlist(ctx, p)
+// CanManageDaftarLagu reports whether p is a leader (or mapped org admin) of the kor or organis liturgical bidang.
+func (f *Feature) CanManageDaftarLagu(ctx context.Context, p authx.Principal) (bool, error) {
+	return f.service.CanManageDaftarLagu(ctx, p)
 }
 
 // IsOrgInUse reports whether orgID is referenced by any liturgi_bidang or active-event liturgi_petugas row.

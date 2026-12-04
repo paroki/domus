@@ -10,20 +10,20 @@ import (
 	"github.com/google/uuid"
 )
 
-// Setlist represents a reusable parish-wide or organization-owned song setlist.
-type Setlist struct {
+// DaftarLagu represents a reusable parish-wide or organization-owned song list.
+type DaftarLagu struct {
 	ent.Schema
 }
 
-// Annotations returns the table annotations for Setlist.
-func (Setlist) Annotations() []schema.Annotation {
+// Annotations returns the table annotations for DaftarLagu.
+func (DaftarLagu) Annotations() []schema.Annotation {
 	return []schema.Annotation{
-		entsql.Annotation{Table: "setlists"},
+		entsql.Annotation{Table: "daftar_lagu"},
 	}
 }
 
-// Mixin returns the shared mixins for Setlist.
-func (Setlist) Mixin() []ent.Mixin {
+// Mixin returns the shared mixins for DaftarLagu.
+func (DaftarLagu) Mixin() []ent.Mixin {
 	return []ent.Mixin{
 		IDMixin{},
 		AuditMixin{},
@@ -31,8 +31,8 @@ func (Setlist) Mixin() []ent.Mixin {
 	}
 }
 
-// Fields returns the fields of the Setlist entity.
-func (Setlist) Fields() []ent.Field {
+// Fields returns the fields of the DaftarLagu entity.
+func (DaftarLagu) Fields() []ent.Field {
 	return []ent.Field{
 		field.UUID("paroki_id", uuid.UUID{}),
 		field.UUID("org_id", uuid.UUID{}).Optional().Nillable(),
@@ -41,16 +41,16 @@ func (Setlist) Fields() []ent.Field {
 	}
 }
 
-// Edges returns the intra-feature edges of the Setlist entity.
-func (Setlist) Edges() []ent.Edge {
+// Edges returns the intra-feature edges of the DaftarLagu entity.
+func (DaftarLagu) Edges() []ent.Edge {
 	return []ent.Edge{
-		edge.To("items", SetlistItem.Type).
+		edge.To("items", DaftarLaguItem.Type).
 			Annotations(entsql.OnDelete(entsql.Cascade)),
 	}
 }
 
-// Indexes returns the indexes for the Setlist entity.
-func (Setlist) Indexes() []ent.Index {
+// Indexes returns the indexes for the DaftarLagu entity.
+func (DaftarLagu) Indexes() []ent.Index {
 	return []ent.Index{
 		index.Fields("paroki_id", "org_id"),
 		index.Fields("paroki_id", "created_at", "id"),

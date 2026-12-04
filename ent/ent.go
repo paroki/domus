@@ -18,6 +18,8 @@ import (
 	"github.com/paroki/domus/ent/agentsession"
 	"github.com/paroki/domus/ent/cantus"
 	"github.com/paroki/domus/ent/casbinrule"
+	"github.com/paroki/domus/ent/daftarlagu"
+	"github.com/paroki/domus/ent/daftarlaguitem"
 	"github.com/paroki/domus/ent/event"
 	"github.com/paroki/domus/ent/eventrsvp"
 	"github.com/paroki/domus/ent/kecamatan"
@@ -41,8 +43,6 @@ import (
 	"github.com/paroki/domus/ent/orgnotificationlog"
 	"github.com/paroki/domus/ent/orgperiode"
 	"github.com/paroki/domus/ent/paroki"
-	"github.com/paroki/domus/ent/setlist"
-	"github.com/paroki/domus/ent/setlistitem"
 	"github.com/paroki/domus/ent/setting"
 	"github.com/paroki/domus/ent/tenant"
 	"github.com/paroki/domus/ent/tenantmember"
@@ -123,6 +123,8 @@ func checkColumn(t, c string) error {
 			agentsession.Table:                     agentsession.ValidColumn,
 			cantus.Table:                           cantus.ValidColumn,
 			casbinrule.Table:                       casbinrule.ValidColumn,
+			daftarlagu.Table:                       daftarlagu.ValidColumn,
+			daftarlaguitem.Table:                   daftarlaguitem.ValidColumn,
 			event.Table:                            event.ValidColumn,
 			eventrsvp.Table:                        eventrsvp.ValidColumn,
 			kecamatan.Table:                        kecamatan.ValidColumn,
@@ -146,8 +148,6 @@ func checkColumn(t, c string) error {
 			orgperiode.Table:                       orgperiode.ValidColumn,
 			organization.Table:                     organization.ValidColumn,
 			paroki.Table:                           paroki.ValidColumn,
-			setlist.Table:                          setlist.ValidColumn,
-			setlistitem.Table:                      setlistitem.ValidColumn,
 			setting.Table:                          setting.ValidColumn,
 			tenant.Table:                           tenant.ValidColumn,
 			tenantmember.Table:                     tenantmember.ValidColumn,

@@ -12,38 +12,38 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
+	"github.com/paroki/domus/ent/daftarlagu"
+	"github.com/paroki/domus/ent/daftarlaguitem"
 	"github.com/paroki/domus/ent/predicate"
-	"github.com/paroki/domus/ent/setlist"
-	"github.com/paroki/domus/ent/setlistitem"
 )
 
-// SetlistUpdate is the builder for updating Setlist entities.
-type SetlistUpdate struct {
+// DaftarLaguUpdate is the builder for updating DaftarLagu entities.
+type DaftarLaguUpdate struct {
 	config
 	hooks    []Hook
-	mutation *SetlistMutation
+	mutation *DaftarLaguMutation
 }
 
-// Where appends a list predicates to the SetlistUpdate builder.
-func (_u *SetlistUpdate) Where(ps ...predicate.Setlist) *SetlistUpdate {
+// Where appends a list predicates to the DaftarLaguUpdate builder.
+func (_u *DaftarLaguUpdate) Where(ps ...predicate.DaftarLagu) *DaftarLaguUpdate {
 	_u.mutation.Where(ps...)
 	return _u
 }
 
 // SetUpdatedAt sets the "updated_at" field.
-func (_u *SetlistUpdate) SetUpdatedAt(v time.Time) *SetlistUpdate {
+func (_u *DaftarLaguUpdate) SetUpdatedAt(v time.Time) *DaftarLaguUpdate {
 	_u.mutation.SetUpdatedAt(v)
 	return _u
 }
 
 // SetCreatedBy sets the "created_by" field.
-func (_u *SetlistUpdate) SetCreatedBy(v uuid.UUID) *SetlistUpdate {
+func (_u *DaftarLaguUpdate) SetCreatedBy(v uuid.UUID) *DaftarLaguUpdate {
 	_u.mutation.SetCreatedBy(v)
 	return _u
 }
 
 // SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
-func (_u *SetlistUpdate) SetNillableCreatedBy(v *uuid.UUID) *SetlistUpdate {
+func (_u *DaftarLaguUpdate) SetNillableCreatedBy(v *uuid.UUID) *DaftarLaguUpdate {
 	if v != nil {
 		_u.SetCreatedBy(*v)
 	}
@@ -51,19 +51,19 @@ func (_u *SetlistUpdate) SetNillableCreatedBy(v *uuid.UUID) *SetlistUpdate {
 }
 
 // ClearCreatedBy clears the value of the "created_by" field.
-func (_u *SetlistUpdate) ClearCreatedBy() *SetlistUpdate {
+func (_u *DaftarLaguUpdate) ClearCreatedBy() *DaftarLaguUpdate {
 	_u.mutation.ClearCreatedBy()
 	return _u
 }
 
 // SetUpdatedBy sets the "updated_by" field.
-func (_u *SetlistUpdate) SetUpdatedBy(v uuid.UUID) *SetlistUpdate {
+func (_u *DaftarLaguUpdate) SetUpdatedBy(v uuid.UUID) *DaftarLaguUpdate {
 	_u.mutation.SetUpdatedBy(v)
 	return _u
 }
 
 // SetNillableUpdatedBy sets the "updated_by" field if the given value is not nil.
-func (_u *SetlistUpdate) SetNillableUpdatedBy(v *uuid.UUID) *SetlistUpdate {
+func (_u *DaftarLaguUpdate) SetNillableUpdatedBy(v *uuid.UUID) *DaftarLaguUpdate {
 	if v != nil {
 		_u.SetUpdatedBy(*v)
 	}
@@ -71,19 +71,19 @@ func (_u *SetlistUpdate) SetNillableUpdatedBy(v *uuid.UUID) *SetlistUpdate {
 }
 
 // ClearUpdatedBy clears the value of the "updated_by" field.
-func (_u *SetlistUpdate) ClearUpdatedBy() *SetlistUpdate {
+func (_u *DaftarLaguUpdate) ClearUpdatedBy() *DaftarLaguUpdate {
 	_u.mutation.ClearUpdatedBy()
 	return _u
 }
 
 // SetDeletedAt sets the "deleted_at" field.
-func (_u *SetlistUpdate) SetDeletedAt(v time.Time) *SetlistUpdate {
+func (_u *DaftarLaguUpdate) SetDeletedAt(v time.Time) *DaftarLaguUpdate {
 	_u.mutation.SetDeletedAt(v)
 	return _u
 }
 
 // SetNillableDeletedAt sets the "deleted_at" field if the given value is not nil.
-func (_u *SetlistUpdate) SetNillableDeletedAt(v *time.Time) *SetlistUpdate {
+func (_u *DaftarLaguUpdate) SetNillableDeletedAt(v *time.Time) *DaftarLaguUpdate {
 	if v != nil {
 		_u.SetDeletedAt(*v)
 	}
@@ -91,19 +91,19 @@ func (_u *SetlistUpdate) SetNillableDeletedAt(v *time.Time) *SetlistUpdate {
 }
 
 // ClearDeletedAt clears the value of the "deleted_at" field.
-func (_u *SetlistUpdate) ClearDeletedAt() *SetlistUpdate {
+func (_u *DaftarLaguUpdate) ClearDeletedAt() *DaftarLaguUpdate {
 	_u.mutation.ClearDeletedAt()
 	return _u
 }
 
 // SetParokiID sets the "paroki_id" field.
-func (_u *SetlistUpdate) SetParokiID(v uuid.UUID) *SetlistUpdate {
+func (_u *DaftarLaguUpdate) SetParokiID(v uuid.UUID) *DaftarLaguUpdate {
 	_u.mutation.SetParokiID(v)
 	return _u
 }
 
 // SetNillableParokiID sets the "paroki_id" field if the given value is not nil.
-func (_u *SetlistUpdate) SetNillableParokiID(v *uuid.UUID) *SetlistUpdate {
+func (_u *DaftarLaguUpdate) SetNillableParokiID(v *uuid.UUID) *DaftarLaguUpdate {
 	if v != nil {
 		_u.SetParokiID(*v)
 	}
@@ -111,13 +111,13 @@ func (_u *SetlistUpdate) SetNillableParokiID(v *uuid.UUID) *SetlistUpdate {
 }
 
 // SetOrgID sets the "org_id" field.
-func (_u *SetlistUpdate) SetOrgID(v uuid.UUID) *SetlistUpdate {
+func (_u *DaftarLaguUpdate) SetOrgID(v uuid.UUID) *DaftarLaguUpdate {
 	_u.mutation.SetOrgID(v)
 	return _u
 }
 
 // SetNillableOrgID sets the "org_id" field if the given value is not nil.
-func (_u *SetlistUpdate) SetNillableOrgID(v *uuid.UUID) *SetlistUpdate {
+func (_u *DaftarLaguUpdate) SetNillableOrgID(v *uuid.UUID) *DaftarLaguUpdate {
 	if v != nil {
 		_u.SetOrgID(*v)
 	}
@@ -125,19 +125,19 @@ func (_u *SetlistUpdate) SetNillableOrgID(v *uuid.UUID) *SetlistUpdate {
 }
 
 // ClearOrgID clears the value of the "org_id" field.
-func (_u *SetlistUpdate) ClearOrgID() *SetlistUpdate {
+func (_u *DaftarLaguUpdate) ClearOrgID() *DaftarLaguUpdate {
 	_u.mutation.ClearOrgID()
 	return _u
 }
 
 // SetTitle sets the "title" field.
-func (_u *SetlistUpdate) SetTitle(v string) *SetlistUpdate {
+func (_u *DaftarLaguUpdate) SetTitle(v string) *DaftarLaguUpdate {
 	_u.mutation.SetTitle(v)
 	return _u
 }
 
 // SetNillableTitle sets the "title" field if the given value is not nil.
-func (_u *SetlistUpdate) SetNillableTitle(v *string) *SetlistUpdate {
+func (_u *DaftarLaguUpdate) SetNillableTitle(v *string) *DaftarLaguUpdate {
 	if v != nil {
 		_u.SetTitle(*v)
 	}
@@ -145,13 +145,13 @@ func (_u *SetlistUpdate) SetNillableTitle(v *string) *SetlistUpdate {
 }
 
 // SetDescription sets the "description" field.
-func (_u *SetlistUpdate) SetDescription(v string) *SetlistUpdate {
+func (_u *DaftarLaguUpdate) SetDescription(v string) *DaftarLaguUpdate {
 	_u.mutation.SetDescription(v)
 	return _u
 }
 
 // SetNillableDescription sets the "description" field if the given value is not nil.
-func (_u *SetlistUpdate) SetNillableDescription(v *string) *SetlistUpdate {
+func (_u *DaftarLaguUpdate) SetNillableDescription(v *string) *DaftarLaguUpdate {
 	if v != nil {
 		_u.SetDescription(*v)
 	}
@@ -159,19 +159,19 @@ func (_u *SetlistUpdate) SetNillableDescription(v *string) *SetlistUpdate {
 }
 
 // ClearDescription clears the value of the "description" field.
-func (_u *SetlistUpdate) ClearDescription() *SetlistUpdate {
+func (_u *DaftarLaguUpdate) ClearDescription() *DaftarLaguUpdate {
 	_u.mutation.ClearDescription()
 	return _u
 }
 
-// AddItemIDs adds the "items" edge to the SetlistItem entity by IDs.
-func (_u *SetlistUpdate) AddItemIDs(ids ...uuid.UUID) *SetlistUpdate {
+// AddItemIDs adds the "items" edge to the DaftarLaguItem entity by IDs.
+func (_u *DaftarLaguUpdate) AddItemIDs(ids ...uuid.UUID) *DaftarLaguUpdate {
 	_u.mutation.AddItemIDs(ids...)
 	return _u
 }
 
-// AddItems adds the "items" edges to the SetlistItem entity.
-func (_u *SetlistUpdate) AddItems(v ...*SetlistItem) *SetlistUpdate {
+// AddItems adds the "items" edges to the DaftarLaguItem entity.
+func (_u *DaftarLaguUpdate) AddItems(v ...*DaftarLaguItem) *DaftarLaguUpdate {
 	ids := make([]uuid.UUID, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
@@ -179,25 +179,25 @@ func (_u *SetlistUpdate) AddItems(v ...*SetlistItem) *SetlistUpdate {
 	return _u.AddItemIDs(ids...)
 }
 
-// Mutation returns the SetlistMutation object of the builder.
-func (_u *SetlistUpdate) Mutation() *SetlistMutation {
+// Mutation returns the DaftarLaguMutation object of the builder.
+func (_u *DaftarLaguUpdate) Mutation() *DaftarLaguMutation {
 	return _u.mutation
 }
 
-// ClearItems clears all "items" edges to the SetlistItem entity.
-func (_u *SetlistUpdate) ClearItems() *SetlistUpdate {
+// ClearItems clears all "items" edges to the DaftarLaguItem entity.
+func (_u *DaftarLaguUpdate) ClearItems() *DaftarLaguUpdate {
 	_u.mutation.ClearItems()
 	return _u
 }
 
-// RemoveItemIDs removes the "items" edge to SetlistItem entities by IDs.
-func (_u *SetlistUpdate) RemoveItemIDs(ids ...uuid.UUID) *SetlistUpdate {
+// RemoveItemIDs removes the "items" edge to DaftarLaguItem entities by IDs.
+func (_u *DaftarLaguUpdate) RemoveItemIDs(ids ...uuid.UUID) *DaftarLaguUpdate {
 	_u.mutation.RemoveItemIDs(ids...)
 	return _u
 }
 
-// RemoveItems removes "items" edges to SetlistItem entities.
-func (_u *SetlistUpdate) RemoveItems(v ...*SetlistItem) *SetlistUpdate {
+// RemoveItems removes "items" edges to DaftarLaguItem entities.
+func (_u *DaftarLaguUpdate) RemoveItems(v ...*DaftarLaguItem) *DaftarLaguUpdate {
 	ids := make([]uuid.UUID, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
@@ -206,7 +206,7 @@ func (_u *SetlistUpdate) RemoveItems(v ...*SetlistItem) *SetlistUpdate {
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
-func (_u *SetlistUpdate) Save(ctx context.Context) (int, error) {
+func (_u *DaftarLaguUpdate) Save(ctx context.Context) (int, error) {
 	if err := _u.defaults(); err != nil {
 		return 0, err
 	}
@@ -214,7 +214,7 @@ func (_u *SetlistUpdate) Save(ctx context.Context) (int, error) {
 }
 
 // SaveX is like Save, but panics if an error occurs.
-func (_u *SetlistUpdate) SaveX(ctx context.Context) int {
+func (_u *DaftarLaguUpdate) SaveX(ctx context.Context) int {
 	affected, err := _u.Save(ctx)
 	if err != nil {
 		panic(err)
@@ -223,45 +223,45 @@ func (_u *SetlistUpdate) SaveX(ctx context.Context) int {
 }
 
 // Exec executes the query.
-func (_u *SetlistUpdate) Exec(ctx context.Context) error {
+func (_u *DaftarLaguUpdate) Exec(ctx context.Context) error {
 	_, err := _u.Save(ctx)
 	return err
 }
 
 // ExecX is like Exec, but panics if an error occurs.
-func (_u *SetlistUpdate) ExecX(ctx context.Context) {
+func (_u *DaftarLaguUpdate) ExecX(ctx context.Context) {
 	if err := _u.Exec(ctx); err != nil {
 		panic(err)
 	}
 }
 
 // defaults sets the default values of the builder before save.
-func (_u *SetlistUpdate) defaults() error {
+func (_u *DaftarLaguUpdate) defaults() error {
 	if _, ok := _u.mutation.UpdatedAt(); !ok {
-		if setlist.UpdateDefaultUpdatedAt == nil {
-			return fmt.Errorf("ent: uninitialized setlist.UpdateDefaultUpdatedAt (forgotten import ent/runtime?)")
+		if daftarlagu.UpdateDefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized daftarlagu.UpdateDefaultUpdatedAt (forgotten import ent/runtime?)")
 		}
-		v := setlist.UpdateDefaultUpdatedAt()
+		v := daftarlagu.UpdateDefaultUpdatedAt()
 		_u.mutation.SetUpdatedAt(v)
 	}
 	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
-func (_u *SetlistUpdate) check() error {
+func (_u *DaftarLaguUpdate) check() error {
 	if v, ok := _u.mutation.Title(); ok {
-		if err := setlist.TitleValidator(v); err != nil {
-			return &ValidationError{Name: "title", err: fmt.Errorf(`ent: validator failed for field "Setlist.title": %w`, err)}
+		if err := daftarlagu.TitleValidator(v); err != nil {
+			return &ValidationError{Name: "title", err: fmt.Errorf(`ent: validator failed for field "DaftarLagu.title": %w`, err)}
 		}
 	}
 	return nil
 }
 
-func (_u *SetlistUpdate) sqlSave(ctx context.Context) (_node int, err error) {
+func (_u *DaftarLaguUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if err := _u.check(); err != nil {
 		return _node, err
 	}
-	_spec := sqlgraph.NewUpdateSpec(setlist.Table, setlist.Columns, sqlgraph.NewFieldSpec(setlist.FieldID, field.TypeUUID))
+	_spec := sqlgraph.NewUpdateSpec(daftarlagu.Table, daftarlagu.Columns, sqlgraph.NewFieldSpec(daftarlagu.FieldID, field.TypeUUID))
 	if ps := _u.mutation.predicates; len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
 			for i := range ps {
@@ -270,53 +270,53 @@ func (_u *SetlistUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
-		_spec.SetField(setlist.FieldUpdatedAt, field.TypeTime, value)
+		_spec.SetField(daftarlagu.FieldUpdatedAt, field.TypeTime, value)
 	}
 	if value, ok := _u.mutation.CreatedBy(); ok {
-		_spec.SetField(setlist.FieldCreatedBy, field.TypeUUID, value)
+		_spec.SetField(daftarlagu.FieldCreatedBy, field.TypeUUID, value)
 	}
 	if _u.mutation.CreatedByCleared() {
-		_spec.ClearField(setlist.FieldCreatedBy, field.TypeUUID)
+		_spec.ClearField(daftarlagu.FieldCreatedBy, field.TypeUUID)
 	}
 	if value, ok := _u.mutation.UpdatedBy(); ok {
-		_spec.SetField(setlist.FieldUpdatedBy, field.TypeUUID, value)
+		_spec.SetField(daftarlagu.FieldUpdatedBy, field.TypeUUID, value)
 	}
 	if _u.mutation.UpdatedByCleared() {
-		_spec.ClearField(setlist.FieldUpdatedBy, field.TypeUUID)
+		_spec.ClearField(daftarlagu.FieldUpdatedBy, field.TypeUUID)
 	}
 	if value, ok := _u.mutation.DeletedAt(); ok {
-		_spec.SetField(setlist.FieldDeletedAt, field.TypeTime, value)
+		_spec.SetField(daftarlagu.FieldDeletedAt, field.TypeTime, value)
 	}
 	if _u.mutation.DeletedAtCleared() {
-		_spec.ClearField(setlist.FieldDeletedAt, field.TypeTime)
+		_spec.ClearField(daftarlagu.FieldDeletedAt, field.TypeTime)
 	}
 	if value, ok := _u.mutation.ParokiID(); ok {
-		_spec.SetField(setlist.FieldParokiID, field.TypeUUID, value)
+		_spec.SetField(daftarlagu.FieldParokiID, field.TypeUUID, value)
 	}
 	if value, ok := _u.mutation.OrgID(); ok {
-		_spec.SetField(setlist.FieldOrgID, field.TypeUUID, value)
+		_spec.SetField(daftarlagu.FieldOrgID, field.TypeUUID, value)
 	}
 	if _u.mutation.OrgIDCleared() {
-		_spec.ClearField(setlist.FieldOrgID, field.TypeUUID)
+		_spec.ClearField(daftarlagu.FieldOrgID, field.TypeUUID)
 	}
 	if value, ok := _u.mutation.Title(); ok {
-		_spec.SetField(setlist.FieldTitle, field.TypeString, value)
+		_spec.SetField(daftarlagu.FieldTitle, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.Description(); ok {
-		_spec.SetField(setlist.FieldDescription, field.TypeString, value)
+		_spec.SetField(daftarlagu.FieldDescription, field.TypeString, value)
 	}
 	if _u.mutation.DescriptionCleared() {
-		_spec.ClearField(setlist.FieldDescription, field.TypeString)
+		_spec.ClearField(daftarlagu.FieldDescription, field.TypeString)
 	}
 	if _u.mutation.ItemsCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   setlist.ItemsTable,
-			Columns: []string{setlist.ItemsColumn},
+			Table:   daftarlagu.ItemsTable,
+			Columns: []string{daftarlagu.ItemsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(setlistitem.FieldID, field.TypeUUID),
+				IDSpec: sqlgraph.NewFieldSpec(daftarlaguitem.FieldID, field.TypeUUID),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
@@ -325,11 +325,11 @@ func (_u *SetlistUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   setlist.ItemsTable,
-			Columns: []string{setlist.ItemsColumn},
+			Table:   daftarlagu.ItemsTable,
+			Columns: []string{daftarlagu.ItemsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(setlistitem.FieldID, field.TypeUUID),
+				IDSpec: sqlgraph.NewFieldSpec(daftarlaguitem.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -341,11 +341,11 @@ func (_u *SetlistUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   setlist.ItemsTable,
-			Columns: []string{setlist.ItemsColumn},
+			Table:   daftarlagu.ItemsTable,
+			Columns: []string{daftarlagu.ItemsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(setlistitem.FieldID, field.TypeUUID),
+				IDSpec: sqlgraph.NewFieldSpec(daftarlaguitem.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -355,7 +355,7 @@ func (_u *SetlistUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
-			err = &NotFoundError{setlist.Label}
+			err = &NotFoundError{daftarlagu.Label}
 		} else if sqlgraph.IsConstraintError(err) {
 			err = &ConstraintError{msg: err.Error(), wrap: err}
 		}
@@ -365,28 +365,28 @@ func (_u *SetlistUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	return _node, nil
 }
 
-// SetlistUpdateOne is the builder for updating a single Setlist entity.
-type SetlistUpdateOne struct {
+// DaftarLaguUpdateOne is the builder for updating a single DaftarLagu entity.
+type DaftarLaguUpdateOne struct {
 	config
 	fields   []string
 	hooks    []Hook
-	mutation *SetlistMutation
+	mutation *DaftarLaguMutation
 }
 
 // SetUpdatedAt sets the "updated_at" field.
-func (_u *SetlistUpdateOne) SetUpdatedAt(v time.Time) *SetlistUpdateOne {
+func (_u *DaftarLaguUpdateOne) SetUpdatedAt(v time.Time) *DaftarLaguUpdateOne {
 	_u.mutation.SetUpdatedAt(v)
 	return _u
 }
 
 // SetCreatedBy sets the "created_by" field.
-func (_u *SetlistUpdateOne) SetCreatedBy(v uuid.UUID) *SetlistUpdateOne {
+func (_u *DaftarLaguUpdateOne) SetCreatedBy(v uuid.UUID) *DaftarLaguUpdateOne {
 	_u.mutation.SetCreatedBy(v)
 	return _u
 }
 
 // SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
-func (_u *SetlistUpdateOne) SetNillableCreatedBy(v *uuid.UUID) *SetlistUpdateOne {
+func (_u *DaftarLaguUpdateOne) SetNillableCreatedBy(v *uuid.UUID) *DaftarLaguUpdateOne {
 	if v != nil {
 		_u.SetCreatedBy(*v)
 	}
@@ -394,19 +394,19 @@ func (_u *SetlistUpdateOne) SetNillableCreatedBy(v *uuid.UUID) *SetlistUpdateOne
 }
 
 // ClearCreatedBy clears the value of the "created_by" field.
-func (_u *SetlistUpdateOne) ClearCreatedBy() *SetlistUpdateOne {
+func (_u *DaftarLaguUpdateOne) ClearCreatedBy() *DaftarLaguUpdateOne {
 	_u.mutation.ClearCreatedBy()
 	return _u
 }
 
 // SetUpdatedBy sets the "updated_by" field.
-func (_u *SetlistUpdateOne) SetUpdatedBy(v uuid.UUID) *SetlistUpdateOne {
+func (_u *DaftarLaguUpdateOne) SetUpdatedBy(v uuid.UUID) *DaftarLaguUpdateOne {
 	_u.mutation.SetUpdatedBy(v)
 	return _u
 }
 
 // SetNillableUpdatedBy sets the "updated_by" field if the given value is not nil.
-func (_u *SetlistUpdateOne) SetNillableUpdatedBy(v *uuid.UUID) *SetlistUpdateOne {
+func (_u *DaftarLaguUpdateOne) SetNillableUpdatedBy(v *uuid.UUID) *DaftarLaguUpdateOne {
 	if v != nil {
 		_u.SetUpdatedBy(*v)
 	}
@@ -414,19 +414,19 @@ func (_u *SetlistUpdateOne) SetNillableUpdatedBy(v *uuid.UUID) *SetlistUpdateOne
 }
 
 // ClearUpdatedBy clears the value of the "updated_by" field.
-func (_u *SetlistUpdateOne) ClearUpdatedBy() *SetlistUpdateOne {
+func (_u *DaftarLaguUpdateOne) ClearUpdatedBy() *DaftarLaguUpdateOne {
 	_u.mutation.ClearUpdatedBy()
 	return _u
 }
 
 // SetDeletedAt sets the "deleted_at" field.
-func (_u *SetlistUpdateOne) SetDeletedAt(v time.Time) *SetlistUpdateOne {
+func (_u *DaftarLaguUpdateOne) SetDeletedAt(v time.Time) *DaftarLaguUpdateOne {
 	_u.mutation.SetDeletedAt(v)
 	return _u
 }
 
 // SetNillableDeletedAt sets the "deleted_at" field if the given value is not nil.
-func (_u *SetlistUpdateOne) SetNillableDeletedAt(v *time.Time) *SetlistUpdateOne {
+func (_u *DaftarLaguUpdateOne) SetNillableDeletedAt(v *time.Time) *DaftarLaguUpdateOne {
 	if v != nil {
 		_u.SetDeletedAt(*v)
 	}
@@ -434,19 +434,19 @@ func (_u *SetlistUpdateOne) SetNillableDeletedAt(v *time.Time) *SetlistUpdateOne
 }
 
 // ClearDeletedAt clears the value of the "deleted_at" field.
-func (_u *SetlistUpdateOne) ClearDeletedAt() *SetlistUpdateOne {
+func (_u *DaftarLaguUpdateOne) ClearDeletedAt() *DaftarLaguUpdateOne {
 	_u.mutation.ClearDeletedAt()
 	return _u
 }
 
 // SetParokiID sets the "paroki_id" field.
-func (_u *SetlistUpdateOne) SetParokiID(v uuid.UUID) *SetlistUpdateOne {
+func (_u *DaftarLaguUpdateOne) SetParokiID(v uuid.UUID) *DaftarLaguUpdateOne {
 	_u.mutation.SetParokiID(v)
 	return _u
 }
 
 // SetNillableParokiID sets the "paroki_id" field if the given value is not nil.
-func (_u *SetlistUpdateOne) SetNillableParokiID(v *uuid.UUID) *SetlistUpdateOne {
+func (_u *DaftarLaguUpdateOne) SetNillableParokiID(v *uuid.UUID) *DaftarLaguUpdateOne {
 	if v != nil {
 		_u.SetParokiID(*v)
 	}
@@ -454,13 +454,13 @@ func (_u *SetlistUpdateOne) SetNillableParokiID(v *uuid.UUID) *SetlistUpdateOne 
 }
 
 // SetOrgID sets the "org_id" field.
-func (_u *SetlistUpdateOne) SetOrgID(v uuid.UUID) *SetlistUpdateOne {
+func (_u *DaftarLaguUpdateOne) SetOrgID(v uuid.UUID) *DaftarLaguUpdateOne {
 	_u.mutation.SetOrgID(v)
 	return _u
 }
 
 // SetNillableOrgID sets the "org_id" field if the given value is not nil.
-func (_u *SetlistUpdateOne) SetNillableOrgID(v *uuid.UUID) *SetlistUpdateOne {
+func (_u *DaftarLaguUpdateOne) SetNillableOrgID(v *uuid.UUID) *DaftarLaguUpdateOne {
 	if v != nil {
 		_u.SetOrgID(*v)
 	}
@@ -468,19 +468,19 @@ func (_u *SetlistUpdateOne) SetNillableOrgID(v *uuid.UUID) *SetlistUpdateOne {
 }
 
 // ClearOrgID clears the value of the "org_id" field.
-func (_u *SetlistUpdateOne) ClearOrgID() *SetlistUpdateOne {
+func (_u *DaftarLaguUpdateOne) ClearOrgID() *DaftarLaguUpdateOne {
 	_u.mutation.ClearOrgID()
 	return _u
 }
 
 // SetTitle sets the "title" field.
-func (_u *SetlistUpdateOne) SetTitle(v string) *SetlistUpdateOne {
+func (_u *DaftarLaguUpdateOne) SetTitle(v string) *DaftarLaguUpdateOne {
 	_u.mutation.SetTitle(v)
 	return _u
 }
 
 // SetNillableTitle sets the "title" field if the given value is not nil.
-func (_u *SetlistUpdateOne) SetNillableTitle(v *string) *SetlistUpdateOne {
+func (_u *DaftarLaguUpdateOne) SetNillableTitle(v *string) *DaftarLaguUpdateOne {
 	if v != nil {
 		_u.SetTitle(*v)
 	}
@@ -488,13 +488,13 @@ func (_u *SetlistUpdateOne) SetNillableTitle(v *string) *SetlistUpdateOne {
 }
 
 // SetDescription sets the "description" field.
-func (_u *SetlistUpdateOne) SetDescription(v string) *SetlistUpdateOne {
+func (_u *DaftarLaguUpdateOne) SetDescription(v string) *DaftarLaguUpdateOne {
 	_u.mutation.SetDescription(v)
 	return _u
 }
 
 // SetNillableDescription sets the "description" field if the given value is not nil.
-func (_u *SetlistUpdateOne) SetNillableDescription(v *string) *SetlistUpdateOne {
+func (_u *DaftarLaguUpdateOne) SetNillableDescription(v *string) *DaftarLaguUpdateOne {
 	if v != nil {
 		_u.SetDescription(*v)
 	}
@@ -502,19 +502,19 @@ func (_u *SetlistUpdateOne) SetNillableDescription(v *string) *SetlistUpdateOne 
 }
 
 // ClearDescription clears the value of the "description" field.
-func (_u *SetlistUpdateOne) ClearDescription() *SetlistUpdateOne {
+func (_u *DaftarLaguUpdateOne) ClearDescription() *DaftarLaguUpdateOne {
 	_u.mutation.ClearDescription()
 	return _u
 }
 
-// AddItemIDs adds the "items" edge to the SetlistItem entity by IDs.
-func (_u *SetlistUpdateOne) AddItemIDs(ids ...uuid.UUID) *SetlistUpdateOne {
+// AddItemIDs adds the "items" edge to the DaftarLaguItem entity by IDs.
+func (_u *DaftarLaguUpdateOne) AddItemIDs(ids ...uuid.UUID) *DaftarLaguUpdateOne {
 	_u.mutation.AddItemIDs(ids...)
 	return _u
 }
 
-// AddItems adds the "items" edges to the SetlistItem entity.
-func (_u *SetlistUpdateOne) AddItems(v ...*SetlistItem) *SetlistUpdateOne {
+// AddItems adds the "items" edges to the DaftarLaguItem entity.
+func (_u *DaftarLaguUpdateOne) AddItems(v ...*DaftarLaguItem) *DaftarLaguUpdateOne {
 	ids := make([]uuid.UUID, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
@@ -522,25 +522,25 @@ func (_u *SetlistUpdateOne) AddItems(v ...*SetlistItem) *SetlistUpdateOne {
 	return _u.AddItemIDs(ids...)
 }
 
-// Mutation returns the SetlistMutation object of the builder.
-func (_u *SetlistUpdateOne) Mutation() *SetlistMutation {
+// Mutation returns the DaftarLaguMutation object of the builder.
+func (_u *DaftarLaguUpdateOne) Mutation() *DaftarLaguMutation {
 	return _u.mutation
 }
 
-// ClearItems clears all "items" edges to the SetlistItem entity.
-func (_u *SetlistUpdateOne) ClearItems() *SetlistUpdateOne {
+// ClearItems clears all "items" edges to the DaftarLaguItem entity.
+func (_u *DaftarLaguUpdateOne) ClearItems() *DaftarLaguUpdateOne {
 	_u.mutation.ClearItems()
 	return _u
 }
 
-// RemoveItemIDs removes the "items" edge to SetlistItem entities by IDs.
-func (_u *SetlistUpdateOne) RemoveItemIDs(ids ...uuid.UUID) *SetlistUpdateOne {
+// RemoveItemIDs removes the "items" edge to DaftarLaguItem entities by IDs.
+func (_u *DaftarLaguUpdateOne) RemoveItemIDs(ids ...uuid.UUID) *DaftarLaguUpdateOne {
 	_u.mutation.RemoveItemIDs(ids...)
 	return _u
 }
 
-// RemoveItems removes "items" edges to SetlistItem entities.
-func (_u *SetlistUpdateOne) RemoveItems(v ...*SetlistItem) *SetlistUpdateOne {
+// RemoveItems removes "items" edges to DaftarLaguItem entities.
+func (_u *DaftarLaguUpdateOne) RemoveItems(v ...*DaftarLaguItem) *DaftarLaguUpdateOne {
 	ids := make([]uuid.UUID, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
@@ -548,21 +548,21 @@ func (_u *SetlistUpdateOne) RemoveItems(v ...*SetlistItem) *SetlistUpdateOne {
 	return _u.RemoveItemIDs(ids...)
 }
 
-// Where appends a list predicates to the SetlistUpdate builder.
-func (_u *SetlistUpdateOne) Where(ps ...predicate.Setlist) *SetlistUpdateOne {
+// Where appends a list predicates to the DaftarLaguUpdate builder.
+func (_u *DaftarLaguUpdateOne) Where(ps ...predicate.DaftarLagu) *DaftarLaguUpdateOne {
 	_u.mutation.Where(ps...)
 	return _u
 }
 
 // Select allows selecting one or more fields (columns) of the returned entity.
 // The default is selecting all fields defined in the entity schema.
-func (_u *SetlistUpdateOne) Select(field string, fields ...string) *SetlistUpdateOne {
+func (_u *DaftarLaguUpdateOne) Select(field string, fields ...string) *DaftarLaguUpdateOne {
 	_u.fields = append([]string{field}, fields...)
 	return _u
 }
 
-// Save executes the query and returns the updated Setlist entity.
-func (_u *SetlistUpdateOne) Save(ctx context.Context) (*Setlist, error) {
+// Save executes the query and returns the updated DaftarLagu entity.
+func (_u *DaftarLaguUpdateOne) Save(ctx context.Context) (*DaftarLagu, error) {
 	if err := _u.defaults(); err != nil {
 		return nil, err
 	}
@@ -570,7 +570,7 @@ func (_u *SetlistUpdateOne) Save(ctx context.Context) (*Setlist, error) {
 }
 
 // SaveX is like Save, but panics if an error occurs.
-func (_u *SetlistUpdateOne) SaveX(ctx context.Context) *Setlist {
+func (_u *DaftarLaguUpdateOne) SaveX(ctx context.Context) *DaftarLagu {
 	node, err := _u.Save(ctx)
 	if err != nil {
 		panic(err)
@@ -579,58 +579,58 @@ func (_u *SetlistUpdateOne) SaveX(ctx context.Context) *Setlist {
 }
 
 // Exec executes the query on the entity.
-func (_u *SetlistUpdateOne) Exec(ctx context.Context) error {
+func (_u *DaftarLaguUpdateOne) Exec(ctx context.Context) error {
 	_, err := _u.Save(ctx)
 	return err
 }
 
 // ExecX is like Exec, but panics if an error occurs.
-func (_u *SetlistUpdateOne) ExecX(ctx context.Context) {
+func (_u *DaftarLaguUpdateOne) ExecX(ctx context.Context) {
 	if err := _u.Exec(ctx); err != nil {
 		panic(err)
 	}
 }
 
 // defaults sets the default values of the builder before save.
-func (_u *SetlistUpdateOne) defaults() error {
+func (_u *DaftarLaguUpdateOne) defaults() error {
 	if _, ok := _u.mutation.UpdatedAt(); !ok {
-		if setlist.UpdateDefaultUpdatedAt == nil {
-			return fmt.Errorf("ent: uninitialized setlist.UpdateDefaultUpdatedAt (forgotten import ent/runtime?)")
+		if daftarlagu.UpdateDefaultUpdatedAt == nil {
+			return fmt.Errorf("ent: uninitialized daftarlagu.UpdateDefaultUpdatedAt (forgotten import ent/runtime?)")
 		}
-		v := setlist.UpdateDefaultUpdatedAt()
+		v := daftarlagu.UpdateDefaultUpdatedAt()
 		_u.mutation.SetUpdatedAt(v)
 	}
 	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
-func (_u *SetlistUpdateOne) check() error {
+func (_u *DaftarLaguUpdateOne) check() error {
 	if v, ok := _u.mutation.Title(); ok {
-		if err := setlist.TitleValidator(v); err != nil {
-			return &ValidationError{Name: "title", err: fmt.Errorf(`ent: validator failed for field "Setlist.title": %w`, err)}
+		if err := daftarlagu.TitleValidator(v); err != nil {
+			return &ValidationError{Name: "title", err: fmt.Errorf(`ent: validator failed for field "DaftarLagu.title": %w`, err)}
 		}
 	}
 	return nil
 }
 
-func (_u *SetlistUpdateOne) sqlSave(ctx context.Context) (_node *Setlist, err error) {
+func (_u *DaftarLaguUpdateOne) sqlSave(ctx context.Context) (_node *DaftarLagu, err error) {
 	if err := _u.check(); err != nil {
 		return _node, err
 	}
-	_spec := sqlgraph.NewUpdateSpec(setlist.Table, setlist.Columns, sqlgraph.NewFieldSpec(setlist.FieldID, field.TypeUUID))
+	_spec := sqlgraph.NewUpdateSpec(daftarlagu.Table, daftarlagu.Columns, sqlgraph.NewFieldSpec(daftarlagu.FieldID, field.TypeUUID))
 	id, ok := _u.mutation.ID()
 	if !ok {
-		return nil, &ValidationError{Name: "id", err: errors.New(`ent: missing "Setlist.id" for update`)}
+		return nil, &ValidationError{Name: "id", err: errors.New(`ent: missing "DaftarLagu.id" for update`)}
 	}
 	_spec.Node.ID.Value = id
 	if fields := _u.fields; len(fields) > 0 {
 		_spec.Node.Columns = make([]string, 0, len(fields))
-		_spec.Node.Columns = append(_spec.Node.Columns, setlist.FieldID)
+		_spec.Node.Columns = append(_spec.Node.Columns, daftarlagu.FieldID)
 		for _, f := range fields {
-			if !setlist.ValidColumn(f) {
+			if !daftarlagu.ValidColumn(f) {
 				return nil, &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 			}
-			if f != setlist.FieldID {
+			if f != daftarlagu.FieldID {
 				_spec.Node.Columns = append(_spec.Node.Columns, f)
 			}
 		}
@@ -643,53 +643,53 @@ func (_u *SetlistUpdateOne) sqlSave(ctx context.Context) (_node *Setlist, err er
 		}
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
-		_spec.SetField(setlist.FieldUpdatedAt, field.TypeTime, value)
+		_spec.SetField(daftarlagu.FieldUpdatedAt, field.TypeTime, value)
 	}
 	if value, ok := _u.mutation.CreatedBy(); ok {
-		_spec.SetField(setlist.FieldCreatedBy, field.TypeUUID, value)
+		_spec.SetField(daftarlagu.FieldCreatedBy, field.TypeUUID, value)
 	}
 	if _u.mutation.CreatedByCleared() {
-		_spec.ClearField(setlist.FieldCreatedBy, field.TypeUUID)
+		_spec.ClearField(daftarlagu.FieldCreatedBy, field.TypeUUID)
 	}
 	if value, ok := _u.mutation.UpdatedBy(); ok {
-		_spec.SetField(setlist.FieldUpdatedBy, field.TypeUUID, value)
+		_spec.SetField(daftarlagu.FieldUpdatedBy, field.TypeUUID, value)
 	}
 	if _u.mutation.UpdatedByCleared() {
-		_spec.ClearField(setlist.FieldUpdatedBy, field.TypeUUID)
+		_spec.ClearField(daftarlagu.FieldUpdatedBy, field.TypeUUID)
 	}
 	if value, ok := _u.mutation.DeletedAt(); ok {
-		_spec.SetField(setlist.FieldDeletedAt, field.TypeTime, value)
+		_spec.SetField(daftarlagu.FieldDeletedAt, field.TypeTime, value)
 	}
 	if _u.mutation.DeletedAtCleared() {
-		_spec.ClearField(setlist.FieldDeletedAt, field.TypeTime)
+		_spec.ClearField(daftarlagu.FieldDeletedAt, field.TypeTime)
 	}
 	if value, ok := _u.mutation.ParokiID(); ok {
-		_spec.SetField(setlist.FieldParokiID, field.TypeUUID, value)
+		_spec.SetField(daftarlagu.FieldParokiID, field.TypeUUID, value)
 	}
 	if value, ok := _u.mutation.OrgID(); ok {
-		_spec.SetField(setlist.FieldOrgID, field.TypeUUID, value)
+		_spec.SetField(daftarlagu.FieldOrgID, field.TypeUUID, value)
 	}
 	if _u.mutation.OrgIDCleared() {
-		_spec.ClearField(setlist.FieldOrgID, field.TypeUUID)
+		_spec.ClearField(daftarlagu.FieldOrgID, field.TypeUUID)
 	}
 	if value, ok := _u.mutation.Title(); ok {
-		_spec.SetField(setlist.FieldTitle, field.TypeString, value)
+		_spec.SetField(daftarlagu.FieldTitle, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.Description(); ok {
-		_spec.SetField(setlist.FieldDescription, field.TypeString, value)
+		_spec.SetField(daftarlagu.FieldDescription, field.TypeString, value)
 	}
 	if _u.mutation.DescriptionCleared() {
-		_spec.ClearField(setlist.FieldDescription, field.TypeString)
+		_spec.ClearField(daftarlagu.FieldDescription, field.TypeString)
 	}
 	if _u.mutation.ItemsCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   setlist.ItemsTable,
-			Columns: []string{setlist.ItemsColumn},
+			Table:   daftarlagu.ItemsTable,
+			Columns: []string{daftarlagu.ItemsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(setlistitem.FieldID, field.TypeUUID),
+				IDSpec: sqlgraph.NewFieldSpec(daftarlaguitem.FieldID, field.TypeUUID),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
@@ -698,11 +698,11 @@ func (_u *SetlistUpdateOne) sqlSave(ctx context.Context) (_node *Setlist, err er
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   setlist.ItemsTable,
-			Columns: []string{setlist.ItemsColumn},
+			Table:   daftarlagu.ItemsTable,
+			Columns: []string{daftarlagu.ItemsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(setlistitem.FieldID, field.TypeUUID),
+				IDSpec: sqlgraph.NewFieldSpec(daftarlaguitem.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -714,11 +714,11 @@ func (_u *SetlistUpdateOne) sqlSave(ctx context.Context) (_node *Setlist, err er
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   setlist.ItemsTable,
-			Columns: []string{setlist.ItemsColumn},
+			Table:   daftarlagu.ItemsTable,
+			Columns: []string{daftarlagu.ItemsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(setlistitem.FieldID, field.TypeUUID),
+				IDSpec: sqlgraph.NewFieldSpec(daftarlaguitem.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -726,12 +726,12 @@ func (_u *SetlistUpdateOne) sqlSave(ctx context.Context) (_node *Setlist, err er
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
-	_node = &Setlist{config: _u.config}
+	_node = &DaftarLagu{config: _u.config}
 	_spec.Assign = _node.assignValues
 	_spec.ScanValues = _node.scanValues
 	if err = sqlgraph.UpdateNode(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
-			err = &NotFoundError{setlist.Label}
+			err = &NotFoundError{daftarlagu.Label}
 		} else if sqlgraph.IsConstraintError(err) {
 			err = &ConstraintError{msg: err.Error(), wrap: err}
 		}

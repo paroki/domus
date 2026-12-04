@@ -12,58 +12,58 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
+	"github.com/paroki/domus/ent/daftarlagu"
+	"github.com/paroki/domus/ent/daftarlaguitem"
 	"github.com/paroki/domus/ent/predicate"
-	"github.com/paroki/domus/ent/setlist"
-	"github.com/paroki/domus/ent/setlistitem"
 )
 
-// SetlistItemQuery is the builder for querying SetlistItem entities.
-type SetlistItemQuery struct {
+// DaftarLaguItemQuery is the builder for querying DaftarLaguItem entities.
+type DaftarLaguItemQuery struct {
 	config
-	ctx         *QueryContext
-	order       []setlistitem.OrderOption
-	inters      []Interceptor
-	predicates  []predicate.SetlistItem
-	withSetlist *SetlistQuery
+	ctx            *QueryContext
+	order          []daftarlaguitem.OrderOption
+	inters         []Interceptor
+	predicates     []predicate.DaftarLaguItem
+	withDaftarLagu *DaftarLaguQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
 }
 
-// Where adds a new predicate for the SetlistItemQuery builder.
-func (_q *SetlistItemQuery) Where(ps ...predicate.SetlistItem) *SetlistItemQuery {
+// Where adds a new predicate for the DaftarLaguItemQuery builder.
+func (_q *DaftarLaguItemQuery) Where(ps ...predicate.DaftarLaguItem) *DaftarLaguItemQuery {
 	_q.predicates = append(_q.predicates, ps...)
 	return _q
 }
 
 // Limit the number of records to be returned by this query.
-func (_q *SetlistItemQuery) Limit(limit int) *SetlistItemQuery {
+func (_q *DaftarLaguItemQuery) Limit(limit int) *DaftarLaguItemQuery {
 	_q.ctx.Limit = &limit
 	return _q
 }
 
 // Offset to start from.
-func (_q *SetlistItemQuery) Offset(offset int) *SetlistItemQuery {
+func (_q *DaftarLaguItemQuery) Offset(offset int) *DaftarLaguItemQuery {
 	_q.ctx.Offset = &offset
 	return _q
 }
 
 // Unique configures the query builder to filter duplicate records on query.
 // By default, unique is set to true, and can be disabled using this method.
-func (_q *SetlistItemQuery) Unique(unique bool) *SetlistItemQuery {
+func (_q *DaftarLaguItemQuery) Unique(unique bool) *DaftarLaguItemQuery {
 	_q.ctx.Unique = &unique
 	return _q
 }
 
 // Order specifies how the records should be ordered.
-func (_q *SetlistItemQuery) Order(o ...setlistitem.OrderOption) *SetlistItemQuery {
+func (_q *DaftarLaguItemQuery) Order(o ...daftarlaguitem.OrderOption) *DaftarLaguItemQuery {
 	_q.order = append(_q.order, o...)
 	return _q
 }
 
-// QuerySetlist chains the current query on the "setlist" edge.
-func (_q *SetlistItemQuery) QuerySetlist() *SetlistQuery {
-	query := (&SetlistClient{config: _q.config}).Query()
+// QueryDaftarLagu chains the current query on the "daftar_lagu" edge.
+func (_q *DaftarLaguItemQuery) QueryDaftarLagu() *DaftarLaguQuery {
+	query := (&DaftarLaguClient{config: _q.config}).Query()
 	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
@@ -73,9 +73,9 @@ func (_q *SetlistItemQuery) QuerySetlist() *SetlistQuery {
 			return nil, err
 		}
 		step := sqlgraph.NewStep(
-			sqlgraph.From(setlistitem.Table, setlistitem.FieldID, selector),
-			sqlgraph.To(setlist.Table, setlist.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, setlistitem.SetlistTable, setlistitem.SetlistColumn),
+			sqlgraph.From(daftarlaguitem.Table, daftarlaguitem.FieldID, selector),
+			sqlgraph.To(daftarlagu.Table, daftarlagu.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, daftarlaguitem.DaftarLaguTable, daftarlaguitem.DaftarLaguColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -83,21 +83,21 @@ func (_q *SetlistItemQuery) QuerySetlist() *SetlistQuery {
 	return query
 }
 
-// First returns the first SetlistItem entity from the query.
-// Returns a *NotFoundError when no SetlistItem was found.
-func (_q *SetlistItemQuery) First(ctx context.Context) (*SetlistItem, error) {
+// First returns the first DaftarLaguItem entity from the query.
+// Returns a *NotFoundError when no DaftarLaguItem was found.
+func (_q *DaftarLaguItemQuery) First(ctx context.Context) (*DaftarLaguItem, error) {
 	nodes, err := _q.Limit(1).All(setContextOp(ctx, _q.ctx, ent.OpQueryFirst))
 	if err != nil {
 		return nil, err
 	}
 	if len(nodes) == 0 {
-		return nil, &NotFoundError{setlistitem.Label}
+		return nil, &NotFoundError{daftarlaguitem.Label}
 	}
 	return nodes[0], nil
 }
 
 // FirstX is like First, but panics if an error occurs.
-func (_q *SetlistItemQuery) FirstX(ctx context.Context) *SetlistItem {
+func (_q *DaftarLaguItemQuery) FirstX(ctx context.Context) *DaftarLaguItem {
 	node, err := _q.First(ctx)
 	if err != nil && !IsNotFound(err) {
 		panic(err)
@@ -105,22 +105,22 @@ func (_q *SetlistItemQuery) FirstX(ctx context.Context) *SetlistItem {
 	return node
 }
 
-// FirstID returns the first SetlistItem ID from the query.
-// Returns a *NotFoundError when no SetlistItem ID was found.
-func (_q *SetlistItemQuery) FirstID(ctx context.Context) (id uuid.UUID, err error) {
+// FirstID returns the first DaftarLaguItem ID from the query.
+// Returns a *NotFoundError when no DaftarLaguItem ID was found.
+func (_q *DaftarLaguItemQuery) FirstID(ctx context.Context) (id uuid.UUID, err error) {
 	var ids []uuid.UUID
 	if ids, err = _q.Limit(1).IDs(setContextOp(ctx, _q.ctx, ent.OpQueryFirstID)); err != nil {
 		return
 	}
 	if len(ids) == 0 {
-		err = &NotFoundError{setlistitem.Label}
+		err = &NotFoundError{daftarlaguitem.Label}
 		return
 	}
 	return ids[0], nil
 }
 
 // FirstIDX is like FirstID, but panics if an error occurs.
-func (_q *SetlistItemQuery) FirstIDX(ctx context.Context) uuid.UUID {
+func (_q *DaftarLaguItemQuery) FirstIDX(ctx context.Context) uuid.UUID {
 	id, err := _q.FirstID(ctx)
 	if err != nil && !IsNotFound(err) {
 		panic(err)
@@ -128,10 +128,10 @@ func (_q *SetlistItemQuery) FirstIDX(ctx context.Context) uuid.UUID {
 	return id
 }
 
-// Only returns a single SetlistItem entity found by the query, ensuring it only returns one.
-// Returns a *NotSingularError when more than one SetlistItem entity is found.
-// Returns a *NotFoundError when no SetlistItem entities are found.
-func (_q *SetlistItemQuery) Only(ctx context.Context) (*SetlistItem, error) {
+// Only returns a single DaftarLaguItem entity found by the query, ensuring it only returns one.
+// Returns a *NotSingularError when more than one DaftarLaguItem entity is found.
+// Returns a *NotFoundError when no DaftarLaguItem entities are found.
+func (_q *DaftarLaguItemQuery) Only(ctx context.Context) (*DaftarLaguItem, error) {
 	nodes, err := _q.Limit(2).All(setContextOp(ctx, _q.ctx, ent.OpQueryOnly))
 	if err != nil {
 		return nil, err
@@ -140,14 +140,14 @@ func (_q *SetlistItemQuery) Only(ctx context.Context) (*SetlistItem, error) {
 	case 1:
 		return nodes[0], nil
 	case 0:
-		return nil, &NotFoundError{setlistitem.Label}
+		return nil, &NotFoundError{daftarlaguitem.Label}
 	default:
-		return nil, &NotSingularError{setlistitem.Label}
+		return nil, &NotSingularError{daftarlaguitem.Label}
 	}
 }
 
 // OnlyX is like Only, but panics if an error occurs.
-func (_q *SetlistItemQuery) OnlyX(ctx context.Context) *SetlistItem {
+func (_q *DaftarLaguItemQuery) OnlyX(ctx context.Context) *DaftarLaguItem {
 	node, err := _q.Only(ctx)
 	if err != nil {
 		panic(err)
@@ -155,10 +155,10 @@ func (_q *SetlistItemQuery) OnlyX(ctx context.Context) *SetlistItem {
 	return node
 }
 
-// OnlyID is like Only, but returns the only SetlistItem ID in the query.
-// Returns a *NotSingularError when more than one SetlistItem ID is found.
+// OnlyID is like Only, but returns the only DaftarLaguItem ID in the query.
+// Returns a *NotSingularError when more than one DaftarLaguItem ID is found.
 // Returns a *NotFoundError when no entities are found.
-func (_q *SetlistItemQuery) OnlyID(ctx context.Context) (id uuid.UUID, err error) {
+func (_q *DaftarLaguItemQuery) OnlyID(ctx context.Context) (id uuid.UUID, err error) {
 	var ids []uuid.UUID
 	if ids, err = _q.Limit(2).IDs(setContextOp(ctx, _q.ctx, ent.OpQueryOnlyID)); err != nil {
 		return
@@ -167,15 +167,15 @@ func (_q *SetlistItemQuery) OnlyID(ctx context.Context) (id uuid.UUID, err error
 	case 1:
 		id = ids[0]
 	case 0:
-		err = &NotFoundError{setlistitem.Label}
+		err = &NotFoundError{daftarlaguitem.Label}
 	default:
-		err = &NotSingularError{setlistitem.Label}
+		err = &NotSingularError{daftarlaguitem.Label}
 	}
 	return
 }
 
 // OnlyIDX is like OnlyID, but panics if an error occurs.
-func (_q *SetlistItemQuery) OnlyIDX(ctx context.Context) uuid.UUID {
+func (_q *DaftarLaguItemQuery) OnlyIDX(ctx context.Context) uuid.UUID {
 	id, err := _q.OnlyID(ctx)
 	if err != nil {
 		panic(err)
@@ -183,18 +183,18 @@ func (_q *SetlistItemQuery) OnlyIDX(ctx context.Context) uuid.UUID {
 	return id
 }
 
-// All executes the query and returns a list of SetlistItems.
-func (_q *SetlistItemQuery) All(ctx context.Context) ([]*SetlistItem, error) {
+// All executes the query and returns a list of DaftarLaguItems.
+func (_q *DaftarLaguItemQuery) All(ctx context.Context) ([]*DaftarLaguItem, error) {
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryAll)
 	if err := _q.prepareQuery(ctx); err != nil {
 		return nil, err
 	}
-	qr := querierAll[[]*SetlistItem, *SetlistItemQuery]()
-	return withInterceptors[[]*SetlistItem](ctx, _q, qr, _q.inters)
+	qr := querierAll[[]*DaftarLaguItem, *DaftarLaguItemQuery]()
+	return withInterceptors[[]*DaftarLaguItem](ctx, _q, qr, _q.inters)
 }
 
 // AllX is like All, but panics if an error occurs.
-func (_q *SetlistItemQuery) AllX(ctx context.Context) []*SetlistItem {
+func (_q *DaftarLaguItemQuery) AllX(ctx context.Context) []*DaftarLaguItem {
 	nodes, err := _q.All(ctx)
 	if err != nil {
 		panic(err)
@@ -202,20 +202,20 @@ func (_q *SetlistItemQuery) AllX(ctx context.Context) []*SetlistItem {
 	return nodes
 }
 
-// IDs executes the query and returns a list of SetlistItem IDs.
-func (_q *SetlistItemQuery) IDs(ctx context.Context) (ids []uuid.UUID, err error) {
+// IDs executes the query and returns a list of DaftarLaguItem IDs.
+func (_q *DaftarLaguItemQuery) IDs(ctx context.Context) (ids []uuid.UUID, err error) {
 	if _q.ctx.Unique == nil && _q.path != nil {
 		_q.Unique(true)
 	}
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryIDs)
-	if err = _q.Select(setlistitem.FieldID).Scan(ctx, &ids); err != nil {
+	if err = _q.Select(daftarlaguitem.FieldID).Scan(ctx, &ids); err != nil {
 		return nil, err
 	}
 	return ids, nil
 }
 
 // IDsX is like IDs, but panics if an error occurs.
-func (_q *SetlistItemQuery) IDsX(ctx context.Context) []uuid.UUID {
+func (_q *DaftarLaguItemQuery) IDsX(ctx context.Context) []uuid.UUID {
 	ids, err := _q.IDs(ctx)
 	if err != nil {
 		panic(err)
@@ -224,16 +224,16 @@ func (_q *SetlistItemQuery) IDsX(ctx context.Context) []uuid.UUID {
 }
 
 // Count returns the count of the given query.
-func (_q *SetlistItemQuery) Count(ctx context.Context) (int, error) {
+func (_q *DaftarLaguItemQuery) Count(ctx context.Context) (int, error) {
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryCount)
 	if err := _q.prepareQuery(ctx); err != nil {
 		return 0, err
 	}
-	return withInterceptors[int](ctx, _q, querierCount[*SetlistItemQuery](), _q.inters)
+	return withInterceptors[int](ctx, _q, querierCount[*DaftarLaguItemQuery](), _q.inters)
 }
 
 // CountX is like Count, but panics if an error occurs.
-func (_q *SetlistItemQuery) CountX(ctx context.Context) int {
+func (_q *DaftarLaguItemQuery) CountX(ctx context.Context) int {
 	count, err := _q.Count(ctx)
 	if err != nil {
 		panic(err)
@@ -242,7 +242,7 @@ func (_q *SetlistItemQuery) CountX(ctx context.Context) int {
 }
 
 // Exist returns true if the query has elements in the graph.
-func (_q *SetlistItemQuery) Exist(ctx context.Context) (bool, error) {
+func (_q *DaftarLaguItemQuery) Exist(ctx context.Context) (bool, error) {
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryExist)
 	switch _, err := _q.FirstID(ctx); {
 	case IsNotFound(err):
@@ -255,7 +255,7 @@ func (_q *SetlistItemQuery) Exist(ctx context.Context) (bool, error) {
 }
 
 // ExistX is like Exist, but panics if an error occurs.
-func (_q *SetlistItemQuery) ExistX(ctx context.Context) bool {
+func (_q *DaftarLaguItemQuery) ExistX(ctx context.Context) bool {
 	exist, err := _q.Exist(ctx)
 	if err != nil {
 		panic(err)
@@ -263,33 +263,33 @@ func (_q *SetlistItemQuery) ExistX(ctx context.Context) bool {
 	return exist
 }
 
-// Clone returns a duplicate of the SetlistItemQuery builder, including all associated steps. It can be
+// Clone returns a duplicate of the DaftarLaguItemQuery builder, including all associated steps. It can be
 // used to prepare common query builders and use them differently after the clone is made.
-func (_q *SetlistItemQuery) Clone() *SetlistItemQuery {
+func (_q *DaftarLaguItemQuery) Clone() *DaftarLaguItemQuery {
 	if _q == nil {
 		return nil
 	}
-	return &SetlistItemQuery{
-		config:      _q.config,
-		ctx:         _q.ctx.Clone(),
-		order:       append([]setlistitem.OrderOption{}, _q.order...),
-		inters:      append([]Interceptor{}, _q.inters...),
-		predicates:  append([]predicate.SetlistItem{}, _q.predicates...),
-		withSetlist: _q.withSetlist.Clone(),
+	return &DaftarLaguItemQuery{
+		config:         _q.config,
+		ctx:            _q.ctx.Clone(),
+		order:          append([]daftarlaguitem.OrderOption{}, _q.order...),
+		inters:         append([]Interceptor{}, _q.inters...),
+		predicates:     append([]predicate.DaftarLaguItem{}, _q.predicates...),
+		withDaftarLagu: _q.withDaftarLagu.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
 	}
 }
 
-// WithSetlist tells the query-builder to eager-load the nodes that are connected to
-// the "setlist" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *SetlistItemQuery) WithSetlist(opts ...func(*SetlistQuery)) *SetlistItemQuery {
-	query := (&SetlistClient{config: _q.config}).Query()
+// WithDaftarLagu tells the query-builder to eager-load the nodes that are connected to
+// the "daftar_lagu" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *DaftarLaguItemQuery) WithDaftarLagu(opts ...func(*DaftarLaguQuery)) *DaftarLaguItemQuery {
+	query := (&DaftarLaguClient{config: _q.config}).Query()
 	for _, opt := range opts {
 		opt(query)
 	}
-	_q.withSetlist = query
+	_q.withDaftarLagu = query
 	return _q
 }
 
@@ -303,15 +303,15 @@ func (_q *SetlistItemQuery) WithSetlist(opts ...func(*SetlistQuery)) *SetlistIte
 //		Count int `json:"count,omitempty"`
 //	}
 //
-//	client.SetlistItem.Query().
-//		GroupBy(setlistitem.FieldCreatedAt).
+//	client.DaftarLaguItem.Query().
+//		GroupBy(daftarlaguitem.FieldCreatedAt).
 //		Aggregate(ent.Count()).
 //		Scan(ctx, &v)
-func (_q *SetlistItemQuery) GroupBy(field string, fields ...string) *SetlistItemGroupBy {
+func (_q *DaftarLaguItemQuery) GroupBy(field string, fields ...string) *DaftarLaguItemGroupBy {
 	_q.ctx.Fields = append([]string{field}, fields...)
-	grbuild := &SetlistItemGroupBy{build: _q}
+	grbuild := &DaftarLaguItemGroupBy{build: _q}
 	grbuild.flds = &_q.ctx.Fields
-	grbuild.label = setlistitem.Label
+	grbuild.label = daftarlaguitem.Label
 	grbuild.scan = grbuild.Scan
 	return grbuild
 }
@@ -325,23 +325,23 @@ func (_q *SetlistItemQuery) GroupBy(field string, fields ...string) *SetlistItem
 //		CreatedAt time.Time `json:"created_at,omitempty"`
 //	}
 //
-//	client.SetlistItem.Query().
-//		Select(setlistitem.FieldCreatedAt).
+//	client.DaftarLaguItem.Query().
+//		Select(daftarlaguitem.FieldCreatedAt).
 //		Scan(ctx, &v)
-func (_q *SetlistItemQuery) Select(fields ...string) *SetlistItemSelect {
+func (_q *DaftarLaguItemQuery) Select(fields ...string) *DaftarLaguItemSelect {
 	_q.ctx.Fields = append(_q.ctx.Fields, fields...)
-	sbuild := &SetlistItemSelect{SetlistItemQuery: _q}
-	sbuild.label = setlistitem.Label
+	sbuild := &DaftarLaguItemSelect{DaftarLaguItemQuery: _q}
+	sbuild.label = daftarlaguitem.Label
 	sbuild.flds, sbuild.scan = &_q.ctx.Fields, sbuild.Scan
 	return sbuild
 }
 
-// Aggregate returns a SetlistItemSelect configured with the given aggregations.
-func (_q *SetlistItemQuery) Aggregate(fns ...AggregateFunc) *SetlistItemSelect {
+// Aggregate returns a DaftarLaguItemSelect configured with the given aggregations.
+func (_q *DaftarLaguItemQuery) Aggregate(fns ...AggregateFunc) *DaftarLaguItemSelect {
 	return _q.Select().Aggregate(fns...)
 }
 
-func (_q *SetlistItemQuery) prepareQuery(ctx context.Context) error {
+func (_q *DaftarLaguItemQuery) prepareQuery(ctx context.Context) error {
 	for _, inter := range _q.inters {
 		if inter == nil {
 			return fmt.Errorf("ent: uninitialized interceptor (forgotten import ent/runtime?)")
@@ -353,7 +353,7 @@ func (_q *SetlistItemQuery) prepareQuery(ctx context.Context) error {
 		}
 	}
 	for _, f := range _q.ctx.Fields {
-		if !setlistitem.ValidColumn(f) {
+		if !daftarlaguitem.ValidColumn(f) {
 			return &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 		}
 	}
@@ -367,19 +367,19 @@ func (_q *SetlistItemQuery) prepareQuery(ctx context.Context) error {
 	return nil
 }
 
-func (_q *SetlistItemQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*SetlistItem, error) {
+func (_q *DaftarLaguItemQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*DaftarLaguItem, error) {
 	var (
-		nodes       = []*SetlistItem{}
+		nodes       = []*DaftarLaguItem{}
 		_spec       = _q.querySpec()
 		loadedTypes = [1]bool{
-			_q.withSetlist != nil,
+			_q.withDaftarLagu != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
-		return (*SetlistItem).scanValues(nil, columns)
+		return (*DaftarLaguItem).scanValues(nil, columns)
 	}
 	_spec.Assign = func(columns []string, values []any) error {
-		node := &SetlistItem{config: _q.config}
+		node := &DaftarLaguItem{config: _q.config}
 		nodes = append(nodes, node)
 		node.Edges.loadedTypes = loadedTypes
 		return node.assignValues(columns, values)
@@ -393,20 +393,20 @@ func (_q *SetlistItemQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*
 	if len(nodes) == 0 {
 		return nodes, nil
 	}
-	if query := _q.withSetlist; query != nil {
-		if err := _q.loadSetlist(ctx, query, nodes, nil,
-			func(n *SetlistItem, e *Setlist) { n.Edges.Setlist = e }); err != nil {
+	if query := _q.withDaftarLagu; query != nil {
+		if err := _q.loadDaftarLagu(ctx, query, nodes, nil,
+			func(n *DaftarLaguItem, e *DaftarLagu) { n.Edges.DaftarLagu = e }); err != nil {
 			return nil, err
 		}
 	}
 	return nodes, nil
 }
 
-func (_q *SetlistItemQuery) loadSetlist(ctx context.Context, query *SetlistQuery, nodes []*SetlistItem, init func(*SetlistItem), assign func(*SetlistItem, *Setlist)) error {
+func (_q *DaftarLaguItemQuery) loadDaftarLagu(ctx context.Context, query *DaftarLaguQuery, nodes []*DaftarLaguItem, init func(*DaftarLaguItem), assign func(*DaftarLaguItem, *DaftarLagu)) error {
 	ids := make([]uuid.UUID, 0, len(nodes))
-	nodeids := make(map[uuid.UUID][]*SetlistItem)
+	nodeids := make(map[uuid.UUID][]*DaftarLaguItem)
 	for i := range nodes {
-		fk := nodes[i].SetlistID
+		fk := nodes[i].DaftarLaguID
 		if _, ok := nodeids[fk]; !ok {
 			ids = append(ids, fk)
 		}
@@ -415,7 +415,7 @@ func (_q *SetlistItemQuery) loadSetlist(ctx context.Context, query *SetlistQuery
 	if len(ids) == 0 {
 		return nil
 	}
-	query.Where(setlist.IDIn(ids...))
+	query.Where(daftarlagu.IDIn(ids...))
 	neighbors, err := query.All(ctx)
 	if err != nil {
 		return err
@@ -423,7 +423,7 @@ func (_q *SetlistItemQuery) loadSetlist(ctx context.Context, query *SetlistQuery
 	for _, n := range neighbors {
 		nodes, ok := nodeids[n.ID]
 		if !ok {
-			return fmt.Errorf(`unexpected foreign-key "setlist_id" returned %v`, n.ID)
+			return fmt.Errorf(`unexpected foreign-key "daftar_lagu_id" returned %v`, n.ID)
 		}
 		for i := range nodes {
 			assign(nodes[i], n)
@@ -432,7 +432,7 @@ func (_q *SetlistItemQuery) loadSetlist(ctx context.Context, query *SetlistQuery
 	return nil
 }
 
-func (_q *SetlistItemQuery) sqlCount(ctx context.Context) (int, error) {
+func (_q *DaftarLaguItemQuery) sqlCount(ctx context.Context) (int, error) {
 	_spec := _q.querySpec()
 	_spec.Node.Columns = _q.ctx.Fields
 	if len(_q.ctx.Fields) > 0 {
@@ -441,8 +441,8 @@ func (_q *SetlistItemQuery) sqlCount(ctx context.Context) (int, error) {
 	return sqlgraph.CountNodes(ctx, _q.driver, _spec)
 }
 
-func (_q *SetlistItemQuery) querySpec() *sqlgraph.QuerySpec {
-	_spec := sqlgraph.NewQuerySpec(setlistitem.Table, setlistitem.Columns, sqlgraph.NewFieldSpec(setlistitem.FieldID, field.TypeUUID))
+func (_q *DaftarLaguItemQuery) querySpec() *sqlgraph.QuerySpec {
+	_spec := sqlgraph.NewQuerySpec(daftarlaguitem.Table, daftarlaguitem.Columns, sqlgraph.NewFieldSpec(daftarlaguitem.FieldID, field.TypeUUID))
 	_spec.From = _q.sql
 	if unique := _q.ctx.Unique; unique != nil {
 		_spec.Unique = *unique
@@ -451,14 +451,14 @@ func (_q *SetlistItemQuery) querySpec() *sqlgraph.QuerySpec {
 	}
 	if fields := _q.ctx.Fields; len(fields) > 0 {
 		_spec.Node.Columns = make([]string, 0, len(fields))
-		_spec.Node.Columns = append(_spec.Node.Columns, setlistitem.FieldID)
+		_spec.Node.Columns = append(_spec.Node.Columns, daftarlaguitem.FieldID)
 		for i := range fields {
-			if fields[i] != setlistitem.FieldID {
+			if fields[i] != daftarlaguitem.FieldID {
 				_spec.Node.Columns = append(_spec.Node.Columns, fields[i])
 			}
 		}
-		if _q.withSetlist != nil {
-			_spec.Node.AddColumnOnce(setlistitem.FieldSetlistID)
+		if _q.withDaftarLagu != nil {
+			_spec.Node.AddColumnOnce(daftarlaguitem.FieldDaftarLaguID)
 		}
 	}
 	if ps := _q.predicates; len(ps) > 0 {
@@ -484,12 +484,12 @@ func (_q *SetlistItemQuery) querySpec() *sqlgraph.QuerySpec {
 	return _spec
 }
 
-func (_q *SetlistItemQuery) sqlQuery(ctx context.Context) *sql.Selector {
+func (_q *DaftarLaguItemQuery) sqlQuery(ctx context.Context) *sql.Selector {
 	builder := sql.Dialect(_q.driver.Dialect())
-	t1 := builder.Table(setlistitem.Table)
+	t1 := builder.Table(daftarlaguitem.Table)
 	columns := _q.ctx.Fields
 	if len(columns) == 0 {
-		columns = setlistitem.Columns
+		columns = daftarlaguitem.Columns
 	}
 	selector := builder.Select(t1.Columns(columns...)...).From(t1)
 	if _q.sql != nil {
@@ -516,28 +516,28 @@ func (_q *SetlistItemQuery) sqlQuery(ctx context.Context) *sql.Selector {
 	return selector
 }
 
-// SetlistItemGroupBy is the group-by builder for SetlistItem entities.
-type SetlistItemGroupBy struct {
+// DaftarLaguItemGroupBy is the group-by builder for DaftarLaguItem entities.
+type DaftarLaguItemGroupBy struct {
 	selector
-	build *SetlistItemQuery
+	build *DaftarLaguItemQuery
 }
 
 // Aggregate adds the given aggregation functions to the group-by query.
-func (_g *SetlistItemGroupBy) Aggregate(fns ...AggregateFunc) *SetlistItemGroupBy {
+func (_g *DaftarLaguItemGroupBy) Aggregate(fns ...AggregateFunc) *DaftarLaguItemGroupBy {
 	_g.fns = append(_g.fns, fns...)
 	return _g
 }
 
 // Scan applies the selector query and scans the result into the given value.
-func (_g *SetlistItemGroupBy) Scan(ctx context.Context, v any) error {
+func (_g *DaftarLaguItemGroupBy) Scan(ctx context.Context, v any) error {
 	ctx = setContextOp(ctx, _g.build.ctx, ent.OpQueryGroupBy)
 	if err := _g.build.prepareQuery(ctx); err != nil {
 		return err
 	}
-	return scanWithInterceptors[*SetlistItemQuery, *SetlistItemGroupBy](ctx, _g.build, _g, _g.build.inters, v)
+	return scanWithInterceptors[*DaftarLaguItemQuery, *DaftarLaguItemGroupBy](ctx, _g.build, _g, _g.build.inters, v)
 }
 
-func (_g *SetlistItemGroupBy) sqlScan(ctx context.Context, root *SetlistItemQuery, v any) error {
+func (_g *DaftarLaguItemGroupBy) sqlScan(ctx context.Context, root *DaftarLaguItemQuery, v any) error {
 	selector := root.sqlQuery(ctx).Select()
 	aggregation := make([]string, 0, len(_g.fns))
 	for _, fn := range _g.fns {
@@ -564,28 +564,28 @@ func (_g *SetlistItemGroupBy) sqlScan(ctx context.Context, root *SetlistItemQuer
 	return sql.ScanSlice(rows, v)
 }
 
-// SetlistItemSelect is the builder for selecting fields of SetlistItem entities.
-type SetlistItemSelect struct {
-	*SetlistItemQuery
+// DaftarLaguItemSelect is the builder for selecting fields of DaftarLaguItem entities.
+type DaftarLaguItemSelect struct {
+	*DaftarLaguItemQuery
 	selector
 }
 
 // Aggregate adds the given aggregation functions to the selector query.
-func (_s *SetlistItemSelect) Aggregate(fns ...AggregateFunc) *SetlistItemSelect {
+func (_s *DaftarLaguItemSelect) Aggregate(fns ...AggregateFunc) *DaftarLaguItemSelect {
 	_s.fns = append(_s.fns, fns...)
 	return _s
 }
 
 // Scan applies the selector query and scans the result into the given value.
-func (_s *SetlistItemSelect) Scan(ctx context.Context, v any) error {
+func (_s *DaftarLaguItemSelect) Scan(ctx context.Context, v any) error {
 	ctx = setContextOp(ctx, _s.ctx, ent.OpQuerySelect)
 	if err := _s.prepareQuery(ctx); err != nil {
 		return err
 	}
-	return scanWithInterceptors[*SetlistItemQuery, *SetlistItemSelect](ctx, _s.SetlistItemQuery, _s, _s.inters, v)
+	return scanWithInterceptors[*DaftarLaguItemQuery, *DaftarLaguItemSelect](ctx, _s.DaftarLaguItemQuery, _s, _s.inters, v)
 }
 
-func (_s *SetlistItemSelect) sqlScan(ctx context.Context, root *SetlistItemQuery, v any) error {
+func (_s *DaftarLaguItemSelect) sqlScan(ctx context.Context, root *DaftarLaguItemQuery, v any) error {
 	selector := root.sqlQuery(ctx)
 	aggregation := make([]string, 0, len(_s.fns))
 	for _, fn := range _s.fns {

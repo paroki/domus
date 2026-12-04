@@ -63,8 +63,8 @@ func TestLoadMCPTools_RoutingAndTenantIsolation(t *testing.T) {
 		"liturgi_set_lagu",
 		"cantus_search",
 		"cantus_create",
-		"setlist_list",
-		"setlist_create",
+		"daftar_lagu_list",
+		"daftar_lagu_create",
 	} {
 		mcp.AddTool(srv, &mcp.Tool{Name: name, Description: name}, noopHandler)
 	}
@@ -112,8 +112,8 @@ func TestLoadMCPTools_RoutingAndTenantIsolation(t *testing.T) {
 
 	require.Contains(t, sesiliaNames, "cantus_search")
 	require.Contains(t, sesiliaNames, "cantus_create")
-	require.Contains(t, sesiliaNames, "setlist_list")
-	require.Contains(t, sesiliaNames, "setlist_create")
+	require.Contains(t, sesiliaNames, "daftar_lagu_list")
+	require.Contains(t, sesiliaNames, "daftar_lagu_create")
 	require.Contains(t, sesiliaNames, "liturgi_list_misa")
 	require.Contains(t, sesiliaNames, "liturgi_set_lagu")
 	require.NotContains(t, sesiliaNames, "liturgi_create_misa")

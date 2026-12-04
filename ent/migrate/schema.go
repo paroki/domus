@@ -258,6 +258,86 @@ var (
 			},
 		},
 	}
+	// DaftarLaguColumns holds the columns for the "daftar_lagu" table.
+	DaftarLaguColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
+		{Name: "paroki_id", Type: field.TypeUUID},
+		{Name: "org_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "title", Type: field.TypeString},
+		{Name: "description", Type: field.TypeString, Nullable: true},
+	}
+	// DaftarLaguTable holds the schema information for the "daftar_lagu" table.
+	DaftarLaguTable = &schema.Table{
+		Name:       "daftar_lagu",
+		Columns:    DaftarLaguColumns,
+		PrimaryKey: []*schema.Column{DaftarLaguColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "daftarlagu_paroki_id_org_id",
+				Unique:  false,
+				Columns: []*schema.Column{DaftarLaguColumns[6], DaftarLaguColumns[7]},
+			},
+			{
+				Name:    "daftarlagu_paroki_id_created_at_id",
+				Unique:  false,
+				Columns: []*schema.Column{DaftarLaguColumns[6], DaftarLaguColumns[1], DaftarLaguColumns[0]},
+			},
+		},
+	}
+	// DaftarLaguItemsColumns holds the columns for the "daftar_lagu_items" table.
+	DaftarLaguItemsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "paroki_id", Type: field.TypeUUID},
+		{Name: "urutan", Type: field.TypeInt, Default: 0},
+		{Name: "bagian", Type: field.TypeString},
+		{Name: "cantus_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "sumber", Type: field.TypeString, Nullable: true},
+		{Name: "nomor", Type: field.TypeString, Nullable: true},
+		{Name: "judul", Type: field.TypeString},
+		{Name: "nada_dasar", Type: field.TypeString, Nullable: true},
+		{Name: "note", Type: field.TypeString, Nullable: true},
+		{Name: "daftar_lagu_id", Type: field.TypeUUID},
+	}
+	// DaftarLaguItemsTable holds the schema information for the "daftar_lagu_items" table.
+	DaftarLaguItemsTable = &schema.Table{
+		Name:       "daftar_lagu_items",
+		Columns:    DaftarLaguItemsColumns,
+		PrimaryKey: []*schema.Column{DaftarLaguItemsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "daftar_lagu_items_daftar_lagu_items",
+				Columns:    []*schema.Column{DaftarLaguItemsColumns[14]},
+				RefColumns: []*schema.Column{DaftarLaguColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "daftarlaguitem_daftar_lagu_id_urutan",
+				Unique:  false,
+				Columns: []*schema.Column{DaftarLaguItemsColumns[14], DaftarLaguItemsColumns[6]},
+			},
+			{
+				Name:    "daftarlaguitem_paroki_id_daftar_lagu_id",
+				Unique:  false,
+				Columns: []*schema.Column{DaftarLaguItemsColumns[5], DaftarLaguItemsColumns[14]},
+			},
+			{
+				Name:    "daftarlaguitem_cantus_id",
+				Unique:  false,
+				Columns: []*schema.Column{DaftarLaguItemsColumns[8]},
+			},
+		},
+	}
 	// EventsColumns holds the columns for the "events" table.
 	EventsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
@@ -289,7 +369,7 @@ var (
 		{Name: "recurrence_until", Type: field.TypeTime, Nullable: true},
 		{Name: "series_index", Type: field.TypeInt, Nullable: true},
 		{Name: "series_count", Type: field.TypeInt, Nullable: true},
-		{Name: "setlist_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "daftar_lagu_id", Type: field.TypeUUID, Nullable: true},
 	}
 	// EventsTable holds the schema information for the "events" table.
 	EventsTable = &schema.Table{
@@ -333,7 +413,7 @@ var (
 				Columns: []*schema.Column{EventsColumns[7]},
 			},
 			{
-				Name:    "event_paroki_id_setlist_id",
+				Name:    "event_paroki_id_daftar_lagu_id",
 				Unique:  false,
 				Columns: []*schema.Column{EventsColumns[6], EventsColumns[29]},
 			},
@@ -1666,86 +1746,6 @@ var (
 			},
 		},
 	}
-	// SetlistsColumns holds the columns for the "setlists" table.
-	SetlistsColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeUUID},
-		{Name: "created_at", Type: field.TypeTime},
-		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
-		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
-		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
-		{Name: "paroki_id", Type: field.TypeUUID},
-		{Name: "org_id", Type: field.TypeUUID, Nullable: true},
-		{Name: "title", Type: field.TypeString},
-		{Name: "description", Type: field.TypeString, Nullable: true},
-	}
-	// SetlistsTable holds the schema information for the "setlists" table.
-	SetlistsTable = &schema.Table{
-		Name:       "setlists",
-		Columns:    SetlistsColumns,
-		PrimaryKey: []*schema.Column{SetlistsColumns[0]},
-		Indexes: []*schema.Index{
-			{
-				Name:    "setlist_paroki_id_org_id",
-				Unique:  false,
-				Columns: []*schema.Column{SetlistsColumns[6], SetlistsColumns[7]},
-			},
-			{
-				Name:    "setlist_paroki_id_created_at_id",
-				Unique:  false,
-				Columns: []*schema.Column{SetlistsColumns[6], SetlistsColumns[1], SetlistsColumns[0]},
-			},
-		},
-	}
-	// SetlistItemsColumns holds the columns for the "setlist_items" table.
-	SetlistItemsColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeUUID},
-		{Name: "created_at", Type: field.TypeTime},
-		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
-		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
-		{Name: "paroki_id", Type: field.TypeUUID},
-		{Name: "urutan", Type: field.TypeInt, Default: 0},
-		{Name: "bagian", Type: field.TypeString},
-		{Name: "cantus_id", Type: field.TypeUUID, Nullable: true},
-		{Name: "sumber", Type: field.TypeString, Nullable: true},
-		{Name: "nomor", Type: field.TypeString, Nullable: true},
-		{Name: "judul", Type: field.TypeString},
-		{Name: "nada_dasar", Type: field.TypeString, Nullable: true},
-		{Name: "note", Type: field.TypeString, Nullable: true},
-		{Name: "setlist_id", Type: field.TypeUUID},
-	}
-	// SetlistItemsTable holds the schema information for the "setlist_items" table.
-	SetlistItemsTable = &schema.Table{
-		Name:       "setlist_items",
-		Columns:    SetlistItemsColumns,
-		PrimaryKey: []*schema.Column{SetlistItemsColumns[0]},
-		ForeignKeys: []*schema.ForeignKey{
-			{
-				Symbol:     "setlist_items_setlists_items",
-				Columns:    []*schema.Column{SetlistItemsColumns[14]},
-				RefColumns: []*schema.Column{SetlistsColumns[0]},
-				OnDelete:   schema.Cascade,
-			},
-		},
-		Indexes: []*schema.Index{
-			{
-				Name:    "setlistitem_setlist_id_urutan",
-				Unique:  false,
-				Columns: []*schema.Column{SetlistItemsColumns[14], SetlistItemsColumns[6]},
-			},
-			{
-				Name:    "setlistitem_paroki_id_setlist_id",
-				Unique:  false,
-				Columns: []*schema.Column{SetlistItemsColumns[5], SetlistItemsColumns[14]},
-			},
-			{
-				Name:    "setlistitem_cantus_id",
-				Unique:  false,
-				Columns: []*schema.Column{SetlistItemsColumns[8]},
-			},
-		},
-	}
 	// AppSettingsColumns holds the columns for the "app_settings" table.
 	AppSettingsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
@@ -2435,6 +2435,8 @@ var (
 		AgentSessionsTable,
 		CantusTable,
 		AppCasbinRulesTable,
+		DaftarLaguTable,
+		DaftarLaguItemsTable,
 		EventsTable,
 		EventRsvpsTable,
 		RefKecamatanTable,
@@ -2458,8 +2460,6 @@ var (
 		OrgPeriodeTable,
 		OrgsTable,
 		RefParokiTable,
-		SetlistsTable,
-		SetlistItemsTable,
 		AppSettingsTable,
 		TenantsTable,
 		TenantMembersTable,
@@ -2498,6 +2498,13 @@ func init() {
 	}
 	AppCasbinRulesTable.Annotation = &entsql.Annotation{
 		Table: "app_casbin_rules",
+	}
+	DaftarLaguTable.Annotation = &entsql.Annotation{
+		Table: "daftar_lagu",
+	}
+	DaftarLaguItemsTable.ForeignKeys[0].RefTable = DaftarLaguTable
+	DaftarLaguItemsTable.Annotation = &entsql.Annotation{
+		Table: "daftar_lagu_items",
 	}
 	EventsTable.Annotation = &entsql.Annotation{
 		Table: "events",
@@ -2600,13 +2607,6 @@ func init() {
 	RefParokiTable.ForeignKeys[5].RefTable = RefParokiTable
 	RefParokiTable.Annotation = &entsql.Annotation{
 		Table: "ref_paroki",
-	}
-	SetlistsTable.Annotation = &entsql.Annotation{
-		Table: "setlists",
-	}
-	SetlistItemsTable.ForeignKeys[0].RefTable = SetlistsTable
-	SetlistItemsTable.Annotation = &entsql.Annotation{
-		Table: "setlist_items",
 	}
 	AppSettingsTable.Annotation = &entsql.Annotation{
 		Table: "app_settings",

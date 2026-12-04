@@ -38,7 +38,7 @@ type CreateEventInput struct {
 	RecurrenceUntil    *time.Time
 	SeriesIndex        *int
 	SeriesCount        *int
-	SetlistID          *uuid.UUID
+	DaftarLaguID       *uuid.UUID
 }
 
 // SearchEventsInput holds query filters and pagination for SearchEvents.
@@ -242,8 +242,8 @@ func (r *Repository) buildEventCreate(in CreateEventInput) *ent.EventCreate {
 	if in.SeriesCount != nil {
 		q.SetSeriesCount(*in.SeriesCount)
 	}
-	if in.SetlistID != nil && *in.SetlistID != uuid.Nil {
-		q.SetSetlistID(*in.SetlistID)
+	if in.DaftarLaguID != nil && *in.DaftarLaguID != uuid.Nil {
+		q.SetDaftarLaguID(*in.DaftarLaguID)
 	}
 	return q
 }
@@ -313,8 +313,8 @@ type UpdateEventInput struct {
 	RsvpDeadline      *time.Time
 	ClearRsvpDeadline bool
 	Status            *event.Status
-	SetlistID         *uuid.UUID
-	ClearSetlistID    bool
+	DaftarLaguID      *uuid.UUID
+	ClearDaftarLaguID bool
 }
 
 // UpdateEvent updates an existing Event row.
@@ -407,10 +407,10 @@ func (r *Repository) UpdateEvent(ctx context.Context, eventID uuid.UUID, in Upda
 	if in.Status != nil {
 		q.SetStatus(*in.Status)
 	}
-	if in.ClearSetlistID {
-		q.ClearSetlistID()
-	} else if in.SetlistID != nil && *in.SetlistID != uuid.Nil {
-		q.SetSetlistID(*in.SetlistID)
+	if in.ClearDaftarLaguID {
+		q.ClearDaftarLaguID()
+	} else if in.DaftarLaguID != nil && *in.DaftarLaguID != uuid.Nil {
+		q.SetDaftarLaguID(*in.DaftarLaguID)
 	}
 	return q.Save(ctx)
 }

@@ -76,8 +76,8 @@ type Event struct {
 	SeriesIndex *int `json:"series_index,omitempty"`
 	// SeriesCount holds the value of the "series_count" field.
 	SeriesCount *int `json:"series_count,omitempty"`
-	// SetlistID holds the value of the "setlist_id" field.
-	SetlistID *uuid.UUID `json:"setlist_id,omitempty"`
+	// DaftarLaguID holds the value of the "daftar_lagu_id" field.
+	DaftarLaguID *uuid.UUID `json:"daftar_lagu_id,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the EventQuery when eager-loading is set.
 	Edges        EventEdges `json:"edges"`
@@ -107,7 +107,7 @@ func (*Event) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case event.FieldCreatedBy, event.FieldUpdatedBy, event.FieldOrgID, event.FieldSeriesID, event.FieldSetlistID:
+		case event.FieldCreatedBy, event.FieldUpdatedBy, event.FieldOrgID, event.FieldSeriesID, event.FieldDaftarLaguID:
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
 		case event.FieldAttachments:
 			values[i] = new([]byte)
@@ -330,12 +330,12 @@ func (_m *Event) assignValues(columns []string, values []any) error {
 				_m.SeriesCount = new(int)
 				*_m.SeriesCount = int(value.Int64)
 			}
-		case event.FieldSetlistID:
+		case event.FieldDaftarLaguID:
 			if value, ok := values[i].(*sql.NullScanner); !ok {
-				return fmt.Errorf("unexpected type %T for field setlist_id", values[i])
+				return fmt.Errorf("unexpected type %T for field daftar_lagu_id", values[i])
 			} else if value.Valid {
-				_m.SetlistID = new(uuid.UUID)
-				*_m.SetlistID = *value.S.(*uuid.UUID)
+				_m.DaftarLaguID = new(uuid.UUID)
+				*_m.DaftarLaguID = *value.S.(*uuid.UUID)
 			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
@@ -498,8 +498,8 @@ func (_m *Event) String() string {
 		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
 	builder.WriteString(", ")
-	if v := _m.SetlistID; v != nil {
-		builder.WriteString("setlist_id=")
+	if v := _m.DaftarLaguID; v != nil {
+		builder.WriteString("daftar_lagu_id=")
 		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
 	builder.WriteByte(')')

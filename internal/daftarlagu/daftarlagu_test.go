@@ -1,4 +1,4 @@
-package setlist_test
+package daftarlagu_test
 
 import (
 	"context"
@@ -12,6 +12,8 @@ import (
 	"github.com/paroki/domus/ent"
 	"github.com/paroki/domus/internal/cantus"
 	cantusdomain "github.com/paroki/domus/internal/cantus/domain"
+	"github.com/paroki/domus/internal/daftarlagu"
+	"github.com/paroki/domus/internal/daftarlagu/domain"
 	"github.com/paroki/domus/internal/event"
 	"github.com/paroki/domus/internal/liturgi"
 	liturgidomain "github.com/paroki/domus/internal/liturgi/domain"
@@ -20,8 +22,6 @@ import (
 	"github.com/paroki/domus/internal/platform/authz"
 	"github.com/paroki/domus/internal/ref"
 	refdomain "github.com/paroki/domus/internal/ref/domain"
-	"github.com/paroki/domus/internal/setlist"
-	"github.com/paroki/domus/internal/setlist/domain"
 	"github.com/paroki/domus/internal/tenant"
 	tenantdomain "github.com/paroki/domus/internal/tenant/domain"
 	"github.com/paroki/domus/internal/user"
@@ -39,26 +39,26 @@ func (s *stubOTPSender) SendOTP(_ context.Context, _, _, code string) error {
 	return nil
 }
 
-type SetlistFeatureSuite struct {
+type DaftarLaguFeatureSuite struct {
 	testutil.ApiTestSuite[any]
-	client         *ent.Client
-	enforcer       *authz.Enforcer
-	sender         *stubOTPSender
-	userFeature    *user.Feature
-	refFeature     *ref.Feature
-	tenantFeature  *tenant.Feature
-	orgFeature     *org.Feature
-	cantusFeature  *cantus.Feature
-	eventFeature   *event.Feature
-	liturgiFeature *liturgi.Feature
-	setlistFeature *setlist.Feature
+	client            *ent.Client
+	enforcer          *authz.Enforcer
+	sender            *stubOTPSender
+	userFeature       *user.Feature
+	refFeature        *ref.Feature
+	tenantFeature     *tenant.Feature
+	orgFeature        *org.Feature
+	cantusFeature     *cantus.Feature
+	eventFeature      *event.Feature
+	liturgiFeature    *liturgi.Feature
+	daftarLaguFeature *daftarlagu.Feature
 }
 
-func TestSetlistFeatureSuite(t *testing.T) {
-	suite.Run(t, new(SetlistFeatureSuite))
+func TestDaftarLaguFeatureSuite(t *testing.T) {
+	suite.Run(t, new(DaftarLaguFeatureSuite))
 }
 
-func (s *SetlistFeatureSuite) SetupTest() {
+func (s *DaftarLaguFeatureSuite) SetupTest() {
 	s.ApiTestSuite.SetupTest()
 	s.client = testutil.NewEntClient(s.T())
 	enforcer, err := authz.NewEnforcer(s.client)
@@ -92,25 +92,25 @@ func (s *SetlistFeatureSuite) SetupTest() {
 	s.cantusFeature = cantus.New(s.client, s.enforcer, s.userFeature)
 	s.eventFeature = event.New(s.client, s.enforcer, s.userFeature, s.orgFeature, eventCfg, event.WithRef(s.refFeature), event.WithTenant(s.tenantFeature))
 	s.liturgiFeature = liturgi.New(s.client, s.enforcer, s.userFeature, s.orgFeature, s.eventFeature, liturgi.WithCantus(s.cantusFeature), liturgi.WithRef(s.refFeature), liturgi.WithTenant(s.tenantFeature))
-	s.setlistFeature = setlist.New(s.client, s.enforcer, s.userFeature, s.orgFeature, s.cantusFeature)
-	s.setlistFeature.SetMusicLeaderChecker(s.liturgiFeature.CanManageMusicSetlist)
+	s.daftarLaguFeature = daftarlagu.New(s.client, s.enforcer, s.userFeature, s.orgFeature, s.cantusFeature)
+	s.daftarLaguFeature.SetMusicLeaderChecker(s.liturgiFeature.CanManageDaftarLagu)
 	s.cantusFeature.SetInUseChecker(func(ctx context.Context, cantusID uuid.UUID) (bool, error) {
 		inLiturgi, lErr := s.liturgiFeature.IsCantusInUse(ctx, cantusID)
 		if lErr != nil || inLiturgi {
 			return inLiturgi, lErr
 		}
-		return s.setlistFeature.IsCantusInUse(ctx, cantusID)
+		return s.daftarLaguFeature.IsCantusInUse(ctx, cantusID)
 	})
-	s.orgFeature.RegisterInUseChecker(s.setlistFeature.IsOrgInUse)
+	s.orgFeature.RegisterInUseChecker(s.daftarLaguFeature.IsOrgInUse)
 
 	ctx := context.Background()
-	s.Require().NoError(authz.RegisterFeatures(ctx, s.enforcer, s.userFeature, s.refFeature, s.tenantFeature, s.orgFeature, s.cantusFeature, s.eventFeature, s.liturgiFeature, s.setlistFeature))
+	s.Require().NoError(authz.RegisterFeatures(ctx, s.enforcer, s.userFeature, s.refFeature, s.tenantFeature, s.orgFeature, s.cantusFeature, s.eventFeature, s.liturgiFeature, s.daftarLaguFeature))
 	s.Require().NoError(s.userFeature.Bootstrap(ctx))
 
-	s.WithFeatures(s.userFeature, s.refFeature, s.tenantFeature, s.orgFeature, s.cantusFeature, s.eventFeature, s.liturgiFeature, s.setlistFeature)
+	s.WithFeatures(s.userFeature, s.refFeature, s.tenantFeature, s.orgFeature, s.cantusFeature, s.eventFeature, s.liturgiFeature, s.daftarLaguFeature)
 }
 
-func (s *SetlistFeatureSuite) loginViaOTP(email string) {
+func (s *DaftarLaguFeatureSuite) loginViaOTP(email string) {
 	s.ClearCookies()
 	s.Request("/api/auth/otp", http.MethodPost, userdomain.RequestOTPRequest{Email: email})
 	s.OK()
@@ -128,13 +128,13 @@ type fixtureIDs struct {
 	cantusID uuid.UUID
 }
 
-func (s *SetlistFeatureSuite) seedFixture() fixtureIDs {
+func (s *DaftarLaguFeatureSuite) seedFixture() fixtureIDs {
 	ctx := context.Background()
 	s.loginViaOTP("super@paroki.org")
 
 	s.Request("/api/ref/keuskupan", http.MethodPost, refdomain.CreateKeuskupanRequest{
 		Kode: 1,
-		Slug: "kaj-setlist",
+		Slug: "kaj-daftar-lagu",
 		Nama: "Keuskupan Agung Jakarta",
 	})
 	s.Created()
@@ -143,7 +143,7 @@ func (s *SetlistFeatureSuite) seedFixture() fixtureIDs {
 	s.Request("/api/ref/paroki", http.MethodPost, refdomain.CreateParokiRequest{
 		KeuskupanID: keuskupanID,
 		Kode:        1,
-		Slug:        "p-setlist-01",
+		Slug:        "p-daftar-lagu-01",
 		Nama:        "Paroki Katedral",
 	})
 	s.Created()
@@ -233,37 +233,37 @@ func (s *SetlistFeatureSuite) seedFixture() fixtureIDs {
 	}
 }
 
-func (s *SetlistFeatureSuite) TestParishAndOrgSetlistsAndCantusInUse() {
+func (s *DaftarLaguFeatureSuite) TestParishAndOrgDaftarLaguAndCantusInUse() {
 	fx := s.seedFixture()
 	s.SetHeader("X-Paroki-Id", fx.parokiID.String())
 
-	// 1. Ordinary member cannot create a parish-wide setlist (403).
+	// 1. Ordinary member cannot create a parish-wide daftar lagu (403).
 	s.loginViaOTP("umat@paroki.org")
-	s.Request("/api/setlists", http.MethodPost, domain.CreateSetlistRequest{
-		Title: "Unauthorized Setlist",
+	s.Request("/api/daftar-lagu", http.MethodPost, domain.CreateDaftarLaguRequest{
+		Title: "Unauthorized Daftar Lagu",
 	})
 	s.Forbidden()
 
-	// 2. Kor bidang leader CAN create a parish-wide setlist (201).
+	// 2. Kor bidang leader CAN create a parish-wide daftar lagu (201).
 	s.loginViaOTP("korleader@paroki.org")
 	desc := "Misa Minggu Biasa"
-	s.Request("/api/setlists", http.MethodPost, domain.CreateSetlistRequest{
-		Title:       "Setlist Minggu Biasa",
+	s.Request("/api/daftar-lagu", http.MethodPost, domain.CreateDaftarLaguRequest{
+		Title:       "Daftar Lagu Minggu Biasa",
 		Description: &desc,
 	})
 	s.Created()
-	parishSetlist := testutil.DecodeAs[domain.SetlistResponse](s).Data
-	s.Equal("Setlist Minggu Biasa", parishSetlist.Title)
-	s.True(parishSetlist.CanManage)
-	s.Nil(parishSetlist.OrgID)
+	parishDaftarLagu := testutil.DecodeAs[domain.DaftarLaguResponse](s).Data
+	s.Equal("Daftar Lagu Minggu Biasa", parishDaftarLagu.Title)
+	s.True(parishDaftarLagu.CanManage)
+	s.Nil(parishDaftarLagu.OrgID)
 
 	// Add an item with cantusId -> auto-fills judul, sumber, nomor, nadaDasar.
-	s.Request("/api/setlists/"+parishSetlist.ID.String()+"/items", http.MethodPost, domain.CreateSetlistItemRequest{
+	s.Request("/api/daftar-lagu/"+parishDaftarLagu.ID.String()+"/items", http.MethodPost, domain.CreateDaftarLaguItemRequest{
 		Bagian:   "pembuka",
 		CantusID: &fx.cantusID,
 	})
 	s.Created()
-	item1 := testutil.DecodeAs[domain.SetlistItemResponse](s).Data
+	item1 := testutil.DecodeAs[domain.DaftarLaguItemResponse](s).Data
 	s.Equal("Datanglah Ya Roh Kudus", item1.Judul)
 	s.Require().NotNil(item1.Sumber)
 	s.Equal("PS", *item1.Sumber)
@@ -275,43 +275,43 @@ func (s *SetlistFeatureSuite) TestParishAndOrgSetlistsAndCantusInUse() {
 
 	// Add a custom manual item with explicit urutan=2.
 	urutan2 := 2
-	s.Request("/api/setlists/"+parishSetlist.ID.String()+"/items", http.MethodPost, domain.CreateSetlistItemRequest{
+	s.Request("/api/daftar-lagu/"+parishDaftarLagu.ID.String()+"/items", http.MethodPost, domain.CreateDaftarLaguItemRequest{
 		Urutan: &urutan2,
 		Bagian: "penutup",
 		Judul:  "Tuhan Kasihanilah Kami",
 	})
 	s.Created()
 
-	// 3. Cantus cannot be deleted while referenced by non-deleted setlist (409 CANTUS_IN_USE).
+	// 3. Cantus cannot be deleted while referenced by non-deleted daftar lagu (409 CANTUS_IN_USE).
 	s.loginViaOTP("parokiadmin@paroki.org")
 	s.Request("/api/cantus/"+fx.cantusID.String(), http.MethodDelete, nil)
 	s.Conflict()
 	s.Equal("CANTUS_IN_USE", s.GetErrorResponse().Error.Code)
 
-	// 4. Org admin creates an org-owned setlist; korLeader cannot manage it (403).
+	// 4. Org admin creates an org-owned daftar lagu; korLeader cannot manage it (403).
 	s.loginViaOTP("koradmin@paroki.org")
-	s.Request("/api/setlists", http.MethodPost, domain.CreateSetlistRequest{
+	s.Request("/api/daftar-lagu", http.MethodPost, domain.CreateDaftarLaguRequest{
 		OrgID: &fx.korOrgID,
 		Title: "Latihan Koor Jumat",
 	})
 	s.Created()
-	orgSetlist := testutil.DecodeAs[domain.SetlistResponse](s).Data
-	s.Require().NotNil(orgSetlist.OrgID)
-	s.Equal(fx.korOrgID, *orgSetlist.OrgID)
-	s.Require().NotNil(orgSetlist.OrgName)
-	s.Equal("Paduan Suara Katedral", *orgSetlist.OrgName)
+	orgDaftarLagu := testutil.DecodeAs[domain.DaftarLaguResponse](s).Data
+	s.Require().NotNil(orgDaftarLagu.OrgID)
+	s.Equal(fx.korOrgID, *orgDaftarLagu.OrgID)
+	s.Require().NotNil(orgDaftarLagu.OrgName)
+	s.Equal("Paduan Suara Katedral", *orgDaftarLagu.OrgName)
 
 	s.loginViaOTP("korleader@paroki.org")
-	s.Request("/api/setlists/"+orgSetlist.ID.String(), http.MethodPatch, domain.UpdateSetlistRequest{
+	s.Request("/api/daftar-lagu/"+orgDaftarLagu.ID.String(), http.MethodPatch, domain.UpdateDaftarLaguRequest{
 		Title: strPtr("Blocked Update"),
 	})
 	s.Forbidden()
 
 	// 5. Ordinary member can read detail and search with filters.
 	s.loginViaOTP("umat@paroki.org")
-	s.Request("/api/setlists/"+parishSetlist.ID.String(), http.MethodGet, nil)
+	s.Request("/api/daftar-lagu/"+parishDaftarLagu.ID.String(), http.MethodGet, nil)
 	s.OK()
-	detail := testutil.DecodeAs[domain.SetlistDetailResponse](s).Data
+	detail := testutil.DecodeAs[domain.DaftarLaguDetailResponse](s).Data
 	s.False(detail.CanManage)
 	s.Equal(2, detail.ItemCount)
 	s.Len(detail.Items, 2)
@@ -319,26 +319,26 @@ func (s *SetlistFeatureSuite) TestParishAndOrgSetlistsAndCantusInUse() {
 	s.Equal("penutup", detail.Items[1].Bagian)
 
 	parokiWide := true
-	s.Request("/api/setlists/search", http.MethodPost, domain.SearchSetlistsRequest{
-		Filter: &domain.SetlistSearchFilter{ParokiWideOnly: &parokiWide},
+	s.Request("/api/daftar-lagu/search", http.MethodPost, domain.SearchDaftarLaguRequest{
+		Filter: &domain.DaftarLaguSearchFilter{ParokiWideOnly: &parokiWide},
 	})
 	s.OK()
-	parishList := testutil.DecodeAs[[]domain.SetlistResponse](s).Data
+	parishList := testutil.DecodeAs[[]domain.DaftarLaguResponse](s).Data
 	s.Len(parishList, 1)
-	s.Equal(parishSetlist.ID, parishList[0].ID)
+	s.Equal(parishDaftarLagu.ID, parishList[0].ID)
 
 	myOrgs := true
-	s.Request("/api/setlists/search", http.MethodPost, domain.SearchSetlistsRequest{
-		Filter: &domain.SetlistSearchFilter{MyOrgsOnly: &myOrgs},
+	s.Request("/api/daftar-lagu/search", http.MethodPost, domain.SearchDaftarLaguRequest{
+		Filter: &domain.DaftarLaguSearchFilter{MyOrgsOnly: &myOrgs},
 	})
 	s.OK()
-	orgList := testutil.DecodeAs[[]domain.SetlistResponse](s).Data
+	orgList := testutil.DecodeAs[[]domain.DaftarLaguResponse](s).Data
 	s.Len(orgList, 1)
-	s.Equal(orgSetlist.ID, orgList[0].ID)
+	s.Equal(orgDaftarLagu.ID, orgList[0].ID)
 
-	// 6. Soft-delete parishSetlist -> cantus can now be deleted (204).
+	// 6. Soft-delete parishDaftarLagu -> cantus can now be deleted (204).
 	s.loginViaOTP("parokiadmin@paroki.org")
-	s.Request("/api/setlists/"+parishSetlist.ID.String(), http.MethodDelete, nil)
+	s.Request("/api/daftar-lagu/"+parishDaftarLagu.ID.String(), http.MethodDelete, nil)
 	s.NoContent()
 
 	s.Request("/api/cantus/"+fx.cantusID.String(), http.MethodDelete, nil)

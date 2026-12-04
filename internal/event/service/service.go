@@ -85,7 +85,7 @@ type Service struct {
 	parokis           ParokiReader
 	notifier          Notifier
 	liturgiRecipients func(ctx context.Context, eventID uuid.UUID) ([]uuid.UUID, error)
-	setlistReader     func(ctx context.Context, parokiID, setlistID uuid.UUID) (string, error)
+	daftarLaguReader  func(ctx context.Context, parokiID, daftarLaguID uuid.UUID) (string, error)
 	s3Mu              sync.RWMutex
 	s3Client          *s3x.Client
 	cfg               Config
@@ -115,9 +115,9 @@ func (s *Service) SetLiturgiRecipientReader(fn func(ctx context.Context, eventID
 	s.liturgiRecipients = fn
 }
 
-// SetSetlistReader wires a callback validating a setlistId in parokiID and returning its title.
-func (s *Service) SetSetlistReader(fn func(ctx context.Context, parokiID, setlistID uuid.UUID) (string, error)) {
-	s.setlistReader = fn
+// SetDaftarLaguReader wires a callback validating a daftarLaguId in parokiID and returning its title.
+func (s *Service) SetDaftarLaguReader(fn func(ctx context.Context, parokiID, daftarLaguID uuid.UUID) (string, error)) {
+	s.daftarLaguReader = fn
 }
 
 // SetS3Client wires or hot-reloads the S3 object storage client.

@@ -73,8 +73,8 @@ const (
 	FieldSeriesIndex = "series_index"
 	// FieldSeriesCount holds the string denoting the series_count field in the database.
 	FieldSeriesCount = "series_count"
-	// FieldSetlistID holds the string denoting the setlist_id field in the database.
-	FieldSetlistID = "setlist_id"
+	// FieldDaftarLaguID holds the string denoting the daftar_lagu_id field in the database.
+	FieldDaftarLaguID = "daftar_lagu_id"
 	// EdgeRsvps holds the string denoting the rsvps edge name in mutations.
 	EdgeRsvps = "rsvps"
 	// Table holds the table name of the event in the database.
@@ -119,7 +119,7 @@ var Columns = []string{
 	FieldRecurrenceUntil,
 	FieldSeriesIndex,
 	FieldSeriesCount,
-	FieldSetlistID,
+	FieldDaftarLaguID,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -372,9 +372,9 @@ func BySeriesCount(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldSeriesCount, opts...).ToFunc()
 }
 
-// BySetlistID orders the results by the setlist_id field.
-func BySetlistID(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldSetlistID, opts...).ToFunc()
+// ByDaftarLaguID orders the results by the daftar_lagu_id field.
+func ByDaftarLaguID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldDaftarLaguID, opts...).ToFunc()
 }
 
 // ByRsvpsCount orders the results by rsvps count.

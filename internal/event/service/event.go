@@ -151,7 +151,7 @@ func (s *Service) SearchEvents(
 		out = append(out, s.toEventResponse(row, info, myRole, canManage, canRsvp, now))
 	}
 
-	s.populateSetlistTitles(ctx, p.ParokiID, out)
+	s.populateDaftarLaguTitles(ctx, p.ParokiID, out)
 
 	if len(rsvpEventIDs) > 0 {
 		myRSVPs, err := s.repo.FindUserRSVPsForEvents(ctx, rsvpEventIDs, p.UserID)
@@ -255,7 +255,7 @@ func (s *Service) GetEvent(ctx context.Context, p authx.Principal, eventID uuid.
 	}
 
 	res := s.toEventResponse(row, info, myRole, canManage, canRsvp, time.Now().UTC())
-	s.populateSetlistTitle(ctx, p.ParokiID, &res)
+	s.populateDaftarLaguTitle(ctx, p.ParokiID, &res)
 	if canRsvp {
 		counts, err := s.repo.GetRSVPSummary(ctx, p.ParokiID, row.ID, row.OrgID)
 		if err != nil {
@@ -390,7 +390,7 @@ func (s *Service) CreateEvent(ctx context.Context, p authx.Principal, req domain
 	if err != nil {
 		return domain.EventResponse{}, err
 	}
-	setlistTitle, err := s.validateSetlistID(ctx, p.ParokiID, req.SetlistID)
+	daftarLaguTitle, err := s.validateDaftarLaguID(ctx, p.ParokiID, req.DaftarLaguID)
 	if err != nil {
 		return domain.EventResponse{}, err
 	}
@@ -413,7 +413,7 @@ func (s *Service) CreateEvent(ctx context.Context, p authx.Principal, req domain
 		Visibility:   vis,
 		RsvpEnabled:  rsvpEnabled,
 		RsvpDeadline: rsvpDeadline,
-		SetlistID:    req.SetlistID,
+		DaftarLaguID: req.DaftarLaguID,
 	}
 
 	if req.Recurrence == nil {
@@ -423,7 +423,7 @@ func (s *Service) CreateEvent(ctx context.Context, p authx.Principal, req domain
 		}
 		s.notifyEventCreated(ctx, p.UserID, created)
 		res := s.toEventResponse(created, info, myRole, true, canRsvp, time.Now().UTC())
-		res.SetlistTitle = setlistTitle
+		res.DaftarLaguTitle = daftarLaguTitle
 		return res, nil
 	}
 
@@ -439,7 +439,7 @@ func (s *Service) CreateEvent(ctx context.Context, p authx.Principal, req domain
 	s.notifyEventCreated(ctx, p.UserID, createdRows[0])
 
 	res := s.toEventResponse(createdRows[0], info, myRole, true, canRsvp, time.Now().UTC())
-	res.SetlistTitle = setlistTitle
+	res.DaftarLaguTitle = daftarLaguTitle
 	return res, nil
 }
 
@@ -574,13 +574,13 @@ func (s *Service) UpdateEvent(ctx context.Context, p authx.Principal, eventID uu
 		effDeadline = &t
 	}
 
-	if req.ClearSetlistID != nil && *req.ClearSetlistID {
-		in.ClearSetlistID = true
-	} else if req.SetlistID != nil {
-		if _, err := s.validateSetlistID(ctx, p.ParokiID, req.SetlistID); err != nil {
+	if req.ClearDaftarLaguID != nil && *req.ClearDaftarLaguID {
+		in.ClearDaftarLaguID = true
+	} else if req.DaftarLaguID != nil {
+		if _, err := s.validateDaftarLaguID(ctx, p.ParokiID, req.DaftarLaguID); err != nil {
 			return domain.EventResponse{}, err
 		}
-		in.SetlistID = req.SetlistID
+		in.DaftarLaguID = req.DaftarLaguID
 	}
 
 	if err := validateTimeRange(effStart, effEnd, effDeadline); err != nil {
@@ -621,7 +621,7 @@ func (s *Service) UpdateEvent(ctx context.Context, p authx.Principal, eventID uu
 	}
 
 	res := s.toEventResponse(updated, info, myRole, true, true, time.Now().UTC())
-	s.populateSetlistTitle(ctx, p.ParokiID, &res)
+	s.populateDaftarLaguTitle(ctx, p.ParokiID, &res)
 	return res, nil
 }
 
@@ -802,7 +802,7 @@ func (s *Service) toEventResponse(row *ent.Event, info OrgInfo, myRole *string, 
 		RecurrenceUntil:    recurrenceUntil,
 		SeriesIndex:        row.SeriesIndex,
 		SeriesCount:        row.SeriesCount,
-		SetlistID:          row.SetlistID,
+		DaftarLaguID:       row.DaftarLaguID,
 		RsvpOpen:           rsvpOpen,
 		CanManage:          canManage,
 		CanRsvp:            canRsvp,
@@ -1075,49 +1075,49 @@ func wallClockOffset(t time.Time) time.Duration {
 		time.Duration(t.Nanosecond())
 }
 
-func (s *Service) validateSetlistID(ctx context.Context, parokiID uuid.UUID, setlistID *uuid.UUID) (*string, error) {
-	if setlistID == nil {
+func (s *Service) validateDaftarLaguID(ctx context.Context, parokiID uuid.UUID, daftarLaguID *uuid.UUID) (*string, error) {
+	if daftarLaguID == nil {
 		return nil, nil
 	}
-	if *setlistID == uuid.Nil || s.setlistReader == nil {
-		return nil, domain.ValidationError("setlistId", "NOT_FOUND", "Setlist not found.")
+	if *daftarLaguID == uuid.Nil || s.daftarLaguReader == nil {
+		return nil, domain.ValidationError("daftarLaguId", "NOT_FOUND", "Daftar lagu not found.")
 	}
-	title, err := s.setlistReader(ctx, parokiID, *setlistID)
+	title, err := s.daftarLaguReader(ctx, parokiID, *daftarLaguID)
 	if err != nil {
-		return nil, domain.ValidationError("setlistId", "NOT_FOUND", "Setlist not found.")
+		return nil, domain.ValidationError("daftarLaguId", "NOT_FOUND", "Daftar lagu not found.")
 	}
 	return &title, nil
 }
 
-func (s *Service) populateSetlistTitle(ctx context.Context, parokiID uuid.UUID, ev *domain.EventResponse) {
-	if ev == nil || ev.SetlistID == nil || *ev.SetlistID == uuid.Nil || s.setlistReader == nil {
+func (s *Service) populateDaftarLaguTitle(ctx context.Context, parokiID uuid.UUID, ev *domain.EventResponse) {
+	if ev == nil || ev.DaftarLaguID == nil || *ev.DaftarLaguID == uuid.Nil || s.daftarLaguReader == nil {
 		return
 	}
-	if title, err := s.setlistReader(ctx, parokiID, *ev.SetlistID); err == nil && title != "" {
-		ev.SetlistTitle = &title
+	if title, err := s.daftarLaguReader(ctx, parokiID, *ev.DaftarLaguID); err == nil && title != "" {
+		ev.DaftarLaguTitle = &title
 	}
 }
 
-func (s *Service) populateSetlistTitles(ctx context.Context, parokiID uuid.UUID, events []domain.EventResponse) {
-	if len(events) == 0 || s.setlistReader == nil {
+func (s *Service) populateDaftarLaguTitles(ctx context.Context, parokiID uuid.UUID, events []domain.EventResponse) {
+	if len(events) == 0 || s.daftarLaguReader == nil {
 		return
 	}
 	cache := make(map[uuid.UUID]*string)
 	for i := range events {
-		id := events[i].SetlistID
+		id := events[i].DaftarLaguID
 		if id == nil || *id == uuid.Nil {
 			continue
 		}
 		if titlePtr, ok := cache[*id]; ok {
-			events[i].SetlistTitle = titlePtr
+			events[i].DaftarLaguTitle = titlePtr
 			continue
 		}
 		var titlePtr *string
-		if title, err := s.setlistReader(ctx, parokiID, *id); err == nil && title != "" {
+		if title, err := s.daftarLaguReader(ctx, parokiID, *id); err == nil && title != "" {
 			t := title
 			titlePtr = &t
 		}
 		cache[*id] = titlePtr
-		events[i].SetlistTitle = titlePtr
+		events[i].DaftarLaguTitle = titlePtr
 	}
 }

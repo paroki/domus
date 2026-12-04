@@ -176,9 +176,9 @@ func SeriesCount(v int) predicate.Event {
 	return predicate.Event(sql.FieldEQ(FieldSeriesCount, v))
 }
 
-// SetlistID applies equality check predicate on the "setlist_id" field. It's identical to SetlistIDEQ.
-func SetlistID(v uuid.UUID) predicate.Event {
-	return predicate.Event(sql.FieldEQ(FieldSetlistID, v))
+// DaftarLaguID applies equality check predicate on the "daftar_lagu_id" field. It's identical to DaftarLaguIDEQ.
+func DaftarLaguID(v uuid.UUID) predicate.Event {
+	return predicate.Event(sql.FieldEQ(FieldDaftarLaguID, v))
 }
 
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
@@ -1561,54 +1561,54 @@ func SeriesCountNotNil() predicate.Event {
 	return predicate.Event(sql.FieldNotNull(FieldSeriesCount))
 }
 
-// SetlistIDEQ applies the EQ predicate on the "setlist_id" field.
-func SetlistIDEQ(v uuid.UUID) predicate.Event {
-	return predicate.Event(sql.FieldEQ(FieldSetlistID, v))
+// DaftarLaguIDEQ applies the EQ predicate on the "daftar_lagu_id" field.
+func DaftarLaguIDEQ(v uuid.UUID) predicate.Event {
+	return predicate.Event(sql.FieldEQ(FieldDaftarLaguID, v))
 }
 
-// SetlistIDNEQ applies the NEQ predicate on the "setlist_id" field.
-func SetlistIDNEQ(v uuid.UUID) predicate.Event {
-	return predicate.Event(sql.FieldNEQ(FieldSetlistID, v))
+// DaftarLaguIDNEQ applies the NEQ predicate on the "daftar_lagu_id" field.
+func DaftarLaguIDNEQ(v uuid.UUID) predicate.Event {
+	return predicate.Event(sql.FieldNEQ(FieldDaftarLaguID, v))
 }
 
-// SetlistIDIn applies the In predicate on the "setlist_id" field.
-func SetlistIDIn(vs ...uuid.UUID) predicate.Event {
-	return predicate.Event(sql.FieldIn(FieldSetlistID, vs...))
+// DaftarLaguIDIn applies the In predicate on the "daftar_lagu_id" field.
+func DaftarLaguIDIn(vs ...uuid.UUID) predicate.Event {
+	return predicate.Event(sql.FieldIn(FieldDaftarLaguID, vs...))
 }
 
-// SetlistIDNotIn applies the NotIn predicate on the "setlist_id" field.
-func SetlistIDNotIn(vs ...uuid.UUID) predicate.Event {
-	return predicate.Event(sql.FieldNotIn(FieldSetlistID, vs...))
+// DaftarLaguIDNotIn applies the NotIn predicate on the "daftar_lagu_id" field.
+func DaftarLaguIDNotIn(vs ...uuid.UUID) predicate.Event {
+	return predicate.Event(sql.FieldNotIn(FieldDaftarLaguID, vs...))
 }
 
-// SetlistIDGT applies the GT predicate on the "setlist_id" field.
-func SetlistIDGT(v uuid.UUID) predicate.Event {
-	return predicate.Event(sql.FieldGT(FieldSetlistID, v))
+// DaftarLaguIDGT applies the GT predicate on the "daftar_lagu_id" field.
+func DaftarLaguIDGT(v uuid.UUID) predicate.Event {
+	return predicate.Event(sql.FieldGT(FieldDaftarLaguID, v))
 }
 
-// SetlistIDGTE applies the GTE predicate on the "setlist_id" field.
-func SetlistIDGTE(v uuid.UUID) predicate.Event {
-	return predicate.Event(sql.FieldGTE(FieldSetlistID, v))
+// DaftarLaguIDGTE applies the GTE predicate on the "daftar_lagu_id" field.
+func DaftarLaguIDGTE(v uuid.UUID) predicate.Event {
+	return predicate.Event(sql.FieldGTE(FieldDaftarLaguID, v))
 }
 
-// SetlistIDLT applies the LT predicate on the "setlist_id" field.
-func SetlistIDLT(v uuid.UUID) predicate.Event {
-	return predicate.Event(sql.FieldLT(FieldSetlistID, v))
+// DaftarLaguIDLT applies the LT predicate on the "daftar_lagu_id" field.
+func DaftarLaguIDLT(v uuid.UUID) predicate.Event {
+	return predicate.Event(sql.FieldLT(FieldDaftarLaguID, v))
 }
 
-// SetlistIDLTE applies the LTE predicate on the "setlist_id" field.
-func SetlistIDLTE(v uuid.UUID) predicate.Event {
-	return predicate.Event(sql.FieldLTE(FieldSetlistID, v))
+// DaftarLaguIDLTE applies the LTE predicate on the "daftar_lagu_id" field.
+func DaftarLaguIDLTE(v uuid.UUID) predicate.Event {
+	return predicate.Event(sql.FieldLTE(FieldDaftarLaguID, v))
 }
 
-// SetlistIDIsNil applies the IsNil predicate on the "setlist_id" field.
-func SetlistIDIsNil() predicate.Event {
-	return predicate.Event(sql.FieldIsNull(FieldSetlistID))
+// DaftarLaguIDIsNil applies the IsNil predicate on the "daftar_lagu_id" field.
+func DaftarLaguIDIsNil() predicate.Event {
+	return predicate.Event(sql.FieldIsNull(FieldDaftarLaguID))
 }
 
-// SetlistIDNotNil applies the NotNil predicate on the "setlist_id" field.
-func SetlistIDNotNil() predicate.Event {
-	return predicate.Event(sql.FieldNotNull(FieldSetlistID))
+// DaftarLaguIDNotNil applies the NotNil predicate on the "daftar_lagu_id" field.
+func DaftarLaguIDNotNil() predicate.Event {
+	return predicate.Event(sql.FieldNotNull(FieldDaftarLaguID))
 }
 
 // HasRsvps applies the HasEdge predicate on the "rsvps" edge.

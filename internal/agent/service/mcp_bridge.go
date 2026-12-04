@@ -28,7 +28,7 @@ var (
 	}
 	GregoriusMCPPrefixes = []string{"liturgi_"}
 	GregoriusExcluded    = map[string]bool{"liturgi_set_lagu": true}
-	SesiliaMCPPrefixes   = []string{"cantus_", "setlist_"}
+	SesiliaMCPPrefixes   = []string{"cantus_", "daftar_lagu_"}
 	SesiliaSharedTools   = map[string]bool{
 		"liturgi_list_misa": true,
 		"liturgi_set_lagu":  true,
@@ -52,10 +52,10 @@ var (
 		"liturgi_list_tugas": true,
 	}
 	waGroupSesiliaTools = map[string]bool{
-		"cantus_search": true,
-		"cantus_get":    true,
-		"setlist_list":  true,
-		"setlist_get":   true,
+		"cantus_search":    true,
+		"cantus_get":       true,
+		"daftar_lagu_list": true,
+		"daftar_lagu_get":  true,
 	}
 )
 

@@ -10,12 +10,12 @@ import (
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
 	"github.com/google/uuid"
-	"github.com/paroki/domus/ent/setlist"
-	"github.com/paroki/domus/ent/setlistitem"
+	"github.com/paroki/domus/ent/daftarlagu"
+	"github.com/paroki/domus/ent/daftarlaguitem"
 )
 
-// SetlistItem is the model entity for the SetlistItem schema.
-type SetlistItem struct {
+// DaftarLaguItem is the model entity for the DaftarLaguItem schema.
+type DaftarLaguItem struct {
 	config `json:"-"`
 	// ID of the ent.
 	ID uuid.UUID `json:"id,omitempty"`
@@ -29,8 +29,8 @@ type SetlistItem struct {
 	UpdatedBy *uuid.UUID `json:"updated_by,omitempty"`
 	// ParokiID holds the value of the "paroki_id" field.
 	ParokiID uuid.UUID `json:"paroki_id,omitempty"`
-	// SetlistID holds the value of the "setlist_id" field.
-	SetlistID uuid.UUID `json:"setlist_id,omitempty"`
+	// DaftarLaguID holds the value of the "daftar_lagu_id" field.
+	DaftarLaguID uuid.UUID `json:"daftar_lagu_id,omitempty"`
 	// Urutan holds the value of the "urutan" field.
 	Urutan int `json:"urutan,omitempty"`
 	// Bagian holds the value of the "bagian" field.
@@ -48,45 +48,45 @@ type SetlistItem struct {
 	// Note holds the value of the "note" field.
 	Note *string `json:"note,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
-	// The values are being populated by the SetlistItemQuery when eager-loading is set.
-	Edges        SetlistItemEdges `json:"edges"`
+	// The values are being populated by the DaftarLaguItemQuery when eager-loading is set.
+	Edges        DaftarLaguItemEdges `json:"edges"`
 	selectValues sql.SelectValues
 }
 
-// SetlistItemEdges holds the relations/edges for other nodes in the graph.
-type SetlistItemEdges struct {
-	// Setlist holds the value of the setlist edge.
-	Setlist *Setlist `json:"setlist,omitempty"`
+// DaftarLaguItemEdges holds the relations/edges for other nodes in the graph.
+type DaftarLaguItemEdges struct {
+	// DaftarLagu holds the value of the daftar_lagu edge.
+	DaftarLagu *DaftarLagu `json:"daftar_lagu,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
 	loadedTypes [1]bool
 }
 
-// SetlistOrErr returns the Setlist value or an error if the edge
+// DaftarLaguOrErr returns the DaftarLagu value or an error if the edge
 // was not loaded in eager-loading, or loaded but was not found.
-func (e SetlistItemEdges) SetlistOrErr() (*Setlist, error) {
-	if e.Setlist != nil {
-		return e.Setlist, nil
+func (e DaftarLaguItemEdges) DaftarLaguOrErr() (*DaftarLagu, error) {
+	if e.DaftarLagu != nil {
+		return e.DaftarLagu, nil
 	} else if e.loadedTypes[0] {
-		return nil, &NotFoundError{label: setlist.Label}
+		return nil, &NotFoundError{label: daftarlagu.Label}
 	}
-	return nil, &NotLoadedError{edge: "setlist"}
+	return nil, &NotLoadedError{edge: "daftar_lagu"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
-func (*SetlistItem) scanValues(columns []string) ([]any, error) {
+func (*DaftarLaguItem) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case setlistitem.FieldCreatedBy, setlistitem.FieldUpdatedBy, setlistitem.FieldCantusID:
+		case daftarlaguitem.FieldCreatedBy, daftarlaguitem.FieldUpdatedBy, daftarlaguitem.FieldCantusID:
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
-		case setlistitem.FieldUrutan:
+		case daftarlaguitem.FieldUrutan:
 			values[i] = new(sql.NullInt64)
-		case setlistitem.FieldBagian, setlistitem.FieldSumber, setlistitem.FieldNomor, setlistitem.FieldJudul, setlistitem.FieldNadaDasar, setlistitem.FieldNote:
+		case daftarlaguitem.FieldBagian, daftarlaguitem.FieldSumber, daftarlaguitem.FieldNomor, daftarlaguitem.FieldJudul, daftarlaguitem.FieldNadaDasar, daftarlaguitem.FieldNote:
 			values[i] = new(sql.NullString)
-		case setlistitem.FieldCreatedAt, setlistitem.FieldUpdatedAt:
+		case daftarlaguitem.FieldCreatedAt, daftarlaguitem.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
-		case setlistitem.FieldID, setlistitem.FieldParokiID, setlistitem.FieldSetlistID:
+		case daftarlaguitem.FieldID, daftarlaguitem.FieldParokiID, daftarlaguitem.FieldDaftarLaguID:
 			values[i] = new(uuid.UUID)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -96,104 +96,104 @@ func (*SetlistItem) scanValues(columns []string) ([]any, error) {
 }
 
 // assignValues assigns the values that were returned from sql.Rows (after scanning)
-// to the SetlistItem fields.
-func (_m *SetlistItem) assignValues(columns []string, values []any) error {
+// to the DaftarLaguItem fields.
+func (_m *DaftarLaguItem) assignValues(columns []string, values []any) error {
 	if m, n := len(values), len(columns); m < n {
 		return fmt.Errorf("mismatch number of scan values: %d != %d", m, n)
 	}
 	for i := range columns {
 		switch columns[i] {
-		case setlistitem.FieldID:
+		case daftarlaguitem.FieldID:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field id", values[i])
 			} else if value != nil {
 				_m.ID = *value
 			}
-		case setlistitem.FieldCreatedAt:
+		case daftarlaguitem.FieldCreatedAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field created_at", values[i])
 			} else if value.Valid {
 				_m.CreatedAt = value.Time
 			}
-		case setlistitem.FieldUpdatedAt:
+		case daftarlaguitem.FieldUpdatedAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field updated_at", values[i])
 			} else if value.Valid {
 				_m.UpdatedAt = value.Time
 			}
-		case setlistitem.FieldCreatedBy:
+		case daftarlaguitem.FieldCreatedBy:
 			if value, ok := values[i].(*sql.NullScanner); !ok {
 				return fmt.Errorf("unexpected type %T for field created_by", values[i])
 			} else if value.Valid {
 				_m.CreatedBy = new(uuid.UUID)
 				*_m.CreatedBy = *value.S.(*uuid.UUID)
 			}
-		case setlistitem.FieldUpdatedBy:
+		case daftarlaguitem.FieldUpdatedBy:
 			if value, ok := values[i].(*sql.NullScanner); !ok {
 				return fmt.Errorf("unexpected type %T for field updated_by", values[i])
 			} else if value.Valid {
 				_m.UpdatedBy = new(uuid.UUID)
 				*_m.UpdatedBy = *value.S.(*uuid.UUID)
 			}
-		case setlistitem.FieldParokiID:
+		case daftarlaguitem.FieldParokiID:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field paroki_id", values[i])
 			} else if value != nil {
 				_m.ParokiID = *value
 			}
-		case setlistitem.FieldSetlistID:
+		case daftarlaguitem.FieldDaftarLaguID:
 			if value, ok := values[i].(*uuid.UUID); !ok {
-				return fmt.Errorf("unexpected type %T for field setlist_id", values[i])
+				return fmt.Errorf("unexpected type %T for field daftar_lagu_id", values[i])
 			} else if value != nil {
-				_m.SetlistID = *value
+				_m.DaftarLaguID = *value
 			}
-		case setlistitem.FieldUrutan:
+		case daftarlaguitem.FieldUrutan:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
 				return fmt.Errorf("unexpected type %T for field urutan", values[i])
 			} else if value.Valid {
 				_m.Urutan = int(value.Int64)
 			}
-		case setlistitem.FieldBagian:
+		case daftarlaguitem.FieldBagian:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field bagian", values[i])
 			} else if value.Valid {
 				_m.Bagian = value.String
 			}
-		case setlistitem.FieldCantusID:
+		case daftarlaguitem.FieldCantusID:
 			if value, ok := values[i].(*sql.NullScanner); !ok {
 				return fmt.Errorf("unexpected type %T for field cantus_id", values[i])
 			} else if value.Valid {
 				_m.CantusID = new(uuid.UUID)
 				*_m.CantusID = *value.S.(*uuid.UUID)
 			}
-		case setlistitem.FieldSumber:
+		case daftarlaguitem.FieldSumber:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field sumber", values[i])
 			} else if value.Valid {
 				_m.Sumber = new(string)
 				*_m.Sumber = value.String
 			}
-		case setlistitem.FieldNomor:
+		case daftarlaguitem.FieldNomor:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field nomor", values[i])
 			} else if value.Valid {
 				_m.Nomor = new(string)
 				*_m.Nomor = value.String
 			}
-		case setlistitem.FieldJudul:
+		case daftarlaguitem.FieldJudul:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field judul", values[i])
 			} else if value.Valid {
 				_m.Judul = value.String
 			}
-		case setlistitem.FieldNadaDasar:
+		case daftarlaguitem.FieldNadaDasar:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field nada_dasar", values[i])
 			} else if value.Valid {
 				_m.NadaDasar = new(string)
 				*_m.NadaDasar = value.String
 			}
-		case setlistitem.FieldNote:
+		case daftarlaguitem.FieldNote:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field note", values[i])
 			} else if value.Valid {
@@ -207,39 +207,39 @@ func (_m *SetlistItem) assignValues(columns []string, values []any) error {
 	return nil
 }
 
-// Value returns the ent.Value that was dynamically selected and assigned to the SetlistItem.
+// Value returns the ent.Value that was dynamically selected and assigned to the DaftarLaguItem.
 // This includes values selected through modifiers, order, etc.
-func (_m *SetlistItem) Value(name string) (ent.Value, error) {
+func (_m *DaftarLaguItem) Value(name string) (ent.Value, error) {
 	return _m.selectValues.Get(name)
 }
 
-// QuerySetlist queries the "setlist" edge of the SetlistItem entity.
-func (_m *SetlistItem) QuerySetlist() *SetlistQuery {
-	return NewSetlistItemClient(_m.config).QuerySetlist(_m)
+// QueryDaftarLagu queries the "daftar_lagu" edge of the DaftarLaguItem entity.
+func (_m *DaftarLaguItem) QueryDaftarLagu() *DaftarLaguQuery {
+	return NewDaftarLaguItemClient(_m.config).QueryDaftarLagu(_m)
 }
 
-// Update returns a builder for updating this SetlistItem.
-// Note that you need to call SetlistItem.Unwrap() before calling this method if this SetlistItem
+// Update returns a builder for updating this DaftarLaguItem.
+// Note that you need to call DaftarLaguItem.Unwrap() before calling this method if this DaftarLaguItem
 // was returned from a transaction, and the transaction was committed or rolled back.
-func (_m *SetlistItem) Update() *SetlistItemUpdateOne {
-	return NewSetlistItemClient(_m.config).UpdateOne(_m)
+func (_m *DaftarLaguItem) Update() *DaftarLaguItemUpdateOne {
+	return NewDaftarLaguItemClient(_m.config).UpdateOne(_m)
 }
 
-// Unwrap unwraps the SetlistItem entity that was returned from a transaction after it was closed,
+// Unwrap unwraps the DaftarLaguItem entity that was returned from a transaction after it was closed,
 // so that all future queries will be executed through the driver which created the transaction.
-func (_m *SetlistItem) Unwrap() *SetlistItem {
+func (_m *DaftarLaguItem) Unwrap() *DaftarLaguItem {
 	_tx, ok := _m.config.driver.(*txDriver)
 	if !ok {
-		panic("ent: SetlistItem is not a transactional entity")
+		panic("ent: DaftarLaguItem is not a transactional entity")
 	}
 	_m.config.driver = _tx.drv
 	return _m
 }
 
 // String implements the fmt.Stringer.
-func (_m *SetlistItem) String() string {
+func (_m *DaftarLaguItem) String() string {
 	var builder strings.Builder
-	builder.WriteString("SetlistItem(")
+	builder.WriteString("DaftarLaguItem(")
 	builder.WriteString(fmt.Sprintf("id=%v, ", _m.ID))
 	builder.WriteString("created_at=")
 	builder.WriteString(_m.CreatedAt.Format(time.ANSIC))
@@ -260,8 +260,8 @@ func (_m *SetlistItem) String() string {
 	builder.WriteString("paroki_id=")
 	builder.WriteString(fmt.Sprintf("%v", _m.ParokiID))
 	builder.WriteString(", ")
-	builder.WriteString("setlist_id=")
-	builder.WriteString(fmt.Sprintf("%v", _m.SetlistID))
+	builder.WriteString("daftar_lagu_id=")
+	builder.WriteString(fmt.Sprintf("%v", _m.DaftarLaguID))
 	builder.WriteString(", ")
 	builder.WriteString("urutan=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Urutan))
@@ -300,5 +300,5 @@ func (_m *SetlistItem) String() string {
 	return builder.String()
 }
 
-// SetlistItems is a parsable slice of SetlistItem.
-type SetlistItems []*SetlistItem
+// DaftarLaguItems is a parsable slice of DaftarLaguItem.
+type DaftarLaguItems []*DaftarLaguItem

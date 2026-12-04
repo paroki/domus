@@ -8,30 +8,30 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
+	"github.com/paroki/domus/ent/daftarlaguitem"
 	"github.com/paroki/domus/ent/predicate"
-	"github.com/paroki/domus/ent/setlist"
 )
 
-// SetlistDelete is the builder for deleting a Setlist entity.
-type SetlistDelete struct {
+// DaftarLaguItemDelete is the builder for deleting a DaftarLaguItem entity.
+type DaftarLaguItemDelete struct {
 	config
 	hooks    []Hook
-	mutation *SetlistMutation
+	mutation *DaftarLaguItemMutation
 }
 
-// Where appends a list predicates to the SetlistDelete builder.
-func (_d *SetlistDelete) Where(ps ...predicate.Setlist) *SetlistDelete {
+// Where appends a list predicates to the DaftarLaguItemDelete builder.
+func (_d *DaftarLaguItemDelete) Where(ps ...predicate.DaftarLaguItem) *DaftarLaguItemDelete {
 	_d.mutation.Where(ps...)
 	return _d
 }
 
 // Exec executes the deletion query and returns how many vertices were deleted.
-func (_d *SetlistDelete) Exec(ctx context.Context) (int, error) {
+func (_d *DaftarLaguItemDelete) Exec(ctx context.Context) (int, error) {
 	return withHooks(ctx, _d.sqlExec, _d.mutation, _d.hooks)
 }
 
 // ExecX is like Exec, but panics if an error occurs.
-func (_d *SetlistDelete) ExecX(ctx context.Context) int {
+func (_d *DaftarLaguItemDelete) ExecX(ctx context.Context) int {
 	n, err := _d.Exec(ctx)
 	if err != nil {
 		panic(err)
@@ -39,8 +39,8 @@ func (_d *SetlistDelete) ExecX(ctx context.Context) int {
 	return n
 }
 
-func (_d *SetlistDelete) sqlExec(ctx context.Context) (int, error) {
-	_spec := sqlgraph.NewDeleteSpec(setlist.Table, sqlgraph.NewFieldSpec(setlist.FieldID, field.TypeUUID))
+func (_d *DaftarLaguItemDelete) sqlExec(ctx context.Context) (int, error) {
+	_spec := sqlgraph.NewDeleteSpec(daftarlaguitem.Table, sqlgraph.NewFieldSpec(daftarlaguitem.FieldID, field.TypeUUID))
 	if ps := _d.mutation.predicates; len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
 			for i := range ps {
@@ -56,32 +56,32 @@ func (_d *SetlistDelete) sqlExec(ctx context.Context) (int, error) {
 	return affected, err
 }
 
-// SetlistDeleteOne is the builder for deleting a single Setlist entity.
-type SetlistDeleteOne struct {
-	_d *SetlistDelete
+// DaftarLaguItemDeleteOne is the builder for deleting a single DaftarLaguItem entity.
+type DaftarLaguItemDeleteOne struct {
+	_d *DaftarLaguItemDelete
 }
 
-// Where appends a list predicates to the SetlistDelete builder.
-func (_d *SetlistDeleteOne) Where(ps ...predicate.Setlist) *SetlistDeleteOne {
+// Where appends a list predicates to the DaftarLaguItemDelete builder.
+func (_d *DaftarLaguItemDeleteOne) Where(ps ...predicate.DaftarLaguItem) *DaftarLaguItemDeleteOne {
 	_d._d.mutation.Where(ps...)
 	return _d
 }
 
 // Exec executes the deletion query.
-func (_d *SetlistDeleteOne) Exec(ctx context.Context) error {
+func (_d *DaftarLaguItemDeleteOne) Exec(ctx context.Context) error {
 	n, err := _d._d.Exec(ctx)
 	switch {
 	case err != nil:
 		return err
 	case n == 0:
-		return &NotFoundError{setlist.Label}
+		return &NotFoundError{daftarlaguitem.Label}
 	default:
 		return nil
 	}
 }
 
 // ExecX is like Exec, but panics if an error occurs.
-func (_d *SetlistDeleteOne) ExecX(ctx context.Context) {
+func (_d *DaftarLaguItemDeleteOne) ExecX(ctx context.Context) {
 	if err := _d.Exec(ctx); err != nil {
 		panic(err)
 	}

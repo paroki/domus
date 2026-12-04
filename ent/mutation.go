@@ -18,6 +18,8 @@ import (
 	"github.com/paroki/domus/ent/agentsession"
 	"github.com/paroki/domus/ent/cantus"
 	"github.com/paroki/domus/ent/casbinrule"
+	"github.com/paroki/domus/ent/daftarlagu"
+	"github.com/paroki/domus/ent/daftarlaguitem"
 	"github.com/paroki/domus/ent/event"
 	"github.com/paroki/domus/ent/eventrsvp"
 	"github.com/paroki/domus/ent/kecamatan"
@@ -43,8 +45,6 @@ import (
 	"github.com/paroki/domus/ent/paroki"
 	"github.com/paroki/domus/ent/predicate"
 	"github.com/paroki/domus/ent/schema"
-	"github.com/paroki/domus/ent/setlist"
-	"github.com/paroki/domus/ent/setlistitem"
 	"github.com/paroki/domus/ent/setting"
 	"github.com/paroki/domus/ent/tenant"
 	"github.com/paroki/domus/ent/tenantmember"
@@ -76,6 +76,8 @@ const (
 	TypeAgentSession                     = "AgentSession"
 	TypeCantus                           = "Cantus"
 	TypeCasbinRule                       = "CasbinRule"
+	TypeDaftarLagu                       = "DaftarLagu"
+	TypeDaftarLaguItem                   = "DaftarLaguItem"
 	TypeEvent                            = "Event"
 	TypeEventRSVP                        = "EventRSVP"
 	TypeKecamatan                        = "Kecamatan"
@@ -99,8 +101,6 @@ const (
 	TypeOrgPeriode                       = "OrgPeriode"
 	TypeOrganization                     = "Organization"
 	TypeParoki                           = "Paroki"
-	TypeSetlist                          = "Setlist"
-	TypeSetlistItem                      = "SetlistItem"
 	TypeSetting                          = "Setting"
 	TypeTenant                           = "Tenant"
 	TypeTenantMember                     = "TenantMember"
@@ -6747,6 +6747,2221 @@ func (m *CasbinRuleMutation) ResetEdge(name string) error {
 	return fmt.Errorf("unknown CasbinRule edge %s", name)
 }
 
+// DaftarLaguMutation represents an operation that mutates the DaftarLagu nodes in the graph.
+type DaftarLaguMutation struct {
+	config
+	op            Op
+	typ           string
+	id            *uuid.UUID
+	created_at    *time.Time
+	updated_at    *time.Time
+	created_by    *uuid.UUID
+	updated_by    *uuid.UUID
+	deleted_at    *time.Time
+	paroki_id     *uuid.UUID
+	org_id        *uuid.UUID
+	title         *string
+	description   *string
+	clearedFields map[string]struct{}
+	items         map[uuid.UUID]struct{}
+	removeditems  map[uuid.UUID]struct{}
+	cleareditems  bool
+	done          bool
+	oldValue      func(context.Context) (*DaftarLagu, error)
+	predicates    []predicate.DaftarLagu
+}
+
+var _ ent.Mutation = (*DaftarLaguMutation)(nil)
+
+// daftarlaguOption allows management of the mutation configuration using functional options.
+type daftarlaguOption func(*DaftarLaguMutation)
+
+// newDaftarLaguMutation creates new mutation for the DaftarLagu entity.
+func newDaftarLaguMutation(c config, op Op, opts ...daftarlaguOption) *DaftarLaguMutation {
+	m := &DaftarLaguMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeDaftarLagu,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withDaftarLaguID sets the ID field of the mutation.
+func withDaftarLaguID(id uuid.UUID) daftarlaguOption {
+	return func(m *DaftarLaguMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *DaftarLagu
+		)
+		m.oldValue = func(ctx context.Context) (*DaftarLagu, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().DaftarLagu.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withDaftarLagu sets the old DaftarLagu of the mutation.
+func withDaftarLagu(node *DaftarLagu) daftarlaguOption {
+	return func(m *DaftarLaguMutation) {
+		m.oldValue = func(context.Context) (*DaftarLagu, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m DaftarLaguMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m DaftarLaguMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of DaftarLagu entities.
+func (m *DaftarLaguMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *DaftarLaguMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *DaftarLaguMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().DaftarLagu.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *DaftarLaguMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *DaftarLaguMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the DaftarLagu entity.
+// If the DaftarLagu object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DaftarLaguMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *DaftarLaguMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *DaftarLaguMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *DaftarLaguMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the DaftarLagu entity.
+// If the DaftarLagu object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DaftarLaguMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *DaftarLaguMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (m *DaftarLaguMutation) SetCreatedBy(u uuid.UUID) {
+	m.created_by = &u
+}
+
+// CreatedBy returns the value of the "created_by" field in the mutation.
+func (m *DaftarLaguMutation) CreatedBy() (r uuid.UUID, exists bool) {
+	v := m.created_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedBy returns the old "created_by" field's value of the DaftarLagu entity.
+// If the DaftarLagu object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DaftarLaguMutation) OldCreatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedBy: %w", err)
+	}
+	return oldValue.CreatedBy, nil
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (m *DaftarLaguMutation) ClearCreatedBy() {
+	m.created_by = nil
+	m.clearedFields[daftarlagu.FieldCreatedBy] = struct{}{}
+}
+
+// CreatedByCleared returns if the "created_by" field was cleared in this mutation.
+func (m *DaftarLaguMutation) CreatedByCleared() bool {
+	_, ok := m.clearedFields[daftarlagu.FieldCreatedBy]
+	return ok
+}
+
+// ResetCreatedBy resets all changes to the "created_by" field.
+func (m *DaftarLaguMutation) ResetCreatedBy() {
+	m.created_by = nil
+	delete(m.clearedFields, daftarlagu.FieldCreatedBy)
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (m *DaftarLaguMutation) SetUpdatedBy(u uuid.UUID) {
+	m.updated_by = &u
+}
+
+// UpdatedBy returns the value of the "updated_by" field in the mutation.
+func (m *DaftarLaguMutation) UpdatedBy() (r uuid.UUID, exists bool) {
+	v := m.updated_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedBy returns the old "updated_by" field's value of the DaftarLagu entity.
+// If the DaftarLagu object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DaftarLaguMutation) OldUpdatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedBy: %w", err)
+	}
+	return oldValue.UpdatedBy, nil
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (m *DaftarLaguMutation) ClearUpdatedBy() {
+	m.updated_by = nil
+	m.clearedFields[daftarlagu.FieldUpdatedBy] = struct{}{}
+}
+
+// UpdatedByCleared returns if the "updated_by" field was cleared in this mutation.
+func (m *DaftarLaguMutation) UpdatedByCleared() bool {
+	_, ok := m.clearedFields[daftarlagu.FieldUpdatedBy]
+	return ok
+}
+
+// ResetUpdatedBy resets all changes to the "updated_by" field.
+func (m *DaftarLaguMutation) ResetUpdatedBy() {
+	m.updated_by = nil
+	delete(m.clearedFields, daftarlagu.FieldUpdatedBy)
+}
+
+// SetDeletedAt sets the "deleted_at" field.
+func (m *DaftarLaguMutation) SetDeletedAt(t time.Time) {
+	m.deleted_at = &t
+}
+
+// DeletedAt returns the value of the "deleted_at" field in the mutation.
+func (m *DaftarLaguMutation) DeletedAt() (r time.Time, exists bool) {
+	v := m.deleted_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDeletedAt returns the old "deleted_at" field's value of the DaftarLagu entity.
+// If the DaftarLagu object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DaftarLaguMutation) OldDeletedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDeletedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDeletedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDeletedAt: %w", err)
+	}
+	return oldValue.DeletedAt, nil
+}
+
+// ClearDeletedAt clears the value of the "deleted_at" field.
+func (m *DaftarLaguMutation) ClearDeletedAt() {
+	m.deleted_at = nil
+	m.clearedFields[daftarlagu.FieldDeletedAt] = struct{}{}
+}
+
+// DeletedAtCleared returns if the "deleted_at" field was cleared in this mutation.
+func (m *DaftarLaguMutation) DeletedAtCleared() bool {
+	_, ok := m.clearedFields[daftarlagu.FieldDeletedAt]
+	return ok
+}
+
+// ResetDeletedAt resets all changes to the "deleted_at" field.
+func (m *DaftarLaguMutation) ResetDeletedAt() {
+	m.deleted_at = nil
+	delete(m.clearedFields, daftarlagu.FieldDeletedAt)
+}
+
+// SetParokiID sets the "paroki_id" field.
+func (m *DaftarLaguMutation) SetParokiID(u uuid.UUID) {
+	m.paroki_id = &u
+}
+
+// ParokiID returns the value of the "paroki_id" field in the mutation.
+func (m *DaftarLaguMutation) ParokiID() (r uuid.UUID, exists bool) {
+	v := m.paroki_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldParokiID returns the old "paroki_id" field's value of the DaftarLagu entity.
+// If the DaftarLagu object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DaftarLaguMutation) OldParokiID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldParokiID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldParokiID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldParokiID: %w", err)
+	}
+	return oldValue.ParokiID, nil
+}
+
+// ResetParokiID resets all changes to the "paroki_id" field.
+func (m *DaftarLaguMutation) ResetParokiID() {
+	m.paroki_id = nil
+}
+
+// SetOrgID sets the "org_id" field.
+func (m *DaftarLaguMutation) SetOrgID(u uuid.UUID) {
+	m.org_id = &u
+}
+
+// OrgID returns the value of the "org_id" field in the mutation.
+func (m *DaftarLaguMutation) OrgID() (r uuid.UUID, exists bool) {
+	v := m.org_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOrgID returns the old "org_id" field's value of the DaftarLagu entity.
+// If the DaftarLagu object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DaftarLaguMutation) OldOrgID(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOrgID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOrgID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOrgID: %w", err)
+	}
+	return oldValue.OrgID, nil
+}
+
+// ClearOrgID clears the value of the "org_id" field.
+func (m *DaftarLaguMutation) ClearOrgID() {
+	m.org_id = nil
+	m.clearedFields[daftarlagu.FieldOrgID] = struct{}{}
+}
+
+// OrgIDCleared returns if the "org_id" field was cleared in this mutation.
+func (m *DaftarLaguMutation) OrgIDCleared() bool {
+	_, ok := m.clearedFields[daftarlagu.FieldOrgID]
+	return ok
+}
+
+// ResetOrgID resets all changes to the "org_id" field.
+func (m *DaftarLaguMutation) ResetOrgID() {
+	m.org_id = nil
+	delete(m.clearedFields, daftarlagu.FieldOrgID)
+}
+
+// SetTitle sets the "title" field.
+func (m *DaftarLaguMutation) SetTitle(s string) {
+	m.title = &s
+}
+
+// Title returns the value of the "title" field in the mutation.
+func (m *DaftarLaguMutation) Title() (r string, exists bool) {
+	v := m.title
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTitle returns the old "title" field's value of the DaftarLagu entity.
+// If the DaftarLagu object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DaftarLaguMutation) OldTitle(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTitle is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTitle requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTitle: %w", err)
+	}
+	return oldValue.Title, nil
+}
+
+// ResetTitle resets all changes to the "title" field.
+func (m *DaftarLaguMutation) ResetTitle() {
+	m.title = nil
+}
+
+// SetDescription sets the "description" field.
+func (m *DaftarLaguMutation) SetDescription(s string) {
+	m.description = &s
+}
+
+// Description returns the value of the "description" field in the mutation.
+func (m *DaftarLaguMutation) Description() (r string, exists bool) {
+	v := m.description
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDescription returns the old "description" field's value of the DaftarLagu entity.
+// If the DaftarLagu object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DaftarLaguMutation) OldDescription(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDescription is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDescription requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDescription: %w", err)
+	}
+	return oldValue.Description, nil
+}
+
+// ClearDescription clears the value of the "description" field.
+func (m *DaftarLaguMutation) ClearDescription() {
+	m.description = nil
+	m.clearedFields[daftarlagu.FieldDescription] = struct{}{}
+}
+
+// DescriptionCleared returns if the "description" field was cleared in this mutation.
+func (m *DaftarLaguMutation) DescriptionCleared() bool {
+	_, ok := m.clearedFields[daftarlagu.FieldDescription]
+	return ok
+}
+
+// ResetDescription resets all changes to the "description" field.
+func (m *DaftarLaguMutation) ResetDescription() {
+	m.description = nil
+	delete(m.clearedFields, daftarlagu.FieldDescription)
+}
+
+// AddItemIDs adds the "items" edge to the DaftarLaguItem entity by ids.
+func (m *DaftarLaguMutation) AddItemIDs(ids ...uuid.UUID) {
+	if m.items == nil {
+		m.items = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		m.items[ids[i]] = struct{}{}
+	}
+}
+
+// ClearItems clears the "items" edge to the DaftarLaguItem entity.
+func (m *DaftarLaguMutation) ClearItems() {
+	m.cleareditems = true
+}
+
+// ItemsCleared reports if the "items" edge to the DaftarLaguItem entity was cleared.
+func (m *DaftarLaguMutation) ItemsCleared() bool {
+	return m.cleareditems
+}
+
+// RemoveItemIDs removes the "items" edge to the DaftarLaguItem entity by IDs.
+func (m *DaftarLaguMutation) RemoveItemIDs(ids ...uuid.UUID) {
+	if m.removeditems == nil {
+		m.removeditems = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		delete(m.items, ids[i])
+		m.removeditems[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedItems returns the removed IDs of the "items" edge to the DaftarLaguItem entity.
+func (m *DaftarLaguMutation) RemovedItemsIDs() (ids []uuid.UUID) {
+	for id := range m.removeditems {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ItemsIDs returns the "items" edge IDs in the mutation.
+func (m *DaftarLaguMutation) ItemsIDs() (ids []uuid.UUID) {
+	for id := range m.items {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetItems resets all changes to the "items" edge.
+func (m *DaftarLaguMutation) ResetItems() {
+	m.items = nil
+	m.cleareditems = false
+	m.removeditems = nil
+}
+
+// Where appends a list predicates to the DaftarLaguMutation builder.
+func (m *DaftarLaguMutation) Where(ps ...predicate.DaftarLagu) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the DaftarLaguMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *DaftarLaguMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.DaftarLagu, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *DaftarLaguMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *DaftarLaguMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (DaftarLagu).
+func (m *DaftarLaguMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *DaftarLaguMutation) Fields() []string {
+	fields := make([]string, 0, 9)
+	if m.created_at != nil {
+		fields = append(fields, daftarlagu.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, daftarlagu.FieldUpdatedAt)
+	}
+	if m.created_by != nil {
+		fields = append(fields, daftarlagu.FieldCreatedBy)
+	}
+	if m.updated_by != nil {
+		fields = append(fields, daftarlagu.FieldUpdatedBy)
+	}
+	if m.deleted_at != nil {
+		fields = append(fields, daftarlagu.FieldDeletedAt)
+	}
+	if m.paroki_id != nil {
+		fields = append(fields, daftarlagu.FieldParokiID)
+	}
+	if m.org_id != nil {
+		fields = append(fields, daftarlagu.FieldOrgID)
+	}
+	if m.title != nil {
+		fields = append(fields, daftarlagu.FieldTitle)
+	}
+	if m.description != nil {
+		fields = append(fields, daftarlagu.FieldDescription)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *DaftarLaguMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case daftarlagu.FieldCreatedAt:
+		return m.CreatedAt()
+	case daftarlagu.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case daftarlagu.FieldCreatedBy:
+		return m.CreatedBy()
+	case daftarlagu.FieldUpdatedBy:
+		return m.UpdatedBy()
+	case daftarlagu.FieldDeletedAt:
+		return m.DeletedAt()
+	case daftarlagu.FieldParokiID:
+		return m.ParokiID()
+	case daftarlagu.FieldOrgID:
+		return m.OrgID()
+	case daftarlagu.FieldTitle:
+		return m.Title()
+	case daftarlagu.FieldDescription:
+		return m.Description()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *DaftarLaguMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case daftarlagu.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case daftarlagu.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case daftarlagu.FieldCreatedBy:
+		return m.OldCreatedBy(ctx)
+	case daftarlagu.FieldUpdatedBy:
+		return m.OldUpdatedBy(ctx)
+	case daftarlagu.FieldDeletedAt:
+		return m.OldDeletedAt(ctx)
+	case daftarlagu.FieldParokiID:
+		return m.OldParokiID(ctx)
+	case daftarlagu.FieldOrgID:
+		return m.OldOrgID(ctx)
+	case daftarlagu.FieldTitle:
+		return m.OldTitle(ctx)
+	case daftarlagu.FieldDescription:
+		return m.OldDescription(ctx)
+	}
+	return nil, fmt.Errorf("unknown DaftarLagu field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *DaftarLaguMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case daftarlagu.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case daftarlagu.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case daftarlagu.FieldCreatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedBy(v)
+		return nil
+	case daftarlagu.FieldUpdatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedBy(v)
+		return nil
+	case daftarlagu.FieldDeletedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDeletedAt(v)
+		return nil
+	case daftarlagu.FieldParokiID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetParokiID(v)
+		return nil
+	case daftarlagu.FieldOrgID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOrgID(v)
+		return nil
+	case daftarlagu.FieldTitle:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTitle(v)
+		return nil
+	case daftarlagu.FieldDescription:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDescription(v)
+		return nil
+	}
+	return fmt.Errorf("unknown DaftarLagu field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *DaftarLaguMutation) AddedFields() []string {
+	return nil
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *DaftarLaguMutation) AddedField(name string) (ent.Value, bool) {
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *DaftarLaguMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown DaftarLagu numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *DaftarLaguMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(daftarlagu.FieldCreatedBy) {
+		fields = append(fields, daftarlagu.FieldCreatedBy)
+	}
+	if m.FieldCleared(daftarlagu.FieldUpdatedBy) {
+		fields = append(fields, daftarlagu.FieldUpdatedBy)
+	}
+	if m.FieldCleared(daftarlagu.FieldDeletedAt) {
+		fields = append(fields, daftarlagu.FieldDeletedAt)
+	}
+	if m.FieldCleared(daftarlagu.FieldOrgID) {
+		fields = append(fields, daftarlagu.FieldOrgID)
+	}
+	if m.FieldCleared(daftarlagu.FieldDescription) {
+		fields = append(fields, daftarlagu.FieldDescription)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *DaftarLaguMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *DaftarLaguMutation) ClearField(name string) error {
+	switch name {
+	case daftarlagu.FieldCreatedBy:
+		m.ClearCreatedBy()
+		return nil
+	case daftarlagu.FieldUpdatedBy:
+		m.ClearUpdatedBy()
+		return nil
+	case daftarlagu.FieldDeletedAt:
+		m.ClearDeletedAt()
+		return nil
+	case daftarlagu.FieldOrgID:
+		m.ClearOrgID()
+		return nil
+	case daftarlagu.FieldDescription:
+		m.ClearDescription()
+		return nil
+	}
+	return fmt.Errorf("unknown DaftarLagu nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *DaftarLaguMutation) ResetField(name string) error {
+	switch name {
+	case daftarlagu.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case daftarlagu.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case daftarlagu.FieldCreatedBy:
+		m.ResetCreatedBy()
+		return nil
+	case daftarlagu.FieldUpdatedBy:
+		m.ResetUpdatedBy()
+		return nil
+	case daftarlagu.FieldDeletedAt:
+		m.ResetDeletedAt()
+		return nil
+	case daftarlagu.FieldParokiID:
+		m.ResetParokiID()
+		return nil
+	case daftarlagu.FieldOrgID:
+		m.ResetOrgID()
+		return nil
+	case daftarlagu.FieldTitle:
+		m.ResetTitle()
+		return nil
+	case daftarlagu.FieldDescription:
+		m.ResetDescription()
+		return nil
+	}
+	return fmt.Errorf("unknown DaftarLagu field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *DaftarLaguMutation) AddedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.items != nil {
+		edges = append(edges, daftarlagu.EdgeItems)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *DaftarLaguMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case daftarlagu.EdgeItems:
+		ids := make([]ent.Value, 0, len(m.items))
+		for id := range m.items {
+			ids = append(ids, id)
+		}
+		return ids
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *DaftarLaguMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.removeditems != nil {
+		edges = append(edges, daftarlagu.EdgeItems)
+	}
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *DaftarLaguMutation) RemovedIDs(name string) []ent.Value {
+	switch name {
+	case daftarlagu.EdgeItems:
+		ids := make([]ent.Value, 0, len(m.removeditems))
+		for id := range m.removeditems {
+			ids = append(ids, id)
+		}
+		return ids
+	}
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *DaftarLaguMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.cleareditems {
+		edges = append(edges, daftarlagu.EdgeItems)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *DaftarLaguMutation) EdgeCleared(name string) bool {
+	switch name {
+	case daftarlagu.EdgeItems:
+		return m.cleareditems
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *DaftarLaguMutation) ClearEdge(name string) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown DaftarLagu unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *DaftarLaguMutation) ResetEdge(name string) error {
+	switch name {
+	case daftarlagu.EdgeItems:
+		m.ResetItems()
+		return nil
+	}
+	return fmt.Errorf("unknown DaftarLagu edge %s", name)
+}
+
+// DaftarLaguItemMutation represents an operation that mutates the DaftarLaguItem nodes in the graph.
+type DaftarLaguItemMutation struct {
+	config
+	op                 Op
+	typ                string
+	id                 *uuid.UUID
+	created_at         *time.Time
+	updated_at         *time.Time
+	created_by         *uuid.UUID
+	updated_by         *uuid.UUID
+	paroki_id          *uuid.UUID
+	urutan             *int
+	addurutan          *int
+	bagian             *string
+	cantus_id          *uuid.UUID
+	sumber             *string
+	nomor              *string
+	judul              *string
+	nada_dasar         *string
+	note               *string
+	clearedFields      map[string]struct{}
+	daftar_lagu        *uuid.UUID
+	cleareddaftar_lagu bool
+	done               bool
+	oldValue           func(context.Context) (*DaftarLaguItem, error)
+	predicates         []predicate.DaftarLaguItem
+}
+
+var _ ent.Mutation = (*DaftarLaguItemMutation)(nil)
+
+// daftarlaguitemOption allows management of the mutation configuration using functional options.
+type daftarlaguitemOption func(*DaftarLaguItemMutation)
+
+// newDaftarLaguItemMutation creates new mutation for the DaftarLaguItem entity.
+func newDaftarLaguItemMutation(c config, op Op, opts ...daftarlaguitemOption) *DaftarLaguItemMutation {
+	m := &DaftarLaguItemMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeDaftarLaguItem,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withDaftarLaguItemID sets the ID field of the mutation.
+func withDaftarLaguItemID(id uuid.UUID) daftarlaguitemOption {
+	return func(m *DaftarLaguItemMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *DaftarLaguItem
+		)
+		m.oldValue = func(ctx context.Context) (*DaftarLaguItem, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().DaftarLaguItem.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withDaftarLaguItem sets the old DaftarLaguItem of the mutation.
+func withDaftarLaguItem(node *DaftarLaguItem) daftarlaguitemOption {
+	return func(m *DaftarLaguItemMutation) {
+		m.oldValue = func(context.Context) (*DaftarLaguItem, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m DaftarLaguItemMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m DaftarLaguItemMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of DaftarLaguItem entities.
+func (m *DaftarLaguItemMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *DaftarLaguItemMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *DaftarLaguItemMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().DaftarLaguItem.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *DaftarLaguItemMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *DaftarLaguItemMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the DaftarLaguItem entity.
+// If the DaftarLaguItem object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DaftarLaguItemMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *DaftarLaguItemMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *DaftarLaguItemMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *DaftarLaguItemMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the DaftarLaguItem entity.
+// If the DaftarLaguItem object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DaftarLaguItemMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *DaftarLaguItemMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (m *DaftarLaguItemMutation) SetCreatedBy(u uuid.UUID) {
+	m.created_by = &u
+}
+
+// CreatedBy returns the value of the "created_by" field in the mutation.
+func (m *DaftarLaguItemMutation) CreatedBy() (r uuid.UUID, exists bool) {
+	v := m.created_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedBy returns the old "created_by" field's value of the DaftarLaguItem entity.
+// If the DaftarLaguItem object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DaftarLaguItemMutation) OldCreatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedBy: %w", err)
+	}
+	return oldValue.CreatedBy, nil
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (m *DaftarLaguItemMutation) ClearCreatedBy() {
+	m.created_by = nil
+	m.clearedFields[daftarlaguitem.FieldCreatedBy] = struct{}{}
+}
+
+// CreatedByCleared returns if the "created_by" field was cleared in this mutation.
+func (m *DaftarLaguItemMutation) CreatedByCleared() bool {
+	_, ok := m.clearedFields[daftarlaguitem.FieldCreatedBy]
+	return ok
+}
+
+// ResetCreatedBy resets all changes to the "created_by" field.
+func (m *DaftarLaguItemMutation) ResetCreatedBy() {
+	m.created_by = nil
+	delete(m.clearedFields, daftarlaguitem.FieldCreatedBy)
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (m *DaftarLaguItemMutation) SetUpdatedBy(u uuid.UUID) {
+	m.updated_by = &u
+}
+
+// UpdatedBy returns the value of the "updated_by" field in the mutation.
+func (m *DaftarLaguItemMutation) UpdatedBy() (r uuid.UUID, exists bool) {
+	v := m.updated_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedBy returns the old "updated_by" field's value of the DaftarLaguItem entity.
+// If the DaftarLaguItem object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DaftarLaguItemMutation) OldUpdatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedBy: %w", err)
+	}
+	return oldValue.UpdatedBy, nil
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (m *DaftarLaguItemMutation) ClearUpdatedBy() {
+	m.updated_by = nil
+	m.clearedFields[daftarlaguitem.FieldUpdatedBy] = struct{}{}
+}
+
+// UpdatedByCleared returns if the "updated_by" field was cleared in this mutation.
+func (m *DaftarLaguItemMutation) UpdatedByCleared() bool {
+	_, ok := m.clearedFields[daftarlaguitem.FieldUpdatedBy]
+	return ok
+}
+
+// ResetUpdatedBy resets all changes to the "updated_by" field.
+func (m *DaftarLaguItemMutation) ResetUpdatedBy() {
+	m.updated_by = nil
+	delete(m.clearedFields, daftarlaguitem.FieldUpdatedBy)
+}
+
+// SetParokiID sets the "paroki_id" field.
+func (m *DaftarLaguItemMutation) SetParokiID(u uuid.UUID) {
+	m.paroki_id = &u
+}
+
+// ParokiID returns the value of the "paroki_id" field in the mutation.
+func (m *DaftarLaguItemMutation) ParokiID() (r uuid.UUID, exists bool) {
+	v := m.paroki_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldParokiID returns the old "paroki_id" field's value of the DaftarLaguItem entity.
+// If the DaftarLaguItem object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DaftarLaguItemMutation) OldParokiID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldParokiID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldParokiID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldParokiID: %w", err)
+	}
+	return oldValue.ParokiID, nil
+}
+
+// ResetParokiID resets all changes to the "paroki_id" field.
+func (m *DaftarLaguItemMutation) ResetParokiID() {
+	m.paroki_id = nil
+}
+
+// SetDaftarLaguID sets the "daftar_lagu_id" field.
+func (m *DaftarLaguItemMutation) SetDaftarLaguID(u uuid.UUID) {
+	m.daftar_lagu = &u
+}
+
+// DaftarLaguID returns the value of the "daftar_lagu_id" field in the mutation.
+func (m *DaftarLaguItemMutation) DaftarLaguID() (r uuid.UUID, exists bool) {
+	v := m.daftar_lagu
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDaftarLaguID returns the old "daftar_lagu_id" field's value of the DaftarLaguItem entity.
+// If the DaftarLaguItem object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DaftarLaguItemMutation) OldDaftarLaguID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDaftarLaguID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDaftarLaguID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDaftarLaguID: %w", err)
+	}
+	return oldValue.DaftarLaguID, nil
+}
+
+// ResetDaftarLaguID resets all changes to the "daftar_lagu_id" field.
+func (m *DaftarLaguItemMutation) ResetDaftarLaguID() {
+	m.daftar_lagu = nil
+}
+
+// SetUrutan sets the "urutan" field.
+func (m *DaftarLaguItemMutation) SetUrutan(i int) {
+	m.urutan = &i
+	m.addurutan = nil
+}
+
+// Urutan returns the value of the "urutan" field in the mutation.
+func (m *DaftarLaguItemMutation) Urutan() (r int, exists bool) {
+	v := m.urutan
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUrutan returns the old "urutan" field's value of the DaftarLaguItem entity.
+// If the DaftarLaguItem object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DaftarLaguItemMutation) OldUrutan(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUrutan is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUrutan requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUrutan: %w", err)
+	}
+	return oldValue.Urutan, nil
+}
+
+// AddUrutan adds i to the "urutan" field.
+func (m *DaftarLaguItemMutation) AddUrutan(i int) {
+	if m.addurutan != nil {
+		*m.addurutan += i
+	} else {
+		m.addurutan = &i
+	}
+}
+
+// AddedUrutan returns the value that was added to the "urutan" field in this mutation.
+func (m *DaftarLaguItemMutation) AddedUrutan() (r int, exists bool) {
+	v := m.addurutan
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetUrutan resets all changes to the "urutan" field.
+func (m *DaftarLaguItemMutation) ResetUrutan() {
+	m.urutan = nil
+	m.addurutan = nil
+}
+
+// SetBagian sets the "bagian" field.
+func (m *DaftarLaguItemMutation) SetBagian(s string) {
+	m.bagian = &s
+}
+
+// Bagian returns the value of the "bagian" field in the mutation.
+func (m *DaftarLaguItemMutation) Bagian() (r string, exists bool) {
+	v := m.bagian
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldBagian returns the old "bagian" field's value of the DaftarLaguItem entity.
+// If the DaftarLaguItem object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DaftarLaguItemMutation) OldBagian(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldBagian is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldBagian requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldBagian: %w", err)
+	}
+	return oldValue.Bagian, nil
+}
+
+// ResetBagian resets all changes to the "bagian" field.
+func (m *DaftarLaguItemMutation) ResetBagian() {
+	m.bagian = nil
+}
+
+// SetCantusID sets the "cantus_id" field.
+func (m *DaftarLaguItemMutation) SetCantusID(u uuid.UUID) {
+	m.cantus_id = &u
+}
+
+// CantusID returns the value of the "cantus_id" field in the mutation.
+func (m *DaftarLaguItemMutation) CantusID() (r uuid.UUID, exists bool) {
+	v := m.cantus_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCantusID returns the old "cantus_id" field's value of the DaftarLaguItem entity.
+// If the DaftarLaguItem object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DaftarLaguItemMutation) OldCantusID(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCantusID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCantusID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCantusID: %w", err)
+	}
+	return oldValue.CantusID, nil
+}
+
+// ClearCantusID clears the value of the "cantus_id" field.
+func (m *DaftarLaguItemMutation) ClearCantusID() {
+	m.cantus_id = nil
+	m.clearedFields[daftarlaguitem.FieldCantusID] = struct{}{}
+}
+
+// CantusIDCleared returns if the "cantus_id" field was cleared in this mutation.
+func (m *DaftarLaguItemMutation) CantusIDCleared() bool {
+	_, ok := m.clearedFields[daftarlaguitem.FieldCantusID]
+	return ok
+}
+
+// ResetCantusID resets all changes to the "cantus_id" field.
+func (m *DaftarLaguItemMutation) ResetCantusID() {
+	m.cantus_id = nil
+	delete(m.clearedFields, daftarlaguitem.FieldCantusID)
+}
+
+// SetSumber sets the "sumber" field.
+func (m *DaftarLaguItemMutation) SetSumber(s string) {
+	m.sumber = &s
+}
+
+// Sumber returns the value of the "sumber" field in the mutation.
+func (m *DaftarLaguItemMutation) Sumber() (r string, exists bool) {
+	v := m.sumber
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSumber returns the old "sumber" field's value of the DaftarLaguItem entity.
+// If the DaftarLaguItem object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DaftarLaguItemMutation) OldSumber(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSumber is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSumber requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSumber: %w", err)
+	}
+	return oldValue.Sumber, nil
+}
+
+// ClearSumber clears the value of the "sumber" field.
+func (m *DaftarLaguItemMutation) ClearSumber() {
+	m.sumber = nil
+	m.clearedFields[daftarlaguitem.FieldSumber] = struct{}{}
+}
+
+// SumberCleared returns if the "sumber" field was cleared in this mutation.
+func (m *DaftarLaguItemMutation) SumberCleared() bool {
+	_, ok := m.clearedFields[daftarlaguitem.FieldSumber]
+	return ok
+}
+
+// ResetSumber resets all changes to the "sumber" field.
+func (m *DaftarLaguItemMutation) ResetSumber() {
+	m.sumber = nil
+	delete(m.clearedFields, daftarlaguitem.FieldSumber)
+}
+
+// SetNomor sets the "nomor" field.
+func (m *DaftarLaguItemMutation) SetNomor(s string) {
+	m.nomor = &s
+}
+
+// Nomor returns the value of the "nomor" field in the mutation.
+func (m *DaftarLaguItemMutation) Nomor() (r string, exists bool) {
+	v := m.nomor
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldNomor returns the old "nomor" field's value of the DaftarLaguItem entity.
+// If the DaftarLaguItem object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DaftarLaguItemMutation) OldNomor(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldNomor is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldNomor requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldNomor: %w", err)
+	}
+	return oldValue.Nomor, nil
+}
+
+// ClearNomor clears the value of the "nomor" field.
+func (m *DaftarLaguItemMutation) ClearNomor() {
+	m.nomor = nil
+	m.clearedFields[daftarlaguitem.FieldNomor] = struct{}{}
+}
+
+// NomorCleared returns if the "nomor" field was cleared in this mutation.
+func (m *DaftarLaguItemMutation) NomorCleared() bool {
+	_, ok := m.clearedFields[daftarlaguitem.FieldNomor]
+	return ok
+}
+
+// ResetNomor resets all changes to the "nomor" field.
+func (m *DaftarLaguItemMutation) ResetNomor() {
+	m.nomor = nil
+	delete(m.clearedFields, daftarlaguitem.FieldNomor)
+}
+
+// SetJudul sets the "judul" field.
+func (m *DaftarLaguItemMutation) SetJudul(s string) {
+	m.judul = &s
+}
+
+// Judul returns the value of the "judul" field in the mutation.
+func (m *DaftarLaguItemMutation) Judul() (r string, exists bool) {
+	v := m.judul
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldJudul returns the old "judul" field's value of the DaftarLaguItem entity.
+// If the DaftarLaguItem object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DaftarLaguItemMutation) OldJudul(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldJudul is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldJudul requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldJudul: %w", err)
+	}
+	return oldValue.Judul, nil
+}
+
+// ResetJudul resets all changes to the "judul" field.
+func (m *DaftarLaguItemMutation) ResetJudul() {
+	m.judul = nil
+}
+
+// SetNadaDasar sets the "nada_dasar" field.
+func (m *DaftarLaguItemMutation) SetNadaDasar(s string) {
+	m.nada_dasar = &s
+}
+
+// NadaDasar returns the value of the "nada_dasar" field in the mutation.
+func (m *DaftarLaguItemMutation) NadaDasar() (r string, exists bool) {
+	v := m.nada_dasar
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldNadaDasar returns the old "nada_dasar" field's value of the DaftarLaguItem entity.
+// If the DaftarLaguItem object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DaftarLaguItemMutation) OldNadaDasar(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldNadaDasar is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldNadaDasar requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldNadaDasar: %w", err)
+	}
+	return oldValue.NadaDasar, nil
+}
+
+// ClearNadaDasar clears the value of the "nada_dasar" field.
+func (m *DaftarLaguItemMutation) ClearNadaDasar() {
+	m.nada_dasar = nil
+	m.clearedFields[daftarlaguitem.FieldNadaDasar] = struct{}{}
+}
+
+// NadaDasarCleared returns if the "nada_dasar" field was cleared in this mutation.
+func (m *DaftarLaguItemMutation) NadaDasarCleared() bool {
+	_, ok := m.clearedFields[daftarlaguitem.FieldNadaDasar]
+	return ok
+}
+
+// ResetNadaDasar resets all changes to the "nada_dasar" field.
+func (m *DaftarLaguItemMutation) ResetNadaDasar() {
+	m.nada_dasar = nil
+	delete(m.clearedFields, daftarlaguitem.FieldNadaDasar)
+}
+
+// SetNote sets the "note" field.
+func (m *DaftarLaguItemMutation) SetNote(s string) {
+	m.note = &s
+}
+
+// Note returns the value of the "note" field in the mutation.
+func (m *DaftarLaguItemMutation) Note() (r string, exists bool) {
+	v := m.note
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldNote returns the old "note" field's value of the DaftarLaguItem entity.
+// If the DaftarLaguItem object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DaftarLaguItemMutation) OldNote(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldNote is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldNote requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldNote: %w", err)
+	}
+	return oldValue.Note, nil
+}
+
+// ClearNote clears the value of the "note" field.
+func (m *DaftarLaguItemMutation) ClearNote() {
+	m.note = nil
+	m.clearedFields[daftarlaguitem.FieldNote] = struct{}{}
+}
+
+// NoteCleared returns if the "note" field was cleared in this mutation.
+func (m *DaftarLaguItemMutation) NoteCleared() bool {
+	_, ok := m.clearedFields[daftarlaguitem.FieldNote]
+	return ok
+}
+
+// ResetNote resets all changes to the "note" field.
+func (m *DaftarLaguItemMutation) ResetNote() {
+	m.note = nil
+	delete(m.clearedFields, daftarlaguitem.FieldNote)
+}
+
+// ClearDaftarLagu clears the "daftar_lagu" edge to the DaftarLagu entity.
+func (m *DaftarLaguItemMutation) ClearDaftarLagu() {
+	m.cleareddaftar_lagu = true
+	m.clearedFields[daftarlaguitem.FieldDaftarLaguID] = struct{}{}
+}
+
+// DaftarLaguCleared reports if the "daftar_lagu" edge to the DaftarLagu entity was cleared.
+func (m *DaftarLaguItemMutation) DaftarLaguCleared() bool {
+	return m.cleareddaftar_lagu
+}
+
+// DaftarLaguIDs returns the "daftar_lagu" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// DaftarLaguID instead. It exists only for internal usage by the builders.
+func (m *DaftarLaguItemMutation) DaftarLaguIDs() (ids []uuid.UUID) {
+	if id := m.daftar_lagu; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetDaftarLagu resets all changes to the "daftar_lagu" edge.
+func (m *DaftarLaguItemMutation) ResetDaftarLagu() {
+	m.daftar_lagu = nil
+	m.cleareddaftar_lagu = false
+}
+
+// Where appends a list predicates to the DaftarLaguItemMutation builder.
+func (m *DaftarLaguItemMutation) Where(ps ...predicate.DaftarLaguItem) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the DaftarLaguItemMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *DaftarLaguItemMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.DaftarLaguItem, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *DaftarLaguItemMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *DaftarLaguItemMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (DaftarLaguItem).
+func (m *DaftarLaguItemMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *DaftarLaguItemMutation) Fields() []string {
+	fields := make([]string, 0, 14)
+	if m.created_at != nil {
+		fields = append(fields, daftarlaguitem.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, daftarlaguitem.FieldUpdatedAt)
+	}
+	if m.created_by != nil {
+		fields = append(fields, daftarlaguitem.FieldCreatedBy)
+	}
+	if m.updated_by != nil {
+		fields = append(fields, daftarlaguitem.FieldUpdatedBy)
+	}
+	if m.paroki_id != nil {
+		fields = append(fields, daftarlaguitem.FieldParokiID)
+	}
+	if m.daftar_lagu != nil {
+		fields = append(fields, daftarlaguitem.FieldDaftarLaguID)
+	}
+	if m.urutan != nil {
+		fields = append(fields, daftarlaguitem.FieldUrutan)
+	}
+	if m.bagian != nil {
+		fields = append(fields, daftarlaguitem.FieldBagian)
+	}
+	if m.cantus_id != nil {
+		fields = append(fields, daftarlaguitem.FieldCantusID)
+	}
+	if m.sumber != nil {
+		fields = append(fields, daftarlaguitem.FieldSumber)
+	}
+	if m.nomor != nil {
+		fields = append(fields, daftarlaguitem.FieldNomor)
+	}
+	if m.judul != nil {
+		fields = append(fields, daftarlaguitem.FieldJudul)
+	}
+	if m.nada_dasar != nil {
+		fields = append(fields, daftarlaguitem.FieldNadaDasar)
+	}
+	if m.note != nil {
+		fields = append(fields, daftarlaguitem.FieldNote)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *DaftarLaguItemMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case daftarlaguitem.FieldCreatedAt:
+		return m.CreatedAt()
+	case daftarlaguitem.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case daftarlaguitem.FieldCreatedBy:
+		return m.CreatedBy()
+	case daftarlaguitem.FieldUpdatedBy:
+		return m.UpdatedBy()
+	case daftarlaguitem.FieldParokiID:
+		return m.ParokiID()
+	case daftarlaguitem.FieldDaftarLaguID:
+		return m.DaftarLaguID()
+	case daftarlaguitem.FieldUrutan:
+		return m.Urutan()
+	case daftarlaguitem.FieldBagian:
+		return m.Bagian()
+	case daftarlaguitem.FieldCantusID:
+		return m.CantusID()
+	case daftarlaguitem.FieldSumber:
+		return m.Sumber()
+	case daftarlaguitem.FieldNomor:
+		return m.Nomor()
+	case daftarlaguitem.FieldJudul:
+		return m.Judul()
+	case daftarlaguitem.FieldNadaDasar:
+		return m.NadaDasar()
+	case daftarlaguitem.FieldNote:
+		return m.Note()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *DaftarLaguItemMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case daftarlaguitem.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case daftarlaguitem.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case daftarlaguitem.FieldCreatedBy:
+		return m.OldCreatedBy(ctx)
+	case daftarlaguitem.FieldUpdatedBy:
+		return m.OldUpdatedBy(ctx)
+	case daftarlaguitem.FieldParokiID:
+		return m.OldParokiID(ctx)
+	case daftarlaguitem.FieldDaftarLaguID:
+		return m.OldDaftarLaguID(ctx)
+	case daftarlaguitem.FieldUrutan:
+		return m.OldUrutan(ctx)
+	case daftarlaguitem.FieldBagian:
+		return m.OldBagian(ctx)
+	case daftarlaguitem.FieldCantusID:
+		return m.OldCantusID(ctx)
+	case daftarlaguitem.FieldSumber:
+		return m.OldSumber(ctx)
+	case daftarlaguitem.FieldNomor:
+		return m.OldNomor(ctx)
+	case daftarlaguitem.FieldJudul:
+		return m.OldJudul(ctx)
+	case daftarlaguitem.FieldNadaDasar:
+		return m.OldNadaDasar(ctx)
+	case daftarlaguitem.FieldNote:
+		return m.OldNote(ctx)
+	}
+	return nil, fmt.Errorf("unknown DaftarLaguItem field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *DaftarLaguItemMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case daftarlaguitem.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case daftarlaguitem.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case daftarlaguitem.FieldCreatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedBy(v)
+		return nil
+	case daftarlaguitem.FieldUpdatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedBy(v)
+		return nil
+	case daftarlaguitem.FieldParokiID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetParokiID(v)
+		return nil
+	case daftarlaguitem.FieldDaftarLaguID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDaftarLaguID(v)
+		return nil
+	case daftarlaguitem.FieldUrutan:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUrutan(v)
+		return nil
+	case daftarlaguitem.FieldBagian:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetBagian(v)
+		return nil
+	case daftarlaguitem.FieldCantusID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCantusID(v)
+		return nil
+	case daftarlaguitem.FieldSumber:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSumber(v)
+		return nil
+	case daftarlaguitem.FieldNomor:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetNomor(v)
+		return nil
+	case daftarlaguitem.FieldJudul:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetJudul(v)
+		return nil
+	case daftarlaguitem.FieldNadaDasar:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetNadaDasar(v)
+		return nil
+	case daftarlaguitem.FieldNote:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetNote(v)
+		return nil
+	}
+	return fmt.Errorf("unknown DaftarLaguItem field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *DaftarLaguItemMutation) AddedFields() []string {
+	var fields []string
+	if m.addurutan != nil {
+		fields = append(fields, daftarlaguitem.FieldUrutan)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *DaftarLaguItemMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case daftarlaguitem.FieldUrutan:
+		return m.AddedUrutan()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *DaftarLaguItemMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case daftarlaguitem.FieldUrutan:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddUrutan(v)
+		return nil
+	}
+	return fmt.Errorf("unknown DaftarLaguItem numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *DaftarLaguItemMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(daftarlaguitem.FieldCreatedBy) {
+		fields = append(fields, daftarlaguitem.FieldCreatedBy)
+	}
+	if m.FieldCleared(daftarlaguitem.FieldUpdatedBy) {
+		fields = append(fields, daftarlaguitem.FieldUpdatedBy)
+	}
+	if m.FieldCleared(daftarlaguitem.FieldCantusID) {
+		fields = append(fields, daftarlaguitem.FieldCantusID)
+	}
+	if m.FieldCleared(daftarlaguitem.FieldSumber) {
+		fields = append(fields, daftarlaguitem.FieldSumber)
+	}
+	if m.FieldCleared(daftarlaguitem.FieldNomor) {
+		fields = append(fields, daftarlaguitem.FieldNomor)
+	}
+	if m.FieldCleared(daftarlaguitem.FieldNadaDasar) {
+		fields = append(fields, daftarlaguitem.FieldNadaDasar)
+	}
+	if m.FieldCleared(daftarlaguitem.FieldNote) {
+		fields = append(fields, daftarlaguitem.FieldNote)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *DaftarLaguItemMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *DaftarLaguItemMutation) ClearField(name string) error {
+	switch name {
+	case daftarlaguitem.FieldCreatedBy:
+		m.ClearCreatedBy()
+		return nil
+	case daftarlaguitem.FieldUpdatedBy:
+		m.ClearUpdatedBy()
+		return nil
+	case daftarlaguitem.FieldCantusID:
+		m.ClearCantusID()
+		return nil
+	case daftarlaguitem.FieldSumber:
+		m.ClearSumber()
+		return nil
+	case daftarlaguitem.FieldNomor:
+		m.ClearNomor()
+		return nil
+	case daftarlaguitem.FieldNadaDasar:
+		m.ClearNadaDasar()
+		return nil
+	case daftarlaguitem.FieldNote:
+		m.ClearNote()
+		return nil
+	}
+	return fmt.Errorf("unknown DaftarLaguItem nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *DaftarLaguItemMutation) ResetField(name string) error {
+	switch name {
+	case daftarlaguitem.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case daftarlaguitem.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case daftarlaguitem.FieldCreatedBy:
+		m.ResetCreatedBy()
+		return nil
+	case daftarlaguitem.FieldUpdatedBy:
+		m.ResetUpdatedBy()
+		return nil
+	case daftarlaguitem.FieldParokiID:
+		m.ResetParokiID()
+		return nil
+	case daftarlaguitem.FieldDaftarLaguID:
+		m.ResetDaftarLaguID()
+		return nil
+	case daftarlaguitem.FieldUrutan:
+		m.ResetUrutan()
+		return nil
+	case daftarlaguitem.FieldBagian:
+		m.ResetBagian()
+		return nil
+	case daftarlaguitem.FieldCantusID:
+		m.ResetCantusID()
+		return nil
+	case daftarlaguitem.FieldSumber:
+		m.ResetSumber()
+		return nil
+	case daftarlaguitem.FieldNomor:
+		m.ResetNomor()
+		return nil
+	case daftarlaguitem.FieldJudul:
+		m.ResetJudul()
+		return nil
+	case daftarlaguitem.FieldNadaDasar:
+		m.ResetNadaDasar()
+		return nil
+	case daftarlaguitem.FieldNote:
+		m.ResetNote()
+		return nil
+	}
+	return fmt.Errorf("unknown DaftarLaguItem field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *DaftarLaguItemMutation) AddedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.daftar_lagu != nil {
+		edges = append(edges, daftarlaguitem.EdgeDaftarLagu)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *DaftarLaguItemMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case daftarlaguitem.EdgeDaftarLagu:
+		if id := m.daftar_lagu; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *DaftarLaguItemMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 1)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *DaftarLaguItemMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *DaftarLaguItemMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.cleareddaftar_lagu {
+		edges = append(edges, daftarlaguitem.EdgeDaftarLagu)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *DaftarLaguItemMutation) EdgeCleared(name string) bool {
+	switch name {
+	case daftarlaguitem.EdgeDaftarLagu:
+		return m.cleareddaftar_lagu
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *DaftarLaguItemMutation) ClearEdge(name string) error {
+	switch name {
+	case daftarlaguitem.EdgeDaftarLagu:
+		m.ClearDaftarLagu()
+		return nil
+	}
+	return fmt.Errorf("unknown DaftarLaguItem unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *DaftarLaguItemMutation) ResetEdge(name string) error {
+	switch name {
+	case daftarlaguitem.EdgeDaftarLagu:
+		m.ResetDaftarLagu()
+		return nil
+	}
+	return fmt.Errorf("unknown DaftarLaguItem edge %s", name)
+}
+
 // EventMutation represents an operation that mutates the Event nodes in the graph.
 type EventMutation struct {
 	config
@@ -6785,7 +9000,7 @@ type EventMutation struct {
 	addseries_index        *int
 	series_count           *int
 	addseries_count        *int
-	setlist_id             *uuid.UUID
+	daftar_lagu_id         *uuid.UUID
 	clearedFields          map[string]struct{}
 	rsvps                  map[uuid.UUID]struct{}
 	removedrsvps           map[uuid.UUID]struct{}
@@ -8233,53 +10448,53 @@ func (m *EventMutation) ResetSeriesCount() {
 	delete(m.clearedFields, event.FieldSeriesCount)
 }
 
-// SetSetlistID sets the "setlist_id" field.
-func (m *EventMutation) SetSetlistID(u uuid.UUID) {
-	m.setlist_id = &u
+// SetDaftarLaguID sets the "daftar_lagu_id" field.
+func (m *EventMutation) SetDaftarLaguID(u uuid.UUID) {
+	m.daftar_lagu_id = &u
 }
 
-// SetlistID returns the value of the "setlist_id" field in the mutation.
-func (m *EventMutation) SetlistID() (r uuid.UUID, exists bool) {
-	v := m.setlist_id
+// DaftarLaguID returns the value of the "daftar_lagu_id" field in the mutation.
+func (m *EventMutation) DaftarLaguID() (r uuid.UUID, exists bool) {
+	v := m.daftar_lagu_id
 	if v == nil {
 		return
 	}
 	return *v, true
 }
 
-// OldSetlistID returns the old "setlist_id" field's value of the Event entity.
+// OldDaftarLaguID returns the old "daftar_lagu_id" field's value of the Event entity.
 // If the Event object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *EventMutation) OldSetlistID(ctx context.Context) (v *uuid.UUID, err error) {
+func (m *EventMutation) OldDaftarLaguID(ctx context.Context) (v *uuid.UUID, err error) {
 	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldSetlistID is only allowed on UpdateOne operations")
+		return v, errors.New("OldDaftarLaguID is only allowed on UpdateOne operations")
 	}
 	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldSetlistID requires an ID field in the mutation")
+		return v, errors.New("OldDaftarLaguID requires an ID field in the mutation")
 	}
 	oldValue, err := m.oldValue(ctx)
 	if err != nil {
-		return v, fmt.Errorf("querying old value for OldSetlistID: %w", err)
+		return v, fmt.Errorf("querying old value for OldDaftarLaguID: %w", err)
 	}
-	return oldValue.SetlistID, nil
+	return oldValue.DaftarLaguID, nil
 }
 
-// ClearSetlistID clears the value of the "setlist_id" field.
-func (m *EventMutation) ClearSetlistID() {
-	m.setlist_id = nil
-	m.clearedFields[event.FieldSetlistID] = struct{}{}
+// ClearDaftarLaguID clears the value of the "daftar_lagu_id" field.
+func (m *EventMutation) ClearDaftarLaguID() {
+	m.daftar_lagu_id = nil
+	m.clearedFields[event.FieldDaftarLaguID] = struct{}{}
 }
 
-// SetlistIDCleared returns if the "setlist_id" field was cleared in this mutation.
-func (m *EventMutation) SetlistIDCleared() bool {
-	_, ok := m.clearedFields[event.FieldSetlistID]
+// DaftarLaguIDCleared returns if the "daftar_lagu_id" field was cleared in this mutation.
+func (m *EventMutation) DaftarLaguIDCleared() bool {
+	_, ok := m.clearedFields[event.FieldDaftarLaguID]
 	return ok
 }
 
-// ResetSetlistID resets all changes to the "setlist_id" field.
-func (m *EventMutation) ResetSetlistID() {
-	m.setlist_id = nil
-	delete(m.clearedFields, event.FieldSetlistID)
+// ResetDaftarLaguID resets all changes to the "daftar_lagu_id" field.
+func (m *EventMutation) ResetDaftarLaguID() {
+	m.daftar_lagu_id = nil
+	delete(m.clearedFields, event.FieldDaftarLaguID)
 }
 
 // AddRsvpIDs adds the "rsvps" edge to the EventRSVP entity by ids.
@@ -8455,8 +10670,8 @@ func (m *EventMutation) Fields() []string {
 	if m.series_count != nil {
 		fields = append(fields, event.FieldSeriesCount)
 	}
-	if m.setlist_id != nil {
-		fields = append(fields, event.FieldSetlistID)
+	if m.daftar_lagu_id != nil {
+		fields = append(fields, event.FieldDaftarLaguID)
 	}
 	return fields
 }
@@ -8522,8 +10737,8 @@ func (m *EventMutation) Field(name string) (ent.Value, bool) {
 		return m.SeriesIndex()
 	case event.FieldSeriesCount:
 		return m.SeriesCount()
-	case event.FieldSetlistID:
-		return m.SetlistID()
+	case event.FieldDaftarLaguID:
+		return m.DaftarLaguID()
 	}
 	return nil, false
 }
@@ -8589,8 +10804,8 @@ func (m *EventMutation) OldField(ctx context.Context, name string) (ent.Value, e
 		return m.OldSeriesIndex(ctx)
 	case event.FieldSeriesCount:
 		return m.OldSeriesCount(ctx)
-	case event.FieldSetlistID:
-		return m.OldSetlistID(ctx)
+	case event.FieldDaftarLaguID:
+		return m.OldDaftarLaguID(ctx)
 	}
 	return nil, fmt.Errorf("unknown Event field %s", name)
 }
@@ -8796,12 +11011,12 @@ func (m *EventMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetSeriesCount(v)
 		return nil
-	case event.FieldSetlistID:
+	case event.FieldDaftarLaguID:
 		v, ok := value.(uuid.UUID)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
-		m.SetSetlistID(v)
+		m.SetDaftarLaguID(v)
 		return nil
 	}
 	return fmt.Errorf("unknown Event field %s", name)
@@ -8929,8 +11144,8 @@ func (m *EventMutation) ClearedFields() []string {
 	if m.FieldCleared(event.FieldSeriesCount) {
 		fields = append(fields, event.FieldSeriesCount)
 	}
-	if m.FieldCleared(event.FieldSetlistID) {
-		fields = append(fields, event.FieldSetlistID)
+	if m.FieldCleared(event.FieldDaftarLaguID) {
+		fields = append(fields, event.FieldDaftarLaguID)
 	}
 	return fields
 }
@@ -9003,8 +11218,8 @@ func (m *EventMutation) ClearField(name string) error {
 	case event.FieldSeriesCount:
 		m.ClearSeriesCount()
 		return nil
-	case event.FieldSetlistID:
-		m.ClearSetlistID()
+	case event.FieldDaftarLaguID:
+		m.ClearDaftarLaguID()
 		return nil
 	}
 	return fmt.Errorf("unknown Event nullable field %s", name)
@@ -9098,8 +11313,8 @@ func (m *EventMutation) ResetField(name string) error {
 	case event.FieldSeriesCount:
 		m.ResetSeriesCount()
 		return nil
-	case event.FieldSetlistID:
-		m.ResetSetlistID()
+	case event.FieldDaftarLaguID:
+		m.ResetDaftarLaguID()
 		return nil
 	}
 	return fmt.Errorf("unknown Event field %s", name)
@@ -39180,2221 +41395,6 @@ func (m *ParokiMutation) ResetEdge(name string) error {
 		return nil
 	}
 	return fmt.Errorf("unknown Paroki edge %s", name)
-}
-
-// SetlistMutation represents an operation that mutates the Setlist nodes in the graph.
-type SetlistMutation struct {
-	config
-	op            Op
-	typ           string
-	id            *uuid.UUID
-	created_at    *time.Time
-	updated_at    *time.Time
-	created_by    *uuid.UUID
-	updated_by    *uuid.UUID
-	deleted_at    *time.Time
-	paroki_id     *uuid.UUID
-	org_id        *uuid.UUID
-	title         *string
-	description   *string
-	clearedFields map[string]struct{}
-	items         map[uuid.UUID]struct{}
-	removeditems  map[uuid.UUID]struct{}
-	cleareditems  bool
-	done          bool
-	oldValue      func(context.Context) (*Setlist, error)
-	predicates    []predicate.Setlist
-}
-
-var _ ent.Mutation = (*SetlistMutation)(nil)
-
-// setlistOption allows management of the mutation configuration using functional options.
-type setlistOption func(*SetlistMutation)
-
-// newSetlistMutation creates new mutation for the Setlist entity.
-func newSetlistMutation(c config, op Op, opts ...setlistOption) *SetlistMutation {
-	m := &SetlistMutation{
-		config:        c,
-		op:            op,
-		typ:           TypeSetlist,
-		clearedFields: make(map[string]struct{}),
-	}
-	for _, opt := range opts {
-		opt(m)
-	}
-	return m
-}
-
-// withSetlistID sets the ID field of the mutation.
-func withSetlistID(id uuid.UUID) setlistOption {
-	return func(m *SetlistMutation) {
-		var (
-			err   error
-			once  sync.Once
-			value *Setlist
-		)
-		m.oldValue = func(ctx context.Context) (*Setlist, error) {
-			once.Do(func() {
-				if m.done {
-					err = errors.New("querying old values post mutation is not allowed")
-				} else {
-					value, err = m.Client().Setlist.Get(ctx, id)
-				}
-			})
-			return value, err
-		}
-		m.id = &id
-	}
-}
-
-// withSetlist sets the old Setlist of the mutation.
-func withSetlist(node *Setlist) setlistOption {
-	return func(m *SetlistMutation) {
-		m.oldValue = func(context.Context) (*Setlist, error) {
-			return node, nil
-		}
-		m.id = &node.ID
-	}
-}
-
-// Client returns a new `ent.Client` from the mutation. If the mutation was
-// executed in a transaction (ent.Tx), a transactional client is returned.
-func (m SetlistMutation) Client() *Client {
-	client := &Client{config: m.config}
-	client.init()
-	return client
-}
-
-// Tx returns an `ent.Tx` for mutations that were executed in transactions;
-// it returns an error otherwise.
-func (m SetlistMutation) Tx() (*Tx, error) {
-	if _, ok := m.driver.(*txDriver); !ok {
-		return nil, errors.New("ent: mutation is not running in a transaction")
-	}
-	tx := &Tx{config: m.config}
-	tx.init()
-	return tx, nil
-}
-
-// SetID sets the value of the id field. Note that this
-// operation is only accepted on creation of Setlist entities.
-func (m *SetlistMutation) SetID(id uuid.UUID) {
-	m.id = &id
-}
-
-// ID returns the ID value in the mutation. Note that the ID is only available
-// if it was provided to the builder or after it was returned from the database.
-func (m *SetlistMutation) ID() (id uuid.UUID, exists bool) {
-	if m.id == nil {
-		return
-	}
-	return *m.id, true
-}
-
-// IDs queries the database and returns the entity ids that match the mutation's predicate.
-// That means, if the mutation is applied within a transaction with an isolation level such
-// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
-// or updated by the mutation.
-func (m *SetlistMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
-	switch {
-	case m.op.Is(OpUpdateOne | OpDeleteOne):
-		id, exists := m.ID()
-		if exists {
-			return []uuid.UUID{id}, nil
-		}
-		fallthrough
-	case m.op.Is(OpUpdate | OpDelete):
-		return m.Client().Setlist.Query().Where(m.predicates...).IDs(ctx)
-	default:
-		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
-	}
-}
-
-// SetCreatedAt sets the "created_at" field.
-func (m *SetlistMutation) SetCreatedAt(t time.Time) {
-	m.created_at = &t
-}
-
-// CreatedAt returns the value of the "created_at" field in the mutation.
-func (m *SetlistMutation) CreatedAt() (r time.Time, exists bool) {
-	v := m.created_at
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldCreatedAt returns the old "created_at" field's value of the Setlist entity.
-// If the Setlist object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *SetlistMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
-	}
-	return oldValue.CreatedAt, nil
-}
-
-// ResetCreatedAt resets all changes to the "created_at" field.
-func (m *SetlistMutation) ResetCreatedAt() {
-	m.created_at = nil
-}
-
-// SetUpdatedAt sets the "updated_at" field.
-func (m *SetlistMutation) SetUpdatedAt(t time.Time) {
-	m.updated_at = &t
-}
-
-// UpdatedAt returns the value of the "updated_at" field in the mutation.
-func (m *SetlistMutation) UpdatedAt() (r time.Time, exists bool) {
-	v := m.updated_at
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldUpdatedAt returns the old "updated_at" field's value of the Setlist entity.
-// If the Setlist object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *SetlistMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
-	}
-	return oldValue.UpdatedAt, nil
-}
-
-// ResetUpdatedAt resets all changes to the "updated_at" field.
-func (m *SetlistMutation) ResetUpdatedAt() {
-	m.updated_at = nil
-}
-
-// SetCreatedBy sets the "created_by" field.
-func (m *SetlistMutation) SetCreatedBy(u uuid.UUID) {
-	m.created_by = &u
-}
-
-// CreatedBy returns the value of the "created_by" field in the mutation.
-func (m *SetlistMutation) CreatedBy() (r uuid.UUID, exists bool) {
-	v := m.created_by
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldCreatedBy returns the old "created_by" field's value of the Setlist entity.
-// If the Setlist object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *SetlistMutation) OldCreatedBy(ctx context.Context) (v *uuid.UUID, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldCreatedBy is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldCreatedBy requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldCreatedBy: %w", err)
-	}
-	return oldValue.CreatedBy, nil
-}
-
-// ClearCreatedBy clears the value of the "created_by" field.
-func (m *SetlistMutation) ClearCreatedBy() {
-	m.created_by = nil
-	m.clearedFields[setlist.FieldCreatedBy] = struct{}{}
-}
-
-// CreatedByCleared returns if the "created_by" field was cleared in this mutation.
-func (m *SetlistMutation) CreatedByCleared() bool {
-	_, ok := m.clearedFields[setlist.FieldCreatedBy]
-	return ok
-}
-
-// ResetCreatedBy resets all changes to the "created_by" field.
-func (m *SetlistMutation) ResetCreatedBy() {
-	m.created_by = nil
-	delete(m.clearedFields, setlist.FieldCreatedBy)
-}
-
-// SetUpdatedBy sets the "updated_by" field.
-func (m *SetlistMutation) SetUpdatedBy(u uuid.UUID) {
-	m.updated_by = &u
-}
-
-// UpdatedBy returns the value of the "updated_by" field in the mutation.
-func (m *SetlistMutation) UpdatedBy() (r uuid.UUID, exists bool) {
-	v := m.updated_by
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldUpdatedBy returns the old "updated_by" field's value of the Setlist entity.
-// If the Setlist object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *SetlistMutation) OldUpdatedBy(ctx context.Context) (v *uuid.UUID, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldUpdatedBy is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldUpdatedBy requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldUpdatedBy: %w", err)
-	}
-	return oldValue.UpdatedBy, nil
-}
-
-// ClearUpdatedBy clears the value of the "updated_by" field.
-func (m *SetlistMutation) ClearUpdatedBy() {
-	m.updated_by = nil
-	m.clearedFields[setlist.FieldUpdatedBy] = struct{}{}
-}
-
-// UpdatedByCleared returns if the "updated_by" field was cleared in this mutation.
-func (m *SetlistMutation) UpdatedByCleared() bool {
-	_, ok := m.clearedFields[setlist.FieldUpdatedBy]
-	return ok
-}
-
-// ResetUpdatedBy resets all changes to the "updated_by" field.
-func (m *SetlistMutation) ResetUpdatedBy() {
-	m.updated_by = nil
-	delete(m.clearedFields, setlist.FieldUpdatedBy)
-}
-
-// SetDeletedAt sets the "deleted_at" field.
-func (m *SetlistMutation) SetDeletedAt(t time.Time) {
-	m.deleted_at = &t
-}
-
-// DeletedAt returns the value of the "deleted_at" field in the mutation.
-func (m *SetlistMutation) DeletedAt() (r time.Time, exists bool) {
-	v := m.deleted_at
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldDeletedAt returns the old "deleted_at" field's value of the Setlist entity.
-// If the Setlist object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *SetlistMutation) OldDeletedAt(ctx context.Context) (v *time.Time, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldDeletedAt is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldDeletedAt requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldDeletedAt: %w", err)
-	}
-	return oldValue.DeletedAt, nil
-}
-
-// ClearDeletedAt clears the value of the "deleted_at" field.
-func (m *SetlistMutation) ClearDeletedAt() {
-	m.deleted_at = nil
-	m.clearedFields[setlist.FieldDeletedAt] = struct{}{}
-}
-
-// DeletedAtCleared returns if the "deleted_at" field was cleared in this mutation.
-func (m *SetlistMutation) DeletedAtCleared() bool {
-	_, ok := m.clearedFields[setlist.FieldDeletedAt]
-	return ok
-}
-
-// ResetDeletedAt resets all changes to the "deleted_at" field.
-func (m *SetlistMutation) ResetDeletedAt() {
-	m.deleted_at = nil
-	delete(m.clearedFields, setlist.FieldDeletedAt)
-}
-
-// SetParokiID sets the "paroki_id" field.
-func (m *SetlistMutation) SetParokiID(u uuid.UUID) {
-	m.paroki_id = &u
-}
-
-// ParokiID returns the value of the "paroki_id" field in the mutation.
-func (m *SetlistMutation) ParokiID() (r uuid.UUID, exists bool) {
-	v := m.paroki_id
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldParokiID returns the old "paroki_id" field's value of the Setlist entity.
-// If the Setlist object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *SetlistMutation) OldParokiID(ctx context.Context) (v uuid.UUID, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldParokiID is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldParokiID requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldParokiID: %w", err)
-	}
-	return oldValue.ParokiID, nil
-}
-
-// ResetParokiID resets all changes to the "paroki_id" field.
-func (m *SetlistMutation) ResetParokiID() {
-	m.paroki_id = nil
-}
-
-// SetOrgID sets the "org_id" field.
-func (m *SetlistMutation) SetOrgID(u uuid.UUID) {
-	m.org_id = &u
-}
-
-// OrgID returns the value of the "org_id" field in the mutation.
-func (m *SetlistMutation) OrgID() (r uuid.UUID, exists bool) {
-	v := m.org_id
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldOrgID returns the old "org_id" field's value of the Setlist entity.
-// If the Setlist object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *SetlistMutation) OldOrgID(ctx context.Context) (v *uuid.UUID, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldOrgID is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldOrgID requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldOrgID: %w", err)
-	}
-	return oldValue.OrgID, nil
-}
-
-// ClearOrgID clears the value of the "org_id" field.
-func (m *SetlistMutation) ClearOrgID() {
-	m.org_id = nil
-	m.clearedFields[setlist.FieldOrgID] = struct{}{}
-}
-
-// OrgIDCleared returns if the "org_id" field was cleared in this mutation.
-func (m *SetlistMutation) OrgIDCleared() bool {
-	_, ok := m.clearedFields[setlist.FieldOrgID]
-	return ok
-}
-
-// ResetOrgID resets all changes to the "org_id" field.
-func (m *SetlistMutation) ResetOrgID() {
-	m.org_id = nil
-	delete(m.clearedFields, setlist.FieldOrgID)
-}
-
-// SetTitle sets the "title" field.
-func (m *SetlistMutation) SetTitle(s string) {
-	m.title = &s
-}
-
-// Title returns the value of the "title" field in the mutation.
-func (m *SetlistMutation) Title() (r string, exists bool) {
-	v := m.title
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldTitle returns the old "title" field's value of the Setlist entity.
-// If the Setlist object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *SetlistMutation) OldTitle(ctx context.Context) (v string, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldTitle is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldTitle requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldTitle: %w", err)
-	}
-	return oldValue.Title, nil
-}
-
-// ResetTitle resets all changes to the "title" field.
-func (m *SetlistMutation) ResetTitle() {
-	m.title = nil
-}
-
-// SetDescription sets the "description" field.
-func (m *SetlistMutation) SetDescription(s string) {
-	m.description = &s
-}
-
-// Description returns the value of the "description" field in the mutation.
-func (m *SetlistMutation) Description() (r string, exists bool) {
-	v := m.description
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldDescription returns the old "description" field's value of the Setlist entity.
-// If the Setlist object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *SetlistMutation) OldDescription(ctx context.Context) (v *string, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldDescription is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldDescription requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldDescription: %w", err)
-	}
-	return oldValue.Description, nil
-}
-
-// ClearDescription clears the value of the "description" field.
-func (m *SetlistMutation) ClearDescription() {
-	m.description = nil
-	m.clearedFields[setlist.FieldDescription] = struct{}{}
-}
-
-// DescriptionCleared returns if the "description" field was cleared in this mutation.
-func (m *SetlistMutation) DescriptionCleared() bool {
-	_, ok := m.clearedFields[setlist.FieldDescription]
-	return ok
-}
-
-// ResetDescription resets all changes to the "description" field.
-func (m *SetlistMutation) ResetDescription() {
-	m.description = nil
-	delete(m.clearedFields, setlist.FieldDescription)
-}
-
-// AddItemIDs adds the "items" edge to the SetlistItem entity by ids.
-func (m *SetlistMutation) AddItemIDs(ids ...uuid.UUID) {
-	if m.items == nil {
-		m.items = make(map[uuid.UUID]struct{})
-	}
-	for i := range ids {
-		m.items[ids[i]] = struct{}{}
-	}
-}
-
-// ClearItems clears the "items" edge to the SetlistItem entity.
-func (m *SetlistMutation) ClearItems() {
-	m.cleareditems = true
-}
-
-// ItemsCleared reports if the "items" edge to the SetlistItem entity was cleared.
-func (m *SetlistMutation) ItemsCleared() bool {
-	return m.cleareditems
-}
-
-// RemoveItemIDs removes the "items" edge to the SetlistItem entity by IDs.
-func (m *SetlistMutation) RemoveItemIDs(ids ...uuid.UUID) {
-	if m.removeditems == nil {
-		m.removeditems = make(map[uuid.UUID]struct{})
-	}
-	for i := range ids {
-		delete(m.items, ids[i])
-		m.removeditems[ids[i]] = struct{}{}
-	}
-}
-
-// RemovedItems returns the removed IDs of the "items" edge to the SetlistItem entity.
-func (m *SetlistMutation) RemovedItemsIDs() (ids []uuid.UUID) {
-	for id := range m.removeditems {
-		ids = append(ids, id)
-	}
-	return
-}
-
-// ItemsIDs returns the "items" edge IDs in the mutation.
-func (m *SetlistMutation) ItemsIDs() (ids []uuid.UUID) {
-	for id := range m.items {
-		ids = append(ids, id)
-	}
-	return
-}
-
-// ResetItems resets all changes to the "items" edge.
-func (m *SetlistMutation) ResetItems() {
-	m.items = nil
-	m.cleareditems = false
-	m.removeditems = nil
-}
-
-// Where appends a list predicates to the SetlistMutation builder.
-func (m *SetlistMutation) Where(ps ...predicate.Setlist) {
-	m.predicates = append(m.predicates, ps...)
-}
-
-// WhereP appends storage-level predicates to the SetlistMutation builder. Using this method,
-// users can use type-assertion to append predicates that do not depend on any generated package.
-func (m *SetlistMutation) WhereP(ps ...func(*sql.Selector)) {
-	p := make([]predicate.Setlist, len(ps))
-	for i := range ps {
-		p[i] = ps[i]
-	}
-	m.Where(p...)
-}
-
-// Op returns the operation name.
-func (m *SetlistMutation) Op() Op {
-	return m.op
-}
-
-// SetOp allows setting the mutation operation.
-func (m *SetlistMutation) SetOp(op Op) {
-	m.op = op
-}
-
-// Type returns the node type of this mutation (Setlist).
-func (m *SetlistMutation) Type() string {
-	return m.typ
-}
-
-// Fields returns all fields that were changed during this mutation. Note that in
-// order to get all numeric fields that were incremented/decremented, call
-// AddedFields().
-func (m *SetlistMutation) Fields() []string {
-	fields := make([]string, 0, 9)
-	if m.created_at != nil {
-		fields = append(fields, setlist.FieldCreatedAt)
-	}
-	if m.updated_at != nil {
-		fields = append(fields, setlist.FieldUpdatedAt)
-	}
-	if m.created_by != nil {
-		fields = append(fields, setlist.FieldCreatedBy)
-	}
-	if m.updated_by != nil {
-		fields = append(fields, setlist.FieldUpdatedBy)
-	}
-	if m.deleted_at != nil {
-		fields = append(fields, setlist.FieldDeletedAt)
-	}
-	if m.paroki_id != nil {
-		fields = append(fields, setlist.FieldParokiID)
-	}
-	if m.org_id != nil {
-		fields = append(fields, setlist.FieldOrgID)
-	}
-	if m.title != nil {
-		fields = append(fields, setlist.FieldTitle)
-	}
-	if m.description != nil {
-		fields = append(fields, setlist.FieldDescription)
-	}
-	return fields
-}
-
-// Field returns the value of a field with the given name. The second boolean
-// return value indicates that this field was not set, or was not defined in the
-// schema.
-func (m *SetlistMutation) Field(name string) (ent.Value, bool) {
-	switch name {
-	case setlist.FieldCreatedAt:
-		return m.CreatedAt()
-	case setlist.FieldUpdatedAt:
-		return m.UpdatedAt()
-	case setlist.FieldCreatedBy:
-		return m.CreatedBy()
-	case setlist.FieldUpdatedBy:
-		return m.UpdatedBy()
-	case setlist.FieldDeletedAt:
-		return m.DeletedAt()
-	case setlist.FieldParokiID:
-		return m.ParokiID()
-	case setlist.FieldOrgID:
-		return m.OrgID()
-	case setlist.FieldTitle:
-		return m.Title()
-	case setlist.FieldDescription:
-		return m.Description()
-	}
-	return nil, false
-}
-
-// OldField returns the old value of the field from the database. An error is
-// returned if the mutation operation is not UpdateOne, or the query to the
-// database failed.
-func (m *SetlistMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
-	switch name {
-	case setlist.FieldCreatedAt:
-		return m.OldCreatedAt(ctx)
-	case setlist.FieldUpdatedAt:
-		return m.OldUpdatedAt(ctx)
-	case setlist.FieldCreatedBy:
-		return m.OldCreatedBy(ctx)
-	case setlist.FieldUpdatedBy:
-		return m.OldUpdatedBy(ctx)
-	case setlist.FieldDeletedAt:
-		return m.OldDeletedAt(ctx)
-	case setlist.FieldParokiID:
-		return m.OldParokiID(ctx)
-	case setlist.FieldOrgID:
-		return m.OldOrgID(ctx)
-	case setlist.FieldTitle:
-		return m.OldTitle(ctx)
-	case setlist.FieldDescription:
-		return m.OldDescription(ctx)
-	}
-	return nil, fmt.Errorf("unknown Setlist field %s", name)
-}
-
-// SetField sets the value of a field with the given name. It returns an error if
-// the field is not defined in the schema, or if the type mismatched the field
-// type.
-func (m *SetlistMutation) SetField(name string, value ent.Value) error {
-	switch name {
-	case setlist.FieldCreatedAt:
-		v, ok := value.(time.Time)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetCreatedAt(v)
-		return nil
-	case setlist.FieldUpdatedAt:
-		v, ok := value.(time.Time)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetUpdatedAt(v)
-		return nil
-	case setlist.FieldCreatedBy:
-		v, ok := value.(uuid.UUID)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetCreatedBy(v)
-		return nil
-	case setlist.FieldUpdatedBy:
-		v, ok := value.(uuid.UUID)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetUpdatedBy(v)
-		return nil
-	case setlist.FieldDeletedAt:
-		v, ok := value.(time.Time)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetDeletedAt(v)
-		return nil
-	case setlist.FieldParokiID:
-		v, ok := value.(uuid.UUID)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetParokiID(v)
-		return nil
-	case setlist.FieldOrgID:
-		v, ok := value.(uuid.UUID)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetOrgID(v)
-		return nil
-	case setlist.FieldTitle:
-		v, ok := value.(string)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetTitle(v)
-		return nil
-	case setlist.FieldDescription:
-		v, ok := value.(string)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetDescription(v)
-		return nil
-	}
-	return fmt.Errorf("unknown Setlist field %s", name)
-}
-
-// AddedFields returns all numeric fields that were incremented/decremented during
-// this mutation.
-func (m *SetlistMutation) AddedFields() []string {
-	return nil
-}
-
-// AddedField returns the numeric value that was incremented/decremented on a field
-// with the given name. The second boolean return value indicates that this field
-// was not set, or was not defined in the schema.
-func (m *SetlistMutation) AddedField(name string) (ent.Value, bool) {
-	return nil, false
-}
-
-// AddField adds the value to the field with the given name. It returns an error if
-// the field is not defined in the schema, or if the type mismatched the field
-// type.
-func (m *SetlistMutation) AddField(name string, value ent.Value) error {
-	switch name {
-	}
-	return fmt.Errorf("unknown Setlist numeric field %s", name)
-}
-
-// ClearedFields returns all nullable fields that were cleared during this
-// mutation.
-func (m *SetlistMutation) ClearedFields() []string {
-	var fields []string
-	if m.FieldCleared(setlist.FieldCreatedBy) {
-		fields = append(fields, setlist.FieldCreatedBy)
-	}
-	if m.FieldCleared(setlist.FieldUpdatedBy) {
-		fields = append(fields, setlist.FieldUpdatedBy)
-	}
-	if m.FieldCleared(setlist.FieldDeletedAt) {
-		fields = append(fields, setlist.FieldDeletedAt)
-	}
-	if m.FieldCleared(setlist.FieldOrgID) {
-		fields = append(fields, setlist.FieldOrgID)
-	}
-	if m.FieldCleared(setlist.FieldDescription) {
-		fields = append(fields, setlist.FieldDescription)
-	}
-	return fields
-}
-
-// FieldCleared returns a boolean indicating if a field with the given name was
-// cleared in this mutation.
-func (m *SetlistMutation) FieldCleared(name string) bool {
-	_, ok := m.clearedFields[name]
-	return ok
-}
-
-// ClearField clears the value of the field with the given name. It returns an
-// error if the field is not defined in the schema.
-func (m *SetlistMutation) ClearField(name string) error {
-	switch name {
-	case setlist.FieldCreatedBy:
-		m.ClearCreatedBy()
-		return nil
-	case setlist.FieldUpdatedBy:
-		m.ClearUpdatedBy()
-		return nil
-	case setlist.FieldDeletedAt:
-		m.ClearDeletedAt()
-		return nil
-	case setlist.FieldOrgID:
-		m.ClearOrgID()
-		return nil
-	case setlist.FieldDescription:
-		m.ClearDescription()
-		return nil
-	}
-	return fmt.Errorf("unknown Setlist nullable field %s", name)
-}
-
-// ResetField resets all changes in the mutation for the field with the given name.
-// It returns an error if the field is not defined in the schema.
-func (m *SetlistMutation) ResetField(name string) error {
-	switch name {
-	case setlist.FieldCreatedAt:
-		m.ResetCreatedAt()
-		return nil
-	case setlist.FieldUpdatedAt:
-		m.ResetUpdatedAt()
-		return nil
-	case setlist.FieldCreatedBy:
-		m.ResetCreatedBy()
-		return nil
-	case setlist.FieldUpdatedBy:
-		m.ResetUpdatedBy()
-		return nil
-	case setlist.FieldDeletedAt:
-		m.ResetDeletedAt()
-		return nil
-	case setlist.FieldParokiID:
-		m.ResetParokiID()
-		return nil
-	case setlist.FieldOrgID:
-		m.ResetOrgID()
-		return nil
-	case setlist.FieldTitle:
-		m.ResetTitle()
-		return nil
-	case setlist.FieldDescription:
-		m.ResetDescription()
-		return nil
-	}
-	return fmt.Errorf("unknown Setlist field %s", name)
-}
-
-// AddedEdges returns all edge names that were set/added in this mutation.
-func (m *SetlistMutation) AddedEdges() []string {
-	edges := make([]string, 0, 1)
-	if m.items != nil {
-		edges = append(edges, setlist.EdgeItems)
-	}
-	return edges
-}
-
-// AddedIDs returns all IDs (to other nodes) that were added for the given edge
-// name in this mutation.
-func (m *SetlistMutation) AddedIDs(name string) []ent.Value {
-	switch name {
-	case setlist.EdgeItems:
-		ids := make([]ent.Value, 0, len(m.items))
-		for id := range m.items {
-			ids = append(ids, id)
-		}
-		return ids
-	}
-	return nil
-}
-
-// RemovedEdges returns all edge names that were removed in this mutation.
-func (m *SetlistMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 1)
-	if m.removeditems != nil {
-		edges = append(edges, setlist.EdgeItems)
-	}
-	return edges
-}
-
-// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
-// the given name in this mutation.
-func (m *SetlistMutation) RemovedIDs(name string) []ent.Value {
-	switch name {
-	case setlist.EdgeItems:
-		ids := make([]ent.Value, 0, len(m.removeditems))
-		for id := range m.removeditems {
-			ids = append(ids, id)
-		}
-		return ids
-	}
-	return nil
-}
-
-// ClearedEdges returns all edge names that were cleared in this mutation.
-func (m *SetlistMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 1)
-	if m.cleareditems {
-		edges = append(edges, setlist.EdgeItems)
-	}
-	return edges
-}
-
-// EdgeCleared returns a boolean which indicates if the edge with the given name
-// was cleared in this mutation.
-func (m *SetlistMutation) EdgeCleared(name string) bool {
-	switch name {
-	case setlist.EdgeItems:
-		return m.cleareditems
-	}
-	return false
-}
-
-// ClearEdge clears the value of the edge with the given name. It returns an error
-// if that edge is not defined in the schema.
-func (m *SetlistMutation) ClearEdge(name string) error {
-	switch name {
-	}
-	return fmt.Errorf("unknown Setlist unique edge %s", name)
-}
-
-// ResetEdge resets all changes to the edge with the given name in this mutation.
-// It returns an error if the edge is not defined in the schema.
-func (m *SetlistMutation) ResetEdge(name string) error {
-	switch name {
-	case setlist.EdgeItems:
-		m.ResetItems()
-		return nil
-	}
-	return fmt.Errorf("unknown Setlist edge %s", name)
-}
-
-// SetlistItemMutation represents an operation that mutates the SetlistItem nodes in the graph.
-type SetlistItemMutation struct {
-	config
-	op             Op
-	typ            string
-	id             *uuid.UUID
-	created_at     *time.Time
-	updated_at     *time.Time
-	created_by     *uuid.UUID
-	updated_by     *uuid.UUID
-	paroki_id      *uuid.UUID
-	urutan         *int
-	addurutan      *int
-	bagian         *string
-	cantus_id      *uuid.UUID
-	sumber         *string
-	nomor          *string
-	judul          *string
-	nada_dasar     *string
-	note           *string
-	clearedFields  map[string]struct{}
-	setlist        *uuid.UUID
-	clearedsetlist bool
-	done           bool
-	oldValue       func(context.Context) (*SetlistItem, error)
-	predicates     []predicate.SetlistItem
-}
-
-var _ ent.Mutation = (*SetlistItemMutation)(nil)
-
-// setlistitemOption allows management of the mutation configuration using functional options.
-type setlistitemOption func(*SetlistItemMutation)
-
-// newSetlistItemMutation creates new mutation for the SetlistItem entity.
-func newSetlistItemMutation(c config, op Op, opts ...setlistitemOption) *SetlistItemMutation {
-	m := &SetlistItemMutation{
-		config:        c,
-		op:            op,
-		typ:           TypeSetlistItem,
-		clearedFields: make(map[string]struct{}),
-	}
-	for _, opt := range opts {
-		opt(m)
-	}
-	return m
-}
-
-// withSetlistItemID sets the ID field of the mutation.
-func withSetlistItemID(id uuid.UUID) setlistitemOption {
-	return func(m *SetlistItemMutation) {
-		var (
-			err   error
-			once  sync.Once
-			value *SetlistItem
-		)
-		m.oldValue = func(ctx context.Context) (*SetlistItem, error) {
-			once.Do(func() {
-				if m.done {
-					err = errors.New("querying old values post mutation is not allowed")
-				} else {
-					value, err = m.Client().SetlistItem.Get(ctx, id)
-				}
-			})
-			return value, err
-		}
-		m.id = &id
-	}
-}
-
-// withSetlistItem sets the old SetlistItem of the mutation.
-func withSetlistItem(node *SetlistItem) setlistitemOption {
-	return func(m *SetlistItemMutation) {
-		m.oldValue = func(context.Context) (*SetlistItem, error) {
-			return node, nil
-		}
-		m.id = &node.ID
-	}
-}
-
-// Client returns a new `ent.Client` from the mutation. If the mutation was
-// executed in a transaction (ent.Tx), a transactional client is returned.
-func (m SetlistItemMutation) Client() *Client {
-	client := &Client{config: m.config}
-	client.init()
-	return client
-}
-
-// Tx returns an `ent.Tx` for mutations that were executed in transactions;
-// it returns an error otherwise.
-func (m SetlistItemMutation) Tx() (*Tx, error) {
-	if _, ok := m.driver.(*txDriver); !ok {
-		return nil, errors.New("ent: mutation is not running in a transaction")
-	}
-	tx := &Tx{config: m.config}
-	tx.init()
-	return tx, nil
-}
-
-// SetID sets the value of the id field. Note that this
-// operation is only accepted on creation of SetlistItem entities.
-func (m *SetlistItemMutation) SetID(id uuid.UUID) {
-	m.id = &id
-}
-
-// ID returns the ID value in the mutation. Note that the ID is only available
-// if it was provided to the builder or after it was returned from the database.
-func (m *SetlistItemMutation) ID() (id uuid.UUID, exists bool) {
-	if m.id == nil {
-		return
-	}
-	return *m.id, true
-}
-
-// IDs queries the database and returns the entity ids that match the mutation's predicate.
-// That means, if the mutation is applied within a transaction with an isolation level such
-// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
-// or updated by the mutation.
-func (m *SetlistItemMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
-	switch {
-	case m.op.Is(OpUpdateOne | OpDeleteOne):
-		id, exists := m.ID()
-		if exists {
-			return []uuid.UUID{id}, nil
-		}
-		fallthrough
-	case m.op.Is(OpUpdate | OpDelete):
-		return m.Client().SetlistItem.Query().Where(m.predicates...).IDs(ctx)
-	default:
-		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
-	}
-}
-
-// SetCreatedAt sets the "created_at" field.
-func (m *SetlistItemMutation) SetCreatedAt(t time.Time) {
-	m.created_at = &t
-}
-
-// CreatedAt returns the value of the "created_at" field in the mutation.
-func (m *SetlistItemMutation) CreatedAt() (r time.Time, exists bool) {
-	v := m.created_at
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldCreatedAt returns the old "created_at" field's value of the SetlistItem entity.
-// If the SetlistItem object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *SetlistItemMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
-	}
-	return oldValue.CreatedAt, nil
-}
-
-// ResetCreatedAt resets all changes to the "created_at" field.
-func (m *SetlistItemMutation) ResetCreatedAt() {
-	m.created_at = nil
-}
-
-// SetUpdatedAt sets the "updated_at" field.
-func (m *SetlistItemMutation) SetUpdatedAt(t time.Time) {
-	m.updated_at = &t
-}
-
-// UpdatedAt returns the value of the "updated_at" field in the mutation.
-func (m *SetlistItemMutation) UpdatedAt() (r time.Time, exists bool) {
-	v := m.updated_at
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldUpdatedAt returns the old "updated_at" field's value of the SetlistItem entity.
-// If the SetlistItem object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *SetlistItemMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
-	}
-	return oldValue.UpdatedAt, nil
-}
-
-// ResetUpdatedAt resets all changes to the "updated_at" field.
-func (m *SetlistItemMutation) ResetUpdatedAt() {
-	m.updated_at = nil
-}
-
-// SetCreatedBy sets the "created_by" field.
-func (m *SetlistItemMutation) SetCreatedBy(u uuid.UUID) {
-	m.created_by = &u
-}
-
-// CreatedBy returns the value of the "created_by" field in the mutation.
-func (m *SetlistItemMutation) CreatedBy() (r uuid.UUID, exists bool) {
-	v := m.created_by
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldCreatedBy returns the old "created_by" field's value of the SetlistItem entity.
-// If the SetlistItem object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *SetlistItemMutation) OldCreatedBy(ctx context.Context) (v *uuid.UUID, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldCreatedBy is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldCreatedBy requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldCreatedBy: %w", err)
-	}
-	return oldValue.CreatedBy, nil
-}
-
-// ClearCreatedBy clears the value of the "created_by" field.
-func (m *SetlistItemMutation) ClearCreatedBy() {
-	m.created_by = nil
-	m.clearedFields[setlistitem.FieldCreatedBy] = struct{}{}
-}
-
-// CreatedByCleared returns if the "created_by" field was cleared in this mutation.
-func (m *SetlistItemMutation) CreatedByCleared() bool {
-	_, ok := m.clearedFields[setlistitem.FieldCreatedBy]
-	return ok
-}
-
-// ResetCreatedBy resets all changes to the "created_by" field.
-func (m *SetlistItemMutation) ResetCreatedBy() {
-	m.created_by = nil
-	delete(m.clearedFields, setlistitem.FieldCreatedBy)
-}
-
-// SetUpdatedBy sets the "updated_by" field.
-func (m *SetlistItemMutation) SetUpdatedBy(u uuid.UUID) {
-	m.updated_by = &u
-}
-
-// UpdatedBy returns the value of the "updated_by" field in the mutation.
-func (m *SetlistItemMutation) UpdatedBy() (r uuid.UUID, exists bool) {
-	v := m.updated_by
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldUpdatedBy returns the old "updated_by" field's value of the SetlistItem entity.
-// If the SetlistItem object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *SetlistItemMutation) OldUpdatedBy(ctx context.Context) (v *uuid.UUID, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldUpdatedBy is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldUpdatedBy requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldUpdatedBy: %w", err)
-	}
-	return oldValue.UpdatedBy, nil
-}
-
-// ClearUpdatedBy clears the value of the "updated_by" field.
-func (m *SetlistItemMutation) ClearUpdatedBy() {
-	m.updated_by = nil
-	m.clearedFields[setlistitem.FieldUpdatedBy] = struct{}{}
-}
-
-// UpdatedByCleared returns if the "updated_by" field was cleared in this mutation.
-func (m *SetlistItemMutation) UpdatedByCleared() bool {
-	_, ok := m.clearedFields[setlistitem.FieldUpdatedBy]
-	return ok
-}
-
-// ResetUpdatedBy resets all changes to the "updated_by" field.
-func (m *SetlistItemMutation) ResetUpdatedBy() {
-	m.updated_by = nil
-	delete(m.clearedFields, setlistitem.FieldUpdatedBy)
-}
-
-// SetParokiID sets the "paroki_id" field.
-func (m *SetlistItemMutation) SetParokiID(u uuid.UUID) {
-	m.paroki_id = &u
-}
-
-// ParokiID returns the value of the "paroki_id" field in the mutation.
-func (m *SetlistItemMutation) ParokiID() (r uuid.UUID, exists bool) {
-	v := m.paroki_id
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldParokiID returns the old "paroki_id" field's value of the SetlistItem entity.
-// If the SetlistItem object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *SetlistItemMutation) OldParokiID(ctx context.Context) (v uuid.UUID, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldParokiID is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldParokiID requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldParokiID: %w", err)
-	}
-	return oldValue.ParokiID, nil
-}
-
-// ResetParokiID resets all changes to the "paroki_id" field.
-func (m *SetlistItemMutation) ResetParokiID() {
-	m.paroki_id = nil
-}
-
-// SetSetlistID sets the "setlist_id" field.
-func (m *SetlistItemMutation) SetSetlistID(u uuid.UUID) {
-	m.setlist = &u
-}
-
-// SetlistID returns the value of the "setlist_id" field in the mutation.
-func (m *SetlistItemMutation) SetlistID() (r uuid.UUID, exists bool) {
-	v := m.setlist
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldSetlistID returns the old "setlist_id" field's value of the SetlistItem entity.
-// If the SetlistItem object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *SetlistItemMutation) OldSetlistID(ctx context.Context) (v uuid.UUID, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldSetlistID is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldSetlistID requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldSetlistID: %w", err)
-	}
-	return oldValue.SetlistID, nil
-}
-
-// ResetSetlistID resets all changes to the "setlist_id" field.
-func (m *SetlistItemMutation) ResetSetlistID() {
-	m.setlist = nil
-}
-
-// SetUrutan sets the "urutan" field.
-func (m *SetlistItemMutation) SetUrutan(i int) {
-	m.urutan = &i
-	m.addurutan = nil
-}
-
-// Urutan returns the value of the "urutan" field in the mutation.
-func (m *SetlistItemMutation) Urutan() (r int, exists bool) {
-	v := m.urutan
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldUrutan returns the old "urutan" field's value of the SetlistItem entity.
-// If the SetlistItem object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *SetlistItemMutation) OldUrutan(ctx context.Context) (v int, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldUrutan is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldUrutan requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldUrutan: %w", err)
-	}
-	return oldValue.Urutan, nil
-}
-
-// AddUrutan adds i to the "urutan" field.
-func (m *SetlistItemMutation) AddUrutan(i int) {
-	if m.addurutan != nil {
-		*m.addurutan += i
-	} else {
-		m.addurutan = &i
-	}
-}
-
-// AddedUrutan returns the value that was added to the "urutan" field in this mutation.
-func (m *SetlistItemMutation) AddedUrutan() (r int, exists bool) {
-	v := m.addurutan
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// ResetUrutan resets all changes to the "urutan" field.
-func (m *SetlistItemMutation) ResetUrutan() {
-	m.urutan = nil
-	m.addurutan = nil
-}
-
-// SetBagian sets the "bagian" field.
-func (m *SetlistItemMutation) SetBagian(s string) {
-	m.bagian = &s
-}
-
-// Bagian returns the value of the "bagian" field in the mutation.
-func (m *SetlistItemMutation) Bagian() (r string, exists bool) {
-	v := m.bagian
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldBagian returns the old "bagian" field's value of the SetlistItem entity.
-// If the SetlistItem object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *SetlistItemMutation) OldBagian(ctx context.Context) (v string, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldBagian is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldBagian requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldBagian: %w", err)
-	}
-	return oldValue.Bagian, nil
-}
-
-// ResetBagian resets all changes to the "bagian" field.
-func (m *SetlistItemMutation) ResetBagian() {
-	m.bagian = nil
-}
-
-// SetCantusID sets the "cantus_id" field.
-func (m *SetlistItemMutation) SetCantusID(u uuid.UUID) {
-	m.cantus_id = &u
-}
-
-// CantusID returns the value of the "cantus_id" field in the mutation.
-func (m *SetlistItemMutation) CantusID() (r uuid.UUID, exists bool) {
-	v := m.cantus_id
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldCantusID returns the old "cantus_id" field's value of the SetlistItem entity.
-// If the SetlistItem object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *SetlistItemMutation) OldCantusID(ctx context.Context) (v *uuid.UUID, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldCantusID is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldCantusID requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldCantusID: %w", err)
-	}
-	return oldValue.CantusID, nil
-}
-
-// ClearCantusID clears the value of the "cantus_id" field.
-func (m *SetlistItemMutation) ClearCantusID() {
-	m.cantus_id = nil
-	m.clearedFields[setlistitem.FieldCantusID] = struct{}{}
-}
-
-// CantusIDCleared returns if the "cantus_id" field was cleared in this mutation.
-func (m *SetlistItemMutation) CantusIDCleared() bool {
-	_, ok := m.clearedFields[setlistitem.FieldCantusID]
-	return ok
-}
-
-// ResetCantusID resets all changes to the "cantus_id" field.
-func (m *SetlistItemMutation) ResetCantusID() {
-	m.cantus_id = nil
-	delete(m.clearedFields, setlistitem.FieldCantusID)
-}
-
-// SetSumber sets the "sumber" field.
-func (m *SetlistItemMutation) SetSumber(s string) {
-	m.sumber = &s
-}
-
-// Sumber returns the value of the "sumber" field in the mutation.
-func (m *SetlistItemMutation) Sumber() (r string, exists bool) {
-	v := m.sumber
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldSumber returns the old "sumber" field's value of the SetlistItem entity.
-// If the SetlistItem object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *SetlistItemMutation) OldSumber(ctx context.Context) (v *string, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldSumber is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldSumber requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldSumber: %w", err)
-	}
-	return oldValue.Sumber, nil
-}
-
-// ClearSumber clears the value of the "sumber" field.
-func (m *SetlistItemMutation) ClearSumber() {
-	m.sumber = nil
-	m.clearedFields[setlistitem.FieldSumber] = struct{}{}
-}
-
-// SumberCleared returns if the "sumber" field was cleared in this mutation.
-func (m *SetlistItemMutation) SumberCleared() bool {
-	_, ok := m.clearedFields[setlistitem.FieldSumber]
-	return ok
-}
-
-// ResetSumber resets all changes to the "sumber" field.
-func (m *SetlistItemMutation) ResetSumber() {
-	m.sumber = nil
-	delete(m.clearedFields, setlistitem.FieldSumber)
-}
-
-// SetNomor sets the "nomor" field.
-func (m *SetlistItemMutation) SetNomor(s string) {
-	m.nomor = &s
-}
-
-// Nomor returns the value of the "nomor" field in the mutation.
-func (m *SetlistItemMutation) Nomor() (r string, exists bool) {
-	v := m.nomor
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldNomor returns the old "nomor" field's value of the SetlistItem entity.
-// If the SetlistItem object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *SetlistItemMutation) OldNomor(ctx context.Context) (v *string, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldNomor is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldNomor requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldNomor: %w", err)
-	}
-	return oldValue.Nomor, nil
-}
-
-// ClearNomor clears the value of the "nomor" field.
-func (m *SetlistItemMutation) ClearNomor() {
-	m.nomor = nil
-	m.clearedFields[setlistitem.FieldNomor] = struct{}{}
-}
-
-// NomorCleared returns if the "nomor" field was cleared in this mutation.
-func (m *SetlistItemMutation) NomorCleared() bool {
-	_, ok := m.clearedFields[setlistitem.FieldNomor]
-	return ok
-}
-
-// ResetNomor resets all changes to the "nomor" field.
-func (m *SetlistItemMutation) ResetNomor() {
-	m.nomor = nil
-	delete(m.clearedFields, setlistitem.FieldNomor)
-}
-
-// SetJudul sets the "judul" field.
-func (m *SetlistItemMutation) SetJudul(s string) {
-	m.judul = &s
-}
-
-// Judul returns the value of the "judul" field in the mutation.
-func (m *SetlistItemMutation) Judul() (r string, exists bool) {
-	v := m.judul
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldJudul returns the old "judul" field's value of the SetlistItem entity.
-// If the SetlistItem object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *SetlistItemMutation) OldJudul(ctx context.Context) (v string, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldJudul is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldJudul requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldJudul: %w", err)
-	}
-	return oldValue.Judul, nil
-}
-
-// ResetJudul resets all changes to the "judul" field.
-func (m *SetlistItemMutation) ResetJudul() {
-	m.judul = nil
-}
-
-// SetNadaDasar sets the "nada_dasar" field.
-func (m *SetlistItemMutation) SetNadaDasar(s string) {
-	m.nada_dasar = &s
-}
-
-// NadaDasar returns the value of the "nada_dasar" field in the mutation.
-func (m *SetlistItemMutation) NadaDasar() (r string, exists bool) {
-	v := m.nada_dasar
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldNadaDasar returns the old "nada_dasar" field's value of the SetlistItem entity.
-// If the SetlistItem object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *SetlistItemMutation) OldNadaDasar(ctx context.Context) (v *string, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldNadaDasar is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldNadaDasar requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldNadaDasar: %w", err)
-	}
-	return oldValue.NadaDasar, nil
-}
-
-// ClearNadaDasar clears the value of the "nada_dasar" field.
-func (m *SetlistItemMutation) ClearNadaDasar() {
-	m.nada_dasar = nil
-	m.clearedFields[setlistitem.FieldNadaDasar] = struct{}{}
-}
-
-// NadaDasarCleared returns if the "nada_dasar" field was cleared in this mutation.
-func (m *SetlistItemMutation) NadaDasarCleared() bool {
-	_, ok := m.clearedFields[setlistitem.FieldNadaDasar]
-	return ok
-}
-
-// ResetNadaDasar resets all changes to the "nada_dasar" field.
-func (m *SetlistItemMutation) ResetNadaDasar() {
-	m.nada_dasar = nil
-	delete(m.clearedFields, setlistitem.FieldNadaDasar)
-}
-
-// SetNote sets the "note" field.
-func (m *SetlistItemMutation) SetNote(s string) {
-	m.note = &s
-}
-
-// Note returns the value of the "note" field in the mutation.
-func (m *SetlistItemMutation) Note() (r string, exists bool) {
-	v := m.note
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldNote returns the old "note" field's value of the SetlistItem entity.
-// If the SetlistItem object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *SetlistItemMutation) OldNote(ctx context.Context) (v *string, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldNote is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldNote requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldNote: %w", err)
-	}
-	return oldValue.Note, nil
-}
-
-// ClearNote clears the value of the "note" field.
-func (m *SetlistItemMutation) ClearNote() {
-	m.note = nil
-	m.clearedFields[setlistitem.FieldNote] = struct{}{}
-}
-
-// NoteCleared returns if the "note" field was cleared in this mutation.
-func (m *SetlistItemMutation) NoteCleared() bool {
-	_, ok := m.clearedFields[setlistitem.FieldNote]
-	return ok
-}
-
-// ResetNote resets all changes to the "note" field.
-func (m *SetlistItemMutation) ResetNote() {
-	m.note = nil
-	delete(m.clearedFields, setlistitem.FieldNote)
-}
-
-// ClearSetlist clears the "setlist" edge to the Setlist entity.
-func (m *SetlistItemMutation) ClearSetlist() {
-	m.clearedsetlist = true
-	m.clearedFields[setlistitem.FieldSetlistID] = struct{}{}
-}
-
-// SetlistCleared reports if the "setlist" edge to the Setlist entity was cleared.
-func (m *SetlistItemMutation) SetlistCleared() bool {
-	return m.clearedsetlist
-}
-
-// SetlistIDs returns the "setlist" edge IDs in the mutation.
-// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
-// SetlistID instead. It exists only for internal usage by the builders.
-func (m *SetlistItemMutation) SetlistIDs() (ids []uuid.UUID) {
-	if id := m.setlist; id != nil {
-		ids = append(ids, *id)
-	}
-	return
-}
-
-// ResetSetlist resets all changes to the "setlist" edge.
-func (m *SetlistItemMutation) ResetSetlist() {
-	m.setlist = nil
-	m.clearedsetlist = false
-}
-
-// Where appends a list predicates to the SetlistItemMutation builder.
-func (m *SetlistItemMutation) Where(ps ...predicate.SetlistItem) {
-	m.predicates = append(m.predicates, ps...)
-}
-
-// WhereP appends storage-level predicates to the SetlistItemMutation builder. Using this method,
-// users can use type-assertion to append predicates that do not depend on any generated package.
-func (m *SetlistItemMutation) WhereP(ps ...func(*sql.Selector)) {
-	p := make([]predicate.SetlistItem, len(ps))
-	for i := range ps {
-		p[i] = ps[i]
-	}
-	m.Where(p...)
-}
-
-// Op returns the operation name.
-func (m *SetlistItemMutation) Op() Op {
-	return m.op
-}
-
-// SetOp allows setting the mutation operation.
-func (m *SetlistItemMutation) SetOp(op Op) {
-	m.op = op
-}
-
-// Type returns the node type of this mutation (SetlistItem).
-func (m *SetlistItemMutation) Type() string {
-	return m.typ
-}
-
-// Fields returns all fields that were changed during this mutation. Note that in
-// order to get all numeric fields that were incremented/decremented, call
-// AddedFields().
-func (m *SetlistItemMutation) Fields() []string {
-	fields := make([]string, 0, 14)
-	if m.created_at != nil {
-		fields = append(fields, setlistitem.FieldCreatedAt)
-	}
-	if m.updated_at != nil {
-		fields = append(fields, setlistitem.FieldUpdatedAt)
-	}
-	if m.created_by != nil {
-		fields = append(fields, setlistitem.FieldCreatedBy)
-	}
-	if m.updated_by != nil {
-		fields = append(fields, setlistitem.FieldUpdatedBy)
-	}
-	if m.paroki_id != nil {
-		fields = append(fields, setlistitem.FieldParokiID)
-	}
-	if m.setlist != nil {
-		fields = append(fields, setlistitem.FieldSetlistID)
-	}
-	if m.urutan != nil {
-		fields = append(fields, setlistitem.FieldUrutan)
-	}
-	if m.bagian != nil {
-		fields = append(fields, setlistitem.FieldBagian)
-	}
-	if m.cantus_id != nil {
-		fields = append(fields, setlistitem.FieldCantusID)
-	}
-	if m.sumber != nil {
-		fields = append(fields, setlistitem.FieldSumber)
-	}
-	if m.nomor != nil {
-		fields = append(fields, setlistitem.FieldNomor)
-	}
-	if m.judul != nil {
-		fields = append(fields, setlistitem.FieldJudul)
-	}
-	if m.nada_dasar != nil {
-		fields = append(fields, setlistitem.FieldNadaDasar)
-	}
-	if m.note != nil {
-		fields = append(fields, setlistitem.FieldNote)
-	}
-	return fields
-}
-
-// Field returns the value of a field with the given name. The second boolean
-// return value indicates that this field was not set, or was not defined in the
-// schema.
-func (m *SetlistItemMutation) Field(name string) (ent.Value, bool) {
-	switch name {
-	case setlistitem.FieldCreatedAt:
-		return m.CreatedAt()
-	case setlistitem.FieldUpdatedAt:
-		return m.UpdatedAt()
-	case setlistitem.FieldCreatedBy:
-		return m.CreatedBy()
-	case setlistitem.FieldUpdatedBy:
-		return m.UpdatedBy()
-	case setlistitem.FieldParokiID:
-		return m.ParokiID()
-	case setlistitem.FieldSetlistID:
-		return m.SetlistID()
-	case setlistitem.FieldUrutan:
-		return m.Urutan()
-	case setlistitem.FieldBagian:
-		return m.Bagian()
-	case setlistitem.FieldCantusID:
-		return m.CantusID()
-	case setlistitem.FieldSumber:
-		return m.Sumber()
-	case setlistitem.FieldNomor:
-		return m.Nomor()
-	case setlistitem.FieldJudul:
-		return m.Judul()
-	case setlistitem.FieldNadaDasar:
-		return m.NadaDasar()
-	case setlistitem.FieldNote:
-		return m.Note()
-	}
-	return nil, false
-}
-
-// OldField returns the old value of the field from the database. An error is
-// returned if the mutation operation is not UpdateOne, or the query to the
-// database failed.
-func (m *SetlistItemMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
-	switch name {
-	case setlistitem.FieldCreatedAt:
-		return m.OldCreatedAt(ctx)
-	case setlistitem.FieldUpdatedAt:
-		return m.OldUpdatedAt(ctx)
-	case setlistitem.FieldCreatedBy:
-		return m.OldCreatedBy(ctx)
-	case setlistitem.FieldUpdatedBy:
-		return m.OldUpdatedBy(ctx)
-	case setlistitem.FieldParokiID:
-		return m.OldParokiID(ctx)
-	case setlistitem.FieldSetlistID:
-		return m.OldSetlistID(ctx)
-	case setlistitem.FieldUrutan:
-		return m.OldUrutan(ctx)
-	case setlistitem.FieldBagian:
-		return m.OldBagian(ctx)
-	case setlistitem.FieldCantusID:
-		return m.OldCantusID(ctx)
-	case setlistitem.FieldSumber:
-		return m.OldSumber(ctx)
-	case setlistitem.FieldNomor:
-		return m.OldNomor(ctx)
-	case setlistitem.FieldJudul:
-		return m.OldJudul(ctx)
-	case setlistitem.FieldNadaDasar:
-		return m.OldNadaDasar(ctx)
-	case setlistitem.FieldNote:
-		return m.OldNote(ctx)
-	}
-	return nil, fmt.Errorf("unknown SetlistItem field %s", name)
-}
-
-// SetField sets the value of a field with the given name. It returns an error if
-// the field is not defined in the schema, or if the type mismatched the field
-// type.
-func (m *SetlistItemMutation) SetField(name string, value ent.Value) error {
-	switch name {
-	case setlistitem.FieldCreatedAt:
-		v, ok := value.(time.Time)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetCreatedAt(v)
-		return nil
-	case setlistitem.FieldUpdatedAt:
-		v, ok := value.(time.Time)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetUpdatedAt(v)
-		return nil
-	case setlistitem.FieldCreatedBy:
-		v, ok := value.(uuid.UUID)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetCreatedBy(v)
-		return nil
-	case setlistitem.FieldUpdatedBy:
-		v, ok := value.(uuid.UUID)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetUpdatedBy(v)
-		return nil
-	case setlistitem.FieldParokiID:
-		v, ok := value.(uuid.UUID)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetParokiID(v)
-		return nil
-	case setlistitem.FieldSetlistID:
-		v, ok := value.(uuid.UUID)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetSetlistID(v)
-		return nil
-	case setlistitem.FieldUrutan:
-		v, ok := value.(int)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetUrutan(v)
-		return nil
-	case setlistitem.FieldBagian:
-		v, ok := value.(string)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetBagian(v)
-		return nil
-	case setlistitem.FieldCantusID:
-		v, ok := value.(uuid.UUID)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetCantusID(v)
-		return nil
-	case setlistitem.FieldSumber:
-		v, ok := value.(string)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetSumber(v)
-		return nil
-	case setlistitem.FieldNomor:
-		v, ok := value.(string)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetNomor(v)
-		return nil
-	case setlistitem.FieldJudul:
-		v, ok := value.(string)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetJudul(v)
-		return nil
-	case setlistitem.FieldNadaDasar:
-		v, ok := value.(string)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetNadaDasar(v)
-		return nil
-	case setlistitem.FieldNote:
-		v, ok := value.(string)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetNote(v)
-		return nil
-	}
-	return fmt.Errorf("unknown SetlistItem field %s", name)
-}
-
-// AddedFields returns all numeric fields that were incremented/decremented during
-// this mutation.
-func (m *SetlistItemMutation) AddedFields() []string {
-	var fields []string
-	if m.addurutan != nil {
-		fields = append(fields, setlistitem.FieldUrutan)
-	}
-	return fields
-}
-
-// AddedField returns the numeric value that was incremented/decremented on a field
-// with the given name. The second boolean return value indicates that this field
-// was not set, or was not defined in the schema.
-func (m *SetlistItemMutation) AddedField(name string) (ent.Value, bool) {
-	switch name {
-	case setlistitem.FieldUrutan:
-		return m.AddedUrutan()
-	}
-	return nil, false
-}
-
-// AddField adds the value to the field with the given name. It returns an error if
-// the field is not defined in the schema, or if the type mismatched the field
-// type.
-func (m *SetlistItemMutation) AddField(name string, value ent.Value) error {
-	switch name {
-	case setlistitem.FieldUrutan:
-		v, ok := value.(int)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.AddUrutan(v)
-		return nil
-	}
-	return fmt.Errorf("unknown SetlistItem numeric field %s", name)
-}
-
-// ClearedFields returns all nullable fields that were cleared during this
-// mutation.
-func (m *SetlistItemMutation) ClearedFields() []string {
-	var fields []string
-	if m.FieldCleared(setlistitem.FieldCreatedBy) {
-		fields = append(fields, setlistitem.FieldCreatedBy)
-	}
-	if m.FieldCleared(setlistitem.FieldUpdatedBy) {
-		fields = append(fields, setlistitem.FieldUpdatedBy)
-	}
-	if m.FieldCleared(setlistitem.FieldCantusID) {
-		fields = append(fields, setlistitem.FieldCantusID)
-	}
-	if m.FieldCleared(setlistitem.FieldSumber) {
-		fields = append(fields, setlistitem.FieldSumber)
-	}
-	if m.FieldCleared(setlistitem.FieldNomor) {
-		fields = append(fields, setlistitem.FieldNomor)
-	}
-	if m.FieldCleared(setlistitem.FieldNadaDasar) {
-		fields = append(fields, setlistitem.FieldNadaDasar)
-	}
-	if m.FieldCleared(setlistitem.FieldNote) {
-		fields = append(fields, setlistitem.FieldNote)
-	}
-	return fields
-}
-
-// FieldCleared returns a boolean indicating if a field with the given name was
-// cleared in this mutation.
-func (m *SetlistItemMutation) FieldCleared(name string) bool {
-	_, ok := m.clearedFields[name]
-	return ok
-}
-
-// ClearField clears the value of the field with the given name. It returns an
-// error if the field is not defined in the schema.
-func (m *SetlistItemMutation) ClearField(name string) error {
-	switch name {
-	case setlistitem.FieldCreatedBy:
-		m.ClearCreatedBy()
-		return nil
-	case setlistitem.FieldUpdatedBy:
-		m.ClearUpdatedBy()
-		return nil
-	case setlistitem.FieldCantusID:
-		m.ClearCantusID()
-		return nil
-	case setlistitem.FieldSumber:
-		m.ClearSumber()
-		return nil
-	case setlistitem.FieldNomor:
-		m.ClearNomor()
-		return nil
-	case setlistitem.FieldNadaDasar:
-		m.ClearNadaDasar()
-		return nil
-	case setlistitem.FieldNote:
-		m.ClearNote()
-		return nil
-	}
-	return fmt.Errorf("unknown SetlistItem nullable field %s", name)
-}
-
-// ResetField resets all changes in the mutation for the field with the given name.
-// It returns an error if the field is not defined in the schema.
-func (m *SetlistItemMutation) ResetField(name string) error {
-	switch name {
-	case setlistitem.FieldCreatedAt:
-		m.ResetCreatedAt()
-		return nil
-	case setlistitem.FieldUpdatedAt:
-		m.ResetUpdatedAt()
-		return nil
-	case setlistitem.FieldCreatedBy:
-		m.ResetCreatedBy()
-		return nil
-	case setlistitem.FieldUpdatedBy:
-		m.ResetUpdatedBy()
-		return nil
-	case setlistitem.FieldParokiID:
-		m.ResetParokiID()
-		return nil
-	case setlistitem.FieldSetlistID:
-		m.ResetSetlistID()
-		return nil
-	case setlistitem.FieldUrutan:
-		m.ResetUrutan()
-		return nil
-	case setlistitem.FieldBagian:
-		m.ResetBagian()
-		return nil
-	case setlistitem.FieldCantusID:
-		m.ResetCantusID()
-		return nil
-	case setlistitem.FieldSumber:
-		m.ResetSumber()
-		return nil
-	case setlistitem.FieldNomor:
-		m.ResetNomor()
-		return nil
-	case setlistitem.FieldJudul:
-		m.ResetJudul()
-		return nil
-	case setlistitem.FieldNadaDasar:
-		m.ResetNadaDasar()
-		return nil
-	case setlistitem.FieldNote:
-		m.ResetNote()
-		return nil
-	}
-	return fmt.Errorf("unknown SetlistItem field %s", name)
-}
-
-// AddedEdges returns all edge names that were set/added in this mutation.
-func (m *SetlistItemMutation) AddedEdges() []string {
-	edges := make([]string, 0, 1)
-	if m.setlist != nil {
-		edges = append(edges, setlistitem.EdgeSetlist)
-	}
-	return edges
-}
-
-// AddedIDs returns all IDs (to other nodes) that were added for the given edge
-// name in this mutation.
-func (m *SetlistItemMutation) AddedIDs(name string) []ent.Value {
-	switch name {
-	case setlistitem.EdgeSetlist:
-		if id := m.setlist; id != nil {
-			return []ent.Value{*id}
-		}
-	}
-	return nil
-}
-
-// RemovedEdges returns all edge names that were removed in this mutation.
-func (m *SetlistItemMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 1)
-	return edges
-}
-
-// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
-// the given name in this mutation.
-func (m *SetlistItemMutation) RemovedIDs(name string) []ent.Value {
-	return nil
-}
-
-// ClearedEdges returns all edge names that were cleared in this mutation.
-func (m *SetlistItemMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 1)
-	if m.clearedsetlist {
-		edges = append(edges, setlistitem.EdgeSetlist)
-	}
-	return edges
-}
-
-// EdgeCleared returns a boolean which indicates if the edge with the given name
-// was cleared in this mutation.
-func (m *SetlistItemMutation) EdgeCleared(name string) bool {
-	switch name {
-	case setlistitem.EdgeSetlist:
-		return m.clearedsetlist
-	}
-	return false
-}
-
-// ClearEdge clears the value of the edge with the given name. It returns an error
-// if that edge is not defined in the schema.
-func (m *SetlistItemMutation) ClearEdge(name string) error {
-	switch name {
-	case setlistitem.EdgeSetlist:
-		m.ClearSetlist()
-		return nil
-	}
-	return fmt.Errorf("unknown SetlistItem unique edge %s", name)
-}
-
-// ResetEdge resets all changes to the edge with the given name in this mutation.
-// It returns an error if the edge is not defined in the schema.
-func (m *SetlistItemMutation) ResetEdge(name string) error {
-	switch name {
-	case setlistitem.EdgeSetlist:
-		m.ResetSetlist()
-		return nil
-	}
-	return fmt.Errorf("unknown SetlistItem edge %s", name)
 }
 
 // SettingMutation represents an operation that mutates the Setting nodes in the graph.

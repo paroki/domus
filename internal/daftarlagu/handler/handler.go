@@ -8,23 +8,23 @@ import (
 
 	"github.com/gofiber/fiber/v3"
 	"github.com/google/uuid"
+	"github.com/paroki/domus/internal/daftarlagu/domain"
+	"github.com/paroki/domus/internal/daftarlagu/service"
 	"github.com/paroki/domus/internal/platform/authx"
 	"github.com/paroki/domus/internal/platform/httpx"
-	"github.com/paroki/domus/internal/setlist/domain"
-	"github.com/paroki/domus/internal/setlist/service"
 )
 
-// Handler exposes HTTP endpoints for Master Setlists and their song items.
+// Handler exposes HTTP endpoints for Daftar Lagu and their song items.
 type Handler struct {
 	service *service.Service
 }
 
-// New constructs a setlist Handler backed by svc.
+// New constructs a daftarlagu Handler backed by svc.
 func New(svc *service.Service) *Handler {
 	return &Handler{service: svc}
 }
 
-// Register mounts /setlists routes onto api (/api).
+// Register mounts /daftar-lagu routes onto api (/api).
 func (h *Handler) Register(
 	api fiber.Router,
 	authMW fiber.Handler,
@@ -33,39 +33,39 @@ func (h *Handler) Register(
 	requireRead fiber.Handler,
 	requireWrite fiber.Handler,
 ) {
-	setlists := api.Group("/setlists", authMW, requireAuth, requireTenant)
+	daftarLagu := api.Group("/daftar-lagu", authMW, requireAuth, requireTenant)
 
-	setlists.Post("/search", requireRead, h.Search)
-	setlists.Get("/:id", requireRead, h.Get)
-	setlists.Post("/", requireWrite, h.Create)
-	setlists.Patch("/:id", requireWrite, h.Update)
-	setlists.Delete("/:id", requireWrite, h.Delete)
+	daftarLagu.Post("/search", requireRead, h.Search)
+	daftarLagu.Get("/:id", requireRead, h.Get)
+	daftarLagu.Post("/", requireWrite, h.Create)
+	daftarLagu.Patch("/:id", requireWrite, h.Update)
+	daftarLagu.Delete("/:id", requireWrite, h.Delete)
 
-	setlists.Post("/:id/items", requireWrite, h.CreateItem)
-	setlists.Patch("/:id/items/:itemId", requireWrite, h.UpdateItem)
-	setlists.Delete("/:id/items/:itemId", requireWrite, h.DeleteItem)
+	daftarLagu.Post("/:id/items", requireWrite, h.CreateItem)
+	daftarLagu.Patch("/:id/items/:itemId", requireWrite, h.UpdateItem)
+	daftarLagu.Delete("/:id/items/:itemId", requireWrite, h.DeleteItem)
 }
 
-// Search searches non-deleted Master Setlists in the active parish.
+// Search searches non-deleted Daftar Lagu in the active parish.
 //
-//	@Summary		Search setlists
-//	@Description	Searches non-deleted parish-wide and organization-owned Master Setlists with cursor pagination.
-//	@ID				searchSetlists
-//	@Tags			Setlists
+//	@Summary		Search daftar lagu
+//	@Description	Searches non-deleted parish-wide and organization-owned Daftar Lagu with cursor pagination.
+//	@ID				searchDaftarLagu
+//	@Tags			DaftarLagu
 //	@Accept			json
 //	@Produce		json
-//	@Param			request	body		domain.SearchSetlistsRequest	false	"Search query, filters, and cursor"
-//	@Success		200		{object}	httpx.Envelope[[]domain.SetlistResponse]
+//	@Param			request	body		domain.SearchDaftarLaguRequest	false	"Search query, filters, and cursor"
+//	@Success		200		{object}	httpx.Envelope[[]domain.DaftarLaguResponse]
 //	@Failure		400		{object}	httpx.Envelope[any]
 //	@Failure		401		{object}	httpx.Envelope[any]
 //	@Failure		422		{object}	httpx.Envelope[any]
-//	@Router			/setlists/search [post]
+//	@Router			/daftar-lagu/search [post]
 func (h *Handler) Search(c fiber.Ctx) error {
 	p, ok := authx.UserContext(c.Context())
 	if !ok {
 		return httpx.Unauthorized("Authentication is required.")
 	}
-	var req domain.SearchSetlistsRequest
+	var req domain.SearchDaftarLaguRequest
 	if err := decodeEmptyOrStrictJSON(c, &req); err != nil {
 		return err
 	}
@@ -89,19 +89,19 @@ func (h *Handler) Search(c fiber.Ctx) error {
 	})
 }
 
-// Get returns a single Master Setlist with ordered song items.
+// Get returns a single Daftar Lagu with ordered song items.
 //
-//	@Summary		Get setlist detail
-//	@Description	Returns a Master Setlist with its ordered song items (sorted by urutan ASC, createdAt ASC).
-//	@ID				getSetlist
-//	@Tags			Setlists
+//	@Summary		Get daftar lagu detail
+//	@Description	Returns a Daftar Lagu with its ordered song items (sorted by urutan ASC, createdAt ASC).
+//	@ID				getDaftarLagu
+//	@Tags			DaftarLagu
 //	@Produce		json
-//	@Param			id	path		string	true	"Setlist ID (UUID)"
-//	@Success		200	{object}	httpx.Envelope[domain.SetlistDetailResponse]
+//	@Param			id	path		string	true	"Daftar Lagu ID (UUID)"
+//	@Success		200	{object}	httpx.Envelope[domain.DaftarLaguDetailResponse]
 //	@Failure		400	{object}	httpx.Envelope[any]
 //	@Failure		401	{object}	httpx.Envelope[any]
 //	@Failure		404	{object}	httpx.Envelope[any]
-//	@Router			/setlists/{id} [get]
+//	@Router			/daftar-lagu/{id} [get]
 func (h *Handler) Get(c fiber.Ctx) error {
 	p, ok := authx.UserContext(c.Context())
 	if !ok {
@@ -118,27 +118,27 @@ func (h *Handler) Get(c fiber.Ctx) error {
 	return httpx.OK(c, res)
 }
 
-// Create creates a new parish-wide or organization-owned Master Setlist.
+// Create creates a new parish-wide or organization-owned Daftar Lagu.
 //
-//	@Summary		Create setlist
-//	@Description	Creates a parish-wide setlist (requires tenant:paroki-admin, liturgi:admin, or kor/organis bidang leader) or organization-owned setlist (requires active org:admin).
-//	@ID				createSetlist
-//	@Tags			Setlists
+//	@Summary		Create daftar lagu
+//	@Description	Creates a parish-wide daftar lagu (requires tenant:paroki-admin, liturgi:admin, or kor/organis bidang leader) or organization-owned daftar lagu (requires active org:admin).
+//	@ID				createDaftarLagu
+//	@Tags			DaftarLagu
 //	@Accept			json
 //	@Produce		json
-//	@Param			request	body		domain.CreateSetlistRequest	true	"Setlist details"
-//	@Success		201		{object}	httpx.Envelope[domain.SetlistResponse]
+//	@Param			request	body		domain.CreateDaftarLaguRequest	true	"Daftar Lagu details"
+//	@Success		201		{object}	httpx.Envelope[domain.DaftarLaguResponse]
 //	@Failure		400		{object}	httpx.Envelope[any]
 //	@Failure		401		{object}	httpx.Envelope[any]
 //	@Failure		403		{object}	httpx.Envelope[any]
 //	@Failure		422		{object}	httpx.Envelope[any]
-//	@Router			/setlists [post]
+//	@Router			/daftar-lagu [post]
 func (h *Handler) Create(c fiber.Ctx) error {
 	p, ok := authx.UserContext(c.Context())
 	if !ok {
 		return httpx.Unauthorized("Authentication is required.")
 	}
-	var req domain.CreateSetlistRequest
+	var req domain.CreateDaftarLaguRequest
 	if err := decodeStrictJSON(c, &req); err != nil {
 		return err
 	}
@@ -149,23 +149,23 @@ func (h *Handler) Create(c fiber.Ctx) error {
 	return httpx.Created(c, res)
 }
 
-// Update updates a Master Setlist's title or description.
+// Update updates a Daftar Lagu's title or description.
 //
-//	@Summary		Update setlist
-//	@Description	Updates a Master Setlist's metadata (requires canManage).
-//	@ID				updateSetlist
-//	@Tags			Setlists
+//	@Summary		Update daftar lagu
+//	@Description	Updates a Daftar Lagu's metadata (requires canManage).
+//	@ID				updateDaftarLagu
+//	@Tags			DaftarLagu
 //	@Accept			json
 //	@Produce		json
-//	@Param			id		path		string						true	"Setlist ID (UUID)"
-//	@Param			request	body		domain.UpdateSetlistRequest	true	"Setlist update fields"
-//	@Success		200		{object}	httpx.Envelope[domain.SetlistResponse]
+//	@Param			id		path		string							true	"Daftar Lagu ID (UUID)"
+//	@Param			request	body		domain.UpdateDaftarLaguRequest	true	"Daftar Lagu update fields"
+//	@Success		200		{object}	httpx.Envelope[domain.DaftarLaguResponse]
 //	@Failure		400		{object}	httpx.Envelope[any]
 //	@Failure		401		{object}	httpx.Envelope[any]
 //	@Failure		403		{object}	httpx.Envelope[any]
 //	@Failure		404		{object}	httpx.Envelope[any]
 //	@Failure		422		{object}	httpx.Envelope[any]
-//	@Router			/setlists/{id} [patch]
+//	@Router			/daftar-lagu/{id} [patch]
 func (h *Handler) Update(c fiber.Ctx) error {
 	p, ok := authx.UserContext(c.Context())
 	if !ok {
@@ -175,7 +175,7 @@ func (h *Handler) Update(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	var req domain.UpdateSetlistRequest
+	var req domain.UpdateDaftarLaguRequest
 	if err := decodeStrictJSON(c, &req); err != nil {
 		return err
 	}
@@ -186,20 +186,20 @@ func (h *Handler) Update(c fiber.Ctx) error {
 	return httpx.OK(c, res)
 }
 
-// Delete soft-deletes a Master Setlist.
+// Delete soft-deletes a Daftar Lagu.
 //
-//	@Summary		Delete setlist
-//	@Description	Soft-deletes a Master Setlist (requires canManage).
-//	@ID				deleteSetlist
-//	@Tags			Setlists
+//	@Summary		Delete daftar lagu
+//	@Description	Soft-deletes a Daftar Lagu (requires canManage).
+//	@ID				deleteDaftarLagu
+//	@Tags			DaftarLagu
 //	@Produce		json
-//	@Param			id	path	string	true	"Setlist ID (UUID)"
+//	@Param			id	path	string	true	"Daftar Lagu ID (UUID)"
 //	@Success		204
 //	@Failure		400	{object}	httpx.Envelope[any]
 //	@Failure		401	{object}	httpx.Envelope[any]
 //	@Failure		403	{object}	httpx.Envelope[any]
 //	@Failure		404	{object}	httpx.Envelope[any]
-//	@Router			/setlists/{id} [delete]
+//	@Router			/daftar-lagu/{id} [delete]
 func (h *Handler) Delete(c fiber.Ctx) error {
 	p, ok := authx.UserContext(c.Context())
 	if !ok {
@@ -215,23 +215,23 @@ func (h *Handler) Delete(c fiber.Ctx) error {
 	return httpx.NoContent(c)
 }
 
-// CreateItem adds a song entry to a Master Setlist.
+// CreateItem adds a song entry to a Daftar Lagu.
 //
-//	@Summary		Add setlist item
-//	@Description	Adds a song entry to a Master Setlist, auto-filling metadata from cantusId when provided.
-//	@ID				createSetlistItem
-//	@Tags			Setlists
+//	@Summary		Add daftar lagu item
+//	@Description	Adds a song entry to a Daftar Lagu, auto-filling metadata from cantusId when provided.
+//	@ID				createDaftarLaguItem
+//	@Tags			DaftarLagu
 //	@Accept			json
 //	@Produce		json
-//	@Param			id		path		string							true	"Setlist ID (UUID)"
-//	@Param			request	body		domain.CreateSetlistItemRequest	true	"Setlist song item"
-//	@Success		201		{object}	httpx.Envelope[domain.SetlistItemResponse]
+//	@Param			id		path		string								true	"Daftar Lagu ID (UUID)"
+//	@Param			request	body		domain.CreateDaftarLaguItemRequest	true	"Daftar Lagu song item"
+//	@Success		201		{object}	httpx.Envelope[domain.DaftarLaguItemResponse]
 //	@Failure		400		{object}	httpx.Envelope[any]
 //	@Failure		401		{object}	httpx.Envelope[any]
 //	@Failure		403		{object}	httpx.Envelope[any]
 //	@Failure		404		{object}	httpx.Envelope[any]
 //	@Failure		422		{object}	httpx.Envelope[any]
-//	@Router			/setlists/{id}/items [post]
+//	@Router			/daftar-lagu/{id}/items [post]
 func (h *Handler) CreateItem(c fiber.Ctx) error {
 	p, ok := authx.UserContext(c.Context())
 	if !ok {
@@ -241,7 +241,7 @@ func (h *Handler) CreateItem(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	var req domain.CreateSetlistItemRequest
+	var req domain.CreateDaftarLaguItemRequest
 	if err := decodeStrictJSON(c, &req); err != nil {
 		return err
 	}
@@ -252,24 +252,24 @@ func (h *Handler) CreateItem(c fiber.Ctx) error {
 	return httpx.Created(c, res)
 }
 
-// UpdateItem updates a song entry in a Master Setlist.
+// UpdateItem updates a song entry in a Daftar Lagu.
 //
-//	@Summary		Update setlist item
-//	@Description	Updates a song entry in a Master Setlist (requires canManage).
-//	@ID				updateSetlistItem
-//	@Tags			Setlists
+//	@Summary		Update daftar lagu item
+//	@Description	Updates a song entry in a Daftar Lagu (requires canManage).
+//	@ID				updateDaftarLaguItem
+//	@Tags			DaftarLagu
 //	@Accept			json
 //	@Produce		json
-//	@Param			id		path		string							true	"Setlist ID (UUID)"
-//	@Param			itemId	path		string							true	"Setlist Item ID (UUID)"
-//	@Param			request	body		domain.UpdateSetlistItemRequest	true	"Setlist song item update fields"
-//	@Success		200		{object}	httpx.Envelope[domain.SetlistItemResponse]
+//	@Param			id		path		string								true	"Daftar Lagu ID (UUID)"
+//	@Param			itemId	path		string								true	"Daftar Lagu Item ID (UUID)"
+//	@Param			request	body		domain.UpdateDaftarLaguItemRequest	true	"Daftar Lagu song item update fields"
+//	@Success		200		{object}	httpx.Envelope[domain.DaftarLaguItemResponse]
 //	@Failure		400		{object}	httpx.Envelope[any]
 //	@Failure		401		{object}	httpx.Envelope[any]
 //	@Failure		403		{object}	httpx.Envelope[any]
 //	@Failure		404		{object}	httpx.Envelope[any]
 //	@Failure		422		{object}	httpx.Envelope[any]
-//	@Router			/setlists/{id}/items/{itemId} [patch]
+//	@Router			/daftar-lagu/{id}/items/{itemId} [patch]
 func (h *Handler) UpdateItem(c fiber.Ctx) error {
 	p, ok := authx.UserContext(c.Context())
 	if !ok {
@@ -283,7 +283,7 @@ func (h *Handler) UpdateItem(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	var req domain.UpdateSetlistItemRequest
+	var req domain.UpdateDaftarLaguItemRequest
 	if err := decodeStrictJSON(c, &req); err != nil {
 		return err
 	}
@@ -294,21 +294,21 @@ func (h *Handler) UpdateItem(c fiber.Ctx) error {
 	return httpx.OK(c, res)
 }
 
-// DeleteItem removes a song entry from a Master Setlist.
+// DeleteItem removes a song entry from a Daftar Lagu.
 //
-//	@Summary		Delete setlist item
-//	@Description	Removes a song entry from a Master Setlist (requires canManage).
-//	@ID				deleteSetlistItem
-//	@Tags			Setlists
+//	@Summary		Delete daftar lagu item
+//	@Description	Removes a song entry from a Daftar Lagu (requires canManage).
+//	@ID				deleteDaftarLaguItem
+//	@Tags			DaftarLagu
 //	@Produce		json
-//	@Param			id		path	string	true	"Setlist ID (UUID)"
-//	@Param			itemId	path	string	true	"Setlist Item ID (UUID)"
+//	@Param			id		path	string	true	"Daftar Lagu ID (UUID)"
+//	@Param			itemId	path	string	true	"Daftar Lagu Item ID (UUID)"
 //	@Success		204
 //	@Failure		400	{object}	httpx.Envelope[any]
 //	@Failure		401	{object}	httpx.Envelope[any]
 //	@Failure		403	{object}	httpx.Envelope[any]
 //	@Failure		404	{object}	httpx.Envelope[any]
-//	@Router			/setlists/{id}/items/{itemId} [delete]
+//	@Router			/daftar-lagu/{id}/items/{itemId} [delete]
 func (h *Handler) DeleteItem(c fiber.Ctx) error {
 	p, ok := authx.UserContext(c.Context())
 	if !ok {

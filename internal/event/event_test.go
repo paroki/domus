@@ -1671,12 +1671,12 @@ func (s *EventFeatureSuite) TestOrgWhatsAppGroupReminders_NotifierNilEmptyRecipi
 	s.False(exists)
 }
 
-func (s *EventFeatureSuite) TestSetlistLinkage() {
+func (s *EventFeatureSuite) TestDaftarLaguLinkage() {
 	parokiID, orgID := s.seedParokiAndOrg()
-	setlistID := uuid.New()
-	s.eventFeature.SetSetlistReader(func(_ context.Context, pID, sID uuid.UUID) (string, error) {
-		if pID == parokiID && sID == setlistID {
-			return "Setlist Paskah", nil
+	daftarLaguID := uuid.New()
+	s.eventFeature.SetDaftarLaguReader(func(_ context.Context, pID, sID uuid.UUID) (string, error) {
+		if pID == parokiID && sID == daftarLaguID {
+			return "Daftar Lagu Paskah", nil
 		}
 		return "", domain.ErrEventNotFound
 	})
@@ -1687,27 +1687,27 @@ func (s *EventFeatureSuite) TestSetlistLinkage() {
 	start := time.Date(2031, 4, 1, 9, 0, 0, 0, time.UTC)
 	end := start.Add(2 * time.Hour)
 
-	// 1. Unknown setlistId returns 422 VALIDATION_ERROR.
+	// 1. Unknown daftarLaguId returns 422 VALIDATION_ERROR.
 	unknownID := uuid.New()
 	s.Request("/api/events", http.MethodPost, domain.CreateEventRequest{
-		OrgID:      &orgID,
-		Title:      "Latihan Paskah",
-		StartAt:    start,
-		EndAt:      end,
-		Visibility: "public",
-		SetlistID:  &unknownID,
+		OrgID:        &orgID,
+		Title:        "Latihan Paskah",
+		StartAt:      start,
+		EndAt:        end,
+		Visibility:   "public",
+		DaftarLaguID: &unknownID,
 	})
 	s.UnprocessableEntity()
 
-	// 2. Valid setlistId on recurring series populates setlistId & setlistTitle.
+	// 2. Valid daftarLaguId on recurring series populates daftarLaguId & daftarLaguTitle.
 	count2 := 2
 	s.Request("/api/events", http.MethodPost, domain.CreateEventRequest{
-		OrgID:      &orgID,
-		Title:      "Latihan Paskah",
-		StartAt:    start,
-		EndAt:      end,
-		Visibility: "public",
-		SetlistID:  &setlistID,
+		OrgID:        &orgID,
+		Title:        "Latihan Paskah",
+		StartAt:      start,
+		EndAt:        end,
+		Visibility:   "public",
+		DaftarLaguID: &daftarLaguID,
 		Recurrence: &domain.EventRecurrenceInput{
 			Freq:     "weekly",
 			Interval: 1,
@@ -1716,28 +1716,28 @@ func (s *EventFeatureSuite) TestSetlistLinkage() {
 	})
 	s.Created()
 	created := testutil.DecodeAs[domain.EventResponse](s).Data
-	s.Require().NotNil(created.SetlistID)
-	s.Equal(setlistID, *created.SetlistID)
-	s.Require().NotNil(created.SetlistTitle)
-	s.Equal("Setlist Paskah", *created.SetlistTitle)
+	s.Require().NotNil(created.DaftarLaguID)
+	s.Equal(daftarLaguID, *created.DaftarLaguID)
+	s.Require().NotNil(created.DaftarLaguTitle)
+	s.Equal("Daftar Lagu Paskah", *created.DaftarLaguTitle)
 
-	// GetEvent & SearchEvents resolve setlistTitle.
+	// GetEvent & SearchEvents resolve daftarLaguTitle.
 	s.Request("/api/events/"+created.ID.String(), http.MethodGet, nil)
 	s.OK()
 	fetched := testutil.DecodeAs[domain.EventResponse](s).Data
-	s.Require().NotNil(fetched.SetlistTitle)
-	s.Equal("Setlist Paskah", *fetched.SetlistTitle)
+	s.Require().NotNil(fetched.DaftarLaguTitle)
+	s.Equal("Daftar Lagu Paskah", *fetched.DaftarLaguTitle)
 
-	// ClearSetlistID with scope: "future" clears across all future occurrences.
-	clearSL := true
+	// ClearDaftarLaguID with scope: "future" clears across all future occurrences.
+	clearDL := true
 	s.Request("/api/events/"+created.ID.String(), http.MethodPatch, domain.UpdateEventRequest{
-		ClearSetlistID: &clearSL,
-		Scope:          "future",
+		ClearDaftarLaguID: &clearDL,
+		Scope:             "future",
 	})
 	s.OK()
 	updated := testutil.DecodeAs[domain.EventResponse](s).Data
-	s.Nil(updated.SetlistID)
-	s.Nil(updated.SetlistTitle)
+	s.Nil(updated.DaftarLaguID)
+	s.Nil(updated.DaftarLaguTitle)
 
 	s.Request("/api/events/search", http.MethodPost, domain.SearchEventsRequest{
 		Filter: &domain.EventSearchFilter{SeriesID: created.SeriesID},
@@ -1747,7 +1747,7 @@ func (s *EventFeatureSuite) TestSetlistLinkage() {
 	seriesRows := testutil.DecodeAs[[]domain.EventResponse](s).Data
 	s.Require().Len(seriesRows, 2)
 	for _, row := range seriesRows {
-		s.Nil(row.SetlistID)
-		s.Nil(row.SetlistTitle)
+		s.Nil(row.DaftarLaguID)
+		s.Nil(row.DaftarLaguTitle)
 	}
 }

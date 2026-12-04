@@ -8,10 +8,10 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/paroki/domus/ent"
+	"github.com/paroki/domus/internal/daftarlagu/domain"
+	"github.com/paroki/domus/internal/daftarlagu/repo"
 	"github.com/paroki/domus/internal/platform/authx"
 	"github.com/paroki/domus/internal/platform/authz"
-	"github.com/paroki/domus/internal/setlist/domain"
-	"github.com/paroki/domus/internal/setlist/repo"
 )
 
 const (
@@ -20,7 +20,7 @@ const (
 	roleOrgAdmin     = "org:admin"
 )
 
-// OrgInfo carries minimal organization metadata needed by setlist responses.
+// OrgInfo carries minimal organization metadata needed by daftar lagu responses.
 type OrgInfo struct {
 	ID   uuid.UUID
 	Name string
@@ -50,7 +50,7 @@ type CantusReader interface {
 // MusicLeaderChecker reports whether p leads kor or organis in the active parish.
 type MusicLeaderChecker func(ctx context.Context, p authx.Principal) (bool, error)
 
-// Summary holds minimal setlist info for cross-feature validation and display.
+// Summary holds minimal daftar lagu info for cross-feature validation and display.
 type Summary struct {
 	ID       uuid.UUID
 	ParokiID uuid.UUID
@@ -58,7 +58,7 @@ type Summary struct {
 	Title    string
 }
 
-// Service implements Master Setlist business logic and authorization.
+// Service implements Daftar Lagu business logic and authorization.
 type Service struct {
 	repo     *repo.Repository
 	enforcer *authz.Enforcer
@@ -69,7 +69,7 @@ type Service struct {
 	musicLeader MusicLeaderChecker
 }
 
-// New constructs a setlist Service.
+// New constructs a daftarlagu Service.
 func New(r *repo.Repository, enforcer *authz.Enforcer, orgs OrgReader, cantus CantusReader) *Service {
 	return &Service{
 		repo:     r,
@@ -79,7 +79,7 @@ func New(r *repo.Repository, enforcer *authz.Enforcer, orgs OrgReader, cantus Ca
 	}
 }
 
-// SetMusicLeaderChecker registers a callback checked when authorizing parish-wide setlist management.
+// SetMusicLeaderChecker registers a callback checked when authorizing parish-wide daftar lagu management.
 func (s *Service) SetMusicLeaderChecker(fn MusicLeaderChecker) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -96,7 +96,7 @@ func (s *Service) checkMusicLeader(ctx context.Context, p authx.Principal) (bool
 	return fn(ctx, p)
 }
 
-func (s *Service) canManageParishSetlist(ctx context.Context, p authx.Principal) (bool, error) {
+func (s *Service) canManageParishDaftarLagu(ctx context.Context, p authx.Principal) (bool, error) {
 	if s.enforcer != nil {
 		sub := authz.UserSubject(p.UserID)
 		dom := authz.ParokiDomain(p.ParokiID)
@@ -110,7 +110,7 @@ func (s *Service) canManageParishSetlist(ctx context.Context, p authx.Principal)
 	return s.checkMusicLeader(ctx, p)
 }
 
-func (s *Service) canManageOrgSetlist(ctx context.Context, p authx.Principal, orgID uuid.UUID) (bool, error) {
+func (s *Service) canManageOrgDaftarLagu(ctx context.Context, p authx.Principal, orgID uuid.UUID) (bool, error) {
 	if s.enforcer != nil {
 		hasRole, err := s.enforcer.HasRoleInDomain(authz.UserSubject(p.UserID), roleOrgAdmin, authz.OrgDomain(orgID))
 		if err != nil || !hasRole {
@@ -123,23 +123,23 @@ func (s *Service) canManageOrgSetlist(ctx context.Context, p authx.Principal, or
 	return s.orgs.IsAdmin(ctx, orgID, p.UserID)
 }
 
-func (s *Service) canManageSetlist(ctx context.Context, p authx.Principal, orgID *uuid.UUID) (bool, error) {
+func (s *Service) canManageDaftarLagu(ctx context.Context, p authx.Principal, orgID *uuid.UUID) (bool, error) {
 	if orgID != nil && *orgID != uuid.Nil {
-		return s.canManageOrgSetlist(ctx, p, *orgID)
+		return s.canManageOrgDaftarLagu(ctx, p, *orgID)
 	}
-	return s.canManageParishSetlist(ctx, p)
+	return s.canManageParishDaftarLagu(ctx, p)
 }
 
-// Search searches non-deleted Master Setlists in the active parish with cursor pagination.
+// Search searches non-deleted Daftar Lagu in the active parish with cursor pagination.
 func (s *Service) Search(
 	ctx context.Context,
 	p authx.Principal,
-	req domain.SearchSetlistsRequest,
+	req domain.SearchDaftarLaguRequest,
 	cursorCreatedAt *time.Time,
 	cursorID *uuid.UUID,
 	limit int,
-) ([]domain.SetlistResponse, bool, error) {
-	var filter domain.SetlistSearchFilter
+) ([]domain.DaftarLaguResponse, bool, error) {
+	var filter domain.DaftarLaguSearchFilter
 	if req.Filter != nil {
 		filter = *req.Filter
 	}
@@ -171,19 +171,19 @@ func (s *Service) Search(
 	for _, row := range rows {
 		ids = append(ids, row.ID)
 	}
-	counts, err := s.repo.CountItemsBySetlistIDs(ctx, p.ParokiID, ids)
+	counts, err := s.repo.CountItemsByDaftarLaguIDs(ctx, p.ParokiID, ids)
 	if err != nil {
 		return nil, false, err
 	}
 
-	canManageParish, err := s.canManageParishSetlist(ctx, p)
+	canManageParish, err := s.canManageParishDaftarLagu(ctx, p)
 	if err != nil {
 		return nil, false, err
 	}
 	orgAdminCache := make(map[uuid.UUID]bool)
 	orgNameCache := make(map[uuid.UUID]*string)
 
-	out := make([]domain.SetlistResponse, 0, len(rows))
+	out := make([]domain.DaftarLaguResponse, 0, len(rows))
 	for _, row := range rows {
 		canManage := canManageParish
 		var orgName *string
@@ -192,7 +192,7 @@ func (s *Service) Search(
 			if cached, ok := orgAdminCache[oid]; ok {
 				canManage = cached
 			} else {
-				adm, aErr := s.canManageOrgSetlist(ctx, p, oid)
+				adm, aErr := s.canManageOrgDaftarLagu(ctx, p, oid)
 				if aErr != nil {
 					return nil, false, aErr
 				}
@@ -210,7 +210,7 @@ func (s *Service) Search(
 			}
 		}
 
-		out = append(out, domain.SetlistResponse{
+		out = append(out, domain.DaftarLaguResponse{
 			ID:          row.ID,
 			ParokiID:    row.ParokiID,
 			OrgID:       row.OrgID,
@@ -226,22 +226,22 @@ func (s *Service) Search(
 	return out, hasMore, nil
 }
 
-// Get returns a Master Setlist with its ordered song items.
-func (s *Service) Get(ctx context.Context, p authx.Principal, setlistID uuid.UUID) (domain.SetlistDetailResponse, error) {
-	row, err := s.repo.FindByID(ctx, p.ParokiID, setlistID)
+// Get returns a Daftar Lagu with its ordered song items.
+func (s *Service) Get(ctx context.Context, p authx.Principal, daftarLaguID uuid.UUID) (domain.DaftarLaguDetailResponse, error) {
+	row, err := s.repo.FindByID(ctx, p.ParokiID, daftarLaguID)
 	if err != nil {
 		if ent.IsNotFound(err) {
-			return domain.SetlistDetailResponse{}, domain.ErrSetlistNotFound
+			return domain.DaftarLaguDetailResponse{}, domain.ErrDaftarLaguNotFound
 		}
-		return domain.SetlistDetailResponse{}, err
+		return domain.DaftarLaguDetailResponse{}, err
 	}
 	items, err := s.repo.ListItems(ctx, p.ParokiID, row.ID)
 	if err != nil {
-		return domain.SetlistDetailResponse{}, err
+		return domain.DaftarLaguDetailResponse{}, err
 	}
-	canManage, err := s.canManageSetlist(ctx, p, row.OrgID)
+	canManage, err := s.canManageDaftarLagu(ctx, p, row.OrgID)
 	if err != nil {
-		return domain.SetlistDetailResponse{}, err
+		return domain.DaftarLaguDetailResponse{}, err
 	}
 	var orgName *string
 	if row.OrgID != nil && *row.OrgID != uuid.Nil && s.orgs != nil {
@@ -251,12 +251,12 @@ func (s *Service) Get(ctx context.Context, p authx.Principal, setlistID uuid.UUI
 		}
 	}
 
-	itemDTOs := make([]domain.SetlistItemResponse, 0, len(items))
+	itemDTOs := make([]domain.DaftarLaguItemResponse, 0, len(items))
 	for _, it := range items {
 		itemDTOs = append(itemDTOs, toItemResponse(it))
 	}
 
-	return domain.SetlistDetailResponse{
+	return domain.DaftarLaguDetailResponse{
 		ID:          row.ID,
 		ParokiID:    row.ParokiID,
 		OrgID:       row.OrgID,
@@ -271,22 +271,22 @@ func (s *Service) Get(ctx context.Context, p authx.Principal, setlistID uuid.UUI
 	}, nil
 }
 
-// Create creates a parish-wide or organization-owned Master Setlist.
-func (s *Service) Create(ctx context.Context, p authx.Principal, req domain.CreateSetlistRequest) (domain.SetlistResponse, error) {
+// Create creates a parish-wide or organization-owned Daftar Lagu.
+func (s *Service) Create(ctx context.Context, p authx.Principal, req domain.CreateDaftarLaguRequest) (domain.DaftarLaguResponse, error) {
 	title := strings.TrimSpace(req.Title)
 	if title == "" {
-		return domain.SetlistResponse{}, domain.ValidationError("title", "REQUIRED", "Title is required.")
+		return domain.DaftarLaguResponse{}, domain.ValidationError("title", "REQUIRED", "Title is required.")
 	}
 
 	var orgID *uuid.UUID
 	var orgName *string
 	if req.OrgID != nil && *req.OrgID != uuid.Nil {
 		if s.orgs == nil {
-			return domain.SetlistResponse{}, domain.ValidationError("orgId", "NOT_FOUND", "Organization not found in active parish.")
+			return domain.DaftarLaguResponse{}, domain.ValidationError("orgId", "NOT_FOUND", "Organization not found in active parish.")
 		}
 		info, err := s.orgs.GetOrganization(ctx, p.ParokiID, *req.OrgID)
 		if err != nil || info == nil {
-			return domain.SetlistResponse{}, domain.ValidationError("orgId", "NOT_FOUND", "Organization not found in active parish.")
+			return domain.DaftarLaguResponse{}, domain.ValidationError("orgId", "NOT_FOUND", "Organization not found in active parish.")
 		}
 		id := info.ID
 		orgID = &id
@@ -294,25 +294,25 @@ func (s *Service) Create(ctx context.Context, p authx.Principal, req domain.Crea
 		orgName = &name
 	}
 
-	allowed, err := s.canManageSetlist(ctx, p, orgID)
+	allowed, err := s.canManageDaftarLagu(ctx, p, orgID)
 	if err != nil {
-		return domain.SetlistResponse{}, err
+		return domain.DaftarLaguResponse{}, err
 	}
 	if !allowed {
-		return domain.SetlistResponse{}, domain.ErrForbidden
+		return domain.DaftarLaguResponse{}, domain.ErrForbidden
 	}
 
-	created, err := s.repo.Create(ctx, repo.CreateSetlistInput{
+	created, err := s.repo.Create(ctx, repo.CreateDaftarLaguInput{
 		ParokiID:    p.ParokiID,
 		OrgID:       orgID,
 		Title:       title,
 		Description: trimOptionalPtr(req.Description),
 	})
 	if err != nil {
-		return domain.SetlistResponse{}, err
+		return domain.DaftarLaguResponse{}, err
 	}
 
-	return domain.SetlistResponse{
+	return domain.DaftarLaguResponse{
 		ID:          created.ID,
 		ParokiID:    created.ParokiID,
 		OrgID:       created.OrgID,
@@ -326,28 +326,28 @@ func (s *Service) Create(ctx context.Context, p authx.Principal, req domain.Crea
 	}, nil
 }
 
-// Update updates a Master Setlist's title or description.
-func (s *Service) Update(ctx context.Context, p authx.Principal, setlistID uuid.UUID, req domain.UpdateSetlistRequest) (domain.SetlistResponse, error) {
-	existing, err := s.repo.FindByID(ctx, p.ParokiID, setlistID)
+// Update updates a Daftar Lagu's title or description.
+func (s *Service) Update(ctx context.Context, p authx.Principal, daftarLaguID uuid.UUID, req domain.UpdateDaftarLaguRequest) (domain.DaftarLaguResponse, error) {
+	existing, err := s.repo.FindByID(ctx, p.ParokiID, daftarLaguID)
 	if err != nil {
 		if ent.IsNotFound(err) {
-			return domain.SetlistResponse{}, domain.ErrSetlistNotFound
+			return domain.DaftarLaguResponse{}, domain.ErrDaftarLaguNotFound
 		}
-		return domain.SetlistResponse{}, err
+		return domain.DaftarLaguResponse{}, err
 	}
-	allowed, err := s.canManageSetlist(ctx, p, existing.OrgID)
+	allowed, err := s.canManageDaftarLagu(ctx, p, existing.OrgID)
 	if err != nil {
-		return domain.SetlistResponse{}, err
+		return domain.DaftarLaguResponse{}, err
 	}
 	if !allowed {
-		return domain.SetlistResponse{}, domain.ErrForbidden
+		return domain.DaftarLaguResponse{}, domain.ErrForbidden
 	}
 
-	var upd repo.UpdateSetlistInput
+	var upd repo.UpdateDaftarLaguInput
 	if req.Title != nil {
 		t := strings.TrimSpace(*req.Title)
 		if t == "" {
-			return domain.SetlistResponse{}, domain.ValidationError("title", "REQUIRED", "Title cannot be empty.")
+			return domain.DaftarLaguResponse{}, domain.ValidationError("title", "REQUIRED", "Title cannot be empty.")
 		}
 		upd.Title = &t
 	}
@@ -364,11 +364,11 @@ func (s *Service) Update(ctx context.Context, p authx.Principal, setlistID uuid.
 
 	updated, err := s.repo.Update(ctx, existing.ID, upd)
 	if err != nil {
-		return domain.SetlistResponse{}, err
+		return domain.DaftarLaguResponse{}, err
 	}
-	counts, err := s.repo.CountItemsBySetlistIDs(ctx, p.ParokiID, []uuid.UUID{updated.ID})
+	counts, err := s.repo.CountItemsByDaftarLaguIDs(ctx, p.ParokiID, []uuid.UUID{updated.ID})
 	if err != nil {
-		return domain.SetlistResponse{}, err
+		return domain.DaftarLaguResponse{}, err
 	}
 	var orgName *string
 	if updated.OrgID != nil && *updated.OrgID != uuid.Nil && s.orgs != nil {
@@ -378,7 +378,7 @@ func (s *Service) Update(ctx context.Context, p authx.Principal, setlistID uuid.
 		}
 	}
 
-	return domain.SetlistResponse{
+	return domain.DaftarLaguResponse{
 		ID:          updated.ID,
 		ParokiID:    updated.ParokiID,
 		OrgID:       updated.OrgID,
@@ -392,16 +392,16 @@ func (s *Service) Update(ctx context.Context, p authx.Principal, setlistID uuid.
 	}, nil
 }
 
-// Delete soft-deletes a Master Setlist.
-func (s *Service) Delete(ctx context.Context, p authx.Principal, setlistID uuid.UUID) error {
-	existing, err := s.repo.FindByID(ctx, p.ParokiID, setlistID)
+// Delete soft-deletes a Daftar Lagu.
+func (s *Service) Delete(ctx context.Context, p authx.Principal, daftarLaguID uuid.UUID) error {
+	existing, err := s.repo.FindByID(ctx, p.ParokiID, daftarLaguID)
 	if err != nil {
 		if ent.IsNotFound(err) {
-			return domain.ErrSetlistNotFound
+			return domain.ErrDaftarLaguNotFound
 		}
 		return err
 	}
-	allowed, err := s.canManageSetlist(ctx, p, existing.OrgID)
+	allowed, err := s.canManageDaftarLagu(ctx, p, existing.OrgID)
 	if err != nil {
 		return err
 	}
@@ -413,7 +413,7 @@ func (s *Service) Delete(ctx context.Context, p authx.Principal, setlistID uuid.
 		return err
 	}
 	if affected == 0 {
-		return domain.ErrSetlistNotFound
+		return domain.ErrDaftarLaguNotFound
 	}
 	return nil
 }
@@ -441,30 +441,30 @@ func (s *Service) resolveCantus(ctx context.Context, cantusID *uuid.UUID) (*Cant
 	return c, nil
 }
 
-// CreateItem adds a song entry to a Master Setlist, auto-filling metadata from cantusId when provided.
-func (s *Service) CreateItem(ctx context.Context, p authx.Principal, setlistID uuid.UUID, req domain.CreateSetlistItemRequest) (domain.SetlistItemResponse, error) {
-	existing, err := s.repo.FindByID(ctx, p.ParokiID, setlistID)
+// CreateItem adds a song entry to a Daftar Lagu, auto-filling metadata from cantusId when provided.
+func (s *Service) CreateItem(ctx context.Context, p authx.Principal, daftarLaguID uuid.UUID, req domain.CreateDaftarLaguItemRequest) (domain.DaftarLaguItemResponse, error) {
+	existing, err := s.repo.FindByID(ctx, p.ParokiID, daftarLaguID)
 	if err != nil {
 		if ent.IsNotFound(err) {
-			return domain.SetlistItemResponse{}, domain.ErrSetlistNotFound
+			return domain.DaftarLaguItemResponse{}, domain.ErrDaftarLaguNotFound
 		}
-		return domain.SetlistItemResponse{}, err
+		return domain.DaftarLaguItemResponse{}, err
 	}
-	allowed, err := s.canManageSetlist(ctx, p, existing.OrgID)
+	allowed, err := s.canManageDaftarLagu(ctx, p, existing.OrgID)
 	if err != nil {
-		return domain.SetlistItemResponse{}, err
+		return domain.DaftarLaguItemResponse{}, err
 	}
 	if !allowed {
-		return domain.SetlistItemResponse{}, domain.ErrForbidden
+		return domain.DaftarLaguItemResponse{}, domain.ErrForbidden
 	}
 
 	bagian, err := validateSongPart(req.Bagian)
 	if err != nil {
-		return domain.SetlistItemResponse{}, err
+		return domain.DaftarLaguItemResponse{}, err
 	}
 	c, err := s.resolveCantus(ctx, req.CantusID)
 	if err != nil {
-		return domain.SetlistItemResponse{}, err
+		return domain.DaftarLaguItemResponse{}, err
 	}
 
 	judul := strings.TrimSpace(req.Judul)
@@ -489,7 +489,7 @@ func (s *Service) CreateItem(ctx context.Context, p authx.Principal, setlistID u
 		}
 	}
 	if judul == "" {
-		return domain.SetlistItemResponse{}, domain.ValidationError("judul", "REQUIRED", "Song title is required when cantusId is not provided.")
+		return domain.DaftarLaguItemResponse{}, domain.ValidationError("judul", "REQUIRED", "Song title is required when cantusId is not provided.")
 	}
 
 	urutan := domain.DefaultSongPartUrutan(bagian)
@@ -498,46 +498,46 @@ func (s *Service) CreateItem(ctx context.Context, p authx.Principal, setlistID u
 	}
 
 	created, err := s.repo.CreateItem(ctx, repo.CreateItemInput{
-		ParokiID:  p.ParokiID,
-		SetlistID: existing.ID,
-		Urutan:    urutan,
-		Bagian:    bagian,
-		CantusID:  cantusID,
-		Sumber:    sumber,
-		Nomor:     nomor,
-		Judul:     judul,
-		NadaDasar: nadaDasar,
-		Note:      trimOptionalPtr(req.Note),
+		ParokiID:     p.ParokiID,
+		DaftarLaguID: existing.ID,
+		Urutan:       urutan,
+		Bagian:       bagian,
+		CantusID:     cantusID,
+		Sumber:       sumber,
+		Nomor:        nomor,
+		Judul:        judul,
+		NadaDasar:    nadaDasar,
+		Note:         trimOptionalPtr(req.Note),
 	})
 	if err != nil {
-		return domain.SetlistItemResponse{}, err
+		return domain.DaftarLaguItemResponse{}, err
 	}
 	return toItemResponse(created), nil
 }
 
-// UpdateItem updates an existing song entry in a Master Setlist.
-func (s *Service) UpdateItem(ctx context.Context, p authx.Principal, setlistID, itemID uuid.UUID, req domain.UpdateSetlistItemRequest) (domain.SetlistItemResponse, error) {
-	existing, err := s.repo.FindByID(ctx, p.ParokiID, setlistID)
+// UpdateItem updates an existing song entry in a Daftar Lagu.
+func (s *Service) UpdateItem(ctx context.Context, p authx.Principal, daftarLaguID, itemID uuid.UUID, req domain.UpdateDaftarLaguItemRequest) (domain.DaftarLaguItemResponse, error) {
+	existing, err := s.repo.FindByID(ctx, p.ParokiID, daftarLaguID)
 	if err != nil {
 		if ent.IsNotFound(err) {
-			return domain.SetlistItemResponse{}, domain.ErrSetlistNotFound
+			return domain.DaftarLaguItemResponse{}, domain.ErrDaftarLaguNotFound
 		}
-		return domain.SetlistItemResponse{}, err
+		return domain.DaftarLaguItemResponse{}, err
 	}
-	allowed, err := s.canManageSetlist(ctx, p, existing.OrgID)
+	allowed, err := s.canManageDaftarLagu(ctx, p, existing.OrgID)
 	if err != nil {
-		return domain.SetlistItemResponse{}, err
+		return domain.DaftarLaguItemResponse{}, err
 	}
 	if !allowed {
-		return domain.SetlistItemResponse{}, domain.ErrForbidden
+		return domain.DaftarLaguItemResponse{}, domain.ErrForbidden
 	}
 
 	item, err := s.repo.FindItemByID(ctx, p.ParokiID, existing.ID, itemID)
 	if err != nil {
 		if ent.IsNotFound(err) {
-			return domain.SetlistItemResponse{}, domain.ErrSetlistItemNotFound
+			return domain.DaftarLaguItemResponse{}, domain.ErrDaftarLaguItemNotFound
 		}
-		return domain.SetlistItemResponse{}, err
+		return domain.DaftarLaguItemResponse{}, err
 	}
 
 	var upd repo.UpdateItemInput
@@ -547,7 +547,7 @@ func (s *Service) UpdateItem(ctx context.Context, p authx.Principal, setlistID, 
 	if req.Bagian != nil {
 		bagian, bErr := validateSongPart(*req.Bagian)
 		if bErr != nil {
-			return domain.SetlistItemResponse{}, bErr
+			return domain.DaftarLaguItemResponse{}, bErr
 		}
 		upd.Bagian = &bagian
 	}
@@ -557,7 +557,7 @@ func (s *Service) UpdateItem(ctx context.Context, p authx.Principal, setlistID, 
 	} else if req.CantusID != nil && *req.CantusID != uuid.Nil {
 		c, cErr := s.resolveCantus(ctx, req.CantusID)
 		if cErr != nil {
-			return domain.SetlistItemResponse{}, cErr
+			return domain.DaftarLaguItemResponse{}, cErr
 		}
 		id := c.ID
 		upd.CantusID = &id
@@ -580,7 +580,7 @@ func (s *Service) UpdateItem(ctx context.Context, p authx.Principal, setlistID, 
 		j := strings.TrimSpace(*req.Judul)
 		upd.Judul = &j
 	} else if req.Judul != nil && upd.Judul == nil {
-		return domain.SetlistItemResponse{}, domain.ValidationError("judul", "REQUIRED", "Song title cannot be empty.")
+		return domain.DaftarLaguItemResponse{}, domain.ValidationError("judul", "REQUIRED", "Song title cannot be empty.")
 	}
 
 	if req.Sumber != nil {
@@ -618,21 +618,21 @@ func (s *Service) UpdateItem(ctx context.Context, p authx.Principal, setlistID, 
 
 	updated, err := s.repo.UpdateItem(ctx, item.ID, upd)
 	if err != nil {
-		return domain.SetlistItemResponse{}, err
+		return domain.DaftarLaguItemResponse{}, err
 	}
 	return toItemResponse(updated), nil
 }
 
-// DeleteItem removes a song entry from a Master Setlist.
-func (s *Service) DeleteItem(ctx context.Context, p authx.Principal, setlistID, itemID uuid.UUID) error {
-	existing, err := s.repo.FindByID(ctx, p.ParokiID, setlistID)
+// DeleteItem removes a song entry from a Daftar Lagu.
+func (s *Service) DeleteItem(ctx context.Context, p authx.Principal, daftarLaguID, itemID uuid.UUID) error {
+	existing, err := s.repo.FindByID(ctx, p.ParokiID, daftarLaguID)
 	if err != nil {
 		if ent.IsNotFound(err) {
-			return domain.ErrSetlistNotFound
+			return domain.ErrDaftarLaguNotFound
 		}
 		return err
 	}
-	allowed, err := s.canManageSetlist(ctx, p, existing.OrgID)
+	allowed, err := s.canManageDaftarLagu(ctx, p, existing.OrgID)
 	if err != nil {
 		return err
 	}
@@ -643,29 +643,29 @@ func (s *Service) DeleteItem(ctx context.Context, p authx.Principal, setlistID, 
 	item, err := s.repo.FindItemByID(ctx, p.ParokiID, existing.ID, itemID)
 	if err != nil {
 		if ent.IsNotFound(err) {
-			return domain.ErrSetlistItemNotFound
+			return domain.ErrDaftarLaguItemNotFound
 		}
 		return err
 	}
 	return s.repo.DeleteItem(ctx, item.ID)
 }
 
-// IsCantusInUse reports whether cantusID is referenced by any item of a non-deleted Setlist.
+// IsCantusInUse reports whether cantusID is referenced by any item of a non-deleted DaftarLagu.
 func (s *Service) IsCantusInUse(ctx context.Context, cantusID uuid.UUID) (bool, error) {
 	return s.repo.IsCantusInUse(ctx, cantusID)
 }
 
-// IsOrgInUse reports whether orgID owns any non-deleted Setlist.
+// IsOrgInUse reports whether orgID owns any non-deleted DaftarLagu.
 func (s *Service) IsOrgInUse(ctx context.Context, orgID uuid.UUID) (bool, error) {
 	return s.repo.IsOrgInUse(ctx, orgID)
 }
 
-// GetSummary returns minimal metadata for a non-deleted Setlist in parokiID.
-func (s *Service) GetSummary(ctx context.Context, parokiID, setlistID uuid.UUID) (*Summary, error) {
-	row, err := s.repo.FindByID(ctx, parokiID, setlistID)
+// GetSummary returns minimal metadata for a non-deleted DaftarLagu in parokiID.
+func (s *Service) GetSummary(ctx context.Context, parokiID, daftarLaguID uuid.UUID) (*Summary, error) {
+	row, err := s.repo.FindByID(ctx, parokiID, daftarLaguID)
 	if err != nil {
 		if ent.IsNotFound(err) {
-			return nil, domain.ErrSetlistNotFound
+			return nil, domain.ErrDaftarLaguNotFound
 		}
 		return nil, err
 	}
@@ -677,21 +677,21 @@ func (s *Service) GetSummary(ctx context.Context, parokiID, setlistID uuid.UUID)
 	}, nil
 }
 
-func toItemResponse(row *ent.SetlistItem) domain.SetlistItemResponse {
-	return domain.SetlistItemResponse{
-		ID:        row.ID,
-		ParokiID:  row.ParokiID,
-		SetlistID: row.SetlistID,
-		Urutan:    row.Urutan,
-		Bagian:    row.Bagian,
-		CantusID:  row.CantusID,
-		Sumber:    row.Sumber,
-		Nomor:     row.Nomor,
-		Judul:     row.Judul,
-		NadaDasar: row.NadaDasar,
-		Note:      row.Note,
-		CreatedAt: row.CreatedAt,
-		UpdatedAt: row.UpdatedAt,
+func toItemResponse(row *ent.DaftarLaguItem) domain.DaftarLaguItemResponse {
+	return domain.DaftarLaguItemResponse{
+		ID:           row.ID,
+		ParokiID:     row.ParokiID,
+		DaftarLaguID: row.DaftarLaguID,
+		Urutan:       row.Urutan,
+		Bagian:       row.Bagian,
+		CantusID:     row.CantusID,
+		Sumber:       row.Sumber,
+		Nomor:        row.Nomor,
+		Judul:        row.Judul,
+		NadaDasar:    row.NadaDasar,
+		Note:         row.Note,
+		CreatedAt:    row.CreatedAt,
+		UpdatedAt:    row.UpdatedAt,
 	}
 }
 
