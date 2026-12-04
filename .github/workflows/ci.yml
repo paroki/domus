@@ -46,23 +46,9 @@ jobs:
       - name: Build UI bundle
         run: bun run build
 
-  go:
-    name: Go
+  api-lint:
+    name: API Lint
     runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: paradedb/paradedb:latest-pg18
-        env:
-          POSTGRES_USER: domus
-          POSTGRES_PASSWORD: domus
-          POSTGRES_DB: domus
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -103,6 +89,33 @@ jobs:
           go-version-file: go.mod
           cache-dependency-path: go.sum
           go-package: ./...
+
+  api:
+    name: API
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: paradedb/paradedb:latest-pg18
+        env:
+          POSTGRES_USER: domus
+          POSTGRES_PASSWORD: domus
+          POSTGRES_DB: domus
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: go.sum
 
       - name: Run Go tests
         env:
