@@ -6,7 +6,10 @@ let baseUrl = "";
 const buckets = new Set<string>();
 const objects = new Map<string, Buffer>();
 
-function parseBucketPath(rawUrl: string): { bucket: string; isBucketOnly: boolean } {
+function parseBucketPath(rawUrl: string): {
+  bucket: string;
+  isBucketOnly: boolean;
+} {
   const pathname = (rawUrl.split("?")[0] ?? "/").replace(/^\/+/, "");
   const slashIdx = pathname.indexOf("/");
   if (slashIdx === -1) {
