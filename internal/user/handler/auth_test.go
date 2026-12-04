@@ -47,9 +47,10 @@ func (s *stubOTPSender) SendOTP(_ context.Context, channel, target, code string)
 }
 
 type stubOAuthProvider struct {
-	name string
-	info domain.OAuthUserInfo
-	err  error
+	name          string
+	info          domain.OAuthUserInfo
+	err           error
+	exchangeCalls int
 }
 
 func (p *stubOAuthProvider) Name() string { return p.name }
@@ -62,6 +63,7 @@ func (p *stubOAuthProvider) AuthCodeURL(state, redirectURI string) string {
 }
 
 func (p *stubOAuthProvider) Exchange(_ context.Context, _, _ string) (domain.OAuthUserInfo, error) {
+	p.exchangeCalls++
 	return p.info, p.err
 }
 
@@ -1104,4 +1106,79 @@ func (s *AuthHandlerSuite) TestOAuth_NativeDeepLinkAndExchange() {
 	// Unknown code is rejected with 401
 	s.Request("/api/auth/exchange", http.MethodPost, domain.AuthExchangeRequest{Code: "unknown-code"})
 	s.Unauthorized()
+}
+
+func (s *AuthHandlerSuite) TestOAuthCallback_DuplicateMobilePWA() {
+	s.createTestUser("pwa-oauth@paroki.org", "PWA User", entuser.StatusActive)
+	stub := &stubOAuthProvider{
+		name: "google",
+		info: domain.OAuthUserInfo{
+			Subject:       "google-pwa-1",
+			Email:         "pwa-oauth@paroki.org",
+			EmailVerified: true,
+			Name:          "PWA User",
+		},
+	}
+	s.feature.RegisterOAuthProvider(stub)
+
+	s.Request("/api/auth/google?redirect=/dashboard", http.MethodGet, nil)
+	s.Equal(http.StatusFound, s.GetHttpResponse().StatusCode)
+
+	loc, err := url.Parse(s.GetHttpResponse().Header.Get("Location"))
+	s.Require().NoError(err)
+	state := loc.Query().Get("state")
+
+	var stateCookie, redirectCookie *http.Cookie
+	for _, c := range s.GetHttpResponse().Cookies() {
+		switch c.Name {
+		case "domus_oauth_state":
+			stateCookie = c
+		case "domus_oauth_redirect":
+			redirectCookie = c
+		}
+	}
+	s.Require().NotNil(stateCookie)
+	s.Require().NotNil(redirectCookie)
+
+	callbackURL := "/api/auth/google/callback?code=one-time-code&state=" + url.QueryEscape(state)
+
+	// 1. First callback succeeds and exchanges code once
+	s.ClearCookies()
+	s.SetCookie(stateCookie)
+	s.SetCookie(redirectCookie)
+	s.Request(callbackURL, http.MethodGet, nil)
+	s.Equal(http.StatusFound, s.GetHttpResponse().StatusCode)
+	s.Equal("/dashboard", s.GetHttpResponse().Header.Get("Location"))
+	s.Equal(1, stub.exchangeCalls)
+
+	var sessionCookie *http.Cookie
+	for _, c := range s.GetHttpResponse().Cookies() {
+		if c.Name == s.cfg.CookieName && c.Value != "" {
+			sessionCookie = c
+		}
+	}
+	s.Require().NotNil(sessionCookie)
+
+	// 2. Duplicate callback with state cookie still attached reuses cached result (no second Exchange)
+	s.ClearCookies()
+	s.SetCookie(stateCookie)
+	s.SetCookie(redirectCookie)
+	s.Request(callbackURL, http.MethodGet, nil)
+	s.Equal(http.StatusFound, s.GetHttpResponse().StatusCode)
+	s.Equal("/dashboard", s.GetHttpResponse().Header.Get("Location"))
+	s.Equal(1, stub.exchangeCalls)
+
+	// 3. Duplicate callback after state cookie cleared, with valid session cookie -> 302 redirect (no 400)
+	s.ClearCookies()
+	s.SetCookie(sessionCookie)
+	s.Request(callbackURL, http.MethodGet, nil)
+	s.Equal(http.StatusFound, s.GetHttpResponse().StatusCode)
+	s.Equal("/", s.GetHttpResponse().Header.Get("Location"))
+	s.Equal(1, stub.exchangeCalls)
+
+	// 4. Without state cookie and without session cookie -> still 400 AUTH_OAUTH_STATE_INVALID
+	s.ClearCookies()
+	s.Request(callbackURL, http.MethodGet, nil)
+	s.BadRequest()
+	s.Equal("AUTH_OAUTH_STATE_INVALID", s.GetErrorResponse().Error.Code)
 }

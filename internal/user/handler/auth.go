@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/gofiber/fiber/v3"
+	"github.com/google/uuid"
 	"github.com/paroki/domus/internal/platform/authz"
 	"github.com/paroki/domus/internal/platform/httpx"
 	"github.com/paroki/domus/internal/user/domain"
@@ -23,6 +24,7 @@ const (
 	clientModeHeader        = "X-Client-Mode"
 	clientModeNative        = "native"
 	nativeOAuthCallbackURI  = "domus://auth/callback"
+	oauthCallbackCacheTTL   = 60 * time.Second
 )
 
 // GetProviders lists enabled OAuth2 providers and OTP channels.
@@ -255,17 +257,26 @@ func (h *Handler) OAuthCallback(c fiber.Ctx) error {
 	h.clearCookie(c, oauthInviteCookieName)
 	h.clearCookie(c, oauthClientCookieName)
 
+	code := c.Query("code")
+	if stateCookie == "" && stateParam != "" && code != "" {
+		// Mobile PWAs often replay the callback URL after the first response already set the session and cleared state.
+		if token := ExtractSessionToken(c, h.cookieName); token != "" {
+			if _, err := h.service.ResolveSession(c.Context(), token, uuid.Nil, uuid.Nil); err == nil {
+				return c.Redirect().Status(fiber.StatusFound).To(redirectTo)
+			}
+		}
+	}
+
 	if stateParam == "" || stateCookie == "" || subtle.ConstantTimeCompare([]byte(stateParam), []byte(stateCookie)) != 1 {
 		return domain.ErrOAuthStateInvalid
 	}
 
-	code := c.Query("code")
 	if code == "" {
 		return domain.ErrOAuthStateInvalid
 	}
 
 	callbackURI := c.BaseURL() + "/api/auth/" + provider + "/callback"
-	rawToken, sessionResp, err := h.service.OAuthCallback(c.Context(), provider, code, callbackURI, inviteCode, c.Get(fiber.HeaderUserAgent), c.IP())
+	rawToken, sessionResp, err := h.executeOAuthCallback(c, provider, stateParam, code, callbackURI, inviteCode)
 	if err != nil {
 		return err
 	}
@@ -280,6 +291,53 @@ func (h *Handler) OAuthCallback(c fiber.Ctx) error {
 
 	h.setSessionCookie(c, rawToken)
 	return c.Redirect().Status(fiber.StatusFound).To(redirectTo)
+}
+
+// ponytail: in-memory singleflight + 60s result cache keyed by verified state+code to absorb duplicate mobile PWA callback hits.
+func (h *Handler) executeOAuthCallback(c fiber.Ctx, provider, state, code, callbackURI, inviteCode string) (string, *domain.AuthSessionResponse, error) {
+	key := provider + ":" + state + ":" + code
+	now := time.Now()
+
+	h.oauthCacheMu.Lock()
+	if h.oauthCache == nil {
+		h.oauthCache = make(map[string]*oauthCallbackResult)
+	}
+	for k, v := range h.oauthCache {
+		select {
+		case <-v.done:
+			if now.After(v.expiresAt) {
+				delete(h.oauthCache, k)
+			}
+		default:
+		}
+	}
+	if existing, ok := h.oauthCache[key]; ok {
+		h.oauthCacheMu.Unlock()
+		<-existing.done
+		return existing.rawToken, existing.session, existing.err
+	}
+	entry := &oauthCallbackResult{
+		done:      make(chan struct{}),
+		expiresAt: now.Add(oauthCallbackCacheTTL),
+	}
+	h.oauthCache[key] = entry
+	h.oauthCacheMu.Unlock()
+
+	rawToken, sessionResp, err := h.service.OAuthCallback(c.Context(), provider, code, callbackURI, inviteCode, c.Get(fiber.HeaderUserAgent), c.IP())
+
+	h.oauthCacheMu.Lock()
+	if err != nil {
+		entry.err = err
+		delete(h.oauthCache, key)
+	} else {
+		entry.rawToken = rawToken
+		entry.session = sessionResp
+		entry.expiresAt = time.Now().Add(oauthCallbackCacheTTL)
+	}
+	close(entry.done)
+	h.oauthCacheMu.Unlock()
+
+	return rawToken, sessionResp, err
 }
 
 // ExtractSessionToken reads the session token from the session cookie or Authorization Bearer header.

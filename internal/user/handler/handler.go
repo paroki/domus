@@ -13,6 +13,7 @@ import (
 	"github.com/paroki/domus/internal/platform/gowa"
 	"github.com/paroki/domus/internal/platform/httpx"
 	"github.com/paroki/domus/internal/platform/telegram"
+	"github.com/paroki/domus/internal/user/domain"
 	"github.com/paroki/domus/internal/user/service"
 )
 
@@ -29,6 +30,16 @@ type Handler struct {
 	whatsappHandler  func(gowa.WebhookPayload)
 	vapidMu          sync.RWMutex
 	vapidPublicKey   string
+	oauthCacheMu     sync.Mutex
+	oauthCache       map[string]*oauthCallbackResult
+}
+
+type oauthCallbackResult struct {
+	rawToken  string
+	session   *domain.AuthSessionResponse
+	err       error
+	expiresAt time.Time
+	done      chan struct{}
 }
 
 // New constructs a Handler backed by svc and session cookie configuration.
