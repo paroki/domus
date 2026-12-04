@@ -4,7 +4,7 @@
 Facade package for the Domus AI assistant feature. Wires LLM provider management, encrypted API key storage, model routing and persona prompt settings, Casbin RBAC registration, HTTP route mounting, MCP server binding, and AI Vision extraction bridges across its internal subpackages.
 
 ## Interface
-- Re-exported permissions `PermProviders`, `PermChat`, upload cap `MaxFileBytes` (`domain.MaxAgentFileBytes`, 20 MiB), and DDL helper `EnsureMemorySearchSchema(ctx, sqlDB)` `[agent.go:MaxFileBytes,agent.go:PermProviders,agent.go:PermChat,agent.go:EnsureMemorySearchSchema]`
+- Re-exported permissions `PermProviders`, `PermChat`, S3 bucket `Bucket` (`"agent"`), upload cap `MaxFileBytes` (`domain.MaxAgentFileBytes`, 20 MiB), and DDL helper `EnsureMemorySearchSchema(ctx, sqlDB)` `[agent.go:Bucket,agent.go:MaxFileBytes,agent.go:PermProviders,agent.go:PermChat,agent.go:EnsureMemorySearchSchema]`
 - Feature facade and options: `Feature`, `Option`, `WithDB`, `WithSQLDB`, `WithUsers`, `WithCipher`, `WithSettings`, and `New(drivers, logger, opts...) *Feature` `[agent.go:Feature,agent.go:Option,agent.go:New]`
 - Wiring and cross-feature methods: `(*Feature).SQLDB`, `SetMCPServer`, `MCPServer`, `Drivers`, `ExtractIdentityDocument`, `ExtractCantusPartitur`, `ExecuteGroupTurn`, `UploadGroupFile`, `SoftDeleteOrgGroupSession`, `SetChatModelFactory`, `SetS3Client`, `RegisterPermissions`, and `Register` `[agent.go:Feature.SetMCPServer,agent.go:Feature.ExtractIdentityDocument,agent.go:Feature.ExtractCantusPartitur,agent.go:Feature.ExecuteGroupTurn,agent.go:Feature.UploadGroupFile,agent.go:Feature.SoftDeleteOrgGroupSession,agent.go:Feature.RegisterPermissions,agent.go:Feature.Register]`
 - Provider CRUD and model catalog sync: `(*Feature).ListProviders`, `CreateProvider`, `UpdateProvider`, `DeleteProvider`, and `SyncProviderModels` `[providers.go:Feature.ListProviders,providers.go:Feature.CreateProvider,providers.go:Feature.UpdateProvider,providers.go:Feature.DeleteProvider,providers.go:Feature.SyncProviderModels]`
@@ -27,7 +27,6 @@ Facade package for the Domus AI assistant feature. Wires LLM provider management
 ## Side Effects
 - Persists `AgentProvider` records in PostgreSQL and performs best-effort 5-second upstream model discovery (`drivers.DiscoverModels`) on provider create and credential updates `[providers.go:Feature.CreateProvider,providers.go:Feature.UpdateProvider,providers.go:Feature.SyncProviderModels]`
 - Clears all stored `agent_memories.embedding` vectors (`UPDATE "agent_memories" SET "embedding" = NULL`) via raw `sqlDB` when `agent.model.embedding` changes after initialization `[settings.go:Feature.RegisterSettings]`
-- Reconfigures or clears the active `s3x.Client` on `service.Service` whenever `storage.s3.*` settings change `[settings.go:Feature.RegisterSettings,agent.go:Feature.SetS3Client]`
 - Registers Casbin policies in `authz.Enforcer` and mounts `/api/agent/*` routes on Fiber `[agent.go:Feature.RegisterPermissions,agent.go:Feature.Register]`
 
 ## Verification
