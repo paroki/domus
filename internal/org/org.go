@@ -13,6 +13,7 @@ import (
 	"github.com/paroki/domus/internal/org/service"
 	"github.com/paroki/domus/internal/platform/authz"
 	"github.com/paroki/domus/internal/platform/gowa"
+	"github.com/paroki/domus/internal/platform/s3x"
 	"github.com/paroki/domus/internal/tenant"
 	"github.com/paroki/domus/internal/umat"
 	"github.com/paroki/domus/internal/user"
@@ -153,6 +154,11 @@ func New(db *ent.Client, enforcer *authz.Enforcer, users *user.Feature, _ any, c
 // RegisterInUseChecker registers a cross-feature callback checked before soft-deleting an organization.
 func (f *Feature) RegisterInUseChecker(fn func(ctx context.Context, orgID uuid.UUID) (bool, error)) {
 	f.service.RegisterInUseChecker(fn)
+}
+
+// SetS3Client wires or hot-reloads the S3 client used for organization logo/cover uploads and URL resolution.
+func (f *Feature) SetS3Client(c *s3x.Client) {
+	f.service.SetS3Client(c)
 }
 
 // Register mounts /orgs routes under /api.

@@ -41,6 +41,7 @@ func (h *Handler) Register(
 	orgs.Post("", h.CreateOrganization)
 	orgs.Patch("/:id", h.UpdateOrganization)
 	orgs.Delete("/:id", h.DeleteOrganization)
+	orgs.Post("/:id/media/upload", h.UploadMedia)
 	orgs.Post("/:id/whatsapp/bind-code", h.GenerateWhatsAppBindCode)
 	orgs.Delete("/:id/whatsapp", h.UnlinkWhatsAppGroup)
 

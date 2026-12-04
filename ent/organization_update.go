@@ -256,6 +256,46 @@ func (_u *OrganizationUpdate) ClearDescription() *OrganizationUpdate {
 	return _u
 }
 
+// SetLogoS3Key sets the "logo_s3_key" field.
+func (_u *OrganizationUpdate) SetLogoS3Key(v string) *OrganizationUpdate {
+	_u.mutation.SetLogoS3Key(v)
+	return _u
+}
+
+// SetNillableLogoS3Key sets the "logo_s3_key" field if the given value is not nil.
+func (_u *OrganizationUpdate) SetNillableLogoS3Key(v *string) *OrganizationUpdate {
+	if v != nil {
+		_u.SetLogoS3Key(*v)
+	}
+	return _u
+}
+
+// ClearLogoS3Key clears the value of the "logo_s3_key" field.
+func (_u *OrganizationUpdate) ClearLogoS3Key() *OrganizationUpdate {
+	_u.mutation.ClearLogoS3Key()
+	return _u
+}
+
+// SetCoverS3Key sets the "cover_s3_key" field.
+func (_u *OrganizationUpdate) SetCoverS3Key(v string) *OrganizationUpdate {
+	_u.mutation.SetCoverS3Key(v)
+	return _u
+}
+
+// SetNillableCoverS3Key sets the "cover_s3_key" field if the given value is not nil.
+func (_u *OrganizationUpdate) SetNillableCoverS3Key(v *string) *OrganizationUpdate {
+	if v != nil {
+		_u.SetCoverS3Key(*v)
+	}
+	return _u
+}
+
+// ClearCoverS3Key clears the value of the "cover_s3_key" field.
+func (_u *OrganizationUpdate) ClearCoverS3Key() *OrganizationUpdate {
+	_u.mutation.ClearCoverS3Key()
+	return _u
+}
+
 // SetActive sets the "active" field.
 func (_u *OrganizationUpdate) SetActive(v bool) *OrganizationUpdate {
 	_u.mutation.SetActive(v)
@@ -701,6 +741,18 @@ func (_u *OrganizationUpdate) sqlSave(ctx context.Context) (_node int, err error
 	}
 	if _u.mutation.DescriptionCleared() {
 		_spec.ClearField(organization.FieldDescription, field.TypeString)
+	}
+	if value, ok := _u.mutation.LogoS3Key(); ok {
+		_spec.SetField(organization.FieldLogoS3Key, field.TypeString, value)
+	}
+	if _u.mutation.LogoS3KeyCleared() {
+		_spec.ClearField(organization.FieldLogoS3Key, field.TypeString)
+	}
+	if value, ok := _u.mutation.CoverS3Key(); ok {
+		_spec.SetField(organization.FieldCoverS3Key, field.TypeString, value)
+	}
+	if _u.mutation.CoverS3KeyCleared() {
+		_spec.ClearField(organization.FieldCoverS3Key, field.TypeString)
 	}
 	if value, ok := _u.mutation.Active(); ok {
 		_spec.SetField(organization.FieldActive, field.TypeBool, value)
@@ -1232,6 +1284,46 @@ func (_u *OrganizationUpdateOne) ClearDescription() *OrganizationUpdateOne {
 	return _u
 }
 
+// SetLogoS3Key sets the "logo_s3_key" field.
+func (_u *OrganizationUpdateOne) SetLogoS3Key(v string) *OrganizationUpdateOne {
+	_u.mutation.SetLogoS3Key(v)
+	return _u
+}
+
+// SetNillableLogoS3Key sets the "logo_s3_key" field if the given value is not nil.
+func (_u *OrganizationUpdateOne) SetNillableLogoS3Key(v *string) *OrganizationUpdateOne {
+	if v != nil {
+		_u.SetLogoS3Key(*v)
+	}
+	return _u
+}
+
+// ClearLogoS3Key clears the value of the "logo_s3_key" field.
+func (_u *OrganizationUpdateOne) ClearLogoS3Key() *OrganizationUpdateOne {
+	_u.mutation.ClearLogoS3Key()
+	return _u
+}
+
+// SetCoverS3Key sets the "cover_s3_key" field.
+func (_u *OrganizationUpdateOne) SetCoverS3Key(v string) *OrganizationUpdateOne {
+	_u.mutation.SetCoverS3Key(v)
+	return _u
+}
+
+// SetNillableCoverS3Key sets the "cover_s3_key" field if the given value is not nil.
+func (_u *OrganizationUpdateOne) SetNillableCoverS3Key(v *string) *OrganizationUpdateOne {
+	if v != nil {
+		_u.SetCoverS3Key(*v)
+	}
+	return _u
+}
+
+// ClearCoverS3Key clears the value of the "cover_s3_key" field.
+func (_u *OrganizationUpdateOne) ClearCoverS3Key() *OrganizationUpdateOne {
+	_u.mutation.ClearCoverS3Key()
+	return _u
+}
+
 // SetActive sets the "active" field.
 func (_u *OrganizationUpdateOne) SetActive(v bool) *OrganizationUpdateOne {
 	_u.mutation.SetActive(v)
@@ -1707,6 +1799,18 @@ func (_u *OrganizationUpdateOne) sqlSave(ctx context.Context) (_node *Organizati
 	}
 	if _u.mutation.DescriptionCleared() {
 		_spec.ClearField(organization.FieldDescription, field.TypeString)
+	}
+	if value, ok := _u.mutation.LogoS3Key(); ok {
+		_spec.SetField(organization.FieldLogoS3Key, field.TypeString, value)
+	}
+	if _u.mutation.LogoS3KeyCleared() {
+		_spec.ClearField(organization.FieldLogoS3Key, field.TypeString)
+	}
+	if value, ok := _u.mutation.CoverS3Key(); ok {
+		_spec.SetField(organization.FieldCoverS3Key, field.TypeString, value)
+	}
+	if _u.mutation.CoverS3KeyCleared() {
+		_spec.ClearField(organization.FieldCoverS3Key, field.TypeString)
 	}
 	if value, ok := _u.mutation.Active(); ok {
 		_spec.SetField(organization.FieldActive, field.TypeBool, value)

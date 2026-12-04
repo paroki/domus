@@ -14,6 +14,7 @@ import (
 	"github.com/paroki/domus/internal/org/repo"
 	"github.com/paroki/domus/internal/platform/authx"
 	"github.com/paroki/domus/internal/platform/authz"
+	"github.com/paroki/domus/internal/platform/s3x"
 	"github.com/paroki/domus/internal/umat"
 )
 
@@ -77,7 +78,23 @@ type Service struct {
 	gowa             WhatsAppSender
 	unlinkMu         sync.RWMutex
 	onWhatsAppUnlink func(ctx context.Context, parokiID, orgID uuid.UUID) error
+	s3Mu             sync.RWMutex
+	s3Client         *s3x.Client
 	retryDelay       time.Duration
+}
+
+// SetS3Client wires or hot-reloads the S3 object storage client.
+func (s *Service) SetS3Client(c *s3x.Client) {
+	s.s3Mu.Lock()
+	s.s3Client = c
+	s.s3Mu.Unlock()
+}
+
+func (s *Service) getS3Client() *s3x.Client {
+	s.s3Mu.RLock()
+	c := s.s3Client
+	s.s3Mu.RUnlock()
+	return c
 }
 
 // RegisterInUseChecker registers a cross-feature callback checked before soft-deleting an organization.
@@ -165,7 +182,7 @@ func (s *Service) GetOrganization(ctx context.Context, parokiID, orgID uuid.UUID
 	if err != nil {
 		return nil, err
 	}
-	res := toOrgResponse(row, nil)
+	res := s.toOrgResponse(row, nil)
 	return &res, nil
 }
 
@@ -213,7 +230,7 @@ func (s *Service) ListUserOrgs(ctx context.Context, parokiID, userID uuid.UUID) 
 		if r, ok := rolesMap[row.ID]; ok {
 			myRole = &r
 		}
-		out = append(out, toOrgResponse(row, myRole))
+		out = append(out, s.toOrgResponse(row, myRole))
 	}
 	return out, nil
 }
@@ -320,7 +337,21 @@ func trimOptString(raw *string) *string {
 	return &trimmed
 }
 
-func toOrgResponse(o *ent.Organization, myRole *string) domain.OrganizationResponse {
+func (s *Service) toOrgResponse(o *ent.Organization, myRole *string) domain.OrganizationResponse {
+	s3Client := s.getS3Client()
+	var logoURL, coverURL *string
+	if s3Client != nil {
+		if o.LogoS3Key != nil && *o.LogoS3Key != "" {
+			if v, _, err := s3Client.ResolveURLs(*o.LogoS3Key, time.Hour); err == nil {
+				logoURL = &v
+			}
+		}
+		if o.CoverS3Key != nil && *o.CoverS3Key != "" {
+			if v, _, err := s3Client.ResolveURLs(*o.CoverS3Key, time.Hour); err == nil {
+				coverURL = &v
+			}
+		}
+	}
 	return domain.OrganizationResponse{
 		ID:                  o.ID,
 		ParokiID:            o.ParokiID,
@@ -332,6 +363,10 @@ func toOrgResponse(o *ent.Organization, myRole *string) domain.OrganizationRespo
 		Slug:                o.Slug,
 		Name:                o.Name,
 		Description:         o.Description,
+		LogoS3Key:           o.LogoS3Key,
+		LogoURL:             logoURL,
+		CoverS3Key:          o.CoverS3Key,
+		CoverURL:            coverURL,
 		Active:              o.Active,
 		WhatsAppGroupJID:    o.WhatsappGroupJid,
 		WhatsAppLinkedAt:    o.WhatsappLinkedAt,

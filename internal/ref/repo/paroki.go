@@ -48,6 +48,8 @@ type ParokiInput struct {
 	Latitude     *float64
 	Longitude    *float64
 	StatusParoki *string
+	LogoS3Key    *string
+	CoverS3Key   *string
 	Active       bool
 }
 
@@ -74,6 +76,8 @@ type ParokiUpdate struct {
 	Longitude        *float64
 	ClearCoordinates bool
 	StatusParoki     *string
+	LogoS3Key        *string
+	CoverS3Key       *string
 	Active           *bool
 }
 
@@ -320,6 +324,12 @@ func (r *Repository) UpdateParoki(ctx context.Context, id uuid.UUID, in ParokiUp
 	}
 	if in.StatusParoki != nil {
 		setOrClearParokiString(in.StatusParoki, upd.SetStatusParoki, upd.ClearStatusParoki)
+	}
+	if in.LogoS3Key != nil {
+		setOrClearParokiString(in.LogoS3Key, upd.SetLogoS3Key, upd.ClearLogoS3Key)
+	}
+	if in.CoverS3Key != nil {
+		setOrClearParokiString(in.CoverS3Key, upd.SetCoverS3Key, upd.ClearCoverS3Key)
 	}
 	if in.Active != nil {
 		upd.SetActive(*in.Active)

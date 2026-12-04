@@ -7,6 +7,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/paroki/domus/ent"
 	"github.com/paroki/domus/internal/platform/authz"
+	"github.com/paroki/domus/internal/platform/s3x"
 	"github.com/paroki/domus/internal/ref/domain"
 	"github.com/paroki/domus/internal/ref/handler"
 	"github.com/paroki/domus/internal/ref/repo"
@@ -124,6 +125,11 @@ type LookupInUseChecker = service.LookupInUseChecker
 // RegisterLookupInUseChecker registers a feature callback checked before soft-deleting a Lookup.
 func (f *Feature) RegisterLookupInUseChecker(fn LookupInUseChecker) {
 	f.service.RegisterLookupInUseChecker(fn)
+}
+
+// SetS3Client wires or hot-reloads the S3 client used for parish logo/cover uploads and URL resolution.
+func (f *Feature) SetS3Client(c *s3x.Client) {
+	f.service.SetS3Client(c)
 }
 
 // GetKeuskupan returns a non-deleted Keuskupan by ID.

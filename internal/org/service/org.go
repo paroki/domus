@@ -77,7 +77,7 @@ func (s *Service) SearchOrganizations(
 		if r, ok := rolesMap[row.ID]; ok {
 			myRole = &r
 		}
-		items = append(items, toOrgResponse(row, myRole))
+		items = append(items, s.toOrgResponse(row, myRole))
 	}
 	return items, hasMore, nil
 }
@@ -98,7 +98,7 @@ func (s *Service) GetOrganizationForCaller(ctx context.Context, p authx.Principa
 	} else if !ent.IsNotFound(err) {
 		return domain.OrganizationResponse{}, err
 	}
-	return toOrgResponse(row, myRole), nil
+	return s.toOrgResponse(row, myRole), nil
 }
 
 // CreateOrganization creates an Organization (or reactivates a soft-deleted one with the same code).
@@ -260,7 +260,7 @@ func (s *Service) CreateOrganization(ctx context.Context, p authx.Principal, req
 			myRole = &r
 		}
 	}
-	return toOrgResponse(out, myRole), nil
+	return s.toOrgResponse(out, myRole), nil
 }
 
 // UpdateOrganization updates mutable fields of an Organization (requires org:admin or tenant:paroki-admin).
@@ -339,6 +339,14 @@ func (s *Service) UpdateOrganization(ctx context.Context, p authx.Principal, id 
 		}
 		promptPtr = &trimmed
 	}
+	logoS3Key, err := validateOrgS3Key("logoS3Key", id, req.LogoS3Key)
+	if err != nil {
+		return domain.OrganizationResponse{}, err
+	}
+	coverS3Key, err := validateOrgS3Key("coverS3Key", id, req.CoverS3Key)
+	if err != nil {
+		return domain.OrganizationResponse{}, err
+	}
 
 	updated, err := s.repo.UpdateOrg(
 		ctx,
@@ -351,6 +359,8 @@ func (s *Service) UpdateOrganization(ctx context.Context, p authx.Principal, id 
 		slugPtr,
 		namePtr,
 		trimOptString(req.Description),
+		logoS3Key,
+		coverS3Key,
 		req.Active,
 		promptPtr,
 	)
@@ -368,7 +378,7 @@ func (s *Service) UpdateOrganization(ctx context.Context, p authx.Principal, id 
 	} else if !ent.IsNotFound(err) {
 		return domain.OrganizationResponse{}, err
 	}
-	return toOrgResponse(updated, myRole), nil
+	return s.toOrgResponse(updated, myRole), nil
 }
 
 // DeleteOrganization soft-deletes an Organization if it has no non-deleted child organizations or events.

@@ -121,6 +121,16 @@ func Description(v string) predicate.Organization {
 	return predicate.Organization(sql.FieldEQ(FieldDescription, v))
 }
 
+// LogoS3Key applies equality check predicate on the "logo_s3_key" field. It's identical to LogoS3KeyEQ.
+func LogoS3Key(v string) predicate.Organization {
+	return predicate.Organization(sql.FieldEQ(FieldLogoS3Key, v))
+}
+
+// CoverS3Key applies equality check predicate on the "cover_s3_key" field. It's identical to CoverS3KeyEQ.
+func CoverS3Key(v string) predicate.Organization {
+	return predicate.Organization(sql.FieldEQ(FieldCoverS3Key, v))
+}
+
 // Active applies equality check predicate on the "active" field. It's identical to ActiveEQ.
 func Active(v bool) predicate.Organization {
 	return predicate.Organization(sql.FieldEQ(FieldActive, v))
@@ -814,6 +824,156 @@ func DescriptionEqualFold(v string) predicate.Organization {
 // DescriptionContainsFold applies the ContainsFold predicate on the "description" field.
 func DescriptionContainsFold(v string) predicate.Organization {
 	return predicate.Organization(sql.FieldContainsFold(FieldDescription, v))
+}
+
+// LogoS3KeyEQ applies the EQ predicate on the "logo_s3_key" field.
+func LogoS3KeyEQ(v string) predicate.Organization {
+	return predicate.Organization(sql.FieldEQ(FieldLogoS3Key, v))
+}
+
+// LogoS3KeyNEQ applies the NEQ predicate on the "logo_s3_key" field.
+func LogoS3KeyNEQ(v string) predicate.Organization {
+	return predicate.Organization(sql.FieldNEQ(FieldLogoS3Key, v))
+}
+
+// LogoS3KeyIn applies the In predicate on the "logo_s3_key" field.
+func LogoS3KeyIn(vs ...string) predicate.Organization {
+	return predicate.Organization(sql.FieldIn(FieldLogoS3Key, vs...))
+}
+
+// LogoS3KeyNotIn applies the NotIn predicate on the "logo_s3_key" field.
+func LogoS3KeyNotIn(vs ...string) predicate.Organization {
+	return predicate.Organization(sql.FieldNotIn(FieldLogoS3Key, vs...))
+}
+
+// LogoS3KeyGT applies the GT predicate on the "logo_s3_key" field.
+func LogoS3KeyGT(v string) predicate.Organization {
+	return predicate.Organization(sql.FieldGT(FieldLogoS3Key, v))
+}
+
+// LogoS3KeyGTE applies the GTE predicate on the "logo_s3_key" field.
+func LogoS3KeyGTE(v string) predicate.Organization {
+	return predicate.Organization(sql.FieldGTE(FieldLogoS3Key, v))
+}
+
+// LogoS3KeyLT applies the LT predicate on the "logo_s3_key" field.
+func LogoS3KeyLT(v string) predicate.Organization {
+	return predicate.Organization(sql.FieldLT(FieldLogoS3Key, v))
+}
+
+// LogoS3KeyLTE applies the LTE predicate on the "logo_s3_key" field.
+func LogoS3KeyLTE(v string) predicate.Organization {
+	return predicate.Organization(sql.FieldLTE(FieldLogoS3Key, v))
+}
+
+// LogoS3KeyContains applies the Contains predicate on the "logo_s3_key" field.
+func LogoS3KeyContains(v string) predicate.Organization {
+	return predicate.Organization(sql.FieldContains(FieldLogoS3Key, v))
+}
+
+// LogoS3KeyHasPrefix applies the HasPrefix predicate on the "logo_s3_key" field.
+func LogoS3KeyHasPrefix(v string) predicate.Organization {
+	return predicate.Organization(sql.FieldHasPrefix(FieldLogoS3Key, v))
+}
+
+// LogoS3KeyHasSuffix applies the HasSuffix predicate on the "logo_s3_key" field.
+func LogoS3KeyHasSuffix(v string) predicate.Organization {
+	return predicate.Organization(sql.FieldHasSuffix(FieldLogoS3Key, v))
+}
+
+// LogoS3KeyIsNil applies the IsNil predicate on the "logo_s3_key" field.
+func LogoS3KeyIsNil() predicate.Organization {
+	return predicate.Organization(sql.FieldIsNull(FieldLogoS3Key))
+}
+
+// LogoS3KeyNotNil applies the NotNil predicate on the "logo_s3_key" field.
+func LogoS3KeyNotNil() predicate.Organization {
+	return predicate.Organization(sql.FieldNotNull(FieldLogoS3Key))
+}
+
+// LogoS3KeyEqualFold applies the EqualFold predicate on the "logo_s3_key" field.
+func LogoS3KeyEqualFold(v string) predicate.Organization {
+	return predicate.Organization(sql.FieldEqualFold(FieldLogoS3Key, v))
+}
+
+// LogoS3KeyContainsFold applies the ContainsFold predicate on the "logo_s3_key" field.
+func LogoS3KeyContainsFold(v string) predicate.Organization {
+	return predicate.Organization(sql.FieldContainsFold(FieldLogoS3Key, v))
+}
+
+// CoverS3KeyEQ applies the EQ predicate on the "cover_s3_key" field.
+func CoverS3KeyEQ(v string) predicate.Organization {
+	return predicate.Organization(sql.FieldEQ(FieldCoverS3Key, v))
+}
+
+// CoverS3KeyNEQ applies the NEQ predicate on the "cover_s3_key" field.
+func CoverS3KeyNEQ(v string) predicate.Organization {
+	return predicate.Organization(sql.FieldNEQ(FieldCoverS3Key, v))
+}
+
+// CoverS3KeyIn applies the In predicate on the "cover_s3_key" field.
+func CoverS3KeyIn(vs ...string) predicate.Organization {
+	return predicate.Organization(sql.FieldIn(FieldCoverS3Key, vs...))
+}
+
+// CoverS3KeyNotIn applies the NotIn predicate on the "cover_s3_key" field.
+func CoverS3KeyNotIn(vs ...string) predicate.Organization {
+	return predicate.Organization(sql.FieldNotIn(FieldCoverS3Key, vs...))
+}
+
+// CoverS3KeyGT applies the GT predicate on the "cover_s3_key" field.
+func CoverS3KeyGT(v string) predicate.Organization {
+	return predicate.Organization(sql.FieldGT(FieldCoverS3Key, v))
+}
+
+// CoverS3KeyGTE applies the GTE predicate on the "cover_s3_key" field.
+func CoverS3KeyGTE(v string) predicate.Organization {
+	return predicate.Organization(sql.FieldGTE(FieldCoverS3Key, v))
+}
+
+// CoverS3KeyLT applies the LT predicate on the "cover_s3_key" field.
+func CoverS3KeyLT(v string) predicate.Organization {
+	return predicate.Organization(sql.FieldLT(FieldCoverS3Key, v))
+}
+
+// CoverS3KeyLTE applies the LTE predicate on the "cover_s3_key" field.
+func CoverS3KeyLTE(v string) predicate.Organization {
+	return predicate.Organization(sql.FieldLTE(FieldCoverS3Key, v))
+}
+
+// CoverS3KeyContains applies the Contains predicate on the "cover_s3_key" field.
+func CoverS3KeyContains(v string) predicate.Organization {
+	return predicate.Organization(sql.FieldContains(FieldCoverS3Key, v))
+}
+
+// CoverS3KeyHasPrefix applies the HasPrefix predicate on the "cover_s3_key" field.
+func CoverS3KeyHasPrefix(v string) predicate.Organization {
+	return predicate.Organization(sql.FieldHasPrefix(FieldCoverS3Key, v))
+}
+
+// CoverS3KeyHasSuffix applies the HasSuffix predicate on the "cover_s3_key" field.
+func CoverS3KeyHasSuffix(v string) predicate.Organization {
+	return predicate.Organization(sql.FieldHasSuffix(FieldCoverS3Key, v))
+}
+
+// CoverS3KeyIsNil applies the IsNil predicate on the "cover_s3_key" field.
+func CoverS3KeyIsNil() predicate.Organization {
+	return predicate.Organization(sql.FieldIsNull(FieldCoverS3Key))
+}
+
+// CoverS3KeyNotNil applies the NotNil predicate on the "cover_s3_key" field.
+func CoverS3KeyNotNil() predicate.Organization {
+	return predicate.Organization(sql.FieldNotNull(FieldCoverS3Key))
+}
+
+// CoverS3KeyEqualFold applies the EqualFold predicate on the "cover_s3_key" field.
+func CoverS3KeyEqualFold(v string) predicate.Organization {
+	return predicate.Organization(sql.FieldEqualFold(FieldCoverS3Key, v))
+}
+
+// CoverS3KeyContainsFold applies the ContainsFold predicate on the "cover_s3_key" field.
+func CoverS3KeyContainsFold(v string) predicate.Organization {
+	return predicate.Organization(sql.FieldContainsFold(FieldCoverS3Key, v))
 }
 
 // ActiveEQ applies the EQ predicate on the "active" field.

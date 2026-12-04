@@ -150,7 +150,7 @@ func (r *Repository) UpdateOrg(
 	parentID, wilayahID, lingkunganID *uuid.UUID,
 	jenis *organization.Jenis,
 	code *int,
-	slug, name, description *string,
+	slug, name, description, logoS3Key, coverS3Key *string,
 	active *bool,
 	whatsappAgentPrompt *string,
 ) (*ent.Organization, error) {
@@ -178,6 +178,12 @@ func (r *Repository) UpdateOrg(
 	}
 	if description != nil {
 		setOrClearOrgString(description, upd.SetDescription, upd.ClearDescription)
+	}
+	if logoS3Key != nil {
+		setOrClearOrgString(logoS3Key, upd.SetLogoS3Key, upd.ClearLogoS3Key)
+	}
+	if coverS3Key != nil {
+		setOrClearOrgString(coverS3Key, upd.SetCoverS3Key, upd.ClearCoverS3Key)
 	}
 	if active != nil {
 		upd.SetActive(*active)

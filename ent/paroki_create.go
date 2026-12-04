@@ -345,6 +345,34 @@ func (_c *ParokiCreate) SetNillableStatusParoki(v *string) *ParokiCreate {
 	return _c
 }
 
+// SetLogoS3Key sets the "logo_s3_key" field.
+func (_c *ParokiCreate) SetLogoS3Key(v string) *ParokiCreate {
+	_c.mutation.SetLogoS3Key(v)
+	return _c
+}
+
+// SetNillableLogoS3Key sets the "logo_s3_key" field if the given value is not nil.
+func (_c *ParokiCreate) SetNillableLogoS3Key(v *string) *ParokiCreate {
+	if v != nil {
+		_c.SetLogoS3Key(*v)
+	}
+	return _c
+}
+
+// SetCoverS3Key sets the "cover_s3_key" field.
+func (_c *ParokiCreate) SetCoverS3Key(v string) *ParokiCreate {
+	_c.mutation.SetCoverS3Key(v)
+	return _c
+}
+
+// SetNillableCoverS3Key sets the "cover_s3_key" field if the given value is not nil.
+func (_c *ParokiCreate) SetNillableCoverS3Key(v *string) *ParokiCreate {
+	if v != nil {
+		_c.SetCoverS3Key(*v)
+	}
+	return _c
+}
+
 // SetActive sets the "active" field.
 func (_c *ParokiCreate) SetActive(v bool) *ParokiCreate {
 	_c.mutation.SetActive(v)
@@ -649,6 +677,14 @@ func (_c *ParokiCreate) createSpec() (*Paroki, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.StatusParoki(); ok {
 		_spec.SetField(paroki.FieldStatusParoki, field.TypeString, value)
 		_node.StatusParoki = &value
+	}
+	if value, ok := _c.mutation.LogoS3Key(); ok {
+		_spec.SetField(paroki.FieldLogoS3Key, field.TypeString, value)
+		_node.LogoS3Key = &value
+	}
+	if value, ok := _c.mutation.CoverS3Key(); ok {
+		_spec.SetField(paroki.FieldCoverS3Key, field.TypeString, value)
+		_node.CoverS3Key = &value
 	}
 	if value, ok := _c.mutation.Active(); ok {
 		_spec.SetField(paroki.FieldActive, field.TypeBool, value)

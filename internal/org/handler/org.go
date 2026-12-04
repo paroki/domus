@@ -1,6 +1,8 @@
 package handler
 
 import (
+	"io"
+
 	"github.com/gofiber/fiber/v3"
 	"github.com/google/uuid"
 	"github.com/paroki/domus/internal/org/domain"
@@ -179,4 +181,66 @@ func (h *Handler) DeleteOrganization(c fiber.Ctx) error {
 		return err
 	}
 	return httpx.NoContent(c)
+}
+
+// UploadMedia uploads an organization logo or cover image to S3 object storage.
+//
+//	@Summary		Upload organization logo or cover
+//	@Description	Uploads a JPEG, PNG, or WebP image for an organization's logo or cover to S3 and returns the resolved S3 key and URLs.
+//	@ID				uploadOrgMedia
+//	@Tags			Org
+//	@Accept			mpfd
+//	@Produce		json
+//	@Param			id		path		string	true	"Organization UUID"
+//	@Param			kind	formData	string	true	"Media kind (logo or cover)"
+//	@Param			file	formData	file	true	"Image file (JPEG, PNG, WebP; max 10 MiB)"
+//	@Success		201		{object}	httpx.Envelope[domain.UploadOrgMediaResponse]
+//	@Failure		400		{object}	httpx.Envelope[any]
+//	@Failure		401		{object}	httpx.Envelope[any]
+//	@Failure		403		{object}	httpx.Envelope[any]
+//	@Failure		404		{object}	httpx.Envelope[any]
+//	@Failure		422		{object}	httpx.Envelope[any]
+//	@Router			/orgs/{id}/media/upload [post]
+func (h *Handler) UploadMedia(c fiber.Ctx) error {
+	p, ok := authx.UserContext(c.Context())
+	if !ok {
+		return httpx.Unauthorized("Authentication is required.")
+	}
+	id, err := uuid.Parse(c.Params("id"))
+	if err != nil {
+		return httpx.BadRequest("Invalid organization ID.")
+	}
+	fh, err := c.FormFile("file")
+	if err != nil || fh == nil {
+		return domain.ValidationError("file", "REQUIRED", "File is required.")
+	}
+	if fh.Size > domain.MaxOrgMediaBytes {
+		return domain.ValidationError("file", "FILE_TOO_LARGE", "File exceeds 10 MiB maximum size.")
+	}
+	f, err := fh.Open()
+	if err != nil {
+		return httpx.BadRequest("Failed to read uploaded file.")
+	}
+	defer func() { _ = f.Close() }()
+
+	data, err := io.ReadAll(io.LimitReader(f, domain.MaxOrgMediaBytes+1))
+	if err != nil {
+		return httpx.BadRequest("Failed to read uploaded file.")
+	}
+	if len(data) == 0 {
+		return domain.ValidationError("file", "REQUIRED", "File is required.")
+	}
+	if len(data) > domain.MaxOrgMediaBytes {
+		return domain.ValidationError("file", "FILE_TOO_LARGE", "File exceeds 10 MiB maximum size.")
+	}
+
+	kind := c.FormValue("kind")
+	if kind == "" {
+		kind = c.Query("kind")
+	}
+	res, err := h.service.UploadMedia(c.Context(), p, id, kind, data)
+	if err != nil {
+		return err
+	}
+	return httpx.Created(c, res)
 }

@@ -498,6 +498,46 @@ func (_u *ParokiUpdate) ClearStatusParoki() *ParokiUpdate {
 	return _u
 }
 
+// SetLogoS3Key sets the "logo_s3_key" field.
+func (_u *ParokiUpdate) SetLogoS3Key(v string) *ParokiUpdate {
+	_u.mutation.SetLogoS3Key(v)
+	return _u
+}
+
+// SetNillableLogoS3Key sets the "logo_s3_key" field if the given value is not nil.
+func (_u *ParokiUpdate) SetNillableLogoS3Key(v *string) *ParokiUpdate {
+	if v != nil {
+		_u.SetLogoS3Key(*v)
+	}
+	return _u
+}
+
+// ClearLogoS3Key clears the value of the "logo_s3_key" field.
+func (_u *ParokiUpdate) ClearLogoS3Key() *ParokiUpdate {
+	_u.mutation.ClearLogoS3Key()
+	return _u
+}
+
+// SetCoverS3Key sets the "cover_s3_key" field.
+func (_u *ParokiUpdate) SetCoverS3Key(v string) *ParokiUpdate {
+	_u.mutation.SetCoverS3Key(v)
+	return _u
+}
+
+// SetNillableCoverS3Key sets the "cover_s3_key" field if the given value is not nil.
+func (_u *ParokiUpdate) SetNillableCoverS3Key(v *string) *ParokiUpdate {
+	if v != nil {
+		_u.SetCoverS3Key(*v)
+	}
+	return _u
+}
+
+// ClearCoverS3Key clears the value of the "cover_s3_key" field.
+func (_u *ParokiUpdate) ClearCoverS3Key() *ParokiUpdate {
+	_u.mutation.ClearCoverS3Key()
+	return _u
+}
+
 // SetActive sets the "active" field.
 func (_u *ParokiUpdate) SetActive(v bool) *ParokiUpdate {
 	_u.mutation.SetActive(v)
@@ -836,6 +876,18 @@ func (_u *ParokiUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if _u.mutation.StatusParokiCleared() {
 		_spec.ClearField(paroki.FieldStatusParoki, field.TypeString)
+	}
+	if value, ok := _u.mutation.LogoS3Key(); ok {
+		_spec.SetField(paroki.FieldLogoS3Key, field.TypeString, value)
+	}
+	if _u.mutation.LogoS3KeyCleared() {
+		_spec.ClearField(paroki.FieldLogoS3Key, field.TypeString)
+	}
+	if value, ok := _u.mutation.CoverS3Key(); ok {
+		_spec.SetField(paroki.FieldCoverS3Key, field.TypeString, value)
+	}
+	if _u.mutation.CoverS3KeyCleared() {
+		_spec.ClearField(paroki.FieldCoverS3Key, field.TypeString)
 	}
 	if value, ok := _u.mutation.Active(); ok {
 		_spec.SetField(paroki.FieldActive, field.TypeBool, value)
@@ -1587,6 +1639,46 @@ func (_u *ParokiUpdateOne) ClearStatusParoki() *ParokiUpdateOne {
 	return _u
 }
 
+// SetLogoS3Key sets the "logo_s3_key" field.
+func (_u *ParokiUpdateOne) SetLogoS3Key(v string) *ParokiUpdateOne {
+	_u.mutation.SetLogoS3Key(v)
+	return _u
+}
+
+// SetNillableLogoS3Key sets the "logo_s3_key" field if the given value is not nil.
+func (_u *ParokiUpdateOne) SetNillableLogoS3Key(v *string) *ParokiUpdateOne {
+	if v != nil {
+		_u.SetLogoS3Key(*v)
+	}
+	return _u
+}
+
+// ClearLogoS3Key clears the value of the "logo_s3_key" field.
+func (_u *ParokiUpdateOne) ClearLogoS3Key() *ParokiUpdateOne {
+	_u.mutation.ClearLogoS3Key()
+	return _u
+}
+
+// SetCoverS3Key sets the "cover_s3_key" field.
+func (_u *ParokiUpdateOne) SetCoverS3Key(v string) *ParokiUpdateOne {
+	_u.mutation.SetCoverS3Key(v)
+	return _u
+}
+
+// SetNillableCoverS3Key sets the "cover_s3_key" field if the given value is not nil.
+func (_u *ParokiUpdateOne) SetNillableCoverS3Key(v *string) *ParokiUpdateOne {
+	if v != nil {
+		_u.SetCoverS3Key(*v)
+	}
+	return _u
+}
+
+// ClearCoverS3Key clears the value of the "cover_s3_key" field.
+func (_u *ParokiUpdateOne) ClearCoverS3Key() *ParokiUpdateOne {
+	_u.mutation.ClearCoverS3Key()
+	return _u
+}
+
 // SetActive sets the "active" field.
 func (_u *ParokiUpdateOne) SetActive(v bool) *ParokiUpdateOne {
 	_u.mutation.SetActive(v)
@@ -1955,6 +2047,18 @@ func (_u *ParokiUpdateOne) sqlSave(ctx context.Context) (_node *Paroki, err erro
 	}
 	if _u.mutation.StatusParokiCleared() {
 		_spec.ClearField(paroki.FieldStatusParoki, field.TypeString)
+	}
+	if value, ok := _u.mutation.LogoS3Key(); ok {
+		_spec.SetField(paroki.FieldLogoS3Key, field.TypeString, value)
+	}
+	if _u.mutation.LogoS3KeyCleared() {
+		_spec.ClearField(paroki.FieldLogoS3Key, field.TypeString)
+	}
+	if value, ok := _u.mutation.CoverS3Key(); ok {
+		_spec.SetField(paroki.FieldCoverS3Key, field.TypeString, value)
+	}
+	if _u.mutation.CoverS3KeyCleared() {
+		_spec.ClearField(paroki.FieldCoverS3Key, field.TypeString)
 	}
 	if value, ok := _u.mutation.Active(); ok {
 		_spec.SetField(paroki.FieldActive, field.TypeBool, value)

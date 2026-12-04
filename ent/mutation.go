@@ -35783,6 +35783,8 @@ type OrganizationMutation struct {
 	slug                          *string
 	name                          *string
 	description                   *string
+	logo_s3_key                   *string
+	cover_s3_key                  *string
 	active                        *bool
 	whatsapp_group_jid            *string
 	whatsapp_linked_at            *time.Time
@@ -36531,6 +36533,104 @@ func (m *OrganizationMutation) ResetDescription() {
 	delete(m.clearedFields, organization.FieldDescription)
 }
 
+// SetLogoS3Key sets the "logo_s3_key" field.
+func (m *OrganizationMutation) SetLogoS3Key(s string) {
+	m.logo_s3_key = &s
+}
+
+// LogoS3Key returns the value of the "logo_s3_key" field in the mutation.
+func (m *OrganizationMutation) LogoS3Key() (r string, exists bool) {
+	v := m.logo_s3_key
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLogoS3Key returns the old "logo_s3_key" field's value of the Organization entity.
+// If the Organization object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *OrganizationMutation) OldLogoS3Key(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLogoS3Key is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLogoS3Key requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLogoS3Key: %w", err)
+	}
+	return oldValue.LogoS3Key, nil
+}
+
+// ClearLogoS3Key clears the value of the "logo_s3_key" field.
+func (m *OrganizationMutation) ClearLogoS3Key() {
+	m.logo_s3_key = nil
+	m.clearedFields[organization.FieldLogoS3Key] = struct{}{}
+}
+
+// LogoS3KeyCleared returns if the "logo_s3_key" field was cleared in this mutation.
+func (m *OrganizationMutation) LogoS3KeyCleared() bool {
+	_, ok := m.clearedFields[organization.FieldLogoS3Key]
+	return ok
+}
+
+// ResetLogoS3Key resets all changes to the "logo_s3_key" field.
+func (m *OrganizationMutation) ResetLogoS3Key() {
+	m.logo_s3_key = nil
+	delete(m.clearedFields, organization.FieldLogoS3Key)
+}
+
+// SetCoverS3Key sets the "cover_s3_key" field.
+func (m *OrganizationMutation) SetCoverS3Key(s string) {
+	m.cover_s3_key = &s
+}
+
+// CoverS3Key returns the value of the "cover_s3_key" field in the mutation.
+func (m *OrganizationMutation) CoverS3Key() (r string, exists bool) {
+	v := m.cover_s3_key
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCoverS3Key returns the old "cover_s3_key" field's value of the Organization entity.
+// If the Organization object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *OrganizationMutation) OldCoverS3Key(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCoverS3Key is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCoverS3Key requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCoverS3Key: %w", err)
+	}
+	return oldValue.CoverS3Key, nil
+}
+
+// ClearCoverS3Key clears the value of the "cover_s3_key" field.
+func (m *OrganizationMutation) ClearCoverS3Key() {
+	m.cover_s3_key = nil
+	m.clearedFields[organization.FieldCoverS3Key] = struct{}{}
+}
+
+// CoverS3KeyCleared returns if the "cover_s3_key" field was cleared in this mutation.
+func (m *OrganizationMutation) CoverS3KeyCleared() bool {
+	_, ok := m.clearedFields[organization.FieldCoverS3Key]
+	return ok
+}
+
+// ResetCoverS3Key resets all changes to the "cover_s3_key" field.
+func (m *OrganizationMutation) ResetCoverS3Key() {
+	m.cover_s3_key = nil
+	delete(m.clearedFields, organization.FieldCoverS3Key)
+}
+
 // SetActive sets the "active" field.
 func (m *OrganizationMutation) SetActive(b bool) {
 	m.active = &b
@@ -37143,7 +37243,7 @@ func (m *OrganizationMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *OrganizationMutation) Fields() []string {
-	fields := make([]string, 0, 20)
+	fields := make([]string, 0, 22)
 	if m.created_at != nil {
 		fields = append(fields, organization.FieldCreatedAt)
 	}
@@ -37185,6 +37285,12 @@ func (m *OrganizationMutation) Fields() []string {
 	}
 	if m.description != nil {
 		fields = append(fields, organization.FieldDescription)
+	}
+	if m.logo_s3_key != nil {
+		fields = append(fields, organization.FieldLogoS3Key)
+	}
+	if m.cover_s3_key != nil {
+		fields = append(fields, organization.FieldCoverS3Key)
 	}
 	if m.active != nil {
 		fields = append(fields, organization.FieldActive)
@@ -37240,6 +37346,10 @@ func (m *OrganizationMutation) Field(name string) (ent.Value, bool) {
 		return m.Name()
 	case organization.FieldDescription:
 		return m.Description()
+	case organization.FieldLogoS3Key:
+		return m.LogoS3Key()
+	case organization.FieldCoverS3Key:
+		return m.CoverS3Key()
 	case organization.FieldActive:
 		return m.Active()
 	case organization.FieldWhatsappGroupJid:
@@ -37289,6 +37399,10 @@ func (m *OrganizationMutation) OldField(ctx context.Context, name string) (ent.V
 		return m.OldName(ctx)
 	case organization.FieldDescription:
 		return m.OldDescription(ctx)
+	case organization.FieldLogoS3Key:
+		return m.OldLogoS3Key(ctx)
+	case organization.FieldCoverS3Key:
+		return m.OldCoverS3Key(ctx)
 	case organization.FieldActive:
 		return m.OldActive(ctx)
 	case organization.FieldWhatsappGroupJid:
@@ -37408,6 +37522,20 @@ func (m *OrganizationMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetDescription(v)
 		return nil
+	case organization.FieldLogoS3Key:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLogoS3Key(v)
+		return nil
+	case organization.FieldCoverS3Key:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCoverS3Key(v)
+		return nil
 	case organization.FieldActive:
 		v, ok := value.(bool)
 		if !ok {
@@ -37516,6 +37644,12 @@ func (m *OrganizationMutation) ClearedFields() []string {
 	if m.FieldCleared(organization.FieldDescription) {
 		fields = append(fields, organization.FieldDescription)
 	}
+	if m.FieldCleared(organization.FieldLogoS3Key) {
+		fields = append(fields, organization.FieldLogoS3Key)
+	}
+	if m.FieldCleared(organization.FieldCoverS3Key) {
+		fields = append(fields, organization.FieldCoverS3Key)
+	}
 	if m.FieldCleared(organization.FieldWhatsappGroupJid) {
 		fields = append(fields, organization.FieldWhatsappGroupJid)
 	}
@@ -37565,6 +37699,12 @@ func (m *OrganizationMutation) ClearField(name string) error {
 		return nil
 	case organization.FieldDescription:
 		m.ClearDescription()
+		return nil
+	case organization.FieldLogoS3Key:
+		m.ClearLogoS3Key()
+		return nil
+	case organization.FieldCoverS3Key:
+		m.ClearCoverS3Key()
 		return nil
 	case organization.FieldWhatsappGroupJid:
 		m.ClearWhatsappGroupJid()
@@ -37630,6 +37770,12 @@ func (m *OrganizationMutation) ResetField(name string) error {
 		return nil
 	case organization.FieldDescription:
 		m.ResetDescription()
+		return nil
+	case organization.FieldLogoS3Key:
+		m.ResetLogoS3Key()
+		return nil
+	case organization.FieldCoverS3Key:
+		m.ResetCoverS3Key()
 		return nil
 	case organization.FieldActive:
 		m.ResetActive()
@@ -37887,6 +38033,8 @@ type ParokiMutation struct {
 	longitude        *float64
 	addlongitude     *float64
 	status_paroki    *string
+	logo_s3_key      *string
+	cover_s3_key     *string
 	active           *bool
 	clearedFields    map[string]struct{}
 	keuskupan        *uuid.UUID
@@ -39225,6 +39373,104 @@ func (m *ParokiMutation) ResetStatusParoki() {
 	delete(m.clearedFields, paroki.FieldStatusParoki)
 }
 
+// SetLogoS3Key sets the "logo_s3_key" field.
+func (m *ParokiMutation) SetLogoS3Key(s string) {
+	m.logo_s3_key = &s
+}
+
+// LogoS3Key returns the value of the "logo_s3_key" field in the mutation.
+func (m *ParokiMutation) LogoS3Key() (r string, exists bool) {
+	v := m.logo_s3_key
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLogoS3Key returns the old "logo_s3_key" field's value of the Paroki entity.
+// If the Paroki object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ParokiMutation) OldLogoS3Key(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLogoS3Key is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLogoS3Key requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLogoS3Key: %w", err)
+	}
+	return oldValue.LogoS3Key, nil
+}
+
+// ClearLogoS3Key clears the value of the "logo_s3_key" field.
+func (m *ParokiMutation) ClearLogoS3Key() {
+	m.logo_s3_key = nil
+	m.clearedFields[paroki.FieldLogoS3Key] = struct{}{}
+}
+
+// LogoS3KeyCleared returns if the "logo_s3_key" field was cleared in this mutation.
+func (m *ParokiMutation) LogoS3KeyCleared() bool {
+	_, ok := m.clearedFields[paroki.FieldLogoS3Key]
+	return ok
+}
+
+// ResetLogoS3Key resets all changes to the "logo_s3_key" field.
+func (m *ParokiMutation) ResetLogoS3Key() {
+	m.logo_s3_key = nil
+	delete(m.clearedFields, paroki.FieldLogoS3Key)
+}
+
+// SetCoverS3Key sets the "cover_s3_key" field.
+func (m *ParokiMutation) SetCoverS3Key(s string) {
+	m.cover_s3_key = &s
+}
+
+// CoverS3Key returns the value of the "cover_s3_key" field in the mutation.
+func (m *ParokiMutation) CoverS3Key() (r string, exists bool) {
+	v := m.cover_s3_key
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCoverS3Key returns the old "cover_s3_key" field's value of the Paroki entity.
+// If the Paroki object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ParokiMutation) OldCoverS3Key(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCoverS3Key is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCoverS3Key requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCoverS3Key: %w", err)
+	}
+	return oldValue.CoverS3Key, nil
+}
+
+// ClearCoverS3Key clears the value of the "cover_s3_key" field.
+func (m *ParokiMutation) ClearCoverS3Key() {
+	m.cover_s3_key = nil
+	m.clearedFields[paroki.FieldCoverS3Key] = struct{}{}
+}
+
+// CoverS3KeyCleared returns if the "cover_s3_key" field was cleared in this mutation.
+func (m *ParokiMutation) CoverS3KeyCleared() bool {
+	_, ok := m.clearedFields[paroki.FieldCoverS3Key]
+	return ok
+}
+
+// ResetCoverS3Key resets all changes to the "cover_s3_key" field.
+func (m *ParokiMutation) ResetCoverS3Key() {
+	m.cover_s3_key = nil
+	delete(m.clearedFields, paroki.FieldCoverS3Key)
+}
+
 // SetActive sets the "active" field.
 func (m *ParokiMutation) SetActive(b bool) {
 	m.active = &b
@@ -39565,7 +39811,7 @@ func (m *ParokiMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ParokiMutation) Fields() []string {
-	fields := make([]string, 0, 26)
+	fields := make([]string, 0, 28)
 	if m.created_at != nil {
 		fields = append(fields, paroki.FieldCreatedAt)
 	}
@@ -39641,6 +39887,12 @@ func (m *ParokiMutation) Fields() []string {
 	if m.status_paroki != nil {
 		fields = append(fields, paroki.FieldStatusParoki)
 	}
+	if m.logo_s3_key != nil {
+		fields = append(fields, paroki.FieldLogoS3Key)
+	}
+	if m.cover_s3_key != nil {
+		fields = append(fields, paroki.FieldCoverS3Key)
+	}
 	if m.active != nil {
 		fields = append(fields, paroki.FieldActive)
 	}
@@ -39702,6 +39954,10 @@ func (m *ParokiMutation) Field(name string) (ent.Value, bool) {
 		return m.Longitude()
 	case paroki.FieldStatusParoki:
 		return m.StatusParoki()
+	case paroki.FieldLogoS3Key:
+		return m.LogoS3Key()
+	case paroki.FieldCoverS3Key:
+		return m.CoverS3Key()
 	case paroki.FieldActive:
 		return m.Active()
 	}
@@ -39763,6 +40019,10 @@ func (m *ParokiMutation) OldField(ctx context.Context, name string) (ent.Value, 
 		return m.OldLongitude(ctx)
 	case paroki.FieldStatusParoki:
 		return m.OldStatusParoki(ctx)
+	case paroki.FieldLogoS3Key:
+		return m.OldLogoS3Key(ctx)
+	case paroki.FieldCoverS3Key:
+		return m.OldCoverS3Key(ctx)
 	case paroki.FieldActive:
 		return m.OldActive(ctx)
 	}
@@ -39949,6 +40209,20 @@ func (m *ParokiMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetStatusParoki(v)
 		return nil
+	case paroki.FieldLogoS3Key:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLogoS3Key(v)
+		return nil
+	case paroki.FieldCoverS3Key:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCoverS3Key(v)
+		return nil
 	case paroki.FieldActive:
 		v, ok := value.(bool)
 		if !ok {
@@ -40082,6 +40356,12 @@ func (m *ParokiMutation) ClearedFields() []string {
 	if m.FieldCleared(paroki.FieldStatusParoki) {
 		fields = append(fields, paroki.FieldStatusParoki)
 	}
+	if m.FieldCleared(paroki.FieldLogoS3Key) {
+		fields = append(fields, paroki.FieldLogoS3Key)
+	}
+	if m.FieldCleared(paroki.FieldCoverS3Key) {
+		fields = append(fields, paroki.FieldCoverS3Key)
+	}
 	return fields
 }
 
@@ -40152,6 +40432,12 @@ func (m *ParokiMutation) ClearField(name string) error {
 		return nil
 	case paroki.FieldStatusParoki:
 		m.ClearStatusParoki()
+		return nil
+	case paroki.FieldLogoS3Key:
+		m.ClearLogoS3Key()
+		return nil
+	case paroki.FieldCoverS3Key:
+		m.ClearCoverS3Key()
 		return nil
 	}
 	return fmt.Errorf("unknown Paroki nullable field %s", name)
@@ -40235,6 +40521,12 @@ func (m *ParokiMutation) ResetField(name string) error {
 		return nil
 	case paroki.FieldStatusParoki:
 		m.ResetStatusParoki()
+		return nil
+	case paroki.FieldLogoS3Key:
+		m.ResetLogoS3Key()
+		return nil
+	case paroki.FieldCoverS3Key:
+		m.ResetCoverS3Key()
 		return nil
 	case paroki.FieldActive:
 		m.ResetActive()

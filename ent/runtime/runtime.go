@@ -1094,7 +1094,7 @@ func init() {
 	// organization.NameValidator is a validator for the "name" field. It is called by the builders before save.
 	organization.NameValidator = organizationDescName.Validators[0].(func(string) error)
 	// organizationDescActive is the schema descriptor for active field.
-	organizationDescActive := organizationFields[9].Descriptor()
+	organizationDescActive := organizationFields[11].Descriptor()
 	// organization.DefaultActive holds the default value on creation for the active field.
 	organization.DefaultActive = organizationDescActive.Default.(bool)
 	// organizationDescID is the schema descriptor for id field.
@@ -1133,7 +1133,7 @@ func init() {
 	// paroki.NamaValidator is a validator for the "nama" field. It is called by the builders before save.
 	paroki.NamaValidator = parokiDescNama.Validators[0].(func(string) error)
 	// parokiDescActive is the schema descriptor for active field.
-	parokiDescActive := parokiFields[20].Descriptor()
+	parokiDescActive := parokiFields[22].Descriptor()
 	// paroki.DefaultActive holds the default value on creation for the active field.
 	paroki.DefaultActive = parokiDescActive.Default.(bool)
 	// parokiDescID is the schema descriptor for id field.

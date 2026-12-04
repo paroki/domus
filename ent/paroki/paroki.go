@@ -66,6 +66,10 @@ const (
 	FieldLongitude = "longitude"
 	// FieldStatusParoki holds the string denoting the status_paroki field in the database.
 	FieldStatusParoki = "status_paroki"
+	// FieldLogoS3Key holds the string denoting the logo_s3_key field in the database.
+	FieldLogoS3Key = "logo_s3_key"
+	// FieldCoverS3Key holds the string denoting the cover_s3_key field in the database.
+	FieldCoverS3Key = "cover_s3_key"
 	// FieldActive holds the string denoting the active field in the database.
 	FieldActive = "active"
 	// EdgeKeuskupan holds the string denoting the keuskupan edge name in mutations.
@@ -166,6 +170,8 @@ var Columns = []string{
 	FieldLatitude,
 	FieldLongitude,
 	FieldStatusParoki,
+	FieldLogoS3Key,
+	FieldCoverS3Key,
 	FieldActive,
 }
 
@@ -335,6 +341,16 @@ func ByLongitude(opts ...sql.OrderTermOption) OrderOption {
 // ByStatusParoki orders the results by the status_paroki field.
 func ByStatusParoki(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldStatusParoki, opts...).ToFunc()
+}
+
+// ByLogoS3Key orders the results by the logo_s3_key field.
+func ByLogoS3Key(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldLogoS3Key, opts...).ToFunc()
+}
+
+// ByCoverS3Key orders the results by the cover_s3_key field.
+func ByCoverS3Key(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldCoverS3Key, opts...).ToFunc()
 }
 
 // ByActive orders the results by the active field.

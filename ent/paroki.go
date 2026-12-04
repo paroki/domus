@@ -73,6 +73,10 @@ type Paroki struct {
 	Longitude *float64 `json:"longitude,omitempty"`
 	// StatusParoki holds the value of the "status_paroki" field.
 	StatusParoki *string `json:"status_paroki,omitempty"`
+	// LogoS3Key holds the value of the "logo_s3_key" field.
+	LogoS3Key *string `json:"logo_s3_key,omitempty"`
+	// CoverS3Key holds the value of the "cover_s3_key" field.
+	CoverS3Key *string `json:"cover_s3_key,omitempty"`
 	// Active holds the value of the "active" field.
 	Active bool `json:"active,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
@@ -201,7 +205,7 @@ func (*Paroki) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullFloat64)
 		case paroki.FieldKode:
 			values[i] = new(sql.NullInt64)
-		case paroki.FieldSlug, paroki.FieldKodeResmi, paroki.FieldNama, paroki.FieldPelindung, paroki.FieldPastor, paroki.FieldAlamat, paroki.FieldTelepon, paroki.FieldFax, paroki.FieldEmail, paroki.FieldWebsite, paroki.FieldStatusParoki:
+		case paroki.FieldSlug, paroki.FieldKodeResmi, paroki.FieldNama, paroki.FieldPelindung, paroki.FieldPastor, paroki.FieldAlamat, paroki.FieldTelepon, paroki.FieldFax, paroki.FieldEmail, paroki.FieldWebsite, paroki.FieldStatusParoki, paroki.FieldLogoS3Key, paroki.FieldCoverS3Key:
 			values[i] = new(sql.NullString)
 		case paroki.FieldCreatedAt, paroki.FieldUpdatedAt, paroki.FieldDeletedAt:
 			values[i] = new(sql.NullTime)
@@ -397,6 +401,20 @@ func (_m *Paroki) assignValues(columns []string, values []any) error {
 				_m.StatusParoki = new(string)
 				*_m.StatusParoki = value.String
 			}
+		case paroki.FieldLogoS3Key:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field logo_s3_key", values[i])
+			} else if value.Valid {
+				_m.LogoS3Key = new(string)
+				*_m.LogoS3Key = value.String
+			}
+		case paroki.FieldCoverS3Key:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field cover_s3_key", values[i])
+			} else if value.Valid {
+				_m.CoverS3Key = new(string)
+				*_m.CoverS3Key = value.String
+			}
 		case paroki.FieldActive:
 			if value, ok := values[i].(*sql.NullBool); !ok {
 				return fmt.Errorf("unexpected type %T for field active", values[i])
@@ -589,6 +607,16 @@ func (_m *Paroki) String() string {
 	builder.WriteString(", ")
 	if v := _m.StatusParoki; v != nil {
 		builder.WriteString("status_paroki=")
+		builder.WriteString(*v)
+	}
+	builder.WriteString(", ")
+	if v := _m.LogoS3Key; v != nil {
+		builder.WriteString("logo_s3_key=")
+		builder.WriteString(*v)
+	}
+	builder.WriteString(", ")
+	if v := _m.CoverS3Key; v != nil {
+		builder.WriteString("cover_s3_key=")
 		builder.WriteString(*v)
 	}
 	builder.WriteString(", ")

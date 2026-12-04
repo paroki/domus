@@ -322,7 +322,7 @@ func (s *Service) redeemInviteInternal(ctx context.Context, code string, userID,
 	}
 	myRole := string(savedMember.Role)
 	return domain.RedeemOrgInviteResponse{
-		Organization: toOrgResponse(orgRow, &myRole),
+		Organization: s.toOrgResponse(orgRow, &myRole),
 		Membership:   toOrgMemberResponse(savedMember, u),
 		ParokiID:     inv.ParokiID,
 	}, nil

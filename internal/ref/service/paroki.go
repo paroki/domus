@@ -47,7 +47,7 @@ func (s *Service) SearchParoki(
 	}
 	items := make([]domain.ParokiResponse, 0, len(rows))
 	for _, row := range rows {
-		items = append(items, toParokiResponse(row))
+		items = append(items, s.toParokiResponse(row))
 	}
 	return items, hasMore, nil
 }
@@ -61,7 +61,7 @@ func (s *Service) GetParoki(ctx context.Context, id uuid.UUID) (*domain.ParokiRe
 	if err != nil {
 		return nil, err
 	}
-	res := toParokiResponse(row)
+	res := s.toParokiResponse(row)
 	return &res, nil
 }
 
@@ -74,7 +74,7 @@ func (s *Service) GetParokiByCode(ctx context.Context, slug string) (*domain.Par
 	if err != nil {
 		return nil, err
 	}
-	res := toParokiResponse(row)
+	res := s.toParokiResponse(row)
 	return &res, nil
 }
 
@@ -198,7 +198,7 @@ func (s *Service) CreateParoki(ctx context.Context, p authx.Principal, req domai
 	if err != nil {
 		return domain.ParokiResponse{}, err
 	}
-	return toParokiResponse(out), nil
+	return s.toParokiResponse(out), nil
 }
 
 // UpdateParoki updates a Paroki; super-admins and keuskupan-admins may edit directory fields, while paroki admins may edit profile fields only.
@@ -328,6 +328,15 @@ func (s *Service) UpdateParoki(ctx context.Context, p authx.Principal, id uuid.U
 		return domain.ParokiResponse{}, err
 	}
 
+	logoS3Key, err := validateParokiS3Key("logoS3Key", id, req.LogoS3Key)
+	if err != nil {
+		return domain.ParokiResponse{}, err
+	}
+	coverS3Key, err := validateParokiS3Key("coverS3Key", id, req.CoverS3Key)
+	if err != nil {
+		return domain.ParokiResponse{}, err
+	}
+
 	updated, err := s.repo.UpdateParoki(ctx, id, repo.ParokiUpdate{
 		KeuskupanID:      req.KeuskupanID,
 		KevikepanID:      req.KevikepanID,
@@ -350,6 +359,8 @@ func (s *Service) UpdateParoki(ctx context.Context, p authx.Principal, id uuid.U
 		Longitude:        effLng,
 		ClearCoordinates: clearCoords,
 		StatusParoki:     statusParokiPtr,
+		LogoS3Key:        logoS3Key,
+		CoverS3Key:       coverS3Key,
 		Active:           req.Active,
 	})
 	if err != nil {
@@ -358,7 +369,7 @@ func (s *Service) UpdateParoki(ctx context.Context, p authx.Principal, id uuid.U
 		}
 		return domain.ParokiResponse{}, err
 	}
-	return toParokiResponse(updated), nil
+	return s.toParokiResponse(updated), nil
 }
 
 // DeleteParoki soft-deletes a Paroki if it has no non-deleted child master-data rows.
@@ -590,7 +601,21 @@ func cascadeCivilClear(kotaReq, kecReq, kelReq *uuid.UUID) (*uuid.UUID, *uuid.UU
 	return kotaReq, kecReq, kelReq
 }
 
-func toParokiResponse(p *ent.Paroki) domain.ParokiResponse {
+func (s *Service) toParokiResponse(p *ent.Paroki) domain.ParokiResponse {
+	s3Client := s.getS3Client()
+	var logoURL, coverURL *string
+	if s3Client != nil {
+		if p.LogoS3Key != nil && *p.LogoS3Key != "" {
+			if v, _, err := s3Client.ResolveURLs(*p.LogoS3Key, time.Hour); err == nil {
+				logoURL = &v
+			}
+		}
+		if p.CoverS3Key != nil && *p.CoverS3Key != "" {
+			if v, _, err := s3Client.ResolveURLs(*p.CoverS3Key, time.Hour); err == nil {
+				coverURL = &v
+			}
+		}
+	}
 	return domain.ParokiResponse{
 		ID:           p.ID,
 		KeuskupanID:  p.KeuskupanID,
@@ -613,6 +638,10 @@ func toParokiResponse(p *ent.Paroki) domain.ParokiResponse {
 		Latitude:     p.Latitude,
 		Longitude:    p.Longitude,
 		StatusParoki: p.StatusParoki,
+		LogoS3Key:    p.LogoS3Key,
+		LogoURL:      logoURL,
+		CoverS3Key:   p.CoverS3Key,
+		CoverURL:     coverURL,
 		Active:       p.Active,
 		CreatedAt:    p.CreatedAt,
 		UpdatedAt:    p.UpdatedAt,

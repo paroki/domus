@@ -45,6 +45,10 @@ const (
 	FieldName = "name"
 	// FieldDescription holds the string denoting the description field in the database.
 	FieldDescription = "description"
+	// FieldLogoS3Key holds the string denoting the logo_s3_key field in the database.
+	FieldLogoS3Key = "logo_s3_key"
+	// FieldCoverS3Key holds the string denoting the cover_s3_key field in the database.
+	FieldCoverS3Key = "cover_s3_key"
 	// FieldActive holds the string denoting the active field in the database.
 	FieldActive = "active"
 	// FieldWhatsappGroupJid holds the string denoting the whatsapp_group_jid field in the database.
@@ -126,6 +130,8 @@ var Columns = []string{
 	FieldSlug,
 	FieldName,
 	FieldDescription,
+	FieldLogoS3Key,
+	FieldCoverS3Key,
 	FieldActive,
 	FieldWhatsappGroupJid,
 	FieldWhatsappLinkedAt,
@@ -273,6 +279,16 @@ func ByName(opts ...sql.OrderTermOption) OrderOption {
 // ByDescription orders the results by the description field.
 func ByDescription(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldDescription, opts...).ToFunc()
+}
+
+// ByLogoS3Key orders the results by the logo_s3_key field.
+func ByLogoS3Key(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldLogoS3Key, opts...).ToFunc()
+}
+
+// ByCoverS3Key orders the results by the cover_s3_key field.
+func ByCoverS3Key(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldCoverS3Key, opts...).ToFunc()
 }
 
 // ByActive orders the results by the active field.

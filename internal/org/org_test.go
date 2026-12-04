@@ -3,6 +3,7 @@ package org_test
 import (
 	"context"
 	"fmt"
+	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -26,6 +27,7 @@ import (
 	"github.com/paroki/domus/internal/platform/authz"
 	"github.com/paroki/domus/internal/platform/crypt"
 	"github.com/paroki/domus/internal/platform/gowa"
+	"github.com/paroki/domus/internal/platform/s3x"
 	"github.com/paroki/domus/internal/ref"
 	refdomain "github.com/paroki/domus/internal/ref/domain"
 	"github.com/paroki/domus/internal/tenant"
@@ -1753,4 +1755,160 @@ func (s *OrgFeatureSuite) TestWhatsAppBindingPromptUnlinkAndNotifier() {
 	s.Nil(rowB.WhatsappGroupJid)
 	s.Nil(rowB.WhatsappBindCode)
 	s.Nil(rowB.WhatsappBindCodeExpiresAt)
+}
+
+func (s *OrgFeatureSuite) TestOrgMediaUploadAndProfileImages() {
+	ctx := context.Background()
+	s.loginViaOTP("super@paroki.org")
+
+	s.Request("/api/ref/keuskupan", http.MethodPost, refdomain.CreateKeuskupanRequest{Kode: 91, Slug: "kaj-media", Nama: "KAJ Media"})
+	s.Created()
+	keuskupan := testutil.DecodeAs[refdomain.KeuskupanResponse](s).Data
+
+	s.Request("/api/ref/paroki", http.MethodPost, refdomain.CreateParokiRequest{
+		KeuskupanID: keuskupan.ID,
+		Kode:        910,
+		Slug:        "paroki-media",
+		Nama:        "Paroki Media",
+	})
+	s.Created()
+	paroki := testutil.DecodeAs[refdomain.ParokiResponse](s).Data
+
+	s.Request("/api/tenant/tenants", http.MethodPost, tenantdomain.CreateTenantRequest{
+		ScopeType:   "paroki",
+		KeuskupanID: keuskupan.ID,
+		ParokiID:    &paroki.ID,
+	})
+	s.Created()
+	t := testutil.DecodeAs[tenantdomain.TenantResponse](s).Data
+
+	s.Request(fmt.Sprintf("/api/tenant/tenants/%s/members", t.ID), http.MethodPost, tenantdomain.AddTenantMemberRequest{
+		Email: "parokiadmin-media@paroki.org",
+		Name:  "Paroki Admin Media",
+		Role:  "admin",
+	})
+	s.Created()
+
+	s.Request(fmt.Sprintf("/api/tenant/tenants/%s/members", t.ID), http.MethodPost, tenantdomain.AddTenantMemberRequest{
+		Email: "member-media@paroki.org",
+		Name:  "Plain Member",
+		Role:  "member",
+	})
+	s.Created()
+
+	s.loginViaOTP("parokiadmin-media@paroki.org")
+	s.SetHeader("X-Paroki-Id", paroki.ID.String())
+
+	s.Request("/api/orgs", http.MethodPost, domain.CreateOrganizationRequest{
+		Jenis: "komunitas",
+		Code:  101,
+		Slug:  "omk-media",
+		Name:  "OMK Media",
+	})
+	s.Created()
+	org1 := testutil.DecodeAs[domain.OrganizationResponse](s).Data
+
+	pngBytes := []byte{0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44, 0x52}
+
+	// Unconfigured S3 -> 422 ORG_STORAGE_UNCONFIGURED.
+	s.RequestMultipart(fmt.Sprintf("/api/orgs/%s/media/upload?kind=logo", org1.ID), http.MethodPost, "file", "logo.png", pngBytes)
+	s.UnprocessableEntity()
+	s.Equal("ORG_STORAGE_UNCONFIGURED", s.GetErrorResponse().Error.Code)
+
+	var putCount int
+	var lastPutPath string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPut {
+			putCount++
+			lastPutPath = r.URL.Path
+			_, _ = io.ReadAll(r.Body)
+			w.WriteHeader(http.StatusOK)
+			return
+		}
+		w.WriteHeader(http.StatusNotFound)
+	}))
+	defer srv.Close()
+
+	s3Client, err := s3x.New(s3x.Config{
+		Endpoint:        srv.URL,
+		Region:          "us-east-1",
+		Bucket:          "domus-media",
+		AccessKeyID:     "AKIA123",
+		SecretAccessKey: "secret123",
+		ForcePathStyle:  true,
+	})
+	s.Require().NoError(err)
+	s.orgFeature.SetS3Client(s3Client)
+	defer s.orgFeature.SetS3Client(nil)
+
+	// Non-admin member cannot upload -> 403.
+	s.loginViaOTP("member-media@paroki.org")
+	s.SetHeader("X-Paroki-Id", paroki.ID.String())
+	s.RequestMultipart(fmt.Sprintf("/api/orgs/%s/media/upload?kind=logo", org1.ID), http.MethodPost, "file", "logo.png", pngBytes)
+	s.Forbidden()
+
+	// Paroki admin uploads logo -> 201, key = orgs/<orgID>/static/logo.png.
+	s.loginViaOTP("parokiadmin-media@paroki.org")
+	s.SetHeader("X-Paroki-Id", paroki.ID.String())
+	s.RequestMultipart(fmt.Sprintf("/api/orgs/%s/media/upload?kind=logo", org1.ID), http.MethodPost, "file", "logo.png", pngBytes)
+	s.Created()
+	upLogo := testutil.DecodeAs[domain.UploadOrgMediaResponse](s).Data
+	s.Equal("logo", upLogo.Kind)
+	s.Equal(fmt.Sprintf("orgs/%s/static/logo.png", org1.ID), upLogo.S3Key)
+	s.Equal("image/png", upLogo.MimeType)
+	s.Contains(upLogo.ViewURL, "X-Amz-Signature=")
+	s.Equal(1, putCount)
+	s.Equal("/domus-media/"+upLogo.S3Key, lastPutPath)
+
+	// Invalid MIME -> 422 INVALID_MIME.
+	s.RequestMultipart(fmt.Sprintf("/api/orgs/%s/media/upload?kind=cover", org1.ID), http.MethodPost, "file", "evil.html", []byte("<html>nope</html>"))
+	s.UnprocessableEntity()
+	s.Equal("INVALID_MIME", s.GetErrorResponse().Error.Details[0].Code)
+
+	// Invalid kind -> 422 INVALID_KIND.
+	s.RequestMultipart(fmt.Sprintf("/api/orgs/%s/media/upload?kind=banner", org1.ID), http.MethodPost, "file", "cover.png", pngBytes)
+	s.UnprocessableEntity()
+	s.Equal("INVALID_KIND", s.GetErrorResponse().Error.Details[0].Code)
+
+	// Upload cover -> 201, key = orgs/<orgID>/static/cover.png.
+	s.RequestMultipart(fmt.Sprintf("/api/orgs/%s/media/upload?kind=cover", org1.ID), http.MethodPost, "file", "cover.png", pngBytes)
+	s.Created()
+	upCover := testutil.DecodeAs[domain.UploadOrgMediaResponse](s).Data
+	s.Equal(fmt.Sprintf("orgs/%s/static/cover.png", org1.ID), upCover.S3Key)
+
+	// Cross-org S3 key rejected on PATCH -> 422 INVALID_S3_KEY.
+	badKey := fmt.Sprintf("orgs/%s/static/logo.png", uuid.New())
+	s.Request(fmt.Sprintf("/api/orgs/%s", org1.ID), http.MethodPatch, domain.UpdateOrganizationRequest{
+		LogoS3Key: &badKey,
+	})
+	s.UnprocessableEntity()
+	s.Equal("INVALID_S3_KEY", s.GetErrorResponse().Error.Details[0].Code)
+
+	// Save valid logoS3Key and coverS3Key -> resolved logoUrl and coverUrl returned.
+	s.Request(fmt.Sprintf("/api/orgs/%s", org1.ID), http.MethodPatch, domain.UpdateOrganizationRequest{
+		LogoS3Key:  &upLogo.S3Key,
+		CoverS3Key: &upCover.S3Key,
+	})
+	s.OK()
+	patched := testutil.DecodeAs[domain.OrganizationResponse](s).Data
+	s.Require().NotNil(patched.LogoS3Key)
+	s.Equal(upLogo.S3Key, *patched.LogoS3Key)
+	s.Require().NotNil(patched.LogoURL)
+	s.Contains(*patched.LogoURL, upLogo.S3Key)
+	s.Require().NotNil(patched.CoverS3Key)
+	s.Equal(upCover.S3Key, *patched.CoverS3Key)
+	s.Require().NotNil(patched.CoverURL)
+	s.Contains(*patched.CoverURL, upCover.S3Key)
+
+	// Clear logoS3Key with empty string.
+	empty := ""
+	s.Request(fmt.Sprintf("/api/orgs/%s", org1.ID), http.MethodPatch, domain.UpdateOrganizationRequest{
+		LogoS3Key: &empty,
+	})
+	s.OK()
+	cleared := testutil.DecodeAs[domain.OrganizationResponse](s).Data
+	s.Nil(cleared.LogoS3Key)
+	s.Nil(cleared.LogoURL)
+	s.Require().NotNil(cleared.CoverS3Key)
+	_ = ctx
 }

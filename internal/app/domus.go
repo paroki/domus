@@ -300,6 +300,8 @@ func wireFeatures(
 		eventFeature.SetS3Client(s3Client)
 		umatFeature.SetS3Client(s3Client)
 		agentFeature.SetS3Client(s3Client)
+		orgFeature.SetS3Client(s3Client)
+		refFeature.SetS3Client(s3Client)
 	}
 
 	seedFeature := seed.NewFeature(

@@ -46,6 +46,10 @@ type Organization struct {
 	Name string `json:"name,omitempty"`
 	// Description holds the value of the "description" field.
 	Description *string `json:"description,omitempty"`
+	// LogoS3Key holds the value of the "logo_s3_key" field.
+	LogoS3Key *string `json:"logo_s3_key,omitempty"`
+	// CoverS3Key holds the value of the "cover_s3_key" field.
+	CoverS3Key *string `json:"cover_s3_key,omitempty"`
 	// Active holds the value of the "active" field.
 	Active bool `json:"active,omitempty"`
 	// WhatsappGroupJid holds the value of the "whatsapp_group_jid" field.
@@ -150,7 +154,7 @@ func (*Organization) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullBool)
 		case organization.FieldCode:
 			values[i] = new(sql.NullInt64)
-		case organization.FieldJenis, organization.FieldSlug, organization.FieldName, organization.FieldDescription, organization.FieldWhatsappGroupJid, organization.FieldWhatsappBindCode, organization.FieldWhatsappAgentPrompt:
+		case organization.FieldJenis, organization.FieldSlug, organization.FieldName, organization.FieldDescription, organization.FieldLogoS3Key, organization.FieldCoverS3Key, organization.FieldWhatsappGroupJid, organization.FieldWhatsappBindCode, organization.FieldWhatsappAgentPrompt:
 			values[i] = new(sql.NullString)
 		case organization.FieldCreatedAt, organization.FieldUpdatedAt, organization.FieldDeletedAt, organization.FieldWhatsappLinkedAt, organization.FieldWhatsappBindCodeExpiresAt:
 			values[i] = new(sql.NullTime)
@@ -267,6 +271,20 @@ func (_m *Organization) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.Description = new(string)
 				*_m.Description = value.String
+			}
+		case organization.FieldLogoS3Key:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field logo_s3_key", values[i])
+			} else if value.Valid {
+				_m.LogoS3Key = new(string)
+				*_m.LogoS3Key = value.String
+			}
+		case organization.FieldCoverS3Key:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field cover_s3_key", values[i])
+			} else if value.Valid {
+				_m.CoverS3Key = new(string)
+				*_m.CoverS3Key = value.String
 			}
 		case organization.FieldActive:
 			if value, ok := values[i].(*sql.NullBool); !ok {
@@ -428,6 +446,16 @@ func (_m *Organization) String() string {
 	builder.WriteString(", ")
 	if v := _m.Description; v != nil {
 		builder.WriteString("description=")
+		builder.WriteString(*v)
+	}
+	builder.WriteString(", ")
+	if v := _m.LogoS3Key; v != nil {
+		builder.WriteString("logo_s3_key=")
+		builder.WriteString(*v)
+	}
+	builder.WriteString(", ")
+	if v := _m.CoverS3Key; v != nil {
+		builder.WriteString("cover_s3_key=")
 		builder.WriteString(*v)
 	}
 	builder.WriteString(", ")

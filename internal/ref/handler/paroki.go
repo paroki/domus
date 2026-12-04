@@ -1,6 +1,8 @@
 package handler
 
 import (
+	"io"
+
 	"github.com/gofiber/fiber/v3"
 	"github.com/google/uuid"
 	"github.com/paroki/domus/internal/platform/authx"
@@ -174,4 +176,66 @@ func (h *Handler) DeleteParoki(c fiber.Ctx) error {
 		return err
 	}
 	return httpx.NoContent(c)
+}
+
+// UploadParokiMedia uploads a parish logo or cover image to S3 object storage.
+//
+//	@Summary		Upload parish logo or cover
+//	@Description	Uploads a JPEG, PNG, or WebP image for a parish's logo or cover to S3 and returns the resolved S3 key and URLs.
+//	@ID				uploadParokiMedia
+//	@Tags			Ref
+//	@Accept			mpfd
+//	@Produce		json
+//	@Param			id		path		string	true	"Paroki UUID"
+//	@Param			kind	formData	string	true	"Media kind (logo or cover)"
+//	@Param			file	formData	file	true	"Image file (JPEG, PNG, WebP; max 10 MiB)"
+//	@Success		201		{object}	httpx.Envelope[domain.UploadParokiMediaResponse]
+//	@Failure		400		{object}	httpx.Envelope[any]
+//	@Failure		401		{object}	httpx.Envelope[any]
+//	@Failure		403		{object}	httpx.Envelope[any]
+//	@Failure		404		{object}	httpx.Envelope[any]
+//	@Failure		422		{object}	httpx.Envelope[any]
+//	@Router			/ref/paroki/{id}/media/upload [post]
+func (h *Handler) UploadParokiMedia(c fiber.Ctx) error {
+	p, ok := authx.FromContext(c.Context())
+	if !ok {
+		return httpx.Unauthorized("Authentication is required.")
+	}
+	id, err := uuid.Parse(c.Params("id"))
+	if err != nil {
+		return httpx.BadRequest("Invalid paroki ID.")
+	}
+	fh, err := c.FormFile("file")
+	if err != nil || fh == nil {
+		return domain.ValidationError("file", "REQUIRED", "File is required.")
+	}
+	if fh.Size > domain.MaxParokiMediaBytes {
+		return domain.ValidationError("file", "FILE_TOO_LARGE", "File exceeds 10 MiB maximum size.")
+	}
+	f, err := fh.Open()
+	if err != nil {
+		return httpx.BadRequest("Failed to read uploaded file.")
+	}
+	defer func() { _ = f.Close() }()
+
+	data, err := io.ReadAll(io.LimitReader(f, domain.MaxParokiMediaBytes+1))
+	if err != nil {
+		return httpx.BadRequest("Failed to read uploaded file.")
+	}
+	if len(data) == 0 {
+		return domain.ValidationError("file", "REQUIRED", "File is required.")
+	}
+	if len(data) > domain.MaxParokiMediaBytes {
+		return domain.ValidationError("file", "FILE_TOO_LARGE", "File exceeds 10 MiB maximum size.")
+	}
+
+	kind := c.FormValue("kind")
+	if kind == "" {
+		kind = c.Query("kind")
+	}
+	res, err := h.service.UploadParokiMedia(c.Context(), p, id, kind, data)
+	if err != nil {
+		return err
+	}
+	return httpx.Created(c, res)
 }

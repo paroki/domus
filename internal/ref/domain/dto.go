@@ -82,6 +82,11 @@ type UpdateKeuskupanRequest struct {
 	Active           *bool      `json:"active,omitempty"`
 }
 
+const (
+	// MaxParokiMediaBytes caps uploaded parish logo/cover images at 10 MiB.
+	MaxParokiMediaBytes = 10 << 20
+)
+
 // ParokiResponse is the public API representation of a Paroki.
 type ParokiResponse struct {
 	ID           uuid.UUID  `json:"id"`
@@ -105,9 +110,23 @@ type ParokiResponse struct {
 	Latitude     *float64   `json:"latitude,omitempty"`
 	Longitude    *float64   `json:"longitude,omitempty"`
 	StatusParoki *string    `json:"statusParoki,omitempty"`
+	LogoS3Key    *string    `json:"logoS3Key,omitempty"`
+	LogoURL      *string    `json:"logoUrl,omitempty"`
+	CoverS3Key   *string    `json:"coverS3Key,omitempty"`
+	CoverURL     *string    `json:"coverUrl,omitempty"`
 	Active       bool       `json:"active"`
 	CreatedAt    time.Time  `json:"createdAt"`
 	UpdatedAt    time.Time  `json:"updatedAt"`
+}
+
+// UploadParokiMediaResponse returns the S3 key and resolved URLs for an uploaded parish logo or cover.
+type UploadParokiMediaResponse struct {
+	Kind        string `json:"kind"`
+	S3Key       string `json:"s3Key"`
+	ViewURL     string `json:"viewUrl"`
+	DownloadURL string `json:"downloadUrl"`
+	MimeType    string `json:"mimeType"`
+	SizeBytes   int64  `json:"sizeBytes"`
 }
 
 // ParokiSearchFilter filters paroki search results.
@@ -176,6 +195,8 @@ type UpdateParokiRequest struct {
 	Longitude        *float64   `json:"longitude,omitempty"`
 	ClearCoordinates *bool      `json:"clearCoordinates,omitempty"`
 	StatusParoki     *string    `json:"statusParoki,omitempty"`
+	LogoS3Key        *string    `json:"logoS3Key,omitempty"`
+	CoverS3Key       *string    `json:"coverS3Key,omitempty"`
 	Active           *bool      `json:"active,omitempty"`
 }
 

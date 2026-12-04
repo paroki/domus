@@ -5,11 +5,13 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
 
 	"github.com/google/uuid"
 	"github.com/paroki/domus/ent"
 	"github.com/paroki/domus/internal/platform/authx"
 	"github.com/paroki/domus/internal/platform/authz"
+	"github.com/paroki/domus/internal/platform/s3x"
 	"github.com/paroki/domus/internal/ref/domain"
 	"github.com/paroki/domus/internal/ref/repo"
 )
@@ -43,6 +45,22 @@ type Service struct {
 	enforcer       *authz.Enforcer
 	klerusInUse    KlerusInUseChecker
 	lookupCheckers []LookupInUseChecker
+	s3Mu           sync.RWMutex
+	s3Client       *s3x.Client
+}
+
+// SetS3Client wires or hot-reloads the S3 object storage client.
+func (s *Service) SetS3Client(c *s3x.Client) {
+	s.s3Mu.Lock()
+	s.s3Client = c
+	s.s3Mu.Unlock()
+}
+
+func (s *Service) getS3Client() *s3x.Client {
+	s.s3Mu.RLock()
+	c := s.s3Client
+	s.s3Mu.RUnlock()
+	return c
 }
 
 // New constructs a ref Service.

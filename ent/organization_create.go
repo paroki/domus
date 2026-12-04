@@ -189,6 +189,34 @@ func (_c *OrganizationCreate) SetNillableDescription(v *string) *OrganizationCre
 	return _c
 }
 
+// SetLogoS3Key sets the "logo_s3_key" field.
+func (_c *OrganizationCreate) SetLogoS3Key(v string) *OrganizationCreate {
+	_c.mutation.SetLogoS3Key(v)
+	return _c
+}
+
+// SetNillableLogoS3Key sets the "logo_s3_key" field if the given value is not nil.
+func (_c *OrganizationCreate) SetNillableLogoS3Key(v *string) *OrganizationCreate {
+	if v != nil {
+		_c.SetLogoS3Key(*v)
+	}
+	return _c
+}
+
+// SetCoverS3Key sets the "cover_s3_key" field.
+func (_c *OrganizationCreate) SetCoverS3Key(v string) *OrganizationCreate {
+	_c.mutation.SetCoverS3Key(v)
+	return _c
+}
+
+// SetNillableCoverS3Key sets the "cover_s3_key" field if the given value is not nil.
+func (_c *OrganizationCreate) SetNillableCoverS3Key(v *string) *OrganizationCreate {
+	if v != nil {
+		_c.SetCoverS3Key(*v)
+	}
+	return _c
+}
+
 // SetActive sets the "active" field.
 func (_c *OrganizationCreate) SetActive(v bool) *OrganizationCreate {
 	_c.mutation.SetActive(v)
@@ -568,6 +596,14 @@ func (_c *OrganizationCreate) createSpec() (*Organization, *sqlgraph.CreateSpec)
 	if value, ok := _c.mutation.Description(); ok {
 		_spec.SetField(organization.FieldDescription, field.TypeString, value)
 		_node.Description = &value
+	}
+	if value, ok := _c.mutation.LogoS3Key(); ok {
+		_spec.SetField(organization.FieldLogoS3Key, field.TypeString, value)
+		_node.LogoS3Key = &value
+	}
+	if value, ok := _c.mutation.CoverS3Key(); ok {
+		_spec.SetField(organization.FieldCoverS3Key, field.TypeString, value)
+		_node.CoverS3Key = &value
 	}
 	if value, ok := _c.mutation.Active(); ok {
 		_spec.SetField(organization.FieldActive, field.TypeBool, value)

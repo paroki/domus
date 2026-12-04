@@ -2,8 +2,11 @@ package ref_test
 
 import (
 	"context"
+	"fmt"
+	"io"
 	"log/slog"
 	"net/http"
+	"net/http/httptest"
 	"testing"
 	"time"
 
@@ -13,6 +16,7 @@ import (
 	"github.com/paroki/domus/ent/umat"
 	"github.com/paroki/domus/ent/umatsakramen"
 	"github.com/paroki/domus/internal/platform/authz"
+	"github.com/paroki/domus/internal/platform/s3x"
 	"github.com/paroki/domus/internal/ref"
 	"github.com/paroki/domus/internal/ref/domain"
 	"github.com/paroki/domus/internal/user"
@@ -1247,4 +1251,109 @@ func (s *RefFeatureSuite) TestIssue328_AuditMixin_Enrichment_LookupValidation_An
 	})
 	s.OK()
 	s.Len(testutil.DecodeAs[[]domain.LookupResponse](s).Data, 1)
+}
+
+func (s *RefFeatureSuite) TestParokiMediaUploadAndProfileImages() {
+	s.loginViaOTP("admin@paroki.org")
+
+	s.Request("/api/ref/keuskupan", http.MethodPost, domain.CreateKeuskupanRequest{
+		Kode: 92,
+		Slug: "kaj-paroki-media",
+		Nama: "KAJ Paroki Media",
+	})
+	s.Created()
+	keuskupan := testutil.DecodeAs[domain.KeuskupanResponse](s).Data
+
+	s.Request("/api/ref/paroki", http.MethodPost, domain.CreateParokiRequest{
+		KeuskupanID: keuskupan.ID,
+		Kode:        920,
+		Slug:        "paroki-media-test",
+		Nama:        "Paroki Media Test",
+	})
+	s.Created()
+	paroki := testutil.DecodeAs[domain.ParokiResponse](s).Data
+
+	s.seedParokiAdmin(keuskupan.ID, paroki.ID, "padmin-media@paroki.org", "Paroki Admin")
+	s.loginViaOTP("padmin-media@paroki.org")
+
+	pngBytes := []byte{0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44, 0x52}
+
+	// Unconfigured S3 -> 422 REF_STORAGE_UNCONFIGURED.
+	s.RequestMultipart(fmt.Sprintf("/api/ref/paroki/%s/media/upload?kind=logo", paroki.ID), http.MethodPost, "file", "logo.png", pngBytes)
+	s.UnprocessableEntity()
+	s.Equal("REF_STORAGE_UNCONFIGURED", s.GetErrorResponse().Error.Code)
+
+	var putCount int
+	var lastPutPath string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPut {
+			putCount++
+			lastPutPath = r.URL.Path
+			_, _ = io.ReadAll(r.Body)
+			w.WriteHeader(http.StatusOK)
+			return
+		}
+		w.WriteHeader(http.StatusNotFound)
+	}))
+	defer srv.Close()
+
+	s3Client, err := s3x.New(s3x.Config{
+		Endpoint:        srv.URL,
+		Region:          "us-east-1",
+		Bucket:          "domus-media",
+		AccessKeyID:     "AKIA123",
+		SecretAccessKey: "secret123",
+		ForcePathStyle:  true,
+	})
+	s.Require().NoError(err)
+	s.refFeature.SetS3Client(s3Client)
+	defer s.refFeature.SetS3Client(nil)
+
+	// Paroki admin uploads logo & cover -> 201, key = parish/<parokiID>/static/<kind>.png.
+	s.RequestMultipart(fmt.Sprintf("/api/ref/paroki/%s/media/upload?kind=logo", paroki.ID), http.MethodPost, "file", "logo.png", pngBytes)
+	s.Created()
+	upLogo := testutil.DecodeAs[domain.UploadParokiMediaResponse](s).Data
+	s.Equal(fmt.Sprintf("parish/%s/static/logo.png", paroki.ID), upLogo.S3Key)
+	s.Equal(1, putCount)
+	s.Equal("/domus-media/"+upLogo.S3Key, lastPutPath)
+
+	s.RequestMultipart(fmt.Sprintf("/api/ref/paroki/%s/media/upload?kind=cover", paroki.ID), http.MethodPost, "file", "cover.png", pngBytes)
+	s.Created()
+	upCover := testutil.DecodeAs[domain.UploadParokiMediaResponse](s).Data
+	s.Equal(fmt.Sprintf("parish/%s/static/cover.png", paroki.ID), upCover.S3Key)
+
+	// Cross-paroki S3 key rejected on PATCH -> 422 INVALID_S3_KEY.
+	badKey := fmt.Sprintf("parish/%s/static/logo.png", uuid.New())
+	s.Request(fmt.Sprintf("/api/ref/paroki/%s", paroki.ID), http.MethodPatch, domain.UpdateParokiRequest{
+		LogoS3Key: &badKey,
+	})
+	s.UnprocessableEntity()
+	s.Equal("INVALID_S3_KEY", s.GetErrorResponse().Error.Details[0].Code)
+
+	// Paroki admin updates own logoS3Key & coverS3Key -> resolved logoUrl & coverUrl returned.
+	s.Request(fmt.Sprintf("/api/ref/paroki/%s", paroki.ID), http.MethodPatch, domain.UpdateParokiRequest{
+		LogoS3Key:  &upLogo.S3Key,
+		CoverS3Key: &upCover.S3Key,
+	})
+	s.OK()
+	patched := testutil.DecodeAs[domain.ParokiResponse](s).Data
+	s.Require().NotNil(patched.LogoS3Key)
+	s.Equal(upLogo.S3Key, *patched.LogoS3Key)
+	s.Require().NotNil(patched.LogoURL)
+	s.Contains(*patched.LogoURL, upLogo.S3Key)
+	s.Require().NotNil(patched.CoverS3Key)
+	s.Equal(upCover.S3Key, *patched.CoverS3Key)
+	s.Require().NotNil(patched.CoverURL)
+	s.Contains(*patched.CoverURL, upCover.S3Key)
+
+	// Clear logoS3Key with empty string.
+	empty := ""
+	s.Request(fmt.Sprintf("/api/ref/paroki/%s", paroki.ID), http.MethodPatch, domain.UpdateParokiRequest{
+		LogoS3Key: &empty,
+	})
+	s.OK()
+	cleared := testutil.DecodeAs[domain.ParokiResponse](s).Data
+	s.Nil(cleared.LogoS3Key)
+	s.Nil(cleared.LogoURL)
+	s.Require().NotNil(cleared.CoverS3Key)
 }

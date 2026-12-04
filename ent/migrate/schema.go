@@ -1505,6 +1505,8 @@ var (
 		{Name: "slug", Type: field.TypeString},
 		{Name: "name", Type: field.TypeString},
 		{Name: "description", Type: field.TypeString, Nullable: true},
+		{Name: "logo_s3_key", Type: field.TypeString, Nullable: true},
+		{Name: "cover_s3_key", Type: field.TypeString, Nullable: true},
 		{Name: "active", Type: field.TypeBool, Default: true},
 		{Name: "whatsapp_group_jid", Type: field.TypeString, Nullable: true},
 		{Name: "whatsapp_linked_at", Type: field.TypeTime, Nullable: true},
@@ -1521,7 +1523,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "orgs_orgs_children",
-				Columns:    []*schema.Column{OrgsColumns[20]},
+				Columns:    []*schema.Column{OrgsColumns[22]},
 				RefColumns: []*schema.Column{OrgsColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
@@ -1546,17 +1548,17 @@ var (
 			{
 				Name:    "organization_paroki_id_jenis_active",
 				Unique:  false,
-				Columns: []*schema.Column{OrgsColumns[6], OrgsColumns[9], OrgsColumns[14]},
+				Columns: []*schema.Column{OrgsColumns[6], OrgsColumns[9], OrgsColumns[16]},
 			},
 			{
 				Name:    "organization_paroki_id_parent_id",
 				Unique:  false,
-				Columns: []*schema.Column{OrgsColumns[6], OrgsColumns[20]},
+				Columns: []*schema.Column{OrgsColumns[6], OrgsColumns[22]},
 			},
 			{
 				Name:    "organization_parent_id",
 				Unique:  false,
-				Columns: []*schema.Column{OrgsColumns[20]},
+				Columns: []*schema.Column{OrgsColumns[22]},
 			},
 			{
 				Name:    "organization_paroki_id_wilayah_id",
@@ -1576,7 +1578,7 @@ var (
 			{
 				Name:    "orgs_whatsapp_group_jid_active_uq",
 				Unique:  true,
-				Columns: []*schema.Column{OrgsColumns[15]},
+				Columns: []*schema.Column{OrgsColumns[17]},
 				Annotation: &entsql.IndexAnnotation{
 					Where: "deleted_at IS NULL",
 				},
@@ -1584,7 +1586,7 @@ var (
 			{
 				Name:    "orgs_whatsapp_bind_code_active_uq",
 				Unique:  true,
-				Columns: []*schema.Column{OrgsColumns[17]},
+				Columns: []*schema.Column{OrgsColumns[19]},
 				Annotation: &entsql.IndexAnnotation{
 					Where: "whatsapp_bind_code IS NOT NULL AND deleted_at IS NULL",
 				},
@@ -1613,6 +1615,8 @@ var (
 		{Name: "latitude", Type: field.TypeFloat64, Nullable: true},
 		{Name: "longitude", Type: field.TypeFloat64, Nullable: true},
 		{Name: "status_paroki", Type: field.TypeString, Nullable: true},
+		{Name: "logo_s3_key", Type: field.TypeString, Nullable: true},
+		{Name: "cover_s3_key", Type: field.TypeString, Nullable: true},
 		{Name: "active", Type: field.TypeBool, Default: true},
 		{Name: "kecamatan_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "kelurahan_id", Type: field.TypeUUID, Nullable: true},
@@ -1629,37 +1633,37 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "ref_paroki_ref_kecamatan_paroki",
-				Columns:    []*schema.Column{RefParokiColumns[21]},
+				Columns:    []*schema.Column{RefParokiColumns[23]},
 				RefColumns: []*schema.Column{RefKecamatanColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 			{
 				Symbol:     "ref_paroki_ref_kelurahan_paroki",
-				Columns:    []*schema.Column{RefParokiColumns[22]},
+				Columns:    []*schema.Column{RefParokiColumns[24]},
 				RefColumns: []*schema.Column{RefKelurahanColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 			{
 				Symbol:     "ref_paroki_ref_keuskupan_paroki",
-				Columns:    []*schema.Column{RefParokiColumns[23]},
+				Columns:    []*schema.Column{RefParokiColumns[25]},
 				RefColumns: []*schema.Column{RefKeuskupanColumns[0]},
 				OnDelete:   schema.Restrict,
 			},
 			{
 				Symbol:     "ref_paroki_ref_kevikepan_paroki",
-				Columns:    []*schema.Column{RefParokiColumns[24]},
+				Columns:    []*schema.Column{RefParokiColumns[26]},
 				RefColumns: []*schema.Column{RefKevikepanColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 			{
 				Symbol:     "ref_paroki_ref_kota_paroki",
-				Columns:    []*schema.Column{RefParokiColumns[25]},
+				Columns:    []*schema.Column{RefParokiColumns[27]},
 				RefColumns: []*schema.Column{RefKotaColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 			{
 				Symbol:     "ref_paroki_ref_paroki_anak",
-				Columns:    []*schema.Column{RefParokiColumns[26]},
+				Columns:    []*schema.Column{RefParokiColumns[28]},
 				RefColumns: []*schema.Column{RefParokiColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
@@ -1684,32 +1688,32 @@ var (
 			{
 				Name:    "paroki_keuskupan_id_kevikepan_id_active",
 				Unique:  false,
-				Columns: []*schema.Column{RefParokiColumns[23], RefParokiColumns[24], RefParokiColumns[20]},
+				Columns: []*schema.Column{RefParokiColumns[25], RefParokiColumns[26], RefParokiColumns[22]},
 			},
 			{
 				Name:    "paroki_kevikepan_id",
 				Unique:  false,
-				Columns: []*schema.Column{RefParokiColumns[24]},
+				Columns: []*schema.Column{RefParokiColumns[26]},
 			},
 			{
 				Name:    "paroki_induk_id",
 				Unique:  false,
-				Columns: []*schema.Column{RefParokiColumns[26]},
+				Columns: []*schema.Column{RefParokiColumns[28]},
 			},
 			{
 				Name:    "paroki_kota_id",
 				Unique:  false,
-				Columns: []*schema.Column{RefParokiColumns[25]},
+				Columns: []*schema.Column{RefParokiColumns[27]},
 			},
 			{
 				Name:    "paroki_kecamatan_id",
 				Unique:  false,
-				Columns: []*schema.Column{RefParokiColumns[21]},
+				Columns: []*schema.Column{RefParokiColumns[23]},
 			},
 			{
 				Name:    "paroki_kelurahan_id",
 				Unique:  false,
-				Columns: []*schema.Column{RefParokiColumns[22]},
+				Columns: []*schema.Column{RefParokiColumns[24]},
 			},
 		},
 	}

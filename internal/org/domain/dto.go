@@ -6,6 +6,11 @@ import (
 	"github.com/google/uuid"
 )
 
+const (
+	// MaxOrgMediaBytes caps uploaded organization logo/cover images at 10 MiB.
+	MaxOrgMediaBytes = 10 << 20
+)
+
 // OrganizationResponse is the public API representation of an Organization.
 type OrganizationResponse struct {
 	ID                  uuid.UUID  `json:"id"`
@@ -18,6 +23,10 @@ type OrganizationResponse struct {
 	Slug                string     `json:"slug"`
 	Name                string     `json:"name"`
 	Description         *string    `json:"description,omitempty"`
+	LogoS3Key           *string    `json:"logoS3Key,omitempty"`
+	LogoURL             *string    `json:"logoUrl,omitempty"`
+	CoverS3Key          *string    `json:"coverS3Key,omitempty"`
+	CoverURL            *string    `json:"coverUrl,omitempty"`
 	Active              bool       `json:"active"`
 	WhatsAppGroupJID    *string    `json:"whatsappGroupJid,omitempty"`
 	WhatsAppLinkedAt    *time.Time `json:"whatsappLinkedAt,omitempty"`
@@ -25,6 +34,16 @@ type OrganizationResponse struct {
 	MyRole              *string    `json:"myRole,omitempty"`
 	CreatedAt           time.Time  `json:"createdAt"`
 	UpdatedAt           time.Time  `json:"updatedAt"`
+}
+
+// UploadOrgMediaResponse returns the S3 key and resolved URLs for an uploaded org logo or cover.
+type UploadOrgMediaResponse struct {
+	Kind        string `json:"kind"`
+	S3Key       string `json:"s3Key"`
+	ViewURL     string `json:"viewUrl"`
+	DownloadURL string `json:"downloadUrl"`
+	MimeType    string `json:"mimeType"`
+	SizeBytes   int64  `json:"sizeBytes"`
 }
 
 // OrganizationSearchFilter filters organization search results.
@@ -71,6 +90,8 @@ type UpdateOrganizationRequest struct {
 	Slug                *string    `json:"slug,omitempty"`
 	Name                *string    `json:"name,omitempty" validate:"omitempty,min=1"`
 	Description         *string    `json:"description,omitempty"`
+	LogoS3Key           *string    `json:"logoS3Key,omitempty"`
+	CoverS3Key          *string    `json:"coverS3Key,omitempty"`
 	Active              *bool      `json:"active,omitempty"`
 	WhatsAppAgentPrompt *string    `json:"whatsappAgentPrompt,omitempty"`
 }

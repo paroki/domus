@@ -3716,6 +3716,12 @@
                     "code": {
                         "type": "integer"
                     },
+                    "coverS3Key": {
+                        "type": "string"
+                    },
+                    "coverUrl": {
+                        "type": "string"
+                    },
                     "createdAt": {
                         "type": "string"
                     },
@@ -3729,6 +3735,12 @@
                         "type": "string"
                     },
                     "lingkunganId": {
+                        "type": "string"
+                    },
+                    "logoS3Key": {
+                        "type": "string"
+                    },
+                    "logoUrl": {
                         "type": "string"
                     },
                     "myRole": {
@@ -3812,6 +3824,12 @@
                     "alamat": {
                         "type": "string"
                     },
+                    "coverS3Key": {
+                        "type": "string"
+                    },
+                    "coverUrl": {
+                        "type": "string"
+                    },
                     "createdAt": {
                         "type": "string"
                     },
@@ -3850,6 +3868,12 @@
                     },
                     "latitude": {
                         "type": "number"
+                    },
+                    "logoS3Key": {
+                        "type": "string"
+                    },
+                    "logoUrl": {
+                        "type": "string"
                     },
                     "longitude": {
                         "type": "number"
@@ -6474,6 +6498,9 @@
                     "code": {
                         "type": "integer"
                     },
+                    "coverS3Key": {
+                        "type": "string"
+                    },
                     "description": {
                         "type": "string"
                     },
@@ -6487,6 +6514,9 @@
                         "type": "string"
                     },
                     "lingkunganId": {
+                        "type": "string"
+                    },
+                    "logoS3Key": {
                         "type": "string"
                     },
                     "name": {
@@ -6518,6 +6548,9 @@
                     },
                     "clearCoordinates": {
                         "type": "boolean"
+                    },
+                    "coverS3Key": {
+                        "type": "string"
                     },
                     "email": {
                         "type": "string"
@@ -6551,6 +6584,9 @@
                     },
                     "latitude": {
                         "type": "number"
+                    },
+                    "logoS3Key": {
+                        "type": "string"
                     },
                     "longitude": {
                         "type": "number"
@@ -6858,6 +6894,52 @@
                     },
                     "type": {
                         "type": "string"
+                    },
+                    "viewUrl": {
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
+            "domain.UploadOrgMediaResponse": {
+                "properties": {
+                    "downloadUrl": {
+                        "type": "string"
+                    },
+                    "kind": {
+                        "type": "string"
+                    },
+                    "mimeType": {
+                        "type": "string"
+                    },
+                    "s3Key": {
+                        "type": "string"
+                    },
+                    "sizeBytes": {
+                        "type": "integer"
+                    },
+                    "viewUrl": {
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
+            "domain.UploadParokiMediaResponse": {
+                "properties": {
+                    "downloadUrl": {
+                        "type": "string"
+                    },
+                    "kind": {
+                        "type": "string"
+                    },
+                    "mimeType": {
+                        "type": "string"
+                    },
+                    "s3Key": {
+                        "type": "string"
+                    },
+                    "sizeBytes": {
+                        "type": "integer"
                     },
                     "viewUrl": {
                         "type": "string"
@@ -8682,6 +8764,34 @@
                 "properties": {
                     "data": {
                         "$ref": "#/components/schemas/domain.UploadEventMediaResponse"
+                    },
+                    "error": {
+                        "$ref": "#/components/schemas/httpx.ErrorPayload"
+                    },
+                    "meta": {
+                        "$ref": "#/components/schemas/httpx.Meta"
+                    }
+                },
+                "type": "object"
+            },
+            "httpx.Envelope-domain_UploadOrgMediaResponse": {
+                "properties": {
+                    "data": {
+                        "$ref": "#/components/schemas/domain.UploadOrgMediaResponse"
+                    },
+                    "error": {
+                        "$ref": "#/components/schemas/httpx.ErrorPayload"
+                    },
+                    "meta": {
+                        "$ref": "#/components/schemas/httpx.Meta"
+                    }
+                },
+                "type": "object"
+            },
+            "httpx.Envelope-domain_UploadParokiMediaResponse": {
+                "properties": {
+                    "data": {
+                        "$ref": "#/components/schemas/domain.UploadParokiMediaResponse"
                     },
                     "error": {
                         "$ref": "#/components/schemas/httpx.ErrorPayload"
@@ -17241,6 +17351,115 @@
                 ]
             }
         },
+        "/orgs/{id}/media/upload": {
+            "post": {
+                "description": "Uploads a JPEG, PNG, or WebP image for an organization's logo or cover to S3 and returns the resolved S3 key and URLs.",
+                "operationId": "uploadOrgMedia",
+                "parameters": [
+                    {
+                        "description": "Organization UUID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "properties": {
+                                    "file": {
+                                        "description": "Image file (JPEG, PNG, WebP; max 10 MiB)",
+                                        "format": "binary",
+                                        "type": "string"
+                                    },
+                                    "kind": {
+                                        "description": "Media kind (logo or cover)",
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "kind",
+                                    "file"
+                                ],
+                                "type": "object"
+                            }
+                        }
+                    },
+                    "description": "Media kind (logo or cover)",
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-domain_UploadOrgMediaResponse"
+                                }
+                            }
+                        },
+                        "description": "Created"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Bad Request"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Forbidden"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Not Found"
+                    },
+                    "422": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Unprocessable Entity"
+                    }
+                },
+                "summary": "Upload organization logo or cover",
+                "tags": [
+                    "Org"
+                ]
+            }
+        },
         "/orgs/{id}/members": {
             "post": {
                 "description": "Adds a member to an organization with optional user onboarding (requires org:admin, or tenant:paroki-admin appointing admin).",
@@ -21044,6 +21263,115 @@
                     }
                 },
                 "summary": "Update paroki",
+                "tags": [
+                    "Ref"
+                ]
+            }
+        },
+        "/ref/paroki/{id}/media/upload": {
+            "post": {
+                "description": "Uploads a JPEG, PNG, or WebP image for a parish's logo or cover to S3 and returns the resolved S3 key and URLs.",
+                "operationId": "uploadParokiMedia",
+                "parameters": [
+                    {
+                        "description": "Paroki UUID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "properties": {
+                                    "file": {
+                                        "description": "Image file (JPEG, PNG, WebP; max 10 MiB)",
+                                        "format": "binary",
+                                        "type": "string"
+                                    },
+                                    "kind": {
+                                        "description": "Media kind (logo or cover)",
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "kind",
+                                    "file"
+                                ],
+                                "type": "object"
+                            }
+                        }
+                    },
+                    "description": "Media kind (logo or cover)",
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-domain_UploadParokiMediaResponse"
+                                }
+                            }
+                        },
+                        "description": "Created"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Bad Request"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Forbidden"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Not Found"
+                    },
+                    "422": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Unprocessable Entity"
+                    }
+                },
+                "summary": "Upload parish logo or cover",
                 "tags": [
                     "Ref"
                 ]

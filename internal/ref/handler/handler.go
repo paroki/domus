@@ -76,6 +76,7 @@ func (h *Handler) Register(
 	paroki.Post("", h.CreateParoki)
 	paroki.Patch("/:id", h.UpdateParoki)
 	paroki.Delete("/:id", h.DeleteParoki)
+	paroki.Post("/:id/media/upload", h.UploadParokiMedia)
 
 	lookups := api.Group("/ref/lookups", authMW, requireAuth)
 	lookups.Post("/search", requireMasterDataRead, h.SearchLookups)

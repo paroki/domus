@@ -43,6 +43,8 @@ func (Organization) Fields() []ent.Field {
 		field.String("slug").NotEmpty(),
 		field.String("name").NotEmpty(),
 		field.String("description").Optional().Nillable(),
+		field.String("logo_s3_key").Optional().Nillable(),
+		field.String("cover_s3_key").Optional().Nillable(),
 		field.Bool("active").Default(true),
 		field.String("whatsapp_group_jid").Optional().Nillable(),
 		field.Time("whatsapp_linked_at").Optional().Nillable(),

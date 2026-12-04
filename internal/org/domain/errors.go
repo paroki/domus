@@ -23,6 +23,7 @@ var (
 	ErrWhatsAppBindCodeInvalid    = errx.Invalid("WHATSAPP_BIND_CODE_INVALID", "WhatsApp bind code is invalid or expired.")
 	ErrWhatsAppGroupAlreadyLinked = errx.Conflict("WHATSAPP_GROUP_ALREADY_LINKED", "This organization or WhatsApp group is already linked.")
 	ErrWhatsAppPromptTooLong      = errx.New(errx.KindValidation, "WHATSAPP_PROMPT_TOO_LONG", "WhatsApp agent prompt must not exceed 2,000 characters.")
+	ErrStorageUnconfigured        = errx.New(errx.KindValidation, "ORG_STORAGE_UNCONFIGURED", "S3 storage is not configured in System Settings.")
 )
 
 // ValidationError constructs a 422 VALIDATION_ERROR domain error for a single field.

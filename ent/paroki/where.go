@@ -181,6 +181,16 @@ func StatusParoki(v string) predicate.Paroki {
 	return predicate.Paroki(sql.FieldEQ(FieldStatusParoki, v))
 }
 
+// LogoS3Key applies equality check predicate on the "logo_s3_key" field. It's identical to LogoS3KeyEQ.
+func LogoS3Key(v string) predicate.Paroki {
+	return predicate.Paroki(sql.FieldEQ(FieldLogoS3Key, v))
+}
+
+// CoverS3Key applies equality check predicate on the "cover_s3_key" field. It's identical to CoverS3KeyEQ.
+func CoverS3Key(v string) predicate.Paroki {
+	return predicate.Paroki(sql.FieldEQ(FieldCoverS3Key, v))
+}
+
 // Active applies equality check predicate on the "active" field. It's identical to ActiveEQ.
 func Active(v bool) predicate.Paroki {
 	return predicate.Paroki(sql.FieldEQ(FieldActive, v))
@@ -1529,6 +1539,156 @@ func StatusParokiEqualFold(v string) predicate.Paroki {
 // StatusParokiContainsFold applies the ContainsFold predicate on the "status_paroki" field.
 func StatusParokiContainsFold(v string) predicate.Paroki {
 	return predicate.Paroki(sql.FieldContainsFold(FieldStatusParoki, v))
+}
+
+// LogoS3KeyEQ applies the EQ predicate on the "logo_s3_key" field.
+func LogoS3KeyEQ(v string) predicate.Paroki {
+	return predicate.Paroki(sql.FieldEQ(FieldLogoS3Key, v))
+}
+
+// LogoS3KeyNEQ applies the NEQ predicate on the "logo_s3_key" field.
+func LogoS3KeyNEQ(v string) predicate.Paroki {
+	return predicate.Paroki(sql.FieldNEQ(FieldLogoS3Key, v))
+}
+
+// LogoS3KeyIn applies the In predicate on the "logo_s3_key" field.
+func LogoS3KeyIn(vs ...string) predicate.Paroki {
+	return predicate.Paroki(sql.FieldIn(FieldLogoS3Key, vs...))
+}
+
+// LogoS3KeyNotIn applies the NotIn predicate on the "logo_s3_key" field.
+func LogoS3KeyNotIn(vs ...string) predicate.Paroki {
+	return predicate.Paroki(sql.FieldNotIn(FieldLogoS3Key, vs...))
+}
+
+// LogoS3KeyGT applies the GT predicate on the "logo_s3_key" field.
+func LogoS3KeyGT(v string) predicate.Paroki {
+	return predicate.Paroki(sql.FieldGT(FieldLogoS3Key, v))
+}
+
+// LogoS3KeyGTE applies the GTE predicate on the "logo_s3_key" field.
+func LogoS3KeyGTE(v string) predicate.Paroki {
+	return predicate.Paroki(sql.FieldGTE(FieldLogoS3Key, v))
+}
+
+// LogoS3KeyLT applies the LT predicate on the "logo_s3_key" field.
+func LogoS3KeyLT(v string) predicate.Paroki {
+	return predicate.Paroki(sql.FieldLT(FieldLogoS3Key, v))
+}
+
+// LogoS3KeyLTE applies the LTE predicate on the "logo_s3_key" field.
+func LogoS3KeyLTE(v string) predicate.Paroki {
+	return predicate.Paroki(sql.FieldLTE(FieldLogoS3Key, v))
+}
+
+// LogoS3KeyContains applies the Contains predicate on the "logo_s3_key" field.
+func LogoS3KeyContains(v string) predicate.Paroki {
+	return predicate.Paroki(sql.FieldContains(FieldLogoS3Key, v))
+}
+
+// LogoS3KeyHasPrefix applies the HasPrefix predicate on the "logo_s3_key" field.
+func LogoS3KeyHasPrefix(v string) predicate.Paroki {
+	return predicate.Paroki(sql.FieldHasPrefix(FieldLogoS3Key, v))
+}
+
+// LogoS3KeyHasSuffix applies the HasSuffix predicate on the "logo_s3_key" field.
+func LogoS3KeyHasSuffix(v string) predicate.Paroki {
+	return predicate.Paroki(sql.FieldHasSuffix(FieldLogoS3Key, v))
+}
+
+// LogoS3KeyIsNil applies the IsNil predicate on the "logo_s3_key" field.
+func LogoS3KeyIsNil() predicate.Paroki {
+	return predicate.Paroki(sql.FieldIsNull(FieldLogoS3Key))
+}
+
+// LogoS3KeyNotNil applies the NotNil predicate on the "logo_s3_key" field.
+func LogoS3KeyNotNil() predicate.Paroki {
+	return predicate.Paroki(sql.FieldNotNull(FieldLogoS3Key))
+}
+
+// LogoS3KeyEqualFold applies the EqualFold predicate on the "logo_s3_key" field.
+func LogoS3KeyEqualFold(v string) predicate.Paroki {
+	return predicate.Paroki(sql.FieldEqualFold(FieldLogoS3Key, v))
+}
+
+// LogoS3KeyContainsFold applies the ContainsFold predicate on the "logo_s3_key" field.
+func LogoS3KeyContainsFold(v string) predicate.Paroki {
+	return predicate.Paroki(sql.FieldContainsFold(FieldLogoS3Key, v))
+}
+
+// CoverS3KeyEQ applies the EQ predicate on the "cover_s3_key" field.
+func CoverS3KeyEQ(v string) predicate.Paroki {
+	return predicate.Paroki(sql.FieldEQ(FieldCoverS3Key, v))
+}
+
+// CoverS3KeyNEQ applies the NEQ predicate on the "cover_s3_key" field.
+func CoverS3KeyNEQ(v string) predicate.Paroki {
+	return predicate.Paroki(sql.FieldNEQ(FieldCoverS3Key, v))
+}
+
+// CoverS3KeyIn applies the In predicate on the "cover_s3_key" field.
+func CoverS3KeyIn(vs ...string) predicate.Paroki {
+	return predicate.Paroki(sql.FieldIn(FieldCoverS3Key, vs...))
+}
+
+// CoverS3KeyNotIn applies the NotIn predicate on the "cover_s3_key" field.
+func CoverS3KeyNotIn(vs ...string) predicate.Paroki {
+	return predicate.Paroki(sql.FieldNotIn(FieldCoverS3Key, vs...))
+}
+
+// CoverS3KeyGT applies the GT predicate on the "cover_s3_key" field.
+func CoverS3KeyGT(v string) predicate.Paroki {
+	return predicate.Paroki(sql.FieldGT(FieldCoverS3Key, v))
+}
+
+// CoverS3KeyGTE applies the GTE predicate on the "cover_s3_key" field.
+func CoverS3KeyGTE(v string) predicate.Paroki {
+	return predicate.Paroki(sql.FieldGTE(FieldCoverS3Key, v))
+}
+
+// CoverS3KeyLT applies the LT predicate on the "cover_s3_key" field.
+func CoverS3KeyLT(v string) predicate.Paroki {
+	return predicate.Paroki(sql.FieldLT(FieldCoverS3Key, v))
+}
+
+// CoverS3KeyLTE applies the LTE predicate on the "cover_s3_key" field.
+func CoverS3KeyLTE(v string) predicate.Paroki {
+	return predicate.Paroki(sql.FieldLTE(FieldCoverS3Key, v))
+}
+
+// CoverS3KeyContains applies the Contains predicate on the "cover_s3_key" field.
+func CoverS3KeyContains(v string) predicate.Paroki {
+	return predicate.Paroki(sql.FieldContains(FieldCoverS3Key, v))
+}
+
+// CoverS3KeyHasPrefix applies the HasPrefix predicate on the "cover_s3_key" field.
+func CoverS3KeyHasPrefix(v string) predicate.Paroki {
+	return predicate.Paroki(sql.FieldHasPrefix(FieldCoverS3Key, v))
+}
+
+// CoverS3KeyHasSuffix applies the HasSuffix predicate on the "cover_s3_key" field.
+func CoverS3KeyHasSuffix(v string) predicate.Paroki {
+	return predicate.Paroki(sql.FieldHasSuffix(FieldCoverS3Key, v))
+}
+
+// CoverS3KeyIsNil applies the IsNil predicate on the "cover_s3_key" field.
+func CoverS3KeyIsNil() predicate.Paroki {
+	return predicate.Paroki(sql.FieldIsNull(FieldCoverS3Key))
+}
+
+// CoverS3KeyNotNil applies the NotNil predicate on the "cover_s3_key" field.
+func CoverS3KeyNotNil() predicate.Paroki {
+	return predicate.Paroki(sql.FieldNotNull(FieldCoverS3Key))
+}
+
+// CoverS3KeyEqualFold applies the EqualFold predicate on the "cover_s3_key" field.
+func CoverS3KeyEqualFold(v string) predicate.Paroki {
+	return predicate.Paroki(sql.FieldEqualFold(FieldCoverS3Key, v))
+}
+
+// CoverS3KeyContainsFold applies the ContainsFold predicate on the "cover_s3_key" field.
+func CoverS3KeyContainsFold(v string) predicate.Paroki {
+	return predicate.Paroki(sql.FieldContainsFold(FieldCoverS3Key, v))
 }
 
 // ActiveEQ applies the EQ predicate on the "active" field.

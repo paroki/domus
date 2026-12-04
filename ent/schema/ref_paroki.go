@@ -54,6 +54,8 @@ func (Paroki) Fields() []ent.Field {
 		field.Float("latitude").Optional().Nillable(),
 		field.Float("longitude").Optional().Nillable(),
 		field.String("status_paroki").Optional().Nillable(),
+		field.String("logo_s3_key").Optional().Nillable(),
+		field.String("cover_s3_key").Optional().Nillable(),
 		field.Bool("active").Default(true),
 	}
 }

@@ -167,7 +167,7 @@ func (s *Service) GetByWhatsAppGroupJID(ctx context.Context, groupJID string) (*
 	if err != nil {
 		return nil, err
 	}
-	res := toOrgResponse(row, nil)
+	res := s.toOrgResponse(row, nil)
 	return &res, nil
 }
 
