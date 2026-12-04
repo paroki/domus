@@ -366,6 +366,8 @@ var (
 		{Name: "series_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "recurrence_freq", Type: field.TypeEnum, Nullable: true, Enums: []string{"daily", "weekly", "monthly"}},
 		{Name: "recurrence_interval", Type: field.TypeInt, Nullable: true},
+		{Name: "recurrence_by_weekday", Type: field.TypeJSON, Nullable: true},
+		{Name: "recurrence_week_of_month", Type: field.TypeInt, Nullable: true},
 		{Name: "recurrence_until", Type: field.TypeTime, Nullable: true},
 		{Name: "series_index", Type: field.TypeInt, Nullable: true},
 		{Name: "series_count", Type: field.TypeInt, Nullable: true},
@@ -416,12 +418,12 @@ var (
 			{
 				Name:    "event_paroki_id_setlist_id",
 				Unique:  false,
-				Columns: []*schema.Column{EventsColumns[6], EventsColumns[29]},
+				Columns: []*schema.Column{EventsColumns[6], EventsColumns[31]},
 			},
 			{
 				Name:    "event_paroki_id_place_id",
 				Unique:  false,
-				Columns: []*schema.Column{EventsColumns[6], EventsColumns[30]},
+				Columns: []*schema.Column{EventsColumns[6], EventsColumns[32]},
 			},
 			{
 				Name:    "event_paroki_id_created_at_id",

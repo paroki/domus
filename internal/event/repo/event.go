@@ -13,33 +13,38 @@ import (
 	"github.com/paroki/domus/ent/schema"
 )
 
+// advisoryLockNamespaceEvent namespaces pg_advisory_xact_lock keys for the event feature.
+const advisoryLockNamespaceEvent = int32(1)
+
 // CreateEventInput holds fields for creating an Event.
 type CreateEventInput struct {
-	ParokiID           uuid.UUID
-	OrgID              *uuid.UUID
-	CreatedBy          uuid.UUID
-	Title              string
-	Jenis              *string
-	Description        *string
-	Note               *string
-	Location           *string
-	LocationURL        *string
-	PlaceID            *uuid.UUID
-	CoverURL           *string
-	CoverS3Key         *string
-	Attachments        []schema.EventAttachmentItem
-	StartAt            time.Time
-	EndAt              time.Time
-	Visibility         event.Visibility
-	RsvpEnabled        bool
-	RsvpDeadline       *time.Time
-	SeriesID           *uuid.UUID
-	RecurrenceFreq     *event.RecurrenceFreq
-	RecurrenceInterval *int
-	RecurrenceUntil    *time.Time
-	SeriesIndex        *int
-	SeriesCount        *int
-	SetlistID          *uuid.UUID
+	ParokiID              uuid.UUID
+	OrgID                 *uuid.UUID
+	CreatedBy             uuid.UUID
+	Title                 string
+	Jenis                 *string
+	Description           *string
+	Note                  *string
+	Location              *string
+	LocationURL           *string
+	PlaceID               *uuid.UUID
+	CoverURL              *string
+	CoverS3Key            *string
+	Attachments           []schema.EventAttachmentItem
+	StartAt               time.Time
+	EndAt                 time.Time
+	Visibility            event.Visibility
+	RsvpEnabled           bool
+	RsvpDeadline          *time.Time
+	SeriesID              *uuid.UUID
+	RecurrenceFreq        *event.RecurrenceFreq
+	RecurrenceInterval    *int
+	RecurrenceByWeekday   []string
+	RecurrenceWeekOfMonth *int
+	RecurrenceUntil       *time.Time
+	SeriesIndex           *int
+	SeriesCount           *int
+	SetlistID             *uuid.UUID
 }
 
 // SearchEventsInput holds query filters and pagination for SearchEvents.
@@ -234,6 +239,12 @@ func (r *Repository) buildEventCreate(in CreateEventInput) *ent.EventCreate {
 	if in.RecurrenceInterval != nil {
 		q.SetRecurrenceInterval(*in.RecurrenceInterval)
 	}
+	if len(in.RecurrenceByWeekday) > 0 {
+		q.SetRecurrenceByWeekday(in.RecurrenceByWeekday)
+	}
+	if in.RecurrenceWeekOfMonth != nil {
+		q.SetRecurrenceWeekOfMonth(*in.RecurrenceWeekOfMonth)
+	}
 	if in.RecurrenceUntil != nil {
 		q.SetRecurrenceUntil(in.RecurrenceUntil.UTC())
 	}
@@ -279,6 +290,172 @@ func (r *Repository) CreateEventsBulk(ctx context.Context, inputs []CreateEventI
 		return nil, err
 	}
 	return created, nil
+}
+
+// SeriesAnchorAndWatermark holds the earliest row and watermark across all rows (including soft-deleted) of a series.
+type SeriesAnchorAndWatermark struct {
+	Anchor         *ent.Event
+	MaxStartAt     time.Time
+	MaxSeriesIndex int
+}
+
+// AcquireSeriesLock acquires a transaction-scoped PostgreSQL advisory lock for seriesID.
+func (r *Repository) AcquireSeriesLock(ctx context.Context, seriesID uuid.UUID) error {
+	_, err := r.client.ExecContext(
+		ctx,
+		"SELECT pg_advisory_xact_lock($1, hashtext($2::text))",
+		advisoryLockNamespaceEvent,
+		seriesID.String(),
+	)
+	return err
+}
+
+// GetSeriesAnchorAndWatermark returns the earliest row (by series_index) and max start_at/series_index across all rows in seriesID (including soft-deleted).
+func (r *Repository) GetSeriesAnchorAndWatermark(ctx context.Context, parokiID, seriesID uuid.UUID) (*SeriesAnchorAndWatermark, error) {
+	base := r.client.Event.Query().
+		Where(event.ParokiIDEQ(parokiID), event.SeriesIDEQ(seriesID))
+
+	anchor, err := base.Clone().
+		Order(event.BySeriesIndex(sql.OrderAsc()), event.ByStartAt(sql.OrderAsc()), event.ByID(sql.OrderAsc())).
+		First(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	latestStart, err := base.Clone().
+		Order(event.ByStartAt(sql.OrderDesc())).
+		First(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	latestIdx, err := base.Clone().
+		Order(event.BySeriesIndex(sql.OrderDesc())).
+		First(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	maxIdx := 0
+	if latestIdx.SeriesIndex != nil {
+		maxIdx = *latestIdx.SeriesIndex
+	}
+	return &SeriesAnchorAndWatermark{
+		Anchor:         anchor,
+		MaxStartAt:     latestStart.StartAt,
+		MaxSeriesIndex: maxIdx,
+	}, nil
+}
+
+// GetLatestActiveInSeries returns the latest non-deleted Event in seriesID ordered by start_at DESC, series_index DESC.
+func (r *Repository) GetLatestActiveInSeries(ctx context.Context, parokiID, seriesID uuid.UUID) (*ent.Event, error) {
+	return r.client.Event.Query().
+		Where(
+			event.ParokiIDEQ(parokiID),
+			event.SeriesIDEQ(seriesID),
+			event.DeletedAtIsNil(),
+		).
+		Order(event.ByStartAt(sql.OrderDesc()), event.BySeriesIndex(sql.OrderDesc()), event.ByID(sql.OrderDesc())).
+		First(ctx)
+}
+
+// CountSeriesRows returns the number of active rows, future active rows (start_at >= now), and total rows (including past and soft-deleted) in seriesID.
+func (r *Repository) CountSeriesRows(ctx context.Context, parokiID, seriesID uuid.UUID, now time.Time) (active, futureActive, total int, err error) {
+	active, err = r.client.Event.Query().
+		Where(
+			event.ParokiIDEQ(parokiID),
+			event.SeriesIDEQ(seriesID),
+			event.DeletedAtIsNil(),
+		).
+		Count(ctx)
+	if err != nil {
+		return 0, 0, 0, err
+	}
+	futureActive, err = r.client.Event.Query().
+		Where(
+			event.ParokiIDEQ(parokiID),
+			event.SeriesIDEQ(seriesID),
+			event.DeletedAtIsNil(),
+			event.StartAtGTE(now.UTC()),
+		).
+		Count(ctx)
+	if err != nil {
+		return 0, 0, 0, err
+	}
+	total, err = r.client.Event.Query().
+		Where(
+			event.ParokiIDEQ(parokiID),
+			event.SeriesIDEQ(seriesID),
+		).
+		Count(ctx)
+	if err != nil {
+		return 0, 0, 0, err
+	}
+	return active, futureActive, total, nil
+}
+
+// ExtendSeriesTx inserts new occurrences inside the caller's active transaction, recounts active rows, and updates series_count/recurrence_until across active rows.
+func (r *Repository) ExtendSeriesTx(
+	ctx context.Context,
+	parokiID, seriesID uuid.UUID,
+	inputs []CreateEventInput,
+	newUntil *time.Time,
+	clearUntil bool,
+) ([]*ent.Event, int, error) {
+	if err := r.AcquireSeriesLock(ctx, seriesID); err != nil {
+		return nil, 0, err
+	}
+	if len(inputs) == 0 {
+		return []*ent.Event{}, 0, nil
+	}
+
+	builders := make([]*ent.EventCreate, 0, len(inputs))
+	for _, in := range inputs {
+		builders = append(builders, r.buildEventCreate(in))
+	}
+	rows, err := r.client.Event.CreateBulk(builders...).Save(ctx)
+	if err != nil {
+		return nil, 0, err
+	}
+
+	activeCount, err := r.client.Event.Query().
+		Where(
+			event.ParokiIDEQ(parokiID),
+			event.SeriesIDEQ(seriesID),
+			event.DeletedAtIsNil(),
+		).
+		Count(ctx)
+	if err != nil {
+		return nil, 0, err
+	}
+
+	upd := r.client.Event.Update().
+		Where(
+			event.ParokiIDEQ(parokiID),
+			event.SeriesIDEQ(seriesID),
+			event.DeletedAtIsNil(),
+		).
+		SetSeriesCount(activeCount)
+	if clearUntil {
+		upd.ClearRecurrenceUntil()
+	} else if newUntil != nil {
+		upd.SetRecurrenceUntil(newUntil.UTC())
+	}
+	if _, err := upd.Save(ctx); err != nil {
+		return nil, 0, err
+	}
+
+	for _, row := range rows {
+		c := activeCount
+		row.SeriesCount = &c
+		if clearUntil {
+			row.RecurrenceUntil = nil
+		} else if newUntil != nil {
+			u := newUntil.UTC()
+			row.RecurrenceUntil = &u
+		}
+	}
+	return rows, activeCount, nil
 }
 
 // ListFutureSeriesEvents returns non-deleted events in a series at or after fromStartAt, ordered chronologically.
@@ -426,15 +603,54 @@ func (r *Repository) UpdateEvent(ctx context.Context, eventID uuid.UUID, in Upda
 	return q.Save(ctx)
 }
 
-// SoftDeleteEvent sets deleted_at on an Event row.
-func (r *Repository) SoftDeleteEvent(ctx context.Context, eventID uuid.UUID, at time.Time) error {
-	return r.client.Event.UpdateOneID(eventID).
-		SetDeletedAt(at.UTC()).
-		Exec(ctx)
+func (r *Repository) recomputeSeriesCount(ctx context.Context, parokiID, seriesID uuid.UUID) error {
+	activeCount, err := r.client.Event.Query().
+		Where(
+			event.ParokiIDEQ(parokiID),
+			event.SeriesIDEQ(seriesID),
+			event.DeletedAtIsNil(),
+		).
+		Count(ctx)
+	if err != nil {
+		return err
+	}
+	if activeCount == 0 {
+		return nil
+	}
+	_, err = r.client.Event.Update().
+		Where(
+			event.ParokiIDEQ(parokiID),
+			event.SeriesIDEQ(seriesID),
+			event.DeletedAtIsNil(),
+		).
+		SetSeriesCount(activeCount).
+		Save(ctx)
+	return err
 }
 
-// SoftDeleteFutureSeriesEvents soft-deletes all non-deleted events in a series at or after fromStartAt.
+// SoftDeleteEvent sets deleted_at on an Event row and recomputes series_count when part of a series.
+func (r *Repository) SoftDeleteEvent(ctx context.Context, parokiID, eventID uuid.UUID, seriesID *uuid.UUID, at time.Time) error {
+	if seriesID != nil {
+		if err := r.AcquireSeriesLock(ctx, *seriesID); err != nil {
+			return err
+		}
+	}
+	if err := r.client.Event.UpdateOneID(eventID).
+		SetDeletedAt(at.UTC()).
+		Exec(ctx); err != nil {
+		return err
+	}
+	if seriesID != nil {
+		return r.recomputeSeriesCount(ctx, parokiID, *seriesID)
+	}
+	return nil
+}
+
+// SoftDeleteFutureSeriesEvents soft-deletes all non-deleted events in a series at or after fromStartAt and recomputes series_count.
 func (r *Repository) SoftDeleteFutureSeriesEvents(ctx context.Context, parokiID, seriesID uuid.UUID, fromStartAt, at time.Time) error {
+	if err := r.AcquireSeriesLock(ctx, seriesID); err != nil {
+		return err
+	}
 	_, err := r.client.Event.Update().
 		Where(
 			event.ParokiIDEQ(parokiID),
@@ -444,7 +660,10 @@ func (r *Repository) SoftDeleteFutureSeriesEvents(ctx context.Context, parokiID,
 		).
 		SetDeletedAt(at.UTC()).
 		Save(ctx)
-	return err
+	if err != nil {
+		return err
+	}
+	return r.recomputeSeriesCount(ctx, parokiID, seriesID)
 }
 
 // HasPublicEventUsingPlace reports whether any non-deleted public Event in parokiID references placeID.

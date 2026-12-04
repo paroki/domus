@@ -53,47 +53,49 @@ type MCPEventPlaceSummary struct {
 
 // MCPEvent is the MCP-safe representation of an Event (UUIDs and timestamps as strings).
 type MCPEvent struct {
-	ID                 string                   `json:"id"`
-	ParokiID           string                   `json:"parokiId"`
-	OrgID              *string                  `json:"orgId,omitempty"`
-	OrgCode            string                   `json:"orgCode,omitempty"`
-	OrgName            string                   `json:"orgName,omitempty"`
-	OrgJenis           string                   `json:"orgJenis,omitempty"`
-	CreatedBy          string                   `json:"createdBy"`
-	Title              string                   `json:"title"`
-	Jenis              *string                  `json:"jenis,omitempty"`
-	Description        *string                  `json:"description,omitempty"`
-	Note               *string                  `json:"note,omitempty"`
-	Location           *string                  `json:"location,omitempty"`
-	LocationURL        *string                  `json:"locationUrl,omitempty"`
-	PlaceID            *string                  `json:"placeId,omitempty"`
-	Place              *MCPEventPlaceSummary    `json:"place,omitempty"`
-	CoverURL           *string                  `json:"coverUrl,omitempty"`
-	CoverS3Key         *string                  `json:"coverS3Key,omitempty"`
-	Attachments        []domain.EventAttachment `json:"attachments,omitempty"`
-	StartAt            string                   `json:"startAt"`
-	EndAt              string                   `json:"endAt"`
-	Timezone           string                   `json:"timezone"`
-	Visibility         string                   `json:"visibility"`
-	RsvpEnabled        bool                     `json:"rsvpEnabled"`
-	RsvpDeadline       *string                  `json:"rsvpDeadline,omitempty"`
-	Status             string                   `json:"status"`
-	SeriesID           *string                  `json:"seriesId,omitempty"`
-	RecurrenceFreq     *string                  `json:"recurrenceFreq,omitempty"`
-	RecurrenceInterval *int                     `json:"recurrenceInterval,omitempty"`
-	RecurrenceUntil    *string                  `json:"recurrenceUntil,omitempty"`
-	SeriesIndex        *int                     `json:"seriesIndex,omitempty"`
-	SeriesCount        *int                     `json:"seriesCount,omitempty"`
-	SetlistID          *string                  `json:"setlistId,omitempty"`
-	SetlistTitle       *string                  `json:"setlistTitle,omitempty"`
-	RsvpOpen           bool                     `json:"rsvpOpen"`
-	CanManage          bool                     `json:"canManage"`
-	CanRsvp            bool                     `json:"canRsvp"`
-	MyOrgRole          *string                  `json:"myOrgRole,omitempty"`
-	MyRsvp             *MCPEventRSVP            `json:"myRsvp,omitempty"`
-	RsvpSummary        *MCPEventRSVPSummary     `json:"rsvpSummary,omitempty"`
-	CreatedAt          string                   `json:"createdAt"`
-	UpdatedAt          string                   `json:"updatedAt"`
+	ID                    string                   `json:"id"`
+	ParokiID              string                   `json:"parokiId"`
+	OrgID                 *string                  `json:"orgId,omitempty"`
+	OrgCode               string                   `json:"orgCode,omitempty"`
+	OrgName               string                   `json:"orgName,omitempty"`
+	OrgJenis              string                   `json:"orgJenis,omitempty"`
+	CreatedBy             string                   `json:"createdBy"`
+	Title                 string                   `json:"title"`
+	Jenis                 *string                  `json:"jenis,omitempty"`
+	Description           *string                  `json:"description,omitempty"`
+	Note                  *string                  `json:"note,omitempty"`
+	Location              *string                  `json:"location,omitempty"`
+	LocationURL           *string                  `json:"locationUrl,omitempty"`
+	PlaceID               *string                  `json:"placeId,omitempty"`
+	Place                 *MCPEventPlaceSummary    `json:"place,omitempty"`
+	CoverURL              *string                  `json:"coverUrl,omitempty"`
+	CoverS3Key            *string                  `json:"coverS3Key,omitempty"`
+	Attachments           []domain.EventAttachment `json:"attachments,omitempty"`
+	StartAt               string                   `json:"startAt"`
+	EndAt                 string                   `json:"endAt"`
+	Timezone              string                   `json:"timezone"`
+	Visibility            string                   `json:"visibility"`
+	RsvpEnabled           bool                     `json:"rsvpEnabled"`
+	RsvpDeadline          *string                  `json:"rsvpDeadline,omitempty"`
+	Status                string                   `json:"status"`
+	SeriesID              *string                  `json:"seriesId,omitempty"`
+	RecurrenceFreq        *string                  `json:"recurrenceFreq,omitempty"`
+	RecurrenceInterval    *int                     `json:"recurrenceInterval,omitempty"`
+	RecurrenceByWeekday   []string                 `json:"recurrenceByWeekday,omitempty"`
+	RecurrenceWeekOfMonth *int                     `json:"recurrenceWeekOfMonth,omitempty"`
+	RecurrenceUntil       *string                  `json:"recurrenceUntil,omitempty"`
+	SeriesIndex           *int                     `json:"seriesIndex,omitempty"`
+	SeriesCount           *int                     `json:"seriesCount,omitempty"`
+	SetlistID             *string                  `json:"setlistId,omitempty"`
+	SetlistTitle          *string                  `json:"setlistTitle,omitempty"`
+	RsvpOpen              bool                     `json:"rsvpOpen"`
+	CanManage             bool                     `json:"canManage"`
+	CanRsvp               bool                     `json:"canRsvp"`
+	MyOrgRole             *string                  `json:"myOrgRole,omitempty"`
+	MyRsvp                *MCPEventRSVP            `json:"myRsvp,omitempty"`
+	RsvpSummary           *MCPEventRSVPSummary     `json:"rsvpSummary,omitempty"`
+	CreatedAt             string                   `json:"createdAt"`
+	UpdatedAt             string                   `json:"updatedAt"`
 }
 
 // EventListInput is the input schema for event_list.
@@ -123,10 +125,28 @@ type EventGetInput struct {
 
 // MCPEventRecurrenceInput defines recurrence rules for event_create.
 type MCPEventRecurrenceInput struct {
-	Freq     string  `json:"freq" jsonschema:"Recurrence frequency: daily, weekly, or monthly"`
-	Interval int     `json:"interval,omitempty" jsonschema:"Recurrence interval (1..12, default 1)"`
-	Count    *int    `json:"count,omitempty" jsonschema:"Total occurrences (2..52); mutually exclusive with until"`
-	Until    *string `json:"until,omitempty" jsonschema:"Inclusive end timestamp in parish local wall-clock YYYY-MM-DDTHH:MM:SS, YYYY-MM-DD, or RFC3339; mutually exclusive with count"`
+	Freq        string   `json:"freq" jsonschema:"Recurrence frequency: daily, weekly, or monthly"`
+	Interval    int      `json:"interval,omitempty" jsonschema:"Recurrence interval (1..12, default 1)"`
+	ByWeekday   []string `json:"byWeekday,omitempty" jsonschema:"Optional weekday codes (MO, TU, WE, TH, FR, SA, SU) for weekly or monthly nth-weekday recurrence"`
+	WeekOfMonth *int     `json:"weekOfMonth,omitempty" jsonschema:"Optional ordinal weekday position in month (1..4 or -1 for last) for monthly nth-weekday recurrence"`
+	Count       *int     `json:"count,omitempty" jsonschema:"Total occurrences (2..52); mutually exclusive with until"`
+	Until       *string  `json:"until,omitempty" jsonschema:"Inclusive end timestamp in parish local wall-clock YYYY-MM-DDTHH:MM:SS, YYYY-MM-DD, or RFC3339; mutually exclusive with count"`
+}
+
+// EventExtendInput is the input schema for event_extend.
+type EventExtendInput struct {
+	EventID             string  `json:"eventId" jsonschema:"UUID of any event in the recurring series to extend"`
+	Count               *int    `json:"count,omitempty" jsonschema:"Number of new occurrences to append (1..52); mutually exclusive with until"`
+	Until               *string `json:"until,omitempty" jsonschema:"Inclusive end timestamp in parish local wall-clock YYYY-MM-DDTHH:MM:SS, YYYY-MM-DD, or RFC3339; mutually exclusive with count"`
+	ExpectedSeriesCount *int    `json:"expectedSeriesCount,omitempty" jsonschema:"Optional current active seriesCount precondition; returns 409 SERIES_CHANGED on mismatch"`
+}
+
+// EventExtendOutput is the output schema for event_extend.
+type EventExtendOutput struct {
+	SeriesID    string     `json:"seriesId"`
+	AddedCount  int        `json:"addedCount"`
+	SeriesCount int        `json:"seriesCount"`
+	Events      []MCPEvent `json:"events"`
 }
 
 // EventCreateInput is the input schema for event_create.
@@ -222,6 +242,11 @@ func (f *Feature) RegisterMCP(s *mcp.Server) {
 		Name:        "event_update",
 		Description: "Update or cancel an existing event (requires org:admin for org events or tenant:paroki-admin for parish-level events).",
 	}, f.mcpEventUpdate)
+
+	mcp.AddTool(s, &mcp.Tool{
+		Name:        "event_extend",
+		Description: "Extend an existing recurring event series by appending new occurrences (count 1..52 or until date/timestamp).",
+	}, f.mcpEventExtend)
 
 	mcp.AddTool(s, &mcp.Tool{
 		Name:        "event_rsvp",
@@ -354,9 +379,11 @@ func (f *Feature) mcpEventCreate(ctx context.Context, _ *mcp.CallToolRequest, in
 	var recurrence *domain.EventRecurrenceInput
 	if in.Recurrence != nil {
 		recurrence = &domain.EventRecurrenceInput{
-			Freq:     in.Recurrence.Freq,
-			Interval: in.Recurrence.Interval,
-			Count:    in.Recurrence.Count,
+			Freq:        in.Recurrence.Freq,
+			Interval:    in.Recurrence.Interval,
+			ByWeekday:   in.Recurrence.ByWeekday,
+			WeekOfMonth: in.Recurrence.WeekOfMonth,
+			Count:       in.Recurrence.Count,
 		}
 		if in.Recurrence.Until != nil && *in.Recurrence.Until != "" {
 			t, err := parseMCPTimestampInLocation(*in.Recurrence.Until, loc, true)
@@ -484,6 +511,45 @@ func (f *Feature) mcpEventUpdate(ctx context.Context, _ *mcp.CallToolRequest, in
 		return nil, MCPEvent{}, err
 	}
 	return nil, toMCPEvent(res, loc), nil
+}
+
+func (f *Feature) mcpEventExtend(ctx context.Context, _ *mcp.CallToolRequest, in EventExtendInput) (*mcp.CallToolResult, EventExtendOutput, error) {
+	p, err := requireMCPTenant(ctx)
+	if err != nil {
+		return nil, EventExtendOutput{}, err
+	}
+	loc := f.service.ResolveParokiLocation(ctx, p.ParokiID)
+	eventID, err := uuid.Parse(in.EventID)
+	if err != nil {
+		return nil, EventExtendOutput{}, httpx.BadRequest("Invalid event ID.")
+	}
+
+	req := domain.ExtendEventSeriesRequest{
+		Count:               in.Count,
+		ExpectedSeriesCount: in.ExpectedSeriesCount,
+	}
+	if in.Until != nil && *in.Until != "" {
+		t, err := parseMCPTimestampInLocation(*in.Until, loc, true)
+		if err != nil {
+			return nil, EventExtendOutput{}, httpx.BadRequest("Invalid 'until' timestamp; expected RFC3339, YYYY-MM-DDTHH:MM:SS, or YYYY-MM-DD.")
+		}
+		req.Until = &t
+	}
+
+	res, err := f.service.ExtendEventSeries(ctx, p, eventID, req)
+	if err != nil {
+		return nil, EventExtendOutput{}, err
+	}
+	events := make([]MCPEvent, 0, len(res.Events))
+	for _, ev := range res.Events {
+		events = append(events, toMCPEvent(ev, loc))
+	}
+	return nil, EventExtendOutput{
+		SeriesID:    res.SeriesID.String(),
+		AddedCount:  res.AddedCount,
+		SeriesCount: res.SeriesCount,
+		Events:      events,
+	}, nil
 }
 
 func (f *Feature) mcpEventRSVP(ctx context.Context, _ *mcp.CallToolRequest, in EventRSVPInput) (*mcp.CallToolResult, MCPEventRSVP, error) {
@@ -622,47 +688,49 @@ func toMCPEvent(e domain.EventResponse, loc *time.Location) MCPEvent {
 		}
 	}
 	return MCPEvent{
-		ID:                 e.ID.String(),
-		ParokiID:           e.ParokiID.String(),
-		OrgID:              orgID,
-		OrgCode:            e.OrgCode,
-		OrgName:            e.OrgName,
-		OrgJenis:           e.OrgJenis,
-		CreatedBy:          e.CreatedBy.String(),
-		Title:              e.Title,
-		Jenis:              e.Jenis,
-		Description:        e.Description,
-		Note:               e.Note,
-		Location:           e.Location,
-		LocationURL:        e.LocationURL,
-		PlaceID:            placeID,
-		Place:              placeSummary,
-		CoverURL:           e.CoverURL,
-		CoverS3Key:         e.CoverS3Key,
-		Attachments:        e.Attachments,
-		StartAt:            e.StartAt.In(loc).Format(time.RFC3339),
-		EndAt:              e.EndAt.In(loc).Format(time.RFC3339),
-		Timezone:           loc.String(),
-		Visibility:         e.Visibility,
-		RsvpEnabled:        e.RsvpEnabled,
-		RsvpDeadline:       deadline,
-		Status:             e.Status,
-		SeriesID:           seriesID,
-		RecurrenceFreq:     e.RecurrenceFreq,
-		RecurrenceInterval: e.RecurrenceInterval,
-		RecurrenceUntil:    recurrenceUntil,
-		SeriesIndex:        e.SeriesIndex,
-		SeriesCount:        e.SeriesCount,
-		SetlistID:          setlistID,
-		SetlistTitle:       e.SetlistTitle,
-		RsvpOpen:           e.RsvpOpen,
-		CanManage:          e.CanManage,
-		CanRsvp:            e.CanRsvp,
-		MyOrgRole:          e.MyOrgRole,
-		MyRsvp:             myRsvp,
-		RsvpSummary:        summary,
-		CreatedAt:          e.CreatedAt.UTC().Format(time.RFC3339),
-		UpdatedAt:          e.UpdatedAt.UTC().Format(time.RFC3339),
+		ID:                    e.ID.String(),
+		ParokiID:              e.ParokiID.String(),
+		OrgID:                 orgID,
+		OrgCode:               e.OrgCode,
+		OrgName:               e.OrgName,
+		OrgJenis:              e.OrgJenis,
+		CreatedBy:             e.CreatedBy.String(),
+		Title:                 e.Title,
+		Jenis:                 e.Jenis,
+		Description:           e.Description,
+		Note:                  e.Note,
+		Location:              e.Location,
+		LocationURL:           e.LocationURL,
+		PlaceID:               placeID,
+		Place:                 placeSummary,
+		CoverURL:              e.CoverURL,
+		CoverS3Key:            e.CoverS3Key,
+		Attachments:           e.Attachments,
+		StartAt:               e.StartAt.In(loc).Format(time.RFC3339),
+		EndAt:                 e.EndAt.In(loc).Format(time.RFC3339),
+		Timezone:              loc.String(),
+		Visibility:            e.Visibility,
+		RsvpEnabled:           e.RsvpEnabled,
+		RsvpDeadline:          deadline,
+		Status:                e.Status,
+		SeriesID:              seriesID,
+		RecurrenceFreq:        e.RecurrenceFreq,
+		RecurrenceInterval:    e.RecurrenceInterval,
+		RecurrenceByWeekday:   e.RecurrenceByWeekday,
+		RecurrenceWeekOfMonth: e.RecurrenceWeekOfMonth,
+		RecurrenceUntil:       recurrenceUntil,
+		SeriesIndex:           e.SeriesIndex,
+		SeriesCount:           e.SeriesCount,
+		SetlistID:             setlistID,
+		SetlistTitle:          e.SetlistTitle,
+		RsvpOpen:              e.RsvpOpen,
+		CanManage:             e.CanManage,
+		CanRsvp:               e.CanRsvp,
+		MyOrgRole:             e.MyOrgRole,
+		MyRsvp:                myRsvp,
+		RsvpSummary:           summary,
+		CreatedAt:             e.CreatedAt.UTC().Format(time.RFC3339),
+		UpdatedAt:             e.UpdatedAt.UTC().Format(time.RFC3339),
 	}
 }
 

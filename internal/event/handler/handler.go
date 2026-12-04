@@ -36,6 +36,7 @@ func (h *Handler) Register(
 	events.Get("/:id/ics", requireEventRead, h.GetEventICS)
 	events.Get("/:id", requireEventRead, h.GetEvent)
 	events.Post("", h.CreateEvent)
+	events.Post("/:id/extend", h.ExtendEventSeries)
 	events.Patch("/:id", h.UpdateEvent)
 	events.Delete("/:id", h.DeleteEvent)
 

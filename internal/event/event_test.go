@@ -16,6 +16,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/paroki/domus/ent"
 	"github.com/paroki/domus/ent/orgnotificationlog"
+	enttenant "github.com/paroki/domus/ent/tenant"
 	"github.com/paroki/domus/internal/event"
 	"github.com/paroki/domus/internal/event/domain"
 	"github.com/paroki/domus/internal/org"
@@ -2099,4 +2100,485 @@ func (s *EventFeatureSuite) TestPlaceIntegration() {
 	icsBody2, err := io.ReadAll(s.HttpResponse.Body)
 	s.Require().NoError(err)
 	s.NotContains(string(icsBody2), "GEO:")
+}
+
+func (s *EventFeatureSuite) assertValidationFieldError(expectedField, expectedCode string) {
+	s.UnprocessableEntity()
+	errResp := s.GetErrorResponse()
+	s.Equal("VALIDATION_ERROR", errResp.Error.Code)
+	s.Require().NotEmpty(errResp.Error.Details)
+	s.Equal(expectedField, errResp.Error.Details[0].Field)
+	s.Equal(expectedCode, errResp.Error.Details[0].Code)
+}
+
+func (s *EventFeatureSuite) TestRecurrencePatternsAndDST() {
+	parokiID, orgID := s.seedParokiAndOrg()
+	wita, err := time.LoadLocation("Asia/Makassar")
+	s.Require().NoError(err)
+
+	// Configure parish timezone to Asia/Makassar (WITA).
+	_, err = s.client.Tenant.Update().Where(enttenant.ParokiIDEQ(parokiID)).SetTimezone("Asia/Makassar").Save(context.Background())
+	s.Require().NoError(err)
+	s.loginViaOTP("padmin@paroki.org")
+	s.SetHeader("X-Paroki-Id", parokiID.String())
+
+	// 1. Monthly nth-weekday: 1st FR (Misa Jumat Pertama), interval=1, count=4.
+	// Start on Wednesday 2026-05-06 -> snaps forward to 2026-06-05 (1st Friday of June), then Jul 3, Aug 7, Sep 4.
+	c4 := 4
+	wom1 := 1
+	misaJenis := "misa"
+	s.Request("/api/events", http.MethodPost, domain.CreateEventRequest{
+		Title:   "Misa Jumat Pertama",
+		Jenis:   &misaJenis,
+		StartAt: time.Date(2026, 5, 6, 18, 0, 0, 0, wita),
+		EndAt:   time.Date(2026, 5, 6, 19, 30, 0, 0, wita),
+		Recurrence: &domain.EventRecurrenceInput{
+			Freq:        "monthly",
+			Interval:    1,
+			WeekOfMonth: &wom1,
+			ByWeekday:   []string{"fr"},
+			Count:       &c4,
+		},
+	})
+	s.Created()
+	misa1 := testutil.DecodeAs[domain.EventResponse](s).Data
+	s.Require().Equal([]string{"FR"}, misa1.RecurrenceByWeekday)
+	s.Require().NotNil(misa1.RecurrenceWeekOfMonth)
+	s.Equal(1, *misa1.RecurrenceWeekOfMonth)
+	s.Require().NotNil(misa1.SeriesID)
+
+	s.Request("/api/events/search", http.MethodPost, domain.SearchEventsRequest{
+		Filter: &domain.EventSearchFilter{SeriesID: misa1.SeriesID},
+		Limit:  10,
+	})
+	s.OK()
+	misaRows := testutil.DecodeAs[[]domain.EventResponse](s).Data
+	s.Require().Len(misaRows, 4)
+	expectedFridays := []string{"2026-06-05", "2026-07-03", "2026-08-07", "2026-09-04"}
+	for i, row := range misaRows {
+		s.Equal(expectedFridays[i], row.StartAt.In(wita).Format("2006-01-02"))
+		s.Equal("18:00", row.StartAt.In(wita).Format("15:04"))
+		s.Equal(i+1, *row.SeriesIndex)
+		s.Equal(4, *row.SeriesCount)
+	}
+
+	// 2. Monthly nth-weekday: -1 SU (Last Sunday), count=3.
+	c3 := 3
+	womLast := -1
+	s.Request("/api/events", http.MethodPost, domain.CreateEventRequest{
+		Title:   "Doa Minggu Terakhir",
+		StartAt: time.Date(2026, 5, 1, 9, 0, 0, 0, wita),
+		EndAt:   time.Date(2026, 5, 1, 10, 0, 0, 0, wita),
+		Recurrence: &domain.EventRecurrenceInput{
+			Freq:        "monthly",
+			Interval:    1,
+			WeekOfMonth: &womLast,
+			ByWeekday:   []string{"SU"},
+			Count:       &c3,
+		},
+	})
+	s.Created()
+	lastSun := testutil.DecodeAs[domain.EventResponse](s).Data
+	s.Request("/api/events/search", http.MethodPost, domain.SearchEventsRequest{
+		Filter: &domain.EventSearchFilter{SeriesID: lastSun.SeriesID},
+		Limit:  10,
+	})
+	s.OK()
+	lastSunRows := testutil.DecodeAs[[]domain.EventResponse](s).Data
+	s.Require().Len(lastSunRows, 3)
+	s.Equal("2026-05-31", lastSunRows[0].StartAt.In(wita).Format("2006-01-02"))
+	s.Equal("2026-06-28", lastSunRows[1].StartAt.In(wita).Format("2006-01-02"))
+	s.Equal("2026-07-26", lastSunRows[2].StartAt.In(wita).Format("2006-01-02"))
+
+	// 3. Weekly multi-day (TU, TH) with Monday start_at -> forward snapping + canonical Monday-first deduped sort.
+	s.loginViaOTP("orgadmin@paroki.org")
+	s.SetHeader("X-Paroki-Id", parokiID.String())
+	s.Request("/api/events", http.MethodPost, domain.CreateEventRequest{
+		OrgID:   &orgID,
+		Title:   "Latihan Koor",
+		StartAt: time.Date(2026, 5, 4, 19, 0, 0, 0, wita), // Monday
+		EndAt:   time.Date(2026, 5, 4, 21, 0, 0, 0, wita),
+		Recurrence: &domain.EventRecurrenceInput{
+			Freq:      "weekly",
+			Interval:  1,
+			ByWeekday: []string{"TH", "tu", "TH"},
+			Count:     &c4,
+		},
+	})
+	s.Created()
+	koor := testutil.DecodeAs[domain.EventResponse](s).Data
+	s.Equal([]string{"TU", "TH"}, koor.RecurrenceByWeekday)
+	s.Request("/api/events/search", http.MethodPost, domain.SearchEventsRequest{
+		Filter: &domain.EventSearchFilter{SeriesID: koor.SeriesID},
+		Limit:  10,
+	})
+	s.OK()
+	koorRows := testutil.DecodeAs[[]domain.EventResponse](s).Data
+	s.Require().Len(koorRows, 4)
+	expectedKoor := []string{"2026-05-05", "2026-05-07", "2026-05-12", "2026-05-14"}
+	for i, row := range koorRows {
+		s.Equal(expectedKoor[i], row.StartAt.In(wita).Format("2006-01-02"))
+	}
+
+	// 4. Monthly day-of-month clamping: Jan 31 -> Feb 28 -> Mar 31 -> Apr 30.
+	s.Request("/api/events", http.MethodPost, domain.CreateEventRequest{
+		OrgID:   &orgID,
+		Title:   "Evaluasi Akhir Bulan",
+		StartAt: time.Date(2026, 1, 31, 10, 0, 0, 0, wita),
+		EndAt:   time.Date(2026, 1, 31, 11, 0, 0, 0, wita),
+		Recurrence: &domain.EventRecurrenceInput{
+			Freq:     "monthly",
+			Interval: 1,
+			Count:    &c4,
+		},
+	})
+	s.Created()
+	clamp := testutil.DecodeAs[domain.EventResponse](s).Data
+	s.Request("/api/events/search", http.MethodPost, domain.SearchEventsRequest{
+		Filter: &domain.EventSearchFilter{SeriesID: clamp.SeriesID},
+		Limit:  10,
+	})
+	s.OK()
+	clampRows := testutil.DecodeAs[[]domain.EventResponse](s).Data
+	s.Require().Len(clampRows, 4)
+	expectedClamp := []string{"2026-01-31", "2026-02-28", "2026-03-31", "2026-04-30"}
+	for i, row := range clampRows {
+		s.Equal(expectedClamp[i], row.StartAt.In(wita).Format("2006-01-02"))
+	}
+
+	// 5. DST wall-clock preservation (America/New_York across 2026-03-08 spring-forward).
+	_, err = s.client.Tenant.Update().Where(enttenant.ParokiIDEQ(parokiID)).SetTimezone("America/New_York").Save(context.Background())
+	s.Require().NoError(err)
+	s.loginViaOTP("padmin@paroki.org")
+	s.SetHeader("X-Paroki-Id", parokiID.String())
+	nyLoc, err := time.LoadLocation("America/New_York")
+	s.Require().NoError(err)
+	c2 := 2
+	s.Request("/api/events", http.MethodPost, domain.CreateEventRequest{
+		Title:   "DST Sunday Service",
+		StartAt: time.Date(2026, 3, 1, 10, 0, 0, 0, nyLoc),
+		EndAt:   time.Date(2026, 3, 1, 11, 0, 0, 0, nyLoc),
+		Recurrence: &domain.EventRecurrenceInput{
+			Freq:     "weekly",
+			Interval: 1,
+			Count:    &c2,
+		},
+	})
+	s.Created()
+	dstEv := testutil.DecodeAs[domain.EventResponse](s).Data
+	s.Request("/api/events/search", http.MethodPost, domain.SearchEventsRequest{
+		Filter: &domain.EventSearchFilter{SeriesID: dstEv.SeriesID},
+		Limit:  10,
+	})
+	s.OK()
+	dstRows := testutil.DecodeAs[[]domain.EventResponse](s).Data
+	s.Require().Len(dstRows, 2)
+	s.Equal("10:00", dstRows[0].StartAt.In(nyLoc).Format("15:04"))
+	s.Equal("10:00", dstRows[1].StartAt.In(nyLoc).Format("15:04"))
+}
+
+func (s *EventFeatureSuite) TestRecurrenceValidationMatrix() {
+	parokiID, orgID := s.seedParokiAndOrg()
+	s.loginViaOTP("orgadmin@paroki.org")
+	s.SetHeader("X-Paroki-Id", parokiID.String())
+
+	start := time.Now().UTC().Add(48 * time.Hour).Truncate(time.Hour)
+	end := start.Add(time.Hour)
+	postCreate := func(rec *domain.EventRecurrenceInput) {
+		s.Request("/api/events", http.MethodPost, domain.CreateEventRequest{
+			OrgID:      &orgID,
+			Title:      "Validation Test",
+			StartAt:    start,
+			EndAt:      end,
+			Recurrence: rec,
+		})
+	}
+
+	c2 := 2
+	c1 := 1
+	c53 := 53
+	wom1 := 1
+	womBad := 5
+
+	postCreate(&domain.EventRecurrenceInput{Freq: "yearly", Count: &c2})
+	s.assertValidationFieldError("recurrence.freq", "INVALID_RECURRENCE_FREQ")
+
+	postCreate(&domain.EventRecurrenceInput{Freq: "daily", Interval: 13, Count: &c2})
+	s.assertValidationFieldError("recurrence.interval", "INVALID_RECURRENCE_INTERVAL")
+
+	postCreate(&domain.EventRecurrenceInput{Freq: "daily"})
+	s.assertValidationFieldError("recurrence", "INVALID_RECURRENCE_END")
+
+	u1 := start.Add(24 * time.Hour)
+	postCreate(&domain.EventRecurrenceInput{Freq: "daily", Count: &c2, Until: &u1})
+	s.assertValidationFieldError("recurrence", "INVALID_RECURRENCE_END")
+
+	postCreate(&domain.EventRecurrenceInput{Freq: "daily", Count: &c1})
+	s.assertValidationFieldError("recurrence.count", "INVALID_RECURRENCE_COUNT")
+
+	postCreate(&domain.EventRecurrenceInput{Freq: "daily", Count: &c53})
+	s.assertValidationFieldError("recurrence.count", "INVALID_RECURRENCE_COUNT")
+
+	uTooShort := start.Add(time.Hour)
+	postCreate(&domain.EventRecurrenceInput{Freq: "daily", Until: &uTooShort})
+	s.assertValidationFieldError("recurrence.until", "INVALID_RECURRENCE_RANGE")
+
+	uTooLong := start.AddDate(0, 0, 60)
+	postCreate(&domain.EventRecurrenceInput{Freq: "daily", Until: &uTooLong})
+	s.assertValidationFieldError("recurrence.until", "RECURRENCE_LIMIT_EXCEEDED")
+
+	postCreate(&domain.EventRecurrenceInput{Freq: "daily", ByWeekday: []string{"MO"}, Count: &c2})
+	s.assertValidationFieldError("recurrence.byWeekday", "INVALID_RECURRENCE_RULE")
+
+	postCreate(&domain.EventRecurrenceInput{Freq: "daily", WeekOfMonth: &wom1, Count: &c2})
+	s.assertValidationFieldError("recurrence.weekOfMonth", "INVALID_RECURRENCE_RULE")
+
+	postCreate(&domain.EventRecurrenceInput{Freq: "weekly", WeekOfMonth: &wom1, Count: &c2})
+	s.assertValidationFieldError("recurrence.weekOfMonth", "INVALID_RECURRENCE_RULE")
+
+	postCreate(&domain.EventRecurrenceInput{Freq: "weekly", ByWeekday: []string{"XX"}, Count: &c2})
+	s.assertValidationFieldError("recurrence.byWeekday", "INVALID_RECURRENCE_WEEKDAY")
+
+	postCreate(&domain.EventRecurrenceInput{Freq: "monthly", WeekOfMonth: &womBad, ByWeekday: []string{"MO"}, Count: &c2})
+	s.assertValidationFieldError("recurrence.weekOfMonth", "INVALID_RECURRENCE_WEEK_OF_MONTH")
+
+	postCreate(&domain.EventRecurrenceInput{Freq: "monthly", WeekOfMonth: &wom1, ByWeekday: []string{"MO", "TU"}, Count: &c2})
+	s.assertValidationFieldError("recurrence.byWeekday", "INVALID_RECURRENCE_WEEKDAY")
+
+	postCreate(&domain.EventRecurrenceInput{Freq: "monthly", ByWeekday: []string{"MO"}, Count: &c2})
+	s.assertValidationFieldError("recurrence.byWeekday", "INVALID_RECURRENCE_RULE")
+
+	// Non-recurring event extend -> 422 EVENT_NOT_RECURRING.
+	s.Request("/api/events", http.MethodPost, domain.CreateEventRequest{
+		OrgID:   &orgID,
+		Title:   "One-Off",
+		StartAt: start,
+		EndAt:   end,
+	})
+	s.Created()
+	oneOff := testutil.DecodeAs[domain.EventResponse](s).Data
+	s.Request("/api/events/"+oneOff.ID.String()+"/extend", http.MethodPost, domain.ExtendEventSeriesRequest{Count: &c2})
+	s.UnprocessableEntity()
+	s.Equal("EVENT_NOT_RECURRING", s.GetErrorResponse().Error.Code)
+
+	// Create valid series for extend validation checks.
+	postCreate(&domain.EventRecurrenceInput{Freq: "weekly", Count: &c2})
+	s.Created()
+	ser := testutil.DecodeAs[domain.EventResponse](s).Data
+
+	// Unauthorized user -> 403 EVENT_FORBIDDEN.
+	s.loginViaOTP("orgmember@paroki.org")
+	s.SetHeader("X-Paroki-Id", parokiID.String())
+	s.Request("/api/events/"+ser.ID.String()+"/extend", http.MethodPost, domain.ExtendEventSeriesRequest{Count: &c2})
+	s.Forbidden()
+	s.Equal("EVENT_FORBIDDEN", s.GetErrorResponse().Error.Code)
+
+	// Extend validation errors.
+	s.loginViaOTP("orgadmin@paroki.org")
+	s.SetHeader("X-Paroki-Id", parokiID.String())
+	s.Request("/api/events/"+ser.ID.String()+"/extend", http.MethodPost, domain.ExtendEventSeriesRequest{})
+	s.assertValidationFieldError("count", "INVALID_RECURRENCE_END")
+
+	zero := 0
+	s.Request("/api/events/"+ser.ID.String()+"/extend", http.MethodPost, domain.ExtendEventSeriesRequest{Count: &zero})
+	s.assertValidationFieldError("count", "INVALID_RECURRENCE_COUNT")
+
+	s.Request("/api/events/"+ser.ID.String()+"/extend", http.MethodPost, domain.ExtendEventSeriesRequest{Count: &c53})
+	s.assertValidationFieldError("count", "INVALID_RECURRENCE_COUNT")
+
+	// expectedSeriesCount mismatch -> 409 SERIES_CHANGED.
+	wrongCount := 99
+	s.Request("/api/events/"+ser.ID.String()+"/extend", http.MethodPost, domain.ExtendEventSeriesRequest{
+		Count:               &c1,
+		ExpectedSeriesCount: &wrongCount,
+	})
+	s.Conflict()
+	s.Equal("SERIES_CHANGED", s.GetErrorResponse().Error.Code)
+}
+
+func (s *EventFeatureSuite) TestExtendSeriesLifecycleAndConcurrency() {
+	parokiID, orgID := s.seedParokiAndOrg()
+	wita, err := time.LoadLocation("Asia/Makassar")
+	s.Require().NoError(err)
+
+	_, err = s.client.Tenant.Update().Where(enttenant.ParokiIDEQ(parokiID)).SetTimezone("Asia/Makassar").Save(context.Background())
+	s.Require().NoError(err)
+
+	s.loginViaOTP("orgadmin@paroki.org")
+	s.SetHeader("X-Paroki-Id", parokiID.String())
+
+	// Create monthly series with interval=2, Jan 31 (far future) using until, with note.
+	note := "Original Note"
+	baseStart := time.Date(2030, 1, 31, 18, 0, 0, 0, wita)
+	baseEnd := time.Date(2030, 1, 31, 19, 30, 0, 0, wita)
+	untilInit := time.Date(2030, 5, 31, 23, 59, 59, 0, wita)
+	s.Request("/api/events", http.MethodPost, domain.CreateEventRequest{
+		OrgID:   &orgID,
+		Title:   "Monthly Clamped Interval 2",
+		Note:    &note,
+		StartAt: baseStart,
+		EndAt:   baseEnd,
+		Recurrence: &domain.EventRecurrenceInput{
+			Freq:     "monthly",
+			Interval: 2,
+			Until:    &untilInit,
+		},
+	})
+	s.Created()
+	first := testutil.DecodeAs[domain.EventResponse](s).Data
+	s.Require().NotNil(first.RecurrenceUntil)
+	s.Require().Equal(3, *first.SeriesCount) // Jan 31, Mar 31, May 31
+
+	// Future edit: shift time to 20:00 and update title on occurrence 2..3.
+	s.Request("/api/events/search", http.MethodPost, domain.SearchEventsRequest{
+		Filter: &domain.EventSearchFilter{SeriesID: first.SeriesID},
+		Limit:  10,
+	})
+	s.OK()
+	initialRows := testutil.DecodeAs[[]domain.EventResponse](s).Data
+	s.Require().Len(initialRows, 3)
+
+	newTitle := "Monthly Shifted"
+	shiftedStart := time.Date(2030, 3, 31, 20, 0, 0, 0, wita)
+	shiftedEnd := time.Date(2030, 3, 31, 21, 30, 0, 0, wita)
+	s.Request("/api/events/"+initialRows[1].ID.String(), http.MethodPatch, domain.UpdateEventRequest{
+		Title:   &newTitle,
+		StartAt: &shiftedStart,
+		EndAt:   &shiftedEnd,
+		Scope:   "future",
+	})
+	s.OK()
+
+	// Crosses midnight on scope=future -> 422 CROSSES_MIDNIGHT (top-level error.code) and atomic rollback.
+	crossStart := time.Date(2030, 3, 31, 23, 30, 0, 0, wita)
+	crossEnd := time.Date(2030, 4, 1, 1, 0, 0, 0, wita)
+	s.Request("/api/events/"+initialRows[1].ID.String(), http.MethodPatch, domain.UpdateEventRequest{
+		StartAt: &crossStart,
+		EndAt:   &crossEnd,
+		Scope:   "future",
+	})
+	s.UnprocessableEntity()
+	s.Equal("CROSSES_MIDNIGHT", s.GetErrorResponse().Error.Code)
+
+	// Soft-delete occurrence 3 (May 31) -> series_count becomes 2, watermark May 31 preserved.
+	s.Request("/api/events/"+initialRows[2].ID.String()+"?scope=single", http.MethodDelete, nil)
+	s.NoContent()
+
+	// Extend by count=1 -> should clear recurrence_until, skip notifyEventCreated, inherit 20:00 & "Monthly Shifted", omit note, and produce Jul 31 (NOT May 31!).
+	notifBefore := len(s.waStub.calls)
+	c1 := 1
+	exp2 := 2
+	s.Request("/api/events/"+initialRows[0].ID.String()+"/extend", http.MethodPost, domain.ExtendEventSeriesRequest{
+		Count:               &c1,
+		ExpectedSeriesCount: &exp2,
+	})
+	s.Created()
+	extResp := testutil.DecodeAs[domain.ExtendEventSeriesResponse](s).Data
+	s.Equal(notifBefore, len(s.waStub.calls)) // notifyEventCreated skipped!
+	s.Equal(1, extResp.AddedCount)
+	s.Equal(3, extResp.SeriesCount)
+	s.Require().Len(extResp.Events, 1)
+	extEv := extResp.Events[0]
+	s.Equal("Monthly Shifted", extEv.Title)
+	s.Nil(extEv.Note)
+	s.Nil(extEv.RecurrenceUntil)
+	s.Equal(4, *extEv.SeriesIndex)
+	s.Equal(3, *extEv.SeriesCount)
+	s.Equal("2030-07-31 20:00", extEv.StartAt.In(wita).Format("2006-01-02 15:04"))
+
+	// Verify active row 1 also has recurrence_until cleared and series_count == 3.
+	s.Request("/api/events/"+initialRows[0].ID.String(), http.MethodGet, nil)
+	s.OK()
+	refreshedFirst := testutil.DecodeAs[domain.EventResponse](s).Data
+	s.Nil(refreshedFirst.RecurrenceUntil)
+	s.Equal(3, *refreshedFirst.SeriesCount)
+
+	// Concurrent extend calls -> advisory lock serializes without duplicate series_index or dates.
+	token := s.Cookies
+	var wg sync.WaitGroup
+	statuses := make([]int, 2)
+	for i := 0; i < 2; i++ {
+		wg.Add(1)
+		go func(idx int) {
+			defer wg.Done()
+			payload, _ := json.Marshal(domain.ExtendEventSeriesRequest{Count: &c1})
+			req := httptest.NewRequest(http.MethodPost, "/api/events/"+initialRows[0].ID.String()+"/extend", strings.NewReader(string(payload)))
+			req.Header.Set("Content-Type", "application/json")
+			req.Header.Set("X-Paroki-Id", parokiID.String())
+			for _, ck := range token {
+				req.AddCookie(ck)
+			}
+			resp, rerr := s.App.Test(req)
+			if rerr == nil {
+				statuses[idx] = resp.StatusCode
+				_ = resp.Body.Close()
+			}
+		}(i)
+	}
+	wg.Wait()
+	s.Equal(http.StatusCreated, statuses[0])
+	s.Equal(http.StatusCreated, statuses[1])
+
+	s.Request("/api/events/search", http.MethodPost, domain.SearchEventsRequest{
+		Filter: &domain.EventSearchFilter{SeriesID: first.SeriesID},
+		Limit:  20,
+	})
+	s.OK()
+	afterConcurrent := testutil.DecodeAs[[]domain.EventResponse](s).Data
+	s.Require().Len(afterConcurrent, 5)
+	seenIdx := map[int]bool{}
+	seenDate := map[string]bool{}
+	for _, r := range afterConcurrent {
+		s.False(seenIdx[*r.SeriesIndex])
+		seenIdx[*r.SeriesIndex] = true
+		d := r.StartAt.In(wita).Format("2006-01-02")
+		s.False(seenDate[d])
+		seenDate[d] = true
+		s.Equal(5, *r.SeriesCount)
+	}
+
+	// Lapsed series (all rows in the past): extend jumps to next matching date > now.
+	pastStart := time.Date(2020, 1, 1, 10, 0, 0, 0, wita)
+	pastEnd := time.Date(2020, 1, 1, 11, 0, 0, 0, wita)
+	c2 := 2
+	s.Request("/api/events", http.MethodPost, domain.CreateEventRequest{
+		OrgID:   &orgID,
+		Title:   "Lapsed Weekly",
+		StartAt: pastStart,
+		EndAt:   pastEnd,
+		Recurrence: &domain.EventRecurrenceInput{
+			Freq:     "weekly",
+			Interval: 1,
+			Count:    &c2,
+		},
+	})
+	s.Created()
+	lapsed := testutil.DecodeAs[domain.EventResponse](s).Data
+	s.Request("/api/events/"+lapsed.ID.String()+"/extend", http.MethodPost, domain.ExtendEventSeriesRequest{Count: &c1})
+	s.Created()
+	lapsedExt := testutil.DecodeAs[domain.ExtendEventSeriesResponse](s).Data
+	s.Require().Len(lapsedExt.Events, 1)
+	s.True(lapsedExt.Events[0].StartAt.After(time.Now().UTC()))
+
+	// MaxSeriesActiveRows = 260 cap check: create 52 daily, extend 4x52 = 260, then +1 -> 422 RECURRENCE_LIMIT_EXCEEDED.
+	c52 := 52
+	s.Request("/api/events", http.MethodPost, domain.CreateEventRequest{
+		OrgID:   &orgID,
+		Title:   "Cap Test",
+		StartAt: time.Now().UTC().Add(24 * time.Hour).Truncate(time.Hour),
+		EndAt:   time.Now().UTC().Add(25 * time.Hour).Truncate(time.Hour),
+		Recurrence: &domain.EventRecurrenceInput{
+			Freq:     "daily",
+			Interval: 1,
+			Count:    &c52,
+		},
+	})
+	s.Created()
+	capEv := testutil.DecodeAs[domain.EventResponse](s).Data
+	for i := 0; i < 4; i++ {
+		s.Request("/api/events/"+capEv.ID.String()+"/extend", http.MethodPost, domain.ExtendEventSeriesRequest{Count: &c52})
+		s.Created()
+	}
+	s.Request("/api/events/"+capEv.ID.String()+"/extend", http.MethodPost, domain.ExtendEventSeriesRequest{Count: &c1})
+	s.assertValidationFieldError("count", "RECURRENCE_LIMIT_EXCEEDED")
 }

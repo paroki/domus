@@ -68,6 +68,8 @@ func (Event) Fields() []ent.Field {
 		field.UUID("series_id", uuid.UUID{}).Optional().Nillable(),
 		field.Enum("recurrence_freq").Values("daily", "weekly", "monthly").Optional().Nillable(),
 		field.Int("recurrence_interval").Optional().Nillable(),
+		field.Strings("recurrence_by_weekday").Optional(),
+		field.Int("recurrence_week_of_month").Optional().Nillable(),
 		field.Time("recurrence_until").Optional().Nillable(),
 		field.Int("series_index").Optional().Nillable(),
 		field.Int("series_count").Optional().Nillable(),

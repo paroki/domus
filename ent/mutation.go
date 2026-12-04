@@ -8965,50 +8965,54 @@ func (m *CasbinRuleMutation) ResetEdge(name string) error {
 // EventMutation represents an operation that mutates the Event nodes in the graph.
 type EventMutation struct {
 	config
-	op                     Op
-	typ                    string
-	id                     *uuid.UUID
-	created_at             *time.Time
-	updated_at             *time.Time
-	created_by             *uuid.UUID
-	updated_by             *uuid.UUID
-	deleted_at             *time.Time
-	paroki_id              *uuid.UUID
-	org_id                 *uuid.UUID
-	title                  *string
-	jenis                  *string
-	description            *string
-	note                   *string
-	location               *string
-	location_url           *string
-	cover_url              *string
-	cover_s3_key           *string
-	attachments            *[]schema.EventAttachmentItem
-	appendattachments      []schema.EventAttachmentItem
-	start_at               *time.Time
-	end_at                 *time.Time
-	visibility             *event.Visibility
-	rsvp_enabled           *bool
-	rsvp_deadline          *time.Time
-	status                 *event.Status
-	series_id              *uuid.UUID
-	recurrence_freq        *event.RecurrenceFreq
-	recurrence_interval    *int
-	addrecurrence_interval *int
-	recurrence_until       *time.Time
-	series_index           *int
-	addseries_index        *int
-	series_count           *int
-	addseries_count        *int
-	setlist_id             *uuid.UUID
-	place_id               *uuid.UUID
-	clearedFields          map[string]struct{}
-	rsvps                  map[uuid.UUID]struct{}
-	removedrsvps           map[uuid.UUID]struct{}
-	clearedrsvps           bool
-	done                   bool
-	oldValue               func(context.Context) (*Event, error)
-	predicates             []predicate.Event
+	op                          Op
+	typ                         string
+	id                          *uuid.UUID
+	created_at                  *time.Time
+	updated_at                  *time.Time
+	created_by                  *uuid.UUID
+	updated_by                  *uuid.UUID
+	deleted_at                  *time.Time
+	paroki_id                   *uuid.UUID
+	org_id                      *uuid.UUID
+	title                       *string
+	jenis                       *string
+	description                 *string
+	note                        *string
+	location                    *string
+	location_url                *string
+	cover_url                   *string
+	cover_s3_key                *string
+	attachments                 *[]schema.EventAttachmentItem
+	appendattachments           []schema.EventAttachmentItem
+	start_at                    *time.Time
+	end_at                      *time.Time
+	visibility                  *event.Visibility
+	rsvp_enabled                *bool
+	rsvp_deadline               *time.Time
+	status                      *event.Status
+	series_id                   *uuid.UUID
+	recurrence_freq             *event.RecurrenceFreq
+	recurrence_interval         *int
+	addrecurrence_interval      *int
+	recurrence_by_weekday       *[]string
+	appendrecurrence_by_weekday []string
+	recurrence_week_of_month    *int
+	addrecurrence_week_of_month *int
+	recurrence_until            *time.Time
+	series_index                *int
+	addseries_index             *int
+	series_count                *int
+	addseries_count             *int
+	setlist_id                  *uuid.UUID
+	place_id                    *uuid.UUID
+	clearedFields               map[string]struct{}
+	rsvps                       map[uuid.UUID]struct{}
+	removedrsvps                map[uuid.UUID]struct{}
+	clearedrsvps                bool
+	done                        bool
+	oldValue                    func(context.Context) (*Event, error)
+	predicates                  []predicate.Event
 }
 
 var _ ent.Mutation = (*EventMutation)(nil)
@@ -10260,6 +10264,141 @@ func (m *EventMutation) ResetRecurrenceInterval() {
 	delete(m.clearedFields, event.FieldRecurrenceInterval)
 }
 
+// SetRecurrenceByWeekday sets the "recurrence_by_weekday" field.
+func (m *EventMutation) SetRecurrenceByWeekday(s []string) {
+	m.recurrence_by_weekday = &s
+	m.appendrecurrence_by_weekday = nil
+}
+
+// RecurrenceByWeekday returns the value of the "recurrence_by_weekday" field in the mutation.
+func (m *EventMutation) RecurrenceByWeekday() (r []string, exists bool) {
+	v := m.recurrence_by_weekday
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRecurrenceByWeekday returns the old "recurrence_by_weekday" field's value of the Event entity.
+// If the Event object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EventMutation) OldRecurrenceByWeekday(ctx context.Context) (v []string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRecurrenceByWeekday is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRecurrenceByWeekday requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRecurrenceByWeekday: %w", err)
+	}
+	return oldValue.RecurrenceByWeekday, nil
+}
+
+// AppendRecurrenceByWeekday adds s to the "recurrence_by_weekday" field.
+func (m *EventMutation) AppendRecurrenceByWeekday(s []string) {
+	m.appendrecurrence_by_weekday = append(m.appendrecurrence_by_weekday, s...)
+}
+
+// AppendedRecurrenceByWeekday returns the list of values that were appended to the "recurrence_by_weekday" field in this mutation.
+func (m *EventMutation) AppendedRecurrenceByWeekday() ([]string, bool) {
+	if len(m.appendrecurrence_by_weekday) == 0 {
+		return nil, false
+	}
+	return m.appendrecurrence_by_weekday, true
+}
+
+// ClearRecurrenceByWeekday clears the value of the "recurrence_by_weekday" field.
+func (m *EventMutation) ClearRecurrenceByWeekday() {
+	m.recurrence_by_weekday = nil
+	m.appendrecurrence_by_weekday = nil
+	m.clearedFields[event.FieldRecurrenceByWeekday] = struct{}{}
+}
+
+// RecurrenceByWeekdayCleared returns if the "recurrence_by_weekday" field was cleared in this mutation.
+func (m *EventMutation) RecurrenceByWeekdayCleared() bool {
+	_, ok := m.clearedFields[event.FieldRecurrenceByWeekday]
+	return ok
+}
+
+// ResetRecurrenceByWeekday resets all changes to the "recurrence_by_weekday" field.
+func (m *EventMutation) ResetRecurrenceByWeekday() {
+	m.recurrence_by_weekday = nil
+	m.appendrecurrence_by_weekday = nil
+	delete(m.clearedFields, event.FieldRecurrenceByWeekday)
+}
+
+// SetRecurrenceWeekOfMonth sets the "recurrence_week_of_month" field.
+func (m *EventMutation) SetRecurrenceWeekOfMonth(i int) {
+	m.recurrence_week_of_month = &i
+	m.addrecurrence_week_of_month = nil
+}
+
+// RecurrenceWeekOfMonth returns the value of the "recurrence_week_of_month" field in the mutation.
+func (m *EventMutation) RecurrenceWeekOfMonth() (r int, exists bool) {
+	v := m.recurrence_week_of_month
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRecurrenceWeekOfMonth returns the old "recurrence_week_of_month" field's value of the Event entity.
+// If the Event object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EventMutation) OldRecurrenceWeekOfMonth(ctx context.Context) (v *int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRecurrenceWeekOfMonth is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRecurrenceWeekOfMonth requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRecurrenceWeekOfMonth: %w", err)
+	}
+	return oldValue.RecurrenceWeekOfMonth, nil
+}
+
+// AddRecurrenceWeekOfMonth adds i to the "recurrence_week_of_month" field.
+func (m *EventMutation) AddRecurrenceWeekOfMonth(i int) {
+	if m.addrecurrence_week_of_month != nil {
+		*m.addrecurrence_week_of_month += i
+	} else {
+		m.addrecurrence_week_of_month = &i
+	}
+}
+
+// AddedRecurrenceWeekOfMonth returns the value that was added to the "recurrence_week_of_month" field in this mutation.
+func (m *EventMutation) AddedRecurrenceWeekOfMonth() (r int, exists bool) {
+	v := m.addrecurrence_week_of_month
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearRecurrenceWeekOfMonth clears the value of the "recurrence_week_of_month" field.
+func (m *EventMutation) ClearRecurrenceWeekOfMonth() {
+	m.recurrence_week_of_month = nil
+	m.addrecurrence_week_of_month = nil
+	m.clearedFields[event.FieldRecurrenceWeekOfMonth] = struct{}{}
+}
+
+// RecurrenceWeekOfMonthCleared returns if the "recurrence_week_of_month" field was cleared in this mutation.
+func (m *EventMutation) RecurrenceWeekOfMonthCleared() bool {
+	_, ok := m.clearedFields[event.FieldRecurrenceWeekOfMonth]
+	return ok
+}
+
+// ResetRecurrenceWeekOfMonth resets all changes to the "recurrence_week_of_month" field.
+func (m *EventMutation) ResetRecurrenceWeekOfMonth() {
+	m.recurrence_week_of_month = nil
+	m.addrecurrence_week_of_month = nil
+	delete(m.clearedFields, event.FieldRecurrenceWeekOfMonth)
+}
+
 // SetRecurrenceUntil sets the "recurrence_until" field.
 func (m *EventMutation) SetRecurrenceUntil(t time.Time) {
 	m.recurrence_until = &t
@@ -10635,7 +10774,7 @@ func (m *EventMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *EventMutation) Fields() []string {
-	fields := make([]string, 0, 30)
+	fields := make([]string, 0, 32)
 	if m.created_at != nil {
 		fields = append(fields, event.FieldCreatedAt)
 	}
@@ -10711,6 +10850,12 @@ func (m *EventMutation) Fields() []string {
 	if m.recurrence_interval != nil {
 		fields = append(fields, event.FieldRecurrenceInterval)
 	}
+	if m.recurrence_by_weekday != nil {
+		fields = append(fields, event.FieldRecurrenceByWeekday)
+	}
+	if m.recurrence_week_of_month != nil {
+		fields = append(fields, event.FieldRecurrenceWeekOfMonth)
+	}
 	if m.recurrence_until != nil {
 		fields = append(fields, event.FieldRecurrenceUntil)
 	}
@@ -10784,6 +10929,10 @@ func (m *EventMutation) Field(name string) (ent.Value, bool) {
 		return m.RecurrenceFreq()
 	case event.FieldRecurrenceInterval:
 		return m.RecurrenceInterval()
+	case event.FieldRecurrenceByWeekday:
+		return m.RecurrenceByWeekday()
+	case event.FieldRecurrenceWeekOfMonth:
+		return m.RecurrenceWeekOfMonth()
 	case event.FieldRecurrenceUntil:
 		return m.RecurrenceUntil()
 	case event.FieldSeriesIndex:
@@ -10853,6 +11002,10 @@ func (m *EventMutation) OldField(ctx context.Context, name string) (ent.Value, e
 		return m.OldRecurrenceFreq(ctx)
 	case event.FieldRecurrenceInterval:
 		return m.OldRecurrenceInterval(ctx)
+	case event.FieldRecurrenceByWeekday:
+		return m.OldRecurrenceByWeekday(ctx)
+	case event.FieldRecurrenceWeekOfMonth:
+		return m.OldRecurrenceWeekOfMonth(ctx)
 	case event.FieldRecurrenceUntil:
 		return m.OldRecurrenceUntil(ctx)
 	case event.FieldSeriesIndex:
@@ -11047,6 +11200,20 @@ func (m *EventMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetRecurrenceInterval(v)
 		return nil
+	case event.FieldRecurrenceByWeekday:
+		v, ok := value.([]string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRecurrenceByWeekday(v)
+		return nil
+	case event.FieldRecurrenceWeekOfMonth:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRecurrenceWeekOfMonth(v)
+		return nil
 	case event.FieldRecurrenceUntil:
 		v, ok := value.(time.Time)
 		if !ok {
@@ -11093,6 +11260,9 @@ func (m *EventMutation) AddedFields() []string {
 	if m.addrecurrence_interval != nil {
 		fields = append(fields, event.FieldRecurrenceInterval)
 	}
+	if m.addrecurrence_week_of_month != nil {
+		fields = append(fields, event.FieldRecurrenceWeekOfMonth)
+	}
 	if m.addseries_index != nil {
 		fields = append(fields, event.FieldSeriesIndex)
 	}
@@ -11109,6 +11279,8 @@ func (m *EventMutation) AddedField(name string) (ent.Value, bool) {
 	switch name {
 	case event.FieldRecurrenceInterval:
 		return m.AddedRecurrenceInterval()
+	case event.FieldRecurrenceWeekOfMonth:
+		return m.AddedRecurrenceWeekOfMonth()
 	case event.FieldSeriesIndex:
 		return m.AddedSeriesIndex()
 	case event.FieldSeriesCount:
@@ -11128,6 +11300,13 @@ func (m *EventMutation) AddField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.AddRecurrenceInterval(v)
+		return nil
+	case event.FieldRecurrenceWeekOfMonth:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddRecurrenceWeekOfMonth(v)
 		return nil
 	case event.FieldSeriesIndex:
 		v, ok := value.(int)
@@ -11198,6 +11377,12 @@ func (m *EventMutation) ClearedFields() []string {
 	}
 	if m.FieldCleared(event.FieldRecurrenceInterval) {
 		fields = append(fields, event.FieldRecurrenceInterval)
+	}
+	if m.FieldCleared(event.FieldRecurrenceByWeekday) {
+		fields = append(fields, event.FieldRecurrenceByWeekday)
+	}
+	if m.FieldCleared(event.FieldRecurrenceWeekOfMonth) {
+		fields = append(fields, event.FieldRecurrenceWeekOfMonth)
 	}
 	if m.FieldCleared(event.FieldRecurrenceUntil) {
 		fields = append(fields, event.FieldRecurrenceUntil)
@@ -11275,6 +11460,12 @@ func (m *EventMutation) ClearField(name string) error {
 		return nil
 	case event.FieldRecurrenceInterval:
 		m.ClearRecurrenceInterval()
+		return nil
+	case event.FieldRecurrenceByWeekday:
+		m.ClearRecurrenceByWeekday()
+		return nil
+	case event.FieldRecurrenceWeekOfMonth:
+		m.ClearRecurrenceWeekOfMonth()
 		return nil
 	case event.FieldRecurrenceUntil:
 		m.ClearRecurrenceUntil()
@@ -11373,6 +11564,12 @@ func (m *EventMutation) ResetField(name string) error {
 		return nil
 	case event.FieldRecurrenceInterval:
 		m.ResetRecurrenceInterval()
+		return nil
+	case event.FieldRecurrenceByWeekday:
+		m.ResetRecurrenceByWeekday()
+		return nil
+	case event.FieldRecurrenceWeekOfMonth:
+		m.ResetRecurrenceWeekOfMonth()
 		return nil
 	case event.FieldRecurrenceUntil:
 		m.ResetRecurrenceUntil()

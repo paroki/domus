@@ -116,6 +116,44 @@ func (h *Handler) CreateEvent(c fiber.Ctx) error {
 	return httpx.Created(c, res)
 }
 
+// ExtendEventSeries appends new occurrences to an existing recurring event series.
+//
+//	@Summary		Extend recurring event series
+//	@Description	Appends new occurrences to an existing recurring event series in the active parish.
+//	@ID				extendEventSeries
+//	@Tags			Event
+//	@Accept			json
+//	@Produce		json
+//	@Param			id		path		string							true	"Event UUID in series"
+//	@Param			body	body		domain.ExtendEventSeriesRequest	true	"Series extension payload"
+//	@Success		201		{object}	httpx.Envelope[domain.ExtendEventSeriesResponse]
+//	@Failure		400		{object}	httpx.Envelope[any]
+//	@Failure		401		{object}	httpx.Envelope[any]
+//	@Failure		403		{object}	httpx.Envelope[any]
+//	@Failure		404		{object}	httpx.Envelope[any]
+//	@Failure		409		{object}	httpx.Envelope[any]
+//	@Failure		422		{object}	httpx.Envelope[any]
+//	@Router			/events/{id}/extend [post]
+func (h *Handler) ExtendEventSeries(c fiber.Ctx) error {
+	p, ok := authx.UserContext(c.Context())
+	if !ok {
+		return httpx.Unauthorized("Authentication is required.")
+	}
+	id, err := uuid.Parse(c.Params("id"))
+	if err != nil {
+		return httpx.BadRequest("Invalid event ID.")
+	}
+	var req domain.ExtendEventSeriesRequest
+	if err := decodeStrictJSON(c, &req); err != nil {
+		return err
+	}
+	res, err := h.service.ExtendEventSeries(c.Context(), p, id, req)
+	if err != nil {
+		return err
+	}
+	return httpx.Created(c, res)
+}
+
 // UpdateEvent updates an existing Event in the active parish.
 //
 //	@Summary		Update event

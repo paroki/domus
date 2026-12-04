@@ -756,4 +756,54 @@ func (s *EventMCPSuite) TestEventMCPTools_ParishEventAndTimezone() {
 	})
 	s.NotContains(placeClearBody, `"placeId"`)
 	s.Contains(placeClearBody, `"location":"Kapel MCP"`)
+
+	// MCP event_create with byWeekday/weekOfMonth and event_extend with date-only until.
+	womFirst := 1
+	count2 := 2
+	_, nthCreateBody := s.mcpPost(padminSess, padminCookies, parokiID, map[string]any{
+		"jsonrpc": "2.0",
+		"id":      15,
+		"method":  "tools/call",
+		"params": map[string]any{
+			"name": "event_create",
+			"arguments": map[string]any{
+				"title":   "Misa Jumat Pertama MCP",
+				"jenis":   "misa",
+				"startAt": "2030-05-01T18:00:00",
+				"endAt":   "2030-05-01T19:30:00",
+				"recurrence": map[string]any{
+					"freq":        "monthly",
+					"interval":    1,
+					"weekOfMonth": womFirst,
+					"byWeekday":   []string{"FR"},
+					"count":       count2,
+				},
+			},
+		},
+	})
+	s.Contains(nthCreateBody, `"recurrenceByWeekday":["FR"]`)
+	s.Contains(nthCreateBody, `"recurrenceWeekOfMonth":1`)
+
+	var nthSearch struct{ Data []event.Event }
+	s.Equal(http.StatusOK, s.apiJSON(http.MethodPost, "/api/events/search", map[string]any{
+		"q": "Misa Jumat Pertama MCP",
+	}, padminCookies, parokiID, &nthSearch))
+	s.Require().Len(nthSearch.Data, 2)
+
+	_, extendBody := s.mcpPost(padminSess, padminCookies, parokiID, map[string]any{
+		"jsonrpc": "2.0",
+		"id":      16,
+		"method":  "tools/call",
+		"params": map[string]any{
+			"name": "event_extend",
+			"arguments": map[string]any{
+				"eventId": nthSearch.Data[0].ID.String(),
+				"until":   "2030-08-31",
+			},
+		},
+	})
+	s.Contains(extendBody, `"addedCount":2`)
+	s.Contains(extendBody, `"seriesCount":4`)
+	s.Contains(extendBody, "2030-07-05T18:00:00+08:00")
+	s.Contains(extendBody, "2030-08-02T18:00:00+08:00")
 }

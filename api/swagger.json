@@ -1899,31 +1899,29 @@
             },
             "domain.EventRecurrenceInput": {
                 "properties": {
+                    "byWeekday": {
+                        "items": {
+                            "type": "string"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    },
                     "count": {
-                        "maximum": 52,
-                        "minimum": 2,
                         "type": "integer"
                     },
                     "freq": {
-                        "enum": [
-                            "daily",
-                            "weekly",
-                            "monthly"
-                        ],
                         "type": "string"
                     },
                     "interval": {
-                        "maximum": 12,
-                        "minimum": 1,
                         "type": "integer"
                     },
                     "until": {
                         "type": "string"
+                    },
+                    "weekOfMonth": {
+                        "type": "integer"
                     }
                 },
-                "required": [
-                    "freq"
-                ],
                 "type": "object"
             },
             "domain.EventResponse": {
@@ -2001,6 +1999,13 @@
                     "placeId": {
                         "type": "string"
                     },
+                    "recurrenceByWeekday": {
+                        "items": {
+                            "type": "string"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    },
                     "recurrenceFreq": {
                         "type": "string"
                     },
@@ -2009,6 +2014,9 @@
                     },
                     "recurrenceUntil": {
                         "type": "string"
+                    },
+                    "recurrenceWeekOfMonth": {
+                        "type": "integer"
                     },
                     "rsvpDeadline": {
                         "type": "string"
@@ -2093,6 +2101,41 @@
                             "public",
                             "private"
                         ],
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
+            "domain.ExtendEventSeriesRequest": {
+                "properties": {
+                    "count": {
+                        "type": "integer"
+                    },
+                    "expectedSeriesCount": {
+                        "type": "integer"
+                    },
+                    "until": {
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
+            "domain.ExtendEventSeriesResponse": {
+                "properties": {
+                    "addedCount": {
+                        "type": "integer"
+                    },
+                    "events": {
+                        "items": {
+                            "$ref": "#/components/schemas/domain.EventResponse"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    },
+                    "seriesCount": {
+                        "type": "integer"
+                    },
+                    "seriesId": {
                         "type": "string"
                     }
                 },
@@ -8117,6 +8160,20 @@
                 },
                 "type": "object"
             },
+            "httpx.Envelope-domain_ExtendEventSeriesResponse": {
+                "properties": {
+                    "data": {
+                        "$ref": "#/components/schemas/domain.ExtendEventSeriesResponse"
+                    },
+                    "error": {
+                        "$ref": "#/components/schemas/httpx.ErrorPayload"
+                    },
+                    "meta": {
+                        "$ref": "#/components/schemas/httpx.Meta"
+                    }
+                },
+                "type": "object"
+            },
             "httpx.Envelope-domain_KecamatanResponse": {
                 "properties": {
                     "data": {
@@ -12394,6 +12451,112 @@
                     }
                 },
                 "summary": "Update event",
+                "tags": [
+                    "Event"
+                ]
+            }
+        },
+        "/events/{id}/extend": {
+            "post": {
+                "description": "Appends new occurrences to an existing recurring event series in the active parish.",
+                "operationId": "extendEventSeries",
+                "parameters": [
+                    {
+                        "description": "Event UUID in series",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/domain.ExtendEventSeriesRequest",
+                                "summary": "body",
+                                "description": "Series extension payload"
+                            }
+                        }
+                    },
+                    "description": "Series extension payload",
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-domain_ExtendEventSeriesResponse"
+                                }
+                            }
+                        },
+                        "description": "Created"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Bad Request"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Forbidden"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Not Found"
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Conflict"
+                    },
+                    "422": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Unprocessable Entity"
+                    }
+                },
+                "summary": "Extend recurring event series",
                 "tags": [
                     "Event"
                 ]

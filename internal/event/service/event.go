@@ -673,7 +673,18 @@ func (s *Service) UpdateEvent(ctx context.Context, p authx.Principal, eventID uu
 		if attachedPlace != nil && (existing.PlaceID == nil || *existing.PlaceID != attachedPlace.ID) {
 			applyPlaceSnapshotToUpdate(req, &in, attachedPlace)
 		}
-		updated, err = s.repo.UpdateEvent(ctx, eventID, in)
+		if existing.SeriesID != nil && (req.StartAt != nil || req.EndAt != nil) {
+			err = s.repo.WithTx(ctx, func(txRepo *repo.Repository) error {
+				if err := txRepo.AcquireSeriesLock(ctx, *existing.SeriesID); err != nil {
+					return err
+				}
+				var uerr error
+				updated, uerr = txRepo.UpdateEvent(ctx, eventID, in)
+				return uerr
+			})
+		} else {
+			updated, err = s.repo.UpdateEvent(ctx, eventID, in)
+		}
 		if err != nil {
 			return domain.EventResponse{}, err
 		}
@@ -701,6 +712,34 @@ func (s *Service) UpdateEvent(ctx context.Context, p authx.Principal, eventID uu
 	return res, nil
 }
 
+func (s *Service) canManageEvent(ctx context.Context, p authx.Principal, existing *ent.Event) (*string, error) {
+	if existing.OrgID != nil {
+		isAdm, err := s.isOrgAdmin(ctx, p, *existing.OrgID)
+		if err != nil {
+			return nil, err
+		}
+		if !isAdm {
+			return nil, domain.ErrForbidden
+		}
+		adminRole := "admin"
+		return &adminRole, nil
+	}
+	isAdm, err := s.isParokiAdmin(ctx, p)
+	if err != nil {
+		return nil, err
+	}
+	if !isAdm && isMisaJenis(existing.Jenis) {
+		isAdm, err = s.isLiturgiAdmin(ctx, p)
+		if err != nil {
+			return nil, err
+		}
+	}
+	if !isAdm {
+		return nil, domain.ErrForbidden
+	}
+	return nil, nil
+}
+
 // DeleteEvent soft-deletes an Event (or future series occurrences when scope == "future") in the active paroki.
 func (s *Service) DeleteEvent(ctx context.Context, p authx.Principal, eventID uuid.UUID, scope string) error {
 	normalizedScope, err := normalizeScope(scope)
@@ -715,35 +754,22 @@ func (s *Service) DeleteEvent(ctx context.Context, p authx.Principal, eventID uu
 		return err
 	}
 
-	if existing.OrgID != nil {
-		isAdm, err := s.isOrgAdmin(ctx, p, *existing.OrgID)
-		if err != nil {
-			return err
-		}
-		if !isAdm {
-			return domain.ErrForbidden
-		}
-	} else {
-		isAdm, err := s.isParokiAdmin(ctx, p)
-		if err != nil {
-			return err
-		}
-		if !isAdm && isMisaJenis(existing.Jenis) {
-			isAdm, err = s.isLiturgiAdmin(ctx, p)
-			if err != nil {
-				return err
-			}
-		}
-		if !isAdm {
-			return domain.ErrForbidden
-		}
+	if _, err := s.canManageEvent(ctx, p, existing); err != nil {
+		return err
 	}
 
 	now := time.Now().UTC()
 	if normalizedScope == "future" && existing.SeriesID != nil {
-		return s.repo.SoftDeleteFutureSeriesEvents(ctx, p.ParokiID, *existing.SeriesID, existing.StartAt, now)
+		return s.repo.WithTx(ctx, func(txRepo *repo.Repository) error {
+			return txRepo.SoftDeleteFutureSeriesEvents(ctx, p.ParokiID, *existing.SeriesID, existing.StartAt, now)
+		})
 	}
-	return s.repo.SoftDeleteEvent(ctx, eventID, now)
+	if existing.SeriesID != nil {
+		return s.repo.WithTx(ctx, func(txRepo *repo.Repository) error {
+			return txRepo.SoftDeleteEvent(ctx, p.ParokiID, eventID, existing.SeriesID, now)
+		})
+	}
+	return s.repo.SoftDeleteEvent(ctx, p.ParokiID, eventID, nil, now)
 }
 
 func (s *Service) resolveMyOrgRole(ctx context.Context, userID, orgID uuid.UUID, memberOrgIDs []uuid.UUID) (*string, error) {
@@ -850,42 +876,44 @@ func (s *Service) toEventResponse(row *ent.Event, info OrgInfo, myRole *string, 
 	}
 
 	return domain.EventResponse{
-		ID:                 row.ID,
-		ParokiID:           row.ParokiID,
-		OrgID:              row.OrgID,
-		OrgCode:            info.Code,
-		OrgName:            info.Name,
-		OrgJenis:           info.Jenis,
-		CreatedBy:          createdBy,
-		Title:              row.Title,
-		Jenis:              row.Jenis,
-		Description:        row.Description,
-		Note:               row.Note,
-		Location:           row.Location,
-		LocationURL:        row.LocationURL,
-		PlaceID:            row.PlaceID,
-		CoverURL:           coverURL,
-		CoverS3Key:         row.CoverS3Key,
-		Attachments:        attachments,
-		StartAt:            row.StartAt.UTC(),
-		EndAt:              row.EndAt.UTC(),
-		Visibility:         string(row.Visibility),
-		RsvpEnabled:        row.RsvpEnabled,
-		RsvpDeadline:       deadline,
-		Status:             string(row.Status),
-		SeriesID:           row.SeriesID,
-		RecurrenceFreq:     recurrenceFreq,
-		RecurrenceInterval: row.RecurrenceInterval,
-		RecurrenceUntil:    recurrenceUntil,
-		SeriesIndex:        row.SeriesIndex,
-		SeriesCount:        row.SeriesCount,
-		SetlistID:          row.SetlistID,
-		RsvpOpen:           rsvpOpen,
-		CanManage:          canManage,
-		CanRsvp:            canRsvp,
-		MyOrgRole:          myRole,
-		CreatedAt:          row.CreatedAt,
-		UpdatedAt:          row.UpdatedAt,
+		ID:                    row.ID,
+		ParokiID:              row.ParokiID,
+		OrgID:                 row.OrgID,
+		OrgCode:               info.Code,
+		OrgName:               info.Name,
+		OrgJenis:              info.Jenis,
+		CreatedBy:             createdBy,
+		Title:                 row.Title,
+		Jenis:                 row.Jenis,
+		Description:           row.Description,
+		Note:                  row.Note,
+		Location:              row.Location,
+		LocationURL:           row.LocationURL,
+		PlaceID:               row.PlaceID,
+		CoverURL:              coverURL,
+		CoverS3Key:            row.CoverS3Key,
+		Attachments:           attachments,
+		StartAt:               row.StartAt.UTC(),
+		EndAt:                 row.EndAt.UTC(),
+		Visibility:            string(row.Visibility),
+		RsvpEnabled:           row.RsvpEnabled,
+		RsvpDeadline:          deadline,
+		Status:                string(row.Status),
+		SeriesID:              row.SeriesID,
+		RecurrenceFreq:        recurrenceFreq,
+		RecurrenceInterval:    row.RecurrenceInterval,
+		RecurrenceByWeekday:   row.RecurrenceByWeekday,
+		RecurrenceWeekOfMonth: row.RecurrenceWeekOfMonth,
+		RecurrenceUntil:       recurrenceUntil,
+		SeriesIndex:           row.SeriesIndex,
+		SeriesCount:           row.SeriesCount,
+		SetlistID:             row.SetlistID,
+		RsvpOpen:              rsvpOpen,
+		CanManage:             canManage,
+		CanRsvp:               canRsvp,
+		MyOrgRole:             myRole,
+		CreatedAt:             row.CreatedAt,
+		UpdatedAt:             row.UpdatedAt,
 	}
 }
 
@@ -948,6 +976,217 @@ func normalizeScope(raw string) (string, error) {
 	return scope, nil
 }
 
+var canonicalWeekdays = [7]string{"MO", "TU", "WE", "TH", "FR", "SA", "SU"}
+
+func weekdayIndexFromCode(code string) (int, bool) {
+	switch strings.ToUpper(strings.TrimSpace(code)) {
+	case "MO":
+		return 0, true
+	case "TU":
+		return 1, true
+	case "WE":
+		return 2, true
+	case "TH":
+		return 3, true
+	case "FR":
+		return 4, true
+	case "SA":
+		return 5, true
+	case "SU":
+		return 6, true
+	default:
+		return 0, false
+	}
+}
+
+func weekdayFromIndex(idx int) time.Weekday {
+	if idx == 6 {
+		return time.Sunday
+	}
+	return time.Weekday(idx + 1)
+}
+
+func indexFromWeekday(wd time.Weekday) int {
+	return (int(wd) + 6) % 7
+}
+
+func daysInMonth(year int, month time.Month) int {
+	return time.Date(year, month+1, 0, 0, 0, 0, 0, time.UTC).Day()
+}
+
+func normalizeAndValidateWeekdays(raw []string, field string) ([]string, error) {
+	var seen [7]bool
+	for _, item := range raw {
+		idx, ok := weekdayIndexFromCode(item)
+		if !ok {
+			return nil, domain.ValidationError(field, "INVALID_RECURRENCE_WEEKDAY", "Weekday codes must be MO, TU, WE, TH, FR, SA, or SU.")
+		}
+		seen[idx] = true
+	}
+	out := make([]string, 0, len(raw))
+	for i, ok := range seen {
+		if ok {
+			out = append(out, canonicalWeekdays[i])
+		}
+	}
+	return out, nil
+}
+
+type recurrenceParams struct {
+	Freq             event.RecurrenceFreq
+	Interval         int
+	ByWeekday        []string
+	WeekOfMonth      *int
+	AnchorStartLocal time.Time
+	TimeSourceLocal  time.Time
+	ThresholdLocal   *time.Time
+	Count            *int
+	UntilLocal       *time.Time
+	UntilField       string
+	IsExtend         bool
+}
+
+func generateRecurrenceDates(params recurrenceParams, loc *time.Location) ([]time.Time, error) {
+	if loc == nil {
+		loc = time.UTC
+	}
+	anchor := params.AnchorStartLocal
+	hour, minute, sec := params.TimeSourceLocal.Clock()
+	nsec := params.TimeSourceLocal.Nanosecond()
+
+	matchesThreshold := func(cand time.Time) bool {
+		if params.IsExtend && params.ThresholdLocal != nil {
+			return cand.After(*params.ThresholdLocal)
+		}
+		return !cand.Before(anchor)
+	}
+
+	var dates []time.Time
+	appendCand := func(cand time.Time) (done bool, err error) {
+		if !matchesThreshold(cand) {
+			return false, nil
+		}
+		if params.UntilLocal != nil && cand.After(*params.UntilLocal) {
+			return true, nil
+		}
+		if params.Count == nil && len(dates) >= domain.MaxRecurrenceOccurrences {
+			field := params.UntilField
+			if field == "" {
+				field = "recurrence.until"
+			}
+			return false, domain.ValidationError(field, "RECURRENCE_LIMIT_EXCEEDED", "Recurrence cannot exceed 52 occurrences.")
+		}
+		dates = append(dates, cand)
+		if params.Count != nil && len(dates) >= *params.Count {
+			return true, nil
+		}
+		return false, nil
+	}
+
+	switch params.Freq {
+	case event.RecurrenceFreqDaily:
+		k := 0
+		if params.IsExtend && params.ThresholdLocal != nil {
+			thresh := *params.ThresholdLocal
+			anchorDayUTC := time.Date(anchor.Year(), anchor.Month(), anchor.Day(), 0, 0, 0, 0, time.UTC)
+			threshDayUTC := time.Date(thresh.Year(), thresh.Month(), thresh.Day(), 0, 0, 0, 0, time.UTC)
+			if daysDiff := int(threshDayUTC.Sub(anchorDayUTC) / (24 * time.Hour)); daysDiff > 0 {
+				k = daysDiff / params.Interval
+			}
+		}
+		for ; ; k++ {
+			cand := time.Date(anchor.Year(), anchor.Month(), anchor.Day()+k*params.Interval, hour, minute, sec, nsec, loc)
+			done, err := appendCand(cand)
+			if err != nil {
+				return nil, err
+			}
+			if done {
+				return dates, nil
+			}
+		}
+
+	case event.RecurrenceFreqWeekly:
+		wdOffsets := make([]int, 0, len(params.ByWeekday))
+		for _, code := range params.ByWeekday {
+			if idx, ok := weekdayIndexFromCode(code); ok {
+				wdOffsets = append(wdOffsets, idx)
+			}
+		}
+		if len(wdOffsets) == 0 {
+			wdOffsets = []int{indexFromWeekday(anchor.Weekday())}
+		}
+		anchorOffset := indexFromWeekday(anchor.Weekday())
+		anchorMondayUTC := time.Date(anchor.Year(), anchor.Month(), anchor.Day()-anchorOffset, 0, 0, 0, 0, time.UTC)
+		ay, am, ad := anchorMondayUTC.Date()
+
+		k := 0
+		if params.IsExtend && params.ThresholdLocal != nil {
+			thresh := *params.ThresholdLocal
+			threshOffset := indexFromWeekday(thresh.Weekday())
+			threshMondayUTC := time.Date(thresh.Year(), thresh.Month(), thresh.Day()-threshOffset, 0, 0, 0, 0, time.UTC)
+			if weeksDiff := int(threshMondayUTC.Sub(anchorMondayUTC) / (7 * 24 * time.Hour)); weeksDiff > 0 {
+				k = weeksDiff / params.Interval
+			}
+		}
+		for ; ; k++ {
+			for _, off := range wdOffsets {
+				cand := time.Date(ay, am, ad+k*7*params.Interval+off, hour, minute, sec, nsec, loc)
+				done, err := appendCand(cand)
+				if err != nil {
+					return nil, err
+				}
+				if done {
+					return dates, nil
+				}
+			}
+		}
+
+	case event.RecurrenceFreqMonthly:
+		anchorTotalMonths := anchor.Year()*12 + int(anchor.Month()) - 1
+		baseDay := anchor.Day()
+		k := 0
+		if params.IsExtend && params.ThresholdLocal != nil {
+			thresh := *params.ThresholdLocal
+			threshTotalMonths := thresh.Year()*12 + int(thresh.Month()) - 1
+			if monthsDiff := threshTotalMonths - anchorTotalMonths; monthsDiff > 0 {
+				k = monthsDiff / params.Interval
+			}
+		}
+		for ; ; k++ {
+			targetTotalMonths := anchorTotalMonths + k*params.Interval
+			targetYear := targetTotalMonths / 12
+			targetMonth := time.Month(targetTotalMonths%12 + 1)
+			var day int
+			if params.WeekOfMonth != nil {
+				idx, _ := weekdayIndexFromCode(params.ByWeekday[0])
+				targetWD := weekdayFromIndex(idx)
+				if *params.WeekOfMonth > 0 {
+					firstWD := time.Date(targetYear, targetMonth, 1, 0, 0, 0, 0, time.UTC).Weekday()
+					delta := (int(targetWD) - int(firstWD) + 7) % 7
+					day = 1 + delta + (*params.WeekOfMonth-1)*7
+				} else {
+					lastDay := daysInMonth(targetYear, targetMonth)
+					lastWD := time.Date(targetYear, targetMonth, lastDay, 0, 0, 0, 0, time.UTC).Weekday()
+					delta := (int(lastWD) - int(targetWD) + 7) % 7
+					day = lastDay - delta
+				}
+			} else {
+				lastDay := daysInMonth(targetYear, targetMonth)
+				day = min(baseDay, lastDay)
+			}
+			cand := time.Date(targetYear, targetMonth, day, hour, minute, sec, nsec, loc)
+			done, err := appendCand(cand)
+			if err != nil {
+				return nil, err
+			}
+			if done {
+				return dates, nil
+			}
+		}
+	}
+	return dates, nil
+}
+
 func expandRecurrenceInputs(base repo.CreateEventInput, rec domain.EventRecurrenceInput, loc *time.Location) ([]repo.CreateEventInput, error) {
 	freq := event.RecurrenceFreq(strings.ToLower(strings.TrimSpace(rec.Freq)))
 	switch freq {
@@ -967,6 +1206,50 @@ func expandRecurrenceInputs(base repo.CreateEventInput, rec domain.EventRecurren
 	if (rec.Count == nil && rec.Until == nil) || (rec.Count != nil && rec.Until != nil) {
 		return nil, domain.ValidationError("recurrence", "INVALID_RECURRENCE_END", "Specify either count or until for recurrence.")
 	}
+	if rec.Count != nil && (*rec.Count < 2 || *rec.Count > domain.MaxRecurrenceOccurrences) {
+		return nil, domain.ValidationError("recurrence.count", "INVALID_RECURRENCE_COUNT", "Recurrence count must be between 2 and 52.")
+	}
+
+	var byWeekday []string
+	var weekOfMonth *int
+	switch freq {
+	case event.RecurrenceFreqDaily:
+		if len(rec.ByWeekday) > 0 {
+			return nil, domain.ValidationError("recurrence.byWeekday", "INVALID_RECURRENCE_RULE", "Daily recurrence cannot specify byWeekday.")
+		}
+		if rec.WeekOfMonth != nil {
+			return nil, domain.ValidationError("recurrence.weekOfMonth", "INVALID_RECURRENCE_RULE", "Daily recurrence cannot specify weekOfMonth.")
+		}
+	case event.RecurrenceFreqWeekly:
+		if rec.WeekOfMonth != nil {
+			return nil, domain.ValidationError("recurrence.weekOfMonth", "INVALID_RECURRENCE_RULE", "Weekly recurrence cannot specify weekOfMonth.")
+		}
+		if len(rec.ByWeekday) > 0 {
+			var err error
+			byWeekday, err = normalizeAndValidateWeekdays(rec.ByWeekday, "recurrence.byWeekday")
+			if err != nil {
+				return nil, err
+			}
+		}
+	case event.RecurrenceFreqMonthly:
+		if rec.WeekOfMonth != nil {
+			w := *rec.WeekOfMonth
+			if (w < 1 || w > 4) && w != -1 {
+				return nil, domain.ValidationError("recurrence.weekOfMonth", "INVALID_RECURRENCE_WEEK_OF_MONTH", "weekOfMonth must be between 1 and 4, or -1.")
+			}
+			weekOfMonth = &w
+			var err error
+			byWeekday, err = normalizeAndValidateWeekdays(rec.ByWeekday, "recurrence.byWeekday")
+			if err != nil {
+				return nil, err
+			}
+			if len(byWeekday) != 1 {
+				return nil, domain.ValidationError("recurrence.byWeekday", "INVALID_RECURRENCE_WEEKDAY", "Monthly nth-weekday recurrence requires exactly one weekday.")
+			}
+		} else if len(rec.ByWeekday) > 0 {
+			return nil, domain.ValidationError("recurrence.byWeekday", "INVALID_RECURRENCE_RULE", "Monthly day-of-month recurrence cannot specify byWeekday.")
+		}
+	}
 
 	if loc == nil {
 		loc = time.UTC
@@ -979,46 +1262,31 @@ func expandRecurrenceInputs(base repo.CreateEventInput, rec domain.EventRecurren
 		rsvpOffset = &off
 	}
 
-	stepStart := func(idx int) time.Time {
-		switch freq {
-		case event.RecurrenceFreqDaily:
-			return baseStartLocal.AddDate(0, 0, idx*interval)
-		case event.RecurrenceFreqWeekly:
-			return baseStartLocal.AddDate(0, 0, idx*7*interval)
-		case event.RecurrenceFreqMonthly:
-			return baseStartLocal.AddDate(0, idx*interval, 0)
-		default:
-			return baseStartLocal
-		}
-	}
-
-	var starts []time.Time
 	var untilUTC *time.Time
-	if rec.Count != nil {
-		if *rec.Count < 2 || *rec.Count > domain.MaxRecurrenceOccurrences {
-			return nil, domain.ValidationError("recurrence.count", "INVALID_RECURRENCE_COUNT", "Recurrence count must be between 2 and 52.")
-		}
-		starts = make([]time.Time, 0, *rec.Count)
-		for i := 0; i < *rec.Count; i++ {
-			starts = append(starts, stepStart(i))
-		}
-	} else {
+	var untilLocal *time.Time
+	if rec.Until != nil {
 		u := rec.Until.UTC()
 		untilUTC = &u
-		untilLocal := u.In(loc)
-		for i := 0; ; i++ {
-			occStart := stepStart(i)
-			if occStart.After(untilLocal) {
-				break
-			}
-			if len(starts) >= domain.MaxRecurrenceOccurrences {
-				return nil, domain.ValidationError("recurrence.until", "RECURRENCE_LIMIT_EXCEEDED", "Recurrence cannot exceed 52 occurrences.")
-			}
-			starts = append(starts, occStart)
-		}
-		if len(starts) < 2 {
-			return nil, domain.ValidationError("recurrence.until", "INVALID_RECURRENCE_RANGE", "Recurrence must produce at least 2 occurrences.")
-		}
+		ul := u.In(loc)
+		untilLocal = &ul
+	}
+
+	starts, err := generateRecurrenceDates(recurrenceParams{
+		Freq:             freq,
+		Interval:         interval,
+		ByWeekday:        byWeekday,
+		WeekOfMonth:      weekOfMonth,
+		AnchorStartLocal: baseStartLocal,
+		TimeSourceLocal:  baseStartLocal,
+		Count:            rec.Count,
+		UntilLocal:       untilLocal,
+		UntilField:       "recurrence.until",
+	}, loc)
+	if err != nil {
+		return nil, err
+	}
+	if rec.Until != nil && len(starts) < 2 {
+		return nil, domain.ValidationError("recurrence.until", "INVALID_RECURRENCE_RANGE", "Recurrence must produce at least 2 occurrences.")
 	}
 
 	seriesID := uuid.New()
@@ -1036,12 +1304,216 @@ func expandRecurrenceInputs(base repo.CreateEventInput, rec domain.EventRecurren
 		in.SeriesID = &seriesID
 		in.RecurrenceFreq = &freq
 		in.RecurrenceInterval = &interval
+		in.RecurrenceByWeekday = byWeekday
+		in.RecurrenceWeekOfMonth = weekOfMonth
 		in.RecurrenceUntil = untilUTC
 		in.SeriesIndex = &idx
 		in.SeriesCount = &total
 		inputs = append(inputs, in)
 	}
 	return inputs, nil
+}
+
+// ExtendEventSeries appends new occurrences to an existing recurring event series.
+func (s *Service) ExtendEventSeries(ctx context.Context, p authx.Principal, eventID uuid.UUID, req domain.ExtendEventSeriesRequest) (domain.ExtendEventSeriesResponse, error) {
+	if (req.Count == nil && req.Until == nil) || (req.Count != nil && req.Until != nil) {
+		return domain.ExtendEventSeriesResponse{}, domain.ValidationError("count", "INVALID_RECURRENCE_END", "Specify either count or until.")
+	}
+	if req.Count != nil && (*req.Count < 1 || *req.Count > domain.MaxRecurrenceOccurrences) {
+		return domain.ExtendEventSeriesResponse{}, domain.ValidationError("count", "INVALID_RECURRENCE_COUNT", "Extend count must be between 1 and 52.")
+	}
+
+	target, err := s.repo.FindEventInParoki(ctx, p.ParokiID, eventID)
+	if ent.IsNotFound(err) {
+		return domain.ExtendEventSeriesResponse{}, domain.ErrEventNotFound
+	}
+	if err != nil {
+		return domain.ExtendEventSeriesResponse{}, err
+	}
+	if _, err := s.canManageEvent(ctx, p, target); err != nil {
+		return domain.ExtendEventSeriesResponse{}, err
+	}
+	if target.SeriesID == nil || target.RecurrenceFreq == nil {
+		return domain.ExtendEventSeriesResponse{}, domain.ErrNotRecurring
+	}
+
+	seriesID := *target.SeriesID
+	loc := s.ResolveParokiLocation(ctx, p.ParokiID)
+	now := time.Now().UTC()
+
+	var (
+		createdRows []*ent.Event
+		activeCount int
+		template    *ent.Event
+		myRole      *string
+	)
+	err = s.repo.WithTx(ctx, func(txRepo *repo.Repository) error {
+		if err := txRepo.AcquireSeriesLock(ctx, seriesID); err != nil {
+			return err
+		}
+
+		reTarget, err := txRepo.FindEventInParoki(ctx, p.ParokiID, eventID)
+		if ent.IsNotFound(err) {
+			return domain.ErrEventNotFound
+		}
+		if err != nil {
+			return err
+		}
+		if _, err := s.canManageEvent(ctx, p, reTarget); err != nil {
+			return err
+		}
+		if reTarget.SeriesID == nil || reTarget.RecurrenceFreq == nil {
+			return domain.ErrNotRecurring
+		}
+
+		tmpl, err := txRepo.GetLatestActiveInSeries(ctx, p.ParokiID, seriesID)
+		if ent.IsNotFound(err) {
+			return domain.ErrNotRecurring
+		}
+		if err != nil {
+			return err
+		}
+		template = tmpl
+		myRole, err = s.canManageEvent(ctx, p, template)
+		if err != nil {
+			return err
+		}
+
+		curActive, futureActive, totalRows, err := txRepo.CountSeriesRows(ctx, p.ParokiID, seriesID, now)
+		if err != nil {
+			return err
+		}
+		if req.ExpectedSeriesCount != nil && curActive != *req.ExpectedSeriesCount {
+			return domain.ErrSeriesChanged
+		}
+
+		aw, err := txRepo.GetSeriesAnchorAndWatermark(ctx, p.ParokiID, seriesID)
+		if err != nil {
+			return err
+		}
+		threshold := aw.MaxStartAt
+		if now.After(threshold) {
+			threshold = now
+		}
+		thresholdLocal := threshold.In(loc)
+
+		interval := 1
+		if template.RecurrenceInterval != nil && *template.RecurrenceInterval > 0 {
+			interval = *template.RecurrenceInterval
+		}
+
+		var untilUTC *time.Time
+		var untilLocal *time.Time
+		boundField := "count"
+		if req.Until != nil {
+			u := req.Until.UTC()
+			untilUTC = &u
+			ul := u.In(loc)
+			untilLocal = &ul
+			boundField = "until"
+		}
+
+		starts, err := generateRecurrenceDates(recurrenceParams{
+			Freq:             *template.RecurrenceFreq,
+			Interval:         interval,
+			ByWeekday:        template.RecurrenceByWeekday,
+			WeekOfMonth:      template.RecurrenceWeekOfMonth,
+			AnchorStartLocal: aw.Anchor.StartAt.In(loc),
+			TimeSourceLocal:  template.StartAt.In(loc),
+			ThresholdLocal:   &thresholdLocal,
+			Count:            req.Count,
+			UntilLocal:       untilLocal,
+			UntilField:       "until",
+			IsExtend:         true,
+		}, loc)
+		if err != nil {
+			return err
+		}
+		if req.Until != nil && len(starts) < 1 {
+			return domain.ValidationError("until", "INVALID_RECURRENCE_RANGE", "Extend until must produce at least 1 occurrence.")
+		}
+
+		added := len(starts)
+		if futureActive+added > domain.MaxSeriesActiveRows {
+			return domain.ValidationError(boundField, "RECURRENCE_LIMIT_EXCEEDED", "Series cannot exceed 260 future active occurrences.")
+		}
+		if totalRows+added > domain.MaxSeriesTotalRows {
+			return domain.ValidationError(boundField, "RECURRENCE_LIMIT_EXCEEDED", "Series cannot exceed 1000 total occurrences.")
+		}
+
+		duration := template.EndAt.Sub(template.StartAt)
+		var rsvpOffset *time.Duration
+		if template.RsvpDeadline != nil {
+			off := template.RsvpDeadline.Sub(template.StartAt)
+			rsvpOffset = &off
+		}
+
+		inputs := make([]repo.CreateEventInput, 0, added)
+		for i, occStartLocal := range starts {
+			idx := aw.MaxSeriesIndex + i + 1
+			in := repo.CreateEventInput{
+				ParokiID:              p.ParokiID,
+				OrgID:                 template.OrgID,
+				CreatedBy:             p.UserID,
+				Title:                 template.Title,
+				Jenis:                 template.Jenis,
+				Description:           template.Description,
+				Location:              template.Location,
+				LocationURL:           template.LocationURL,
+				PlaceID:               template.PlaceID,
+				CoverURL:              template.CoverURL,
+				CoverS3Key:            template.CoverS3Key,
+				Attachments:           template.Attachments,
+				StartAt:               occStartLocal.UTC(),
+				EndAt:                 occStartLocal.Add(duration).UTC(),
+				Visibility:            template.Visibility,
+				RsvpEnabled:           template.RsvpEnabled,
+				SeriesID:              &seriesID,
+				RecurrenceFreq:        template.RecurrenceFreq,
+				RecurrenceInterval:    &interval,
+				RecurrenceByWeekday:   template.RecurrenceByWeekday,
+				RecurrenceWeekOfMonth: template.RecurrenceWeekOfMonth,
+				RecurrenceUntil:       untilUTC,
+				SeriesIndex:           &idx,
+			}
+			if rsvpOffset != nil {
+				d := occStartLocal.Add(*rsvpOffset).UTC()
+				in.RsvpDeadline = &d
+			}
+			inputs = append(inputs, in)
+		}
+
+		clearUntil := req.Count != nil
+		createdRows, activeCount, err = txRepo.ExtendSeriesTx(ctx, p.ParokiID, seriesID, inputs, untilUTC, clearUntil)
+		return err
+	})
+	if err != nil {
+		return domain.ExtendEventSeriesResponse{}, err
+	}
+
+	var info OrgInfo
+	if template.OrgID != nil {
+		fetched, err := s.orgs.GetOrganization(ctx, p.ParokiID, *template.OrgID)
+		if err != nil {
+			return domain.ExtendEventSeriesResponse{}, err
+		}
+		info = *fetched
+	}
+
+	events := make([]domain.EventResponse, 0, len(createdRows))
+	for _, row := range createdRows {
+		res := s.toEventResponse(row, info, myRole, true, true, now)
+		if err := s.populateEventPlace(ctx, p, &res); err != nil {
+			return domain.ExtendEventSeriesResponse{}, err
+		}
+		events = append(events, res)
+	}
+	return domain.ExtendEventSeriesResponse{
+		SeriesID:    seriesID,
+		AddedCount:  len(events),
+		SeriesCount: activeCount,
+		Events:      events,
+	}, nil
 }
 
 type seriesUpdatePair struct {
@@ -1060,11 +1532,6 @@ func (s *Service) updateFutureSeries(
 	attachedPlace *PlaceInfo,
 ) (*ent.Event, []seriesUpdatePair, error) {
 	parokiID := p.ParokiID
-	futureRows, err := s.repo.ListFutureSeriesEvents(ctx, parokiID, *existing.SeriesID, existing.StartAt)
-	if err != nil {
-		return nil, nil, err
-	}
-
 	loc := s.ResolveParokiLocation(ctx, parokiID)
 	timeChanged := req.StartAt != nil || req.EndAt != nil
 	oldStartLocal := existing.StartAt.In(loc)
@@ -1080,20 +1547,34 @@ func (s *Service) updateFutureSeries(
 		deadlineOffset = &off
 	}
 
+	sameLocalDay := func(a, b time.Time) bool {
+		return a.Year() == b.Year() && a.Month() == b.Month() && a.Day() == b.Day()
+	}
+
 	var updatedTarget *ent.Event
-	pairs := make([]seriesUpdatePair, 0, len(futureRows))
-	err = s.repo.WithTx(ctx, func(txRepo *repo.Repository) error {
+	var pairs []seriesUpdatePair
+	err := s.repo.WithTx(ctx, func(txRepo *repo.Repository) error {
+		if err := txRepo.AcquireSeriesLock(ctx, *existing.SeriesID); err != nil {
+			return err
+		}
+		futureRows, err := txRepo.ListFutureSeriesEvents(ctx, parokiID, *existing.SeriesID, existing.StartAt)
+		if err != nil {
+			return err
+		}
+		pairs = make([]seriesUpdatePair, 0, len(futureRows))
 		for _, row := range futureRows {
 			rowIn := baseIn
 			if timeChanged {
 				rowStartLocal := row.StartAt.In(loc)
+				rowEndLocal := row.EndAt.In(loc)
 				rowTOD := wallClockOffset(rowStartLocal)
 				targetStartLocal := time.Date(rowStartLocal.Year(), rowStartLocal.Month(), rowStartLocal.Day(), 0, 0, 0, 0, loc).Add(rowTOD + todDelta)
-				if targetStartLocal.Year() != rowStartLocal.Year() || targetStartLocal.Month() != rowStartLocal.Month() || targetStartLocal.Day() != rowStartLocal.Day() {
-					return domain.ValidationError("startAt", "CROSSES_MIDNIGHT", "Rescheduling future series cannot cross midnight onto another calendar day.")
+				targetEndLocal := targetStartLocal.Add(newDuration)
+				if !sameLocalDay(targetStartLocal, rowStartLocal) || !sameLocalDay(targetEndLocal, rowEndLocal) {
+					return domain.ErrCrossesMidnight
 				}
 				rowStartUTC := targetStartLocal.UTC()
-				rowEndUTC := targetStartLocal.Add(newDuration).UTC()
+				rowEndUTC := targetEndLocal.UTC()
 				rowIn.StartAt = &rowStartUTC
 				rowIn.EndAt = &rowEndUTC
 

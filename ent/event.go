@@ -70,6 +70,10 @@ type Event struct {
 	RecurrenceFreq *event.RecurrenceFreq `json:"recurrence_freq,omitempty"`
 	// RecurrenceInterval holds the value of the "recurrence_interval" field.
 	RecurrenceInterval *int `json:"recurrence_interval,omitempty"`
+	// RecurrenceByWeekday holds the value of the "recurrence_by_weekday" field.
+	RecurrenceByWeekday []string `json:"recurrence_by_weekday,omitempty"`
+	// RecurrenceWeekOfMonth holds the value of the "recurrence_week_of_month" field.
+	RecurrenceWeekOfMonth *int `json:"recurrence_week_of_month,omitempty"`
 	// RecurrenceUntil holds the value of the "recurrence_until" field.
 	RecurrenceUntil *time.Time `json:"recurrence_until,omitempty"`
 	// SeriesIndex holds the value of the "series_index" field.
@@ -111,11 +115,11 @@ func (*Event) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case event.FieldCreatedBy, event.FieldUpdatedBy, event.FieldOrgID, event.FieldSeriesID, event.FieldSetlistID, event.FieldPlaceID:
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
-		case event.FieldAttachments:
+		case event.FieldAttachments, event.FieldRecurrenceByWeekday:
 			values[i] = new([]byte)
 		case event.FieldRsvpEnabled:
 			values[i] = new(sql.NullBool)
-		case event.FieldRecurrenceInterval, event.FieldSeriesIndex, event.FieldSeriesCount:
+		case event.FieldRecurrenceInterval, event.FieldRecurrenceWeekOfMonth, event.FieldSeriesIndex, event.FieldSeriesCount:
 			values[i] = new(sql.NullInt64)
 		case event.FieldTitle, event.FieldJenis, event.FieldDescription, event.FieldNote, event.FieldLocation, event.FieldLocationURL, event.FieldCoverURL, event.FieldCoverS3Key, event.FieldVisibility, event.FieldStatus, event.FieldRecurrenceFreq:
 			values[i] = new(sql.NullString)
@@ -311,6 +315,21 @@ func (_m *Event) assignValues(columns []string, values []any) error {
 				_m.RecurrenceInterval = new(int)
 				*_m.RecurrenceInterval = int(value.Int64)
 			}
+		case event.FieldRecurrenceByWeekday:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field recurrence_by_weekday", values[i])
+			} else if value != nil && len(*value) > 0 {
+				if err := json.Unmarshal(*value, &_m.RecurrenceByWeekday); err != nil {
+					return fmt.Errorf("unmarshal field recurrence_by_weekday: %w", err)
+				}
+			}
+		case event.FieldRecurrenceWeekOfMonth:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field recurrence_week_of_month", values[i])
+			} else if value.Valid {
+				_m.RecurrenceWeekOfMonth = new(int)
+				*_m.RecurrenceWeekOfMonth = int(value.Int64)
+			}
 		case event.FieldRecurrenceUntil:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field recurrence_until", values[i])
@@ -489,6 +508,14 @@ func (_m *Event) String() string {
 	builder.WriteString(", ")
 	if v := _m.RecurrenceInterval; v != nil {
 		builder.WriteString("recurrence_interval=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	builder.WriteString("recurrence_by_weekday=")
+	builder.WriteString(fmt.Sprintf("%v", _m.RecurrenceByWeekday))
+	builder.WriteString(", ")
+	if v := _m.RecurrenceWeekOfMonth; v != nil {
+		builder.WriteString("recurrence_week_of_month=")
 		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
 	builder.WriteString(", ")

@@ -732,6 +732,26 @@ export interface paths {
     patch: operations["updateEvent"];
     trace?: never;
   };
+  "/events/{id}/extend": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Extend recurring event series
+     * @description Appends new occurrences to an existing recurring event series in the active parish.
+     */
+    post: operations["extendEventSeries"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/events/{id}/ics": {
     parameters: {
       query?: never;
@@ -3721,11 +3741,12 @@ export interface components {
       unresponded?: number;
     };
     "domain.EventRecurrenceInput": {
+      byWeekday?: string[];
       count?: number;
-      /** @enum {string} */
-      freq: "daily" | "weekly" | "monthly";
+      freq?: string;
       interval?: number;
       until?: string;
+      weekOfMonth?: number;
     };
     "domain.EventResponse": {
       attachments?: components["schemas"]["domain.EventAttachment"][];
@@ -3751,9 +3772,11 @@ export interface components {
       parokiId?: string;
       place?: components["schemas"]["domain.EventPlaceSummary"];
       placeId?: string;
+      recurrenceByWeekday?: string[];
       recurrenceFreq?: string;
       recurrenceInterval?: number;
       recurrenceUntil?: string;
+      recurrenceWeekOfMonth?: number;
       rsvpDeadline?: string;
       rsvpEnabled?: boolean;
       rsvpOpen?: boolean;
@@ -3782,6 +3805,17 @@ export interface components {
       to?: string;
       /** @enum {string} */
       visibility?: "public" | "private";
+    };
+    "domain.ExtendEventSeriesRequest": {
+      count?: number;
+      expectedSeriesCount?: number;
+      until?: string;
+    };
+    "domain.ExtendEventSeriesResponse": {
+      addedCount?: number;
+      events?: components["schemas"]["domain.EventResponse"][];
+      seriesCount?: number;
+      seriesId?: string;
     };
     "domain.ExtractedKK": {
       alamat?: string;
@@ -5751,6 +5785,11 @@ export interface components {
     };
     "httpx.Envelope-domain_EventResponse": {
       data?: components["schemas"]["domain.EventResponse"];
+      error?: components["schemas"]["httpx.ErrorPayload"];
+      meta?: components["schemas"]["httpx.Meta"];
+    };
+    "httpx.Envelope-domain_ExtendEventSeriesResponse": {
+      data?: components["schemas"]["domain.ExtendEventSeriesResponse"];
       error?: components["schemas"]["httpx.ErrorPayload"];
       meta?: components["schemas"]["httpx.Meta"];
     };
@@ -8798,6 +8837,88 @@ export interface operations {
       };
       /** @description Not Found */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+    };
+  };
+  extendEventSeries: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Event UUID in series */
+        id: string;
+      };
+      cookie?: never;
+    };
+    /** @description Series extension payload */
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["domain.ExtendEventSeriesRequest"];
+      };
+    };
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-domain_ExtendEventSeriesResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Conflict */
+      409: {
         headers: {
           [name: string]: unknown;
         };

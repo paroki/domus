@@ -461,6 +461,51 @@ func (_u *EventUpdate) ClearRecurrenceInterval() *EventUpdate {
 	return _u
 }
 
+// SetRecurrenceByWeekday sets the "recurrence_by_weekday" field.
+func (_u *EventUpdate) SetRecurrenceByWeekday(v []string) *EventUpdate {
+	_u.mutation.SetRecurrenceByWeekday(v)
+	return _u
+}
+
+// AppendRecurrenceByWeekday appends value to the "recurrence_by_weekday" field.
+func (_u *EventUpdate) AppendRecurrenceByWeekday(v []string) *EventUpdate {
+	_u.mutation.AppendRecurrenceByWeekday(v)
+	return _u
+}
+
+// ClearRecurrenceByWeekday clears the value of the "recurrence_by_weekday" field.
+func (_u *EventUpdate) ClearRecurrenceByWeekday() *EventUpdate {
+	_u.mutation.ClearRecurrenceByWeekday()
+	return _u
+}
+
+// SetRecurrenceWeekOfMonth sets the "recurrence_week_of_month" field.
+func (_u *EventUpdate) SetRecurrenceWeekOfMonth(v int) *EventUpdate {
+	_u.mutation.ResetRecurrenceWeekOfMonth()
+	_u.mutation.SetRecurrenceWeekOfMonth(v)
+	return _u
+}
+
+// SetNillableRecurrenceWeekOfMonth sets the "recurrence_week_of_month" field if the given value is not nil.
+func (_u *EventUpdate) SetNillableRecurrenceWeekOfMonth(v *int) *EventUpdate {
+	if v != nil {
+		_u.SetRecurrenceWeekOfMonth(*v)
+	}
+	return _u
+}
+
+// AddRecurrenceWeekOfMonth adds value to the "recurrence_week_of_month" field.
+func (_u *EventUpdate) AddRecurrenceWeekOfMonth(v int) *EventUpdate {
+	_u.mutation.AddRecurrenceWeekOfMonth(v)
+	return _u
+}
+
+// ClearRecurrenceWeekOfMonth clears the value of the "recurrence_week_of_month" field.
+func (_u *EventUpdate) ClearRecurrenceWeekOfMonth() *EventUpdate {
+	_u.mutation.ClearRecurrenceWeekOfMonth()
+	return _u
+}
+
 // SetRecurrenceUntil sets the "recurrence_until" field.
 func (_u *EventUpdate) SetRecurrenceUntil(v time.Time) *EventUpdate {
 	_u.mutation.SetRecurrenceUntil(v)
@@ -822,6 +867,26 @@ func (_u *EventUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if _u.mutation.RecurrenceIntervalCleared() {
 		_spec.ClearField(event.FieldRecurrenceInterval, field.TypeInt)
+	}
+	if value, ok := _u.mutation.RecurrenceByWeekday(); ok {
+		_spec.SetField(event.FieldRecurrenceByWeekday, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedRecurrenceByWeekday(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, event.FieldRecurrenceByWeekday, value)
+		})
+	}
+	if _u.mutation.RecurrenceByWeekdayCleared() {
+		_spec.ClearField(event.FieldRecurrenceByWeekday, field.TypeJSON)
+	}
+	if value, ok := _u.mutation.RecurrenceWeekOfMonth(); ok {
+		_spec.SetField(event.FieldRecurrenceWeekOfMonth, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedRecurrenceWeekOfMonth(); ok {
+		_spec.AddField(event.FieldRecurrenceWeekOfMonth, field.TypeInt, value)
+	}
+	if _u.mutation.RecurrenceWeekOfMonthCleared() {
+		_spec.ClearField(event.FieldRecurrenceWeekOfMonth, field.TypeInt)
 	}
 	if value, ok := _u.mutation.RecurrenceUntil(); ok {
 		_spec.SetField(event.FieldRecurrenceUntil, field.TypeTime, value)
@@ -1353,6 +1418,51 @@ func (_u *EventUpdateOne) ClearRecurrenceInterval() *EventUpdateOne {
 	return _u
 }
 
+// SetRecurrenceByWeekday sets the "recurrence_by_weekday" field.
+func (_u *EventUpdateOne) SetRecurrenceByWeekday(v []string) *EventUpdateOne {
+	_u.mutation.SetRecurrenceByWeekday(v)
+	return _u
+}
+
+// AppendRecurrenceByWeekday appends value to the "recurrence_by_weekday" field.
+func (_u *EventUpdateOne) AppendRecurrenceByWeekday(v []string) *EventUpdateOne {
+	_u.mutation.AppendRecurrenceByWeekday(v)
+	return _u
+}
+
+// ClearRecurrenceByWeekday clears the value of the "recurrence_by_weekday" field.
+func (_u *EventUpdateOne) ClearRecurrenceByWeekday() *EventUpdateOne {
+	_u.mutation.ClearRecurrenceByWeekday()
+	return _u
+}
+
+// SetRecurrenceWeekOfMonth sets the "recurrence_week_of_month" field.
+func (_u *EventUpdateOne) SetRecurrenceWeekOfMonth(v int) *EventUpdateOne {
+	_u.mutation.ResetRecurrenceWeekOfMonth()
+	_u.mutation.SetRecurrenceWeekOfMonth(v)
+	return _u
+}
+
+// SetNillableRecurrenceWeekOfMonth sets the "recurrence_week_of_month" field if the given value is not nil.
+func (_u *EventUpdateOne) SetNillableRecurrenceWeekOfMonth(v *int) *EventUpdateOne {
+	if v != nil {
+		_u.SetRecurrenceWeekOfMonth(*v)
+	}
+	return _u
+}
+
+// AddRecurrenceWeekOfMonth adds value to the "recurrence_week_of_month" field.
+func (_u *EventUpdateOne) AddRecurrenceWeekOfMonth(v int) *EventUpdateOne {
+	_u.mutation.AddRecurrenceWeekOfMonth(v)
+	return _u
+}
+
+// ClearRecurrenceWeekOfMonth clears the value of the "recurrence_week_of_month" field.
+func (_u *EventUpdateOne) ClearRecurrenceWeekOfMonth() *EventUpdateOne {
+	_u.mutation.ClearRecurrenceWeekOfMonth()
+	return _u
+}
+
 // SetRecurrenceUntil sets the "recurrence_until" field.
 func (_u *EventUpdateOne) SetRecurrenceUntil(v time.Time) *EventUpdateOne {
 	_u.mutation.SetRecurrenceUntil(v)
@@ -1744,6 +1854,26 @@ func (_u *EventUpdateOne) sqlSave(ctx context.Context) (_node *Event, err error)
 	}
 	if _u.mutation.RecurrenceIntervalCleared() {
 		_spec.ClearField(event.FieldRecurrenceInterval, field.TypeInt)
+	}
+	if value, ok := _u.mutation.RecurrenceByWeekday(); ok {
+		_spec.SetField(event.FieldRecurrenceByWeekday, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedRecurrenceByWeekday(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, event.FieldRecurrenceByWeekday, value)
+		})
+	}
+	if _u.mutation.RecurrenceByWeekdayCleared() {
+		_spec.ClearField(event.FieldRecurrenceByWeekday, field.TypeJSON)
+	}
+	if value, ok := _u.mutation.RecurrenceWeekOfMonth(); ok {
+		_spec.SetField(event.FieldRecurrenceWeekOfMonth, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedRecurrenceWeekOfMonth(); ok {
+		_spec.AddField(event.FieldRecurrenceWeekOfMonth, field.TypeInt, value)
+	}
+	if _u.mutation.RecurrenceWeekOfMonthCleared() {
+		_spec.ClearField(event.FieldRecurrenceWeekOfMonth, field.TypeInt)
 	}
 	if value, ok := _u.mutation.RecurrenceUntil(); ok {
 		_spec.SetField(event.FieldRecurrenceUntil, field.TypeTime, value)

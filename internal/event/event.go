@@ -22,8 +22,14 @@ import (
 	"github.com/paroki/domus/internal/user"
 )
 
-// MaxRecurrenceOccurrences caps the maximum number of occurrences in a recurring event series.
+// MaxRecurrenceOccurrences caps the maximum number of occurrences in a single create or extend operation.
 const MaxRecurrenceOccurrences = domain.MaxRecurrenceOccurrences
+
+// MaxSeriesActiveRows caps the maximum number of future active rows (start_at >= now) in a series.
+const MaxSeriesActiveRows = domain.MaxSeriesActiveRows
+
+// MaxSeriesTotalRows caps the maximum total number of rows (including past and soft-deleted) in a series.
+const MaxSeriesTotalRows = domain.MaxSeriesTotalRows
 
 // MaxEventAttachments caps the maximum number of attachments on an event.
 const MaxEventAttachments = domain.MaxEventAttachments
@@ -37,22 +43,27 @@ type (
 	PlaceReader = service.PlaceReader
 )
 type (
-	Event                    = domain.EventResponse
-	EventAttachment          = domain.EventAttachment
-	UploadEventMediaResponse = domain.UploadEventMediaResponse
-	RSVP                     = domain.EventRSVPResponse
-	RSVPSummary              = domain.EventRSVPSummaryResponse
-	SearchEventsRequest      = domain.SearchEventsRequest
-	EventSearchFilter        = domain.EventSearchFilter
-	EventRecurrenceInput     = domain.EventRecurrenceInput
-	CreateEventRequest       = domain.CreateEventRequest
-	UpdateEventRequest       = domain.UpdateEventRequest
+	Event                     = domain.EventResponse
+	EventAttachment           = domain.EventAttachment
+	UploadEventMediaResponse  = domain.UploadEventMediaResponse
+	RSVP                      = domain.EventRSVPResponse
+	RSVPSummary               = domain.EventRSVPSummaryResponse
+	SearchEventsRequest       = domain.SearchEventsRequest
+	EventSearchFilter         = domain.EventSearchFilter
+	EventRecurrenceInput      = domain.EventRecurrenceInput
+	ExtendEventSeriesRequest  = domain.ExtendEventSeriesRequest
+	ExtendEventSeriesResponse = domain.ExtendEventSeriesResponse
+	CreateEventRequest        = domain.CreateEventRequest
+	UpdateEventRequest        = domain.UpdateEventRequest
 )
 
 var (
 	ErrEventNotFound    = domain.ErrEventNotFound
 	ErrForbidden        = domain.ErrForbidden
 	ErrInvalidTimeRange = domain.ErrInvalidTimeRange
+	ErrNotRecurring     = domain.ErrNotRecurring
+	ErrSeriesChanged    = domain.ErrSeriesChanged
+	ErrCrossesMidnight  = domain.ErrCrossesMidnight
 )
 
 // Feature-owned Casbin resource permissions.
@@ -288,6 +299,11 @@ func (f *Feature) GetEvent(ctx context.Context, p authx.Principal, eventID uuid.
 // CreateEvent creates a new Event owned by an organization or the active paroki.
 func (f *Feature) CreateEvent(ctx context.Context, p authx.Principal, req CreateEventRequest) (Event, error) {
 	return f.service.CreateEvent(ctx, p, req)
+}
+
+// ExtendEventSeries appends new occurrences to an existing recurring event series.
+func (f *Feature) ExtendEventSeries(ctx context.Context, p authx.Principal, eventID uuid.UUID, req ExtendEventSeriesRequest) (ExtendEventSeriesResponse, error) {
+	return f.service.ExtendEventSeries(ctx, p, eventID, req)
 }
 
 // UpdateEvent updates an existing Event in the active paroki.

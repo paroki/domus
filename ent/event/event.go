@@ -67,6 +67,10 @@ const (
 	FieldRecurrenceFreq = "recurrence_freq"
 	// FieldRecurrenceInterval holds the string denoting the recurrence_interval field in the database.
 	FieldRecurrenceInterval = "recurrence_interval"
+	// FieldRecurrenceByWeekday holds the string denoting the recurrence_by_weekday field in the database.
+	FieldRecurrenceByWeekday = "recurrence_by_weekday"
+	// FieldRecurrenceWeekOfMonth holds the string denoting the recurrence_week_of_month field in the database.
+	FieldRecurrenceWeekOfMonth = "recurrence_week_of_month"
 	// FieldRecurrenceUntil holds the string denoting the recurrence_until field in the database.
 	FieldRecurrenceUntil = "recurrence_until"
 	// FieldSeriesIndex holds the string denoting the series_index field in the database.
@@ -118,6 +122,8 @@ var Columns = []string{
 	FieldSeriesID,
 	FieldRecurrenceFreq,
 	FieldRecurrenceInterval,
+	FieldRecurrenceByWeekday,
+	FieldRecurrenceWeekOfMonth,
 	FieldRecurrenceUntil,
 	FieldSeriesIndex,
 	FieldSeriesCount,
@@ -358,6 +364,11 @@ func ByRecurrenceFreq(opts ...sql.OrderTermOption) OrderOption {
 // ByRecurrenceInterval orders the results by the recurrence_interval field.
 func ByRecurrenceInterval(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldRecurrenceInterval, opts...).ToFunc()
+}
+
+// ByRecurrenceWeekOfMonth orders the results by the recurrence_week_of_month field.
+func ByRecurrenceWeekOfMonth(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldRecurrenceWeekOfMonth, opts...).ToFunc()
 }
 
 // ByRecurrenceUntil orders the results by the recurrence_until field.

@@ -6,8 +6,14 @@ import (
 	"github.com/google/uuid"
 )
 
-// MaxRecurrenceOccurrences caps the maximum number of occurrences in a recurring event series.
+// MaxRecurrenceOccurrences caps the maximum number of occurrences in a single create or extend operation.
 const MaxRecurrenceOccurrences = 52
+
+// MaxSeriesActiveRows caps the maximum number of future active rows (start_at >= now) in a series.
+const MaxSeriesActiveRows = 260
+
+// MaxSeriesTotalRows caps the maximum total number of rows (including past and soft-deleted) in a series.
+const MaxSeriesTotalRows = 1000
 
 // MaxEventAttachments caps the maximum number of attachments on an event.
 const MaxEventAttachments = 10
@@ -46,10 +52,27 @@ type UploadEventMediaResponse struct {
 
 // EventRecurrenceInput defines recurrence rules for creating a recurring event series.
 type EventRecurrenceInput struct {
-	Freq     string     `json:"freq" validate:"required,oneof=daily weekly monthly"`
-	Interval int        `json:"interval,omitempty" validate:"omitempty,min=1,max=12"`
-	Count    *int       `json:"count,omitempty" validate:"omitempty,min=2,max=52"`
-	Until    *time.Time `json:"until,omitempty"`
+	Freq        string     `json:"freq"`
+	Interval    int        `json:"interval,omitempty"`
+	ByWeekday   []string   `json:"byWeekday,omitempty"`
+	WeekOfMonth *int       `json:"weekOfMonth,omitempty"`
+	Count       *int       `json:"count,omitempty"`
+	Until       *time.Time `json:"until,omitempty"`
+}
+
+// ExtendEventSeriesRequest extends an existing recurring event series.
+type ExtendEventSeriesRequest struct {
+	Count               *int       `json:"count,omitempty"`
+	Until               *time.Time `json:"until,omitempty"`
+	ExpectedSeriesCount *int       `json:"expectedSeriesCount,omitempty"`
+}
+
+// ExtendEventSeriesResponse returns the newly appended occurrences of a recurring event series.
+type ExtendEventSeriesResponse struct {
+	SeriesID    uuid.UUID       `json:"seriesId"`
+	AddedCount  int             `json:"addedCount"`
+	SeriesCount int             `json:"seriesCount"`
+	Events      []EventResponse `json:"events"`
 }
 
 // EventPlaceSummary is a compact read-only summary of a linked Place on EventResponse.
@@ -66,46 +89,48 @@ type EventPlaceSummary struct {
 
 // EventResponse is the public API representation of an Event.
 type EventResponse struct {
-	ID                 uuid.UUID                 `json:"id"`
-	ParokiID           uuid.UUID                 `json:"parokiId"`
-	OrgID              *uuid.UUID                `json:"orgId,omitempty"`
-	OrgCode            string                    `json:"orgCode,omitempty"`
-	OrgName            string                    `json:"orgName,omitempty"`
-	OrgJenis           string                    `json:"orgJenis,omitempty"`
-	CreatedBy          uuid.UUID                 `json:"createdBy"`
-	Title              string                    `json:"title"`
-	Jenis              *string                   `json:"jenis,omitempty"`
-	Description        *string                   `json:"description,omitempty"`
-	Note               *string                   `json:"note,omitempty"`
-	Location           *string                   `json:"location,omitempty"`
-	LocationURL        *string                   `json:"locationUrl,omitempty"`
-	PlaceID            *uuid.UUID                `json:"placeId,omitempty"`
-	Place              *EventPlaceSummary        `json:"place,omitempty"`
-	CoverURL           *string                   `json:"coverUrl,omitempty"`
-	CoverS3Key         *string                   `json:"coverS3Key,omitempty"`
-	Attachments        []EventAttachment         `json:"attachments,omitempty"`
-	StartAt            time.Time                 `json:"startAt"`
-	EndAt              time.Time                 `json:"endAt"`
-	Visibility         string                    `json:"visibility"`
-	RsvpEnabled        bool                      `json:"rsvpEnabled"`
-	RsvpDeadline       *time.Time                `json:"rsvpDeadline,omitempty"`
-	Status             string                    `json:"status"`
-	SeriesID           *uuid.UUID                `json:"seriesId,omitempty"`
-	RecurrenceFreq     *string                   `json:"recurrenceFreq,omitempty"`
-	RecurrenceInterval *int                      `json:"recurrenceInterval,omitempty"`
-	RecurrenceUntil    *time.Time                `json:"recurrenceUntil,omitempty"`
-	SeriesIndex        *int                      `json:"seriesIndex,omitempty"`
-	SeriesCount        *int                      `json:"seriesCount,omitempty"`
-	SetlistID          *uuid.UUID                `json:"setlistId,omitempty"`
-	SetlistTitle       *string                   `json:"setlistTitle,omitempty"`
-	RsvpOpen           bool                      `json:"rsvpOpen"`
-	CanManage          bool                      `json:"canManage"`
-	CanRsvp            bool                      `json:"canRsvp"`
-	MyOrgRole          *string                   `json:"myOrgRole,omitempty"`
-	MyRsvp             *EventRSVPResponse        `json:"myRsvp,omitempty"`
-	RsvpSummary        *EventRSVPSummaryResponse `json:"rsvpSummary,omitempty"`
-	CreatedAt          time.Time                 `json:"createdAt"`
-	UpdatedAt          time.Time                 `json:"updatedAt"`
+	ID                    uuid.UUID                 `json:"id"`
+	ParokiID              uuid.UUID                 `json:"parokiId"`
+	OrgID                 *uuid.UUID                `json:"orgId,omitempty"`
+	OrgCode               string                    `json:"orgCode,omitempty"`
+	OrgName               string                    `json:"orgName,omitempty"`
+	OrgJenis              string                    `json:"orgJenis,omitempty"`
+	CreatedBy             uuid.UUID                 `json:"createdBy"`
+	Title                 string                    `json:"title"`
+	Jenis                 *string                   `json:"jenis,omitempty"`
+	Description           *string                   `json:"description,omitempty"`
+	Note                  *string                   `json:"note,omitempty"`
+	Location              *string                   `json:"location,omitempty"`
+	LocationURL           *string                   `json:"locationUrl,omitempty"`
+	PlaceID               *uuid.UUID                `json:"placeId,omitempty"`
+	Place                 *EventPlaceSummary        `json:"place,omitempty"`
+	CoverURL              *string                   `json:"coverUrl,omitempty"`
+	CoverS3Key            *string                   `json:"coverS3Key,omitempty"`
+	Attachments           []EventAttachment         `json:"attachments,omitempty"`
+	StartAt               time.Time                 `json:"startAt"`
+	EndAt                 time.Time                 `json:"endAt"`
+	Visibility            string                    `json:"visibility"`
+	RsvpEnabled           bool                      `json:"rsvpEnabled"`
+	RsvpDeadline          *time.Time                `json:"rsvpDeadline,omitempty"`
+	Status                string                    `json:"status"`
+	SeriesID              *uuid.UUID                `json:"seriesId,omitempty"`
+	RecurrenceFreq        *string                   `json:"recurrenceFreq,omitempty"`
+	RecurrenceInterval    *int                      `json:"recurrenceInterval,omitempty"`
+	RecurrenceByWeekday   []string                  `json:"recurrenceByWeekday,omitempty"`
+	RecurrenceWeekOfMonth *int                      `json:"recurrenceWeekOfMonth,omitempty"`
+	RecurrenceUntil       *time.Time                `json:"recurrenceUntil,omitempty"`
+	SeriesIndex           *int                      `json:"seriesIndex,omitempty"`
+	SeriesCount           *int                      `json:"seriesCount,omitempty"`
+	SetlistID             *uuid.UUID                `json:"setlistId,omitempty"`
+	SetlistTitle          *string                   `json:"setlistTitle,omitempty"`
+	RsvpOpen              bool                      `json:"rsvpOpen"`
+	CanManage             bool                      `json:"canManage"`
+	CanRsvp               bool                      `json:"canRsvp"`
+	MyOrgRole             *string                   `json:"myOrgRole,omitempty"`
+	MyRsvp                *EventRSVPResponse        `json:"myRsvp,omitempty"`
+	RsvpSummary           *EventRSVPSummaryResponse `json:"rsvpSummary,omitempty"`
+	CreatedAt             time.Time                 `json:"createdAt"`
+	UpdatedAt             time.Time                 `json:"updatedAt"`
 }
 
 // EventSearchFilter filters event search results.

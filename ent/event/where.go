@@ -161,6 +161,11 @@ func RecurrenceInterval(v int) predicate.Event {
 	return predicate.Event(sql.FieldEQ(FieldRecurrenceInterval, v))
 }
 
+// RecurrenceWeekOfMonth applies equality check predicate on the "recurrence_week_of_month" field. It's identical to RecurrenceWeekOfMonthEQ.
+func RecurrenceWeekOfMonth(v int) predicate.Event {
+	return predicate.Event(sql.FieldEQ(FieldRecurrenceWeekOfMonth, v))
+}
+
 // RecurrenceUntil applies equality check predicate on the "recurrence_until" field. It's identical to RecurrenceUntilEQ.
 func RecurrenceUntil(v time.Time) predicate.Event {
 	return predicate.Event(sql.FieldEQ(FieldRecurrenceUntil, v))
@@ -1414,6 +1419,66 @@ func RecurrenceIntervalIsNil() predicate.Event {
 // RecurrenceIntervalNotNil applies the NotNil predicate on the "recurrence_interval" field.
 func RecurrenceIntervalNotNil() predicate.Event {
 	return predicate.Event(sql.FieldNotNull(FieldRecurrenceInterval))
+}
+
+// RecurrenceByWeekdayIsNil applies the IsNil predicate on the "recurrence_by_weekday" field.
+func RecurrenceByWeekdayIsNil() predicate.Event {
+	return predicate.Event(sql.FieldIsNull(FieldRecurrenceByWeekday))
+}
+
+// RecurrenceByWeekdayNotNil applies the NotNil predicate on the "recurrence_by_weekday" field.
+func RecurrenceByWeekdayNotNil() predicate.Event {
+	return predicate.Event(sql.FieldNotNull(FieldRecurrenceByWeekday))
+}
+
+// RecurrenceWeekOfMonthEQ applies the EQ predicate on the "recurrence_week_of_month" field.
+func RecurrenceWeekOfMonthEQ(v int) predicate.Event {
+	return predicate.Event(sql.FieldEQ(FieldRecurrenceWeekOfMonth, v))
+}
+
+// RecurrenceWeekOfMonthNEQ applies the NEQ predicate on the "recurrence_week_of_month" field.
+func RecurrenceWeekOfMonthNEQ(v int) predicate.Event {
+	return predicate.Event(sql.FieldNEQ(FieldRecurrenceWeekOfMonth, v))
+}
+
+// RecurrenceWeekOfMonthIn applies the In predicate on the "recurrence_week_of_month" field.
+func RecurrenceWeekOfMonthIn(vs ...int) predicate.Event {
+	return predicate.Event(sql.FieldIn(FieldRecurrenceWeekOfMonth, vs...))
+}
+
+// RecurrenceWeekOfMonthNotIn applies the NotIn predicate on the "recurrence_week_of_month" field.
+func RecurrenceWeekOfMonthNotIn(vs ...int) predicate.Event {
+	return predicate.Event(sql.FieldNotIn(FieldRecurrenceWeekOfMonth, vs...))
+}
+
+// RecurrenceWeekOfMonthGT applies the GT predicate on the "recurrence_week_of_month" field.
+func RecurrenceWeekOfMonthGT(v int) predicate.Event {
+	return predicate.Event(sql.FieldGT(FieldRecurrenceWeekOfMonth, v))
+}
+
+// RecurrenceWeekOfMonthGTE applies the GTE predicate on the "recurrence_week_of_month" field.
+func RecurrenceWeekOfMonthGTE(v int) predicate.Event {
+	return predicate.Event(sql.FieldGTE(FieldRecurrenceWeekOfMonth, v))
+}
+
+// RecurrenceWeekOfMonthLT applies the LT predicate on the "recurrence_week_of_month" field.
+func RecurrenceWeekOfMonthLT(v int) predicate.Event {
+	return predicate.Event(sql.FieldLT(FieldRecurrenceWeekOfMonth, v))
+}
+
+// RecurrenceWeekOfMonthLTE applies the LTE predicate on the "recurrence_week_of_month" field.
+func RecurrenceWeekOfMonthLTE(v int) predicate.Event {
+	return predicate.Event(sql.FieldLTE(FieldRecurrenceWeekOfMonth, v))
+}
+
+// RecurrenceWeekOfMonthIsNil applies the IsNil predicate on the "recurrence_week_of_month" field.
+func RecurrenceWeekOfMonthIsNil() predicate.Event {
+	return predicate.Event(sql.FieldIsNull(FieldRecurrenceWeekOfMonth))
+}
+
+// RecurrenceWeekOfMonthNotNil applies the NotNil predicate on the "recurrence_week_of_month" field.
+func RecurrenceWeekOfMonthNotNil() predicate.Event {
+	return predicate.Event(sql.FieldNotNull(FieldRecurrenceWeekOfMonth))
 }
 
 // RecurrenceUntilEQ applies the EQ predicate on the "recurrence_until" field.

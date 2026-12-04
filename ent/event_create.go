@@ -333,6 +333,26 @@ func (_c *EventCreate) SetNillableRecurrenceInterval(v *int) *EventCreate {
 	return _c
 }
 
+// SetRecurrenceByWeekday sets the "recurrence_by_weekday" field.
+func (_c *EventCreate) SetRecurrenceByWeekday(v []string) *EventCreate {
+	_c.mutation.SetRecurrenceByWeekday(v)
+	return _c
+}
+
+// SetRecurrenceWeekOfMonth sets the "recurrence_week_of_month" field.
+func (_c *EventCreate) SetRecurrenceWeekOfMonth(v int) *EventCreate {
+	_c.mutation.SetRecurrenceWeekOfMonth(v)
+	return _c
+}
+
+// SetNillableRecurrenceWeekOfMonth sets the "recurrence_week_of_month" field if the given value is not nil.
+func (_c *EventCreate) SetNillableRecurrenceWeekOfMonth(v *int) *EventCreate {
+	if v != nil {
+		_c.SetRecurrenceWeekOfMonth(*v)
+	}
+	return _c
+}
+
 // SetRecurrenceUntil sets the "recurrence_until" field.
 func (_c *EventCreate) SetRecurrenceUntil(v time.Time) *EventCreate {
 	_c.mutation.SetRecurrenceUntil(v)
@@ -688,6 +708,14 @@ func (_c *EventCreate) createSpec() (*Event, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.RecurrenceInterval(); ok {
 		_spec.SetField(event.FieldRecurrenceInterval, field.TypeInt, value)
 		_node.RecurrenceInterval = &value
+	}
+	if value, ok := _c.mutation.RecurrenceByWeekday(); ok {
+		_spec.SetField(event.FieldRecurrenceByWeekday, field.TypeJSON, value)
+		_node.RecurrenceByWeekday = value
+	}
+	if value, ok := _c.mutation.RecurrenceWeekOfMonth(); ok {
+		_spec.SetField(event.FieldRecurrenceWeekOfMonth, field.TypeInt, value)
+		_node.RecurrenceWeekOfMonth = &value
 	}
 	if value, ok := _c.mutation.RecurrenceUntil(); ok {
 		_spec.SetField(event.FieldRecurrenceUntil, field.TypeTime, value)
