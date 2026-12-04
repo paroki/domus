@@ -75,7 +75,7 @@ None.
 All tables embed shared mixins from `ent/schema/mixin.go`: `IDMixin` (UUID primary key), `AuditMixin` (`created_at`, `updated_at`, `created_by`, `updated_by`), and `SoftDeleteMixin` (`deleted_at`) where noted.
 
 *   **`organizations`** (`ent/schema/organization.go`, `IDMixin` + `AuditMixin` + `SoftDeleteMixin`):
-    *   Fields: `paroki_id`, `parent_id` (`*uuid.UUID`), `wilayah_id` (`*uuid.UUID`), `lingkungan_id` (`*uuid.UUID`), `kind` (`enum`: `dpp` | `bgkp` | `section` | `categorical` | `wilayah` | `lingkungan` | `community`, default `section`), `code` (`int`, positive), `slug` (`string`, non-empty), `name` (`string`), `description` (`*string`), `active` (`bool`, default `true`).
+    *   Fields: `paroki_id`, `parent_id` (`*uuid.UUID`), `wilayah_id` (`*uuid.UUID`), `lingkungan_id` (`*uuid.UUID`), `kind` (`enum`: `dpp` | `bgkp` | `section` | `categorical` | `wilayah` | `lingkungan` | `community`, default `section`), `code` (`int`, positive), `slug` (`string`, non-empty), `name` (`string`), `description` (`*string`), `logo_s3_key` (`*string`), `cover_s3_key` (`*string`), `active` (`bool`, default `true`).
     *   Edges: `parent` <-> `children`, `periode` -> `OrgPeriode`, `jabatan` -> `OrgJabatan`, `members` -> `OrgMember`, `invites` -> `OrgInvite`.
     *   Indexes: `(paroki_id, code)` unique, `(paroki_id, slug)` unique, `(paroki_id, kind, active)`, `(paroki_id, parent_id)`, `(paroki_id, wilayah_id)`, `(paroki_id, lingkungan_id)`.
 *   **`org_periode`** (`ent/schema/org_periode.go`, `IDMixin` + `AuditMixin` + `SoftDeleteMixin`):
@@ -94,7 +94,7 @@ All tables embed shared mixins from `ent/schema/mixin.go`: `IDMixin` (UUID prima
 ### HTTP Endpoints (`internal/org/handler`)
 
 *   **Public / Invite Redeem**: `GET /api/orgs/invites/:code` (`200`), `POST /api/orgs/invites/:code/redeem` (`200`, `RequireAuth`).
-*   **Organizations (`RequireAuth` + `RequireTenant`)**: `POST /api/orgs/search` (`200`), `GET /api/orgs/:id` (`200`), `POST /api/orgs` (`201`, `tenant:paroki-admin`), `PATCH /api/orgs/:id` (`200`, `org:admin` or `tenant:paroki-admin`), `DELETE /api/orgs/:id` (`204`, `tenant:paroki-admin`).
+*   **Organizations (`RequireAuth` + `RequireTenant`)**: `POST /api/orgs/search` (`200`), `GET /api/orgs/:id` (`200`), `POST /api/orgs` (`201`, `tenant:paroki-admin`), `PATCH /api/orgs/:id` (`200`, `org:admin` or `tenant:paroki-admin`), `DELETE /api/orgs/:id` (`204`, `tenant:paroki-admin`), `POST /api/orgs/:id/media/upload` (`201`, `org:admin` or `tenant:paroki-admin`; uploads JPEG/PNG/WebP `logo` or `cover` to `orgs/<org_id>/static/<kind><ext>`).
 *   **Periode & Jabatan**: `POST /api/orgs/:id/periode/search`, `GET /api/orgs/:id/periode/:periodeId`, `POST /api/orgs/:id/periode`, `PATCH /api/orgs/:id/periode/:periodeId`, `DELETE /api/orgs/:id/periode/:periodeId`; `POST /api/orgs/:id/jabatan/search`, `GET /api/orgs/:id/jabatan/:jabatanId`, `POST /api/orgs/:id/jabatan`, `PATCH /api/orgs/:id/jabatan/:jabatanId`, `DELETE /api/orgs/:id/jabatan/:jabatanId`.
 *   **Members & Invites**: `POST /api/orgs/:id/members/search`, `POST /api/orgs/:id/members`, `PATCH /api/orgs/:id/members/:userId`, `DELETE /api/orgs/:id/members/:userId`; `POST /api/orgs/:id/invites/search`, `POST /api/orgs/:id/invites`, `DELETE /api/orgs/:id/invites/:inviteId` (`org:admin` only).
 
