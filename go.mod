@@ -9,7 +9,7 @@ require (
 	github.com/casbin/casbin/v3 v3.10.0
 	github.com/cloudwego/eino v0.9.23
 	github.com/cloudwego/eino-ext/components/embedding/gemini v0.0.0-20261130133737-03db0f5c5bdf
-	github.com/cloudwego/eino-ext/components/embedding/openai v0.0.0-20261119070410-f11cd68188c3
+	github.com/cloudwego/eino-ext/components/embedding/openai v0.0.0-20261130133737-03db0f5c5bdf
 	github.com/cloudwego/eino-ext/components/model/claude v0.1.26
 	github.com/cloudwego/eino-ext/components/model/gemini v0.1.37
 	github.com/cloudwego/eino-ext/components/model/openai v0.1.13
