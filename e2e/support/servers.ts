@@ -125,6 +125,7 @@ export async function startServers(opts?: {
       ...(opts?.s3BaseUrl
         ? {
             APP_S3_ENDPOINT: opts.s3BaseUrl,
+            APP_S3_BUCKET: "domus-e2e",
             APP_S3_REGION: "us-east-1",
             APP_S3_ACCESS_KEY_ID: "e2e-key",
             APP_S3_SECRET_ACCESS_KEY: "e2e-secret",
