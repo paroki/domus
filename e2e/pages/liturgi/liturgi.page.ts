@@ -422,7 +422,9 @@ export class LiturgiPage extends BasePage {
     const val = await opt.getAttribute("value");
     assert.ok(val, `Expected daftar lagu option for ${daftarLaguTitle}`);
     await select.selectOption(val);
-    await this.page.getByRole("button", { name: "Tautkan Daftar Lagu" }).click();
+    await this.page
+      .getByRole("button", { name: "Tautkan Daftar Lagu" })
+      .click();
     await this.page
       .getByText("Daftar Lagu berhasil ditautkan ke kegiatan.", { exact: true })
       .waitFor({ state: "visible", timeout: 10_000 });
