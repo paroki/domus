@@ -6,6 +6,7 @@ import {
   FileText,
   Info,
   type LucideIcon,
+  MapPin,
   Pencil,
   Trash2,
   Users,
@@ -52,6 +53,7 @@ import {
   EventMediaUploadButton,
 } from "../components/EventMediaUploadButton";
 import { EventRsvpSection } from "../components/EventRsvpSection";
+import { type EventPlaceSummary, PlacePicker } from "../components/PlacePicker";
 import { RecurrenceScopeField } from "../components/RecurrenceScopeField";
 import {
   computeEventLifecycle,
@@ -167,6 +169,15 @@ export default function EventDetailPage({
   const [location, setLocation] = useState("");
   const [locationUrl, setLocationUrl] = useState("");
   const [clearLocationUrl, setClearLocationUrl] = useState(false);
+  const [placeId, setPlaceId] = useState<string | null>(null);
+  const [selectedPlace, setSelectedPlace] = useState<EventPlaceSummary | null>(
+    null,
+  );
+  const [selectedPlaceVisibility, setSelectedPlaceVisibility] = useState<
+    "public" | "private" | null
+  >(null);
+  const [clearPlaceId, setClearPlaceId] = useState(false);
+  const [privatePlaceNotice, setPrivatePlaceNotice] = useState(false);
   const [coverUrl, setCoverUrl] = useState("");
   const [coverS3Key, setCoverS3Key] = useState("");
   const [clearCover, setClearCover] = useState(false);
@@ -207,6 +218,11 @@ export default function EventDetailPage({
     setLocation(ev.location ?? "");
     setLocationUrl(ev.locationUrl ?? "");
     setClearLocationUrl(false);
+    setPlaceId(ev.placeId ?? null);
+    setSelectedPlace(ev.place ?? null);
+    setSelectedPlaceVisibility(null);
+    setClearPlaceId(false);
+    setPrivatePlaceNotice(false);
     setCoverUrl(ev.coverUrl ?? "");
     setCoverS3Key(ev.coverS3Key ?? "");
     setClearCover(false);
@@ -423,6 +439,8 @@ export default function EventDetailPage({
         clearDaftarLaguId: !daftarLaguId && ev?.daftarLaguId ? true : undefined,
         startAt: startIso,
         endAt: endIso,
+        clearPlaceId: clearPlaceId || undefined,
+        placeId: !clearPlaceId && placeId ? placeId : undefined,
         location,
         clearLocationUrl: clearLocationUrl || undefined,
         locationUrl:
@@ -659,8 +677,40 @@ export default function EventDetailPage({
               <dt className="text-xs font-medium text-muted">
                 {t("event.locationLabel")}
               </dt>
-              <dd className="mt-1 space-y-1 text-sm text-fg">
-                <p>{ev.location || "—"}</p>
+              <dd className="mt-1 space-y-1.5 text-sm text-fg">
+                <p>{ev.location || ev.place?.name || "—"}</p>
+                {ev.place && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge tone="success" className="gap-1">
+                      <MapPin aria-hidden className="size-3" />
+                      {ev.place.name}
+                    </Badge>
+                    {ev.place.deleted && (
+                      <Badge tone="warning">
+                        {t("event.placeDeletedBadge")}
+                      </Badge>
+                    )}
+                    {(() => {
+                      const hasPlaceCoords =
+                        ev.place.latitude != null && ev.place.longitude != null;
+                      const placeMapsHref = hasPlaceCoords
+                        ? `https://www.google.com/maps/search/?api=1&query=${ev.place.latitude},${ev.place.longitude}`
+                        : ev.place.mapUrl;
+                      if (!placeMapsHref) return null;
+                      return (
+                        <a
+                          href={placeMapsHref}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex min-h-11 items-center gap-1 text-xs font-medium text-accent hover:underline sm:min-h-0"
+                        >
+                          <ExternalLink aria-hidden className="size-3.5" />
+                          {t("event.placeOpenMaps")}
+                        </a>
+                      );
+                    })()}
+                  </div>
+                )}
                 {ev.locationUrl && (
                   <a
                     href={ev.locationUrl}
@@ -753,9 +803,24 @@ export default function EventDetailPage({
                 {t("event.visibilityLabel")}
                 <select
                   value={ev.orgId ? visibility : "public"}
-                  onChange={(e) =>
-                    setVisibility(e.target.value as EventVisibility)
-                  }
+                  onChange={(e) => {
+                    const next = e.target.value as EventVisibility;
+                    if (
+                      visibility === "private" &&
+                      next === "public" &&
+                      placeId &&
+                      (selectedPlaceVisibility === "private" ||
+                        (selectedPlaceVisibility === null &&
+                          placeId === ev.placeId))
+                    ) {
+                      setPlaceId(null);
+                      setSelectedPlace(null);
+                      setSelectedPlaceVisibility(null);
+                      setClearPlaceId(true);
+                      setPrivatePlaceNotice(true);
+                    }
+                    setVisibility(next);
+                  }}
                   disabled={!ev.orgId}
                   className="h-11 w-full rounded-lg border border-line bg-canvas px-3 text-base text-fg disabled:opacity-60 sm:text-sm"
                 >
@@ -818,6 +883,40 @@ export default function EventDetailPage({
                     required
                   />
                 </label>
+              </div>
+
+              <div className="space-y-2">
+                <PlacePicker
+                  value={placeId}
+                  selectedPlace={selectedPlace}
+                  orgId={ev.orgId ?? null}
+                  visibility={ev.orgId ? visibility : "public"}
+                  onSelect={(place) => {
+                    setPrivatePlaceNotice(false);
+                    if (place) {
+                      setPlaceId(place.id);
+                      setSelectedPlace(place);
+                      setSelectedPlaceVisibility(place.visibility);
+                      setClearPlaceId(false);
+                      if (!location.trim()) {
+                        setLocation(place.name);
+                      }
+                    } else {
+                      setPlaceId(null);
+                      setSelectedPlace(null);
+                      setSelectedPlaceVisibility(null);
+                      setClearPlaceId(Boolean(ev.placeId));
+                    }
+                  }}
+                />
+                {privatePlaceNotice && (
+                  <p
+                    role="status"
+                    className="rounded-lg border border-warning-fg/30 bg-warning-bg px-3 py-2 text-xs text-warning-fg"
+                  >
+                    {t("event.placePrivateClearedNotice")}
+                  </p>
+                )}
               </div>
 
               <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">

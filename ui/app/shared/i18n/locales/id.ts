@@ -138,6 +138,10 @@ const id = {
       name: "Kegiatan",
       description: "Agenda kegiatan, pertemuan, dan RSVP paroki.",
     },
+    place: {
+      name: "Tempat",
+      description: "Direktori lokasi, aula paroki, dan titik koordinat GPS.",
+    },
     liturgi: {
       name: "Liturgi",
       description:
@@ -1012,6 +1016,22 @@ const id = {
     confirmRemoveAttachmentTitle: "Hapus Lampiran",
     confirmRemoveAttachmentDescription:
       'Hapus lampiran "{{title}}" dari kegiatan ini?',
+    placeLabel: "Tempat Terdaftar (opsional)",
+    placeSearchPlaceholder: "Cari nama tempat atau alamat…",
+    placeClear: "Hapus tempat",
+    placeEmpty: "Tidak ada tempat yang cocok.",
+    placeError: "Gagal memuat daftar tempat.",
+    placeLoading: "Mencari tempat…",
+    placeSelectedBadge: "Tempat Terdaftar",
+    placeOpenMaps: "Buka di Google Maps",
+    placeDeletedBadge: "Tempat dihapus",
+    placePrivateClearedNotice:
+      "Tempat internal organisasi dilepas karena jangkauan kegiatan diubah menjadi Publik Paroki.",
+    placeScopeParishHint: "Menampilkan tempat publik paroki.",
+    placeScopeOrgPublicHint:
+      "Menampilkan tempat publik paroki dan tempat publik milik organisasi.",
+    placeScopeOrgPrivateHint:
+      "Menampilkan tempat publik paroki dan semua tempat milik organisasi.",
   },
   liturgi: {
     title: "Perayaan Liturgi & Jadwal Misa",
@@ -1669,6 +1689,97 @@ const id = {
       "Tautkan Daftar Lagu yang sudah ada atau buat Daftar Lagu baru untuk kegiatan ini.",
     eventEmptyViewerHint:
       "Belum ada daftar lagu yang ditautkan pada perayaan ini.",
+  },
+  place: {
+    breadcrumbHome: "Beranda",
+    title: "Tempat",
+    subtitle: "Direktori lokasi paroki, gedung, dan titik koordinat GPS.",
+    noParishTitle: "Pilih Paroki Aktif",
+    noParishDescription:
+      "Silakan pilih paroki aktif terlebih dahulu untuk melihat dan mengelola daftar tempat.",
+    createPlace: "Tambah Tempat",
+    createSubtitle:
+      "Daftarkan tempat baru untuk digunakan pada jadwal kegiatan paroki atau organisasi.",
+    backToList: "Daftar Tempat",
+    scopeAll: "Semua",
+    scopeParish: "Paroki",
+    scopeMyOrgs: "Organisasi Saya",
+    searchPlaceholder: "Cari nama tempat atau alamat…",
+    retry: "Coba Lagi",
+    loading: "Memuat daftar tempat…",
+    loadingMore: "Memuat…",
+    loadMore: "Muat Lebih Banyak",
+    emptyTitle: "Tempat tidak ditemukan",
+    emptyFiltered: "Belum ada tempat yang sesuai dengan pencarian atau filter.",
+    emptyDefault: "Belum ada tempat yang terdaftar di paroki ini.",
+    parishBadge: "Paroki",
+    visibilityPublic: "Publik Paroki",
+    visibilityPrivate: "Internal Organisasi",
+    radiusUnit: "{{meters}} m",
+    coordinatesReady: "Koordinat GPS tersedia",
+    noCoordinates: "Tanpa koordinat",
+    openGoogleMaps: "Buka di Google Maps",
+    ownerLabel: "Pemilik / Pengelola",
+    parishWideOption: "Paroki (Tingkat Paroki)",
+    visibilityLabel: "Jangkauan",
+    nameLabel: "Nama Tempat",
+    namePlaceholder: "Misal: Aula Paroki / Kapel St. Petrus",
+    addressLabel: "Alamat (opsional)",
+    addressPlaceholder: "Jl. Gereja No. 1...",
+    notesLabel: "Catatan (opsional)",
+    notesPlaceholder: "Akses parkir, kapasitas ruangan, atau petunjuk arah…",
+    sectionBasicTitle: "Informasi Utama",
+    sectionBasicDescription:
+      "Nama, kepemilikan, jangkauan, alamat, dan catatan tempat.",
+    sectionCoordinatesTitle: "Koordinat & Radius GPS",
+    sectionCoordinatesDescription:
+      "Gunakan GPS perangkat, tempel tautan Google Maps, atau isi koordinat secara manual.",
+    useMyLocation: "Gunakan Lokasi Saya",
+    locatingGps: "Mengambil lokasi…",
+    gpsAccuracyBadge: "Akurasi ±{{meters}} m",
+    gpsAccuracyWarning:
+      "Akurasi GPS (±{{accuracy}} m) lebih besar dari radius geofence ({{radius}} m). Pertimbangkan memperbesar radius atau cek posisi di peta.",
+    gpsUnavailable:
+      "GPS tidak tersedia di perangkat atau browser ini. Silakan isi koordinat manual atau tempel tautan Google Maps.",
+    gpsDenied:
+      "Izin lokasi ditolak. Aktifkan izin lokasi browser atau gunakan tautan Google Maps / input manual.",
+    gpsError:
+      "Gagal mengambil koordinat GPS. Anda dapat menempelkan tautan Google Maps atau mengisi koordinat secara manual.",
+    mapUrlLabel: "Tautan Google Maps (opsional)",
+    mapUrlPlaceholder:
+      "https://maps.app.goo.gl/... atau https://www.google.com/maps/...",
+    resolveMapUrlAction: "Ambil Koordinat",
+    resolvingMapUrl: "Memproses tautan…",
+    mapUrlResolved: "Koordinat berhasil diambil dari tautan Google Maps.",
+    latitudeLabel: "Latitude",
+    longitudeLabel: "Longitude",
+    radiusLabel: "Radius Geofence (meter, 10–5000)",
+    clearCoordinates: "Hapus koordinat",
+    clearAddress: "Hapus alamat",
+    clearMapUrl: "Hapus tautan peta",
+    clearNotes: "Hapus catatan",
+    editAction: "Ubah",
+    cancelAction: "Batal",
+    savingAction: "Menyimpan…",
+    saveChangesAction: "Simpan Perubahan",
+    savedFeedback: "Perubahan berhasil disimpan.",
+    createSubmit: "Simpan Tempat",
+    creatingAction: "Menyimpan…",
+    deletePlace: "Hapus Tempat",
+    confirmDeleteTitle: "Hapus Tempat",
+    confirmDeleteDescription:
+      "Tempat ini akan dihapus dari direktori. Kegiatan yang sudah terhubung tetap menyimpan riwayat tempatnya.",
+    confirmDeleteAction: "Ya, Hapus",
+    deletingAction: "Menghapus…",
+    detailFallbackTitle: "Detail Tempat",
+    loadingDetail: "Memuat detail tempat…",
+    noManagePermissionTitle: "Akses Terbatas",
+    noManagePermissionDescription:
+      "Hanya admin paroki atau admin organisasi yang dapat mendaftarkan tempat baru.",
+    selectOwnerError: "Pilih pemilik tempat terlebih dahulu.",
+    invalidCoordinatesError:
+      "Latitude dan longitude harus diisi keduanya atau dikosongkan keduanya.",
+    invalidRadiusError: "Radius harus antara 10 hingga 5000 meter.",
   },
 } as const;
 

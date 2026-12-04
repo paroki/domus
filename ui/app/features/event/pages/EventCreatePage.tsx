@@ -24,6 +24,7 @@ import {
   EVENT_COVER_ACCEPT,
   EventMediaUploadButton,
 } from "../components/EventMediaUploadButton";
+import { PlacePicker, type PlaceSearchItem } from "../components/PlacePicker";
 import {
   canCreateParishMisa,
   DEFAULT_PAROKI_TIMEZONE,
@@ -79,6 +80,11 @@ export default function EventCreatePage() {
   const [endAt, setEndAt] = useState("");
   const [location, setLocation] = useState("");
   const [locationUrl, setLocationUrl] = useState("");
+  const [placeId, setPlaceId] = useState<string | null>(null);
+  const [selectedPlace, setSelectedPlace] = useState<PlaceSearchItem | null>(
+    null,
+  );
+  const [privatePlaceNotice, setPrivatePlaceNotice] = useState(false);
   const [description, setDescription] = useState("");
   const [note, setNote] = useState("");
   const [coverUrl, setCoverUrl] = useState("");
@@ -119,6 +125,7 @@ export default function EventCreatePage() {
         daftarLaguId: daftarLaguId || undefined,
         startAt: fromLocalDatetimeInputValue(startAt, parokiTimezone),
         endAt: fromLocalDatetimeInputValue(endAt, parokiTimezone),
+        placeId: placeId || undefined,
         location: location.trim() || undefined,
         locationUrl: locationUrl.trim() || undefined,
         description: description.trim() || undefined,
@@ -241,9 +248,19 @@ export default function EventCreatePage() {
               Visibilitas
               <select
                 value={isCreatingParokiEvent ? "public" : visibility}
-                onChange={(e) =>
-                  setVisibility(e.target.value as EventVisibility)
-                }
+                onChange={(e) => {
+                  const next = e.target.value as EventVisibility;
+                  if (
+                    visibility === "private" &&
+                    next === "public" &&
+                    selectedPlace?.visibility === "private"
+                  ) {
+                    setPlaceId(null);
+                    setSelectedPlace(null);
+                    setPrivatePlaceNotice(true);
+                  }
+                  setVisibility(next);
+                }}
                 disabled={isCreatingParokiEvent}
                 className="h-11 w-full rounded-lg border border-line bg-canvas px-3 text-base sm:text-sm text-fg disabled:opacity-60"
               >
@@ -337,6 +354,31 @@ export default function EventCreatePage() {
                 required
               />
             </label>
+
+            <div className="sm:col-span-2 space-y-2">
+              <PlacePicker
+                value={placeId}
+                selectedPlace={selectedPlace}
+                orgId={isCreatingParokiEvent ? null : selectedOrgId || null}
+                visibility={isCreatingParokiEvent ? "public" : visibility}
+                onSelect={(place) => {
+                  setPrivatePlaceNotice(false);
+                  setPlaceId(place?.id ?? null);
+                  setSelectedPlace(place);
+                  if (place && !location.trim()) {
+                    setLocation(place.name);
+                  }
+                }}
+              />
+              {privatePlaceNotice && (
+                <p
+                  role="status"
+                  className="rounded-lg border border-warning-fg/30 bg-warning-bg px-3 py-2 text-xs text-warning-fg"
+                >
+                  {t("event.placePrivateClearedNotice")}
+                </p>
+              )}
+            </div>
 
             <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
               Lokasi (opsional)

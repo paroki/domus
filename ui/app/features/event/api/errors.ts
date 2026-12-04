@@ -11,6 +11,9 @@ export const EVENT_ERRORS: Record<string, string> = {
     "Konfirmasi kehadiran (RSVP) untuk kegiatan ini sudah ditutup.",
   EVENT_STORAGE_UNCONFIGURED:
     "Penyimpanan S3 belum dikonfigurasi di Pengaturan Sistem.",
+  PLACE_NOT_FOUND: "Tempat yang dipilih tidak ditemukan.",
+  PLACE_FORBIDDEN:
+    "Anda tidak memiliki izin untuk menggunakan tempat ini pada kegiatan tersebut.",
   TENANT_REQUIRED: "Pilih paroki aktif terlebih dahulu.",
 };
 
