@@ -464,6 +464,158 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/cantus/setlists": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Create cantus setlist
+     * @description Creates a parish-wide setlist (requires tenant:paroki-admin, liturgi:admin, or kor/organis bidang leader) or org-owned setlist (requires active org:admin).
+     */
+    post: operations["createCantusSetlist"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/cantus/setlists/search": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Search cantus setlists
+     * @description Searches non-deleted parish-wide and organization-owned setlists with cursor pagination.
+     */
+    post: operations["searchCantusSetlists"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/cantus/setlists/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get cantus setlist detail
+     * @description Returns a setlist with ordered items and batch-hydrated catalog lirik, media, and meta.
+     */
+    get: operations["getCantusSetlist"];
+    put?: never;
+    post?: never;
+    /**
+     * Delete cantus setlist
+     * @description Soft-deletes a setlist if not referenced by an active scheduled event (requires canManage).
+     */
+    delete: operations["deleteCantusSetlist"];
+    options?: never;
+    head?: never;
+    /**
+     * Update cantus setlist
+     * @description Updates a setlist's metadata (requires canManage).
+     */
+    patch: operations["updateCantusSetlist"];
+    trace?: never;
+  };
+  "/cantus/setlists/{id}/clone": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Clone cantus setlist
+     * @description Clones a setlist and its items into parish-wide or org-owned destination scope.
+     */
+    post: operations["cloneCantusSetlist"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/cantus/setlists/{id}/items": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Add cantus setlist item
+     * @description Adds a song entry to a setlist, auto-filling metadata from cantusId when provided.
+     */
+    post: operations["createCantusSetlistItem"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/cantus/setlists/{id}/items/reorder": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Reorder cantus setlist items
+     * @description Atomically reorders all items in a setlist given a complete duplicate-free permutation of item IDs.
+     */
+    post: operations["reorderCantusSetlistItems"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/cantus/setlists/{id}/items/{itemId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Delete cantus setlist item
+     * @description Removes a song entry from a setlist (requires canManage).
+     */
+    delete: operations["deleteCantusSetlistItem"];
+    options?: never;
+    head?: never;
+    /**
+     * Update cantus setlist item
+     * @description Updates a song entry in a setlist (requires canManage).
+     */
+    patch: operations["updateCantusSetlistItem"];
+    trace?: never;
+  };
   "/cantus/{id}": {
     parameters: {
       query?: never;
@@ -3262,6 +3414,56 @@ export interface components {
       sumber?: string;
       tag?: string;
     };
+    "domain.CantusSetlistDetailResponse": {
+      canManage?: boolean;
+      createdAt?: string;
+      description?: string;
+      id?: string;
+      itemCount?: number;
+      items?: components["schemas"]["domain.CantusSetlistItemResponse"][];
+      orgId?: string;
+      orgName?: string;
+      parokiId?: string;
+      title?: string;
+      updatedAt?: string;
+    };
+    "domain.CantusSetlistItemResponse": {
+      bagian?: string;
+      cantusId?: string;
+      createdAt?: string;
+      id?: string;
+      judul?: string;
+      lirik?: string;
+      media?: components["schemas"]["domain.CantusMedia"][];
+      meta?: {
+        [key: string]: unknown;
+      };
+      nadaDasar?: string;
+      nomor?: string;
+      note?: string;
+      parokiId?: string;
+      setlistId?: string;
+      sumber?: string;
+      updatedAt?: string;
+      urutan?: number;
+    };
+    "domain.CantusSetlistResponse": {
+      canManage?: boolean;
+      createdAt?: string;
+      description?: string;
+      id?: string;
+      itemCount?: number;
+      orgId?: string;
+      orgName?: string;
+      parokiId?: string;
+      title?: string;
+      updatedAt?: string;
+    };
+    "domain.CantusSetlistSearchFilter": {
+      myOrgsOnly?: boolean;
+      orgId?: string;
+      parokiWideOnly?: boolean;
+    };
     "domain.ChatAttachmentInput": {
       filename: string;
       mimeType: string;
@@ -3274,6 +3476,12 @@ export interface components {
       pageContext?: components["schemas"]["domain.PageContextInput"];
       retry?: boolean;
       sessionId?: string;
+    };
+    "domain.CloneCantusSetlistRequest": {
+      clearOrgId?: boolean;
+      description?: string;
+      orgId?: string;
+      title?: string;
     };
     "domain.CreateAgentProviderRequest": {
       apiKey: string;
@@ -3305,6 +3513,21 @@ export interface components {
       status?: "draft" | "published";
       sumber?: string;
       tag?: string[];
+    };
+    "domain.CreateCantusSetlistItemRequest": {
+      bagian: string;
+      cantusId?: string;
+      judul?: string;
+      nadaDasar?: string;
+      nomor?: string;
+      note?: string;
+      sumber?: string;
+      urutan?: number;
+    };
+    "domain.CreateCantusSetlistRequest": {
+      description?: string;
+      orgId?: string;
+      title: string;
     };
     "domain.CreateDaftarLaguItemRequest": {
       bagian: string;
@@ -4417,6 +4640,9 @@ export interface components {
       platform: "android" | "ios" | "web";
       token: string;
     };
+    "domain.ReorderCantusSetlistItemsRequest": {
+      itemIds?: string[];
+    };
     "domain.RequestOTPRequest": {
       channel?: string;
       email?: string;
@@ -4446,6 +4672,12 @@ export interface components {
     "domain.SearchCantusRequest": {
       cursor?: string;
       filter?: components["schemas"]["domain.CantusSearchFilter"];
+      limit?: number;
+      q?: string;
+    };
+    "domain.SearchCantusSetlistRequest": {
+      cursor?: string;
+      filter?: components["schemas"]["domain.CantusSetlistSearchFilter"];
       limit?: number;
       q?: string;
     };
@@ -4983,6 +5215,22 @@ export interface components {
       status?: "draft" | "published";
       sumber?: string;
       tag?: string[];
+    };
+    "domain.UpdateCantusSetlistItemRequest": {
+      bagian?: string;
+      cantusId?: string;
+      clearCantusId?: boolean;
+      judul?: string;
+      nadaDasar?: string;
+      nomor?: string;
+      note?: string;
+      sumber?: string;
+      urutan?: number;
+    };
+    "domain.UpdateCantusSetlistRequest": {
+      clearDescription?: boolean;
+      description?: string;
+      title?: string;
     };
     "domain.UpdateDaftarLaguItemRequest": {
       bagian?: string;
@@ -5542,6 +5790,16 @@ export interface components {
       error?: components["schemas"]["httpx.ErrorPayload"];
       meta?: components["schemas"]["httpx.Meta"];
     };
+    "httpx.Envelope-array_domain_CantusSetlistItemResponse": {
+      data?: components["schemas"]["domain.CantusSetlistItemResponse"][];
+      error?: components["schemas"]["httpx.ErrorPayload"];
+      meta?: components["schemas"]["httpx.Meta"];
+    };
+    "httpx.Envelope-array_domain_CantusSetlistResponse": {
+      data?: components["schemas"]["domain.CantusSetlistResponse"][];
+      error?: components["schemas"]["httpx.ErrorPayload"];
+      meta?: components["schemas"]["httpx.Meta"];
+    };
     "httpx.Envelope-array_domain_DaftarLaguResponse": {
       data?: components["schemas"]["domain.DaftarLaguResponse"][];
       error?: components["schemas"]["httpx.ErrorPayload"];
@@ -5729,6 +5987,21 @@ export interface components {
     };
     "httpx.Envelope-domain_CantusResponse": {
       data?: components["schemas"]["domain.CantusResponse"];
+      error?: components["schemas"]["httpx.ErrorPayload"];
+      meta?: components["schemas"]["httpx.Meta"];
+    };
+    "httpx.Envelope-domain_CantusSetlistDetailResponse": {
+      data?: components["schemas"]["domain.CantusSetlistDetailResponse"];
+      error?: components["schemas"]["httpx.ErrorPayload"];
+      meta?: components["schemas"]["httpx.Meta"];
+    };
+    "httpx.Envelope-domain_CantusSetlistItemResponse": {
+      data?: components["schemas"]["domain.CantusSetlistItemResponse"];
+      error?: components["schemas"]["httpx.ErrorPayload"];
+      meta?: components["schemas"]["httpx.Meta"];
+    };
+    "httpx.Envelope-domain_CantusSetlistResponse": {
+      data?: components["schemas"]["domain.CantusSetlistResponse"];
       error?: components["schemas"]["httpx.ErrorPayload"];
       meta?: components["schemas"]["httpx.Meta"];
     };
@@ -7573,6 +7846,661 @@ export interface operations {
       };
       /** @description Forbidden */
       403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+    };
+  };
+  createCantusSetlist: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Setlist details */
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["domain.CreateCantusSetlistRequest"];
+      };
+    };
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-domain_CantusSetlistResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+    };
+  };
+  searchCantusSetlists: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Search query, filters, and cursor */
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["domain.SearchCantusSetlistRequest"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-array_domain_CantusSetlistResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+    };
+  };
+  getCantusSetlist: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Setlist ID (UUID) */
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-domain_CantusSetlistDetailResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+    };
+  };
+  deleteCantusSetlist: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Setlist ID (UUID) */
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+    };
+  };
+  updateCantusSetlist: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Setlist ID (UUID) */
+        id: string;
+      };
+      cookie?: never;
+    };
+    /** @description Setlist update fields */
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["domain.UpdateCantusSetlistRequest"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-domain_CantusSetlistResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+    };
+  };
+  cloneCantusSetlist: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Source Setlist ID (UUID) */
+        id: string;
+      };
+      cookie?: never;
+    };
+    /** @description Clone destination options */
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["domain.CloneCantusSetlistRequest"];
+      };
+    };
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-domain_CantusSetlistDetailResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+    };
+  };
+  createCantusSetlistItem: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Setlist ID (UUID) */
+        id: string;
+      };
+      cookie?: never;
+    };
+    /** @description Setlist song item */
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["domain.CreateCantusSetlistItemRequest"];
+      };
+    };
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-domain_CantusSetlistItemResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+    };
+  };
+  reorderCantusSetlistItems: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Setlist ID (UUID) */
+        id: string;
+      };
+      cookie?: never;
+    };
+    /** @description Ordered item IDs */
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["domain.ReorderCantusSetlistItemsRequest"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-array_domain_CantusSetlistItemResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+    };
+  };
+  deleteCantusSetlistItem: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Setlist ID (UUID) */
+        id: string;
+        /** @description Setlist Item ID (UUID) */
+        itemId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+    };
+  };
+  updateCantusSetlistItem: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Setlist ID (UUID) */
+        id: string;
+        /** @description Setlist Item ID (UUID) */
+        itemId: string;
+      };
+      cookie?: never;
+    };
+    /** @description Setlist song item update fields */
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["domain.UpdateCantusSetlistItemRequest"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-domain_CantusSetlistItemResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
         headers: {
           [name: string]: unknown;
         };

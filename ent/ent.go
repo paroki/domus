@@ -17,6 +17,8 @@ import (
 	"github.com/paroki/domus/ent/agentprovider"
 	"github.com/paroki/domus/ent/agentsession"
 	"github.com/paroki/domus/ent/cantus"
+	"github.com/paroki/domus/ent/cantussetlist"
+	"github.com/paroki/domus/ent/cantussetlistitem"
 	"github.com/paroki/domus/ent/casbinrule"
 	"github.com/paroki/domus/ent/daftarlagu"
 	"github.com/paroki/domus/ent/daftarlaguitem"
@@ -123,6 +125,8 @@ func checkColumn(t, c string) error {
 			agentprovider.Table:                    agentprovider.ValidColumn,
 			agentsession.Table:                     agentsession.ValidColumn,
 			cantus.Table:                           cantus.ValidColumn,
+			cantussetlist.Table:                    cantussetlist.ValidColumn,
+			cantussetlistitem.Table:                cantussetlistitem.ValidColumn,
 			casbinrule.Table:                       casbinrule.ValidColumn,
 			daftarlagu.Table:                       daftarlagu.ValidColumn,
 			daftarlaguitem.Table:                   daftarlaguitem.ValidColumn,

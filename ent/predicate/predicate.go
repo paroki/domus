@@ -21,6 +21,12 @@ type AgentSession func(*sql.Selector)
 // Cantus is the predicate function for cantus builders.
 type Cantus func(*sql.Selector)
 
+// CantusSetlist is the predicate function for cantussetlist builders.
+type CantusSetlist func(*sql.Selector)
+
+// CantusSetlistItem is the predicate function for cantussetlistitem builders.
+type CantusSetlistItem func(*sql.Selector)
+
 // CasbinRule is the predicate function for casbinrule builders.
 type CasbinRule func(*sql.Selector)
 

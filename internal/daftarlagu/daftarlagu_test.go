@@ -89,7 +89,7 @@ func (s *DaftarLaguFeatureSuite) SetupTest() {
 	s.tenantFeature = tenant.New(s.client, s.enforcer, s.userFeature, s.refFeature)
 	s.orgFeature = org.New(s.client, s.enforcer, s.userFeature, s.refFeature, orgCfg, org.WithTenant(s.tenantFeature))
 	s.userFeature.SetInviteJoiner(s.orgFeature)
-	s.cantusFeature = cantus.New(s.client, s.enforcer, s.userFeature)
+	s.cantusFeature = cantus.New(s.client, s.enforcer, s.userFeature, s.orgFeature)
 	s.eventFeature = event.New(s.client, s.enforcer, s.userFeature, s.orgFeature, eventCfg, event.WithRef(s.refFeature), event.WithTenant(s.tenantFeature))
 	s.liturgiFeature = liturgi.New(s.client, s.enforcer, s.userFeature, s.orgFeature, s.eventFeature, liturgi.WithCantus(s.cantusFeature), liturgi.WithRef(s.refFeature), liturgi.WithTenant(s.tenantFeature))
 	s.daftarLaguFeature = daftarlagu.New(s.client, s.enforcer, s.userFeature, s.orgFeature, s.cantusFeature)

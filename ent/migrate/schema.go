@@ -234,6 +234,86 @@ var (
 			},
 		},
 	}
+	// CantusSetlistsColumns holds the columns for the "cantus_setlists" table.
+	CantusSetlistsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
+		{Name: "paroki_id", Type: field.TypeUUID},
+		{Name: "org_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "title", Type: field.TypeString},
+		{Name: "description", Type: field.TypeString, Nullable: true},
+	}
+	// CantusSetlistsTable holds the schema information for the "cantus_setlists" table.
+	CantusSetlistsTable = &schema.Table{
+		Name:       "cantus_setlists",
+		Columns:    CantusSetlistsColumns,
+		PrimaryKey: []*schema.Column{CantusSetlistsColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "cantussetlist_paroki_id_org_id",
+				Unique:  false,
+				Columns: []*schema.Column{CantusSetlistsColumns[6], CantusSetlistsColumns[7]},
+			},
+			{
+				Name:    "cantussetlist_paroki_id_created_at_id",
+				Unique:  false,
+				Columns: []*schema.Column{CantusSetlistsColumns[6], CantusSetlistsColumns[1], CantusSetlistsColumns[0]},
+			},
+		},
+	}
+	// CantusSetlistItemsColumns holds the columns for the "cantus_setlist_items" table.
+	CantusSetlistItemsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "paroki_id", Type: field.TypeUUID},
+		{Name: "urutan", Type: field.TypeInt, Default: 0},
+		{Name: "bagian", Type: field.TypeString},
+		{Name: "cantus_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "sumber", Type: field.TypeString, Nullable: true},
+		{Name: "nomor", Type: field.TypeString, Nullable: true},
+		{Name: "judul", Type: field.TypeString},
+		{Name: "nada_dasar", Type: field.TypeString, Nullable: true},
+		{Name: "note", Type: field.TypeString, Nullable: true},
+		{Name: "setlist_id", Type: field.TypeUUID},
+	}
+	// CantusSetlistItemsTable holds the schema information for the "cantus_setlist_items" table.
+	CantusSetlistItemsTable = &schema.Table{
+		Name:       "cantus_setlist_items",
+		Columns:    CantusSetlistItemsColumns,
+		PrimaryKey: []*schema.Column{CantusSetlistItemsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "cantus_setlist_items_cantus_setlists_items",
+				Columns:    []*schema.Column{CantusSetlistItemsColumns[14]},
+				RefColumns: []*schema.Column{CantusSetlistsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "cantussetlistitem_setlist_id_urutan",
+				Unique:  false,
+				Columns: []*schema.Column{CantusSetlistItemsColumns[14], CantusSetlistItemsColumns[6]},
+			},
+			{
+				Name:    "cantussetlistitem_paroki_id_setlist_id",
+				Unique:  false,
+				Columns: []*schema.Column{CantusSetlistItemsColumns[5], CantusSetlistItemsColumns[14]},
+			},
+			{
+				Name:    "cantussetlistitem_cantus_id",
+				Unique:  false,
+				Columns: []*schema.Column{CantusSetlistItemsColumns[8]},
+			},
+		},
+	}
 	// AppCasbinRulesColumns holds the columns for the "app_casbin_rules" table.
 	AppCasbinRulesColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
@@ -2487,6 +2567,8 @@ var (
 		AgentProvidersTable,
 		AgentSessionsTable,
 		CantusTable,
+		CantusSetlistsTable,
+		CantusSetlistItemsTable,
 		AppCasbinRulesTable,
 		DaftarLaguTable,
 		DaftarLaguItemsTable,
@@ -2549,6 +2631,13 @@ func init() {
 	}
 	CantusTable.Annotation = &entsql.Annotation{
 		Table: "cantus",
+	}
+	CantusSetlistsTable.Annotation = &entsql.Annotation{
+		Table: "cantus_setlists",
+	}
+	CantusSetlistItemsTable.ForeignKeys[0].RefTable = CantusSetlistsTable
+	CantusSetlistItemsTable.Annotation = &entsql.Annotation{
+		Table: "cantus_setlist_items",
 	}
 	AppCasbinRulesTable.Annotation = &entsql.Annotation{
 		Table: "app_casbin_rules",

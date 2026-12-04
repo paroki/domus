@@ -225,12 +225,12 @@ func wireFeatures(
 	userFeature.SetParokiTenantDirectory(tenantFeature)
 	umatFeature := umat.New(db, enforcer, userFeature, refFeature, rc.cipher, umat.WithTenant(tenantFeature))
 	refFeature.RegisterLookupInUseChecker(umatFeature.IsLookupInUse)
-	cantusFeature := cantus.New(db, enforcer, userFeature)
 	orgOpts := []org.Option{org.WithUmat(umatFeature), org.WithTenant(tenantFeature)}
 	if gowaClient != nil {
 		orgOpts = append(orgOpts, org.WithGowaClient(gowaClient))
 	}
 	orgFeature := org.New(db, enforcer, userFeature, refFeature, rc.orgCfg, orgOpts...)
+	cantusFeature := cantus.New(db, enforcer, userFeature, orgFeature)
 	umatFeature.SetOrgInUseChecker(orgFeature.HasActiveJabatanByUmat)
 	userFeature.SetInviteJoiner(orgFeature)
 	eventFeature := event.New(db, enforcer, userFeature, orgFeature, rc.eventCfg, event.WithRef(refFeature), event.WithTenant(tenantFeature), event.WithPublicURL(rc.cfg.PublicURL))
@@ -238,6 +238,7 @@ func wireFeatures(
 	placeFeature.SetEventInUseChecker(eventFeature.HasPublicEventUsingPlace)
 	eventFeature.SetPlaceReader(eventPlaceAdapter{places: placeFeature})
 	liturgiFeature := liturgi.New(db, enforcer, userFeature, orgFeature, eventFeature, liturgi.WithCantus(cantusFeature), liturgi.WithRef(refFeature), liturgi.WithTenant(tenantFeature), liturgi.WithPublicURL(rc.cfg.PublicURL))
+	cantusFeature.SetMusicLeaderChecker(liturgiFeature.CanManageDaftarLagu)
 	daftarLaguFeature := daftarlagu.New(db, enforcer, userFeature, orgFeature, cantusFeature)
 	daftarLaguFeature.SetMusicLeaderChecker(liturgiFeature.CanManageDaftarLagu)
 	eventFeature.SetLiturgiRecipientReader(liturgiFeature.ListActivePetugasRecipients)
@@ -259,6 +260,7 @@ func wireFeatures(
 	orgFeature.RegisterInUseChecker(placeFeature.IsOrgInUse)
 	orgFeature.RegisterInUseChecker(liturgiFeature.IsOrgInUse)
 	orgFeature.RegisterInUseChecker(daftarLaguFeature.IsOrgInUse)
+	orgFeature.RegisterInUseChecker(cantusFeature.IsOrgInUse)
 
 	settingStore := setting.NewStore(db, setting.WithCipher(rc.cipher))
 	agentFeature := agent.New(

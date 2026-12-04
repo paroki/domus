@@ -26,21 +26,25 @@ var slugRegex = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{1,63}$`)
 // InUseChecker reports whether a cantus entry is currently referenced by another feature.
 type InUseChecker func(ctx context.Context, cantusID uuid.UUID) (bool, error)
 
-// Service owns all business logic for the global cantus catalog.
+// Service owns all business logic for the global cantus catalog and tenant-scoped setlists.
 type Service struct {
 	repo              *repo.Repository
 	enforcer          *authz.Enforcer
+	orgs              OrgReader
 	mu                sync.RWMutex
 	inUseChecker      InUseChecker
+	musicLeader       MusicLeaderChecker
+	setlistInUse      SetlistInUseChecker
 	s3Client          *s3x.Client
 	partiturExtractor domain.PartiturExtractor
 }
 
-// New constructs a Service backed by r and enforcer.
-func New(r *repo.Repository, enforcer *authz.Enforcer) *Service {
+// New constructs a Service backed by r, enforcer, and optional orgs.
+func New(r *repo.Repository, enforcer *authz.Enforcer, orgs OrgReader) *Service {
 	return &Service{
 		repo:     r,
 		enforcer: enforcer,
+		orgs:     orgs,
 	}
 }
 
@@ -375,7 +379,7 @@ func (s *Service) Update(ctx context.Context, actorID, id uuid.UUID, req domain.
 	return toResponse(updated, s.CanManage(ctx, actorID), s.getS3Client()), nil
 }
 
-// Delete soft-deletes a cantus entry after checking any registered InUseChecker hook.
+// Delete soft-deletes a cantus entry after checking setlist references and any registered InUseChecker hook.
 func (s *Service) Delete(ctx context.Context, id uuid.UUID) error {
 	if _, err := s.repo.FindByID(ctx, id); err != nil {
 		if ent.IsNotFound(err) {
@@ -383,12 +387,19 @@ func (s *Service) Delete(ctx context.Context, id uuid.UUID) error {
 		}
 		return err
 	}
+	inUse, err := s.repo.IsCantusInUse(ctx, id)
+	if err != nil {
+		return err
+	}
+	if inUse {
+		return domain.ErrCantusInUse
+	}
 	if checker := s.getInUseChecker(); checker != nil {
-		inUse, err := checker(ctx, id)
-		if err != nil {
-			return err
+		extInUse, extErr := checker(ctx, id)
+		if extErr != nil {
+			return extErr
 		}
-		if inUse {
+		if extInUse {
 			return domain.ErrCantusInUse
 		}
 	}
@@ -613,31 +624,37 @@ func normalizeKredit(k map[string]string) map[string]string {
 	return out
 }
 
+const mediaPresignTTL = 4 * time.Hour
+
+func resolveMediaURLs(items []schema.CantusMediaItem, s3Client *s3x.Client) []domain.CantusMedia {
+	if len(items) == 0 {
+		return nil
+	}
+	media := make([]domain.CantusMedia, 0, len(items))
+	for _, m := range items {
+		viewURL := m.ViewURL
+		downloadURL := m.DownloadURL
+		if m.S3Key != "" && s3Client != nil {
+			if v, d, err := s3Client.ResolveURLs(m.S3Key, mediaPresignTTL); err == nil {
+				viewURL = v
+				downloadURL = d
+			}
+		}
+		media = append(media, domain.CantusMedia{
+			Type:        m.Type,
+			Title:       m.Title,
+			ViewURL:     viewURL,
+			DownloadURL: downloadURL,
+			S3Key:       m.S3Key,
+		})
+	}
+	return media
+}
+
 func toResponse(c *ent.Cantus, canManage bool, s3Client *s3x.Client) domain.CantusResponse {
 	tags := c.Tag
 	if tags == nil {
 		tags = []string{}
-	}
-	var media []domain.CantusMedia
-	if len(c.Media) > 0 {
-		media = make([]domain.CantusMedia, 0, len(c.Media))
-		for _, m := range c.Media {
-			viewURL := m.ViewURL
-			downloadURL := m.DownloadURL
-			if m.S3Key != "" && s3Client != nil {
-				if v, d, err := s3Client.ResolveURLs(m.S3Key, time.Hour); err == nil {
-					viewURL = v
-					downloadURL = d
-				}
-			}
-			media = append(media, domain.CantusMedia{
-				Type:        m.Type,
-				Title:       m.Title,
-				ViewURL:     viewURL,
-				DownloadURL: downloadURL,
-				S3Key:       m.S3Key,
-			})
-		}
 	}
 	return domain.CantusResponse{
 		ID:        c.ID,
@@ -651,7 +668,7 @@ func toResponse(c *ent.Cantus, canManage bool, s3Client *s3x.Client) domain.Cant
 		NadaDasar: c.NadaDasar,
 		Lirik:     c.Lirik,
 		Kredit:    c.Kredit,
-		Media:     media,
+		Media:     resolveMediaURLs(c.Media, s3Client),
 		Meta:      c.Meta,
 		Status:    string(c.Status),
 		CanManage: canManage,

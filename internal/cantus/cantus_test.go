@@ -52,7 +52,7 @@ func (s *CantusFeatureSuite) SetupTest() {
 		CookieName:      "domus_session",
 	}
 	s.userFeature = user.New(s.client, s.enforcer, s.cfg, slog.New(slog.DiscardHandler))
-	s.cantusFeature = cantus.New(s.client, s.enforcer, s.userFeature)
+	s.cantusFeature = cantus.New(s.client, s.enforcer, s.userFeature, nil)
 	s.Require().NoError(authz.RegisterFeatures(context.Background(), s.enforcer, s.userFeature, s.cantusFeature))
 	s.Require().NoError(s.userFeature.Bootstrap(context.Background()))
 	s.WithFeatures(s.userFeature, s.cantusFeature)

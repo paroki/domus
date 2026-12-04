@@ -11,6 +11,8 @@ import (
 	"github.com/paroki/domus/ent/agentprovider"
 	"github.com/paroki/domus/ent/agentsession"
 	"github.com/paroki/domus/ent/cantus"
+	"github.com/paroki/domus/ent/cantussetlist"
+	"github.com/paroki/domus/ent/cantussetlistitem"
 	"github.com/paroki/domus/ent/casbinrule"
 	"github.com/paroki/domus/ent/daftarlagu"
 	"github.com/paroki/domus/ent/daftarlaguitem"
@@ -230,6 +232,68 @@ func init() {
 	cantusDescID := cantusMixinFields0[0].Descriptor()
 	// cantus.DefaultID holds the default value on creation for the id field.
 	cantus.DefaultID = cantusDescID.Default.(func() uuid.UUID)
+	cantussetlistMixin := schema.CantusSetlist{}.Mixin()
+	cantussetlistMixinHooks1 := cantussetlistMixin[1].Hooks()
+	cantussetlist.Hooks[0] = cantussetlistMixinHooks1[0]
+	cantussetlistMixinFields0 := cantussetlistMixin[0].Fields()
+	_ = cantussetlistMixinFields0
+	cantussetlistMixinFields1 := cantussetlistMixin[1].Fields()
+	_ = cantussetlistMixinFields1
+	cantussetlistFields := schema.CantusSetlist{}.Fields()
+	_ = cantussetlistFields
+	// cantussetlistDescCreatedAt is the schema descriptor for created_at field.
+	cantussetlistDescCreatedAt := cantussetlistMixinFields1[0].Descriptor()
+	// cantussetlist.DefaultCreatedAt holds the default value on creation for the created_at field.
+	cantussetlist.DefaultCreatedAt = cantussetlistDescCreatedAt.Default.(func() time.Time)
+	// cantussetlistDescUpdatedAt is the schema descriptor for updated_at field.
+	cantussetlistDescUpdatedAt := cantussetlistMixinFields1[1].Descriptor()
+	// cantussetlist.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	cantussetlist.DefaultUpdatedAt = cantussetlistDescUpdatedAt.Default.(func() time.Time)
+	// cantussetlist.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	cantussetlist.UpdateDefaultUpdatedAt = cantussetlistDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// cantussetlistDescTitle is the schema descriptor for title field.
+	cantussetlistDescTitle := cantussetlistFields[2].Descriptor()
+	// cantussetlist.TitleValidator is a validator for the "title" field. It is called by the builders before save.
+	cantussetlist.TitleValidator = cantussetlistDescTitle.Validators[0].(func(string) error)
+	// cantussetlistDescID is the schema descriptor for id field.
+	cantussetlistDescID := cantussetlistMixinFields0[0].Descriptor()
+	// cantussetlist.DefaultID holds the default value on creation for the id field.
+	cantussetlist.DefaultID = cantussetlistDescID.Default.(func() uuid.UUID)
+	cantussetlistitemMixin := schema.CantusSetlistItem{}.Mixin()
+	cantussetlistitemMixinHooks1 := cantussetlistitemMixin[1].Hooks()
+	cantussetlistitem.Hooks[0] = cantussetlistitemMixinHooks1[0]
+	cantussetlistitemMixinFields0 := cantussetlistitemMixin[0].Fields()
+	_ = cantussetlistitemMixinFields0
+	cantussetlistitemMixinFields1 := cantussetlistitemMixin[1].Fields()
+	_ = cantussetlistitemMixinFields1
+	cantussetlistitemFields := schema.CantusSetlistItem{}.Fields()
+	_ = cantussetlistitemFields
+	// cantussetlistitemDescCreatedAt is the schema descriptor for created_at field.
+	cantussetlistitemDescCreatedAt := cantussetlistitemMixinFields1[0].Descriptor()
+	// cantussetlistitem.DefaultCreatedAt holds the default value on creation for the created_at field.
+	cantussetlistitem.DefaultCreatedAt = cantussetlistitemDescCreatedAt.Default.(func() time.Time)
+	// cantussetlistitemDescUpdatedAt is the schema descriptor for updated_at field.
+	cantussetlistitemDescUpdatedAt := cantussetlistitemMixinFields1[1].Descriptor()
+	// cantussetlistitem.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	cantussetlistitem.DefaultUpdatedAt = cantussetlistitemDescUpdatedAt.Default.(func() time.Time)
+	// cantussetlistitem.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	cantussetlistitem.UpdateDefaultUpdatedAt = cantussetlistitemDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// cantussetlistitemDescUrutan is the schema descriptor for urutan field.
+	cantussetlistitemDescUrutan := cantussetlistitemFields[2].Descriptor()
+	// cantussetlistitem.DefaultUrutan holds the default value on creation for the urutan field.
+	cantussetlistitem.DefaultUrutan = cantussetlistitemDescUrutan.Default.(int)
+	// cantussetlistitemDescBagian is the schema descriptor for bagian field.
+	cantussetlistitemDescBagian := cantussetlistitemFields[3].Descriptor()
+	// cantussetlistitem.BagianValidator is a validator for the "bagian" field. It is called by the builders before save.
+	cantussetlistitem.BagianValidator = cantussetlistitemDescBagian.Validators[0].(func(string) error)
+	// cantussetlistitemDescJudul is the schema descriptor for judul field.
+	cantussetlistitemDescJudul := cantussetlistitemFields[7].Descriptor()
+	// cantussetlistitem.JudulValidator is a validator for the "judul" field. It is called by the builders before save.
+	cantussetlistitem.JudulValidator = cantussetlistitemDescJudul.Validators[0].(func(string) error)
+	// cantussetlistitemDescID is the schema descriptor for id field.
+	cantussetlistitemDescID := cantussetlistitemMixinFields0[0].Descriptor()
+	// cantussetlistitem.DefaultID holds the default value on creation for the id field.
+	cantussetlistitem.DefaultID = cantussetlistitemDescID.Default.(func() uuid.UUID)
 	casbinruleMixin := schema.CasbinRule{}.Mixin()
 	casbinruleMixinFields0 := casbinruleMixin[0].Fields()
 	_ = casbinruleMixinFields0

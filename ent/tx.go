@@ -22,6 +22,10 @@ type Tx struct {
 	AgentSession *AgentSessionClient
 	// Cantus is the client for interacting with the Cantus builders.
 	Cantus *CantusClient
+	// CantusSetlist is the client for interacting with the CantusSetlist builders.
+	CantusSetlist *CantusSetlistClient
+	// CantusSetlistItem is the client for interacting with the CantusSetlistItem builders.
+	CantusSetlistItem *CantusSetlistItemClient
 	// CasbinRule is the client for interacting with the CasbinRule builders.
 	CasbinRule *CasbinRuleClient
 	// DaftarLagu is the client for interacting with the DaftarLagu builders.
@@ -240,6 +244,8 @@ func (tx *Tx) init() {
 	tx.AgentProvider = NewAgentProviderClient(tx.config)
 	tx.AgentSession = NewAgentSessionClient(tx.config)
 	tx.Cantus = NewCantusClient(tx.config)
+	tx.CantusSetlist = NewCantusSetlistClient(tx.config)
+	tx.CantusSetlistItem = NewCantusSetlistItemClient(tx.config)
 	tx.CasbinRule = NewCasbinRuleClient(tx.config)
 	tx.DaftarLagu = NewDaftarLaguClient(tx.config)
 	tx.DaftarLaguItem = NewDaftarLaguItemClient(tx.config)

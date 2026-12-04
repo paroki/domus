@@ -48,6 +48,16 @@ func (r *Repository) FindByID(ctx context.Context, id uuid.UUID) (*ent.Cantus, e
 		Only(ctx)
 }
 
+// FindCantusByIDs returns non-deleted Cantus entries matching ids.
+func (r *Repository) FindCantusByIDs(ctx context.Context, ids []uuid.UUID) ([]*ent.Cantus, error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	return r.client.Cantus.Query().
+		Where(cantus.IDIn(ids...), cantus.DeletedAtIsNil()).
+		All(ctx)
+}
+
 // FindBySlug returns the non-deleted Cantus matching slug.
 func (r *Repository) FindBySlug(ctx context.Context, slug string) (*ent.Cantus, error) {
 	return r.client.Cantus.Query().

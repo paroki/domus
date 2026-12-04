@@ -17,6 +17,8 @@ import (
 	"github.com/paroki/domus/ent/agentprovider"
 	"github.com/paroki/domus/ent/agentsession"
 	"github.com/paroki/domus/ent/cantus"
+	"github.com/paroki/domus/ent/cantussetlist"
+	"github.com/paroki/domus/ent/cantussetlistitem"
 	"github.com/paroki/domus/ent/casbinrule"
 	"github.com/paroki/domus/ent/daftarlagu"
 	"github.com/paroki/domus/ent/daftarlaguitem"
@@ -76,6 +78,8 @@ const (
 	TypeAgentProvider                    = "AgentProvider"
 	TypeAgentSession                     = "AgentSession"
 	TypeCantus                           = "Cantus"
+	TypeCantusSetlist                    = "CantusSetlist"
+	TypeCantusSetlistItem                = "CantusSetlistItem"
 	TypeCasbinRule                       = "CasbinRule"
 	TypeDaftarLagu                       = "DaftarLagu"
 	TypeDaftarLaguItem                   = "DaftarLaguItem"
@@ -6091,6 +6095,2221 @@ func (m *CantusMutation) ClearEdge(name string) error {
 // It returns an error if the edge is not defined in the schema.
 func (m *CantusMutation) ResetEdge(name string) error {
 	return fmt.Errorf("unknown Cantus edge %s", name)
+}
+
+// CantusSetlistMutation represents an operation that mutates the CantusSetlist nodes in the graph.
+type CantusSetlistMutation struct {
+	config
+	op            Op
+	typ           string
+	id            *uuid.UUID
+	created_at    *time.Time
+	updated_at    *time.Time
+	created_by    *uuid.UUID
+	updated_by    *uuid.UUID
+	deleted_at    *time.Time
+	paroki_id     *uuid.UUID
+	org_id        *uuid.UUID
+	title         *string
+	description   *string
+	clearedFields map[string]struct{}
+	items         map[uuid.UUID]struct{}
+	removeditems  map[uuid.UUID]struct{}
+	cleareditems  bool
+	done          bool
+	oldValue      func(context.Context) (*CantusSetlist, error)
+	predicates    []predicate.CantusSetlist
+}
+
+var _ ent.Mutation = (*CantusSetlistMutation)(nil)
+
+// cantussetlistOption allows management of the mutation configuration using functional options.
+type cantussetlistOption func(*CantusSetlistMutation)
+
+// newCantusSetlistMutation creates new mutation for the CantusSetlist entity.
+func newCantusSetlistMutation(c config, op Op, opts ...cantussetlistOption) *CantusSetlistMutation {
+	m := &CantusSetlistMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeCantusSetlist,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withCantusSetlistID sets the ID field of the mutation.
+func withCantusSetlistID(id uuid.UUID) cantussetlistOption {
+	return func(m *CantusSetlistMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *CantusSetlist
+		)
+		m.oldValue = func(ctx context.Context) (*CantusSetlist, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().CantusSetlist.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withCantusSetlist sets the old CantusSetlist of the mutation.
+func withCantusSetlist(node *CantusSetlist) cantussetlistOption {
+	return func(m *CantusSetlistMutation) {
+		m.oldValue = func(context.Context) (*CantusSetlist, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m CantusSetlistMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m CantusSetlistMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of CantusSetlist entities.
+func (m *CantusSetlistMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *CantusSetlistMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *CantusSetlistMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().CantusSetlist.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *CantusSetlistMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *CantusSetlistMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the CantusSetlist entity.
+// If the CantusSetlist object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CantusSetlistMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *CantusSetlistMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *CantusSetlistMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *CantusSetlistMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the CantusSetlist entity.
+// If the CantusSetlist object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CantusSetlistMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *CantusSetlistMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (m *CantusSetlistMutation) SetCreatedBy(u uuid.UUID) {
+	m.created_by = &u
+}
+
+// CreatedBy returns the value of the "created_by" field in the mutation.
+func (m *CantusSetlistMutation) CreatedBy() (r uuid.UUID, exists bool) {
+	v := m.created_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedBy returns the old "created_by" field's value of the CantusSetlist entity.
+// If the CantusSetlist object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CantusSetlistMutation) OldCreatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedBy: %w", err)
+	}
+	return oldValue.CreatedBy, nil
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (m *CantusSetlistMutation) ClearCreatedBy() {
+	m.created_by = nil
+	m.clearedFields[cantussetlist.FieldCreatedBy] = struct{}{}
+}
+
+// CreatedByCleared returns if the "created_by" field was cleared in this mutation.
+func (m *CantusSetlistMutation) CreatedByCleared() bool {
+	_, ok := m.clearedFields[cantussetlist.FieldCreatedBy]
+	return ok
+}
+
+// ResetCreatedBy resets all changes to the "created_by" field.
+func (m *CantusSetlistMutation) ResetCreatedBy() {
+	m.created_by = nil
+	delete(m.clearedFields, cantussetlist.FieldCreatedBy)
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (m *CantusSetlistMutation) SetUpdatedBy(u uuid.UUID) {
+	m.updated_by = &u
+}
+
+// UpdatedBy returns the value of the "updated_by" field in the mutation.
+func (m *CantusSetlistMutation) UpdatedBy() (r uuid.UUID, exists bool) {
+	v := m.updated_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedBy returns the old "updated_by" field's value of the CantusSetlist entity.
+// If the CantusSetlist object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CantusSetlistMutation) OldUpdatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedBy: %w", err)
+	}
+	return oldValue.UpdatedBy, nil
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (m *CantusSetlistMutation) ClearUpdatedBy() {
+	m.updated_by = nil
+	m.clearedFields[cantussetlist.FieldUpdatedBy] = struct{}{}
+}
+
+// UpdatedByCleared returns if the "updated_by" field was cleared in this mutation.
+func (m *CantusSetlistMutation) UpdatedByCleared() bool {
+	_, ok := m.clearedFields[cantussetlist.FieldUpdatedBy]
+	return ok
+}
+
+// ResetUpdatedBy resets all changes to the "updated_by" field.
+func (m *CantusSetlistMutation) ResetUpdatedBy() {
+	m.updated_by = nil
+	delete(m.clearedFields, cantussetlist.FieldUpdatedBy)
+}
+
+// SetDeletedAt sets the "deleted_at" field.
+func (m *CantusSetlistMutation) SetDeletedAt(t time.Time) {
+	m.deleted_at = &t
+}
+
+// DeletedAt returns the value of the "deleted_at" field in the mutation.
+func (m *CantusSetlistMutation) DeletedAt() (r time.Time, exists bool) {
+	v := m.deleted_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDeletedAt returns the old "deleted_at" field's value of the CantusSetlist entity.
+// If the CantusSetlist object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CantusSetlistMutation) OldDeletedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDeletedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDeletedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDeletedAt: %w", err)
+	}
+	return oldValue.DeletedAt, nil
+}
+
+// ClearDeletedAt clears the value of the "deleted_at" field.
+func (m *CantusSetlistMutation) ClearDeletedAt() {
+	m.deleted_at = nil
+	m.clearedFields[cantussetlist.FieldDeletedAt] = struct{}{}
+}
+
+// DeletedAtCleared returns if the "deleted_at" field was cleared in this mutation.
+func (m *CantusSetlistMutation) DeletedAtCleared() bool {
+	_, ok := m.clearedFields[cantussetlist.FieldDeletedAt]
+	return ok
+}
+
+// ResetDeletedAt resets all changes to the "deleted_at" field.
+func (m *CantusSetlistMutation) ResetDeletedAt() {
+	m.deleted_at = nil
+	delete(m.clearedFields, cantussetlist.FieldDeletedAt)
+}
+
+// SetParokiID sets the "paroki_id" field.
+func (m *CantusSetlistMutation) SetParokiID(u uuid.UUID) {
+	m.paroki_id = &u
+}
+
+// ParokiID returns the value of the "paroki_id" field in the mutation.
+func (m *CantusSetlistMutation) ParokiID() (r uuid.UUID, exists bool) {
+	v := m.paroki_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldParokiID returns the old "paroki_id" field's value of the CantusSetlist entity.
+// If the CantusSetlist object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CantusSetlistMutation) OldParokiID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldParokiID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldParokiID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldParokiID: %w", err)
+	}
+	return oldValue.ParokiID, nil
+}
+
+// ResetParokiID resets all changes to the "paroki_id" field.
+func (m *CantusSetlistMutation) ResetParokiID() {
+	m.paroki_id = nil
+}
+
+// SetOrgID sets the "org_id" field.
+func (m *CantusSetlistMutation) SetOrgID(u uuid.UUID) {
+	m.org_id = &u
+}
+
+// OrgID returns the value of the "org_id" field in the mutation.
+func (m *CantusSetlistMutation) OrgID() (r uuid.UUID, exists bool) {
+	v := m.org_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOrgID returns the old "org_id" field's value of the CantusSetlist entity.
+// If the CantusSetlist object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CantusSetlistMutation) OldOrgID(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOrgID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOrgID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOrgID: %w", err)
+	}
+	return oldValue.OrgID, nil
+}
+
+// ClearOrgID clears the value of the "org_id" field.
+func (m *CantusSetlistMutation) ClearOrgID() {
+	m.org_id = nil
+	m.clearedFields[cantussetlist.FieldOrgID] = struct{}{}
+}
+
+// OrgIDCleared returns if the "org_id" field was cleared in this mutation.
+func (m *CantusSetlistMutation) OrgIDCleared() bool {
+	_, ok := m.clearedFields[cantussetlist.FieldOrgID]
+	return ok
+}
+
+// ResetOrgID resets all changes to the "org_id" field.
+func (m *CantusSetlistMutation) ResetOrgID() {
+	m.org_id = nil
+	delete(m.clearedFields, cantussetlist.FieldOrgID)
+}
+
+// SetTitle sets the "title" field.
+func (m *CantusSetlistMutation) SetTitle(s string) {
+	m.title = &s
+}
+
+// Title returns the value of the "title" field in the mutation.
+func (m *CantusSetlistMutation) Title() (r string, exists bool) {
+	v := m.title
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTitle returns the old "title" field's value of the CantusSetlist entity.
+// If the CantusSetlist object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CantusSetlistMutation) OldTitle(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTitle is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTitle requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTitle: %w", err)
+	}
+	return oldValue.Title, nil
+}
+
+// ResetTitle resets all changes to the "title" field.
+func (m *CantusSetlistMutation) ResetTitle() {
+	m.title = nil
+}
+
+// SetDescription sets the "description" field.
+func (m *CantusSetlistMutation) SetDescription(s string) {
+	m.description = &s
+}
+
+// Description returns the value of the "description" field in the mutation.
+func (m *CantusSetlistMutation) Description() (r string, exists bool) {
+	v := m.description
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDescription returns the old "description" field's value of the CantusSetlist entity.
+// If the CantusSetlist object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CantusSetlistMutation) OldDescription(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDescription is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDescription requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDescription: %w", err)
+	}
+	return oldValue.Description, nil
+}
+
+// ClearDescription clears the value of the "description" field.
+func (m *CantusSetlistMutation) ClearDescription() {
+	m.description = nil
+	m.clearedFields[cantussetlist.FieldDescription] = struct{}{}
+}
+
+// DescriptionCleared returns if the "description" field was cleared in this mutation.
+func (m *CantusSetlistMutation) DescriptionCleared() bool {
+	_, ok := m.clearedFields[cantussetlist.FieldDescription]
+	return ok
+}
+
+// ResetDescription resets all changes to the "description" field.
+func (m *CantusSetlistMutation) ResetDescription() {
+	m.description = nil
+	delete(m.clearedFields, cantussetlist.FieldDescription)
+}
+
+// AddItemIDs adds the "items" edge to the CantusSetlistItem entity by ids.
+func (m *CantusSetlistMutation) AddItemIDs(ids ...uuid.UUID) {
+	if m.items == nil {
+		m.items = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		m.items[ids[i]] = struct{}{}
+	}
+}
+
+// ClearItems clears the "items" edge to the CantusSetlistItem entity.
+func (m *CantusSetlistMutation) ClearItems() {
+	m.cleareditems = true
+}
+
+// ItemsCleared reports if the "items" edge to the CantusSetlistItem entity was cleared.
+func (m *CantusSetlistMutation) ItemsCleared() bool {
+	return m.cleareditems
+}
+
+// RemoveItemIDs removes the "items" edge to the CantusSetlistItem entity by IDs.
+func (m *CantusSetlistMutation) RemoveItemIDs(ids ...uuid.UUID) {
+	if m.removeditems == nil {
+		m.removeditems = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		delete(m.items, ids[i])
+		m.removeditems[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedItems returns the removed IDs of the "items" edge to the CantusSetlistItem entity.
+func (m *CantusSetlistMutation) RemovedItemsIDs() (ids []uuid.UUID) {
+	for id := range m.removeditems {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ItemsIDs returns the "items" edge IDs in the mutation.
+func (m *CantusSetlistMutation) ItemsIDs() (ids []uuid.UUID) {
+	for id := range m.items {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetItems resets all changes to the "items" edge.
+func (m *CantusSetlistMutation) ResetItems() {
+	m.items = nil
+	m.cleareditems = false
+	m.removeditems = nil
+}
+
+// Where appends a list predicates to the CantusSetlistMutation builder.
+func (m *CantusSetlistMutation) Where(ps ...predicate.CantusSetlist) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the CantusSetlistMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *CantusSetlistMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.CantusSetlist, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *CantusSetlistMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *CantusSetlistMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (CantusSetlist).
+func (m *CantusSetlistMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *CantusSetlistMutation) Fields() []string {
+	fields := make([]string, 0, 9)
+	if m.created_at != nil {
+		fields = append(fields, cantussetlist.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, cantussetlist.FieldUpdatedAt)
+	}
+	if m.created_by != nil {
+		fields = append(fields, cantussetlist.FieldCreatedBy)
+	}
+	if m.updated_by != nil {
+		fields = append(fields, cantussetlist.FieldUpdatedBy)
+	}
+	if m.deleted_at != nil {
+		fields = append(fields, cantussetlist.FieldDeletedAt)
+	}
+	if m.paroki_id != nil {
+		fields = append(fields, cantussetlist.FieldParokiID)
+	}
+	if m.org_id != nil {
+		fields = append(fields, cantussetlist.FieldOrgID)
+	}
+	if m.title != nil {
+		fields = append(fields, cantussetlist.FieldTitle)
+	}
+	if m.description != nil {
+		fields = append(fields, cantussetlist.FieldDescription)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *CantusSetlistMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case cantussetlist.FieldCreatedAt:
+		return m.CreatedAt()
+	case cantussetlist.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case cantussetlist.FieldCreatedBy:
+		return m.CreatedBy()
+	case cantussetlist.FieldUpdatedBy:
+		return m.UpdatedBy()
+	case cantussetlist.FieldDeletedAt:
+		return m.DeletedAt()
+	case cantussetlist.FieldParokiID:
+		return m.ParokiID()
+	case cantussetlist.FieldOrgID:
+		return m.OrgID()
+	case cantussetlist.FieldTitle:
+		return m.Title()
+	case cantussetlist.FieldDescription:
+		return m.Description()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *CantusSetlistMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case cantussetlist.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case cantussetlist.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case cantussetlist.FieldCreatedBy:
+		return m.OldCreatedBy(ctx)
+	case cantussetlist.FieldUpdatedBy:
+		return m.OldUpdatedBy(ctx)
+	case cantussetlist.FieldDeletedAt:
+		return m.OldDeletedAt(ctx)
+	case cantussetlist.FieldParokiID:
+		return m.OldParokiID(ctx)
+	case cantussetlist.FieldOrgID:
+		return m.OldOrgID(ctx)
+	case cantussetlist.FieldTitle:
+		return m.OldTitle(ctx)
+	case cantussetlist.FieldDescription:
+		return m.OldDescription(ctx)
+	}
+	return nil, fmt.Errorf("unknown CantusSetlist field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *CantusSetlistMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case cantussetlist.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case cantussetlist.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case cantussetlist.FieldCreatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedBy(v)
+		return nil
+	case cantussetlist.FieldUpdatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedBy(v)
+		return nil
+	case cantussetlist.FieldDeletedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDeletedAt(v)
+		return nil
+	case cantussetlist.FieldParokiID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetParokiID(v)
+		return nil
+	case cantussetlist.FieldOrgID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOrgID(v)
+		return nil
+	case cantussetlist.FieldTitle:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTitle(v)
+		return nil
+	case cantussetlist.FieldDescription:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDescription(v)
+		return nil
+	}
+	return fmt.Errorf("unknown CantusSetlist field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *CantusSetlistMutation) AddedFields() []string {
+	return nil
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *CantusSetlistMutation) AddedField(name string) (ent.Value, bool) {
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *CantusSetlistMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown CantusSetlist numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *CantusSetlistMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(cantussetlist.FieldCreatedBy) {
+		fields = append(fields, cantussetlist.FieldCreatedBy)
+	}
+	if m.FieldCleared(cantussetlist.FieldUpdatedBy) {
+		fields = append(fields, cantussetlist.FieldUpdatedBy)
+	}
+	if m.FieldCleared(cantussetlist.FieldDeletedAt) {
+		fields = append(fields, cantussetlist.FieldDeletedAt)
+	}
+	if m.FieldCleared(cantussetlist.FieldOrgID) {
+		fields = append(fields, cantussetlist.FieldOrgID)
+	}
+	if m.FieldCleared(cantussetlist.FieldDescription) {
+		fields = append(fields, cantussetlist.FieldDescription)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *CantusSetlistMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *CantusSetlistMutation) ClearField(name string) error {
+	switch name {
+	case cantussetlist.FieldCreatedBy:
+		m.ClearCreatedBy()
+		return nil
+	case cantussetlist.FieldUpdatedBy:
+		m.ClearUpdatedBy()
+		return nil
+	case cantussetlist.FieldDeletedAt:
+		m.ClearDeletedAt()
+		return nil
+	case cantussetlist.FieldOrgID:
+		m.ClearOrgID()
+		return nil
+	case cantussetlist.FieldDescription:
+		m.ClearDescription()
+		return nil
+	}
+	return fmt.Errorf("unknown CantusSetlist nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *CantusSetlistMutation) ResetField(name string) error {
+	switch name {
+	case cantussetlist.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case cantussetlist.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case cantussetlist.FieldCreatedBy:
+		m.ResetCreatedBy()
+		return nil
+	case cantussetlist.FieldUpdatedBy:
+		m.ResetUpdatedBy()
+		return nil
+	case cantussetlist.FieldDeletedAt:
+		m.ResetDeletedAt()
+		return nil
+	case cantussetlist.FieldParokiID:
+		m.ResetParokiID()
+		return nil
+	case cantussetlist.FieldOrgID:
+		m.ResetOrgID()
+		return nil
+	case cantussetlist.FieldTitle:
+		m.ResetTitle()
+		return nil
+	case cantussetlist.FieldDescription:
+		m.ResetDescription()
+		return nil
+	}
+	return fmt.Errorf("unknown CantusSetlist field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *CantusSetlistMutation) AddedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.items != nil {
+		edges = append(edges, cantussetlist.EdgeItems)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *CantusSetlistMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case cantussetlist.EdgeItems:
+		ids := make([]ent.Value, 0, len(m.items))
+		for id := range m.items {
+			ids = append(ids, id)
+		}
+		return ids
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *CantusSetlistMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.removeditems != nil {
+		edges = append(edges, cantussetlist.EdgeItems)
+	}
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *CantusSetlistMutation) RemovedIDs(name string) []ent.Value {
+	switch name {
+	case cantussetlist.EdgeItems:
+		ids := make([]ent.Value, 0, len(m.removeditems))
+		for id := range m.removeditems {
+			ids = append(ids, id)
+		}
+		return ids
+	}
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *CantusSetlistMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.cleareditems {
+		edges = append(edges, cantussetlist.EdgeItems)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *CantusSetlistMutation) EdgeCleared(name string) bool {
+	switch name {
+	case cantussetlist.EdgeItems:
+		return m.cleareditems
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *CantusSetlistMutation) ClearEdge(name string) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown CantusSetlist unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *CantusSetlistMutation) ResetEdge(name string) error {
+	switch name {
+	case cantussetlist.EdgeItems:
+		m.ResetItems()
+		return nil
+	}
+	return fmt.Errorf("unknown CantusSetlist edge %s", name)
+}
+
+// CantusSetlistItemMutation represents an operation that mutates the CantusSetlistItem nodes in the graph.
+type CantusSetlistItemMutation struct {
+	config
+	op             Op
+	typ            string
+	id             *uuid.UUID
+	created_at     *time.Time
+	updated_at     *time.Time
+	created_by     *uuid.UUID
+	updated_by     *uuid.UUID
+	paroki_id      *uuid.UUID
+	urutan         *int
+	addurutan      *int
+	bagian         *string
+	cantus_id      *uuid.UUID
+	sumber         *string
+	nomor          *string
+	judul          *string
+	nada_dasar     *string
+	note           *string
+	clearedFields  map[string]struct{}
+	setlist        *uuid.UUID
+	clearedsetlist bool
+	done           bool
+	oldValue       func(context.Context) (*CantusSetlistItem, error)
+	predicates     []predicate.CantusSetlistItem
+}
+
+var _ ent.Mutation = (*CantusSetlistItemMutation)(nil)
+
+// cantussetlistitemOption allows management of the mutation configuration using functional options.
+type cantussetlistitemOption func(*CantusSetlistItemMutation)
+
+// newCantusSetlistItemMutation creates new mutation for the CantusSetlistItem entity.
+func newCantusSetlistItemMutation(c config, op Op, opts ...cantussetlistitemOption) *CantusSetlistItemMutation {
+	m := &CantusSetlistItemMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeCantusSetlistItem,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withCantusSetlistItemID sets the ID field of the mutation.
+func withCantusSetlistItemID(id uuid.UUID) cantussetlistitemOption {
+	return func(m *CantusSetlistItemMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *CantusSetlistItem
+		)
+		m.oldValue = func(ctx context.Context) (*CantusSetlistItem, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().CantusSetlistItem.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withCantusSetlistItem sets the old CantusSetlistItem of the mutation.
+func withCantusSetlistItem(node *CantusSetlistItem) cantussetlistitemOption {
+	return func(m *CantusSetlistItemMutation) {
+		m.oldValue = func(context.Context) (*CantusSetlistItem, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m CantusSetlistItemMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m CantusSetlistItemMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of CantusSetlistItem entities.
+func (m *CantusSetlistItemMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *CantusSetlistItemMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *CantusSetlistItemMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().CantusSetlistItem.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *CantusSetlistItemMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *CantusSetlistItemMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the CantusSetlistItem entity.
+// If the CantusSetlistItem object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CantusSetlistItemMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *CantusSetlistItemMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *CantusSetlistItemMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *CantusSetlistItemMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the CantusSetlistItem entity.
+// If the CantusSetlistItem object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CantusSetlistItemMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *CantusSetlistItemMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (m *CantusSetlistItemMutation) SetCreatedBy(u uuid.UUID) {
+	m.created_by = &u
+}
+
+// CreatedBy returns the value of the "created_by" field in the mutation.
+func (m *CantusSetlistItemMutation) CreatedBy() (r uuid.UUID, exists bool) {
+	v := m.created_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedBy returns the old "created_by" field's value of the CantusSetlistItem entity.
+// If the CantusSetlistItem object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CantusSetlistItemMutation) OldCreatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedBy: %w", err)
+	}
+	return oldValue.CreatedBy, nil
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (m *CantusSetlistItemMutation) ClearCreatedBy() {
+	m.created_by = nil
+	m.clearedFields[cantussetlistitem.FieldCreatedBy] = struct{}{}
+}
+
+// CreatedByCleared returns if the "created_by" field was cleared in this mutation.
+func (m *CantusSetlistItemMutation) CreatedByCleared() bool {
+	_, ok := m.clearedFields[cantussetlistitem.FieldCreatedBy]
+	return ok
+}
+
+// ResetCreatedBy resets all changes to the "created_by" field.
+func (m *CantusSetlistItemMutation) ResetCreatedBy() {
+	m.created_by = nil
+	delete(m.clearedFields, cantussetlistitem.FieldCreatedBy)
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (m *CantusSetlistItemMutation) SetUpdatedBy(u uuid.UUID) {
+	m.updated_by = &u
+}
+
+// UpdatedBy returns the value of the "updated_by" field in the mutation.
+func (m *CantusSetlistItemMutation) UpdatedBy() (r uuid.UUID, exists bool) {
+	v := m.updated_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedBy returns the old "updated_by" field's value of the CantusSetlistItem entity.
+// If the CantusSetlistItem object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CantusSetlistItemMutation) OldUpdatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedBy: %w", err)
+	}
+	return oldValue.UpdatedBy, nil
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (m *CantusSetlistItemMutation) ClearUpdatedBy() {
+	m.updated_by = nil
+	m.clearedFields[cantussetlistitem.FieldUpdatedBy] = struct{}{}
+}
+
+// UpdatedByCleared returns if the "updated_by" field was cleared in this mutation.
+func (m *CantusSetlistItemMutation) UpdatedByCleared() bool {
+	_, ok := m.clearedFields[cantussetlistitem.FieldUpdatedBy]
+	return ok
+}
+
+// ResetUpdatedBy resets all changes to the "updated_by" field.
+func (m *CantusSetlistItemMutation) ResetUpdatedBy() {
+	m.updated_by = nil
+	delete(m.clearedFields, cantussetlistitem.FieldUpdatedBy)
+}
+
+// SetParokiID sets the "paroki_id" field.
+func (m *CantusSetlistItemMutation) SetParokiID(u uuid.UUID) {
+	m.paroki_id = &u
+}
+
+// ParokiID returns the value of the "paroki_id" field in the mutation.
+func (m *CantusSetlistItemMutation) ParokiID() (r uuid.UUID, exists bool) {
+	v := m.paroki_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldParokiID returns the old "paroki_id" field's value of the CantusSetlistItem entity.
+// If the CantusSetlistItem object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CantusSetlistItemMutation) OldParokiID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldParokiID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldParokiID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldParokiID: %w", err)
+	}
+	return oldValue.ParokiID, nil
+}
+
+// ResetParokiID resets all changes to the "paroki_id" field.
+func (m *CantusSetlistItemMutation) ResetParokiID() {
+	m.paroki_id = nil
+}
+
+// SetSetlistID sets the "setlist_id" field.
+func (m *CantusSetlistItemMutation) SetSetlistID(u uuid.UUID) {
+	m.setlist = &u
+}
+
+// SetlistID returns the value of the "setlist_id" field in the mutation.
+func (m *CantusSetlistItemMutation) SetlistID() (r uuid.UUID, exists bool) {
+	v := m.setlist
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSetlistID returns the old "setlist_id" field's value of the CantusSetlistItem entity.
+// If the CantusSetlistItem object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CantusSetlistItemMutation) OldSetlistID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSetlistID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSetlistID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSetlistID: %w", err)
+	}
+	return oldValue.SetlistID, nil
+}
+
+// ResetSetlistID resets all changes to the "setlist_id" field.
+func (m *CantusSetlistItemMutation) ResetSetlistID() {
+	m.setlist = nil
+}
+
+// SetUrutan sets the "urutan" field.
+func (m *CantusSetlistItemMutation) SetUrutan(i int) {
+	m.urutan = &i
+	m.addurutan = nil
+}
+
+// Urutan returns the value of the "urutan" field in the mutation.
+func (m *CantusSetlistItemMutation) Urutan() (r int, exists bool) {
+	v := m.urutan
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUrutan returns the old "urutan" field's value of the CantusSetlistItem entity.
+// If the CantusSetlistItem object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CantusSetlistItemMutation) OldUrutan(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUrutan is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUrutan requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUrutan: %w", err)
+	}
+	return oldValue.Urutan, nil
+}
+
+// AddUrutan adds i to the "urutan" field.
+func (m *CantusSetlistItemMutation) AddUrutan(i int) {
+	if m.addurutan != nil {
+		*m.addurutan += i
+	} else {
+		m.addurutan = &i
+	}
+}
+
+// AddedUrutan returns the value that was added to the "urutan" field in this mutation.
+func (m *CantusSetlistItemMutation) AddedUrutan() (r int, exists bool) {
+	v := m.addurutan
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetUrutan resets all changes to the "urutan" field.
+func (m *CantusSetlistItemMutation) ResetUrutan() {
+	m.urutan = nil
+	m.addurutan = nil
+}
+
+// SetBagian sets the "bagian" field.
+func (m *CantusSetlistItemMutation) SetBagian(s string) {
+	m.bagian = &s
+}
+
+// Bagian returns the value of the "bagian" field in the mutation.
+func (m *CantusSetlistItemMutation) Bagian() (r string, exists bool) {
+	v := m.bagian
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldBagian returns the old "bagian" field's value of the CantusSetlistItem entity.
+// If the CantusSetlistItem object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CantusSetlistItemMutation) OldBagian(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldBagian is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldBagian requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldBagian: %w", err)
+	}
+	return oldValue.Bagian, nil
+}
+
+// ResetBagian resets all changes to the "bagian" field.
+func (m *CantusSetlistItemMutation) ResetBagian() {
+	m.bagian = nil
+}
+
+// SetCantusID sets the "cantus_id" field.
+func (m *CantusSetlistItemMutation) SetCantusID(u uuid.UUID) {
+	m.cantus_id = &u
+}
+
+// CantusID returns the value of the "cantus_id" field in the mutation.
+func (m *CantusSetlistItemMutation) CantusID() (r uuid.UUID, exists bool) {
+	v := m.cantus_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCantusID returns the old "cantus_id" field's value of the CantusSetlistItem entity.
+// If the CantusSetlistItem object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CantusSetlistItemMutation) OldCantusID(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCantusID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCantusID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCantusID: %w", err)
+	}
+	return oldValue.CantusID, nil
+}
+
+// ClearCantusID clears the value of the "cantus_id" field.
+func (m *CantusSetlistItemMutation) ClearCantusID() {
+	m.cantus_id = nil
+	m.clearedFields[cantussetlistitem.FieldCantusID] = struct{}{}
+}
+
+// CantusIDCleared returns if the "cantus_id" field was cleared in this mutation.
+func (m *CantusSetlistItemMutation) CantusIDCleared() bool {
+	_, ok := m.clearedFields[cantussetlistitem.FieldCantusID]
+	return ok
+}
+
+// ResetCantusID resets all changes to the "cantus_id" field.
+func (m *CantusSetlistItemMutation) ResetCantusID() {
+	m.cantus_id = nil
+	delete(m.clearedFields, cantussetlistitem.FieldCantusID)
+}
+
+// SetSumber sets the "sumber" field.
+func (m *CantusSetlistItemMutation) SetSumber(s string) {
+	m.sumber = &s
+}
+
+// Sumber returns the value of the "sumber" field in the mutation.
+func (m *CantusSetlistItemMutation) Sumber() (r string, exists bool) {
+	v := m.sumber
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSumber returns the old "sumber" field's value of the CantusSetlistItem entity.
+// If the CantusSetlistItem object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CantusSetlistItemMutation) OldSumber(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSumber is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSumber requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSumber: %w", err)
+	}
+	return oldValue.Sumber, nil
+}
+
+// ClearSumber clears the value of the "sumber" field.
+func (m *CantusSetlistItemMutation) ClearSumber() {
+	m.sumber = nil
+	m.clearedFields[cantussetlistitem.FieldSumber] = struct{}{}
+}
+
+// SumberCleared returns if the "sumber" field was cleared in this mutation.
+func (m *CantusSetlistItemMutation) SumberCleared() bool {
+	_, ok := m.clearedFields[cantussetlistitem.FieldSumber]
+	return ok
+}
+
+// ResetSumber resets all changes to the "sumber" field.
+func (m *CantusSetlistItemMutation) ResetSumber() {
+	m.sumber = nil
+	delete(m.clearedFields, cantussetlistitem.FieldSumber)
+}
+
+// SetNomor sets the "nomor" field.
+func (m *CantusSetlistItemMutation) SetNomor(s string) {
+	m.nomor = &s
+}
+
+// Nomor returns the value of the "nomor" field in the mutation.
+func (m *CantusSetlistItemMutation) Nomor() (r string, exists bool) {
+	v := m.nomor
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldNomor returns the old "nomor" field's value of the CantusSetlistItem entity.
+// If the CantusSetlistItem object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CantusSetlistItemMutation) OldNomor(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldNomor is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldNomor requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldNomor: %w", err)
+	}
+	return oldValue.Nomor, nil
+}
+
+// ClearNomor clears the value of the "nomor" field.
+func (m *CantusSetlistItemMutation) ClearNomor() {
+	m.nomor = nil
+	m.clearedFields[cantussetlistitem.FieldNomor] = struct{}{}
+}
+
+// NomorCleared returns if the "nomor" field was cleared in this mutation.
+func (m *CantusSetlistItemMutation) NomorCleared() bool {
+	_, ok := m.clearedFields[cantussetlistitem.FieldNomor]
+	return ok
+}
+
+// ResetNomor resets all changes to the "nomor" field.
+func (m *CantusSetlistItemMutation) ResetNomor() {
+	m.nomor = nil
+	delete(m.clearedFields, cantussetlistitem.FieldNomor)
+}
+
+// SetJudul sets the "judul" field.
+func (m *CantusSetlistItemMutation) SetJudul(s string) {
+	m.judul = &s
+}
+
+// Judul returns the value of the "judul" field in the mutation.
+func (m *CantusSetlistItemMutation) Judul() (r string, exists bool) {
+	v := m.judul
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldJudul returns the old "judul" field's value of the CantusSetlistItem entity.
+// If the CantusSetlistItem object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CantusSetlistItemMutation) OldJudul(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldJudul is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldJudul requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldJudul: %w", err)
+	}
+	return oldValue.Judul, nil
+}
+
+// ResetJudul resets all changes to the "judul" field.
+func (m *CantusSetlistItemMutation) ResetJudul() {
+	m.judul = nil
+}
+
+// SetNadaDasar sets the "nada_dasar" field.
+func (m *CantusSetlistItemMutation) SetNadaDasar(s string) {
+	m.nada_dasar = &s
+}
+
+// NadaDasar returns the value of the "nada_dasar" field in the mutation.
+func (m *CantusSetlistItemMutation) NadaDasar() (r string, exists bool) {
+	v := m.nada_dasar
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldNadaDasar returns the old "nada_dasar" field's value of the CantusSetlistItem entity.
+// If the CantusSetlistItem object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CantusSetlistItemMutation) OldNadaDasar(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldNadaDasar is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldNadaDasar requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldNadaDasar: %w", err)
+	}
+	return oldValue.NadaDasar, nil
+}
+
+// ClearNadaDasar clears the value of the "nada_dasar" field.
+func (m *CantusSetlistItemMutation) ClearNadaDasar() {
+	m.nada_dasar = nil
+	m.clearedFields[cantussetlistitem.FieldNadaDasar] = struct{}{}
+}
+
+// NadaDasarCleared returns if the "nada_dasar" field was cleared in this mutation.
+func (m *CantusSetlistItemMutation) NadaDasarCleared() bool {
+	_, ok := m.clearedFields[cantussetlistitem.FieldNadaDasar]
+	return ok
+}
+
+// ResetNadaDasar resets all changes to the "nada_dasar" field.
+func (m *CantusSetlistItemMutation) ResetNadaDasar() {
+	m.nada_dasar = nil
+	delete(m.clearedFields, cantussetlistitem.FieldNadaDasar)
+}
+
+// SetNote sets the "note" field.
+func (m *CantusSetlistItemMutation) SetNote(s string) {
+	m.note = &s
+}
+
+// Note returns the value of the "note" field in the mutation.
+func (m *CantusSetlistItemMutation) Note() (r string, exists bool) {
+	v := m.note
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldNote returns the old "note" field's value of the CantusSetlistItem entity.
+// If the CantusSetlistItem object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CantusSetlistItemMutation) OldNote(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldNote is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldNote requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldNote: %w", err)
+	}
+	return oldValue.Note, nil
+}
+
+// ClearNote clears the value of the "note" field.
+func (m *CantusSetlistItemMutation) ClearNote() {
+	m.note = nil
+	m.clearedFields[cantussetlistitem.FieldNote] = struct{}{}
+}
+
+// NoteCleared returns if the "note" field was cleared in this mutation.
+func (m *CantusSetlistItemMutation) NoteCleared() bool {
+	_, ok := m.clearedFields[cantussetlistitem.FieldNote]
+	return ok
+}
+
+// ResetNote resets all changes to the "note" field.
+func (m *CantusSetlistItemMutation) ResetNote() {
+	m.note = nil
+	delete(m.clearedFields, cantussetlistitem.FieldNote)
+}
+
+// ClearSetlist clears the "setlist" edge to the CantusSetlist entity.
+func (m *CantusSetlistItemMutation) ClearSetlist() {
+	m.clearedsetlist = true
+	m.clearedFields[cantussetlistitem.FieldSetlistID] = struct{}{}
+}
+
+// SetlistCleared reports if the "setlist" edge to the CantusSetlist entity was cleared.
+func (m *CantusSetlistItemMutation) SetlistCleared() bool {
+	return m.clearedsetlist
+}
+
+// SetlistIDs returns the "setlist" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// SetlistID instead. It exists only for internal usage by the builders.
+func (m *CantusSetlistItemMutation) SetlistIDs() (ids []uuid.UUID) {
+	if id := m.setlist; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetSetlist resets all changes to the "setlist" edge.
+func (m *CantusSetlistItemMutation) ResetSetlist() {
+	m.setlist = nil
+	m.clearedsetlist = false
+}
+
+// Where appends a list predicates to the CantusSetlistItemMutation builder.
+func (m *CantusSetlistItemMutation) Where(ps ...predicate.CantusSetlistItem) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the CantusSetlistItemMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *CantusSetlistItemMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.CantusSetlistItem, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *CantusSetlistItemMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *CantusSetlistItemMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (CantusSetlistItem).
+func (m *CantusSetlistItemMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *CantusSetlistItemMutation) Fields() []string {
+	fields := make([]string, 0, 14)
+	if m.created_at != nil {
+		fields = append(fields, cantussetlistitem.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, cantussetlistitem.FieldUpdatedAt)
+	}
+	if m.created_by != nil {
+		fields = append(fields, cantussetlistitem.FieldCreatedBy)
+	}
+	if m.updated_by != nil {
+		fields = append(fields, cantussetlistitem.FieldUpdatedBy)
+	}
+	if m.paroki_id != nil {
+		fields = append(fields, cantussetlistitem.FieldParokiID)
+	}
+	if m.setlist != nil {
+		fields = append(fields, cantussetlistitem.FieldSetlistID)
+	}
+	if m.urutan != nil {
+		fields = append(fields, cantussetlistitem.FieldUrutan)
+	}
+	if m.bagian != nil {
+		fields = append(fields, cantussetlistitem.FieldBagian)
+	}
+	if m.cantus_id != nil {
+		fields = append(fields, cantussetlistitem.FieldCantusID)
+	}
+	if m.sumber != nil {
+		fields = append(fields, cantussetlistitem.FieldSumber)
+	}
+	if m.nomor != nil {
+		fields = append(fields, cantussetlistitem.FieldNomor)
+	}
+	if m.judul != nil {
+		fields = append(fields, cantussetlistitem.FieldJudul)
+	}
+	if m.nada_dasar != nil {
+		fields = append(fields, cantussetlistitem.FieldNadaDasar)
+	}
+	if m.note != nil {
+		fields = append(fields, cantussetlistitem.FieldNote)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *CantusSetlistItemMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case cantussetlistitem.FieldCreatedAt:
+		return m.CreatedAt()
+	case cantussetlistitem.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case cantussetlistitem.FieldCreatedBy:
+		return m.CreatedBy()
+	case cantussetlistitem.FieldUpdatedBy:
+		return m.UpdatedBy()
+	case cantussetlistitem.FieldParokiID:
+		return m.ParokiID()
+	case cantussetlistitem.FieldSetlistID:
+		return m.SetlistID()
+	case cantussetlistitem.FieldUrutan:
+		return m.Urutan()
+	case cantussetlistitem.FieldBagian:
+		return m.Bagian()
+	case cantussetlistitem.FieldCantusID:
+		return m.CantusID()
+	case cantussetlistitem.FieldSumber:
+		return m.Sumber()
+	case cantussetlistitem.FieldNomor:
+		return m.Nomor()
+	case cantussetlistitem.FieldJudul:
+		return m.Judul()
+	case cantussetlistitem.FieldNadaDasar:
+		return m.NadaDasar()
+	case cantussetlistitem.FieldNote:
+		return m.Note()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *CantusSetlistItemMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case cantussetlistitem.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case cantussetlistitem.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case cantussetlistitem.FieldCreatedBy:
+		return m.OldCreatedBy(ctx)
+	case cantussetlistitem.FieldUpdatedBy:
+		return m.OldUpdatedBy(ctx)
+	case cantussetlistitem.FieldParokiID:
+		return m.OldParokiID(ctx)
+	case cantussetlistitem.FieldSetlistID:
+		return m.OldSetlistID(ctx)
+	case cantussetlistitem.FieldUrutan:
+		return m.OldUrutan(ctx)
+	case cantussetlistitem.FieldBagian:
+		return m.OldBagian(ctx)
+	case cantussetlistitem.FieldCantusID:
+		return m.OldCantusID(ctx)
+	case cantussetlistitem.FieldSumber:
+		return m.OldSumber(ctx)
+	case cantussetlistitem.FieldNomor:
+		return m.OldNomor(ctx)
+	case cantussetlistitem.FieldJudul:
+		return m.OldJudul(ctx)
+	case cantussetlistitem.FieldNadaDasar:
+		return m.OldNadaDasar(ctx)
+	case cantussetlistitem.FieldNote:
+		return m.OldNote(ctx)
+	}
+	return nil, fmt.Errorf("unknown CantusSetlistItem field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *CantusSetlistItemMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case cantussetlistitem.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case cantussetlistitem.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case cantussetlistitem.FieldCreatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedBy(v)
+		return nil
+	case cantussetlistitem.FieldUpdatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedBy(v)
+		return nil
+	case cantussetlistitem.FieldParokiID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetParokiID(v)
+		return nil
+	case cantussetlistitem.FieldSetlistID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSetlistID(v)
+		return nil
+	case cantussetlistitem.FieldUrutan:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUrutan(v)
+		return nil
+	case cantussetlistitem.FieldBagian:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetBagian(v)
+		return nil
+	case cantussetlistitem.FieldCantusID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCantusID(v)
+		return nil
+	case cantussetlistitem.FieldSumber:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSumber(v)
+		return nil
+	case cantussetlistitem.FieldNomor:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetNomor(v)
+		return nil
+	case cantussetlistitem.FieldJudul:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetJudul(v)
+		return nil
+	case cantussetlistitem.FieldNadaDasar:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetNadaDasar(v)
+		return nil
+	case cantussetlistitem.FieldNote:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetNote(v)
+		return nil
+	}
+	return fmt.Errorf("unknown CantusSetlistItem field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *CantusSetlistItemMutation) AddedFields() []string {
+	var fields []string
+	if m.addurutan != nil {
+		fields = append(fields, cantussetlistitem.FieldUrutan)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *CantusSetlistItemMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case cantussetlistitem.FieldUrutan:
+		return m.AddedUrutan()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *CantusSetlistItemMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case cantussetlistitem.FieldUrutan:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddUrutan(v)
+		return nil
+	}
+	return fmt.Errorf("unknown CantusSetlistItem numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *CantusSetlistItemMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(cantussetlistitem.FieldCreatedBy) {
+		fields = append(fields, cantussetlistitem.FieldCreatedBy)
+	}
+	if m.FieldCleared(cantussetlistitem.FieldUpdatedBy) {
+		fields = append(fields, cantussetlistitem.FieldUpdatedBy)
+	}
+	if m.FieldCleared(cantussetlistitem.FieldCantusID) {
+		fields = append(fields, cantussetlistitem.FieldCantusID)
+	}
+	if m.FieldCleared(cantussetlistitem.FieldSumber) {
+		fields = append(fields, cantussetlistitem.FieldSumber)
+	}
+	if m.FieldCleared(cantussetlistitem.FieldNomor) {
+		fields = append(fields, cantussetlistitem.FieldNomor)
+	}
+	if m.FieldCleared(cantussetlistitem.FieldNadaDasar) {
+		fields = append(fields, cantussetlistitem.FieldNadaDasar)
+	}
+	if m.FieldCleared(cantussetlistitem.FieldNote) {
+		fields = append(fields, cantussetlistitem.FieldNote)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *CantusSetlistItemMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *CantusSetlistItemMutation) ClearField(name string) error {
+	switch name {
+	case cantussetlistitem.FieldCreatedBy:
+		m.ClearCreatedBy()
+		return nil
+	case cantussetlistitem.FieldUpdatedBy:
+		m.ClearUpdatedBy()
+		return nil
+	case cantussetlistitem.FieldCantusID:
+		m.ClearCantusID()
+		return nil
+	case cantussetlistitem.FieldSumber:
+		m.ClearSumber()
+		return nil
+	case cantussetlistitem.FieldNomor:
+		m.ClearNomor()
+		return nil
+	case cantussetlistitem.FieldNadaDasar:
+		m.ClearNadaDasar()
+		return nil
+	case cantussetlistitem.FieldNote:
+		m.ClearNote()
+		return nil
+	}
+	return fmt.Errorf("unknown CantusSetlistItem nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *CantusSetlistItemMutation) ResetField(name string) error {
+	switch name {
+	case cantussetlistitem.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case cantussetlistitem.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case cantussetlistitem.FieldCreatedBy:
+		m.ResetCreatedBy()
+		return nil
+	case cantussetlistitem.FieldUpdatedBy:
+		m.ResetUpdatedBy()
+		return nil
+	case cantussetlistitem.FieldParokiID:
+		m.ResetParokiID()
+		return nil
+	case cantussetlistitem.FieldSetlistID:
+		m.ResetSetlistID()
+		return nil
+	case cantussetlistitem.FieldUrutan:
+		m.ResetUrutan()
+		return nil
+	case cantussetlistitem.FieldBagian:
+		m.ResetBagian()
+		return nil
+	case cantussetlistitem.FieldCantusID:
+		m.ResetCantusID()
+		return nil
+	case cantussetlistitem.FieldSumber:
+		m.ResetSumber()
+		return nil
+	case cantussetlistitem.FieldNomor:
+		m.ResetNomor()
+		return nil
+	case cantussetlistitem.FieldJudul:
+		m.ResetJudul()
+		return nil
+	case cantussetlistitem.FieldNadaDasar:
+		m.ResetNadaDasar()
+		return nil
+	case cantussetlistitem.FieldNote:
+		m.ResetNote()
+		return nil
+	}
+	return fmt.Errorf("unknown CantusSetlistItem field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *CantusSetlistItemMutation) AddedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.setlist != nil {
+		edges = append(edges, cantussetlistitem.EdgeSetlist)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *CantusSetlistItemMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case cantussetlistitem.EdgeSetlist:
+		if id := m.setlist; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *CantusSetlistItemMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 1)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *CantusSetlistItemMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *CantusSetlistItemMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.clearedsetlist {
+		edges = append(edges, cantussetlistitem.EdgeSetlist)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *CantusSetlistItemMutation) EdgeCleared(name string) bool {
+	switch name {
+	case cantussetlistitem.EdgeSetlist:
+		return m.clearedsetlist
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *CantusSetlistItemMutation) ClearEdge(name string) error {
+	switch name {
+	case cantussetlistitem.EdgeSetlist:
+		m.ClearSetlist()
+		return nil
+	}
+	return fmt.Errorf("unknown CantusSetlistItem unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *CantusSetlistItemMutation) ResetEdge(name string) error {
+	switch name {
+	case cantussetlistitem.EdgeSetlist:
+		m.ResetSetlist()
+		return nil
+	}
+	return fmt.Errorf("unknown CantusSetlistItem edge %s", name)
 }
 
 // CasbinRuleMutation represents an operation that mutates the CasbinRule nodes in the graph.

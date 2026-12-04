@@ -21,6 +21,8 @@ import (
 	"github.com/paroki/domus/ent/agentprovider"
 	"github.com/paroki/domus/ent/agentsession"
 	"github.com/paroki/domus/ent/cantus"
+	"github.com/paroki/domus/ent/cantussetlist"
+	"github.com/paroki/domus/ent/cantussetlistitem"
 	"github.com/paroki/domus/ent/casbinrule"
 	"github.com/paroki/domus/ent/daftarlagu"
 	"github.com/paroki/domus/ent/daftarlaguitem"
@@ -79,6 +81,10 @@ type Client struct {
 	AgentSession *AgentSessionClient
 	// Cantus is the client for interacting with the Cantus builders.
 	Cantus *CantusClient
+	// CantusSetlist is the client for interacting with the CantusSetlist builders.
+	CantusSetlist *CantusSetlistClient
+	// CantusSetlistItem is the client for interacting with the CantusSetlistItem builders.
+	CantusSetlistItem *CantusSetlistItemClient
 	// CasbinRule is the client for interacting with the CasbinRule builders.
 	CasbinRule *CasbinRuleClient
 	// DaftarLagu is the client for interacting with the DaftarLagu builders.
@@ -177,6 +183,8 @@ func (c *Client) init() {
 	c.AgentProvider = NewAgentProviderClient(c.config)
 	c.AgentSession = NewAgentSessionClient(c.config)
 	c.Cantus = NewCantusClient(c.config)
+	c.CantusSetlist = NewCantusSetlistClient(c.config)
+	c.CantusSetlistItem = NewCantusSetlistItemClient(c.config)
 	c.CasbinRule = NewCasbinRuleClient(c.config)
 	c.DaftarLagu = NewDaftarLaguClient(c.config)
 	c.DaftarLaguItem = NewDaftarLaguItemClient(c.config)
@@ -315,6 +323,8 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		AgentProvider:                    NewAgentProviderClient(cfg),
 		AgentSession:                     NewAgentSessionClient(cfg),
 		Cantus:                           NewCantusClient(cfg),
+		CantusSetlist:                    NewCantusSetlistClient(cfg),
+		CantusSetlistItem:                NewCantusSetlistItemClient(cfg),
 		CasbinRule:                       NewCasbinRuleClient(cfg),
 		DaftarLagu:                       NewDaftarLaguClient(cfg),
 		DaftarLaguItem:                   NewDaftarLaguItemClient(cfg),
@@ -380,6 +390,8 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		AgentProvider:                    NewAgentProviderClient(cfg),
 		AgentSession:                     NewAgentSessionClient(cfg),
 		Cantus:                           NewCantusClient(cfg),
+		CantusSetlist:                    NewCantusSetlistClient(cfg),
+		CantusSetlistItem:                NewCantusSetlistItemClient(cfg),
 		CasbinRule:                       NewCasbinRuleClient(cfg),
 		DaftarLagu:                       NewDaftarLaguClient(cfg),
 		DaftarLaguItem:                   NewDaftarLaguItemClient(cfg),
@@ -451,12 +463,13 @@ func (c *Client) Close() error {
 func (c *Client) Use(hooks ...Hook) {
 	for _, n := range []interface{ Use(...Hook) }{
 		c.AgentMemory, c.AgentMessage, c.AgentProvider, c.AgentSession, c.Cantus,
-		c.CasbinRule, c.DaftarLagu, c.DaftarLaguItem, c.Event, c.EventRSVP,
-		c.Kecamatan, c.Keluarga, c.Kelurahan, c.Keuskupan, c.Kevikepan, c.Klerus,
-		c.KlerusPenugasan, c.Kota, c.Lingkungan, c.LiturgiBidang, c.LiturgiLagu,
-		c.LiturgiPetugas, c.LiturgiPetugasMemberConfirmation, c.Lookup, c.OrgInvite,
-		c.OrgJabatan, c.OrgMember, c.OrgNotificationLog, c.OrgPeriode, c.Organization,
-		c.Paroki, c.Place, c.Setting, c.Tenant, c.TenantMember, c.Umat, c.UmatDokumen,
+		c.CantusSetlist, c.CantusSetlistItem, c.CasbinRule, c.DaftarLagu,
+		c.DaftarLaguItem, c.Event, c.EventRSVP, c.Kecamatan, c.Keluarga, c.Kelurahan,
+		c.Keuskupan, c.Kevikepan, c.Klerus, c.KlerusPenugasan, c.Kota, c.Lingkungan,
+		c.LiturgiBidang, c.LiturgiLagu, c.LiturgiPetugas,
+		c.LiturgiPetugasMemberConfirmation, c.Lookup, c.OrgInvite, c.OrgJabatan,
+		c.OrgMember, c.OrgNotificationLog, c.OrgPeriode, c.Organization, c.Paroki,
+		c.Place, c.Setting, c.Tenant, c.TenantMember, c.Umat, c.UmatDokumen,
 		c.UmatSakramen, c.User, c.UserAccount, c.UserDeviceToken,
 		c.UserNotificationLog, c.UserOTP, c.UserSession, c.UserToken, c.Wilayah,
 	} {
@@ -469,12 +482,13 @@ func (c *Client) Use(hooks ...Hook) {
 func (c *Client) Intercept(interceptors ...Interceptor) {
 	for _, n := range []interface{ Intercept(...Interceptor) }{
 		c.AgentMemory, c.AgentMessage, c.AgentProvider, c.AgentSession, c.Cantus,
-		c.CasbinRule, c.DaftarLagu, c.DaftarLaguItem, c.Event, c.EventRSVP,
-		c.Kecamatan, c.Keluarga, c.Kelurahan, c.Keuskupan, c.Kevikepan, c.Klerus,
-		c.KlerusPenugasan, c.Kota, c.Lingkungan, c.LiturgiBidang, c.LiturgiLagu,
-		c.LiturgiPetugas, c.LiturgiPetugasMemberConfirmation, c.Lookup, c.OrgInvite,
-		c.OrgJabatan, c.OrgMember, c.OrgNotificationLog, c.OrgPeriode, c.Organization,
-		c.Paroki, c.Place, c.Setting, c.Tenant, c.TenantMember, c.Umat, c.UmatDokumen,
+		c.CantusSetlist, c.CantusSetlistItem, c.CasbinRule, c.DaftarLagu,
+		c.DaftarLaguItem, c.Event, c.EventRSVP, c.Kecamatan, c.Keluarga, c.Kelurahan,
+		c.Keuskupan, c.Kevikepan, c.Klerus, c.KlerusPenugasan, c.Kota, c.Lingkungan,
+		c.LiturgiBidang, c.LiturgiLagu, c.LiturgiPetugas,
+		c.LiturgiPetugasMemberConfirmation, c.Lookup, c.OrgInvite, c.OrgJabatan,
+		c.OrgMember, c.OrgNotificationLog, c.OrgPeriode, c.Organization, c.Paroki,
+		c.Place, c.Setting, c.Tenant, c.TenantMember, c.Umat, c.UmatDokumen,
 		c.UmatSakramen, c.User, c.UserAccount, c.UserDeviceToken,
 		c.UserNotificationLog, c.UserOTP, c.UserSession, c.UserToken, c.Wilayah,
 	} {
@@ -495,6 +509,10 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.AgentSession.mutate(ctx, m)
 	case *CantusMutation:
 		return c.Cantus.mutate(ctx, m)
+	case *CantusSetlistMutation:
+		return c.CantusSetlist.mutate(ctx, m)
+	case *CantusSetlistItemMutation:
+		return c.CantusSetlistItem.mutate(ctx, m)
 	case *CasbinRuleMutation:
 		return c.CasbinRule.mutate(ctx, m)
 	case *DaftarLaguMutation:
@@ -1345,6 +1363,306 @@ func (c *CantusClient) mutate(ctx context.Context, m *CantusMutation) (Value, er
 		return (&CantusDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown Cantus mutation op: %q", m.Op())
+	}
+}
+
+// CantusSetlistClient is a client for the CantusSetlist schema.
+type CantusSetlistClient struct {
+	config
+}
+
+// NewCantusSetlistClient returns a client for the CantusSetlist from the given config.
+func NewCantusSetlistClient(c config) *CantusSetlistClient {
+	return &CantusSetlistClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `cantussetlist.Hooks(f(g(h())))`.
+func (c *CantusSetlistClient) Use(hooks ...Hook) {
+	c.hooks.CantusSetlist = append(c.hooks.CantusSetlist, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `cantussetlist.Intercept(f(g(h())))`.
+func (c *CantusSetlistClient) Intercept(interceptors ...Interceptor) {
+	c.inters.CantusSetlist = append(c.inters.CantusSetlist, interceptors...)
+}
+
+// Create returns a builder for creating a CantusSetlist entity.
+func (c *CantusSetlistClient) Create() *CantusSetlistCreate {
+	mutation := newCantusSetlistMutation(c.config, OpCreate)
+	return &CantusSetlistCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of CantusSetlist entities.
+func (c *CantusSetlistClient) CreateBulk(builders ...*CantusSetlistCreate) *CantusSetlistCreateBulk {
+	return &CantusSetlistCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *CantusSetlistClient) MapCreateBulk(slice any, setFunc func(*CantusSetlistCreate, int)) *CantusSetlistCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &CantusSetlistCreateBulk{err: fmt.Errorf("calling to CantusSetlistClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*CantusSetlistCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &CantusSetlistCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for CantusSetlist.
+func (c *CantusSetlistClient) Update() *CantusSetlistUpdate {
+	mutation := newCantusSetlistMutation(c.config, OpUpdate)
+	return &CantusSetlistUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *CantusSetlistClient) UpdateOne(_m *CantusSetlist) *CantusSetlistUpdateOne {
+	mutation := newCantusSetlistMutation(c.config, OpUpdateOne, withCantusSetlist(_m))
+	return &CantusSetlistUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *CantusSetlistClient) UpdateOneID(id uuid.UUID) *CantusSetlistUpdateOne {
+	mutation := newCantusSetlistMutation(c.config, OpUpdateOne, withCantusSetlistID(id))
+	return &CantusSetlistUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for CantusSetlist.
+func (c *CantusSetlistClient) Delete() *CantusSetlistDelete {
+	mutation := newCantusSetlistMutation(c.config, OpDelete)
+	return &CantusSetlistDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *CantusSetlistClient) DeleteOne(_m *CantusSetlist) *CantusSetlistDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *CantusSetlistClient) DeleteOneID(id uuid.UUID) *CantusSetlistDeleteOne {
+	builder := c.Delete().Where(cantussetlist.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &CantusSetlistDeleteOne{builder}
+}
+
+// Query returns a query builder for CantusSetlist.
+func (c *CantusSetlistClient) Query() *CantusSetlistQuery {
+	return &CantusSetlistQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeCantusSetlist},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a CantusSetlist entity by its id.
+func (c *CantusSetlistClient) Get(ctx context.Context, id uuid.UUID) (*CantusSetlist, error) {
+	return c.Query().Where(cantussetlist.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *CantusSetlistClient) GetX(ctx context.Context, id uuid.UUID) *CantusSetlist {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryItems queries the items edge of a CantusSetlist.
+func (c *CantusSetlistClient) QueryItems(_m *CantusSetlist) *CantusSetlistItemQuery {
+	query := (&CantusSetlistItemClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cantussetlist.Table, cantussetlist.FieldID, id),
+			sqlgraph.To(cantussetlistitem.Table, cantussetlistitem.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, cantussetlist.ItemsTable, cantussetlist.ItemsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *CantusSetlistClient) Hooks() []Hook {
+	hooks := c.hooks.CantusSetlist
+	return append(hooks[:len(hooks):len(hooks)], cantussetlist.Hooks[:]...)
+}
+
+// Interceptors returns the client interceptors.
+func (c *CantusSetlistClient) Interceptors() []Interceptor {
+	return c.inters.CantusSetlist
+}
+
+func (c *CantusSetlistClient) mutate(ctx context.Context, m *CantusSetlistMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&CantusSetlistCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&CantusSetlistUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&CantusSetlistUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&CantusSetlistDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown CantusSetlist mutation op: %q", m.Op())
+	}
+}
+
+// CantusSetlistItemClient is a client for the CantusSetlistItem schema.
+type CantusSetlistItemClient struct {
+	config
+}
+
+// NewCantusSetlistItemClient returns a client for the CantusSetlistItem from the given config.
+func NewCantusSetlistItemClient(c config) *CantusSetlistItemClient {
+	return &CantusSetlistItemClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `cantussetlistitem.Hooks(f(g(h())))`.
+func (c *CantusSetlistItemClient) Use(hooks ...Hook) {
+	c.hooks.CantusSetlistItem = append(c.hooks.CantusSetlistItem, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `cantussetlistitem.Intercept(f(g(h())))`.
+func (c *CantusSetlistItemClient) Intercept(interceptors ...Interceptor) {
+	c.inters.CantusSetlistItem = append(c.inters.CantusSetlistItem, interceptors...)
+}
+
+// Create returns a builder for creating a CantusSetlistItem entity.
+func (c *CantusSetlistItemClient) Create() *CantusSetlistItemCreate {
+	mutation := newCantusSetlistItemMutation(c.config, OpCreate)
+	return &CantusSetlistItemCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of CantusSetlistItem entities.
+func (c *CantusSetlistItemClient) CreateBulk(builders ...*CantusSetlistItemCreate) *CantusSetlistItemCreateBulk {
+	return &CantusSetlistItemCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *CantusSetlistItemClient) MapCreateBulk(slice any, setFunc func(*CantusSetlistItemCreate, int)) *CantusSetlistItemCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &CantusSetlistItemCreateBulk{err: fmt.Errorf("calling to CantusSetlistItemClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*CantusSetlistItemCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &CantusSetlistItemCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for CantusSetlistItem.
+func (c *CantusSetlistItemClient) Update() *CantusSetlistItemUpdate {
+	mutation := newCantusSetlistItemMutation(c.config, OpUpdate)
+	return &CantusSetlistItemUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *CantusSetlistItemClient) UpdateOne(_m *CantusSetlistItem) *CantusSetlistItemUpdateOne {
+	mutation := newCantusSetlistItemMutation(c.config, OpUpdateOne, withCantusSetlistItem(_m))
+	return &CantusSetlistItemUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *CantusSetlistItemClient) UpdateOneID(id uuid.UUID) *CantusSetlistItemUpdateOne {
+	mutation := newCantusSetlistItemMutation(c.config, OpUpdateOne, withCantusSetlistItemID(id))
+	return &CantusSetlistItemUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for CantusSetlistItem.
+func (c *CantusSetlistItemClient) Delete() *CantusSetlistItemDelete {
+	mutation := newCantusSetlistItemMutation(c.config, OpDelete)
+	return &CantusSetlistItemDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *CantusSetlistItemClient) DeleteOne(_m *CantusSetlistItem) *CantusSetlistItemDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *CantusSetlistItemClient) DeleteOneID(id uuid.UUID) *CantusSetlistItemDeleteOne {
+	builder := c.Delete().Where(cantussetlistitem.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &CantusSetlistItemDeleteOne{builder}
+}
+
+// Query returns a query builder for CantusSetlistItem.
+func (c *CantusSetlistItemClient) Query() *CantusSetlistItemQuery {
+	return &CantusSetlistItemQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeCantusSetlistItem},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a CantusSetlistItem entity by its id.
+func (c *CantusSetlistItemClient) Get(ctx context.Context, id uuid.UUID) (*CantusSetlistItem, error) {
+	return c.Query().Where(cantussetlistitem.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *CantusSetlistItemClient) GetX(ctx context.Context, id uuid.UUID) *CantusSetlistItem {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QuerySetlist queries the setlist edge of a CantusSetlistItem.
+func (c *CantusSetlistItemClient) QuerySetlist(_m *CantusSetlistItem) *CantusSetlistQuery {
+	query := (&CantusSetlistClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(cantussetlistitem.Table, cantussetlistitem.FieldID, id),
+			sqlgraph.To(cantussetlist.Table, cantussetlist.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, cantussetlistitem.SetlistTable, cantussetlistitem.SetlistColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *CantusSetlistItemClient) Hooks() []Hook {
+	hooks := c.hooks.CantusSetlistItem
+	return append(hooks[:len(hooks):len(hooks)], cantussetlistitem.Hooks[:]...)
+}
+
+// Interceptors returns the client interceptors.
+func (c *CantusSetlistItemClient) Interceptors() []Interceptor {
+	return c.inters.CantusSetlistItem
+}
+
+func (c *CantusSetlistItemClient) mutate(ctx context.Context, m *CantusSetlistItemMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&CantusSetlistItemCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&CantusSetlistItemUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&CantusSetlistItemUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&CantusSetlistItemDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown CantusSetlistItem mutation op: %q", m.Op())
 	}
 }
 
@@ -7964,23 +8282,25 @@ func (c *WilayahClient) mutate(ctx context.Context, m *WilayahMutation) (Value, 
 // hooks and interceptors per client, for fast access.
 type (
 	hooks struct {
-		AgentMemory, AgentMessage, AgentProvider, AgentSession, Cantus, CasbinRule,
-		DaftarLagu, DaftarLaguItem, Event, EventRSVP, Kecamatan, Keluarga, Kelurahan,
-		Keuskupan, Kevikepan, Klerus, KlerusPenugasan, Kota, Lingkungan, LiturgiBidang,
-		LiturgiLagu, LiturgiPetugas, LiturgiPetugasMemberConfirmation, Lookup,
-		OrgInvite, OrgJabatan, OrgMember, OrgNotificationLog, OrgPeriode, Organization,
-		Paroki, Place, Setting, Tenant, TenantMember, Umat, UmatDokumen, UmatSakramen,
-		User, UserAccount, UserDeviceToken, UserNotificationLog, UserOTP, UserSession,
-		UserToken, Wilayah []ent.Hook
+		AgentMemory, AgentMessage, AgentProvider, AgentSession, Cantus, CantusSetlist,
+		CantusSetlistItem, CasbinRule, DaftarLagu, DaftarLaguItem, Event, EventRSVP,
+		Kecamatan, Keluarga, Kelurahan, Keuskupan, Kevikepan, Klerus, KlerusPenugasan,
+		Kota, Lingkungan, LiturgiBidang, LiturgiLagu, LiturgiPetugas,
+		LiturgiPetugasMemberConfirmation, Lookup, OrgInvite, OrgJabatan, OrgMember,
+		OrgNotificationLog, OrgPeriode, Organization, Paroki, Place, Setting, Tenant,
+		TenantMember, Umat, UmatDokumen, UmatSakramen, User, UserAccount,
+		UserDeviceToken, UserNotificationLog, UserOTP, UserSession, UserToken,
+		Wilayah []ent.Hook
 	}
 	inters struct {
-		AgentMemory, AgentMessage, AgentProvider, AgentSession, Cantus, CasbinRule,
-		DaftarLagu, DaftarLaguItem, Event, EventRSVP, Kecamatan, Keluarga, Kelurahan,
-		Keuskupan, Kevikepan, Klerus, KlerusPenugasan, Kota, Lingkungan, LiturgiBidang,
-		LiturgiLagu, LiturgiPetugas, LiturgiPetugasMemberConfirmation, Lookup,
-		OrgInvite, OrgJabatan, OrgMember, OrgNotificationLog, OrgPeriode, Organization,
-		Paroki, Place, Setting, Tenant, TenantMember, Umat, UmatDokumen, UmatSakramen,
-		User, UserAccount, UserDeviceToken, UserNotificationLog, UserOTP, UserSession,
-		UserToken, Wilayah []ent.Interceptor
+		AgentMemory, AgentMessage, AgentProvider, AgentSession, Cantus, CantusSetlist,
+		CantusSetlistItem, CasbinRule, DaftarLagu, DaftarLaguItem, Event, EventRSVP,
+		Kecamatan, Keluarga, Kelurahan, Keuskupan, Kevikepan, Klerus, KlerusPenugasan,
+		Kota, Lingkungan, LiturgiBidang, LiturgiLagu, LiturgiPetugas,
+		LiturgiPetugasMemberConfirmation, Lookup, OrgInvite, OrgJabatan, OrgMember,
+		OrgNotificationLog, OrgPeriode, Organization, Paroki, Place, Setting, Tenant,
+		TenantMember, Umat, UmatDokumen, UmatSakramen, User, UserAccount,
+		UserDeviceToken, UserNotificationLog, UserOTP, UserSession, UserToken,
+		Wilayah []ent.Interceptor
 	}
 )

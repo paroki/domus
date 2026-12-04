@@ -180,6 +180,8 @@ func (f *Feature) RegisterMCP(s *mcp.Server) {
 		Name:        "cantus_delete",
 		Description: "Soft-delete a global cantus entry by cantusId or slug (requires cantus:admin).",
 	}, f.mcpCantusDelete)
+
+	f.registerSetlistMCP(s)
 }
 
 func (f *Feature) authorizeMCP(ctx context.Context, act authz.Action) (user.Principal, error) {

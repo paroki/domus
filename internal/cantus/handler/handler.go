@@ -28,14 +28,28 @@ func New(svc *service.Service) *Handler {
 	return &Handler{service: svc}
 }
 
-// Register mounts /cantus endpoints under the /api router group.
+// Register mounts /cantus and /cantus/setlists endpoints under the /api router group.
 func (h *Handler) Register(
 	api fiber.Router,
-	auth, requireAuth, requireRead, requireWrite fiber.Handler,
+	auth, requireAuth, requireRead, requireWrite,
+	requireTenant, requireSetlistRead, requireSetlistWrite fiber.Handler,
 ) {
 	group := api.Group("/cantus", auth, requireAuth)
 	group.Post("/search", requireRead, h.Search)
 	group.Post("/media/upload", requireWrite, h.UploadMedia)
+
+	setlists := group.Group("/setlists", requireTenant)
+	setlists.Post("/search", requireSetlistRead, h.SearchSetlists)
+	setlists.Get("/:id", requireSetlistRead, h.GetSetlist)
+	setlists.Post("/", requireSetlistWrite, h.CreateSetlist)
+	setlists.Patch("/:id", requireSetlistWrite, h.UpdateSetlist)
+	setlists.Delete("/:id", requireSetlistWrite, h.DeleteSetlist)
+	setlists.Post("/:id/clone", requireSetlistWrite, h.CloneSetlist)
+	setlists.Post("/:id/items", requireSetlistWrite, h.CreateSetlistItem)
+	setlists.Post("/:id/items/reorder", requireSetlistWrite, h.ReorderSetlistItems)
+	setlists.Patch("/:id/items/:itemId", requireSetlistWrite, h.UpdateSetlistItem)
+	setlists.Delete("/:id/items/:itemId", requireSetlistWrite, h.DeleteSetlistItem)
+
 	group.Get("/:id", requireRead, h.Get)
 	group.Post("/", requireWrite, h.Create)
 	group.Patch("/:id", requireWrite, h.Update)

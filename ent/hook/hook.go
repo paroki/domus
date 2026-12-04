@@ -69,6 +69,30 @@ func (f CantusFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, erro
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.CantusMutation", m)
 }
 
+// The CantusSetlistFunc type is an adapter to allow the use of ordinary
+// function as CantusSetlist mutator.
+type CantusSetlistFunc func(context.Context, *ent.CantusSetlistMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f CantusSetlistFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.CantusSetlistMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.CantusSetlistMutation", m)
+}
+
+// The CantusSetlistItemFunc type is an adapter to allow the use of ordinary
+// function as CantusSetlistItem mutator.
+type CantusSetlistItemFunc func(context.Context, *ent.CantusSetlistItemMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f CantusSetlistItemFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.CantusSetlistItemMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.CantusSetlistItemMutation", m)
+}
+
 // The CasbinRuleFunc type is an adapter to allow the use of ordinary
 // function as CasbinRule mutator.
 type CasbinRuleFunc func(context.Context, *ent.CasbinRuleMutation) (ent.Value, error)

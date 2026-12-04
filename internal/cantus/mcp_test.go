@@ -42,7 +42,7 @@ func TestCantusMCPTools_RBACAndGabrielRouting(t *testing.T) {
 		CookieName:      "domus_session",
 	}
 	userFeature := user.New(db, enforcer, userCfg, slog.New(slog.DiscardHandler))
-	cantusFeature := cantus.New(db, enforcer, userFeature)
+	cantusFeature := cantus.New(db, enforcer, userFeature, nil)
 
 	require.NoError(t, authz.RegisterFeatures(ctx, enforcer, userFeature, cantusFeature))
 	require.NoError(t, userFeature.Bootstrap(ctx))
@@ -194,7 +194,10 @@ func TestCantusMCPTools_RBACAndGabrielRouting(t *testing.T) {
 		require.NoError(t, infoErr)
 		sesiliaNames = append(sesiliaNames, info.Name)
 	}
-	require.ElementsMatch(t, []string{"cantus_search", "cantus_get", "cantus_extract_pdf", "cantus_create", "cantus_update", "cantus_delete"}, sesiliaNames)
+	require.ElementsMatch(t, []string{
+		"cantus_search", "cantus_get", "cantus_extract_pdf", "cantus_create", "cantus_update", "cantus_delete",
+		"cantus_setlist_search", "cantus_setlist_get", "cantus_setlist_create", "cantus_setlist_clone", "cantus_setlist_set_item", "cantus_setlist_reorder",
+	}, sesiliaNames)
 
 	for _, tl := range set.Rafael {
 		info, infoErr := tl.Info(memberCtx)
@@ -232,7 +235,7 @@ func TestCantusMCPTools_ExtractPDFAndDeleteAndPromote(t *testing.T) {
 		CookieName:      "domus_session",
 	}
 	userFeature := user.New(db, enforcer, userCfg, slog.New(slog.DiscardHandler))
-	cantusFeature := cantus.New(db, enforcer, userFeature)
+	cantusFeature := cantus.New(db, enforcer, userFeature, nil)
 	require.NoError(t, authz.RegisterFeatures(ctx, enforcer, userFeature, cantusFeature))
 	require.NoError(t, userFeature.Bootstrap(ctx))
 
