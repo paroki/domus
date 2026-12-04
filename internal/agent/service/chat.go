@@ -31,7 +31,6 @@ import (
 	"github.com/paroki/domus/internal/platform/authx"
 	"github.com/paroki/domus/internal/platform/errx"
 	"github.com/paroki/domus/internal/platform/mcpx"
-	"github.com/paroki/domus/internal/platform/s3x"
 )
 
 const (
@@ -760,10 +759,9 @@ func (s *Service) buildUserChatMessage(ctx context.Context, prep *ChatTurnPrep) 
 	s3Client := s.getS3Client()
 
 	for _, att := range prep.Attachments {
-		attClient := s3ClientForAttachmentKey(s3Client, att.S3Key)
 		var viewURL, downloadURL string
-		if attClient != nil {
-			if v, d, err := attClient.ResolveURLs(att.S3Key, time.Hour); err == nil {
+		if s3Client != nil {
+			if v, d, err := s3Client.ResolveURLs(att.S3Key, time.Hour); err == nil {
 				viewURL = v
 				downloadURL = d
 			}
@@ -771,7 +769,7 @@ func (s *Service) buildUserChatMessage(ctx context.Context, prep *ChatTurnPrep) 
 		fmt.Fprintf(&metaBlock, "- filename: %s | mimeType: %s | sizeBytes: %d | s3Key: %s | viewUrl: %s | downloadUrl: %s\n",
 			att.Filename, att.MimeType, att.SizeBytes, att.S3Key, viewURL, downloadURL)
 
-		if attClient == nil {
+		if s3Client == nil {
 			continue
 		}
 		isText := strings.HasPrefix(att.MimeType, "text/")
@@ -781,7 +779,7 @@ func (s *Service) buildUserChatMessage(ctx context.Context, prep *ChatTurnPrep) 
 			continue
 		}
 
-		data, _, err := attClient.GetObject(ctx, att.S3Key)
+		data, _, err := s3Client.GetObject(ctx, att.S3Key)
 		if err != nil {
 			s.logger.Warn("failed to load chat attachment from S3", "s3Key", att.S3Key, "error", err)
 			continue
@@ -847,18 +845,6 @@ func (s *Service) buildUserChatMessage(ctx context.Context, prep *ChatTurnPrep) 
 		Role:                  schema.User,
 		UserInputMultiContent: parts,
 	}
-}
-
-func s3ClientForAttachmentKey(client *s3x.Client, key string) *s3x.Client {
-	if client == nil {
-		return nil
-	}
-	if strings.HasPrefix(key, "whatsapp/") {
-		if waClient, err := client.ForBucket("whatsapp"); err == nil {
-			return waClient
-		}
-	}
-	return client
 }
 
 func validateChatAttachments(p authx.Principal, raw []domain.ChatAttachmentInput) ([]domain.ChatAttachmentInput, error) {

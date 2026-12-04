@@ -376,7 +376,7 @@ func (s *CantusFeatureSuite) TestS3SettingsValidationAndUpload() {
 	s3Client, err := s3x.New(s3x.Config{
 		Endpoint:        srv.URL,
 		Region:          "us-east-1",
-		Bucket:          cantus.Bucket,
+		Bucket:          "domus-media",
 		AccessKeyID:     "AKIA123",
 		SecretAccessKey: "secret123",
 		ForcePathStyle:  true,
@@ -399,7 +399,7 @@ func (s *CantusFeatureSuite) TestS3SettingsValidationAndUpload() {
 	s.Contains(upRes.ViewURL, "X-Amz-Signature=")
 	s.Contains(upRes.DownloadURL, "response-content-disposition=attachment")
 	s.Equal(1, putCount)
-	s.Equal("/"+cantus.Bucket+"/"+upRes.S3Key, lastPutPath)
+	s.Equal("/domus-media/"+upRes.S3Key, lastPutPath)
 	s.Equal(pdfBytes, lastPutBody)
 
 	// Upload MP3 with octet-stream fallback
@@ -463,7 +463,7 @@ func (s *CantusFeatureSuite) TestCantusS3KeyValidationAndURLHydration() {
 	s3Client, err := s3x.New(s3x.Config{
 		Endpoint:        "https://s3.example.com",
 		Region:          "us-east-1",
-		Bucket:          cantus.Bucket,
+		Bucket:          "domus-media",
 		AccessKeyID:     "AKIA123",
 		SecretAccessKey: "secret123",
 		ForcePathStyle:  true,
@@ -484,7 +484,7 @@ func (s *CantusFeatureSuite) TestCantusS3KeyValidationAndURLHydration() {
 	created := s.GetResponse().Data
 	s.Require().Len(created.Media, 1)
 	s.Equal("cantus/2026/05/partitur.pdf", created.Media[0].S3Key)
-	s.Contains(created.Media[0].ViewURL, "/cantus/cantus/2026/05/partitur.pdf")
+	s.Contains(created.Media[0].ViewURL, "/domus-media/cantus/2026/05/partitur.pdf")
 	s.Contains(created.Media[0].ViewURL, "X-Amz-Signature=")
 	s.Contains(created.Media[0].DownloadURL, "response-content-disposition=attachment")
 
@@ -493,6 +493,6 @@ func (s *CantusFeatureSuite) TestCantusS3KeyValidationAndURLHydration() {
 	s.OK()
 	fetched := s.GetResponse().Data
 	s.Require().Len(fetched.Media, 1)
-	s.Contains(fetched.Media[0].ViewURL, "/cantus/cantus/2026/05/partitur.pdf")
+	s.Contains(fetched.Media[0].ViewURL, "/domus-media/cantus/2026/05/partitur.pdf")
 	s.Contains(fetched.Media[0].ViewURL, "X-Amz-Signature=")
 }

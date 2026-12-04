@@ -29,35 +29,17 @@ func TestNewValidation(t *testing.T) {
 		})
 		require.Error(t, err)
 	})
-	t.Run("base client without bucket requires ForBucket for object ops", func(t *testing.T) {
-		c, err := s3x.New(s3x.Config{
-			Endpoint:        "https://s3.example.com",
-			AccessKeyID:     "AKIA123",
-			SecretAccessKey: "secret",
-			ForcePathStyle:  true,
-		})
-		require.NoError(t, err)
-		require.NotNil(t, c)
-		require.Error(t, c.EnsureBucket(context.Background()))
-		require.Error(t, c.PutObject(context.Background(), "a.pdf", []byte("x"), "application/pdf"))
-		_, _, err = c.GetObject(context.Background(), "a.pdf")
-		require.Error(t, err)
-		require.Error(t, c.DeleteObject(context.Background(), "a.pdf"))
-		_, err = c.PresignGetObject("a.pdf", time.Hour, nil)
-		require.Error(t, err)
-		_, _, err = c.ResolveURLs("a.pdf", time.Hour)
-		require.Error(t, err)
-
-		_, err = c.ForBucket("")
-		require.Error(t, err)
-		_, err = c.ForBucket("bad/bucket")
-		require.Error(t, err)
-
-		scoped, err := c.ForBucket("cantus")
-		require.NoError(t, err)
-		u, err := scoped.PresignGetObject("2026/05/song.mp3", time.Hour, nil)
-		require.NoError(t, err)
-		require.Contains(t, u, "/cantus/2026/05/song.mp3")
+	t.Run("missing or invalid bucket", func(t *testing.T) {
+		for _, badBucket := range []string{"", "   ", "bad/bucket", "bad bucket"} {
+			_, err := s3x.New(s3x.Config{
+				Endpoint:        "https://s3.example.com",
+				Bucket:          badBucket,
+				AccessKeyID:     "AKIA123",
+				SecretAccessKey: "secret",
+				ForcePathStyle:  true,
+			})
+			require.Error(t, err)
+		}
 	})
 	t.Run("valid minimal config", func(t *testing.T) {
 		c, err := s3x.New(s3x.Config{
@@ -280,18 +262,17 @@ func TestEnsureBucket(t *testing.T) {
 		}))
 		defer srv.Close()
 
-		base, err := s3x.New(s3x.Config{
+		c, err := s3x.New(s3x.Config{
 			Endpoint:        srv.URL,
+			Bucket:          "domus",
 			AccessKeyID:     "ak",
 			SecretAccessKey: "sk",
 			ForcePathStyle:  true,
 		})
 		require.NoError(t, err)
-		c, err := base.ForBucket("cantus")
-		require.NoError(t, err)
 
 		require.NoError(t, c.EnsureBucket(context.Background()))
-		require.Equal(t, []string{"HEAD /cantus"}, methods)
+		require.Equal(t, []string{"HEAD /domus"}, methods)
 	})
 
 	t.Run("creates bucket on HEAD 404 with empty body for us-east-1 and auto", func(t *testing.T) {

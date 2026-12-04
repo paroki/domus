@@ -56,13 +56,9 @@ func New(cfg Config) (*Client, error) {
 		return nil, errors.New("s3x: endpoint must be a valid http:// or https:// URL")
 	}
 
-	bucket := strings.TrimSpace(cfg.Bucket)
-	if bucket != "" {
-		var bErr error
-		bucket, bErr = normalizeBucket(bucket)
-		if bErr != nil {
-			return nil, bErr
-		}
+	bucket, err := normalizeBucket(cfg.Bucket)
+	if err != nil {
+		return nil, err
 	}
 	accessKey := strings.TrimSpace(cfg.AccessKeyID)
 	if accessKey == "" {
@@ -110,17 +106,6 @@ func New(cfg Config) (*Client, error) {
 		httpClient:    httpClient,
 		now:           nowFn,
 	}, nil
-}
-
-// ForBucket returns a shallow copy of Client scoped to bucket.
-func (c *Client) ForBucket(bucket string) (*Client, error) {
-	b, err := normalizeBucket(bucket)
-	if err != nil {
-		return nil, err
-	}
-	cp := *c
-	cp.cfg.Bucket = b
-	return &cp, nil
 }
 
 // EnsureBucket verifies that the configured bucket exists via HEAD and creates

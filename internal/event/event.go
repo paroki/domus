@@ -31,9 +31,6 @@ const MaxEventAttachments = domain.MaxEventAttachments
 // MaxEventMediaBytes caps uploaded event media/attachment size (20 MiB).
 const MaxEventMediaBytes = domain.MaxEventMediaBytes
 
-// Bucket is the S3 bucket owned by the event feature.
-const Bucket = "event"
-
 // Re-export read-only DTO types and errors for downstream features.
 type (
 	PlaceInfo   = service.PlaceInfo

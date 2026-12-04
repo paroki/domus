@@ -146,7 +146,7 @@ func TestUploadGroupFile_StrictMIMEAndSizeCap(t *testing.T) {
 
 	s3Client, err := s3x.New(s3x.Config{
 		Endpoint:        s3Srv.URL,
-		Bucket:          "agent",
+		Bucket:          "domus-media",
 		AccessKeyID:     "test-key",
 		SecretAccessKey: "test-secret",
 		ForcePathStyle:  true,
@@ -176,18 +176,18 @@ func TestUploadGroupFile_StrictMIMEAndSizeCap(t *testing.T) {
 	_, err = svc.UploadGroupFile(ctx, p, "big.pdf", oversized)
 	require.Error(t, err)
 
-	// Accept valid PNG and PDF into whatsapp bucket.
+	// Accept valid PNG and PDF into shared bucket under whatsapp/ prefix.
 	pngBytes := []byte{0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n', 0x00, 0x00, 0x00, 0x0d, 'I', 'H', 'D', 'R'}
 	resPNG, err := svc.UploadGroupFile(ctx, p, "poster.png", pngBytes)
 	require.NoError(t, err)
 	require.Equal(t, "image/png", resPNG.MimeType)
 	require.True(t, strings.HasPrefix(resPNG.S3Key, "whatsapp/"+p.ParokiID.String()+"/"+p.UserID.String()+"/"))
-	require.Equal(t, "/whatsapp/"+resPNG.S3Key, lastPutPath)
+	require.Equal(t, "/domus-media/"+resPNG.S3Key, lastPutPath)
 
 	resPDF, err := svc.UploadGroupFile(ctx, p, "agenda.pdf", []byte("%PDF-1.4\n1 0 obj\n<<>>\nendobj\n"))
 	require.NoError(t, err)
 	require.Equal(t, "application/pdf", resPDF.MimeType)
-	require.Equal(t, "/whatsapp/"+resPDF.S3Key, lastPutPath)
+	require.Equal(t, "/domus-media/"+resPDF.S3Key, lastPutPath)
 }
 
 func TestExecuteGroupTurn_NonSSEAndNoPersonalToolsOrMemory(t *testing.T) {

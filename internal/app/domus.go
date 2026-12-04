@@ -282,9 +282,10 @@ func wireFeatures(
 	cantusFeature.SetPartiturExtractor(agentFeature)
 
 	if strings.TrimSpace(rc.cfg.S3Endpoint) != "" {
-		baseS3, err := s3x.New(s3x.Config{
+		s3Client, err := s3x.New(s3x.Config{
 			Endpoint:        rc.cfg.S3Endpoint,
 			Region:          rc.cfg.S3Region,
+			Bucket:          rc.cfg.S3Bucket,
 			AccessKeyID:     rc.cfg.S3AccessKeyID,
 			SecretAccessKey: rc.cfg.S3SecretAccessKey,
 			ForcePathStyle:  true,
@@ -292,27 +293,13 @@ func wireFeatures(
 		if err != nil {
 			return nil, nil, nil, nil, fmt.Errorf("init s3 client: %w", err)
 		}
-		for _, target := range []struct {
-			bucket string
-			wire   func(*s3x.Client)
-		}{
-			{cantus.Bucket, cantusFeature.SetS3Client},
-			{event.Bucket, eventFeature.SetS3Client},
-			{umat.Bucket, umatFeature.SetS3Client},
-			{agent.Bucket, agentFeature.SetS3Client},
-			{whatsapp.Bucket, nil},
-		} {
-			scoped, err := baseS3.ForBucket(target.bucket)
-			if err != nil {
-				return nil, nil, nil, nil, fmt.Errorf("scope s3 bucket %q: %w", target.bucket, err)
-			}
-			if err := scoped.EnsureBucket(ctx); err != nil {
-				return nil, nil, nil, nil, fmt.Errorf("ensure s3 bucket %q: %w", target.bucket, err)
-			}
-			if target.wire != nil {
-				target.wire(scoped)
-			}
+		if err := s3Client.EnsureBucket(ctx); err != nil {
+			return nil, nil, nil, nil, fmt.Errorf("ensure s3 bucket %q: %w", rc.cfg.S3Bucket, err)
 		}
+		cantusFeature.SetS3Client(s3Client)
+		eventFeature.SetS3Client(s3Client)
+		umatFeature.SetS3Client(s3Client)
+		agentFeature.SetS3Client(s3Client)
 	}
 
 	seedFeature := seed.NewFeature(

@@ -17,7 +17,6 @@ import (
 	"github.com/google/uuid"
 	"github.com/paroki/domus/ent/schema"
 	"github.com/paroki/domus/internal/cantus/domain"
-	"github.com/paroki/domus/internal/platform/s3x"
 )
 
 const (
@@ -103,11 +102,7 @@ func (s *Service) fetchPDFFromS3(ctx context.Context, actorID uuid.UUID, s3Key s
 	if client == nil {
 		return nil, domain.ErrCantusStorageUnconfigured
 	}
-	readClient, err := s3ClientForSourceKey(client, s3Key)
-	if err != nil {
-		return nil, err
-	}
-	data, _, err := readClient.GetObject(ctx, s3Key)
+	data, _, err := client.GetObject(ctx, s3Key)
 	if err != nil {
 		return nil, err
 	}
@@ -139,11 +134,7 @@ func (s *Service) promoteSourceS3Key(ctx context.Context, actorID uuid.UUID, raw
 		return schema.CantusMediaItem{}, domain.ErrCantusStorageUnconfigured
 	}
 
-	readClient, err := s3ClientForSourceKey(client, key)
-	if err != nil {
-		return schema.CantusMediaItem{}, err
-	}
-	data, _, err := readClient.GetObject(ctx, key)
+	data, _, err := client.GetObject(ctx, key)
 	if err != nil {
 		return schema.CantusMediaItem{}, err
 	}
@@ -169,17 +160,6 @@ func (s *Service) promoteSourceS3Key(ctx context.Context, actorID uuid.UUID, raw
 		ViewURL:     viewURL,
 		DownloadURL: downloadURL,
 	}, nil
-}
-
-func s3ClientForSourceKey(client *s3x.Client, key string) (*s3x.Client, error) {
-	switch {
-	case strings.HasPrefix(key, "agent/"):
-		return client.ForBucket("agent")
-	case strings.HasPrefix(key, "whatsapp/"):
-		return client.ForBucket("whatsapp")
-	default:
-		return client, nil
-	}
 }
 
 func validateCantusOrAgentS3Key(actorID uuid.UUID, key string) error {

@@ -49,7 +49,7 @@ func TestValidateStartupEnv_AllEmptyLogsWarningsAndSucceeds(t *testing.T) {
 	assert.Contains(t, seen["smtp"]["msg"], "email OTP channel disabled")
 	assert.Equal(t, []any{"APP_GOWA_BASE_URL"}, seen["gowa"]["missing_env"])
 	assert.Contains(t, seen["gowa"]["msg"], "whatsapp OTP channel disabled")
-	assert.Equal(t, []any{"APP_S3_ENDPOINT", "APP_S3_ACCESS_KEY_ID", "APP_S3_SECRET_ACCESS_KEY"}, seen["s3"]["missing_env"])
+	assert.Equal(t, []any{"APP_S3_ENDPOINT", "APP_S3_BUCKET", "APP_S3_ACCESS_KEY_ID", "APP_S3_SECRET_ACCESS_KEY"}, seen["s3"]["missing_env"])
 	assert.Contains(t, seen["s3"]["msg"], "S3 media upload disabled")
 	assert.Equal(t, []any{"AUTH_GOOGLE_ID", "AUTH_GOOGLE_SECRET"}, seen["oauth_google"]["missing_env"])
 	assert.Equal(t, []any{"AUTH_GITHUB_ID", "AUTH_GITHUB_SECRET"}, seen["oauth_github"]["missing_env"])
@@ -66,6 +66,7 @@ func TestValidateStartupEnv_FullyConfiguredNoErrorOrWarnings(t *testing.T) {
 		SMTPPass:          "smtp-pass",
 		GowaBaseURL:       "https://gowa.example.com",
 		S3Endpoint:        "https://s3.example.com",
+		S3Bucket:          "domus",
 		S3Region:          "us-east-1",
 		S3AccessKeyID:     "AKIA123",
 		S3SecretAccessKey: "secret123",
@@ -145,19 +146,29 @@ func TestValidateStartupEnv_PartialErrors(t *testing.T) {
 			contains: []string{"APP_GOWA_BASE_URL"},
 		},
 		{
-			name:     "s3 endpoint without credentials",
+			name:     "s3 endpoint without bucket or credentials",
 			cfg:      Config{Secret: testAppSecret, S3Endpoint: "https://s3.example.com"},
-			contains: []string{"APP_S3_ACCESS_KEY_ID", "APP_S3_SECRET_ACCESS_KEY"},
+			contains: []string{"APP_S3_BUCKET", "APP_S3_ACCESS_KEY_ID", "APP_S3_SECRET_ACCESS_KEY"},
 		},
 		{
-			name:     "s3 credentials without endpoint",
+			name:     "s3 credentials without endpoint or bucket",
 			cfg:      Config{Secret: testAppSecret, S3AccessKeyID: "ak", S3SecretAccessKey: "sk"},
-			contains: []string{"APP_S3_ENDPOINT"},
+			contains: []string{"APP_S3_ENDPOINT", "APP_S3_BUCKET"},
+		},
+		{
+			name:     "s3 bucket without endpoint or credentials",
+			cfg:      Config{Secret: testAppSecret, S3Bucket: "domus"},
+			contains: []string{"APP_S3_ENDPOINT", "APP_S3_ACCESS_KEY_ID", "APP_S3_SECRET_ACCESS_KEY"},
 		},
 		{
 			name:     "s3 invalid endpoint url",
-			cfg:      Config{Secret: testAppSecret, S3Endpoint: "ftp://s3.example.com", S3AccessKeyID: "ak", S3SecretAccessKey: "sk"},
-			contains: []string{"APP_S3_ENDPOINT"},
+			cfg:      Config{Secret: testAppSecret, S3Endpoint: "ftp://s3.example.com", S3Bucket: "domus", S3AccessKeyID: "ak", S3SecretAccessKey: "sk"},
+			contains: []string{"endpoint"},
+		},
+		{
+			name:     "s3 invalid bucket name",
+			cfg:      Config{Secret: testAppSecret, S3Endpoint: "https://s3.example.com", S3Bucket: "bad/bucket", S3AccessKeyID: "ak", S3SecretAccessKey: "sk"},
+			contains: []string{"bucket"},
 		},
 	}
 

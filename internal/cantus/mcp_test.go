@@ -258,9 +258,9 @@ func TestCantusMCPTools_ExtractPDFAndDeleteAndPromote(t *testing.T) {
 
 	var s3Mu sync.Mutex
 	s3Objects := map[string][]byte{
-		"/agent/" + callerKey:    pdfBytes,
-		"/agent/" + otherKey:     pdfBytes,
-		"/agent/" + oversizedKey: oversized,
+		"/domus-media/" + callerKey:    pdfBytes,
+		"/domus-media/" + otherKey:     pdfBytes,
+		"/domus-media/" + oversizedKey: oversized,
 	}
 	s3Srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		s3Mu.Lock()
@@ -287,7 +287,7 @@ func TestCantusMCPTools_ExtractPDFAndDeleteAndPromote(t *testing.T) {
 	s3Client, err := s3x.New(s3x.Config{
 		Endpoint:        s3Srv.URL,
 		Region:          "us-east-1",
-		Bucket:          cantus.Bucket,
+		Bucket:          "domus-media",
 		AccessKeyID:     "AKIA123",
 		SecretAccessKey: "secret123",
 		ForcePathStyle:  true,

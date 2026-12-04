@@ -30,32 +30,31 @@ var allowedGroupAgentMIMEs = map[string]string{
 	"image/webp":      ".webp",
 }
 
-// UploadFile validates a chat attachment and uploads it to the agent S3 bucket under the tenant/user prefix.
+// UploadFile validates a chat attachment and uploads it to S3 under the agent tenant/user prefix.
 func (s *Service) UploadFile(
 	ctx context.Context,
 	p authx.Principal,
 	filename string,
 	data []byte,
 ) (domain.UploadAgentFileResponse, error) {
-	return s.uploadFileWithAllowlist(ctx, p, "agent", "", filename, data, allowedAgentMIMEs, true)
+	return s.uploadFileWithAllowlist(ctx, p, "agent", filename, data, allowedAgentMIMEs, true)
 }
 
 // UploadGroupFile validates a WhatsApp group attachment (20 MiB max, strictly image/jpeg, image/png,
-// image/webp, or application/pdf) and uploads it to the whatsapp S3 bucket under the tenant/user prefix.
+// image/webp, or application/pdf) and uploads it to S3 under the whatsapp tenant/user prefix.
 func (s *Service) UploadGroupFile(
 	ctx context.Context,
 	p authx.Principal,
 	filename string,
 	data []byte,
 ) (domain.UploadAgentFileResponse, error) {
-	return s.uploadFileWithAllowlist(ctx, p, "whatsapp", "whatsapp", filename, data, allowedGroupAgentMIMEs, false)
+	return s.uploadFileWithAllowlist(ctx, p, "whatsapp", filename, data, allowedGroupAgentMIMEs, false)
 }
 
 func (s *Service) uploadFileWithAllowlist(
 	ctx context.Context,
 	p authx.Principal,
 	keyRoot string,
-	bucketOverride string,
 	filename string,
 	data []byte,
 	allowlist map[string]string,
@@ -64,13 +63,6 @@ func (s *Service) uploadFileWithAllowlist(
 	client := s.getS3Client()
 	if client == nil {
 		return domain.UploadAgentFileResponse{}, domain.ErrS3Unavailable
-	}
-	if bucketOverride != "" {
-		var err error
-		client, err = client.ForBucket(bucketOverride)
-		if err != nil {
-			return domain.UploadAgentFileResponse{}, err
-		}
 	}
 	if len(data) == 0 {
 		return domain.UploadAgentFileResponse{}, domain.ValidationError("file", "REQUIRED", "File is required.")

@@ -18,9 +18,6 @@ import (
 	"github.com/paroki/domus/internal/user"
 )
 
-// Bucket is the S3 bucket owned by the umat feature.
-const Bucket = "umat"
-
 // Re-export read-only DTO types for downstream features.
 type UmatBasic = domain.UmatLookupItemResponse
 

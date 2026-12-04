@@ -23,9 +23,6 @@ import (
 	"github.com/paroki/domus/internal/user"
 )
 
-// Bucket is the S3 bucket owned by the agent feature.
-const Bucket = "agent"
-
 // MaxFileBytes is the maximum allowed size for a single agent attachment (20 MiB).
 const MaxFileBytes = domain.MaxAgentFileBytes
 

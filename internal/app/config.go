@@ -43,8 +43,8 @@ type Config struct {
 	GowaWebhookSecret string `env:"APP_GOWA_WEBHOOK_SECRET"`
 
 	// S3 is disabled when APP_S3_ENDPOINT is empty (disables media uploads).
-	// ponytail: bare feature bucket names; add APP_S3_BUCKET_PREFIX if sharing one account across envs or using global AWS S3.
 	S3Endpoint        string `env:"APP_S3_ENDPOINT"`
+	S3Bucket          string `env:"APP_S3_BUCKET"`
 	S3Region          string `env:"APP_S3_REGION, default=us-east-1"`
 	S3AccessKeyID     string `env:"APP_S3_ACCESS_KEY_ID"`
 	S3SecretAccessKey string `env:"APP_S3_SECRET_ACCESS_KEY"`
@@ -151,17 +151,21 @@ func validateGowaConfig(cfg Config, logger *slog.Logger) []error {
 
 func validateS3Config(cfg Config, logger *slog.Logger) []error {
 	hasEndpoint := strings.TrimSpace(cfg.S3Endpoint) != ""
+	hasBucket := strings.TrimSpace(cfg.S3Bucket) != ""
 	hasAccessKey := strings.TrimSpace(cfg.S3AccessKeyID) != ""
 	hasSecretKey := strings.TrimSpace(cfg.S3SecretAccessKey) != ""
 
-	if !hasEndpoint && !hasAccessKey && !hasSecretKey {
-		logger.Warn("optional integration disabled; S3 media upload disabled", "integration", "s3", "missing_env", []string{"APP_S3_ENDPOINT", "APP_S3_ACCESS_KEY_ID", "APP_S3_SECRET_ACCESS_KEY"})
+	if !hasEndpoint && !hasBucket && !hasAccessKey && !hasSecretKey {
+		logger.Warn("optional integration disabled; S3 media upload disabled", "integration", "s3", "missing_env", []string{"APP_S3_ENDPOINT", "APP_S3_BUCKET", "APP_S3_ACCESS_KEY_ID", "APP_S3_SECRET_ACCESS_KEY"})
 		return nil
 	}
 
 	var errs []error
 	if !hasEndpoint {
 		errs = append(errs, errors.New("partial s3 configuration: APP_S3_ENDPOINT is required when S3 env vars are set"))
+	}
+	if !hasBucket {
+		errs = append(errs, errors.New("partial s3 configuration: APP_S3_BUCKET is required when S3 env vars are set"))
 	}
 	if !hasAccessKey {
 		errs = append(errs, errors.New("partial s3 configuration: APP_S3_ACCESS_KEY_ID is required when S3 env vars are set"))
@@ -173,11 +177,12 @@ func validateS3Config(cfg Config, logger *slog.Logger) []error {
 		if _, err := s3x.New(s3x.Config{
 			Endpoint:        cfg.S3Endpoint,
 			Region:          cfg.S3Region,
+			Bucket:          cfg.S3Bucket,
 			AccessKeyID:     cfg.S3AccessKeyID,
 			SecretAccessKey: cfg.S3SecretAccessKey,
 			ForcePathStyle:  true,
 		}); err != nil {
-			errs = append(errs, fmt.Errorf("invalid APP_S3_ENDPOINT: %w", err))
+			errs = append(errs, fmt.Errorf("invalid S3 configuration: %w", err))
 		}
 	}
 	return errs

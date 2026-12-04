@@ -18,9 +18,6 @@ import (
 	"github.com/paroki/domus/internal/user"
 )
 
-// Bucket is the S3 bucket owned by the cantus feature.
-const Bucket = "cantus"
-
 // Re-export cross-feature DTOs and constants.
 type (
 	Cantus                = domain.CantusResponse
@@ -195,7 +192,7 @@ func (f *Feature) SetPartiturExtractor(e PartiturExtractor) {
 	f.service.SetPartiturExtractor(e)
 }
 
-// SetS3Client injects an S3 client scoped to the cantus bucket.
+// SetS3Client injects the shared S3 client used for cantus media uploads and URL resolution.
 func (f *Feature) SetS3Client(c *s3x.Client) {
 	f.service.SetS3Client(c)
 }
