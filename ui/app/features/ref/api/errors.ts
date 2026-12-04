@@ -16,5 +16,7 @@ export const REF_ERRORS: Record<string, string> = {
   REF_PAROKI_MEMBER_ALREADY_EXISTS:
     "Pengguna sudah terdaftar sebagai anggota paroki ini.",
   REF_FORBIDDEN: "Anda tidak memiliki izin untuk melakukan tindakan ini.",
+  REF_STORAGE_UNCONFIGURED:
+    "Penyimpanan S3 belum dikonfigurasi di Pengaturan Sistem.",
   TENANT_REQUIRED: "Pilih paroki aktif terlebih dahulu.",
 };

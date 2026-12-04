@@ -1,7 +1,9 @@
-import { Building2 } from "lucide-react";
-import { type FormEvent, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { Building2, Trash2 } from "lucide-react";
+import { type FormEvent, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
+import { api, unwrap } from "~/shared/api/client";
 import { useMe } from "~/shared/api/session";
 import i18n from "~/shared/i18n";
 import { Button } from "~/shared/ui/Button";
@@ -10,9 +12,11 @@ import {
   InductiveFormSection,
   InductivePageHeader,
 } from "~/shared/ui/iui";
-import { useCreateOrg } from "../api/actions";
+import { useCreateOrg, useUploadOrgMedia } from "../api/actions";
 import { resolveOrgError } from "../api/errors";
+import { orgKeys } from "../api/keys";
 import { useOrgLingkungan, useOrgs, useOrgWilayah } from "../api/queries";
+import { ORG_IMAGE_ACCEPT } from "../components/OrgMediaUploadButton";
 import { isParokiAdmin, ORG_JENIS, type OrgJenis, slugifyCode } from "../model";
 import type { Route } from "./+types/OrgCreatePage";
 
@@ -40,12 +44,25 @@ export default function OrgCreatePage() {
   const [selfAssign, setSelfAssign] = useState(false);
   const [initialAdminEmail, setInitialAdminEmail] = useState("");
   const [initialAdminName, setInitialAdminName] = useState("");
+  const [logoFile, setLogoFile] = useState<File | null>(null);
+  const [logoPreview, setLogoPreview] = useState("");
+  const [coverFile, setCoverFile] = useState<File | null>(null);
+  const [coverPreview, setCoverPreview] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
 
+  const qc = useQueryClient();
   const allOrgsForParent = useOrgs({ limit: 100 }, hasParoki && parokiAdmin);
   const wilayahQuery = useOrgWilayah(hasParoki && parokiAdmin);
   const lingkunganQuery = useOrgLingkungan(hasParoki && parokiAdmin);
   const createOrg = useCreateOrg();
+  const uploadMedia = useUploadOrgMedia();
+
+  useEffect(() => {
+    return () => {
+      if (logoPreview) URL.revokeObjectURL(logoPreview);
+      if (coverPreview) URL.revokeObjectURL(coverPreview);
+    };
+  }, [logoPreview, coverPreview]);
 
   const parentOptions =
     allOrgsForParent.data?.pages.flatMap((p) => p.data ?? []) ?? [];
@@ -72,7 +89,7 @@ export default function OrgCreatePage() {
     }
 
     try {
-      await createOrg.mutateAsync({
+      const created = await createOrg.mutateAsync({
         jenis,
         code: codeNum,
         slug: finalSlug,
@@ -91,6 +108,34 @@ export default function OrgCreatePage() {
             ? initialAdminName.trim()
             : undefined,
       });
+      if (created?.id && (logoFile || coverFile)) {
+        const patch: { logoS3Key?: string; coverS3Key?: string } = {};
+        if (logoFile) {
+          const up = await uploadMedia.mutateAsync({
+            orgId: created.id,
+            kind: "logo",
+            file: logoFile,
+          });
+          if (up?.s3Key) patch.logoS3Key = up.s3Key;
+        }
+        if (coverFile) {
+          const up = await uploadMedia.mutateAsync({
+            orgId: created.id,
+            kind: "cover",
+            file: coverFile,
+          });
+          if (up?.s3Key) patch.coverS3Key = up.s3Key;
+        }
+        if (patch.logoS3Key || patch.coverS3Key) {
+          await unwrap(
+            api.PATCH("/orgs/{id}", {
+              params: { path: { id: created.id } },
+              body: patch,
+            }),
+          );
+          await qc.invalidateQueries({ queryKey: orgKeys.all });
+        }
+      }
       navigate("/org", { replace: true });
     } catch (err) {
       setFormError(resolveOrgError(err));
@@ -256,6 +301,84 @@ export default function OrgCreatePage() {
                   className="h-11 rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
                 />
               </label>
+            </div>
+          </InductiveFormSection>
+
+          <InductiveFormSection
+            title="Logo & Sampul (opsional)"
+            description={t("org.imageHint")}
+          >
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="flex flex-col gap-2">
+                <span className="text-sm font-medium text-fg">
+                  {t("org.fieldLogo")}
+                </span>
+                {logoPreview && (
+                  <div className="flex items-center gap-3">
+                    <img
+                      src={logoPreview}
+                      alt="Preview logo"
+                      className="size-16 rounded-lg border border-line object-cover"
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => {
+                        setLogoFile(null);
+                        setLogoPreview("");
+                      }}
+                    >
+                      <Trash2 aria-hidden className="size-4" />
+                      {t("org.removeImage")}
+                    </Button>
+                  </div>
+                )}
+                <input
+                  type="file"
+                  accept={ORG_IMAGE_ACCEPT}
+                  onChange={(e) => {
+                    const f = e.target.files?.[0] ?? null;
+                    setLogoFile(f);
+                    setLogoPreview(f ? URL.createObjectURL(f) : "");
+                  }}
+                  className="text-sm text-fg file:mr-3 file:rounded-lg file:border file:border-line file:bg-canvas file:px-3 file:py-2 file:text-sm file:font-medium"
+                />
+              </div>
+              <div className="flex flex-col gap-2">
+                <span className="text-sm font-medium text-fg">
+                  {t("org.fieldCover")}
+                </span>
+                {coverPreview && (
+                  <div className="flex items-center gap-3">
+                    <img
+                      src={coverPreview}
+                      alt="Preview sampul"
+                      className="h-16 w-32 rounded-lg border border-line object-cover"
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => {
+                        setCoverFile(null);
+                        setCoverPreview("");
+                      }}
+                    >
+                      <Trash2 aria-hidden className="size-4" />
+                      {t("org.removeImage")}
+                    </Button>
+                  </div>
+                )}
+                <input
+                  type="file"
+                  accept={ORG_IMAGE_ACCEPT}
+                  onChange={(e) => {
+                    const f = e.target.files?.[0] ?? null;
+                    setCoverFile(f);
+                    setCoverPreview(f ? URL.createObjectURL(f) : "");
+                  }}
+                  className="text-sm text-fg file:mr-3 file:rounded-lg file:border file:border-line file:bg-canvas file:px-3 file:py-2 file:text-sm file:font-medium"
+                />
+              </div>
             </div>
           </InductiveFormSection>
 

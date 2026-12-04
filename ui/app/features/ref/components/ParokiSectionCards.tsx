@@ -1,3 +1,4 @@
+import { Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Badge } from "~/shared/ui/Badge";
 import { Button } from "~/shared/ui/Button";
@@ -13,6 +14,7 @@ import {
 } from "../api/queries";
 import type { Paroki, UpdateParokiRequest } from "../api/types";
 import { NIL_UUID, validateCoordinatePair } from "../model";
+import { ParokiMediaUploadButton } from "./ParokiMediaUploadButton";
 
 export type ParokiSectionKey = "struktur" | "identitas" | "domisili" | "kontak";
 
@@ -393,11 +395,21 @@ export function ParokiIdentitasCard({
   const [nama, setNama] = useState(paroki.nama ?? "");
   const [pelindung, setPelindung] = useState(paroki.pelindung ?? "");
   const [pastor, setPastor] = useState(paroki.pastor ?? "");
+  const [logoS3Key, setLogoS3Key] = useState(paroki.logoS3Key ?? "");
+  const [logoPreview, setLogoPreview] = useState(paroki.logoUrl ?? "");
+  const [coverS3Key, setCoverS3Key] = useState(paroki.coverS3Key ?? "");
+  const [coverPreview, setCoverPreview] = useState(paroki.coverUrl ?? "");
+  const [mediaError, setMediaError] = useState<string | null>(null);
 
   useEffect(() => {
     setNama(paroki.nama ?? "");
     setPelindung(paroki.pelindung ?? "");
     setPastor(paroki.pastor ?? "");
+    setLogoS3Key(paroki.logoS3Key ?? "");
+    setLogoPreview(paroki.logoUrl ?? "");
+    setCoverS3Key(paroki.coverS3Key ?? "");
+    setCoverPreview(paroki.coverUrl ?? "");
+    setMediaError(null);
   }, [paroki]);
 
   if (!editing) {
@@ -413,6 +425,38 @@ export function ParokiIdentitasCard({
           <ReadField label="Nama Paroki" value={paroki.nama} />
           <ReadField label="Pelindung" value={paroki.pelindung} />
           <ReadField label="Pastor Paroki" value={paroki.pastor} />
+          {(paroki.logoUrl || paroki.coverUrl) && (
+            <div className="grid grid-cols-1 gap-4 sm:col-span-2 sm:grid-cols-2">
+              <div className="flex flex-col gap-1.5">
+                <span className="text-xs font-medium text-muted">
+                  Logo Paroki
+                </span>
+                {paroki.logoUrl ? (
+                  <img
+                    src={paroki.logoUrl}
+                    alt={`${paroki.nama} logo`}
+                    className="size-16 rounded-lg border border-line object-cover"
+                  />
+                ) : (
+                  <span className="text-sm text-fg">—</span>
+                )}
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <span className="text-xs font-medium text-muted">
+                  Sampul Paroki
+                </span>
+                {paroki.coverUrl ? (
+                  <img
+                    src={paroki.coverUrl}
+                    alt={`${paroki.nama} sampul`}
+                    className="h-16 w-32 rounded-lg border border-line object-cover"
+                  />
+                ) : (
+                  <span className="text-sm text-fg">—</span>
+                )}
+              </div>
+            </div>
+          )}
         </div>
       </Card>
     );
@@ -421,14 +465,29 @@ export function ParokiIdentitasCard({
   return (
     <Card className="flex flex-col gap-4 p-4 sm:p-6">
       <h2 className="text-base font-semibold text-fg">Ubah Identitas Gereja</h2>
+      {mediaError && (
+        <div
+          role="alert"
+          className="rounded-lg bg-danger-bg px-3.5 py-2.5 text-sm font-medium text-danger-fg"
+        >
+          {mediaError}
+        </div>
+      )}
       <form
         onSubmit={async (e) => {
           e.preventDefault();
-          await onSave({
+          const body: UpdateParokiRequest = {
             nama: nama.trim(),
             pelindung: pelindung.trim(),
             pastor: pastor.trim(),
-          });
+          };
+          if (logoS3Key !== (paroki.logoS3Key ?? "")) {
+            body.logoS3Key = logoS3Key;
+          }
+          if (coverS3Key !== (paroki.coverS3Key ?? "")) {
+            body.coverS3Key = coverS3Key;
+          }
+          await onSave(body);
         }}
         className="flex flex-col gap-4"
       >
@@ -475,6 +534,88 @@ export function ParokiIdentitasCard({
               onChange={(e) => setPastor(e.target.value)}
               className="h-11 rounded-lg border border-line bg-canvas px-3 text-base text-fg sm:text-sm"
             />
+          </div>
+          <div className="flex flex-col gap-2 sm:col-span-2 sm:grid sm:grid-cols-2 sm:gap-4">
+            <div className="flex flex-col gap-2">
+              <span className="text-xs font-semibold text-muted">
+                Logo Paroki
+              </span>
+              {logoPreview && (
+                <div className="flex items-center gap-3">
+                  <img
+                    src={logoPreview}
+                    alt={`${paroki.nama} logo`}
+                    className="size-16 rounded-lg border border-line object-cover"
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => {
+                      setLogoS3Key("");
+                      setLogoPreview("");
+                    }}
+                  >
+                    <Trash2 aria-hidden className="size-4" />
+                    Hapus
+                  </Button>
+                </div>
+              )}
+              <ParokiMediaUploadButton
+                parokiId={paroki.id ?? ""}
+                kind="logo"
+                label="Unggah Logo"
+                disabled={pending || !paroki.id}
+                onUploaded={(res) => {
+                  setLogoS3Key(res.s3Key ?? "");
+                  setLogoPreview(res.viewUrl ?? "");
+                  setMediaError(null);
+                }}
+                onError={(msg) => setMediaError(msg)}
+              />
+              <span className="text-xs text-muted">
+                JPEG, PNG, atau WebP (maks. 10 MiB).
+              </span>
+            </div>
+            <div className="flex flex-col gap-2">
+              <span className="text-xs font-semibold text-muted">
+                Sampul Paroki
+              </span>
+              {coverPreview && (
+                <div className="flex items-center gap-3">
+                  <img
+                    src={coverPreview}
+                    alt={`${paroki.nama} sampul`}
+                    className="h-16 w-32 rounded-lg border border-line object-cover"
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => {
+                      setCoverS3Key("");
+                      setCoverPreview("");
+                    }}
+                  >
+                    <Trash2 aria-hidden className="size-4" />
+                    Hapus
+                  </Button>
+                </div>
+              )}
+              <ParokiMediaUploadButton
+                parokiId={paroki.id ?? ""}
+                kind="cover"
+                label="Unggah Sampul"
+                disabled={pending || !paroki.id}
+                onUploaded={(res) => {
+                  setCoverS3Key(res.s3Key ?? "");
+                  setCoverPreview(res.viewUrl ?? "");
+                  setMediaError(null);
+                }}
+                onError={(msg) => setMediaError(msg)}
+              />
+              <span className="text-xs text-muted">
+                JPEG, PNG, atau WebP (maks. 10 MiB).
+              </span>
+            </div>
           </div>
         </div>
         <div className="flex flex-col-reverse justify-end gap-2 sm:flex-row">

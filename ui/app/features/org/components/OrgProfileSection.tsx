@@ -1,4 +1,4 @@
-import { Pencil } from "lucide-react";
+import { Pencil, Trash2 } from "lucide-react";
 import { type FormEvent, useId, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
@@ -13,6 +13,7 @@ import type {
   WilayahResponse,
 } from "../api/types";
 import { jenisLabel, ORG_JENIS, type OrgJenis } from "../model";
+import { OrgMediaUploadButton } from "./OrgMediaUploadButton";
 
 const UUID_NIL = "00000000-0000-0000-0000-000000000000";
 
@@ -62,6 +63,10 @@ export function OrgProfileSection({
   const [editLingkunganId, setEditLingkunganId] = useState("");
   const [editDesc, setEditDesc] = useState("");
   const [editActive, setEditActive] = useState(true);
+  const [editLogoS3Key, setEditLogoS3Key] = useState("");
+  const [editLogoPreviewUrl, setEditLogoPreviewUrl] = useState("");
+  const [editCoverS3Key, setEditCoverS3Key] = useState("");
+  const [editCoverPreviewUrl, setEditCoverPreviewUrl] = useState("");
 
   const selectableParents = useMemo(
     () => parentOptions.filter((o) => o.id && o.id !== org.id),
@@ -91,6 +96,10 @@ export function OrgProfileSection({
     setEditLingkunganId(org.lingkunganId ?? "");
     setEditDesc(org.description ?? "");
     setEditActive(org.active ?? true);
+    setEditLogoS3Key(org.logoS3Key ?? "");
+    setEditLogoPreviewUrl(org.logoUrl ?? "");
+    setEditCoverS3Key(org.coverS3Key ?? "");
+    setEditCoverPreviewUrl(org.coverUrl ?? "");
     setEditing(true);
   }
 
@@ -120,6 +129,12 @@ export function OrgProfileSection({
     }
     if (editLingkunganId !== (org.lingkunganId ?? "")) {
       body.lingkunganId = editLingkunganId || UUID_NIL;
+    }
+    if (editLogoS3Key !== (org.logoS3Key ?? "")) {
+      body.logoS3Key = editLogoS3Key;
+    }
+    if (editCoverS3Key !== (org.coverS3Key ?? "")) {
+      body.coverS3Key = editCoverS3Key;
     }
 
     try {
@@ -210,6 +225,42 @@ export function OrgProfileSection({
                     {org.description || "—"}
                   </dd>
                 </div>
+                {(org.logoUrl || org.coverUrl) && (
+                  <>
+                    <div>
+                      <dt className="text-xs font-medium text-muted">
+                        {t("org.fieldLogo")}
+                      </dt>
+                      <dd className="mt-1.5">
+                        {org.logoUrl ? (
+                          <img
+                            src={org.logoUrl}
+                            alt={`${org.name} logo`}
+                            className="size-16 rounded-lg border border-line object-cover"
+                          />
+                        ) : (
+                          "—"
+                        )}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs font-medium text-muted">
+                        {t("org.fieldCover")}
+                      </dt>
+                      <dd className="mt-1.5">
+                        {org.coverUrl ? (
+                          <img
+                            src={org.coverUrl}
+                            alt={`${org.name} cover`}
+                            className="h-16 w-32 rounded-lg border border-line object-cover"
+                          />
+                        ) : (
+                          "—"
+                        )}
+                      </dd>
+                    </div>
+                  </>
+                )}
               </dl>
             </div>
 
@@ -430,6 +481,82 @@ export function OrgProfileSection({
                 className="min-h-22 rounded-lg border border-line bg-canvas px-3.5 py-2.5 text-base text-fg sm:text-sm"
               />
             </label>
+            <div className="flex flex-col gap-2">
+              <span className="text-sm font-medium text-fg">
+                {t("org.fieldLogo")}
+              </span>
+              {editLogoPreviewUrl && (
+                <div className="flex items-center gap-3">
+                  <img
+                    src={editLogoPreviewUrl}
+                    alt={`${org.name} logo`}
+                    className="size-16 rounded-lg border border-line object-cover"
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => {
+                      setEditLogoS3Key("");
+                      setEditLogoPreviewUrl("");
+                    }}
+                  >
+                    <Trash2 aria-hidden className="size-4" />
+                    {t("org.removeImage")}
+                  </Button>
+                </div>
+              )}
+              <OrgMediaUploadButton
+                orgId={org.id ?? ""}
+                kind="logo"
+                label={t("org.uploadLogo")}
+                disabled={isSaving || !org.id}
+                onUploaded={(res) => {
+                  setEditLogoS3Key(res.s3Key ?? "");
+                  setEditLogoPreviewUrl(res.viewUrl ?? "");
+                  onError(null);
+                }}
+                onError={(msg) => onError(msg)}
+              />
+              <span className="text-xs text-muted">{t("org.imageHint")}</span>
+            </div>
+            <div className="flex flex-col gap-2">
+              <span className="text-sm font-medium text-fg">
+                {t("org.fieldCover")}
+              </span>
+              {editCoverPreviewUrl && (
+                <div className="flex items-center gap-3">
+                  <img
+                    src={editCoverPreviewUrl}
+                    alt={`${org.name} cover`}
+                    className="h-16 w-32 rounded-lg border border-line object-cover"
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => {
+                      setEditCoverS3Key("");
+                      setEditCoverPreviewUrl("");
+                    }}
+                  >
+                    <Trash2 aria-hidden className="size-4" />
+                    {t("org.removeImage")}
+                  </Button>
+                </div>
+              )}
+              <OrgMediaUploadButton
+                orgId={org.id ?? ""}
+                kind="cover"
+                label={t("org.uploadCover")}
+                disabled={isSaving || !org.id}
+                onUploaded={(res) => {
+                  setEditCoverS3Key(res.s3Key ?? "");
+                  setEditCoverPreviewUrl(res.viewUrl ?? "");
+                  onError(null);
+                }}
+                onError={(msg) => onError(msg)}
+              />
+              <span className="text-xs text-muted">{t("org.imageHint")}</span>
+            </div>
             <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm font-medium text-fg sm:col-span-2">
               <input
                 type="checkbox"

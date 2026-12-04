@@ -35,6 +35,8 @@ export const ORG_ERRORS: Record<string, string> = {
   WHATSAPP_GROUP_ALREADY_LINKED:
     "Organisasi ini atau grup WhatsApp tersebut sudah terhubung.",
   WHATSAPP_PROMPT_TOO_LONG: "Instruksi Gabriel maksimal 2.000 karakter.",
+  ORG_STORAGE_UNCONFIGURED:
+    "Penyimpanan S3 belum dikonfigurasi di Pengaturan Sistem.",
 };
 
 export function resolveOrgError(err: unknown, fallback?: string): string {

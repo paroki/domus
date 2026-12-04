@@ -314,6 +314,36 @@ export default function OrgDetailPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8">
+      {(org.coverUrl || org.logoUrl) && (
+        <div className="relative overflow-hidden rounded-2xl border border-line bg-surface">
+          {org.coverUrl ? (
+            <img
+              src={org.coverUrl}
+              alt={`${org.name} cover`}
+              className="h-36 w-full object-cover sm:h-48"
+            />
+          ) : (
+            <div className="h-20 w-full bg-canvas" />
+          )}
+          {org.logoUrl && (
+            <div className="flex items-center gap-3 px-4 py-3 sm:px-6">
+              <img
+                src={org.logoUrl}
+                alt={`${org.name} logo`}
+                className="size-14 rounded-xl border border-line bg-canvas object-cover shadow-sm"
+              />
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold text-fg">
+                  {org.name}
+                </p>
+                <p className="text-xs text-muted">
+                  {jenisLabel(org.jenis ?? "")}
+                </p>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
       <InductivePageHeader
         breadcrumbs={[
           { label: t("header.homeLink"), to: "/" },

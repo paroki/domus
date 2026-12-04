@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, setActiveParoki, unwrap, unwrapVoid } from "~/shared/api/client";
 import { sessionKeys } from "~/shared/api/session";
+import { ORG_ERRORS } from "./errors";
 import { orgKeys } from "./keys";
 import type {
   CreateOrganizationRequest,
@@ -29,8 +30,30 @@ export function useUpdateOrg(orgId: string) {
     mutationFn: (body: UpdateOrganizationRequest) =>
       unwrap(
         api.PATCH("/orgs/{id}", { params: { path: { id: orgId } }, body }),
+        ORG_ERRORS,
       ),
     onSuccess: () => qc.invalidateQueries({ queryKey: orgKeys.all }),
+  });
+}
+
+export function useUploadOrgMedia() {
+  return useMutation({
+    mutationFn: (input: {
+      orgId: string;
+      kind: "logo" | "cover";
+      file: File;
+    }) => {
+      const formData = new FormData();
+      formData.append("kind", input.kind);
+      formData.append("file", input.file);
+      return unwrap(
+        api.POST("/orgs/{id}/media/upload", {
+          params: { path: { id: input.orgId } },
+          body: formData as never,
+          bodySerializer: (b) => b as unknown as FormData,
+        }),
+      );
+    },
   });
 }
 

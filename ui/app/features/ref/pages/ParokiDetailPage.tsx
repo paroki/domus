@@ -70,6 +70,38 @@ export default function ParokiDetailPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8">
+      {(paroki?.coverUrl || paroki?.logoUrl) && (
+        <div className="overflow-hidden rounded-2xl border border-line bg-surface">
+          {paroki.coverUrl ? (
+            <img
+              src={paroki.coverUrl}
+              alt={`${paroki.nama} sampul`}
+              className="h-36 w-full object-cover sm:h-48"
+            />
+          ) : (
+            <div className="h-20 w-full bg-canvas" />
+          )}
+          {paroki.logoUrl && (
+            <div className="flex items-center gap-3 px-4 py-3 sm:px-6">
+              <img
+                src={paroki.logoUrl}
+                alt={`${paroki.nama} logo`}
+                className="size-14 rounded-xl border border-line bg-canvas object-cover shadow-sm"
+              />
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold text-fg">
+                  {paroki.nama}
+                </p>
+                {paroki.pelindung && (
+                  <p className="truncate text-xs text-muted">
+                    {paroki.pelindung}
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
       <InductivePageHeader
         breadcrumbs={[
           { label: "Beranda", to: "/" },

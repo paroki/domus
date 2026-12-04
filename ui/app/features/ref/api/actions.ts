@@ -85,6 +85,28 @@ export function useUpdateParoki() {
   });
 }
 
+export function useUploadParokiMedia() {
+  return useMutation({
+    mutationFn: (input: {
+      parokiId: string;
+      kind: "logo" | "cover";
+      file: File;
+    }) => {
+      const formData = new FormData();
+      formData.append("kind", input.kind);
+      formData.append("file", input.file);
+      return unwrap(
+        api.POST("/ref/paroki/{id}/media/upload", {
+          params: { path: { id: input.parokiId } },
+          body: formData as never,
+          bodySerializer: (b) => b as unknown as FormData,
+        }),
+        REF_ERRORS,
+      );
+    },
+  });
+}
+
 export function useDeleteParoki() {
   const qc = useQueryClient();
   return useMutation({

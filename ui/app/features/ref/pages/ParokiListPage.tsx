@@ -233,25 +233,40 @@ export default function ParokiListPage() {
                   key={item.id}
                   className="flex flex-col justify-between gap-4 p-4 sm:flex-row sm:items-center sm:p-6"
                 >
-                  <div className="flex min-w-0 flex-1 flex-col gap-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-base font-semibold text-fg">
-                        {item.nama}
-                      </span>
-                      <Badge tone="neutral">{item.kode}</Badge>
-                      {item.kodeResmi ? (
-                        <Badge tone="neutral">{item.kodeResmi}</Badge>
-                      ) : null}
-                      <Badge tone={item.active ? "success" : "neutral"}>
-                        {item.active ? "Aktif" : "Nonaktif"}
-                      </Badge>
+                  <div className="flex min-w-0 flex-1 items-center gap-3">
+                    {item.logoUrl ? (
+                      <img
+                        src={item.logoUrl}
+                        alt={`${item.nama} logo`}
+                        className="size-11 shrink-0 rounded-lg border border-line object-cover"
+                      />
+                    ) : (
+                      <div className="flex size-11 shrink-0 items-center justify-center rounded-lg border border-line bg-canvas text-muted">
+                        <Church aria-hidden className="size-5" />
+                      </div>
+                    )}
+                    <div className="flex min-w-0 flex-1 flex-col gap-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-base font-semibold text-fg">
+                          {item.nama}
+                        </span>
+                        <Badge tone="neutral">{item.kode}</Badge>
+                        {item.kodeResmi ? (
+                          <Badge tone="neutral">{item.kodeResmi}</Badge>
+                        ) : null}
+                        <Badge tone={item.active ? "success" : "neutral"}>
+                          {item.active ? "Aktif" : "Nonaktif"}
+                        </Badge>
+                      </div>
+                      <p className="text-xs text-muted">
+                        {item.statusParoki
+                          ? `Status: ${statusMap.get(item.statusParoki) ?? item.statusParoki}`
+                          : "Status: —"}
+                        {item.pelindung
+                          ? ` · Pelindung: ${item.pelindung}`
+                          : ""}
+                      </p>
                     </div>
-                    <p className="text-xs text-muted">
-                      {item.statusParoki
-                        ? `Status: ${statusMap.get(item.statusParoki) ?? item.statusParoki}`
-                        : "Status: —"}
-                      {item.pelindung ? ` · Pelindung: ${item.pelindung}` : ""}
-                    </p>
                   </div>
                   <Link
                     to={`/settings/gerejawi/paroki/${item.id}`}

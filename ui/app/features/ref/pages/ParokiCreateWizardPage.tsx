@@ -1,9 +1,15 @@
-import { useState } from "react";
+import { Trash2 } from "lucide-react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { useMe } from "~/shared/api/session";
 import { Button, buttonClass } from "~/shared/ui/Button";
 import { InductiveFormSection, InductivePageHeader } from "~/shared/ui/iui";
-import { useActivateSessionParoki, useCreateParoki } from "../api/actions";
+import {
+  useActivateSessionParoki,
+  useCreateParoki,
+  useUpdateParoki,
+  useUploadParokiMedia,
+} from "../api/actions";
 import {
   useKecamatanSearch,
   useKelurahanSearch,
@@ -13,6 +19,7 @@ import {
   useLookupsSearch,
   useParokiSearch,
 } from "../api/queries";
+import { PAROKI_IMAGE_ACCEPT } from "../components/ParokiMediaUploadButton";
 import {
   canManageGerejawi,
   slugifyCode,
@@ -30,6 +37,8 @@ export default function ParokiCreateWizardPage() {
   const canManage = canManageGerejawi(me?.roles);
 
   const createMut = useCreateParoki();
+  const updateMut = useUpdateParoki();
+  const uploadMediaMut = useUploadParokiMedia();
   const activateMut = useActivateSessionParoki();
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
@@ -57,6 +66,17 @@ export default function ParokiCreateWizardPage() {
   const [fax, setFax] = useState("");
   const [email, setEmail] = useState("");
   const [website, setWebsite] = useState("");
+  const [logoFile, setLogoFile] = useState<File | null>(null);
+  const [logoPreview, setLogoPreview] = useState("");
+  const [coverFile, setCoverFile] = useState<File | null>(null);
+  const [coverPreview, setCoverPreview] = useState("");
+
+  useEffect(() => {
+    return () => {
+      if (logoPreview) URL.revokeObjectURL(logoPreview);
+      if (coverPreview) URL.revokeObjectURL(coverPreview);
+    };
+  }, [logoPreview, coverPreview]);
 
   // Step 3: Domisili Wilayah Sipil & Koordinat
   const [kotaId, setKotaId] = useState("");
@@ -152,6 +172,28 @@ export default function ParokiCreateWizardPage() {
         latitude: coords.latitude,
         longitude: coords.longitude,
       });
+      if (created?.id && (logoFile || coverFile)) {
+        const patch: { logoS3Key?: string; coverS3Key?: string } = {};
+        if (logoFile) {
+          const up = await uploadMediaMut.mutateAsync({
+            parokiId: created.id,
+            kind: "logo",
+            file: logoFile,
+          });
+          if (up?.s3Key) patch.logoS3Key = up.s3Key;
+        }
+        if (coverFile) {
+          const up = await uploadMediaMut.mutateAsync({
+            parokiId: created.id,
+            kind: "cover",
+            file: coverFile,
+          });
+          if (up?.s3Key) patch.coverS3Key = up.s3Key;
+        }
+        if (patch.logoS3Key || patch.coverS3Key) {
+          await updateMut.mutateAsync({ id: created.id, body: patch });
+        }
+      }
       if (!me?.activeParokiId && created.id) {
         await activateMut.mutateAsync(created.id).catch(() => null);
       }
@@ -508,6 +550,76 @@ export default function ParokiCreateWizardPage() {
                     value={website}
                     onChange={(e) => setWebsite(e.target.value)}
                     className="h-11 rounded-lg border border-line bg-canvas px-3 text-base text-fg focus:border-primary focus:outline-none sm:text-sm"
+                  />
+                </div>
+                <div className="flex flex-col gap-2">
+                  <span className="text-xs font-semibold text-muted">
+                    Logo Paroki (opsional)
+                  </span>
+                  {logoPreview && (
+                    <div className="flex items-center gap-3">
+                      <img
+                        src={logoPreview}
+                        alt="Preview logo"
+                        className="size-16 rounded-lg border border-line object-cover"
+                      />
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => {
+                          setLogoFile(null);
+                          setLogoPreview("");
+                        }}
+                      >
+                        <Trash2 aria-hidden className="size-4" />
+                        Hapus
+                      </Button>
+                    </div>
+                  )}
+                  <input
+                    type="file"
+                    accept={PAROKI_IMAGE_ACCEPT}
+                    onChange={(e) => {
+                      const f = e.target.files?.[0] ?? null;
+                      setLogoFile(f);
+                      setLogoPreview(f ? URL.createObjectURL(f) : "");
+                    }}
+                    className="text-sm text-fg file:mr-3 file:rounded-lg file:border file:border-line file:bg-canvas file:px-3 file:py-2 file:text-sm file:font-medium"
+                  />
+                </div>
+                <div className="flex flex-col gap-2">
+                  <span className="text-xs font-semibold text-muted">
+                    Sampul Paroki (opsional)
+                  </span>
+                  {coverPreview && (
+                    <div className="flex items-center gap-3">
+                      <img
+                        src={coverPreview}
+                        alt="Preview sampul"
+                        className="h-16 w-32 rounded-lg border border-line object-cover"
+                      />
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => {
+                          setCoverFile(null);
+                          setCoverPreview("");
+                        }}
+                      >
+                        <Trash2 aria-hidden className="size-4" />
+                        Hapus
+                      </Button>
+                    </div>
+                  )}
+                  <input
+                    type="file"
+                    accept={PAROKI_IMAGE_ACCEPT}
+                    onChange={(e) => {
+                      const f = e.target.files?.[0] ?? null;
+                      setCoverFile(f);
+                      setCoverPreview(f ? URL.createObjectURL(f) : "");
+                    }}
+                    className="text-sm text-fg file:mr-3 file:rounded-lg file:border file:border-line file:bg-canvas file:px-3 file:py-2 file:text-sm file:font-medium"
                   />
                 </div>
               </div>

@@ -157,12 +157,25 @@ export default function OrgsPage() {
             >
               <div className="flex flex-col gap-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <Link
-                    to={`/org/${org.id}`}
-                    className="text-base font-semibold text-fg hover:text-primary"
-                  >
-                    {org.name}
-                  </Link>
+                  <div className="flex min-w-0 items-center gap-3">
+                    {org.logoUrl ? (
+                      <img
+                        src={org.logoUrl}
+                        alt={`${org.name} logo`}
+                        className="size-10 shrink-0 rounded-lg border border-line object-cover"
+                      />
+                    ) : (
+                      <div className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-line bg-canvas text-muted">
+                        <Building2 aria-hidden className="size-5" />
+                      </div>
+                    )}
+                    <Link
+                      to={`/org/${org.id}`}
+                      className="truncate text-base font-semibold text-fg hover:text-primary"
+                    >
+                      {org.name}
+                    </Link>
+                  </div>
                   <Badge tone={org.active ? "success" : "neutral"}>
                     {org.active ? "Aktif" : "Nonaktif"}
                   </Badge>

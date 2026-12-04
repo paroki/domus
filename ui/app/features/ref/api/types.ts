@@ -31,6 +31,8 @@ export type Paroki = Schemas["domain.ParokiResponse"];
 export type SearchParokiRequest = Schemas["domain.SearchParokiRequest"];
 export type CreateParokiRequest = Schemas["domain.CreateParokiRequest"];
 export type UpdateParokiRequest = Schemas["domain.UpdateParokiRequest"];
+export type UploadParokiMediaResponse =
+  Schemas["domain.UploadParokiMediaResponse"];
 
 export type Lookup = Schemas["domain.LookupResponse"];
 export type SearchLookupsRequest = Schemas["domain.SearchLookupsRequest"];

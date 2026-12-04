@@ -1817,6 +1817,26 @@ export interface paths {
     patch: operations["updateOrgJabatan"];
     trace?: never;
   };
+  "/orgs/{id}/media/upload": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Upload organization logo or cover
+     * @description Uploads a JPEG, PNG, or WebP image for an organization's logo or cover to S3 and returns the resolved S3 key and URLs.
+     */
+    post: operations["uploadOrgMedia"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/orgs/{id}/members": {
     parameters: {
       query?: never;
@@ -2480,6 +2500,26 @@ export interface paths {
      * @description Updates paroki fields (super-admin) or profile fields (paroki-admin).
      */
     patch: operations["updateParoki"];
+    trace?: never;
+  };
+  "/ref/paroki/{id}/media/upload": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Upload parish logo or cover
+     * @description Uploads a JPEG, PNG, or WebP image for a parish's logo or cover to S3 and returns the resolved S3 key and URLs.
+     */
+    post: operations["uploadParokiMedia"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
     trace?: never;
   };
   "/seed": {
@@ -4355,11 +4395,15 @@ export interface components {
     "domain.OrganizationResponse": {
       active?: boolean;
       code?: number;
+      coverS3Key?: string;
+      coverUrl?: string;
       createdAt?: string;
       description?: string;
       id?: string;
       jenis?: string;
       lingkunganId?: string;
+      logoS3Key?: string;
+      logoUrl?: string;
       myRole?: string;
       name?: string;
       parentId?: string;
@@ -4387,6 +4431,8 @@ export interface components {
     "domain.ParokiResponse": {
       active?: boolean;
       alamat?: string;
+      coverS3Key?: string;
+      coverUrl?: string;
       createdAt?: string;
       email?: string;
       fax?: string;
@@ -4400,6 +4446,8 @@ export interface components {
       kodeResmi?: string;
       kotaId?: string;
       latitude?: number;
+      logoS3Key?: string;
+      logoUrl?: string;
       longitude?: number;
       nama?: string;
       pastor?: string;
@@ -5254,10 +5302,12 @@ export interface components {
     "domain.UpdateOrganizationRequest": {
       active?: boolean;
       code?: number;
+      coverS3Key?: string;
       description?: string;
       /** @enum {string} */
       jenis?: "struktural" | "kategorial" | "komunitas" | "panitia";
       lingkunganId?: string;
+      logoS3Key?: string;
       name?: string;
       parentId?: string;
       slug?: string;
@@ -5268,6 +5318,7 @@ export interface components {
       active?: boolean;
       alamat?: string;
       clearCoordinates?: boolean;
+      coverS3Key?: string;
       email?: string;
       fax?: string;
       indukId?: string;
@@ -5279,6 +5330,7 @@ export interface components {
       kodeResmi?: string;
       kotaId?: string;
       latitude?: number;
+      logoS3Key?: string;
       longitude?: number;
       nama?: string;
       pastor?: string;
@@ -5388,6 +5440,22 @@ export interface components {
       sizeBytes?: number;
       title?: string;
       type?: string;
+      viewUrl?: string;
+    };
+    "domain.UploadOrgMediaResponse": {
+      downloadUrl?: string;
+      kind?: string;
+      mimeType?: string;
+      s3Key?: string;
+      sizeBytes?: number;
+      viewUrl?: string;
+    };
+    "domain.UploadParokiMediaResponse": {
+      downloadUrl?: string;
+      kind?: string;
+      mimeType?: string;
+      s3Key?: string;
+      sizeBytes?: number;
       viewUrl?: string;
     };
     "domain.UpsertEventRSVPRequest": {
@@ -5975,6 +6043,16 @@ export interface components {
     };
     "httpx.Envelope-domain_UploadEventMediaResponse": {
       data?: components["schemas"]["domain.UploadEventMediaResponse"];
+      error?: components["schemas"]["httpx.ErrorPayload"];
+      meta?: components["schemas"]["httpx.Meta"];
+    };
+    "httpx.Envelope-domain_UploadOrgMediaResponse": {
+      data?: components["schemas"]["domain.UploadOrgMediaResponse"];
+      error?: components["schemas"]["httpx.ErrorPayload"];
+      meta?: components["schemas"]["httpx.Meta"];
+    };
+    "httpx.Envelope-domain_UploadParokiMediaResponse": {
+      data?: components["schemas"]["domain.UploadParokiMediaResponse"];
       error?: components["schemas"]["httpx.ErrorPayload"];
       meta?: components["schemas"]["httpx.Meta"];
     };
@@ -12681,6 +12759,87 @@ export interface operations {
       };
     };
   };
+  uploadOrgMedia: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Organization UUID */
+        id: string;
+      };
+      cookie?: never;
+    };
+    /** @description Media kind (logo or cover) */
+    requestBody: {
+      content: {
+        "multipart/form-data": {
+          /**
+           * Format: binary
+           * @description Image file (JPEG, PNG, WebP; max 10 MiB)
+           */
+          file: string;
+          /** @description Media kind (logo or cover) */
+          kind: string;
+        };
+      };
+    };
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-domain_UploadOrgMediaResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+    };
+  };
   addOrgMember: {
     parameters: {
       query?: never;
@@ -15750,6 +15909,87 @@ export interface operations {
       };
       /** @description Conflict */
       409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+    };
+  };
+  uploadParokiMedia: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Paroki UUID */
+        id: string;
+      };
+      cookie?: never;
+    };
+    /** @description Media kind (logo or cover) */
+    requestBody: {
+      content: {
+        "multipart/form-data": {
+          /**
+           * Format: binary
+           * @description Image file (JPEG, PNG, WebP; max 10 MiB)
+           */
+          file: string;
+          /** @description Media kind (logo or cover) */
+          kind: string;
+        };
+      };
+    };
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-domain_UploadParokiMediaResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Not Found */
+      404: {
         headers: {
           [name: string]: unknown;
         };
