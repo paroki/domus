@@ -99,6 +99,9 @@ type Organization func(*sql.Selector)
 // Paroki is the predicate function for paroki builders.
 type Paroki func(*sql.Selector)
 
+// Place is the predicate function for place builders.
+type Place func(*sql.Selector)
+
 // Setting is the predicate function for setting builders.
 type Setting func(*sql.Selector)
 

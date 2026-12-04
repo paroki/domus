@@ -370,6 +370,7 @@ var (
 		{Name: "series_index", Type: field.TypeInt, Nullable: true},
 		{Name: "series_count", Type: field.TypeInt, Nullable: true},
 		{Name: "daftar_lagu_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "place_id", Type: field.TypeUUID, Nullable: true},
 	}
 	// EventsTable holds the schema information for the "events" table.
 	EventsTable = &schema.Table{
@@ -416,6 +417,11 @@ var (
 				Name:    "event_paroki_id_daftar_lagu_id",
 				Unique:  false,
 				Columns: []*schema.Column{EventsColumns[6], EventsColumns[29]},
+			},
+			{
+				Name:    "event_paroki_id_place_id",
+				Unique:  false,
+				Columns: []*schema.Column{EventsColumns[6], EventsColumns[30]},
 			},
 			{
 				Name:    "event_paroki_id_created_at_id",
@@ -1746,6 +1752,53 @@ var (
 			},
 		},
 	}
+	// PlacesColumns holds the columns for the "places" table.
+	PlacesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
+		{Name: "paroki_id", Type: field.TypeUUID},
+		{Name: "org_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "visibility", Type: field.TypeEnum, Enums: []string{"public", "private"}, Default: "public"},
+		{Name: "name", Type: field.TypeString, Size: 160},
+		{Name: "address", Type: field.TypeString, Nullable: true, Size: 500},
+		{Name: "latitude", Type: field.TypeFloat64, Nullable: true},
+		{Name: "longitude", Type: field.TypeFloat64, Nullable: true},
+		{Name: "radius_meters", Type: field.TypeInt, Default: 100},
+		{Name: "map_url", Type: field.TypeString, Nullable: true, Size: 2048},
+		{Name: "notes", Type: field.TypeString, Nullable: true, Size: 5000},
+	}
+	// PlacesTable holds the schema information for the "places" table.
+	PlacesTable = &schema.Table{
+		Name:       "places",
+		Columns:    PlacesColumns,
+		PrimaryKey: []*schema.Column{PlacesColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "place_paroki_id_org_id_name",
+				Unique:  false,
+				Columns: []*schema.Column{PlacesColumns[6], PlacesColumns[7], PlacesColumns[9]},
+			},
+			{
+				Name:    "place_paroki_id_visibility_name",
+				Unique:  false,
+				Columns: []*schema.Column{PlacesColumns[6], PlacesColumns[8], PlacesColumns[9]},
+			},
+			{
+				Name:    "place_paroki_id_created_at_id",
+				Unique:  false,
+				Columns: []*schema.Column{PlacesColumns[6], PlacesColumns[1], PlacesColumns[0]},
+			},
+			{
+				Name:    "place_org_id",
+				Unique:  false,
+				Columns: []*schema.Column{PlacesColumns[7]},
+			},
+		},
+	}
 	// AppSettingsColumns holds the columns for the "app_settings" table.
 	AppSettingsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
@@ -2460,6 +2513,7 @@ var (
 		OrgPeriodeTable,
 		OrgsTable,
 		RefParokiTable,
+		PlacesTable,
 		AppSettingsTable,
 		TenantsTable,
 		TenantMembersTable,
@@ -2607,6 +2661,16 @@ func init() {
 	RefParokiTable.ForeignKeys[5].RefTable = RefParokiTable
 	RefParokiTable.Annotation = &entsql.Annotation{
 		Table: "ref_paroki",
+	}
+	PlacesTable.Annotation = &entsql.Annotation{
+		Table: "places",
+	}
+	PlacesTable.Annotation.Checks = map[string]string{
+		"places_coords_pair_chk":   "(latitude IS NULL) = (longitude IS NULL)",
+		"places_lat_range_chk":     "latitude IS NULL OR (latitude >= -90 AND latitude <= 90)",
+		"places_lng_range_chk":     "longitude IS NULL OR (longitude >= -180 AND longitude <= 180)",
+		"places_paroki_public_chk": "NOT (org_id IS NULL AND visibility = 'private')",
+		"places_radius_range_chk":  "radius_meters >= 10 AND radius_meters <= 5000",
 	}
 	AppSettingsTable.Annotation = &entsql.Annotation{
 		Table: "app_settings",

@@ -47,6 +47,7 @@ import (
 	"github.com/paroki/domus/ent/orgnotificationlog"
 	"github.com/paroki/domus/ent/orgperiode"
 	"github.com/paroki/domus/ent/paroki"
+	"github.com/paroki/domus/ent/place"
 	"github.com/paroki/domus/ent/setting"
 	"github.com/paroki/domus/ent/tenant"
 	"github.com/paroki/domus/ent/tenantmember"
@@ -130,6 +131,8 @@ type Client struct {
 	Organization *OrganizationClient
 	// Paroki is the client for interacting with the Paroki builders.
 	Paroki *ParokiClient
+	// Place is the client for interacting with the Place builders.
+	Place *PlaceClient
 	// Setting is the client for interacting with the Setting builders.
 	Setting *SettingClient
 	// Tenant is the client for interacting with the Tenant builders.
@@ -200,6 +203,7 @@ func (c *Client) init() {
 	c.OrgPeriode = NewOrgPeriodeClient(c.config)
 	c.Organization = NewOrganizationClient(c.config)
 	c.Paroki = NewParokiClient(c.config)
+	c.Place = NewPlaceClient(c.config)
 	c.Setting = NewSettingClient(c.config)
 	c.Tenant = NewTenantClient(c.config)
 	c.TenantMember = NewTenantMemberClient(c.config)
@@ -337,6 +341,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		OrgPeriode:                       NewOrgPeriodeClient(cfg),
 		Organization:                     NewOrganizationClient(cfg),
 		Paroki:                           NewParokiClient(cfg),
+		Place:                            NewPlaceClient(cfg),
 		Setting:                          NewSettingClient(cfg),
 		Tenant:                           NewTenantClient(cfg),
 		TenantMember:                     NewTenantMemberClient(cfg),
@@ -401,6 +406,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		OrgPeriode:                       NewOrgPeriodeClient(cfg),
 		Organization:                     NewOrganizationClient(cfg),
 		Paroki:                           NewParokiClient(cfg),
+		Place:                            NewPlaceClient(cfg),
 		Setting:                          NewSettingClient(cfg),
 		Tenant:                           NewTenantClient(cfg),
 		TenantMember:                     NewTenantMemberClient(cfg),
@@ -450,7 +456,7 @@ func (c *Client) Use(hooks ...Hook) {
 		c.KlerusPenugasan, c.Kota, c.Lingkungan, c.LiturgiBidang, c.LiturgiLagu,
 		c.LiturgiPetugas, c.LiturgiPetugasMemberConfirmation, c.Lookup, c.OrgInvite,
 		c.OrgJabatan, c.OrgMember, c.OrgNotificationLog, c.OrgPeriode, c.Organization,
-		c.Paroki, c.Setting, c.Tenant, c.TenantMember, c.Umat, c.UmatDokumen,
+		c.Paroki, c.Place, c.Setting, c.Tenant, c.TenantMember, c.Umat, c.UmatDokumen,
 		c.UmatSakramen, c.User, c.UserAccount, c.UserDeviceToken,
 		c.UserNotificationLog, c.UserOTP, c.UserSession, c.UserToken, c.Wilayah,
 	} {
@@ -468,7 +474,7 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 		c.KlerusPenugasan, c.Kota, c.Lingkungan, c.LiturgiBidang, c.LiturgiLagu,
 		c.LiturgiPetugas, c.LiturgiPetugasMemberConfirmation, c.Lookup, c.OrgInvite,
 		c.OrgJabatan, c.OrgMember, c.OrgNotificationLog, c.OrgPeriode, c.Organization,
-		c.Paroki, c.Setting, c.Tenant, c.TenantMember, c.Umat, c.UmatDokumen,
+		c.Paroki, c.Place, c.Setting, c.Tenant, c.TenantMember, c.Umat, c.UmatDokumen,
 		c.UmatSakramen, c.User, c.UserAccount, c.UserDeviceToken,
 		c.UserNotificationLog, c.UserOTP, c.UserSession, c.UserToken, c.Wilayah,
 	} {
@@ -541,6 +547,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.Organization.mutate(ctx, m)
 	case *ParokiMutation:
 		return c.Paroki.mutate(ctx, m)
+	case *PlaceMutation:
+		return c.Place.mutate(ctx, m)
 	case *SettingMutation:
 		return c.Setting.mutate(ctx, m)
 	case *TenantMutation:
@@ -5639,6 +5647,140 @@ func (c *ParokiClient) mutate(ctx context.Context, m *ParokiMutation) (Value, er
 	}
 }
 
+// PlaceClient is a client for the Place schema.
+type PlaceClient struct {
+	config
+}
+
+// NewPlaceClient returns a client for the Place from the given config.
+func NewPlaceClient(c config) *PlaceClient {
+	return &PlaceClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `place.Hooks(f(g(h())))`.
+func (c *PlaceClient) Use(hooks ...Hook) {
+	c.hooks.Place = append(c.hooks.Place, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `place.Intercept(f(g(h())))`.
+func (c *PlaceClient) Intercept(interceptors ...Interceptor) {
+	c.inters.Place = append(c.inters.Place, interceptors...)
+}
+
+// Create returns a builder for creating a Place entity.
+func (c *PlaceClient) Create() *PlaceCreate {
+	mutation := newPlaceMutation(c.config, OpCreate)
+	return &PlaceCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of Place entities.
+func (c *PlaceClient) CreateBulk(builders ...*PlaceCreate) *PlaceCreateBulk {
+	return &PlaceCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *PlaceClient) MapCreateBulk(slice any, setFunc func(*PlaceCreate, int)) *PlaceCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &PlaceCreateBulk{err: fmt.Errorf("calling to PlaceClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*PlaceCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &PlaceCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for Place.
+func (c *PlaceClient) Update() *PlaceUpdate {
+	mutation := newPlaceMutation(c.config, OpUpdate)
+	return &PlaceUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *PlaceClient) UpdateOne(_m *Place) *PlaceUpdateOne {
+	mutation := newPlaceMutation(c.config, OpUpdateOne, withPlace(_m))
+	return &PlaceUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *PlaceClient) UpdateOneID(id uuid.UUID) *PlaceUpdateOne {
+	mutation := newPlaceMutation(c.config, OpUpdateOne, withPlaceID(id))
+	return &PlaceUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for Place.
+func (c *PlaceClient) Delete() *PlaceDelete {
+	mutation := newPlaceMutation(c.config, OpDelete)
+	return &PlaceDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *PlaceClient) DeleteOne(_m *Place) *PlaceDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *PlaceClient) DeleteOneID(id uuid.UUID) *PlaceDeleteOne {
+	builder := c.Delete().Where(place.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &PlaceDeleteOne{builder}
+}
+
+// Query returns a query builder for Place.
+func (c *PlaceClient) Query() *PlaceQuery {
+	return &PlaceQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypePlace},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a Place entity by its id.
+func (c *PlaceClient) Get(ctx context.Context, id uuid.UUID) (*Place, error) {
+	return c.Query().Where(place.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *PlaceClient) GetX(ctx context.Context, id uuid.UUID) *Place {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *PlaceClient) Hooks() []Hook {
+	hooks := c.hooks.Place
+	return append(hooks[:len(hooks):len(hooks)], place.Hooks[:]...)
+}
+
+// Interceptors returns the client interceptors.
+func (c *PlaceClient) Interceptors() []Interceptor {
+	return c.inters.Place
+}
+
+func (c *PlaceClient) mutate(ctx context.Context, m *PlaceMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&PlaceCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&PlaceUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&PlaceUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&PlaceDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown Place mutation op: %q", m.Op())
+	}
+}
+
 // SettingClient is a client for the Setting schema.
 type SettingClient struct {
 	config
@@ -7827,8 +7969,8 @@ type (
 		Keuskupan, Kevikepan, Klerus, KlerusPenugasan, Kota, Lingkungan, LiturgiBidang,
 		LiturgiLagu, LiturgiPetugas, LiturgiPetugasMemberConfirmation, Lookup,
 		OrgInvite, OrgJabatan, OrgMember, OrgNotificationLog, OrgPeriode, Organization,
-		Paroki, Setting, Tenant, TenantMember, Umat, UmatDokumen, UmatSakramen, User,
-		UserAccount, UserDeviceToken, UserNotificationLog, UserOTP, UserSession,
+		Paroki, Place, Setting, Tenant, TenantMember, Umat, UmatDokumen, UmatSakramen,
+		User, UserAccount, UserDeviceToken, UserNotificationLog, UserOTP, UserSession,
 		UserToken, Wilayah []ent.Hook
 	}
 	inters struct {
@@ -7837,8 +7979,8 @@ type (
 		Keuskupan, Kevikepan, Klerus, KlerusPenugasan, Kota, Lingkungan, LiturgiBidang,
 		LiturgiLagu, LiturgiPetugas, LiturgiPetugasMemberConfirmation, Lookup,
 		OrgInvite, OrgJabatan, OrgMember, OrgNotificationLog, OrgPeriode, Organization,
-		Paroki, Setting, Tenant, TenantMember, Umat, UmatDokumen, UmatSakramen, User,
-		UserAccount, UserDeviceToken, UserNotificationLog, UserOTP, UserSession,
+		Paroki, Place, Setting, Tenant, TenantMember, Umat, UmatDokumen, UmatSakramen,
+		User, UserAccount, UserDeviceToken, UserNotificationLog, UserOTP, UserSession,
 		UserToken, Wilayah []ent.Interceptor
 	}
 )

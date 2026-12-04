@@ -555,6 +555,26 @@ func (_u *EventUpdate) ClearDaftarLaguID() *EventUpdate {
 	return _u
 }
 
+// SetPlaceID sets the "place_id" field.
+func (_u *EventUpdate) SetPlaceID(v uuid.UUID) *EventUpdate {
+	_u.mutation.SetPlaceID(v)
+	return _u
+}
+
+// SetNillablePlaceID sets the "place_id" field if the given value is not nil.
+func (_u *EventUpdate) SetNillablePlaceID(v *uuid.UUID) *EventUpdate {
+	if v != nil {
+		_u.SetPlaceID(*v)
+	}
+	return _u
+}
+
+// ClearPlaceID clears the value of the "place_id" field.
+func (_u *EventUpdate) ClearPlaceID() *EventUpdate {
+	_u.mutation.ClearPlaceID()
+	return _u
+}
+
 // AddRsvpIDs adds the "rsvps" edge to the EventRSVP entity by IDs.
 func (_u *EventUpdate) AddRsvpIDs(ids ...uuid.UUID) *EventUpdate {
 	_u.mutation.AddRsvpIDs(ids...)
@@ -832,6 +852,12 @@ func (_u *EventUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if _u.mutation.DaftarLaguIDCleared() {
 		_spec.ClearField(event.FieldDaftarLaguID, field.TypeUUID)
+	}
+	if value, ok := _u.mutation.PlaceID(); ok {
+		_spec.SetField(event.FieldPlaceID, field.TypeUUID, value)
+	}
+	if _u.mutation.PlaceIDCleared() {
+		_spec.ClearField(event.FieldPlaceID, field.TypeUUID)
 	}
 	if _u.mutation.RsvpsCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -1421,6 +1447,26 @@ func (_u *EventUpdateOne) ClearDaftarLaguID() *EventUpdateOne {
 	return _u
 }
 
+// SetPlaceID sets the "place_id" field.
+func (_u *EventUpdateOne) SetPlaceID(v uuid.UUID) *EventUpdateOne {
+	_u.mutation.SetPlaceID(v)
+	return _u
+}
+
+// SetNillablePlaceID sets the "place_id" field if the given value is not nil.
+func (_u *EventUpdateOne) SetNillablePlaceID(v *uuid.UUID) *EventUpdateOne {
+	if v != nil {
+		_u.SetPlaceID(*v)
+	}
+	return _u
+}
+
+// ClearPlaceID clears the value of the "place_id" field.
+func (_u *EventUpdateOne) ClearPlaceID() *EventUpdateOne {
+	_u.mutation.ClearPlaceID()
+	return _u
+}
+
 // AddRsvpIDs adds the "rsvps" edge to the EventRSVP entity by IDs.
 func (_u *EventUpdateOne) AddRsvpIDs(ids ...uuid.UUID) *EventUpdateOne {
 	_u.mutation.AddRsvpIDs(ids...)
@@ -1728,6 +1774,12 @@ func (_u *EventUpdateOne) sqlSave(ctx context.Context) (_node *Event, err error)
 	}
 	if _u.mutation.DaftarLaguIDCleared() {
 		_spec.ClearField(event.FieldDaftarLaguID, field.TypeUUID)
+	}
+	if value, ok := _u.mutation.PlaceID(); ok {
+		_spec.SetField(event.FieldPlaceID, field.TypeUUID, value)
+	}
+	if _u.mutation.PlaceIDCleared() {
+		_spec.ClearField(event.FieldPlaceID, field.TypeUUID)
 	}
 	if _u.mutation.RsvpsCleared() {
 		edge := &sqlgraph.EdgeSpec{

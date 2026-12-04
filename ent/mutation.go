@@ -43,6 +43,7 @@ import (
 	"github.com/paroki/domus/ent/orgnotificationlog"
 	"github.com/paroki/domus/ent/orgperiode"
 	"github.com/paroki/domus/ent/paroki"
+	"github.com/paroki/domus/ent/place"
 	"github.com/paroki/domus/ent/predicate"
 	"github.com/paroki/domus/ent/schema"
 	"github.com/paroki/domus/ent/setting"
@@ -101,6 +102,7 @@ const (
 	TypeOrgPeriode                       = "OrgPeriode"
 	TypeOrganization                     = "Organization"
 	TypeParoki                           = "Paroki"
+	TypePlace                            = "Place"
 	TypeSetting                          = "Setting"
 	TypeTenant                           = "Tenant"
 	TypeTenantMember                     = "TenantMember"
@@ -9001,6 +9003,7 @@ type EventMutation struct {
 	series_count           *int
 	addseries_count        *int
 	daftar_lagu_id         *uuid.UUID
+	place_id               *uuid.UUID
 	clearedFields          map[string]struct{}
 	rsvps                  map[uuid.UUID]struct{}
 	removedrsvps           map[uuid.UUID]struct{}
@@ -10497,6 +10500,55 @@ func (m *EventMutation) ResetDaftarLaguID() {
 	delete(m.clearedFields, event.FieldDaftarLaguID)
 }
 
+// SetPlaceID sets the "place_id" field.
+func (m *EventMutation) SetPlaceID(u uuid.UUID) {
+	m.place_id = &u
+}
+
+// PlaceID returns the value of the "place_id" field in the mutation.
+func (m *EventMutation) PlaceID() (r uuid.UUID, exists bool) {
+	v := m.place_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPlaceID returns the old "place_id" field's value of the Event entity.
+// If the Event object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EventMutation) OldPlaceID(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPlaceID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPlaceID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPlaceID: %w", err)
+	}
+	return oldValue.PlaceID, nil
+}
+
+// ClearPlaceID clears the value of the "place_id" field.
+func (m *EventMutation) ClearPlaceID() {
+	m.place_id = nil
+	m.clearedFields[event.FieldPlaceID] = struct{}{}
+}
+
+// PlaceIDCleared returns if the "place_id" field was cleared in this mutation.
+func (m *EventMutation) PlaceIDCleared() bool {
+	_, ok := m.clearedFields[event.FieldPlaceID]
+	return ok
+}
+
+// ResetPlaceID resets all changes to the "place_id" field.
+func (m *EventMutation) ResetPlaceID() {
+	m.place_id = nil
+	delete(m.clearedFields, event.FieldPlaceID)
+}
+
 // AddRsvpIDs adds the "rsvps" edge to the EventRSVP entity by ids.
 func (m *EventMutation) AddRsvpIDs(ids ...uuid.UUID) {
 	if m.rsvps == nil {
@@ -10585,7 +10637,7 @@ func (m *EventMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *EventMutation) Fields() []string {
-	fields := make([]string, 0, 29)
+	fields := make([]string, 0, 30)
 	if m.created_at != nil {
 		fields = append(fields, event.FieldCreatedAt)
 	}
@@ -10673,6 +10725,9 @@ func (m *EventMutation) Fields() []string {
 	if m.daftar_lagu_id != nil {
 		fields = append(fields, event.FieldDaftarLaguID)
 	}
+	if m.place_id != nil {
+		fields = append(fields, event.FieldPlaceID)
+	}
 	return fields
 }
 
@@ -10739,6 +10794,8 @@ func (m *EventMutation) Field(name string) (ent.Value, bool) {
 		return m.SeriesCount()
 	case event.FieldDaftarLaguID:
 		return m.DaftarLaguID()
+	case event.FieldPlaceID:
+		return m.PlaceID()
 	}
 	return nil, false
 }
@@ -10806,6 +10863,8 @@ func (m *EventMutation) OldField(ctx context.Context, name string) (ent.Value, e
 		return m.OldSeriesCount(ctx)
 	case event.FieldDaftarLaguID:
 		return m.OldDaftarLaguID(ctx)
+	case event.FieldPlaceID:
+		return m.OldPlaceID(ctx)
 	}
 	return nil, fmt.Errorf("unknown Event field %s", name)
 }
@@ -11018,6 +11077,13 @@ func (m *EventMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetDaftarLaguID(v)
 		return nil
+	case event.FieldPlaceID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPlaceID(v)
+		return nil
 	}
 	return fmt.Errorf("unknown Event field %s", name)
 }
@@ -11147,6 +11213,9 @@ func (m *EventMutation) ClearedFields() []string {
 	if m.FieldCleared(event.FieldDaftarLaguID) {
 		fields = append(fields, event.FieldDaftarLaguID)
 	}
+	if m.FieldCleared(event.FieldPlaceID) {
+		fields = append(fields, event.FieldPlaceID)
+	}
 	return fields
 }
 
@@ -11220,6 +11289,9 @@ func (m *EventMutation) ClearField(name string) error {
 		return nil
 	case event.FieldDaftarLaguID:
 		m.ClearDaftarLaguID()
+		return nil
+	case event.FieldPlaceID:
+		m.ClearPlaceID()
 		return nil
 	}
 	return fmt.Errorf("unknown Event nullable field %s", name)
@@ -11315,6 +11387,9 @@ func (m *EventMutation) ResetField(name string) error {
 		return nil
 	case event.FieldDaftarLaguID:
 		m.ResetDaftarLaguID()
+		return nil
+	case event.FieldPlaceID:
+		m.ResetPlaceID()
 		return nil
 	}
 	return fmt.Errorf("unknown Event field %s", name)
@@ -41395,6 +41470,1372 @@ func (m *ParokiMutation) ResetEdge(name string) error {
 		return nil
 	}
 	return fmt.Errorf("unknown Paroki edge %s", name)
+}
+
+// PlaceMutation represents an operation that mutates the Place nodes in the graph.
+type PlaceMutation struct {
+	config
+	op               Op
+	typ              string
+	id               *uuid.UUID
+	created_at       *time.Time
+	updated_at       *time.Time
+	created_by       *uuid.UUID
+	updated_by       *uuid.UUID
+	deleted_at       *time.Time
+	paroki_id        *uuid.UUID
+	org_id           *uuid.UUID
+	visibility       *place.Visibility
+	name             *string
+	address          *string
+	latitude         *float64
+	addlatitude      *float64
+	longitude        *float64
+	addlongitude     *float64
+	radius_meters    *int
+	addradius_meters *int
+	map_url          *string
+	notes            *string
+	clearedFields    map[string]struct{}
+	done             bool
+	oldValue         func(context.Context) (*Place, error)
+	predicates       []predicate.Place
+}
+
+var _ ent.Mutation = (*PlaceMutation)(nil)
+
+// placeOption allows management of the mutation configuration using functional options.
+type placeOption func(*PlaceMutation)
+
+// newPlaceMutation creates new mutation for the Place entity.
+func newPlaceMutation(c config, op Op, opts ...placeOption) *PlaceMutation {
+	m := &PlaceMutation{
+		config:        c,
+		op:            op,
+		typ:           TypePlace,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withPlaceID sets the ID field of the mutation.
+func withPlaceID(id uuid.UUID) placeOption {
+	return func(m *PlaceMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *Place
+		)
+		m.oldValue = func(ctx context.Context) (*Place, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().Place.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withPlace sets the old Place of the mutation.
+func withPlace(node *Place) placeOption {
+	return func(m *PlaceMutation) {
+		m.oldValue = func(context.Context) (*Place, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m PlaceMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m PlaceMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of Place entities.
+func (m *PlaceMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *PlaceMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *PlaceMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().Place.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *PlaceMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *PlaceMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the Place entity.
+// If the Place object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PlaceMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *PlaceMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *PlaceMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *PlaceMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the Place entity.
+// If the Place object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PlaceMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *PlaceMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (m *PlaceMutation) SetCreatedBy(u uuid.UUID) {
+	m.created_by = &u
+}
+
+// CreatedBy returns the value of the "created_by" field in the mutation.
+func (m *PlaceMutation) CreatedBy() (r uuid.UUID, exists bool) {
+	v := m.created_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedBy returns the old "created_by" field's value of the Place entity.
+// If the Place object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PlaceMutation) OldCreatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedBy: %w", err)
+	}
+	return oldValue.CreatedBy, nil
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (m *PlaceMutation) ClearCreatedBy() {
+	m.created_by = nil
+	m.clearedFields[place.FieldCreatedBy] = struct{}{}
+}
+
+// CreatedByCleared returns if the "created_by" field was cleared in this mutation.
+func (m *PlaceMutation) CreatedByCleared() bool {
+	_, ok := m.clearedFields[place.FieldCreatedBy]
+	return ok
+}
+
+// ResetCreatedBy resets all changes to the "created_by" field.
+func (m *PlaceMutation) ResetCreatedBy() {
+	m.created_by = nil
+	delete(m.clearedFields, place.FieldCreatedBy)
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (m *PlaceMutation) SetUpdatedBy(u uuid.UUID) {
+	m.updated_by = &u
+}
+
+// UpdatedBy returns the value of the "updated_by" field in the mutation.
+func (m *PlaceMutation) UpdatedBy() (r uuid.UUID, exists bool) {
+	v := m.updated_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedBy returns the old "updated_by" field's value of the Place entity.
+// If the Place object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PlaceMutation) OldUpdatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedBy: %w", err)
+	}
+	return oldValue.UpdatedBy, nil
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (m *PlaceMutation) ClearUpdatedBy() {
+	m.updated_by = nil
+	m.clearedFields[place.FieldUpdatedBy] = struct{}{}
+}
+
+// UpdatedByCleared returns if the "updated_by" field was cleared in this mutation.
+func (m *PlaceMutation) UpdatedByCleared() bool {
+	_, ok := m.clearedFields[place.FieldUpdatedBy]
+	return ok
+}
+
+// ResetUpdatedBy resets all changes to the "updated_by" field.
+func (m *PlaceMutation) ResetUpdatedBy() {
+	m.updated_by = nil
+	delete(m.clearedFields, place.FieldUpdatedBy)
+}
+
+// SetDeletedAt sets the "deleted_at" field.
+func (m *PlaceMutation) SetDeletedAt(t time.Time) {
+	m.deleted_at = &t
+}
+
+// DeletedAt returns the value of the "deleted_at" field in the mutation.
+func (m *PlaceMutation) DeletedAt() (r time.Time, exists bool) {
+	v := m.deleted_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDeletedAt returns the old "deleted_at" field's value of the Place entity.
+// If the Place object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PlaceMutation) OldDeletedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDeletedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDeletedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDeletedAt: %w", err)
+	}
+	return oldValue.DeletedAt, nil
+}
+
+// ClearDeletedAt clears the value of the "deleted_at" field.
+func (m *PlaceMutation) ClearDeletedAt() {
+	m.deleted_at = nil
+	m.clearedFields[place.FieldDeletedAt] = struct{}{}
+}
+
+// DeletedAtCleared returns if the "deleted_at" field was cleared in this mutation.
+func (m *PlaceMutation) DeletedAtCleared() bool {
+	_, ok := m.clearedFields[place.FieldDeletedAt]
+	return ok
+}
+
+// ResetDeletedAt resets all changes to the "deleted_at" field.
+func (m *PlaceMutation) ResetDeletedAt() {
+	m.deleted_at = nil
+	delete(m.clearedFields, place.FieldDeletedAt)
+}
+
+// SetParokiID sets the "paroki_id" field.
+func (m *PlaceMutation) SetParokiID(u uuid.UUID) {
+	m.paroki_id = &u
+}
+
+// ParokiID returns the value of the "paroki_id" field in the mutation.
+func (m *PlaceMutation) ParokiID() (r uuid.UUID, exists bool) {
+	v := m.paroki_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldParokiID returns the old "paroki_id" field's value of the Place entity.
+// If the Place object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PlaceMutation) OldParokiID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldParokiID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldParokiID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldParokiID: %w", err)
+	}
+	return oldValue.ParokiID, nil
+}
+
+// ResetParokiID resets all changes to the "paroki_id" field.
+func (m *PlaceMutation) ResetParokiID() {
+	m.paroki_id = nil
+}
+
+// SetOrgID sets the "org_id" field.
+func (m *PlaceMutation) SetOrgID(u uuid.UUID) {
+	m.org_id = &u
+}
+
+// OrgID returns the value of the "org_id" field in the mutation.
+func (m *PlaceMutation) OrgID() (r uuid.UUID, exists bool) {
+	v := m.org_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOrgID returns the old "org_id" field's value of the Place entity.
+// If the Place object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PlaceMutation) OldOrgID(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOrgID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOrgID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOrgID: %w", err)
+	}
+	return oldValue.OrgID, nil
+}
+
+// ClearOrgID clears the value of the "org_id" field.
+func (m *PlaceMutation) ClearOrgID() {
+	m.org_id = nil
+	m.clearedFields[place.FieldOrgID] = struct{}{}
+}
+
+// OrgIDCleared returns if the "org_id" field was cleared in this mutation.
+func (m *PlaceMutation) OrgIDCleared() bool {
+	_, ok := m.clearedFields[place.FieldOrgID]
+	return ok
+}
+
+// ResetOrgID resets all changes to the "org_id" field.
+func (m *PlaceMutation) ResetOrgID() {
+	m.org_id = nil
+	delete(m.clearedFields, place.FieldOrgID)
+}
+
+// SetVisibility sets the "visibility" field.
+func (m *PlaceMutation) SetVisibility(pl place.Visibility) {
+	m.visibility = &pl
+}
+
+// Visibility returns the value of the "visibility" field in the mutation.
+func (m *PlaceMutation) Visibility() (r place.Visibility, exists bool) {
+	v := m.visibility
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldVisibility returns the old "visibility" field's value of the Place entity.
+// If the Place object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PlaceMutation) OldVisibility(ctx context.Context) (v place.Visibility, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldVisibility is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldVisibility requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldVisibility: %w", err)
+	}
+	return oldValue.Visibility, nil
+}
+
+// ResetVisibility resets all changes to the "visibility" field.
+func (m *PlaceMutation) ResetVisibility() {
+	m.visibility = nil
+}
+
+// SetName sets the "name" field.
+func (m *PlaceMutation) SetName(s string) {
+	m.name = &s
+}
+
+// Name returns the value of the "name" field in the mutation.
+func (m *PlaceMutation) Name() (r string, exists bool) {
+	v := m.name
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldName returns the old "name" field's value of the Place entity.
+// If the Place object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PlaceMutation) OldName(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldName is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldName requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldName: %w", err)
+	}
+	return oldValue.Name, nil
+}
+
+// ResetName resets all changes to the "name" field.
+func (m *PlaceMutation) ResetName() {
+	m.name = nil
+}
+
+// SetAddress sets the "address" field.
+func (m *PlaceMutation) SetAddress(s string) {
+	m.address = &s
+}
+
+// Address returns the value of the "address" field in the mutation.
+func (m *PlaceMutation) Address() (r string, exists bool) {
+	v := m.address
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAddress returns the old "address" field's value of the Place entity.
+// If the Place object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PlaceMutation) OldAddress(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAddress is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAddress requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAddress: %w", err)
+	}
+	return oldValue.Address, nil
+}
+
+// ClearAddress clears the value of the "address" field.
+func (m *PlaceMutation) ClearAddress() {
+	m.address = nil
+	m.clearedFields[place.FieldAddress] = struct{}{}
+}
+
+// AddressCleared returns if the "address" field was cleared in this mutation.
+func (m *PlaceMutation) AddressCleared() bool {
+	_, ok := m.clearedFields[place.FieldAddress]
+	return ok
+}
+
+// ResetAddress resets all changes to the "address" field.
+func (m *PlaceMutation) ResetAddress() {
+	m.address = nil
+	delete(m.clearedFields, place.FieldAddress)
+}
+
+// SetLatitude sets the "latitude" field.
+func (m *PlaceMutation) SetLatitude(f float64) {
+	m.latitude = &f
+	m.addlatitude = nil
+}
+
+// Latitude returns the value of the "latitude" field in the mutation.
+func (m *PlaceMutation) Latitude() (r float64, exists bool) {
+	v := m.latitude
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLatitude returns the old "latitude" field's value of the Place entity.
+// If the Place object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PlaceMutation) OldLatitude(ctx context.Context) (v *float64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLatitude is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLatitude requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLatitude: %w", err)
+	}
+	return oldValue.Latitude, nil
+}
+
+// AddLatitude adds f to the "latitude" field.
+func (m *PlaceMutation) AddLatitude(f float64) {
+	if m.addlatitude != nil {
+		*m.addlatitude += f
+	} else {
+		m.addlatitude = &f
+	}
+}
+
+// AddedLatitude returns the value that was added to the "latitude" field in this mutation.
+func (m *PlaceMutation) AddedLatitude() (r float64, exists bool) {
+	v := m.addlatitude
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearLatitude clears the value of the "latitude" field.
+func (m *PlaceMutation) ClearLatitude() {
+	m.latitude = nil
+	m.addlatitude = nil
+	m.clearedFields[place.FieldLatitude] = struct{}{}
+}
+
+// LatitudeCleared returns if the "latitude" field was cleared in this mutation.
+func (m *PlaceMutation) LatitudeCleared() bool {
+	_, ok := m.clearedFields[place.FieldLatitude]
+	return ok
+}
+
+// ResetLatitude resets all changes to the "latitude" field.
+func (m *PlaceMutation) ResetLatitude() {
+	m.latitude = nil
+	m.addlatitude = nil
+	delete(m.clearedFields, place.FieldLatitude)
+}
+
+// SetLongitude sets the "longitude" field.
+func (m *PlaceMutation) SetLongitude(f float64) {
+	m.longitude = &f
+	m.addlongitude = nil
+}
+
+// Longitude returns the value of the "longitude" field in the mutation.
+func (m *PlaceMutation) Longitude() (r float64, exists bool) {
+	v := m.longitude
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLongitude returns the old "longitude" field's value of the Place entity.
+// If the Place object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PlaceMutation) OldLongitude(ctx context.Context) (v *float64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLongitude is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLongitude requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLongitude: %w", err)
+	}
+	return oldValue.Longitude, nil
+}
+
+// AddLongitude adds f to the "longitude" field.
+func (m *PlaceMutation) AddLongitude(f float64) {
+	if m.addlongitude != nil {
+		*m.addlongitude += f
+	} else {
+		m.addlongitude = &f
+	}
+}
+
+// AddedLongitude returns the value that was added to the "longitude" field in this mutation.
+func (m *PlaceMutation) AddedLongitude() (r float64, exists bool) {
+	v := m.addlongitude
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearLongitude clears the value of the "longitude" field.
+func (m *PlaceMutation) ClearLongitude() {
+	m.longitude = nil
+	m.addlongitude = nil
+	m.clearedFields[place.FieldLongitude] = struct{}{}
+}
+
+// LongitudeCleared returns if the "longitude" field was cleared in this mutation.
+func (m *PlaceMutation) LongitudeCleared() bool {
+	_, ok := m.clearedFields[place.FieldLongitude]
+	return ok
+}
+
+// ResetLongitude resets all changes to the "longitude" field.
+func (m *PlaceMutation) ResetLongitude() {
+	m.longitude = nil
+	m.addlongitude = nil
+	delete(m.clearedFields, place.FieldLongitude)
+}
+
+// SetRadiusMeters sets the "radius_meters" field.
+func (m *PlaceMutation) SetRadiusMeters(i int) {
+	m.radius_meters = &i
+	m.addradius_meters = nil
+}
+
+// RadiusMeters returns the value of the "radius_meters" field in the mutation.
+func (m *PlaceMutation) RadiusMeters() (r int, exists bool) {
+	v := m.radius_meters
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRadiusMeters returns the old "radius_meters" field's value of the Place entity.
+// If the Place object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PlaceMutation) OldRadiusMeters(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRadiusMeters is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRadiusMeters requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRadiusMeters: %w", err)
+	}
+	return oldValue.RadiusMeters, nil
+}
+
+// AddRadiusMeters adds i to the "radius_meters" field.
+func (m *PlaceMutation) AddRadiusMeters(i int) {
+	if m.addradius_meters != nil {
+		*m.addradius_meters += i
+	} else {
+		m.addradius_meters = &i
+	}
+}
+
+// AddedRadiusMeters returns the value that was added to the "radius_meters" field in this mutation.
+func (m *PlaceMutation) AddedRadiusMeters() (r int, exists bool) {
+	v := m.addradius_meters
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetRadiusMeters resets all changes to the "radius_meters" field.
+func (m *PlaceMutation) ResetRadiusMeters() {
+	m.radius_meters = nil
+	m.addradius_meters = nil
+}
+
+// SetMapURL sets the "map_url" field.
+func (m *PlaceMutation) SetMapURL(s string) {
+	m.map_url = &s
+}
+
+// MapURL returns the value of the "map_url" field in the mutation.
+func (m *PlaceMutation) MapURL() (r string, exists bool) {
+	v := m.map_url
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldMapURL returns the old "map_url" field's value of the Place entity.
+// If the Place object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PlaceMutation) OldMapURL(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldMapURL is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldMapURL requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldMapURL: %w", err)
+	}
+	return oldValue.MapURL, nil
+}
+
+// ClearMapURL clears the value of the "map_url" field.
+func (m *PlaceMutation) ClearMapURL() {
+	m.map_url = nil
+	m.clearedFields[place.FieldMapURL] = struct{}{}
+}
+
+// MapURLCleared returns if the "map_url" field was cleared in this mutation.
+func (m *PlaceMutation) MapURLCleared() bool {
+	_, ok := m.clearedFields[place.FieldMapURL]
+	return ok
+}
+
+// ResetMapURL resets all changes to the "map_url" field.
+func (m *PlaceMutation) ResetMapURL() {
+	m.map_url = nil
+	delete(m.clearedFields, place.FieldMapURL)
+}
+
+// SetNotes sets the "notes" field.
+func (m *PlaceMutation) SetNotes(s string) {
+	m.notes = &s
+}
+
+// Notes returns the value of the "notes" field in the mutation.
+func (m *PlaceMutation) Notes() (r string, exists bool) {
+	v := m.notes
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldNotes returns the old "notes" field's value of the Place entity.
+// If the Place object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PlaceMutation) OldNotes(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldNotes is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldNotes requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldNotes: %w", err)
+	}
+	return oldValue.Notes, nil
+}
+
+// ClearNotes clears the value of the "notes" field.
+func (m *PlaceMutation) ClearNotes() {
+	m.notes = nil
+	m.clearedFields[place.FieldNotes] = struct{}{}
+}
+
+// NotesCleared returns if the "notes" field was cleared in this mutation.
+func (m *PlaceMutation) NotesCleared() bool {
+	_, ok := m.clearedFields[place.FieldNotes]
+	return ok
+}
+
+// ResetNotes resets all changes to the "notes" field.
+func (m *PlaceMutation) ResetNotes() {
+	m.notes = nil
+	delete(m.clearedFields, place.FieldNotes)
+}
+
+// Where appends a list predicates to the PlaceMutation builder.
+func (m *PlaceMutation) Where(ps ...predicate.Place) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the PlaceMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *PlaceMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.Place, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *PlaceMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *PlaceMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (Place).
+func (m *PlaceMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *PlaceMutation) Fields() []string {
+	fields := make([]string, 0, 15)
+	if m.created_at != nil {
+		fields = append(fields, place.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, place.FieldUpdatedAt)
+	}
+	if m.created_by != nil {
+		fields = append(fields, place.FieldCreatedBy)
+	}
+	if m.updated_by != nil {
+		fields = append(fields, place.FieldUpdatedBy)
+	}
+	if m.deleted_at != nil {
+		fields = append(fields, place.FieldDeletedAt)
+	}
+	if m.paroki_id != nil {
+		fields = append(fields, place.FieldParokiID)
+	}
+	if m.org_id != nil {
+		fields = append(fields, place.FieldOrgID)
+	}
+	if m.visibility != nil {
+		fields = append(fields, place.FieldVisibility)
+	}
+	if m.name != nil {
+		fields = append(fields, place.FieldName)
+	}
+	if m.address != nil {
+		fields = append(fields, place.FieldAddress)
+	}
+	if m.latitude != nil {
+		fields = append(fields, place.FieldLatitude)
+	}
+	if m.longitude != nil {
+		fields = append(fields, place.FieldLongitude)
+	}
+	if m.radius_meters != nil {
+		fields = append(fields, place.FieldRadiusMeters)
+	}
+	if m.map_url != nil {
+		fields = append(fields, place.FieldMapURL)
+	}
+	if m.notes != nil {
+		fields = append(fields, place.FieldNotes)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *PlaceMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case place.FieldCreatedAt:
+		return m.CreatedAt()
+	case place.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case place.FieldCreatedBy:
+		return m.CreatedBy()
+	case place.FieldUpdatedBy:
+		return m.UpdatedBy()
+	case place.FieldDeletedAt:
+		return m.DeletedAt()
+	case place.FieldParokiID:
+		return m.ParokiID()
+	case place.FieldOrgID:
+		return m.OrgID()
+	case place.FieldVisibility:
+		return m.Visibility()
+	case place.FieldName:
+		return m.Name()
+	case place.FieldAddress:
+		return m.Address()
+	case place.FieldLatitude:
+		return m.Latitude()
+	case place.FieldLongitude:
+		return m.Longitude()
+	case place.FieldRadiusMeters:
+		return m.RadiusMeters()
+	case place.FieldMapURL:
+		return m.MapURL()
+	case place.FieldNotes:
+		return m.Notes()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *PlaceMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case place.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case place.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case place.FieldCreatedBy:
+		return m.OldCreatedBy(ctx)
+	case place.FieldUpdatedBy:
+		return m.OldUpdatedBy(ctx)
+	case place.FieldDeletedAt:
+		return m.OldDeletedAt(ctx)
+	case place.FieldParokiID:
+		return m.OldParokiID(ctx)
+	case place.FieldOrgID:
+		return m.OldOrgID(ctx)
+	case place.FieldVisibility:
+		return m.OldVisibility(ctx)
+	case place.FieldName:
+		return m.OldName(ctx)
+	case place.FieldAddress:
+		return m.OldAddress(ctx)
+	case place.FieldLatitude:
+		return m.OldLatitude(ctx)
+	case place.FieldLongitude:
+		return m.OldLongitude(ctx)
+	case place.FieldRadiusMeters:
+		return m.OldRadiusMeters(ctx)
+	case place.FieldMapURL:
+		return m.OldMapURL(ctx)
+	case place.FieldNotes:
+		return m.OldNotes(ctx)
+	}
+	return nil, fmt.Errorf("unknown Place field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *PlaceMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case place.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case place.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case place.FieldCreatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedBy(v)
+		return nil
+	case place.FieldUpdatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedBy(v)
+		return nil
+	case place.FieldDeletedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDeletedAt(v)
+		return nil
+	case place.FieldParokiID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetParokiID(v)
+		return nil
+	case place.FieldOrgID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOrgID(v)
+		return nil
+	case place.FieldVisibility:
+		v, ok := value.(place.Visibility)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetVisibility(v)
+		return nil
+	case place.FieldName:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetName(v)
+		return nil
+	case place.FieldAddress:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAddress(v)
+		return nil
+	case place.FieldLatitude:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLatitude(v)
+		return nil
+	case place.FieldLongitude:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLongitude(v)
+		return nil
+	case place.FieldRadiusMeters:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRadiusMeters(v)
+		return nil
+	case place.FieldMapURL:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetMapURL(v)
+		return nil
+	case place.FieldNotes:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetNotes(v)
+		return nil
+	}
+	return fmt.Errorf("unknown Place field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *PlaceMutation) AddedFields() []string {
+	var fields []string
+	if m.addlatitude != nil {
+		fields = append(fields, place.FieldLatitude)
+	}
+	if m.addlongitude != nil {
+		fields = append(fields, place.FieldLongitude)
+	}
+	if m.addradius_meters != nil {
+		fields = append(fields, place.FieldRadiusMeters)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *PlaceMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case place.FieldLatitude:
+		return m.AddedLatitude()
+	case place.FieldLongitude:
+		return m.AddedLongitude()
+	case place.FieldRadiusMeters:
+		return m.AddedRadiusMeters()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *PlaceMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case place.FieldLatitude:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddLatitude(v)
+		return nil
+	case place.FieldLongitude:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddLongitude(v)
+		return nil
+	case place.FieldRadiusMeters:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddRadiusMeters(v)
+		return nil
+	}
+	return fmt.Errorf("unknown Place numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *PlaceMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(place.FieldCreatedBy) {
+		fields = append(fields, place.FieldCreatedBy)
+	}
+	if m.FieldCleared(place.FieldUpdatedBy) {
+		fields = append(fields, place.FieldUpdatedBy)
+	}
+	if m.FieldCleared(place.FieldDeletedAt) {
+		fields = append(fields, place.FieldDeletedAt)
+	}
+	if m.FieldCleared(place.FieldOrgID) {
+		fields = append(fields, place.FieldOrgID)
+	}
+	if m.FieldCleared(place.FieldAddress) {
+		fields = append(fields, place.FieldAddress)
+	}
+	if m.FieldCleared(place.FieldLatitude) {
+		fields = append(fields, place.FieldLatitude)
+	}
+	if m.FieldCleared(place.FieldLongitude) {
+		fields = append(fields, place.FieldLongitude)
+	}
+	if m.FieldCleared(place.FieldMapURL) {
+		fields = append(fields, place.FieldMapURL)
+	}
+	if m.FieldCleared(place.FieldNotes) {
+		fields = append(fields, place.FieldNotes)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *PlaceMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *PlaceMutation) ClearField(name string) error {
+	switch name {
+	case place.FieldCreatedBy:
+		m.ClearCreatedBy()
+		return nil
+	case place.FieldUpdatedBy:
+		m.ClearUpdatedBy()
+		return nil
+	case place.FieldDeletedAt:
+		m.ClearDeletedAt()
+		return nil
+	case place.FieldOrgID:
+		m.ClearOrgID()
+		return nil
+	case place.FieldAddress:
+		m.ClearAddress()
+		return nil
+	case place.FieldLatitude:
+		m.ClearLatitude()
+		return nil
+	case place.FieldLongitude:
+		m.ClearLongitude()
+		return nil
+	case place.FieldMapURL:
+		m.ClearMapURL()
+		return nil
+	case place.FieldNotes:
+		m.ClearNotes()
+		return nil
+	}
+	return fmt.Errorf("unknown Place nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *PlaceMutation) ResetField(name string) error {
+	switch name {
+	case place.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case place.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case place.FieldCreatedBy:
+		m.ResetCreatedBy()
+		return nil
+	case place.FieldUpdatedBy:
+		m.ResetUpdatedBy()
+		return nil
+	case place.FieldDeletedAt:
+		m.ResetDeletedAt()
+		return nil
+	case place.FieldParokiID:
+		m.ResetParokiID()
+		return nil
+	case place.FieldOrgID:
+		m.ResetOrgID()
+		return nil
+	case place.FieldVisibility:
+		m.ResetVisibility()
+		return nil
+	case place.FieldName:
+		m.ResetName()
+		return nil
+	case place.FieldAddress:
+		m.ResetAddress()
+		return nil
+	case place.FieldLatitude:
+		m.ResetLatitude()
+		return nil
+	case place.FieldLongitude:
+		m.ResetLongitude()
+		return nil
+	case place.FieldRadiusMeters:
+		m.ResetRadiusMeters()
+		return nil
+	case place.FieldMapURL:
+		m.ResetMapURL()
+		return nil
+	case place.FieldNotes:
+		m.ResetNotes()
+		return nil
+	}
+	return fmt.Errorf("unknown Place field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *PlaceMutation) AddedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *PlaceMutation) AddedIDs(name string) []ent.Value {
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *PlaceMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *PlaceMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *PlaceMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *PlaceMutation) EdgeCleared(name string) bool {
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *PlaceMutation) ClearEdge(name string) error {
+	return fmt.Errorf("unknown Place unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *PlaceMutation) ResetEdge(name string) error {
+	return fmt.Errorf("unknown Place edge %s", name)
 }
 
 // SettingMutation represents an operation that mutates the Setting nodes in the graph.

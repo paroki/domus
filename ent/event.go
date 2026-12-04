@@ -78,6 +78,8 @@ type Event struct {
 	SeriesCount *int `json:"series_count,omitempty"`
 	// DaftarLaguID holds the value of the "daftar_lagu_id" field.
 	DaftarLaguID *uuid.UUID `json:"daftar_lagu_id,omitempty"`
+	// PlaceID holds the value of the "place_id" field.
+	PlaceID *uuid.UUID `json:"place_id,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the EventQuery when eager-loading is set.
 	Edges        EventEdges `json:"edges"`
@@ -107,7 +109,7 @@ func (*Event) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case event.FieldCreatedBy, event.FieldUpdatedBy, event.FieldOrgID, event.FieldSeriesID, event.FieldDaftarLaguID:
+		case event.FieldCreatedBy, event.FieldUpdatedBy, event.FieldOrgID, event.FieldSeriesID, event.FieldDaftarLaguID, event.FieldPlaceID:
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
 		case event.FieldAttachments:
 			values[i] = new([]byte)
@@ -337,6 +339,13 @@ func (_m *Event) assignValues(columns []string, values []any) error {
 				_m.DaftarLaguID = new(uuid.UUID)
 				*_m.DaftarLaguID = *value.S.(*uuid.UUID)
 			}
+		case event.FieldPlaceID:
+			if value, ok := values[i].(*sql.NullScanner); !ok {
+				return fmt.Errorf("unexpected type %T for field place_id", values[i])
+			} else if value.Valid {
+				_m.PlaceID = new(uuid.UUID)
+				*_m.PlaceID = *value.S.(*uuid.UUID)
+			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
 		}
@@ -500,6 +509,11 @@ func (_m *Event) String() string {
 	builder.WriteString(", ")
 	if v := _m.DaftarLaguID; v != nil {
 		builder.WriteString("daftar_lagu_id=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.PlaceID; v != nil {
+		builder.WriteString("place_id=")
 		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
 	builder.WriteByte(')')

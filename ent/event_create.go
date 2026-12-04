@@ -389,6 +389,20 @@ func (_c *EventCreate) SetNillableDaftarLaguID(v *uuid.UUID) *EventCreate {
 	return _c
 }
 
+// SetPlaceID sets the "place_id" field.
+func (_c *EventCreate) SetPlaceID(v uuid.UUID) *EventCreate {
+	_c.mutation.SetPlaceID(v)
+	return _c
+}
+
+// SetNillablePlaceID sets the "place_id" field if the given value is not nil.
+func (_c *EventCreate) SetNillablePlaceID(v *uuid.UUID) *EventCreate {
+	if v != nil {
+		_c.SetPlaceID(*v)
+	}
+	return _c
+}
+
 // SetID sets the "id" field.
 func (_c *EventCreate) SetID(v uuid.UUID) *EventCreate {
 	_c.mutation.SetID(v)
@@ -690,6 +704,10 @@ func (_c *EventCreate) createSpec() (*Event, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.DaftarLaguID(); ok {
 		_spec.SetField(event.FieldDaftarLaguID, field.TypeUUID, value)
 		_node.DaftarLaguID = &value
+	}
+	if value, ok := _c.mutation.PlaceID(); ok {
+		_spec.SetField(event.FieldPlaceID, field.TypeUUID, value)
+		_node.PlaceID = &value
 	}
 	if nodes := _c.mutation.RsvpsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{

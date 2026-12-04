@@ -37,6 +37,7 @@ import (
 	"github.com/paroki/domus/ent/orgnotificationlog"
 	"github.com/paroki/domus/ent/orgperiode"
 	"github.com/paroki/domus/ent/paroki"
+	"github.com/paroki/domus/ent/place"
 	"github.com/paroki/domus/ent/schema"
 	"github.com/paroki/domus/ent/setting"
 	"github.com/paroki/domus/ent/tenant"
@@ -1175,6 +1176,79 @@ func init() {
 	parokiDescID := parokiMixinFields0[0].Descriptor()
 	// paroki.DefaultID holds the default value on creation for the id field.
 	paroki.DefaultID = parokiDescID.Default.(func() uuid.UUID)
+	placeMixin := schema.Place{}.Mixin()
+	placeMixinHooks1 := placeMixin[1].Hooks()
+	place.Hooks[0] = placeMixinHooks1[0]
+	placeMixinFields0 := placeMixin[0].Fields()
+	_ = placeMixinFields0
+	placeMixinFields1 := placeMixin[1].Fields()
+	_ = placeMixinFields1
+	placeFields := schema.Place{}.Fields()
+	_ = placeFields
+	// placeDescCreatedAt is the schema descriptor for created_at field.
+	placeDescCreatedAt := placeMixinFields1[0].Descriptor()
+	// place.DefaultCreatedAt holds the default value on creation for the created_at field.
+	place.DefaultCreatedAt = placeDescCreatedAt.Default.(func() time.Time)
+	// placeDescUpdatedAt is the schema descriptor for updated_at field.
+	placeDescUpdatedAt := placeMixinFields1[1].Descriptor()
+	// place.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	place.DefaultUpdatedAt = placeDescUpdatedAt.Default.(func() time.Time)
+	// place.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	place.UpdateDefaultUpdatedAt = placeDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// placeDescName is the schema descriptor for name field.
+	placeDescName := placeFields[3].Descriptor()
+	// place.NameValidator is a validator for the "name" field. It is called by the builders before save.
+	place.NameValidator = func() func(string) error {
+		validators := placeDescName.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(name string) error {
+			for _, fn := range fns {
+				if err := fn(name); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// placeDescAddress is the schema descriptor for address field.
+	placeDescAddress := placeFields[4].Descriptor()
+	// place.AddressValidator is a validator for the "address" field. It is called by the builders before save.
+	place.AddressValidator = placeDescAddress.Validators[0].(func(string) error)
+	// placeDescRadiusMeters is the schema descriptor for radius_meters field.
+	placeDescRadiusMeters := placeFields[7].Descriptor()
+	// place.DefaultRadiusMeters holds the default value on creation for the radius_meters field.
+	place.DefaultRadiusMeters = placeDescRadiusMeters.Default.(int)
+	// place.RadiusMetersValidator is a validator for the "radius_meters" field. It is called by the builders before save.
+	place.RadiusMetersValidator = func() func(int) error {
+		validators := placeDescRadiusMeters.Validators
+		fns := [...]func(int) error{
+			validators[0].(func(int) error),
+			validators[1].(func(int) error),
+		}
+		return func(radius_meters int) error {
+			for _, fn := range fns {
+				if err := fn(radius_meters); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// placeDescMapURL is the schema descriptor for map_url field.
+	placeDescMapURL := placeFields[8].Descriptor()
+	// place.MapURLValidator is a validator for the "map_url" field. It is called by the builders before save.
+	place.MapURLValidator = placeDescMapURL.Validators[0].(func(string) error)
+	// placeDescNotes is the schema descriptor for notes field.
+	placeDescNotes := placeFields[9].Descriptor()
+	// place.NotesValidator is a validator for the "notes" field. It is called by the builders before save.
+	place.NotesValidator = placeDescNotes.Validators[0].(func(string) error)
+	// placeDescID is the schema descriptor for id field.
+	placeDescID := placeMixinFields0[0].Descriptor()
+	// place.DefaultID holds the default value on creation for the id field.
+	place.DefaultID = placeDescID.Default.(func() uuid.UUID)
 	settingMixin := schema.Setting{}.Mixin()
 	settingMixinHooks1 := settingMixin[1].Hooks()
 	setting.Hooks[0] = settingMixinHooks1[0]

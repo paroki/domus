@@ -75,6 +75,8 @@ const (
 	FieldSeriesCount = "series_count"
 	// FieldDaftarLaguID holds the string denoting the daftar_lagu_id field in the database.
 	FieldDaftarLaguID = "daftar_lagu_id"
+	// FieldPlaceID holds the string denoting the place_id field in the database.
+	FieldPlaceID = "place_id"
 	// EdgeRsvps holds the string denoting the rsvps edge name in mutations.
 	EdgeRsvps = "rsvps"
 	// Table holds the table name of the event in the database.
@@ -120,6 +122,7 @@ var Columns = []string{
 	FieldSeriesIndex,
 	FieldSeriesCount,
 	FieldDaftarLaguID,
+	FieldPlaceID,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -375,6 +378,11 @@ func BySeriesCount(opts ...sql.OrderTermOption) OrderOption {
 // ByDaftarLaguID orders the results by the daftar_lagu_id field.
 func ByDaftarLaguID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldDaftarLaguID, opts...).ToFunc()
+}
+
+// ByPlaceID orders the results by the place_id field.
+func ByPlaceID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldPlaceID, opts...).ToFunc()
 }
 
 // ByRsvpsCount orders the results by rsvps count.

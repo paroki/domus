@@ -181,6 +181,11 @@ func DaftarLaguID(v uuid.UUID) predicate.Event {
 	return predicate.Event(sql.FieldEQ(FieldDaftarLaguID, v))
 }
 
+// PlaceID applies equality check predicate on the "place_id" field. It's identical to PlaceIDEQ.
+func PlaceID(v uuid.UUID) predicate.Event {
+	return predicate.Event(sql.FieldEQ(FieldPlaceID, v))
+}
+
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
 func CreatedAtEQ(v time.Time) predicate.Event {
 	return predicate.Event(sql.FieldEQ(FieldCreatedAt, v))
@@ -1609,6 +1614,56 @@ func DaftarLaguIDIsNil() predicate.Event {
 // DaftarLaguIDNotNil applies the NotNil predicate on the "daftar_lagu_id" field.
 func DaftarLaguIDNotNil() predicate.Event {
 	return predicate.Event(sql.FieldNotNull(FieldDaftarLaguID))
+}
+
+// PlaceIDEQ applies the EQ predicate on the "place_id" field.
+func PlaceIDEQ(v uuid.UUID) predicate.Event {
+	return predicate.Event(sql.FieldEQ(FieldPlaceID, v))
+}
+
+// PlaceIDNEQ applies the NEQ predicate on the "place_id" field.
+func PlaceIDNEQ(v uuid.UUID) predicate.Event {
+	return predicate.Event(sql.FieldNEQ(FieldPlaceID, v))
+}
+
+// PlaceIDIn applies the In predicate on the "place_id" field.
+func PlaceIDIn(vs ...uuid.UUID) predicate.Event {
+	return predicate.Event(sql.FieldIn(FieldPlaceID, vs...))
+}
+
+// PlaceIDNotIn applies the NotIn predicate on the "place_id" field.
+func PlaceIDNotIn(vs ...uuid.UUID) predicate.Event {
+	return predicate.Event(sql.FieldNotIn(FieldPlaceID, vs...))
+}
+
+// PlaceIDGT applies the GT predicate on the "place_id" field.
+func PlaceIDGT(v uuid.UUID) predicate.Event {
+	return predicate.Event(sql.FieldGT(FieldPlaceID, v))
+}
+
+// PlaceIDGTE applies the GTE predicate on the "place_id" field.
+func PlaceIDGTE(v uuid.UUID) predicate.Event {
+	return predicate.Event(sql.FieldGTE(FieldPlaceID, v))
+}
+
+// PlaceIDLT applies the LT predicate on the "place_id" field.
+func PlaceIDLT(v uuid.UUID) predicate.Event {
+	return predicate.Event(sql.FieldLT(FieldPlaceID, v))
+}
+
+// PlaceIDLTE applies the LTE predicate on the "place_id" field.
+func PlaceIDLTE(v uuid.UUID) predicate.Event {
+	return predicate.Event(sql.FieldLTE(FieldPlaceID, v))
+}
+
+// PlaceIDIsNil applies the IsNil predicate on the "place_id" field.
+func PlaceIDIsNil() predicate.Event {
+	return predicate.Event(sql.FieldIsNull(FieldPlaceID))
+}
+
+// PlaceIDNotNil applies the NotNil predicate on the "place_id" field.
+func PlaceIDNotNil() predicate.Event {
+	return predicate.Event(sql.FieldNotNull(FieldPlaceID))
 }
 
 // HasRsvps applies the HasEdge predicate on the "rsvps" edge.
