@@ -914,7 +914,11 @@ const id = {
     detailTabsLabel: "Bagian detail kegiatan",
     tabInfo: "Info",
     tabSetlist: "Setlist",
+    tabDokumen: "Dokumen",
     tabRsvp: "Kehadiran",
+    documentsEmptyTitle: "Belum ada dokumen",
+    documentsEmptyDescription:
+      "Belum ada notulensi atau lampiran pada kegiatan ini.",
     setlistLabel: "Setlist (opsional)",
     noSetlistOption: "Tanpa Setlist",
     songUnit: "lagu",

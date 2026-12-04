@@ -472,6 +472,10 @@ export default function EventDetailPage({
   const activeFeedback = extension.feedback ?? routeState?.feedback ?? null;
 
   const extraTabs = extension.tabs;
+  const hasNote = Boolean(ev.note);
+  const attachmentsCount = ev.attachments?.length ?? 0;
+  const showDokumenTab = canManage || hasNote || attachmentsCount > 0;
+  const dokumenCount = (hasNote ? 1 : 0) + attachmentsCount;
   const tabs: Array<{
     id: EventDetailTab;
     label: string;
@@ -489,6 +493,16 @@ export default function EventDetailPage({
       icon,
       count,
     })),
+    ...(showDokumenTab
+      ? [
+          {
+            id: "dokumen" as const,
+            label: t("event.tabDokumen"),
+            icon: FileText,
+            count: dokumenCount > 0 ? dokumenCount : undefined,
+          },
+        ]
+      : []),
     ...(ev.canRsvp || ev.rsvpEnabled
       ? [
           {
@@ -1425,13 +1439,63 @@ export default function EventDetailPage({
             </dl>
           </Card>
 
+          {canManage && dangerError && (
+            <div
+              ref={dangerErrorRef}
+              tabIndex={-1}
+              role="alert"
+              className="rounded-lg border border-danger-fg/30 bg-danger-bg px-4 py-3 text-sm text-danger-fg"
+            >
+              {dangerError}
+            </div>
+          )}
+
+          {canManage && (
+            <div className="space-y-2.5 border-t border-line pt-4">
+              <p className="text-xs font-medium uppercase tracking-wide text-muted">
+                {t("event.dangerZoneTitle")}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {!isCancelled && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={updateEvent.isPending}
+                    onClick={() => setPendingCancelToggle(true)}
+                    className="flex-1 sm:flex-initial"
+                  >
+                    {t("event.cancelEvent")}
+                  </Button>
+                )}
+                <Button
+                  type="button"
+                  variant="danger-outline"
+                  disabled={deleteEvent.isPending}
+                  onClick={() => setPendingDeleteEvent(true)}
+                  className="flex-1 sm:flex-initial"
+                >
+                  <Trash2 aria-hidden className="size-4" />
+                  {t("event.deleteEvent")}
+                </Button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {!editing && activeTab === "dokumen" && (
+        <div
+          role="tabpanel"
+          id="event-tabpanel-dokumen"
+          aria-labelledby="event-tab-dokumen"
+          className="flex flex-col gap-6"
+        >
           {canManage &&
             ((!ev.note && !editingNote && !noteSaved && !noteError) ||
               ((ev.attachments?.length ?? 0) === 0 && !attachmentsError)) && (
               <div className="flex flex-wrap items-center gap-2">
                 {!ev.note && !editingNote && !noteSaved && !noteError && (
                   <Button
-                    ref={moreMenuBtnRef}
                     type="button"
                     variant="outline"
                     onClick={() => {
@@ -1458,6 +1522,14 @@ export default function EventDetailPage({
               </div>
             )}
 
+          {!canManage && !hasNote && attachmentsCount === 0 && (
+            <InductiveEmptyState
+              icon={FileText}
+              title={t("event.documentsEmptyTitle")}
+              description={t("event.documentsEmptyDescription")}
+            />
+          )}
+
           {(Boolean(ev.note) ||
             editingNote ||
             noteSaved ||
@@ -1469,7 +1541,6 @@ export default function EventDetailPage({
                 </h2>
                 {canManage && !editingNote && (
                   <Button
-                    ref={moreMenuBtnRef}
                     type="button"
                     variant="outline"
                     onClick={() => {
@@ -1688,48 +1759,6 @@ export default function EventDetailPage({
                 </ul>
               )}
             </Card>
-          )}
-
-          {canManage && dangerError && (
-            <div
-              ref={dangerErrorRef}
-              tabIndex={-1}
-              role="alert"
-              className="rounded-lg border border-danger-fg/30 bg-danger-bg px-4 py-3 text-sm text-danger-fg"
-            >
-              {dangerError}
-            </div>
-          )}
-
-          {canManage && (
-            <div className="space-y-2.5 border-t border-line pt-4">
-              <p className="text-xs font-medium uppercase tracking-wide text-muted">
-                {t("event.dangerZoneTitle")}
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {!isCancelled && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    disabled={updateEvent.isPending}
-                    onClick={() => setPendingCancelToggle(true)}
-                    className="flex-1 sm:flex-initial"
-                  >
-                    {t("event.cancelEvent")}
-                  </Button>
-                )}
-                <Button
-                  type="button"
-                  variant="danger-outline"
-                  disabled={deleteEvent.isPending}
-                  onClick={() => setPendingDeleteEvent(true)}
-                  className="flex-1 sm:flex-initial"
-                >
-                  <Trash2 aria-hidden className="size-4" />
-                  {t("event.deleteEvent")}
-                </Button>
-              </div>
-            </div>
           )}
         </div>
       )}
