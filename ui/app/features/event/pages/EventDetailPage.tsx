@@ -216,6 +216,8 @@ export default function EventDetailPage({
 
   useEffect(() => {
     if (previewAttachmentIndex === null) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     previewCloseBtnRef.current?.focus();
     function onKeyDown(e: KeyboardEvent) {
       if (e.key === "Escape") {
@@ -241,7 +243,10 @@ export default function EventDetailPage({
       }
     }
     document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      document.body.style.overflow = prevOverflow;
+    };
   }, [previewAttachmentIndex]);
   const [editScope, setEditScope] = useState<EventScope>("single");
   const [cancelScope, setCancelScope] = useState<EventScope>("single");
@@ -881,7 +886,7 @@ export default function EventDetailPage({
       )}
 
       {editing && (
-        <Card className="overflow-hidden p-4 sm:p-6">
+        <Card className="p-4 sm:p-6">
           <form onSubmit={handleSaveEdit} className="space-y-6">
             {editError && (
               <div
@@ -986,213 +991,217 @@ export default function EventDetailPage({
               </label>
             </fieldset>
 
-            <fieldset className="space-y-4 border-t border-line pt-5">
-              <legend className="text-sm font-semibold text-fg">
-                {t("event.editSectionSchedule")}
-              </legend>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-                  {t("event.startTimeWithTz", { tz: tzShort })}
-                  <input
-                    type="datetime-local"
-                    value={startAt}
-                    onChange={(e) => setStartAt(e.target.value)}
-                    className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-base text-fg sm:text-sm"
-                    required
-                  />
-                </label>
-                <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-                  {t("event.endTimeWithTz", { tz: tzShort })}
-                  <input
-                    type="datetime-local"
-                    value={endAt}
-                    onChange={(e) => setEndAt(e.target.value)}
-                    className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-base text-fg sm:text-sm"
-                    required
-                  />
-                </label>
-              </div>
+            <div className="border-t border-line pt-5">
+              <fieldset className="space-y-4">
+                <legend className="text-sm font-semibold text-fg">
+                  {t("event.editSectionSchedule")}
+                </legend>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
+                    {t("event.startTimeWithTz", { tz: tzShort })}
+                    <input
+                      type="datetime-local"
+                      value={startAt}
+                      onChange={(e) => setStartAt(e.target.value)}
+                      className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-base text-fg sm:text-sm"
+                      required
+                    />
+                  </label>
+                  <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
+                    {t("event.endTimeWithTz", { tz: tzShort })}
+                    <input
+                      type="datetime-local"
+                      value={endAt}
+                      onChange={(e) => setEndAt(e.target.value)}
+                      className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-base text-fg sm:text-sm"
+                      required
+                    />
+                  </label>
+                </div>
 
-              <div className="space-y-2">
-                <PlacePicker
-                  value={placeId}
-                  selectedPlace={selectedPlace}
-                  orgId={ev.orgId ?? null}
-                  visibility={ev.orgId ? visibility : "public"}
-                  onSelect={(place) => {
-                    setPrivatePlaceNotice(false);
-                    if (place) {
-                      setPlaceId(place.id);
-                      setSelectedPlace(place);
-                      setSelectedPlaceVisibility(place.visibility);
-                      setClearPlaceId(false);
-                      if (!location.trim()) {
-                        setLocation(place.name);
+                <div className="space-y-2">
+                  <PlacePicker
+                    value={placeId}
+                    selectedPlace={selectedPlace}
+                    orgId={ev.orgId ?? null}
+                    visibility={ev.orgId ? visibility : "public"}
+                    onSelect={(place) => {
+                      setPrivatePlaceNotice(false);
+                      if (place) {
+                        setPlaceId(place.id);
+                        setSelectedPlace(place);
+                        setSelectedPlaceVisibility(place.visibility);
+                        setClearPlaceId(false);
+                        if (!location.trim()) {
+                          setLocation(place.name);
+                        }
+                      } else {
+                        setPlaceId(null);
+                        setSelectedPlace(null);
+                        setSelectedPlaceVisibility(null);
+                        setClearPlaceId(Boolean(ev.placeId));
                       }
-                    } else {
-                      setPlaceId(null);
-                      setSelectedPlace(null);
-                      setSelectedPlaceVisibility(null);
-                      setClearPlaceId(Boolean(ev.placeId));
-                    }
-                  }}
-                />
-                {privatePlaceNotice && (
-                  <p
-                    role="status"
-                    className="rounded-lg border border-warning-fg/30 bg-warning-bg px-3 py-2 text-xs text-warning-fg"
-                  >
-                    {t("event.placePrivateClearedNotice")}
-                  </p>
-                )}
-              </div>
-
-              <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-                {t("event.locationLabel")}
-                <input
-                  type="text"
-                  value={location}
-                  onChange={(e) => setLocation(e.target.value)}
-                  className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-base text-fg sm:text-sm"
-                />
-              </label>
-
-              <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-                {t("event.locationUrlLabel")}
-                <div className="relative flex items-center">
-                  <input
-                    type="url"
-                    value={locationUrl}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      setLocationUrl(val);
-                      setClearLocationUrl(
-                        !val.trim() && Boolean(ev.locationUrl),
-                      );
                     }}
-                    placeholder="https://maps.google.com/..."
-                    className="h-11 w-full rounded-lg border border-line bg-canvas pl-3.5 pr-11 text-base text-fg sm:text-sm"
                   />
-                  {locationUrl && (
-                    <button
-                      type="button"
-                      aria-label={t("event.clearLocationUrl")}
-                      onClick={() => {
-                        setLocationUrl("");
-                        setClearLocationUrl(Boolean(ev.locationUrl));
-                      }}
-                      className="absolute right-1 flex size-9 items-center justify-center rounded-md text-muted hover:bg-surface-2 hover:text-fg"
+                  {privatePlaceNotice && (
+                    <p
+                      role="status"
+                      className="rounded-lg border border-warning-fg/30 bg-warning-bg px-3 py-2 text-xs text-warning-fg"
                     >
-                      <X aria-hidden className="size-4" />
-                    </button>
+                      {t("event.placePrivateClearedNotice")}
+                    </p>
                   )}
                 </div>
-              </label>
-            </fieldset>
 
-            <fieldset className="space-y-4 border-t border-line pt-5">
-              <legend className="text-sm font-semibold text-fg">
-                {t("event.editSectionMediaRsvp")}
-              </legend>
-              <div className="space-y-3 rounded-lg border border-line p-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-sm font-medium text-fg">
-                    {t("event.coverLabel")}
-                  </span>
-                  <EventMediaUploadButton
-                    accept={EVENT_COVER_ACCEPT}
-                    label={t("event.coverUploadAction")}
-                    onUploaded={(res) => {
-                      setCoverUrl(res.viewUrl ?? "");
-                      setCoverS3Key(res.s3Key ?? "");
-                      setClearCover(false);
-                      setEditError(null);
-                    }}
-                    onError={(msg) => setEditError(msg)}
+                <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
+                  {t("event.locationLabel")}
+                  <input
+                    type="text"
+                    value={location}
+                    onChange={(e) => setLocation(e.target.value)}
+                    className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-base text-fg sm:text-sm"
                   />
-                </div>
-                {coverUrl && (
-                  <div className="aspect-[16/9] max-h-40 overflow-hidden rounded-lg bg-surface-2">
-                    <img
-                      src={coverUrl}
-                      alt={title || ev.title || t("event.coverAlt")}
-                      decoding="async"
-                      className="h-full w-full object-cover"
+                </label>
+
+                <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
+                  {t("event.locationUrlLabel")}
+                  <div className="relative flex items-center">
+                    <input
+                      type="url"
+                      value={locationUrl}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setLocationUrl(val);
+                        setClearLocationUrl(
+                          !val.trim() && Boolean(ev.locationUrl),
+                        );
+                      }}
+                      placeholder="https://maps.google.com/..."
+                      className="h-11 w-full rounded-lg border border-line bg-canvas pl-3.5 pr-11 text-base text-fg sm:text-sm"
+                    />
+                    {locationUrl && (
+                      <button
+                        type="button"
+                        aria-label={t("event.clearLocationUrl")}
+                        onClick={() => {
+                          setLocationUrl("");
+                          setClearLocationUrl(Boolean(ev.locationUrl));
+                        }}
+                        className="absolute right-1 flex size-9 items-center justify-center rounded-md text-muted hover:bg-surface-2 hover:text-fg"
+                      >
+                        <X aria-hidden className="size-4" />
+                      </button>
+                    )}
+                  </div>
+                </label>
+              </fieldset>
+            </div>
+
+            <div className="border-t border-line pt-5">
+              <fieldset className="space-y-4">
+                <legend className="text-sm font-semibold text-fg">
+                  {t("event.editSectionMediaRsvp")}
+                </legend>
+                <div className="space-y-3 rounded-lg border border-line p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-sm font-medium text-fg">
+                      {t("event.coverLabel")}
+                    </span>
+                    <EventMediaUploadButton
+                      accept={EVENT_COVER_ACCEPT}
+                      label={t("event.coverUploadAction")}
+                      onUploaded={(res) => {
+                        setCoverUrl(res.viewUrl ?? "");
+                        setCoverS3Key(res.s3Key ?? "");
+                        setClearCover(false);
+                        setEditError(null);
+                      }}
+                      onError={(msg) => setEditError(msg)}
                     />
                   </div>
-                )}
-                <div className="relative flex items-center">
-                  <input
-                    type="url"
-                    aria-label={t("event.coverUrlLabel")}
-                    value={coverUrl}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      setCoverUrl(val);
-                      setCoverS3Key("");
-                      setClearCover(!val.trim() && Boolean(ev.coverUrl));
-                    }}
-                    placeholder="https://..."
-                    className="h-11 w-full rounded-lg border border-line bg-canvas pl-3.5 pr-11 text-base text-fg sm:text-sm"
-                  />
                   {coverUrl && (
-                    <button
-                      type="button"
-                      aria-label={t("event.clearCover")}
-                      onClick={() => {
-                        setCoverUrl("");
+                    <div className="aspect-[16/9] max-h-40 overflow-hidden rounded-lg bg-surface-2">
+                      <img
+                        src={coverUrl}
+                        alt={title || ev.title || t("event.coverAlt")}
+                        decoding="async"
+                        className="h-full w-full object-cover"
+                      />
+                    </div>
+                  )}
+                  <div className="relative flex items-center">
+                    <input
+                      type="url"
+                      aria-label={t("event.coverUrlLabel")}
+                      value={coverUrl}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setCoverUrl(val);
                         setCoverS3Key("");
-                        setClearCover(Boolean(ev.coverUrl));
+                        setClearCover(!val.trim() && Boolean(ev.coverUrl));
                       }}
-                      className="absolute right-1 flex size-9 items-center justify-center rounded-md text-muted hover:bg-surface-2 hover:text-fg"
-                    >
-                      <X aria-hidden className="size-4" />
-                    </button>
-                  )}
+                      placeholder="https://..."
+                      className="h-11 w-full rounded-lg border border-line bg-canvas pl-3.5 pr-11 text-base text-fg sm:text-sm"
+                    />
+                    {coverUrl && (
+                      <button
+                        type="button"
+                        aria-label={t("event.clearCover")}
+                        onClick={() => {
+                          setCoverUrl("");
+                          setCoverS3Key("");
+                          setClearCover(Boolean(ev.coverUrl));
+                        }}
+                        className="absolute right-1 flex size-9 items-center justify-center rounded-md text-muted hover:bg-surface-2 hover:text-fg"
+                      >
+                        <X aria-hidden className="size-4" />
+                      </button>
+                    )}
+                  </div>
                 </div>
-              </div>
 
-              <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-fg">
-                <input
-                  type="checkbox"
-                  checked={rsvpEnabled}
-                  onChange={(e) => setRsvpEnabled(e.target.checked)}
-                  className="size-4 rounded border-line"
-                />
-                {t("event.enableRsvpLabel")}
-              </label>
-
-              <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-                {t("event.rsvpDeadlineWithTz", { tz: tzShort })}
-                <div className="flex items-center gap-2">
+                <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-fg">
                   <input
-                    type="datetime-local"
-                    value={rsvpDeadline}
-                    disabled={!rsvpEnabled}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      setRsvpDeadline(val);
-                      setClearRsvpDeadline(!val && Boolean(ev.rsvpDeadline));
-                    }}
-                    className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-base text-fg disabled:opacity-50 sm:text-sm"
+                    type="checkbox"
+                    checked={rsvpEnabled}
+                    onChange={(e) => setRsvpEnabled(e.target.checked)}
+                    className="size-4 rounded border-line"
                   />
-                  {rsvpEnabled && rsvpDeadline && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      aria-label={t("event.clearRsvpDeadline")}
-                      onClick={() => {
-                        setRsvpDeadline("");
-                        setClearRsvpDeadline(Boolean(ev.rsvpDeadline));
+                  {t("event.enableRsvpLabel")}
+                </label>
+
+                <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
+                  {t("event.rsvpDeadlineWithTz", { tz: tzShort })}
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="datetime-local"
+                      value={rsvpDeadline}
+                      disabled={!rsvpEnabled}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setRsvpDeadline(val);
+                        setClearRsvpDeadline(!val && Boolean(ev.rsvpDeadline));
                       }}
-                      className="shrink-0 px-3"
-                    >
-                      <X aria-hidden className="size-4" />
-                    </Button>
-                  )}
-                </div>
-              </label>
-            </fieldset>
+                      className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-base text-fg disabled:opacity-50 sm:text-sm"
+                    />
+                    {rsvpEnabled && rsvpDeadline && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        aria-label={t("event.clearRsvpDeadline")}
+                        onClick={() => {
+                          setRsvpDeadline("");
+                          setClearRsvpDeadline(Boolean(ev.rsvpDeadline));
+                        }}
+                        className="shrink-0 px-3"
+                      >
+                        <X aria-hidden className="size-4" />
+                      </Button>
+                    )}
+                  </div>
+                </label>
+              </fieldset>
+            </div>
 
             {Boolean(ev.seriesId) && (
               <RecurrenceScopeField
@@ -1203,9 +1212,9 @@ export default function EventDetailPage({
               />
             )}
 
-            <div className="sticky bottom-16 z-20 -mx-4 flex flex-col-reverse gap-2 border-t border-line bg-surface px-4 py-3 sm:static sm:mx-0 sm:flex-row sm:items-center sm:justify-end sm:border-0 sm:bg-transparent sm:p-0">
+            <div className="sticky bottom-0 z-20 -mx-4 flex flex-wrap items-center justify-end gap-2 border-t border-line bg-surface py-3 pl-16 pr-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0">
               {isEditDirty && (
-                <span className="text-center text-xs font-medium text-muted sm:mr-auto sm:text-left">
+                <span className="w-full text-right text-xs font-medium text-muted sm:mr-auto sm:w-auto sm:text-left">
                   {t("event.unsavedChangesBadge")}
                 </span>
               )}
@@ -1221,14 +1230,14 @@ export default function EventDetailPage({
                   setEditError(null);
                   setEditing(false);
                 }}
-                className="w-full sm:w-auto"
+                className="flex-1 sm:flex-initial"
               >
                 {t("event.cancelAction")}
               </Button>
               <Button
                 type="submit"
                 disabled={updateEvent.isPending}
-                className="w-full sm:w-auto"
+                className="flex-1 sm:flex-initial"
               >
                 {updateEvent.isPending
                   ? t("event.savingAction")
@@ -1243,7 +1252,7 @@ export default function EventDetailPage({
         <div
           role="tablist"
           aria-label={t("event.detailTabsLabel")}
-          className="flex gap-1 overflow-x-auto overflow-y-hidden border-b border-line [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="flex gap-0.5 overflow-x-auto overflow-y-hidden border-b border-line [scrollbar-width:none] sm:gap-1 [&::-webkit-scrollbar]:hidden"
         >
           {tabs.map((tab, index) => {
             const Icon = tab.icon;
@@ -1262,7 +1271,7 @@ export default function EventDetailPage({
                 aria-controls={`event-tabpanel-${tab.id}`}
                 onClick={() => selectTab(tab.id)}
                 onKeyDown={(e) => handleTabKeyDown(e, index)}
-                className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 border-b-2 px-2.5 py-2.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary sm:gap-2 sm:px-4 sm:text-sm ${
+                className={`inline-flex min-h-11 shrink-0 items-center gap-1 border-b-2 px-2 py-2.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary sm:gap-2 sm:px-4 sm:text-sm ${
                   selected
                     ? "border-primary text-primary"
                     : "border-transparent text-muted hover:border-line hover:text-fg"
@@ -1490,9 +1499,53 @@ export default function EventDetailPage({
           aria-labelledby="event-tab-dokumen"
           className="flex flex-col gap-6"
         >
+          {!hasNote &&
+            !editingNote &&
+            !noteSaved &&
+            !noteError &&
+            attachmentsCount === 0 &&
+            !attachmentsError && (
+              <InductiveEmptyState
+                icon={FileText}
+                title={t("event.documentsEmptyTitle")}
+                description={
+                  canManage
+                    ? t("event.documentsManagerEmptyDescription")
+                    : t("event.documentsEmptyDescription")
+                }
+                action={
+                  canManage ? (
+                    <div className="flex flex-wrap justify-center gap-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => {
+                          setNoteDraft("");
+                          setNoteError(null);
+                          setNoteSaved(false);
+                          setEditingNote(true);
+                        }}
+                        className="w-full sm:w-auto"
+                      >
+                        <Pencil aria-hidden className="size-4" />
+                        {t("event.addNoteAction")}
+                      </Button>
+                      <EventMediaUploadButton
+                        accept={EVENT_ATTACHMENT_ACCEPT}
+                        label={t("event.uploadAttachmentAction")}
+                        disabled={updateEvent.isPending}
+                        onUploaded={handleUploadAttachment}
+                        onError={(msg) => setAttachmentsError(msg)}
+                      />
+                    </div>
+                  ) : undefined
+                }
+              />
+            )}
+
           {canManage &&
-            ((!ev.note && !editingNote && !noteSaved && !noteError) ||
-              ((ev.attachments?.length ?? 0) === 0 && !attachmentsError)) && (
+            Boolean(ev.note || editingNote || noteSaved || noteError) !==
+              Boolean(attachmentsCount > 0 || attachmentsError) && (
               <div className="flex flex-wrap items-center gap-2">
                 {!ev.note && !editingNote && !noteSaved && !noteError && (
                   <Button
@@ -1510,7 +1563,7 @@ export default function EventDetailPage({
                     {t("event.addNoteAction")}
                   </Button>
                 )}
-                {(ev.attachments?.length ?? 0) === 0 && !attachmentsError && (
+                {attachmentsCount === 0 && !attachmentsError && (
                   <EventMediaUploadButton
                     accept={EVENT_ATTACHMENT_ACCEPT}
                     label={t("event.uploadAttachmentAction")}
@@ -1521,14 +1574,6 @@ export default function EventDetailPage({
                 )}
               </div>
             )}
-
-          {!canManage && !hasNote && attachmentsCount === 0 && (
-            <InductiveEmptyState
-              icon={FileText}
-              title={t("event.documentsEmptyTitle")}
-              description={t("event.documentsEmptyDescription")}
-            />
-          )}
 
           {(Boolean(ev.note) ||
             editingNote ||

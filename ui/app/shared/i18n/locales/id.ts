@@ -919,6 +919,8 @@ const id = {
     documentsEmptyTitle: "Belum ada dokumen",
     documentsEmptyDescription:
       "Belum ada notulensi atau lampiran pada kegiatan ini.",
+    documentsManagerEmptyDescription:
+      "Catat notulensi rapat atau unggah berkas lampiran untuk dibagikan kepada peserta.",
     setlistLabel: "Setlist (opsional)",
     noSetlistOption: "Tanpa Setlist",
     songUnit: "lagu",
