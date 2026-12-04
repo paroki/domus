@@ -18,6 +18,7 @@ import (
 	"github.com/paroki/domus/ent/lookup"
 	"github.com/paroki/domus/ent/organization"
 	"github.com/paroki/domus/ent/paroki"
+	"github.com/paroki/domus/ent/place"
 	"github.com/paroki/domus/ent/tenant"
 	"github.com/paroki/domus/ent/tenantmember"
 	"github.com/paroki/domus/ent/umat"
@@ -372,6 +373,9 @@ func (r *Repository) HasParokiChildren(ctx context.Context, parokiID uuid.UUID) 
 		return has, err
 	}
 	if has, err := r.client.Event.Query().Where(event.ParokiIDEQ(parokiID), event.DeletedAtIsNil()).Exist(ctx); err != nil || has {
+		return has, err
+	}
+	if has, err := r.client.Place.Query().Where(place.ParokiIDEQ(parokiID), place.DeletedAtIsNil()).Exist(ctx); err != nil || has {
 		return has, err
 	}
 	if has, err := r.client.AgentSession.Query().Where(agentsession.ParokiIDEQ(parokiID), agentsession.DeletedAtIsNil()).Exist(ctx); err != nil || has {

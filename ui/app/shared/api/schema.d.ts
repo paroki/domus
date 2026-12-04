@@ -3333,6 +3333,7 @@ export interface components {
       locationUrl?: string;
       note?: string;
       orgId?: string;
+      placeId?: string;
       recurrence?: components["schemas"]["domain.EventRecurrenceInput"];
       rsvpDeadline?: string;
       rsvpEnabled?: boolean;
@@ -3684,6 +3685,16 @@ export interface components {
       type?: string;
       viewUrl?: string;
     };
+    "domain.EventPlaceSummary": {
+      address?: string;
+      deleted?: boolean;
+      id?: string;
+      latitude?: number;
+      longitude?: number;
+      mapUrl?: string;
+      name?: string;
+      radiusMeters?: number;
+    };
     "domain.EventRSVPResponse": {
       createdAt?: string;
       email?: string;
@@ -3742,6 +3753,8 @@ export interface components {
       orgJenis?: string;
       orgName?: string;
       parokiId?: string;
+      place?: components["schemas"]["domain.EventPlaceSummary"];
+      placeId?: string;
       recurrenceFreq?: string;
       recurrenceInterval?: number;
       recurrenceUntil?: string;
@@ -4993,6 +5006,7 @@ export interface components {
       clearDaftarLaguId?: boolean;
       clearLocationUrl?: boolean;
       clearNote?: boolean;
+      clearPlaceId?: boolean;
       clearRsvpDeadline?: boolean;
       coverS3Key?: string;
       coverUrl?: string;
@@ -5003,6 +5017,7 @@ export interface components {
       location?: string;
       locationUrl?: string;
       note?: string;
+      placeId?: string;
       rsvpDeadline?: string;
       rsvpEnabled?: boolean;
       /** @enum {string} */

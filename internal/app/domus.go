@@ -21,6 +21,7 @@ import (
 	"github.com/paroki/domus/internal/klerus"
 	"github.com/paroki/domus/internal/liturgi"
 	"github.com/paroki/domus/internal/org"
+	"github.com/paroki/domus/internal/place"
 	"github.com/paroki/domus/internal/platform/authx"
 	"github.com/paroki/domus/internal/platform/authz"
 	"github.com/paroki/domus/internal/platform/crypt"
@@ -233,6 +234,9 @@ func wireFeatures(
 	umatFeature.SetOrgInUseChecker(orgFeature.HasActiveJabatanByUmat)
 	userFeature.SetInviteJoiner(orgFeature)
 	eventFeature := event.New(db, enforcer, userFeature, orgFeature, rc.eventCfg, event.WithRef(refFeature), event.WithTenant(tenantFeature), event.WithPublicURL(rc.cfg.PublicURL))
+	placeFeature := place.New(db, enforcer, userFeature, orgFeature)
+	placeFeature.SetEventInUseChecker(eventFeature.HasPublicEventUsingPlace)
+	eventFeature.SetPlaceReader(eventPlaceAdapter{places: placeFeature})
 	liturgiFeature := liturgi.New(db, enforcer, userFeature, orgFeature, eventFeature, liturgi.WithCantus(cantusFeature), liturgi.WithRef(refFeature), liturgi.WithTenant(tenantFeature), liturgi.WithPublicURL(rc.cfg.PublicURL))
 	daftarLaguFeature := daftarlagu.New(db, enforcer, userFeature, orgFeature, cantusFeature)
 	daftarLaguFeature.SetMusicLeaderChecker(liturgiFeature.CanManageDaftarLagu)
@@ -252,6 +256,7 @@ func wireFeatures(
 		return daftarLaguFeature.IsCantusInUse(ctx, cantusID)
 	})
 	orgFeature.RegisterInUseChecker(eventFeature.IsOrgInUse)
+	orgFeature.RegisterInUseChecker(placeFeature.IsOrgInUse)
 	orgFeature.RegisterInUseChecker(liturgiFeature.IsOrgInUse)
 	orgFeature.RegisterInUseChecker(daftarLaguFeature.IsOrgInUse)
 
@@ -291,7 +296,7 @@ func wireFeatures(
 		userFeature.Require(seed.PermMasterData, authz.ActionWrite),
 	)
 
-	if err := authz.RegisterFeatures(ctx, enforcer, userFeature, refFeature, klerusFeature, tenantFeature, orgFeature, eventFeature, liturgiFeature, daftarLaguFeature, umatFeature, cantusFeature, agentFeature, seedFeature); err != nil {
+	if err := authz.RegisterFeatures(ctx, enforcer, userFeature, refFeature, klerusFeature, tenantFeature, orgFeature, eventFeature, placeFeature, liturgiFeature, daftarLaguFeature, umatFeature, cantusFeature, agentFeature, seedFeature); err != nil {
 		return nil, nil, nil, nil, fmt.Errorf("register authz features: %w", err)
 	}
 	setting.RegisterFeatures(settingStore, userFeature, refFeature, orgFeature, eventFeature, cantusFeature, umatFeature, agentFeature)
@@ -321,6 +326,7 @@ func wireFeatures(
 		tenantFeature,
 		orgFeature,
 		eventFeature,
+		placeFeature,
 		liturgiFeature,
 		daftarLaguFeature,
 		umatFeature,
@@ -330,6 +336,29 @@ func wireFeatures(
 		seedFeature,
 	}
 	return features, eventFeature, liturgiFeature, waCoordinator, nil
+}
+
+type eventPlaceAdapter struct {
+	places *place.Feature
+}
+
+func (a eventPlaceAdapter) GetPlaceForEvent(ctx context.Context, p authx.Principal, placeID uuid.UUID, includeDeleted bool) (*event.PlaceInfo, error) {
+	pl, err := a.places.GetPlaceForEvent(ctx, p, placeID, includeDeleted)
+	if err != nil {
+		return nil, err
+	}
+	return &event.PlaceInfo{
+		ID:           pl.ID,
+		OrgID:        pl.OrgID,
+		Visibility:   pl.Visibility,
+		Name:         pl.Name,
+		Address:      pl.Address,
+		Latitude:     pl.Latitude,
+		Longitude:    pl.Longitude,
+		RadiusMeters: pl.RadiusMeters,
+		MapURL:       pl.MapURL,
+		Deleted:      pl.DeletedAt != nil,
+	}, nil
 }
 
 func startTrackedScheduler(

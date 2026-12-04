@@ -44,6 +44,10 @@ const (
 
 // Re-export read-only DTO types and errors for downstream features.
 type (
+	PlaceInfo   = service.PlaceInfo
+	PlaceReader = service.PlaceReader
+)
+type (
 	Event                    = domain.EventResponse
 	EventAttachment          = domain.EventAttachment
 	UploadEventMediaResponse = domain.UploadEventMediaResponse
@@ -368,6 +372,16 @@ func (f *Feature) SetLiturgiRecipientReader(fn func(ctx context.Context, eventID
 // SetDaftarLaguReader wires a callback validating a daftarLaguId in parokiID and returning its title.
 func (f *Feature) SetDaftarLaguReader(fn func(ctx context.Context, parokiID, daftarLaguID uuid.UUID) (string, error)) {
 	f.service.SetDaftarLaguReader(fn)
+}
+
+// SetPlaceReader wires the PlaceReader used to validate and resolve linked places.
+func (f *Feature) SetPlaceReader(r PlaceReader) {
+	f.service.SetPlaceReader(r)
+}
+
+// HasPublicEventUsingPlace reports whether any non-deleted public Event in parokiID references placeID.
+func (f *Feature) HasPublicEventUsingPlace(ctx context.Context, parokiID, placeID uuid.UUID) (bool, error) {
+	return f.service.HasPublicEventUsingPlace(ctx, parokiID, placeID)
 }
 
 // IsOrgInUse reports whether any non-deleted Event references orgID.

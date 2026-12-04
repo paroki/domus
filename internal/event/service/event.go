@@ -2,6 +2,8 @@ package service
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"regexp"
 	"strings"
 	"time"
@@ -12,6 +14,7 @@ import (
 	"github.com/paroki/domus/internal/event/domain"
 	"github.com/paroki/domus/internal/event/repo"
 	"github.com/paroki/domus/internal/platform/authx"
+	"github.com/paroki/domus/internal/platform/errx"
 )
 
 var (
@@ -256,6 +259,9 @@ func (s *Service) GetEvent(ctx context.Context, p authx.Principal, eventID uuid.
 
 	res := s.toEventResponse(row, info, myRole, canManage, canRsvp, time.Now().UTC())
 	s.populateDaftarLaguTitle(ctx, p.ParokiID, &res)
+	if err := s.populateEventPlace(ctx, p, &res); err != nil {
+		return domain.EventResponse{}, err
+	}
 	if canRsvp {
 		counts, err := s.repo.GetRSVPSummary(ctx, p.ParokiID, row.ID, row.OrgID)
 		if err != nil {
@@ -395,6 +401,28 @@ func (s *Service) CreateEvent(ctx context.Context, p authx.Principal, req domain
 		return domain.EventResponse{}, err
 	}
 
+	location := trimOptString(req.Location)
+	var placeID *uuid.UUID
+	var attachedPlace *PlaceInfo
+	if req.PlaceID != nil && *req.PlaceID != uuid.Nil {
+		attachedPlace, err = s.validateEventPlace(ctx, p, *req.PlaceID, orgID, vis, false)
+		if err != nil {
+			return domain.EventResponse{}, err
+		}
+		pid := *req.PlaceID
+		placeID = &pid
+		if location == nil || *location == "" {
+			if name := strings.TrimSpace(attachedPlace.Name); name != "" {
+				location = &name
+			}
+		}
+		if locationURL == nil || *locationURL == "" {
+			if snapURL := placeSnapshotMapURL(attachedPlace); snapURL != nil {
+				locationURL = snapURL
+			}
+		}
+	}
+
 	baseInput := repo.CreateEventInput{
 		ParokiID:     p.ParokiID,
 		OrgID:        orgID,
@@ -403,8 +431,9 @@ func (s *Service) CreateEvent(ctx context.Context, p authx.Principal, req domain
 		Jenis:        jenis,
 		Description:  trimOptString(req.Description),
 		Note:         trimOptString(req.Note),
-		Location:     trimOptString(req.Location),
+		Location:     location,
 		LocationURL:  locationURL,
+		PlaceID:      placeID,
 		CoverURL:     coverURL,
 		CoverS3Key:   coverS3Key,
 		Attachments:  attachments,
@@ -424,6 +453,9 @@ func (s *Service) CreateEvent(ctx context.Context, p authx.Principal, req domain
 		s.notifyEventCreated(ctx, p.UserID, created)
 		res := s.toEventResponse(created, info, myRole, true, canRsvp, time.Now().UTC())
 		res.DaftarLaguTitle = daftarLaguTitle
+		if attachedPlace != nil {
+			res.Place = toEventPlaceSummary(attachedPlace)
+		}
 		return res, nil
 	}
 
@@ -440,6 +472,9 @@ func (s *Service) CreateEvent(ctx context.Context, p authx.Principal, req domain
 
 	res := s.toEventResponse(createdRows[0], info, myRole, true, canRsvp, time.Now().UTC())
 	res.DaftarLaguTitle = daftarLaguTitle
+	if attachedPlace != nil {
+		res.Place = toEventPlaceSummary(attachedPlace)
+	}
 	return res, nil
 }
 
@@ -481,6 +516,10 @@ func (s *Service) UpdateEvent(ctx context.Context, p authx.Principal, eventID uu
 		if req.Visibility != nil && *req.Visibility != string(event.VisibilityPublic) {
 			return domain.EventResponse{}, domain.ValidationError("visibility", "PAROKI_EVENT_PUBLIC_ONLY", "Parish-level events must have public visibility.")
 		}
+	}
+
+	if req.PlaceID != nil && req.ClearPlaceID != nil && *req.ClearPlaceID {
+		return domain.EventResponse{}, domain.ValidationError("placeId", "CONFLICTING_PLACE_UPDATE", "Cannot specify both placeId and clearPlaceId.")
 	}
 
 	in := repo.UpdateEventInput{
@@ -592,14 +631,41 @@ func (s *Service) UpdateEvent(ctx context.Context, p authx.Principal, eventID uu
 		return domain.EventResponse{}, err
 	}
 
+	effVis := existing.Visibility
+	if in.Visibility != nil {
+		effVis = *in.Visibility
+	}
+
+	clearPlaceID := req.ClearPlaceID != nil && *req.ClearPlaceID
+	var attachedPlace *PlaceInfo
+	if clearPlaceID {
+		in.ClearPlaceID = true
+	} else if req.PlaceID != nil && *req.PlaceID != uuid.Nil {
+		samePlace := existing.PlaceID != nil && *existing.PlaceID == *req.PlaceID
+		attachedPlace, err = s.validateEventPlace(ctx, p, *req.PlaceID, existing.OrgID, effVis, samePlace)
+		if err != nil {
+			return domain.EventResponse{}, err
+		}
+		pid := *req.PlaceID
+		in.PlaceID = &pid
+	}
+
 	var updated *ent.Event
 	var notifyPairs []seriesUpdatePair
 	if scope == "future" && existing.SeriesID != nil {
-		updated, notifyPairs, err = s.updateFutureSeries(ctx, p.ParokiID, existing, req, in, effStart, effEnd, effDeadline)
+		updated, notifyPairs, err = s.updateFutureSeries(ctx, p, existing, req, in, effStart, effEnd, effDeadline, attachedPlace)
 		if err != nil {
 			return domain.EventResponse{}, err
 		}
 	} else {
+		if !clearPlaceID && in.PlaceID == nil && effVis == event.VisibilityPublic && existing.PlaceID != nil && *existing.PlaceID != uuid.Nil {
+			if err := s.validateExistingPlaceForPublicVisibility(ctx, p, *existing.PlaceID); err != nil {
+				return domain.EventResponse{}, err
+			}
+		}
+		if attachedPlace != nil && (existing.PlaceID == nil || *existing.PlaceID != attachedPlace.ID) {
+			applyPlaceSnapshotToUpdate(req, &in, attachedPlace)
+		}
 		updated, err = s.repo.UpdateEvent(ctx, eventID, in)
 		if err != nil {
 			return domain.EventResponse{}, err
@@ -622,6 +688,9 @@ func (s *Service) UpdateEvent(ctx context.Context, p authx.Principal, eventID uu
 
 	res := s.toEventResponse(updated, info, myRole, true, true, time.Now().UTC())
 	s.populateDaftarLaguTitle(ctx, p.ParokiID, &res)
+	if err := s.populateEventPlace(ctx, p, &res); err != nil {
+		return domain.EventResponse{}, err
+	}
 	return res, nil
 }
 
@@ -787,6 +856,7 @@ func (s *Service) toEventResponse(row *ent.Event, info OrgInfo, myRole *string, 
 		Note:               row.Note,
 		Location:           row.Location,
 		LocationURL:        row.LocationURL,
+		PlaceID:            row.PlaceID,
 		CoverURL:           coverURL,
 		CoverS3Key:         row.CoverS3Key,
 		Attachments:        attachments,
@@ -974,13 +1044,15 @@ type seriesUpdatePair struct {
 
 func (s *Service) updateFutureSeries(
 	ctx context.Context,
-	parokiID uuid.UUID,
+	p authx.Principal,
 	existing *ent.Event,
 	req domain.UpdateEventRequest,
 	baseIn repo.UpdateEventInput,
 	effStart, effEnd time.Time,
 	effDeadline *time.Time,
+	attachedPlace *PlaceInfo,
 ) (*ent.Event, []seriesUpdatePair, error) {
+	parokiID := p.ParokiID
 	futureRows, err := s.repo.ListFutureSeriesEvents(ctx, parokiID, *existing.SeriesID, existing.StartAt)
 	if err != nil {
 		return nil, nil, err
@@ -1049,6 +1121,19 @@ func (s *Service) updateFutureSeries(
 			}
 			if err := validateTimeRange(rowStartEff, rowEndEff, rowDeadlineEff); err != nil {
 				return err
+			}
+
+			rowEffVis := row.Visibility
+			if rowIn.Visibility != nil {
+				rowEffVis = *rowIn.Visibility
+			}
+			if !rowIn.ClearPlaceID && rowIn.PlaceID == nil && rowEffVis == event.VisibilityPublic && row.PlaceID != nil && *row.PlaceID != uuid.Nil {
+				if err := s.validateExistingPlaceForPublicVisibility(ctx, p, *row.PlaceID); err != nil {
+					return err
+				}
+			}
+			if attachedPlace != nil && (row.PlaceID == nil || *row.PlaceID != attachedPlace.ID) {
+				applyPlaceSnapshotToUpdate(req, &rowIn, attachedPlace)
 			}
 
 			updated, err := txRepo.UpdateEvent(ctx, row.ID, rowIn)
@@ -1120,4 +1205,150 @@ func (s *Service) populateDaftarLaguTitles(ctx context.Context, parokiID uuid.UU
 		cache[*id] = titlePtr
 		events[i].DaftarLaguTitle = titlePtr
 	}
+}
+
+func (s *Service) validateEventPlace(
+	ctx context.Context,
+	p authx.Principal,
+	placeID uuid.UUID,
+	eventOrgID *uuid.UUID,
+	vis event.Visibility,
+	includeDeleted bool,
+) (*PlaceInfo, error) {
+	if s.places == nil || placeID == uuid.Nil {
+		return nil, domain.ValidationError("placeId", "NOT_FOUND", "Place not found.")
+	}
+	placeInfo, err := s.places.GetPlaceForEvent(ctx, p, placeID, includeDeleted)
+	if err != nil {
+		if isNotFound(err) {
+			return nil, domain.ValidationError("placeId", "NOT_FOUND", "Place not found.")
+		}
+		if isForbidden(err) {
+			return nil, domain.ErrForbidden
+		}
+		return nil, err
+	}
+	if placeInfo == nil {
+		return nil, domain.ValidationError("placeId", "NOT_FOUND", "Place not found.")
+	}
+	if eventOrgID == nil {
+		if placeInfo.OrgID != nil {
+			return nil, domain.ValidationError("placeId", "PLACE_SCOPE_MISMATCH", "Parish-wide events can only attach parish-wide places.")
+		}
+	} else if placeInfo.OrgID != nil && *placeInfo.OrgID != *eventOrgID {
+		return nil, domain.ValidationError("placeId", "PLACE_SCOPE_MISMATCH", "Organization events can only attach parish-wide places or places owned by the same organization.")
+	}
+	if vis == event.VisibilityPublic && placeInfo.Visibility == "private" {
+		return nil, domain.ValidationError("placeId", "PRIVATE_PLACE_ON_PUBLIC_EVENT", "Public events cannot attach a private place.")
+	}
+	return placeInfo, nil
+}
+
+func (s *Service) validateExistingPlaceForPublicVisibility(ctx context.Context, p authx.Principal, placeID uuid.UUID) error {
+	if s.places == nil || placeID == uuid.Nil {
+		return nil
+	}
+	placeInfo, err := s.places.GetPlaceForEvent(ctx, p, placeID, true)
+	if err != nil {
+		if isNotFound(err) {
+			return nil
+		}
+		if isForbidden(err) {
+			return domain.ValidationError("visibility", "PRIVATE_PLACE_ON_PUBLIC_EVENT", "Public events cannot attach a private place.")
+		}
+		return err
+	}
+	if placeInfo != nil && placeInfo.Visibility == "private" {
+		return domain.ValidationError("visibility", "PRIVATE_PLACE_ON_PUBLIC_EVENT", "Public events cannot attach a private place.")
+	}
+	return nil
+}
+
+func (s *Service) populateEventPlace(ctx context.Context, p authx.Principal, ev *domain.EventResponse) error {
+	if ev == nil || ev.PlaceID == nil || *ev.PlaceID == uuid.Nil || s.places == nil {
+		return nil
+	}
+	placeInfo, err := s.places.GetPlaceForEvent(ctx, p, *ev.PlaceID, true)
+	if err != nil {
+		if isNotFound(err) || isForbidden(err) {
+			return nil
+		}
+		return err
+	}
+	if placeInfo == nil {
+		return nil
+	}
+	if placeInfo.Visibility == "private" {
+		if placeInfo.OrgID == nil || s.orgs == nil {
+			return nil
+		}
+		isMem, err := s.orgs.IsMember(ctx, *placeInfo.OrgID, p.UserID)
+		if err != nil {
+			return err
+		}
+		if !isMem {
+			return nil
+		}
+	}
+	ev.Place = toEventPlaceSummary(placeInfo)
+	return nil
+}
+
+func applyPlaceSnapshotToUpdate(req domain.UpdateEventRequest, in *repo.UpdateEventInput, placeInfo *PlaceInfo) {
+	if req.Location == nil {
+		if name := strings.TrimSpace(placeInfo.Name); name != "" {
+			in.Location = &name
+		}
+	}
+	if req.LocationURL == nil && (req.ClearLocationUrl == nil || !*req.ClearLocationUrl) {
+		if snapURL := placeSnapshotMapURL(placeInfo); snapURL != nil {
+			in.LocationURL = snapURL
+			in.ClearLocationURL = false
+		} else {
+			in.LocationURL = nil
+			in.ClearLocationURL = true
+		}
+	}
+}
+
+func placeSnapshotMapURL(p *PlaceInfo) *string {
+	if p == nil {
+		return nil
+	}
+	if p.MapURL != nil {
+		if u := strings.TrimSpace(*p.MapURL); u != "" {
+			return &u
+		}
+	}
+	if p.Latitude != nil && p.Longitude != nil {
+		u := fmt.Sprintf("https://www.google.com/maps/search/?api=1&query=%.6f,%.6f", *p.Latitude, *p.Longitude)
+		return &u
+	}
+	return nil
+}
+
+func toEventPlaceSummary(p *PlaceInfo) *domain.EventPlaceSummary {
+	if p == nil {
+		return nil
+	}
+	return &domain.EventPlaceSummary{
+		ID:           p.ID,
+		Name:         p.Name,
+		Address:      p.Address,
+		Latitude:     p.Latitude,
+		Longitude:    p.Longitude,
+		RadiusMeters: p.RadiusMeters,
+		MapURL:       p.MapURL,
+		Deleted:      p.Deleted,
+	}
+}
+
+func isNotFound(err error) bool {
+	var ex *errx.Error
+	return errors.As(err, &ex) && ex.Kind == errx.KindNotFound
+}
+
+func isForbidden(err error) bool {
+	var ex *errx.Error
+	return errors.As(err, &ex) && ex.Kind == errx.KindForbidden
 }

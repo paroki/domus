@@ -52,6 +52,18 @@ type EventRecurrenceInput struct {
 	Until    *time.Time `json:"until,omitempty"`
 }
 
+// EventPlaceSummary is a compact read-only summary of a linked Place on EventResponse.
+type EventPlaceSummary struct {
+	ID           uuid.UUID `json:"id"`
+	Name         string    `json:"name"`
+	Address      *string   `json:"address,omitempty"`
+	Latitude     *float64  `json:"latitude,omitempty"`
+	Longitude    *float64  `json:"longitude,omitempty"`
+	RadiusMeters int       `json:"radiusMeters"`
+	MapURL       *string   `json:"mapUrl,omitempty"`
+	Deleted      bool      `json:"deleted"`
+}
+
 // EventResponse is the public API representation of an Event.
 type EventResponse struct {
 	ID                 uuid.UUID                 `json:"id"`
@@ -67,6 +79,8 @@ type EventResponse struct {
 	Note               *string                   `json:"note,omitempty"`
 	Location           *string                   `json:"location,omitempty"`
 	LocationURL        *string                   `json:"locationUrl,omitempty"`
+	PlaceID            *uuid.UUID                `json:"placeId,omitempty"`
+	Place              *EventPlaceSummary        `json:"place,omitempty"`
 	CoverURL           *string                   `json:"coverUrl,omitempty"`
 	CoverS3Key         *string                   `json:"coverS3Key,omitempty"`
 	Attachments        []EventAttachment         `json:"attachments,omitempty"`
@@ -127,6 +141,7 @@ type CreateEventRequest struct {
 	Note         *string               `json:"note,omitempty"`
 	Location     *string               `json:"location,omitempty"`
 	LocationURL  *string               `json:"locationUrl,omitempty"`
+	PlaceID      *uuid.UUID            `json:"placeId,omitempty"`
 	CoverURL     *string               `json:"coverUrl,omitempty"`
 	CoverS3Key   *string               `json:"coverS3Key,omitempty"`
 	Attachments  []EventAttachment     `json:"attachments,omitempty"`
@@ -149,6 +164,8 @@ type UpdateEventRequest struct {
 	Location          *string            `json:"location,omitempty"`
 	LocationURL       *string            `json:"locationUrl,omitempty"`
 	ClearLocationUrl  *bool              `json:"clearLocationUrl,omitempty"`
+	PlaceID           *uuid.UUID         `json:"placeId,omitempty"`
+	ClearPlaceID      *bool              `json:"clearPlaceId,omitempty"`
 	CoverURL          *string            `json:"coverUrl,omitempty"`
 	CoverS3Key        *string            `json:"coverS3Key,omitempty"`
 	ClearCover        *bool              `json:"clearCover,omitempty"`

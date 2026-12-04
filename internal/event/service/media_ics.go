@@ -342,6 +342,9 @@ func (s *Service) BuildEventICS(ctx context.Context, p authx.Principal, eventID 
 	if ev.Location != nil && strings.TrimSpace(*ev.Location) != "" {
 		lines = append(lines, "LOCATION:"+escapeICSText(strings.TrimSpace(*ev.Location)))
 	}
+	if ev.Place != nil && ev.Place.Latitude != nil && ev.Place.Longitude != nil {
+		lines = append(lines, fmt.Sprintf("GEO:%.6f;%.6f", *ev.Place.Latitude, *ev.Place.Longitude))
+	}
 	if ev.LocationURL != nil && strings.TrimSpace(*ev.LocationURL) != "" {
 		lines = append(lines, "URL:"+strings.TrimSpace(*ev.LocationURL))
 	}

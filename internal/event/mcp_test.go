@@ -17,6 +17,8 @@ import (
 	"github.com/paroki/domus/internal/event"
 	"github.com/paroki/domus/internal/org"
 	orgdomain "github.com/paroki/domus/internal/org/domain"
+	"github.com/paroki/domus/internal/place"
+	placedomain "github.com/paroki/domus/internal/place/domain"
 	"github.com/paroki/domus/internal/platform/authz"
 	"github.com/paroki/domus/internal/ref"
 	refdomain "github.com/paroki/domus/internal/ref/domain"
@@ -36,6 +38,7 @@ type EventMCPSuite struct {
 	userFeature  *user.Feature
 	refFeature   *ref.Feature
 	orgFeature   *org.Feature
+	placeFeature *place.Feature
 	eventFeature *event.Feature
 	fiberApp     *fiber.App
 }
@@ -75,12 +78,16 @@ func (s *EventMCPSuite) SetupTest() {
 	s.orgFeature = org.New(s.client, s.enforcer, s.userFeature, s.refFeature, orgCfg, org.WithTenant(tenantFeature))
 	s.userFeature.SetInviteJoiner(s.orgFeature)
 	s.eventFeature = event.New(s.client, s.enforcer, s.userFeature, s.orgFeature, eventCfg, event.WithRef(s.refFeature), event.WithTenant(tenantFeature))
+	s.placeFeature = place.New(s.client, s.enforcer, s.userFeature, s.orgFeature)
+	s.placeFeature.SetEventInUseChecker(s.eventFeature.HasPublicEventUsingPlace)
+	s.eventFeature.SetPlaceReader(testEventPlaceAdapter{places: s.placeFeature})
+	s.orgFeature.RegisterInUseChecker(s.placeFeature.IsOrgInUse)
 
 	ctx := context.Background()
-	s.Require().NoError(authz.RegisterFeatures(ctx, s.enforcer, s.userFeature, s.refFeature, tenantFeature, s.orgFeature, s.eventFeature))
+	s.Require().NoError(authz.RegisterFeatures(ctx, s.enforcer, s.userFeature, s.refFeature, tenantFeature, s.orgFeature, s.eventFeature, s.placeFeature))
 	s.Require().NoError(s.userFeature.Bootstrap(ctx))
 
-	s.fiberApp = app.GetFiber(app.Config{}, slog.New(slog.DiscardHandler), s.userFeature, s.refFeature, tenantFeature, s.orgFeature, s.eventFeature)
+	s.fiberApp = app.GetFiber(app.Config{}, slog.New(slog.DiscardHandler), s.userFeature, s.refFeature, tenantFeature, s.orgFeature, s.eventFeature, s.placeFeature)
 }
 
 func (s *EventMCPSuite) loginCookies(email string) []*http.Cookie {
@@ -688,4 +695,65 @@ func (s *EventMCPSuite) TestEventMCPTools_ParishEventAndTimezone() {
 	s.Contains(richUpdateBody, `"note":"Notulensi final disetujui"`)
 	s.NotContains(richUpdateBody, "https://cdn.example.com/liturgi.jpg")
 	s.NotContains(richUpdateBody, "https://maps.example.com/paroki")
+
+	// MCP event_create with placeId, event_get returning place, and event_update with clearPlaceId.
+	var createdPlace struct{ Data placedomain.PlaceResponse }
+	lat, lng := -8.651234, 115.219876
+	s.Equal(http.StatusCreated, s.apiJSON(http.MethodPost, "/api/places", placedomain.CreatePlaceRequest{
+		Visibility: "public",
+		Name:       "Kapel MCP",
+		Latitude:   &lat,
+		Longitude:  &lng,
+	}, padminCookies, parokiID, &createdPlace))
+
+	day5 := baseDay.AddDate(0, 0, 21).Format("2006-01-02")
+	_, placeCreateBody := s.mcpPost(padminSess, padminCookies, parokiID, map[string]any{
+		"jsonrpc": "2.0",
+		"id":      12,
+		"method":  "tools/call",
+		"params": map[string]any{
+			"name": "event_create",
+			"arguments": map[string]any{
+				"title":   "Ibadat Kapel MCP",
+				"placeId": createdPlace.Data.ID.String(),
+				"startAt": day5 + "T18:00:00",
+				"endAt":   day5 + "T19:00:00",
+			},
+		},
+	})
+	s.Contains(placeCreateBody, `"placeId":"`+createdPlace.Data.ID.String()+`"`)
+	s.Contains(placeCreateBody, `"location":"Kapel MCP"`)
+
+	var placeSearch struct{ Data []event.Event }
+	s.Equal(http.StatusOK, s.apiJSON(http.MethodPost, "/api/events/search", map[string]any{
+		"q": "Ibadat Kapel MCP",
+	}, padminCookies, parokiID, &placeSearch))
+	s.Require().Len(placeSearch.Data, 1)
+	placeEvID := placeSearch.Data[0].ID.String()
+
+	_, placeGetBody := s.mcpPost(padminSess, padminCookies, parokiID, map[string]any{
+		"jsonrpc": "2.0",
+		"id":      13,
+		"method":  "tools/call",
+		"params": map[string]any{
+			"name":      "event_get",
+			"arguments": map[string]any{"eventId": placeEvID},
+		},
+	})
+	s.Contains(placeGetBody, `"name":"Kapel MCP"`)
+
+	_, placeClearBody := s.mcpPost(padminSess, padminCookies, parokiID, map[string]any{
+		"jsonrpc": "2.0",
+		"id":      14,
+		"method":  "tools/call",
+		"params": map[string]any{
+			"name": "event_update",
+			"arguments": map[string]any{
+				"eventId":      placeEvID,
+				"clearPlaceId": true,
+			},
+		},
+	})
+	s.NotContains(placeClearBody, `"placeId"`)
+	s.Contains(placeClearBody, `"location":"Kapel MCP"`)
 }

@@ -53,6 +53,25 @@ type ParokiReader interface {
 	HasActiveLookup(ctx context.Context, parokiID uuid.UUID, category, code string) (bool, error)
 }
 
+// PlaceInfo holds read-only place metadata needed by the event service.
+type PlaceInfo struct {
+	ID           uuid.UUID
+	OrgID        *uuid.UUID
+	Visibility   string
+	Name         string
+	Address      *string
+	Latitude     *float64
+	Longitude    *float64
+	RadiusMeters int
+	MapURL       *string
+	Deleted      bool
+}
+
+// PlaceReader reads place metadata for event attachment, snapshot, and display.
+type PlaceReader interface {
+	GetPlaceForEvent(ctx context.Context, p authx.Principal, placeID uuid.UUID, includeDeleted bool) (*PlaceInfo, error)
+}
+
 // NotificationPayload describes a notification dispatched by event triggers and reminders.
 type NotificationPayload struct {
 	Title string
@@ -83,6 +102,7 @@ type Service struct {
 	enforcer          *authz.Enforcer
 	orgs              OrgReader
 	parokis           ParokiReader
+	places            PlaceReader
 	notifier          Notifier
 	liturgiRecipients func(ctx context.Context, eventID uuid.UUID) ([]uuid.UUID, error)
 	daftarLaguReader  func(ctx context.Context, parokiID, daftarLaguID uuid.UUID) (string, error)
@@ -118,6 +138,11 @@ func (s *Service) SetLiturgiRecipientReader(fn func(ctx context.Context, eventID
 // SetDaftarLaguReader wires a callback validating a daftarLaguId in parokiID and returning its title.
 func (s *Service) SetDaftarLaguReader(fn func(ctx context.Context, parokiID, daftarLaguID uuid.UUID) (string, error)) {
 	s.daftarLaguReader = fn
+}
+
+// SetPlaceReader wires the PlaceReader used to validate and resolve linked places.
+func (s *Service) SetPlaceReader(r PlaceReader) {
+	s.places = r
 }
 
 // SetS3Client wires or hot-reloads the S3 object storage client.
@@ -205,4 +230,9 @@ func (s *Service) isLiturgiAdmin(ctx context.Context, p authx.Principal) (bool, 
 // IsOrgInUse reports whether any non-deleted Event references orgID.
 func (s *Service) IsOrgInUse(ctx context.Context, orgID uuid.UUID) (bool, error) {
 	return s.repo.IsOrgInUse(ctx, orgID)
+}
+
+// HasPublicEventUsingPlace reports whether any non-deleted public Event in parokiID references placeID.
+func (s *Service) HasPublicEventUsingPlace(ctx context.Context, parokiID, placeID uuid.UUID) (bool, error) {
+	return s.repo.HasPublicEventUsingPlace(ctx, parokiID, placeID)
 }

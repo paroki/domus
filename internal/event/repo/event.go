@@ -24,6 +24,7 @@ type CreateEventInput struct {
 	Note               *string
 	Location           *string
 	LocationURL        *string
+	PlaceID            *uuid.UUID
 	CoverURL           *string
 	CoverS3Key         *string
 	Attachments        []schema.EventAttachmentItem
@@ -245,6 +246,9 @@ func (r *Repository) buildEventCreate(in CreateEventInput) *ent.EventCreate {
 	if in.DaftarLaguID != nil && *in.DaftarLaguID != uuid.Nil {
 		q.SetDaftarLaguID(*in.DaftarLaguID)
 	}
+	if in.PlaceID != nil && *in.PlaceID != uuid.Nil {
+		q.SetPlaceID(*in.PlaceID)
+	}
 	return q
 }
 
@@ -315,6 +319,8 @@ type UpdateEventInput struct {
 	Status            *event.Status
 	DaftarLaguID      *uuid.UUID
 	ClearDaftarLaguID bool
+	PlaceID           *uuid.UUID
+	ClearPlaceID      bool
 }
 
 // UpdateEvent updates an existing Event row.
@@ -412,6 +418,11 @@ func (r *Repository) UpdateEvent(ctx context.Context, eventID uuid.UUID, in Upda
 	} else if in.DaftarLaguID != nil && *in.DaftarLaguID != uuid.Nil {
 		q.SetDaftarLaguID(*in.DaftarLaguID)
 	}
+	if in.ClearPlaceID {
+		q.ClearPlaceID()
+	} else if in.PlaceID != nil && *in.PlaceID != uuid.Nil {
+		q.SetPlaceID(*in.PlaceID)
+	}
 	return q.Save(ctx)
 }
 
@@ -434,4 +445,16 @@ func (r *Repository) SoftDeleteFutureSeriesEvents(ctx context.Context, parokiID,
 		SetDeletedAt(at.UTC()).
 		Save(ctx)
 	return err
+}
+
+// HasPublicEventUsingPlace reports whether any non-deleted public Event in parokiID references placeID.
+func (r *Repository) HasPublicEventUsingPlace(ctx context.Context, parokiID, placeID uuid.UUID) (bool, error) {
+	return r.client.Event.Query().
+		Where(
+			event.ParokiIDEQ(parokiID),
+			event.PlaceIDEQ(placeID),
+			event.VisibilityEQ(event.VisibilityPublic),
+			event.DeletedAtIsNil(),
+		).
+		Exist(ctx)
 }

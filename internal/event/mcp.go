@@ -2,6 +2,7 @@ package event
 
 import (
 	"context"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -38,6 +39,18 @@ type MCPEventRSVPSummary struct {
 	Unresponded        int    `json:"unresponded"`
 }
 
+// MCPEventPlaceSummary is the MCP-safe summary of a linked Place on MCPEvent.
+type MCPEventPlaceSummary struct {
+	ID           string   `json:"id"`
+	Name         string   `json:"name"`
+	Address      *string  `json:"address,omitempty"`
+	Latitude     *float64 `json:"latitude,omitempty"`
+	Longitude    *float64 `json:"longitude,omitempty"`
+	RadiusMeters int      `json:"radiusMeters"`
+	MapURL       *string  `json:"mapUrl,omitempty"`
+	Deleted      bool     `json:"deleted"`
+}
+
 // MCPEvent is the MCP-safe representation of an Event (UUIDs and timestamps as strings).
 type MCPEvent struct {
 	ID                 string                   `json:"id"`
@@ -53,6 +66,8 @@ type MCPEvent struct {
 	Note               *string                  `json:"note,omitempty"`
 	Location           *string                  `json:"location,omitempty"`
 	LocationURL        *string                  `json:"locationUrl,omitempty"`
+	PlaceID            *string                  `json:"placeId,omitempty"`
+	Place              *MCPEventPlaceSummary    `json:"place,omitempty"`
 	CoverURL           *string                  `json:"coverUrl,omitempty"`
 	CoverS3Key         *string                  `json:"coverS3Key,omitempty"`
 	Attachments        []domain.EventAttachment `json:"attachments,omitempty"`
@@ -121,6 +136,7 @@ type EventCreateInput struct {
 	Note         *string                  `json:"note,omitempty" jsonschema:"Optional event notes or meeting minutes"`
 	Location     *string                  `json:"location,omitempty"`
 	LocationURL  *string                  `json:"locationUrl,omitempty" jsonschema:"Optional http/https URL for event location or online meeting"`
+	PlaceID      *string                  `json:"placeId,omitempty" jsonschema:"Optional Place UUID to link to this event"`
 	CoverURL     *string                  `json:"coverUrl,omitempty" jsonschema:"Optional http/https cover image URL"`
 	CoverS3Key   *string                  `json:"coverS3Key,omitempty"`
 	Attachments  []domain.EventAttachment `json:"attachments,omitempty" jsonschema:"Optional list of up to 10 file/media attachments"`
@@ -143,6 +159,8 @@ type EventUpdateInput struct {
 	Location          *string                   `json:"location,omitempty"`
 	LocationURL       *string                   `json:"locationUrl,omitempty"`
 	ClearLocationUrl  *bool                     `json:"clearLocationUrl,omitempty"`
+	PlaceID           *string                   `json:"placeId,omitempty" jsonschema:"Optional Place UUID to link to this event"`
+	ClearPlaceID      *bool                     `json:"clearPlaceId,omitempty" jsonschema:"If true, unlink any attached Place"`
 	CoverURL          *string                   `json:"coverUrl,omitempty"`
 	CoverS3Key        *string                   `json:"coverS3Key,omitempty"`
 	ClearCover        *bool                     `json:"clearCover,omitempty"`
@@ -344,6 +362,15 @@ func (f *Feature) mcpEventCreate(ctx context.Context, _ *mcp.CallToolRequest, in
 		}
 	}
 
+	var placeID *uuid.UUID
+	if in.PlaceID != nil && strings.TrimSpace(*in.PlaceID) != "" {
+		parsed, err := uuid.Parse(strings.TrimSpace(*in.PlaceID))
+		if err != nil {
+			return nil, MCPEvent{}, httpx.BadRequest("Invalid place ID.")
+		}
+		placeID = &parsed
+	}
+
 	res, err := f.service.CreateEvent(ctx, p, domain.CreateEventRequest{
 		OrgID:        orgID,
 		Title:        in.Title,
@@ -352,6 +379,7 @@ func (f *Feature) mcpEventCreate(ctx context.Context, _ *mcp.CallToolRequest, in
 		Note:         in.Note,
 		Location:     in.Location,
 		LocationURL:  in.LocationURL,
+		PlaceID:      placeID,
 		CoverURL:     in.CoverURL,
 		CoverS3Key:   in.CoverS3Key,
 		Attachments:  in.Attachments,
@@ -388,6 +416,7 @@ func (f *Feature) mcpEventUpdate(ctx context.Context, _ *mcp.CallToolRequest, in
 		Location:          in.Location,
 		LocationURL:       in.LocationURL,
 		ClearLocationUrl:  in.ClearLocationUrl,
+		ClearPlaceID:      in.ClearPlaceID,
 		CoverURL:          in.CoverURL,
 		CoverS3Key:        in.CoverS3Key,
 		ClearCover:        in.ClearCover,
@@ -397,6 +426,13 @@ func (f *Feature) mcpEventUpdate(ctx context.Context, _ *mcp.CallToolRequest, in
 		ClearRsvpDeadline: in.ClearRsvpDeadline,
 		Status:            in.Status,
 		Scope:             in.Scope,
+	}
+	if in.PlaceID != nil && strings.TrimSpace(*in.PlaceID) != "" {
+		parsed, err := uuid.Parse(strings.TrimSpace(*in.PlaceID))
+		if err != nil {
+			return nil, MCPEvent{}, httpx.BadRequest("Invalid place ID.")
+		}
+		req.PlaceID = &parsed
 	}
 	if in.StartAt != nil {
 		t, err := parseMCPTimestampInLocation(*in.StartAt, loc, false)
@@ -539,6 +575,24 @@ func toMCPEvent(e domain.EventResponse, loc *time.Location) MCPEvent {
 		s := e.RecurrenceUntil.In(loc).Format(time.RFC3339)
 		recurrenceUntil = &s
 	}
+	var placeID *string
+	if e.PlaceID != nil {
+		s := e.PlaceID.String()
+		placeID = &s
+	}
+	var placeSummary *MCPEventPlaceSummary
+	if e.Place != nil {
+		placeSummary = &MCPEventPlaceSummary{
+			ID:           e.Place.ID.String(),
+			Name:         e.Place.Name,
+			Address:      e.Place.Address,
+			Latitude:     e.Place.Latitude,
+			Longitude:    e.Place.Longitude,
+			RadiusMeters: e.Place.RadiusMeters,
+			MapURL:       e.Place.MapURL,
+			Deleted:      e.Place.Deleted,
+		}
+	}
 	return MCPEvent{
 		ID:                 e.ID.String(),
 		ParokiID:           e.ParokiID.String(),
@@ -553,6 +607,8 @@ func toMCPEvent(e domain.EventResponse, loc *time.Location) MCPEvent {
 		Note:               e.Note,
 		Location:           e.Location,
 		LocationURL:        e.LocationURL,
+		PlaceID:            placeID,
+		Place:              placeSummary,
 		CoverURL:           e.CoverURL,
 		CoverS3Key:         e.CoverS3Key,
 		Attachments:        e.Attachments,

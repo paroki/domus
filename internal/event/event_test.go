@@ -20,6 +20,9 @@ import (
 	"github.com/paroki/domus/internal/event/domain"
 	"github.com/paroki/domus/internal/org"
 	orgdomain "github.com/paroki/domus/internal/org/domain"
+	"github.com/paroki/domus/internal/place"
+	placedomain "github.com/paroki/domus/internal/place/domain"
+	"github.com/paroki/domus/internal/platform/authx"
 	"github.com/paroki/domus/internal/platform/authz"
 	"github.com/paroki/domus/internal/platform/gowa"
 	"github.com/paroki/domus/internal/platform/s3x"
@@ -52,6 +55,7 @@ type EventFeatureSuite struct {
 	refFeature    *ref.Feature
 	tenantFeature *tenant.Feature
 	orgFeature    *org.Feature
+	placeFeature  *place.Feature
 	eventFeature  *event.Feature
 }
 
@@ -92,12 +96,39 @@ func (s *EventFeatureSuite) SetupTest() {
 	s.orgFeature = org.New(s.client, s.enforcer, s.userFeature, s.refFeature, orgCfg, org.WithTenant(s.tenantFeature))
 	s.userFeature.SetInviteJoiner(s.orgFeature)
 	s.eventFeature = event.New(s.client, s.enforcer, s.userFeature, s.orgFeature, eventCfg, event.WithRef(s.refFeature), event.WithTenant(s.tenantFeature))
+	s.placeFeature = place.New(s.client, s.enforcer, s.userFeature, s.orgFeature)
+	s.placeFeature.SetEventInUseChecker(s.eventFeature.HasPublicEventUsingPlace)
+	s.eventFeature.SetPlaceReader(testEventPlaceAdapter{places: s.placeFeature})
+	s.orgFeature.RegisterInUseChecker(s.placeFeature.IsOrgInUse)
 
 	ctx := context.Background()
-	s.Require().NoError(authz.RegisterFeatures(ctx, s.enforcer, s.userFeature, s.refFeature, s.tenantFeature, s.orgFeature, s.eventFeature))
+	s.Require().NoError(authz.RegisterFeatures(ctx, s.enforcer, s.userFeature, s.refFeature, s.tenantFeature, s.orgFeature, s.eventFeature, s.placeFeature))
 	s.Require().NoError(s.userFeature.Bootstrap(ctx))
 
-	s.WithFeatures(s.userFeature, s.refFeature, s.tenantFeature, s.orgFeature, s.eventFeature)
+	s.WithFeatures(s.userFeature, s.refFeature, s.tenantFeature, s.orgFeature, s.eventFeature, s.placeFeature)
+}
+
+type testEventPlaceAdapter struct {
+	places *place.Feature
+}
+
+func (a testEventPlaceAdapter) GetPlaceForEvent(ctx context.Context, p authx.Principal, placeID uuid.UUID, includeDeleted bool) (*event.PlaceInfo, error) {
+	pl, err := a.places.GetPlaceForEvent(ctx, p, placeID, includeDeleted)
+	if err != nil {
+		return nil, err
+	}
+	return &event.PlaceInfo{
+		ID:           pl.ID,
+		OrgID:        pl.OrgID,
+		Visibility:   pl.Visibility,
+		Name:         pl.Name,
+		Address:      pl.Address,
+		Latitude:     pl.Latitude,
+		Longitude:    pl.Longitude,
+		RadiusMeters: pl.RadiusMeters,
+		MapURL:       pl.MapURL,
+		Deleted:      pl.DeletedAt != nil,
+	}, nil
 }
 
 func (s *EventFeatureSuite) loginViaOTP(email string) {
@@ -1750,4 +1781,267 @@ func (s *EventFeatureSuite) TestDaftarLaguLinkage() {
 		s.Nil(row.DaftarLaguID)
 		s.Nil(row.DaftarLaguTitle)
 	}
+}
+
+func (s *EventFeatureSuite) TestPlaceIntegration() {
+	parokiID, orgID := s.seedParokiAndOrg()
+
+	// Create a second org (orgB); outsider@paroki.org is already seeded by seedParokiAndOrg.
+	s.loginViaOTP("padmin@paroki.org")
+	s.SetHeader("X-Paroki-Id", parokiID.String())
+	s.Request("/api/orgs", http.MethodPost, orgdomain.CreateOrganizationRequest{
+		Jenis:             "komunitas",
+		Code:              2,
+		Slug:              "omk-b",
+		Name:              "OMK St. Lukas",
+		InitialAdminEmail: "orgbadmin@paroki.org",
+		InitialAdminName:  "OMK B Admin",
+	})
+	s.Created()
+	orgBID := testutil.DecodeAs[orgdomain.OrganizationResponse](s).Data.ID
+
+	// Paroki admin creates a parish-wide public place (coords only, no mapUrl -> auto Google Maps URL).
+	s.loginViaOTP("padmin@paroki.org")
+	s.SetHeader("X-Paroki-Id", parokiID.String())
+	lat1, lng1 := -8.650000, 115.216667
+	s.Request("/api/places", http.MethodPost, placedomain.CreatePlaceRequest{
+		Visibility: "public",
+		Name:       "Gereja Katedral",
+		Latitude:   &lat1,
+		Longitude:  &lng1,
+	})
+	s.Created()
+	parishPlace := testutil.DecodeAs[placedomain.PlaceResponse](s).Data
+
+	// Org admin creates Org X public place (with explicit mapUrl) and Org X private place.
+	s.loginViaOTP("orgadmin@paroki.org")
+	s.SetHeader("X-Paroki-Id", parokiID.String())
+	mapURLX := "https://maps.example.com/aula-x"
+	lat2, lng2 := -8.660000, 115.220000
+	s.Request("/api/places", http.MethodPost, placedomain.CreatePlaceRequest{
+		OrgID:      &orgID,
+		Visibility: "public",
+		Name:       "Aula OMK",
+		Latitude:   &lat2,
+		Longitude:  &lng2,
+		MapURL:     &mapURLX,
+	})
+	s.Created()
+	orgPublicPlace := testutil.DecodeAs[placedomain.PlaceResponse](s).Data
+
+	lat3, lng3 := -8.670000, 115.230000
+	s.Request("/api/places", http.MethodPost, placedomain.CreatePlaceRequest{
+		OrgID:      &orgID,
+		Visibility: "private",
+		Name:       "Sekretariat OMK",
+		Latitude:   &lat3,
+		Longitude:  &lng3,
+	})
+	s.Created()
+	orgPrivatePlace := testutil.DecodeAs[placedomain.PlaceResponse](s).Data
+
+	// Org B admin creates Org B public place.
+	s.loginViaOTP("orgbadmin@paroki.org")
+	s.SetHeader("X-Paroki-Id", parokiID.String())
+	s.Request("/api/places", http.MethodPost, placedomain.CreatePlaceRequest{
+		OrgID:      &orgBID,
+		Visibility: "public",
+		Name:       "Ruang Lukas",
+	})
+	s.Created()
+	orgBPlace := testutil.DecodeAs[placedomain.PlaceResponse](s).Data
+
+	start := time.Date(2031, 5, 1, 9, 0, 0, 0, time.UTC)
+	end := start.Add(2 * time.Hour)
+
+	// 1. Parish-wide event cannot attach org-owned place (422).
+	s.loginViaOTP("padmin@paroki.org")
+	s.SetHeader("X-Paroki-Id", parokiID.String())
+	s.Request("/api/events", http.MethodPost, domain.CreateEventRequest{
+		Title:      "Misa Paroki Bad Place",
+		StartAt:    start,
+		EndAt:      end,
+		Visibility: "public",
+		PlaceID:    &orgPublicPlace.ID,
+	})
+	s.UnprocessableEntity()
+
+	// Parish-wide event attaches parish-wide place -> auto-fills location & Google Maps URL.
+	s.Request("/api/events", http.MethodPost, domain.CreateEventRequest{
+		Title:      "Misa Paroki",
+		StartAt:    start,
+		EndAt:      end,
+		Visibility: "public",
+		PlaceID:    &parishPlace.ID,
+	})
+	s.Created()
+	parishEv := testutil.DecodeAs[domain.EventResponse](s).Data
+	s.Require().NotNil(parishEv.PlaceID)
+	s.Equal(parishPlace.ID, *parishEv.PlaceID)
+	s.Require().NotNil(parishEv.Location)
+	s.Equal("Gereja Katedral", *parishEv.Location)
+	s.Require().NotNil(parishEv.LocationURL)
+	s.Equal("https://www.google.com/maps/search/?api=1&query=-8.650000,115.216667", *parishEv.LocationURL)
+
+	// 2. Org event attachment scope matrix & snapshot overrides.
+	s.loginViaOTP("orgadmin@paroki.org")
+	s.SetHeader("X-Paroki-Id", parokiID.String())
+
+	// Org X event cannot attach Org B place (422).
+	s.Request("/api/events", http.MethodPost, domain.CreateEventRequest{
+		OrgID:      &orgID,
+		Title:      "Cross Org Event",
+		StartAt:    start,
+		EndAt:      end,
+		Visibility: "public",
+		PlaceID:    &orgBPlace.ID,
+	})
+	s.UnprocessableEntity()
+
+	// Public org X event cannot attach private place (422).
+	s.Request("/api/events", http.MethodPost, domain.CreateEventRequest{
+		OrgID:      &orgID,
+		Title:      "Public Event Private Place",
+		StartAt:    start,
+		EndAt:      end,
+		Visibility: "public",
+		PlaceID:    &orgPrivatePlace.ID,
+	})
+	s.UnprocessableEntity()
+
+	// Explicit location/locationUrl override snapshot while keeping placeId.
+	customLoc := "Aula Lantai 2"
+	customURL := "https://custom.example.com/map"
+	s.Request("/api/events", http.MethodPost, domain.CreateEventRequest{
+		OrgID:       &orgID,
+		Title:       "Rapat OMK Override",
+		Location:    &customLoc,
+		LocationURL: &customURL,
+		StartAt:     start,
+		EndAt:       end,
+		Visibility:  "public",
+		PlaceID:     &orgPublicPlace.ID,
+	})
+	s.Created()
+	overrideEv := testutil.DecodeAs[domain.EventResponse](s).Data
+	s.Require().NotNil(overrideEv.PlaceID)
+	s.Equal(orgPublicPlace.ID, *overrideEv.PlaceID)
+	s.Equal("Aula Lantai 2", *overrideEv.Location)
+	s.Equal("https://custom.example.com/map", *overrideEv.LocationURL)
+
+	// Switching place public -> private while referenced by public event is blocked (409).
+	privVis := "private"
+	s.Request("/api/places/"+orgPublicPlace.ID.String(), http.MethodPatch, placedomain.UpdatePlaceRequest{
+		Visibility: &privVis,
+	})
+	s.Conflict()
+
+	// Private org X event CAN attach private place.
+	count2 := 2
+	s.Request("/api/events", http.MethodPost, domain.CreateEventRequest{
+		OrgID:      &orgID,
+		Title:      "Rapat Internal OMK",
+		StartAt:    start,
+		EndAt:      end,
+		Visibility: "private",
+		PlaceID:    &orgPrivatePlace.ID,
+		Recurrence: &domain.EventRecurrenceInput{
+			Freq:     "weekly",
+			Interval: 1,
+			Count:    &count2,
+		},
+	})
+	s.Created()
+	privSeries := testutil.DecodeAs[domain.EventResponse](s).Data
+	s.Equal("Sekretariat OMK", *privSeries.Location)
+
+	// SearchEvents returns placeId only (place == nil).
+	s.Request("/api/events/search", http.MethodPost, domain.SearchEventsRequest{
+		Filter: &domain.EventSearchFilter{SeriesID: privSeries.SeriesID},
+		Limit:  10,
+	})
+	s.OK()
+	searched := testutil.DecodeAs[[]domain.EventResponse](s).Data
+	s.Require().Len(searched, 2)
+	for _, row := range searched {
+		s.Require().NotNil(row.PlaceID)
+		s.Nil(row.Place)
+	}
+
+	// PATCH validation: placeId != nil && clearPlaceId == true -> 422.
+	clearTrue := true
+	s.Request("/api/events/"+privSeries.ID.String(), http.MethodPatch, domain.UpdateEventRequest{
+		PlaceID:      &orgPublicPlace.ID,
+		ClearPlaceID: &clearTrue,
+	})
+	s.UnprocessableEntity()
+
+	// PATCH validation: private -> public with private place -> 422 (also with scope: future).
+	pubVis := "public"
+	s.Request("/api/events/"+privSeries.ID.String(), http.MethodPatch, domain.UpdateEventRequest{
+		Visibility: &pubVis,
+		Scope:      "future",
+	})
+	s.UnprocessableEntity()
+
+	// PATCH switching placeId with scope: future overwrites location/locationUrl from new place.
+	s.Request("/api/events/"+privSeries.ID.String(), http.MethodPatch, domain.UpdateEventRequest{
+		PlaceID:    &orgPublicPlace.ID,
+		Visibility: &pubVis,
+		Scope:      "future",
+	})
+	s.OK()
+	switched := testutil.DecodeAs[domain.EventResponse](s).Data
+	s.Equal(orgPublicPlace.ID, *switched.PlaceID)
+	s.Equal("Aula OMK", *switched.Location)
+	s.Equal(mapURLX, *switched.LocationURL)
+
+	// PATCH clearPlaceId: true clears placeId and retains location/locationUrl.
+	s.Request("/api/events/"+searched[1].ID.String(), http.MethodPatch, domain.UpdateEventRequest{
+		ClearPlaceID: &clearTrue,
+	})
+	s.OK()
+	cleared := testutil.DecodeAs[domain.EventResponse](s).Data
+	s.Nil(cleared.PlaceID)
+	s.Nil(cleared.Place)
+	s.Require().NotNil(cleared.Location)
+	s.Equal("Aula OMK", *cleared.Location)
+
+	// Soft-delete parishPlace -> GET /api/events/:id still returns place with deleted: true, and ICS has GEO:.
+	s.loginViaOTP("padmin@paroki.org")
+	s.SetHeader("X-Paroki-Id", parokiID.String())
+	s.Request("/api/places/"+parishPlace.ID.String(), http.MethodDelete, nil)
+	s.NoContent()
+
+	s.Request("/api/events/"+parishEv.ID.String(), http.MethodGet, nil)
+	s.OK()
+	parishEvAfter := testutil.DecodeAs[domain.EventResponse](s).Data
+	s.Require().NotNil(parishEvAfter.Place)
+	s.True(parishEvAfter.Place.Deleted)
+	s.Equal("Gereja Katedral", parishEvAfter.Place.Name)
+
+	s.Request("/api/events/"+parishEv.ID.String()+"/ics", http.MethodGet, nil)
+	s.OK()
+	icsBody1, err := io.ReadAll(s.HttpResponse.Body)
+	s.Require().NoError(err)
+	s.Contains(string(icsBody1), "GEO:-8.650000;115.216667")
+
+	// Defense-in-depth redaction: if a public event points to a private place (simulated via direct DB update),
+	// non-member caller gets Place == nil and no GEO: in ICS.
+	err = s.client.Event.UpdateOneID(overrideEv.ID).SetPlaceID(orgPrivatePlace.ID).Exec(context.Background())
+	s.Require().NoError(err)
+
+	s.loginViaOTP("outsider@paroki.org")
+	s.SetHeader("X-Paroki-Id", parokiID.String())
+	s.Request("/api/events/"+overrideEv.ID.String(), http.MethodGet, nil)
+	s.OK()
+	redactedEv := testutil.DecodeAs[domain.EventResponse](s).Data
+	s.Require().NotNil(redactedEv.PlaceID)
+	s.Nil(redactedEv.Place)
+
+	s.Request("/api/events/"+overrideEv.ID.String()+"/ics", http.MethodGet, nil)
+	s.OK()
+	icsBody2, err := io.ReadAll(s.HttpResponse.Body)
+	s.Require().NoError(err)
+	s.NotContains(string(icsBody2), "GEO:")
 }

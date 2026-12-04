@@ -643,6 +643,9 @@
                     "orgId": {
                         "type": "string"
                     },
+                    "placeId": {
+                        "type": "string"
+                    },
                     "recurrence": {
                         "$ref": "#/components/schemas/domain.EventRecurrenceInput"
                     },
@@ -1783,6 +1786,35 @@
                 },
                 "type": "object"
             },
+            "domain.EventPlaceSummary": {
+                "properties": {
+                    "address": {
+                        "type": "string"
+                    },
+                    "deleted": {
+                        "type": "boolean"
+                    },
+                    "id": {
+                        "type": "string"
+                    },
+                    "latitude": {
+                        "type": "number"
+                    },
+                    "longitude": {
+                        "type": "number"
+                    },
+                    "mapUrl": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "radiusMeters": {
+                        "type": "integer"
+                    }
+                },
+                "type": "object"
+            },
             "domain.EventRSVPResponse": {
                 "properties": {
                     "createdAt": {
@@ -1965,6 +1997,12 @@
                         "type": "string"
                     },
                     "parokiId": {
+                        "type": "string"
+                    },
+                    "place": {
+                        "$ref": "#/components/schemas/domain.EventPlaceSummary"
+                    },
+                    "placeId": {
                         "type": "string"
                     },
                     "recurrenceFreq": {
@@ -5750,6 +5788,9 @@
                     "clearNote": {
                         "type": "boolean"
                     },
+                    "clearPlaceId": {
+                        "type": "boolean"
+                    },
                     "clearRsvpDeadline": {
                         "type": "boolean"
                     },
@@ -5778,6 +5819,9 @@
                         "type": "string"
                     },
                     "note": {
+                        "type": "string"
+                    },
+                    "placeId": {
                         "type": "string"
                     },
                     "rsvpDeadline": {
