@@ -330,7 +330,7 @@ export class LiturgiPage extends BasePage {
   }
 
   async openAddLagu(): Promise<void> {
-    await this.page.getByRole("link", { name: "Tambah Lagu" }).click();
+    await this.page.getByRole("link", { name: "Tambah Lagu" }).first().click();
     await this.page
       .getByRole("heading", { name: "Tambah Lagu ke Setlist" })
       .waitFor({ state: "visible", timeout: 10_000 });
@@ -458,7 +458,7 @@ export class LiturgiPage extends BasePage {
     if (opts?.catalogLinked) {
       await this.page
         .locator("li", { hasText: judul })
-        .locator('a[href^="/cantus/"]')
+        .locator('a[href^="/cantus/"]:not([href^="/cantus/setlists/"])')
         .waitFor({ state: "visible", timeout: 10_000 });
     }
   }
