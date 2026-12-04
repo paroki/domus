@@ -138,6 +138,10 @@ Environment variables from values.config.
 - name: APP_S3_ENDPOINT
   value: {{ . | quote }}
 {{- end }}
+{{- with .bucket }}
+- name: APP_S3_BUCKET
+  value: {{ . | quote }}
+{{- end }}
 {{- with .region }}
 - name: APP_S3_REGION
   value: {{ . | quote }}

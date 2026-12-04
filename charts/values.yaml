@@ -56,6 +56,8 @@ config:
   s3:
     # -- S3 endpoint URL (APP_S3_ENDPOINT). Empty disables S3 media uploads.
     endpoint: ""
+    # -- Single S3 bucket name shared across all features (APP_S3_BUCKET).
+    bucket: ""
     region: us-east-1
 
 # -- Existing Secret holding keys: app-secret (APP_SECRET, required, min 32 bytes),
