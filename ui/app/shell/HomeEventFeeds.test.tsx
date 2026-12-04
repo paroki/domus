@@ -3,13 +3,16 @@ import test from "node:test";
 
 import type { LiturgiJadwal } from "~/features/liturgi/api/types";
 import {
-  buildUnifiedFeedItems,
-  deriveAutoRsvpStatus,
-  groupEventsByHorizon,
+  groupDutiesByJadwal,
+  isDutySettled,
   matchDutiesForFeed,
-  mergeFeedEvents,
   partitionDutiesForFeed,
   summarizeMemberConfirmations,
+} from "./HomeDutyFeeds";
+import {
+  deriveAutoRsvpStatus,
+  groupEventsByHorizon,
+  mergeFeedEvents,
 } from "./HomeEventFeeds";
 
 test("matchDutiesForFeed filters user/substitute/org assignments and puts pending first", () => {
@@ -109,7 +112,7 @@ test("partitionDutiesForFeed splits pending and settled independently", () => {
   );
 });
 
-test("buildUnifiedFeedItems merges duties and events by eventId and sorts chronologically with duties first on ties", () => {
+test("groupDutiesByJadwal groups duties by eventId and sorts chronologically", () => {
   const duties = [
     {
       jadwal: { id: "d-late", startAt: "2026-12-02T10:00:00Z" },
@@ -124,30 +127,56 @@ test("buildUnifiedFeedItems merges duties and events by eventId and sorts chrono
       petugas: { id: "p3", status: "confirmed" },
     },
   ];
-  const events = [
-    {
-      id: "ev-shared",
-      title: "Minggu Biasa XXIII",
-      startAt: "2026-12-01T10:00:00Z",
-    },
-    { id: "e-tie", startAt: "2026-12-01T10:00:00Z" },
-    { id: "e-early", startAt: "2026-12-01T08:00:00Z" },
-  ];
 
-  const unified = buildUnifiedFeedItems(duties, events);
+  const grouped = groupDutiesByJadwal(duties);
 
   assert.deepEqual(
-    unified.map((item) => ({
-      eventId: item.eventId,
-      dutyCount: item.duties.length,
-      hasEvent: Boolean(item.event),
+    grouped.map((g) => ({
+      eventId: g.eventId,
+      dutyCount: g.duties.length,
     })),
     [
-      { eventId: "e-early", dutyCount: 0, hasEvent: true },
-      { eventId: "ev-shared", dutyCount: 2, hasEvent: true },
-      { eventId: "e-tie", dutyCount: 0, hasEvent: true },
-      { eventId: "d-late", dutyCount: 1, hasEvent: false },
+      { eventId: "ev-shared", dutyCount: 2 },
+      { eventId: "d-late", dutyCount: 1 },
     ],
+  );
+});
+
+test("isDutySettled respects individual and org member confirmation state", () => {
+  assert.equal(
+    isDutySettled({
+      id: "p1",
+      role: "lektor",
+      status: "assigned",
+      canRespond: true,
+    }),
+    false,
+  );
+  assert.equal(
+    isDutySettled({
+      id: "p2",
+      role: "lektor",
+      status: "confirmed",
+      canRespond: true,
+    }),
+    true,
+  );
+  assert.equal(
+    isDutySettled({
+      id: "p3",
+      role: "kor",
+      status: "assigned",
+      canConfirmMember: true,
+      myMemberConfirmation: {
+        id: "mc-1",
+        petugasId: "p3",
+        userId: "u-1",
+        userName: "Ana",
+        status: "confirmed",
+        respondedAt: "2026-12-01T10:00:00Z",
+      },
+    }),
+    true,
   );
 });
 

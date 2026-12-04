@@ -1,6 +1,7 @@
 import {
   CalendarDays,
   Church,
+  ClipboardCheck,
   Info,
   LayoutGrid,
   Loader2,
@@ -19,9 +20,10 @@ import { Card } from "~/shared/ui/Card";
 import { plateBg } from "~/shared/ui/plate";
 
 import type { Route } from "./+types/HomePage";
+import { HomeDutyFeeds, useMyLiturgiDuties } from "./HomeDutyFeeds";
 import { HomeEventFeeds } from "./HomeEventFeeds";
 
-type HomeTab = "feeds" | "menu";
+type HomeTab = "feeds" | "duties" | "menu";
 
 const ADMIN_APP_IDS = new Set(["umat", "user", "tenant", "settings"]);
 const GLOBAL_APP_IDS = new Set(["ref", "user", "tenant", "settings", "klerus"]);
@@ -116,9 +118,11 @@ export default function HomePage() {
   const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
   const rawTab = searchParams.get("tab");
-  const activeTab: HomeTab = rawTab === "menu" ? "menu" : "feeds";
+  const activeTab: HomeTab =
+    rawTab === "duties" ? "duties" : rawTab === "menu" ? "menu" : "feeds";
   const tabRefs = useRef<Record<HomeTab, HTMLButtonElement | null>>({
     feeds: null,
+    duties: null,
     menu: null,
   });
 
@@ -133,7 +137,7 @@ export default function HomePage() {
   };
 
   const handleTabKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    const order: HomeTab[] = ["feeds", "menu"];
+    const order: HomeTab[] = ["feeds", "duties", "menu"];
     const idx = order.indexOf(activeTab);
     let nextTab: HomeTab | null = null;
     if (e.key === "ArrowRight" || e.key === "ArrowDown") {
@@ -180,6 +184,11 @@ export default function HomePage() {
   );
   const adminApps = visible.filter((app) => ADMIN_APP_IDS.has(app.id));
   const needsParish = Boolean(me && !me.activeParokiId);
+  const { pendingCount: pendingDutiesCount } = useMyLiturgiDuties({
+    meId: me?.id,
+    activeParokiId: me?.activeParokiId,
+    enabled: Boolean(me?.activeParokiId) && !needsParish,
+  });
 
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-8 px-4 pt-8 pb-12 sm:px-6 sm:pt-12">
@@ -266,7 +275,7 @@ export default function HomePage() {
           aria-label={t("home.loading")}
           className="flex flex-col gap-6"
         >
-          {activeTab === "feeds" ? (
+          {activeTab === "feeds" || activeTab === "duties" ? (
             [1, 2, 3].map((n) => (
               <div
                 key={n}
@@ -306,7 +315,7 @@ export default function HomePage() {
             role="tablist"
             aria-label={t("home.tabsLabel")}
             onKeyDown={handleTabKeyDown}
-            className="flex gap-1 border-b border-line"
+            className="flex gap-1 overflow-x-auto border-b border-line"
           >
             {(
               [
@@ -314,11 +323,19 @@ export default function HomePage() {
                   id: "feeds" as const,
                   label: t("home.tabs.feeds"),
                   icon: CalendarDays,
+                  badge: 0,
+                },
+                {
+                  id: "duties" as const,
+                  label: t("home.tabs.duties"),
+                  icon: ClipboardCheck,
+                  badge: pendingDutiesCount,
                 },
                 {
                   id: "menu" as const,
                   label: t("home.tabs.menu"),
                   icon: LayoutGrid,
+                  badge: 0,
                 },
               ] as const
             ).map((tab) => {
@@ -345,6 +362,11 @@ export default function HomePage() {
                 >
                   <Icon aria-hidden className="size-4" />
                   <span>{tab.label}</span>
+                  {tab.badge > 0 ? (
+                    <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-primary px-1.5 py-0.5 text-xs font-semibold leading-none tabular-nums text-on-primary">
+                      {tab.badge}
+                    </span>
+                  ) : null}
                 </button>
               );
             })}
@@ -357,6 +379,17 @@ export default function HomePage() {
               aria-labelledby="home-tab-feeds"
             >
               <HomeEventFeeds
+                activeParokiId={me?.activeParokiId}
+                needsParish={needsParish}
+              />
+            </div>
+          ) : activeTab === "duties" ? (
+            <div
+              role="tabpanel"
+              id="home-tabpanel-duties"
+              aria-labelledby="home-tab-duties"
+            >
+              <HomeDutyFeeds
                 meId={me?.id}
                 activeParokiId={me?.activeParokiId}
                 needsParish={needsParish}
