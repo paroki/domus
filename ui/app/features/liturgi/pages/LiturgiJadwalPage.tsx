@@ -5,6 +5,7 @@ import {
   MapPin,
   Plus,
   Search,
+  Settings2,
   SlidersHorizontal,
   Users,
 } from "lucide-react";
@@ -394,81 +395,101 @@ export default function LiturgiJadwalPage() {
                 (p) => p.status === "declined",
               );
               const isCancelled = s.status === "cancelled";
+              const canManageRow = (s.manageableRoles?.length ?? 0) > 0;
               return (
-                <Link
+                <div
                   key={s.id}
-                  to={`/event/${s.id}?tab=petugas`}
-                  className="block rounded-xl border border-line bg-surface p-4 text-fg no-underline transition-colors hover:border-primary/50"
+                  className="rounded-xl border border-line bg-surface p-4 text-fg transition-colors hover:border-primary/50"
                 >
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h2 className="text-base font-bold text-fg">
-                          {s.title}
-                        </h2>
-                        {isCancelled && (
-                          <Badge tone="danger">
-                            {scheduleStatusMeta(s.status).label}
+                  <Link
+                    to={`/event/${s.id}?tab=petugas`}
+                    className="block text-fg no-underline"
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h2 className="text-base font-bold text-fg">
+                            {s.title}
+                          </h2>
+                          {isCancelled && (
+                            <Badge tone="danger">
+                              {scheduleStatusMeta(s.status).label}
+                            </Badge>
+                          )}
+                        </div>
+                        <p className="mt-1 flex items-center gap-1.5 text-xs text-muted">
+                          <CalendarDays
+                            aria-hidden
+                            className="size-3.5 shrink-0"
+                          />
+                          {formatLiturgiRange(
+                            s.startAt,
+                            s.endAt,
+                            parokiTimezone,
+                          )}
+                        </p>
+                        {s.location && (
+                          <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted">
+                            <MapPin aria-hidden className="size-3.5 shrink-0" />
+                            {s.location}
+                          </p>
+                        )}
+                      </div>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {myDuty &&
+                          (mySlots.length > 0 ? (
+                            mySlots.map((slot) => {
+                              const st = petugasStatusMeta(slot.status);
+                              const roleLabel =
+                                slot.slotLabel ||
+                                getLiturgiBidangMeta(slot.role)?.shortLabel ||
+                                slot.role;
+                              return (
+                                <Badge key={slot.id} tone={st.tone}>
+                                  {roleLabel} · {st.label}
+                                </Badge>
+                              );
+                            })
+                          ) : (
+                            <Badge tone="success">
+                              {t("liturgi.yourDutyBadge")}
+                            </Badge>
+                          ))}
+                        {s.rsvpEnabled && s.rsvpSummary && (
+                          <Badge tone="neutral">
+                            <Users aria-hidden className="mr-1 inline size-3" />
+                            {s.rsvpSummary.going ?? 0}
                           </Badge>
                         )}
                       </div>
-                      <p className="mt-1 flex items-center gap-1.5 text-xs text-muted">
-                        <CalendarDays
-                          aria-hidden
-                          className="size-3.5 shrink-0"
-                        />
-                        {formatLiturgiRange(s.startAt, s.endAt, parokiTimezone)}
-                      </p>
-                      {s.location && (
-                        <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted">
-                          <MapPin aria-hidden className="size-3.5 shrink-0" />
-                          {s.location}
-                        </p>
-                      )}
                     </div>
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      {myDuty &&
-                        (mySlots.length > 0 ? (
-                          mySlots.map((slot) => {
-                            const st = petugasStatusMeta(slot.status);
-                            const roleLabel =
-                              slot.slotLabel ||
-                              getLiturgiBidangMeta(slot.role)?.shortLabel ||
-                              slot.role;
-                            return (
-                              <Badge key={slot.id} tone={st.tone}>
-                                {roleLabel} · {st.label}
-                              </Badge>
-                            );
-                          })
-                        ) : (
-                          <Badge tone="success">
-                            {t("liturgi.yourDutyBadge")}
-                          </Badge>
-                        ))}
-                      {s.rsvpEnabled && s.rsvpSummary && (
-                        <Badge tone="neutral">
-                          <Users aria-hidden className="mr-1 inline size-3" />
-                          {s.rsvpSummary.going ?? 0}
+
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2.5 text-xs">
+                      <span className="text-muted">
+                        {t("liturgi.mobileReadinessSummary", {
+                          filled: filledMinistries,
+                          total: LITURGI_BIDANG.length,
+                        })}
+                      </span>
+                      {hasDeclinedSlot && (
+                        <Badge tone="danger">
+                          {t("liturgi.mobileDeclinedAlert")}
                         </Badge>
                       )}
                     </div>
-                  </div>
-
-                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2.5 text-xs">
-                    <span className="text-muted">
-                      {t("liturgi.mobileReadinessSummary", {
-                        filled: filledMinistries,
-                        total: LITURGI_BIDANG.length,
-                      })}
-                    </span>
-                    {hasDeclinedSlot && (
-                      <Badge tone="danger">
-                        {t("liturgi.mobileDeclinedAlert")}
-                      </Badge>
-                    )}
-                  </div>
-                </Link>
+                  </Link>
+                  {canManageRow && (
+                    <div className="mt-3 border-t border-line/70 pt-3">
+                      <Link
+                        to={`/liturgi/${s.id}/petugas`}
+                        className={`${buttonClass("outline", "sm")} w-full`}
+                      >
+                        <Settings2 aria-hidden className="size-4" />
+                        {t("liturgi.petugasManageCta")}
+                      </Link>
+                    </div>
+                  )}
+                </div>
               );
             })}
           </div>
@@ -533,6 +554,17 @@ export default function LiturgiJadwalPage() {
                             </Badge>
                           )}
                         </div>
+                        {manageable.size > 0 && (
+                          <div className="mt-2.5">
+                            <Link
+                              to={`/liturgi/${s.id}/petugas`}
+                              className={`${buttonClass("outline", "sm")} w-fit`}
+                            >
+                              <Settings2 aria-hidden className="size-3.5" />
+                              {t("liturgi.petugasManageCta")}
+                            </Link>
+                          </div>
+                        )}
                       </td>
 
                       {LITURGI_BIDANG.map((m) => {

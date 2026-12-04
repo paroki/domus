@@ -40,7 +40,7 @@ export function InductivePageHeader({
               {crumb.to ? (
                 <Link
                   to={crumb.to}
-                  className="text-muted no-underline hover:text-fg"
+                  className="inline-flex min-h-6 items-center text-muted no-underline hover:text-fg"
                 >
                   {crumb.label}
                 </Link>

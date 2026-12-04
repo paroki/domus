@@ -21,6 +21,11 @@ export default [
     { id: "liturgi-edit" },
   ),
   route(
+    "liturgi/:eventId/petugas",
+    "./features/liturgi/pages/LiturgiPetugasManagePage.tsx",
+    { id: "liturgi-petugas-manage" },
+  ),
+  route(
     "liturgi/:eventId/petugas/new",
     "./features/liturgi/pages/LiturgiPetugasFormPage.tsx",
     { id: "liturgi-petugas-new" },

@@ -19,13 +19,8 @@ function useUnifiedEventExtensions(
 
   return {
     tabs: [...liturgi.tabs, ...setlist.tabs],
-    feedback: setlist.feedback ?? liturgi.feedback,
-    dialogs: (
-      <>
-        {liturgi.dialogs}
-        {setlist.dialogs}
-      </>
-    ),
+    feedback: setlist.feedback,
+    dialogs: setlist.dialogs,
   };
 }
 

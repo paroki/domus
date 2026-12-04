@@ -11,7 +11,6 @@ import {
   Pencil,
   Repeat,
   Trash2,
-  Users,
   X,
 } from "lucide-react";
 import {
@@ -52,7 +51,6 @@ import {
   EVENT_COVER_ACCEPT,
   EventMediaUploadButton,
 } from "../components/EventMediaUploadButton";
-import { EventRsvpSection } from "../components/EventRsvpSection";
 import { type EventPlaceSummary, PlacePicker } from "../components/PlacePicker";
 import { RecurrenceScopeField } from "../components/RecurrenceScopeField";
 import {
@@ -508,16 +506,6 @@ export default function EventDetailPage({
           },
         ]
       : []),
-    ...(ev.canRsvp || ev.rsvpEnabled
-      ? [
-          {
-            id: "rsvp" as const,
-            label: t("event.tabRsvp"),
-            icon: Users,
-            count: ev.rsvpSummary?.going,
-          },
-        ]
-      : []),
   ];
 
   const activeTab = parseEventDetailTab(
@@ -714,11 +702,9 @@ export default function EventDetailPage({
   }
 
   const hasMoreMenuItems = !isCancelled || Boolean(ev.seriesId && canManage);
-  const showRsvpQuickAction =
-    !canManage && (ev.canRsvp || ev.rsvpEnabled) && activeTab !== "rsvp";
 
   return (
-    <div className="mx-auto flex w-full min-w-0 max-w-5xl flex-col gap-5 px-4 pt-6 pb-28 sm:gap-6 sm:px-6 sm:py-8">
+    <div className="mx-auto flex w-full min-w-0 max-w-5xl flex-col gap-5 px-4 pt-6 pb-28 sm:gap-6 sm:px-6 sm:pt-8 sm:pb-24">
       <InductivePageHeader
         breadcrumbs={[
           { label: t("event.breadcrumbHome"), to: "/" },
@@ -752,7 +738,7 @@ export default function EventDetailPage({
           </div>
         }
         action={
-          !editing && (canManage || showRsvpQuickAction || hasMoreMenuItems) ? (
+          !editing && (canManage || hasMoreMenuItems) ? (
             <div className="flex items-center gap-2">
               {canManage && (
                 <Button
@@ -767,17 +753,6 @@ export default function EventDetailPage({
                 >
                   <Pencil aria-hidden className="size-4" />
                   {t("event.editAction")}
-                </Button>
-              )}
-              {showRsvpQuickAction && (
-                <Button
-                  type="button"
-                  variant="primary"
-                  onClick={() => selectTab("rsvp")}
-                  className="flex-1 sm:flex-initial"
-                >
-                  <Users aria-hidden className="size-4" />
-                  {t("event.tabRsvp")}
                 </Button>
               )}
               {hasMoreMenuItems && (
@@ -1249,65 +1224,55 @@ export default function EventDetailPage({
       )}
 
       {!editing && tabs.length > 1 && (
-        <div
-          role="tablist"
-          aria-label={t("event.detailTabsLabel")}
-          className="flex gap-0.5 overflow-x-auto overflow-y-hidden border-b border-line [scrollbar-width:none] sm:gap-1 [&::-webkit-scrollbar]:hidden"
-        >
-          {tabs.map((tab, index) => {
-            const Icon = tab.icon;
-            const selected = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                ref={(el) => {
-                  tabRefs.current[tab.id] = el;
-                }}
-                type="button"
-                role="tab"
-                id={`event-tab-${tab.id}`}
-                tabIndex={selected ? 0 : -1}
-                aria-selected={selected}
-                aria-controls={`event-tabpanel-${tab.id}`}
-                onClick={() => selectTab(tab.id)}
-                onKeyDown={(e) => handleTabKeyDown(e, index)}
-                className={`inline-flex min-h-11 shrink-0 items-center gap-1 border-b-2 px-2 py-2.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary sm:gap-2 sm:px-4 sm:text-sm ${
-                  selected
-                    ? "border-primary text-primary"
-                    : "border-transparent text-muted hover:border-line hover:text-fg"
-                }`}
-              >
-                <Icon aria-hidden className="size-4" />
-                <span>{tab.label}</span>
-                {tab.count !== undefined && (
-                  <span
-                    className={`rounded-full px-1.5 py-0.5 text-xs font-semibold tabular-nums sm:px-2 ${
-                      selected
-                        ? "bg-primary/15 text-primary"
-                        : "bg-surface-2 text-muted"
-                    }`}
-                  >
-                    {tab.count}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-      )}
-
-      {!editing && activeTab === "rsvp" && (
-        <div
-          role="tabpanel"
-          id="event-tabpanel-rsvp"
-          aria-labelledby="event-tab-rsvp"
-          className="flex flex-col gap-6"
-        >
-          <EventRsvpSection
-            eventId={eventId}
-            ev={ev}
-            parokiTimezone={parokiTimezone}
-            hasParish={hasParish}
+        <div className="relative">
+          <div
+            role="tablist"
+            aria-label={t("event.detailTabsLabel")}
+            className="flex gap-0.5 overflow-x-auto overflow-y-hidden border-b border-line pr-6 [scrollbar-width:none] sm:gap-1 sm:pr-0 [&::-webkit-scrollbar]:hidden"
+          >
+            {tabs.map((tab, index) => {
+              const Icon = tab.icon;
+              const selected = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  ref={(el) => {
+                    tabRefs.current[tab.id] = el;
+                  }}
+                  type="button"
+                  role="tab"
+                  id={`event-tab-${tab.id}`}
+                  tabIndex={selected ? 0 : -1}
+                  aria-selected={selected}
+                  aria-controls={`event-tabpanel-${tab.id}`}
+                  onClick={() => selectTab(tab.id)}
+                  onKeyDown={(e) => handleTabKeyDown(e, index)}
+                  className={`inline-flex min-h-11 shrink-0 items-center gap-1 border-b-2 px-2 py-2.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary sm:gap-2 sm:px-4 sm:text-sm ${
+                    selected
+                      ? "border-primary text-primary"
+                      : "border-transparent text-muted hover:border-line hover:text-fg"
+                  }`}
+                >
+                  <Icon aria-hidden className="size-4" />
+                  <span>{tab.label}</span>
+                  {tab.count !== undefined && (
+                    <span
+                      className={`rounded-full px-1.5 py-0.5 text-xs font-semibold tabular-nums sm:px-2 ${
+                        selected
+                          ? "bg-primary/15 text-primary"
+                          : "bg-surface-2 text-muted"
+                      }`}
+                    >
+                      {tab.count}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-canvas to-transparent sm:hidden"
           />
         </div>
       )}

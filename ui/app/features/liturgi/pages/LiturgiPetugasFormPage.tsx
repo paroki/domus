@@ -8,6 +8,7 @@ import { Button, buttonClass } from "~/shared/ui/Button";
 import { Card } from "~/shared/ui/Card";
 import { Combobox, type ComboboxOption } from "~/shared/ui/Combobox";
 import { InductiveFormSection, InductivePageHeader } from "~/shared/ui/iui";
+import { resolveReturnTo } from "~/shared/util/return-to";
 import {
   useCreateLiturgiPetugas,
   useUpdateLiturgiPetugas,
@@ -39,6 +40,10 @@ export default function LiturgiPetugasFormPage() {
   const { eventId = "", petugasId } = useParams();
   const [searchParams] = useSearchParams();
   const isEdit = Boolean(petugasId);
+  const returnTo = resolveReturnTo(
+    searchParams.get("returnTo"),
+    `/event/${eventId}?tab=petugas`,
+  );
 
   const { data: me } = useMe();
   const parokiId = me?.activeParokiId ?? "";
@@ -177,7 +182,7 @@ export default function LiturgiPetugasFormPage() {
           name: mode === "manual" ? manualName.trim() : resolvedName,
         });
       }
-      navigate(`/event/${eventId}?tab=petugas`, {
+      navigate(returnTo, {
         state: {
           feedback: {
             tone: "success",
@@ -416,7 +421,7 @@ export default function LiturgiPetugasFormPage() {
 
         <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
           <Link
-            to={`/event/${eventId}?tab=petugas`}
+            to={returnTo}
             className={`${buttonClass("outline")} h-11 w-full sm:w-auto`}
           >
             {t("liturgi.ministriesCancel")}

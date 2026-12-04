@@ -153,7 +153,7 @@ export default function LiturgiPetugasRespondPage() {
           petugasId,
           body: {
             status,
-            note: note.trim() || undefined,
+            note: status === "declined" ? note.trim() || undefined : undefined,
           },
         });
       } else {
@@ -161,7 +161,7 @@ export default function LiturgiPetugasRespondPage() {
           petugasId,
           body: {
             status,
-            note: note.trim() || undefined,
+            note: status === "declined" ? note.trim() || undefined : undefined,
             substituteUserId:
               status === "declined" && subMode === "user"
                 ? substituteUserId
@@ -309,16 +309,18 @@ export default function LiturgiPetugasRespondPage() {
               </Button>
             </div>
 
-            <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-              {t("liturgi.petugasRespondNoteLabel")}
-              <textarea
-                rows={3}
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-                placeholder={t("liturgi.petugasRespondNotePlaceholder")}
-                className="w-full rounded-lg border border-line bg-canvas px-3.5 py-2.5 text-base text-fg placeholder:text-muted sm:text-sm"
-              />
-            </label>
+            {status === "declined" && (
+              <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
+                {t("liturgi.petugasRespondNoteLabel")}
+                <textarea
+                  rows={3}
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  placeholder={t("liturgi.petugasRespondNotePlaceholder")}
+                  className="w-full rounded-lg border border-line bg-canvas px-3.5 py-2.5 text-base text-fg placeholder:text-muted sm:text-sm"
+                />
+              </label>
+            )}
           </div>
         </InductiveFormSection>
 
