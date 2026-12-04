@@ -98,7 +98,7 @@ Environment variables from values.config.
 {{- end }}
 {{- end }}
 {{- with .Values.existingSecret }}
-{{- range $env, $key := dict "APP_SECRET" "app-secret" "APP_DB_URL" "db-url" "AUTH_GOOGLE_ID" "google-id" "AUTH_GOOGLE_SECRET" "google-secret" "AUTH_GITHUB_ID" "github-id" "AUTH_GITHUB_SECRET" "github-secret" "APP_SMTP_PASS" "smtp-pass" "APP_GOWA_BASIC_USER" "gowa-basic-user" "APP_GOWA_BASIC_PASS" "gowa-basic-pass" "APP_GOWA_WEBHOOK_SECRET" "gowa-webhook-secret" }}
+{{- range $env, $key := dict "APP_SECRET" "app-secret" "APP_DB_URL" "db-url" "AUTH_GOOGLE_ID" "google-id" "AUTH_GOOGLE_SECRET" "google-secret" "AUTH_GITHUB_ID" "github-id" "AUTH_GITHUB_SECRET" "github-secret" "APP_SMTP_PASS" "smtp-pass" "APP_GOWA_BASIC_USER" "gowa-basic-user" "APP_GOWA_BASIC_PASS" "gowa-basic-pass" "APP_GOWA_WEBHOOK_SECRET" "gowa-webhook-secret" "APP_S3_ACCESS_KEY_ID" "s3-access-key-id" "APP_S3_SECRET_ACCESS_KEY" "s3-secret-access-key" }}
 - name: {{ $env }}
   valueFrom:
     secretKeyRef:
@@ -130,6 +130,16 @@ Environment variables from values.config.
 {{- end }}
 {{- with .deviceId }}
 - name: APP_GOWA_DEVICE_ID
+  value: {{ . | quote }}
+{{- end }}
+{{- end }}
+{{- with $c.s3 }}
+{{- with .endpoint }}
+- name: APP_S3_ENDPOINT
+  value: {{ . | quote }}
+{{- end }}
+{{- with .region }}
+- name: APP_S3_REGION
   value: {{ . | quote }}
 {{- end }}
 {{- end }}

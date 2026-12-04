@@ -53,10 +53,15 @@ config:
     # -- GOWA WhatsApp API base URL (APP_GOWA_BASE_URL). Empty disables WhatsApp OTP.
     baseUrl: ""
     deviceId: ""
+  s3:
+    # -- S3 endpoint URL (APP_S3_ENDPOINT). Empty disables S3 media uploads.
+    endpoint: ""
+    region: us-east-1
 
 # -- Existing Secret holding keys: app-secret (APP_SECRET, required, min 32 bytes),
 # db-url (APP_DB_URL), google-id, google-secret, github-id, github-secret (AUTH_GOOGLE_*, AUTH_GITHUB_*),
-# smtp-pass (APP_SMTP_PASS), gowa-basic-user, gowa-basic-pass, gowa-webhook-secret (APP_GOWA_*).
+# smtp-pass (APP_SMTP_PASS), gowa-basic-user, gowa-basic-pass, gowa-webhook-secret (APP_GOWA_*),
+# s3-access-key-id, s3-secret-access-key (APP_S3_*).
 existingSecret: ""
 
 # -- Extra environment variables for container.
