@@ -1,7 +1,16 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, unwrap, unwrapVoid } from "~/shared/api/client";
 import { cantusKeys } from "./keys";
-import type { CreateCantusRequest, UpdateCantusRequest } from "./types";
+import type {
+  CloneCantusSetlistRequest,
+  CreateCantusRequest,
+  CreateCantusSetlistItemRequest,
+  CreateCantusSetlistRequest,
+  ReorderCantusSetlistItemsRequest,
+  UpdateCantusRequest,
+  UpdateCantusSetlistItemRequest,
+  UpdateCantusSetlistRequest,
+} from "./types";
 
 export function useCreateCantus() {
   const qc = useQueryClient();
@@ -69,6 +78,142 @@ export function useUploadCantusMedia() {
           bodySerializer: (b) => b as unknown as FormData,
         }),
       );
+    },
+  });
+}
+
+export function useCreateCantusSetlist() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: CreateCantusSetlistRequest) =>
+      unwrap(api.POST("/cantus/setlists", { body })),
+    onSuccess: (created) => {
+      qc.invalidateQueries({ queryKey: cantusKeys.setlistLists() });
+      if (created?.id) {
+        qc.setQueryData(cantusKeys.setlistDetail(created.id), created);
+      }
+    },
+  });
+}
+
+export function useUpdateCantusSetlist(setlistId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: UpdateCantusSetlistRequest) =>
+      unwrap(
+        api.PATCH("/cantus/setlists/{id}", {
+          params: { path: { id: setlistId } },
+          body,
+        }),
+      ),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: cantusKeys.setlistLists() });
+      qc.invalidateQueries({ queryKey: cantusKeys.setlistDetail(setlistId) });
+    },
+  });
+}
+
+export function useDeleteCantusSetlist() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (setlistId: string) =>
+      unwrapVoid(
+        api.DELETE("/cantus/setlists/{id}", {
+          params: { path: { id: setlistId } },
+        }),
+      ),
+    onSuccess: (_, setlistId) => {
+      qc.invalidateQueries({ queryKey: cantusKeys.setlistLists() });
+      qc.removeQueries({ queryKey: cantusKeys.setlistDetail(setlistId) });
+    },
+  });
+}
+
+export function useCloneCantusSetlist(setlistId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: CloneCantusSetlistRequest) =>
+      unwrap(
+        api.POST("/cantus/setlists/{id}/clone", {
+          params: { path: { id: setlistId } },
+          body,
+        }),
+      ),
+    onSuccess: (cloned) => {
+      qc.invalidateQueries({ queryKey: cantusKeys.setlistLists() });
+      if (cloned?.id) {
+        qc.setQueryData(cantusKeys.setlistDetail(cloned.id), cloned);
+      }
+    },
+  });
+}
+
+export function useCreateCantusSetlistItem(setlistId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: CreateCantusSetlistItemRequest) =>
+      unwrap(
+        api.POST("/cantus/setlists/{id}/items", {
+          params: { path: { id: setlistId } },
+          body,
+        }),
+      ),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: cantusKeys.setlistDetail(setlistId) });
+      qc.invalidateQueries({ queryKey: cantusKeys.setlistLists() });
+    },
+  });
+}
+
+export function useUpdateCantusSetlistItem(setlistId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (vars: {
+      itemId: string;
+      body: UpdateCantusSetlistItemRequest;
+    }) =>
+      unwrap(
+        api.PATCH("/cantus/setlists/{id}/items/{itemId}", {
+          params: { path: { id: setlistId, itemId: vars.itemId } },
+          body: vars.body,
+        }),
+      ),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: cantusKeys.setlistDetail(setlistId) });
+      qc.invalidateQueries({ queryKey: cantusKeys.setlistLists() });
+    },
+  });
+}
+
+export function useDeleteCantusSetlistItem(setlistId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (itemId: string) =>
+      unwrapVoid(
+        api.DELETE("/cantus/setlists/{id}/items/{itemId}", {
+          params: { path: { id: setlistId, itemId } },
+        }),
+      ),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: cantusKeys.setlistDetail(setlistId) });
+      qc.invalidateQueries({ queryKey: cantusKeys.setlistLists() });
+    },
+  });
+}
+
+export function useReorderCantusSetlistItems(setlistId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: ReorderCantusSetlistItemsRequest) =>
+      unwrap(
+        api.POST("/cantus/setlists/{id}/items/reorder", {
+          params: { path: { id: setlistId } },
+          body,
+        }),
+      ),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: cantusKeys.setlistDetail(setlistId) });
+      qc.invalidateQueries({ queryKey: cantusKeys.setlistLists() });
     },
   });
 }

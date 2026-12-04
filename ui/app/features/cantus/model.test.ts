@@ -4,20 +4,29 @@ import {
   buildCantusKredit,
   buildLaguMeta,
   buildMazmurMeta,
+  canCreateParishSetlist,
   cantusJenisLabel,
   cleanCantusMediaList,
+  DEFAULT_SONG_PARTS,
   defaultCantusMediaTitleFromFilename,
+  defaultSongPartUrutan,
+  filterSingViewMedia,
   isCantusAdmin,
+  mergeCantusIntoLaguForm,
   normalizeTagList,
   parseCantusDirectoryFilters,
   parseCantusKredit,
   parseLaguMeta,
   parseMazmurMeta,
   ROLE_CANTUS_ADMIN,
+  resolveSongPartOptions,
   slugifyCantus,
+  songPartLabel,
+  sortSetlistItems,
   validateCantusMediaURL,
   validateCantusSlug,
 } from "./model";
+import cantusRoutes from "./routes";
 
 test("isCantusAdmin checks globalRoles and roles for cantus:admin", () => {
   assert.equal(isCantusAdmin({ globalRoles: [ROLE_CANTUS_ADMIN] }), true);
@@ -170,4 +179,132 @@ test("defaultCantusMediaTitleFromFilename strips extension", () => {
 test("parseMazmurMeta supports array bait", () => {
   const parsed = parseMazmurMeta({ bait: ["Bait 1", "Bait 2"] });
   assert.equal(parsed.bait, "Bait 1\n\nBait 2");
+});
+
+test("song part helpers resolve defaults, custom lookups, and urutan", () => {
+  assert.equal(DEFAULT_SONG_PARTS.length, 12);
+
+  const options = resolveSongPartOptions([
+    { code: "pembuka", label: "Lagu Pembuka", active: true },
+    { code: "doa-umat", label: "Doa Umat", active: true },
+    { code: "inactive", label: "Inactive Part", active: false },
+  ]);
+
+  assert.equal(
+    options.find((o) => o.value === "pembuka")?.label,
+    "Lagu Pembuka",
+  );
+  assert.equal(options.find((o) => o.value === "doa-umat")?.label, "Doa Umat");
+  assert.equal(
+    options.find((o) => o.value === "inactive"),
+    undefined,
+  );
+
+  assert.equal(songPartLabel("pembuka"), "Pembuka");
+  assert.equal(songPartLabel("Pembuka"), "Pembuka");
+  assert.equal(songPartLabel("custom-part"), "custom-part");
+
+  assert.equal(defaultSongPartUrutan("pembuka", options), 1);
+  assert.equal(defaultSongPartUrutan("penutup", options), 12);
+  assert.equal(defaultSongPartUrutan("unknown", options, 99), 99);
+});
+
+test("mergeCantusIntoLaguForm auto-fills fields and preserves existing when absent", () => {
+  const merged = mergeCantusIntoLaguForm(
+    {
+      cantusId: "",
+      sumber: "MB",
+      nomor: "100",
+      judul: "Lama",
+      nadaDasar: "C",
+    },
+    {
+      id: "cantus-1",
+      sumber: "PS",
+      nomor: "320",
+      judul: "Bersoraklah Bagi Tuhan",
+      nadaDasar: "D",
+    },
+  );
+  assert.deepEqual(merged, {
+    cantusId: "cantus-1",
+    sumber: "PS",
+    nomor: "320",
+    judul: "Bersoraklah Bagi Tuhan",
+    nadaDasar: "D",
+  });
+
+  const partial = mergeCantusIntoLaguForm(
+    {
+      cantusId: "",
+      sumber: "MB",
+      nomor: "100",
+      judul: "Lama",
+      nadaDasar: "C",
+    },
+    { id: "cantus-2", judul: "Lagu Baru" },
+  );
+  assert.equal(partial.cantusId, "cantus-2");
+  assert.equal(partial.sumber, "MB");
+  assert.equal(partial.nomor, "100");
+  assert.equal(partial.judul, "Lagu Baru");
+  assert.equal(partial.nadaDasar, "");
+});
+
+test("canCreateParishSetlist and sortSetlistItems behave consistently", () => {
+  assert.equal(canCreateParishSetlist(undefined), false);
+  assert.equal(canCreateParishSetlist(["user:member"]), false);
+  assert.equal(canCreateParishSetlist(["liturgi:kor"]), true);
+  assert.equal(canCreateParishSetlist(["liturgi:organis"]), true);
+  assert.equal(canCreateParishSetlist(["liturgi:admin"]), true);
+  assert.equal(canCreateParishSetlist(["tenant:paroki-admin"]), true);
+  assert.equal(canCreateParishSetlist(["user:super-admin"]), true);
+
+  const sorted = sortSetlistItems([
+    { id: "3", urutan: 2, createdAt: "2026-01-01T10:00:00Z" },
+    { id: "1", urutan: 1, createdAt: "2026-01-01T11:00:00Z" },
+    { id: "2", urutan: 1, createdAt: "2026-01-01T09:00:00Z" },
+  ]);
+  assert.deepEqual(
+    sorted.map((s) => s.id),
+    ["2", "1", "3"],
+  );
+});
+
+test("filterSingViewMedia keeps only pdf and image entries with viewable URLs", () => {
+  const filtered = filterSingViewMedia([
+    { type: "pdf", title: "Partitur", viewUrl: "https://s3.example.com/a.pdf" },
+    {
+      type: "image",
+      title: "Halaman 1",
+      downloadUrl: "https://s3.example.com/a.png",
+    },
+    {
+      type: "audio",
+      title: "Latihan",
+      viewUrl: "https://s3.example.com/a.mp3",
+    },
+    { type: "video", title: "Video", viewUrl: "https://s3.example.com/a.mp4" },
+    { type: "pdf", title: "Tanpa URL" },
+  ]);
+  assert.equal(filtered.length, 2);
+  assert.deepEqual(
+    filtered.map((m) => m.type),
+    ["pdf", "image"],
+  );
+  assert.deepEqual(filterSingViewMedia(null), []);
+});
+
+test("cantus routes register all /cantus/setlists* routes before /cantus/:cantusId", () => {
+  const paths = cantusRoutes.map((r) => r.path);
+  const dynamicIdx = paths.indexOf("cantus/:cantusId");
+  assert.ok(dynamicIdx > 0);
+  const setlistPaths = paths.filter((p) => p?.startsWith("cantus/setlists"));
+  assert.equal(setlistPaths.length, 8);
+  for (const p of setlistPaths) {
+    assert.ok(
+      paths.indexOf(p) < dynamicIdx,
+      `${p} must appear before cantus/:cantusId`,
+    );
+  }
 });

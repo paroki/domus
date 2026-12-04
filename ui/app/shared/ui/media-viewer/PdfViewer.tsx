@@ -17,6 +17,7 @@ export interface PdfViewerProps {
   onTotalPagesChange: (total: number) => void;
   onEffectiveScaleChange?: (scale: number) => void;
   onDownload?: () => void;
+  onRetry?: () => void;
   downloadHref?: string;
   downloadFileName?: string;
   isTauriEnv?: boolean;
@@ -49,6 +50,7 @@ export default function PdfViewer({
   onTotalPagesChange,
   onEffectiveScaleChange,
   onDownload,
+  onRetry,
   downloadHref,
   downloadFileName,
   isTauriEnv = false,
@@ -237,6 +239,7 @@ export default function PdfViewer({
   const handleRetry = () => {
     setErrorKey(null);
     setReloadSeq((n) => n + 1);
+    onRetry?.();
   };
 
   return (

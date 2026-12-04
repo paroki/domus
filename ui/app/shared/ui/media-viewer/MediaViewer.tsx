@@ -1,4 +1,5 @@
 import {
+  AlertTriangle,
   ChevronLeft,
   ChevronRight,
   Download,
@@ -6,6 +7,7 @@ import {
   Loader2,
   Maximize2,
   Minimize2,
+  RotateCw,
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
@@ -48,6 +50,7 @@ export interface MediaViewerProps {
   title?: string;
   initialPage?: number;
   className?: string;
+  onRetry?: () => void;
 }
 
 /**
@@ -105,6 +108,7 @@ export function MediaViewer({
   title,
   initialPage = 1,
   className = "",
+  onRetry,
 }: MediaViewerProps) {
   const { t } = useTranslation();
   const containerRef = useRef<HTMLDivElement>(null);
@@ -119,12 +123,15 @@ export function MediaViewer({
   const [effectiveScale, setEffectiveScale] = useState(1);
   const [nativeFullscreen, setNativeFullscreen] = useState(false);
   const [cssFullscreen, setCssFullscreen] = useState(false);
+  const [imgError, setImgError] = useState(false);
+  const [imgReloadSeq, setImgReloadSeq] = useState(0);
 
   const isFullscreen = nativeFullscreen || cssFullscreen;
 
   useEffect(() => {
     setCurrentPage(Math.max(1, initialPage));
     setTotalPages(0);
+    setImgError(false);
   }, [src, initialPage]);
 
   useEffect(() => {
@@ -440,6 +447,7 @@ export function MediaViewer({
             onTotalPagesChange={setTotalPages}
             onEffectiveScaleChange={setEffectiveScale}
             onDownload={() => void handleNativeDownload()}
+            onRetry={onRetry}
             downloadHref={resolvedDownload}
             downloadFileName={fileName}
             isTauriEnv={nativeTauri}
@@ -453,26 +461,52 @@ export function MediaViewer({
             isFullscreen ? "h-full" : "max-h-[70vh]"
           }`}
         >
-          <img
-            src={src}
-            alt={title || fileName || t("mediaViewer.imageAlt")}
-            loading="lazy"
-            style={
-              fitMode === "custom"
-                ? {
-                    width: `${Math.round(zoom * 100)}%`,
-                    maxWidth: "none",
-                  }
-                : undefined
-            }
-            className={
-              fitMode === "fit-page"
-                ? "max-h-full max-w-full rounded border border-line bg-canvas object-contain"
-                : fitMode === "fit-width"
-                  ? "h-auto w-full rounded border border-line bg-canvas object-contain"
-                  : "h-auto rounded border border-line bg-canvas"
-            }
-          />
+          {imgError ? (
+            <div className="my-auto flex max-w-md flex-col items-center gap-3 rounded-lg border border-line bg-surface p-5 text-center">
+              <AlertTriangle aria-hidden className="size-7 text-danger" />
+              <p className="text-sm font-medium text-fg">
+                {t("mediaViewer.errorLoad")}
+              </p>
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setImgError(false);
+                    setImgReloadSeq((n) => n + 1);
+                    onRetry?.();
+                  }}
+                  className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-line px-4 text-sm font-semibold text-fg hover:bg-surface-2"
+                >
+                  <RotateCw aria-hidden className="size-4" />
+                  {t("mediaViewer.retry")}
+                </button>
+                {renderDownloadButton()}
+              </div>
+            </div>
+          ) : (
+            <img
+              key={`${src}:${imgReloadSeq}`}
+              src={src}
+              alt={title || fileName || t("mediaViewer.imageAlt")}
+              loading="lazy"
+              onError={() => setImgError(true)}
+              style={
+                fitMode === "custom"
+                  ? {
+                      width: `${Math.round(zoom * 100)}%`,
+                      maxWidth: "none",
+                    }
+                  : undefined
+              }
+              className={
+                fitMode === "fit-page"
+                  ? "max-h-full max-w-full rounded border border-line bg-canvas object-contain"
+                  : fitMode === "fit-width"
+                    ? "h-auto w-full rounded border border-line bg-canvas object-contain"
+                    : "h-auto rounded border border-line bg-canvas"
+              }
+            />
+          )}
         </div>
       )}
 

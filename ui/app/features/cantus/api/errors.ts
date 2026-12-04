@@ -17,6 +17,15 @@ const CANTUS_ERROR_MESSAGES: Record<string, string> = {
   MEDIA_URL_OR_KEY_REQUIRED:
     "Item media harus memiliki s3Key, viewUrl, atau downloadUrl.",
   INVALID_CURSOR: "Kursor halaman tidak valid.",
+  CANTUS_SETLIST_FORBIDDEN:
+    "Anda tidak memiliki izin untuk mengelola Setlist ini.",
+  CANTUS_SETLIST_NOT_FOUND: "Setlist tidak ditemukan.",
+  CANTUS_SETLIST_ITEM_NOT_FOUND: "Lagu dalam Setlist tidak ditemukan.",
+  CANTUS_SETLIST_IN_USE:
+    "Setlist ini sedang ditautkan pada jadwal kegiatan mendatang atau berlangsung.",
+  TENANT_REQUIRED: "Pilih paroki aktif terlebih dahulu.",
+  VALIDATION_ERROR:
+    "Data yang dikirim tidak valid. Periksa kembali isian Anda.",
 };
 
 export function resolveCantusErrorMessage(

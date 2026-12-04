@@ -12,6 +12,7 @@ import {
 } from "~/shared/ui/iui";
 import { useDebouncedValue } from "~/shared/util/use-debounced-value";
 import { useCantusSearch } from "../api/queries";
+import { CantusSubNav } from "../components/CantusSubNav";
 import {
   CANTUS_KATEGORI_SUGGESTIONS,
   CANTUS_SUMBER_SUGGESTIONS,
@@ -106,6 +107,8 @@ export default function CantusDirectoryPage() {
           ) : undefined
         }
       />
+
+      <CantusSubNav active="catalog" />
 
       <InductiveFilterBar>
         <div className="flex flex-col gap-3">
