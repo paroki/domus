@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"time"
 
@@ -472,8 +473,38 @@ func (s *Service) RespondPetugas(
 		s.notifySubstituteApproved(ctx, p.UserID, ev, existingSnapshot, updated)
 	}
 
+	isSelfDuty := (existingSnapshot.UserID != nil && *existingSnapshot.UserID == p.UserID) ||
+		(existingSnapshot.SubstituteUserID != nil && *existingSnapshot.SubstituteUserID == p.UserID)
+	if isSelfDuty {
+		if err := s.syncDutyRSVP(ctx, p, ev, req.Status); err != nil {
+			return domain.LiturgiPetugasResponse{}, err
+		}
+	}
+
 	canRespondAfter := isPrimaryOrManager || req.Status == "confirmed"
 	return toPetugasResponse(updated, canRespondAfter, canEdit, canRespondAfter, canEdit && hasProposedSubstitute(updated)), nil
+}
+
+// syncDutyRSVP mirrors a personal duty confirmation/decline to the caller's Mass RSVP.
+// Best-effort: skips when events is unwired or RSVP is disabled/closed/forbidden so duty confirmation never fails.
+func (s *Service) syncDutyRSVP(ctx context.Context, p authx.Principal, ev event.Event, dutyStatus string) error {
+	if s.events == nil || !ev.RsvpEnabled {
+		return nil
+	}
+	var rsvpStatus string
+	switch dutyStatus {
+	case "confirmed":
+		rsvpStatus = "going"
+	case "declined":
+		rsvpStatus = "not_going"
+	default:
+		return nil
+	}
+	_, err := s.events.UpsertRSVP(ctx, p, ev.ID, event.UpsertEventRSVPRequest{Status: rsvpStatus})
+	if errors.Is(err, event.ErrRSVPClosed) || errors.Is(err, event.ErrForbidden) {
+		return nil
+	}
+	return err
 }
 
 func buildPromoteSubstituteUpdate(existing *ent.LiturgiPetugas) repo.UpdatePetugasInput {
@@ -626,6 +657,10 @@ func (s *Service) RespondPetugasMember(
 		now,
 	)
 	if err != nil {
+		return domain.LiturgiPetugasMemberConfirmationResponse{}, err
+	}
+
+	if err := s.syncDutyRSVP(ctx, p, ev, req.Status); err != nil {
 		return domain.LiturgiPetugasMemberConfirmationResponse{}, err
 	}
 

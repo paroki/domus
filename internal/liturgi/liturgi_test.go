@@ -1389,3 +1389,108 @@ func (s *LiturgiFeatureSuite) TestOrgWhatsAppGroupReminders_ConsolidatedRolesAnd
 	s.NotContains(sent[0].Message, "Konfirmasi:")
 	mu.Unlock()
 }
+
+func (s *LiturgiFeatureSuite) TestRespondPetugas_AutoSyncsRSVP() {
+	seed := s.seedParish()
+
+	// Add member@paroki.org as an active member of seed.orgID for member-confirmation test.
+	s.loginViaOTP("orgadmin@paroki.org")
+	s.SetHeader("X-Paroki-Id", seed.parokiID.String())
+	s.Request(fmt.Sprintf("/api/orgs/%s/members", seed.orgID), http.MethodPost, orgdomain.AddOrgMemberRequest{
+		Email: "member@paroki.org",
+		Name:  "Umat Biasa",
+		Role:  "member",
+	})
+	s.Created()
+
+	// Create Mass schedule with RSVP enabled.
+	s.loginViaOTP("litadmin@paroki.org")
+	s.SetHeader("X-Paroki-Id", seed.parokiID.String())
+	now := time.Now().UTC()
+	s.Request("/api/liturgi/jadwal", http.MethodPost, domain.CreateLiturgiJadwalRequest{
+		Title:   "Misa Sync RSVP",
+		StartAt: now.Add(48 * time.Hour),
+		EndAt:   now.Add(49 * time.Hour),
+	})
+	s.Created()
+	schedID := testutil.DecodeAs[domain.LiturgiJadwalResponse](s).Data.ID
+
+	// Assign memberID as personal lektor and seed.orgID as kor.
+	s.Request(fmt.Sprintf("/api/liturgi/jadwal/%s/petugas", schedID), http.MethodPost, domain.CreateLiturgiPetugasRequest{
+		Role:   "lektor",
+		UserID: &seed.memberID,
+	})
+	s.Created()
+	personalPetugasID := testutil.DecodeAs[domain.LiturgiPetugasResponse](s).Data.ID
+
+	s.Request(fmt.Sprintf("/api/liturgi/jadwal/%s/petugas", schedID), http.MethodPost, domain.CreateLiturgiPetugasRequest{
+		Role:  "kor",
+		OrgID: &seed.orgID,
+	})
+	s.Created()
+	orgPetugasID := testutil.DecodeAs[domain.LiturgiPetugasResponse](s).Data.ID
+
+	getMyRSVP := func() *domain.LiturgiRSVPResponse {
+		s.Request(fmt.Sprintf("/api/liturgi/jadwal/%s", schedID), http.MethodGet, nil)
+		s.OK()
+		return testutil.DecodeAs[domain.LiturgiJadwalResponse](s).Data.MyRsvp
+	}
+
+	// 1. Personal assignee confirms -> RSVP auto-set to going.
+	s.loginViaOTP("member@paroki.org")
+	s.SetHeader("X-Paroki-Id", seed.parokiID.String())
+	s.Request(fmt.Sprintf("/api/liturgi/jadwal/%s/petugas/%s/respond", schedID, personalPetugasID), http.MethodPatch, domain.RespondLiturgiPetugasRequest{
+		Status: "confirmed",
+	})
+	s.OK()
+	rsvp := getMyRSVP()
+	s.Require().NotNil(rsvp)
+	s.Equal("going", rsvp.Status)
+
+	// 2. Personal assignee declines with substitute -> RSVP auto-set to not_going.
+	s.Request(fmt.Sprintf("/api/liturgi/jadwal/%s/petugas/%s/respond", schedID, personalPetugasID), http.MethodPatch, domain.RespondLiturgiPetugasRequest{
+		Status:           "declined",
+		SubstituteUserID: &seed.leaderID,
+	})
+	s.OK()
+	rsvp = getMyRSVP()
+	s.Require().NotNil(rsvp)
+	s.Equal("not_going", rsvp.Status)
+
+	// 3. Admin/coordinator confirms on behalf of someone else -> coordinator's RSVP stays nil.
+	s.loginViaOTP("litadmin@paroki.org")
+	s.SetHeader("X-Paroki-Id", seed.parokiID.String())
+	s.Request(fmt.Sprintf("/api/liturgi/jadwal/%s/petugas/%s/approve-pengganti", schedID, personalPetugasID), http.MethodPost, domain.ApproveLiturgiPenggantiRequest{
+		MarkConfirmed: true,
+	})
+	s.OK()
+	s.Nil(getMyRSVP())
+
+	// 4. Old assignee (now replaced) can update RSVP normally via /api/events/:id/rsvp.
+	s.loginViaOTP("member@paroki.org")
+	s.SetHeader("X-Paroki-Id", seed.parokiID.String())
+	s.Request(fmt.Sprintf("/api/events/%s/rsvp", schedID), http.MethodPost, eventdomain.UpsertEventRSVPRequest{
+		Status: "going",
+	})
+	s.OK()
+	rsvp = getMyRSVP()
+	s.Require().NotNil(rsvp)
+	s.Equal("going", rsvp.Status)
+
+	// 5. Org member confirms/declines personal attendance -> RSVP syncs going / not_going.
+	s.Request(fmt.Sprintf("/api/liturgi/jadwal/%s/petugas/%s/member-confirmation", schedID, orgPetugasID), http.MethodPut, domain.RespondLiturgiPetugasMemberRequest{
+		Status: "declined",
+	})
+	s.OK()
+	rsvp = getMyRSVP()
+	s.Require().NotNil(rsvp)
+	s.Equal("not_going", rsvp.Status)
+
+	s.Request(fmt.Sprintf("/api/liturgi/jadwal/%s/petugas/%s/member-confirmation", schedID, orgPetugasID), http.MethodPut, domain.RespondLiturgiPetugasMemberRequest{
+		Status: "confirmed",
+	})
+	s.OK()
+	rsvp = getMyRSVP()
+	s.Require().NotNil(rsvp)
+	s.Equal("going", rsvp.Status)
+}

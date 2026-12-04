@@ -55,6 +55,7 @@ type (
 	ExtendEventSeriesResponse = domain.ExtendEventSeriesResponse
 	CreateEventRequest        = domain.CreateEventRequest
 	UpdateEventRequest        = domain.UpdateEventRequest
+	UpsertEventRSVPRequest    = domain.UpsertEventRSVPRequest
 )
 
 var (
@@ -63,6 +64,7 @@ var (
 	ErrInvalidTimeRange = domain.ErrInvalidTimeRange
 	ErrNotRecurring     = domain.ErrNotRecurring
 	ErrSeriesChanged    = domain.ErrSeriesChanged
+	ErrRSVPClosed       = domain.ErrRSVPClosed
 	ErrCrossesMidnight  = domain.ErrCrossesMidnight
 )
 
@@ -318,6 +320,11 @@ func (f *Feature) DeleteEvent(ctx context.Context, p authx.Principal, eventID uu
 		sc = scope[0]
 	}
 	return f.service.DeleteEvent(ctx, p, eventID, sc)
+}
+
+// UpsertRSVP creates or updates the caller's RSVP for eventID.
+func (f *Feature) UpsertRSVP(ctx context.Context, p authx.Principal, eventID uuid.UUID, req UpsertEventRSVPRequest) (RSVP, error) {
+	return f.service.UpsertRSVP(ctx, p, eventID, req)
 }
 
 // Register mounts /events routes under /api.
