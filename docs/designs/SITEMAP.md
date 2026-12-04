@@ -19,6 +19,7 @@ This directory contains the canonical Elephant-Goldfish Model (EGM) design speci
 | [agent.md](agent.md) | 2026-12-01 | Anthonius Munthi | `internal/agent/`, `ui/app/features/agent/` | Eino multi-agent supervisor parish AI assistant, MCP tools, ParadeDB hybrid RAG memory, S3 media, and AI Vision facades |
 | [cantus.md](cantus.md) | 2026-12-01 | Anthonius Munthi | `internal/cantus/`, `ui/app/features/cantus/` | Global Catholic hymnal and psalm catalog with lyrics, liturgical tags, S3 sheet music, and AI PDF extraction |
 | [cantus_setlist.md](cantus_setlist.md) | 2026-12-04 | Anthonius | `internal/cantus/`, `internal/event/`, `internal/liturgi/`, `internal/agent/`, `ui/app/features/cantus/` | Parish/org-scoped reusable setlists under `cantus`, atomic reorder, clone, Sing View with `MediaViewer`, and removal of `daftarlagu` and `liturgi_lagu` |
+| [codex.md](codex.md) | 2026-12-04 | Anthonius | `internal/codex/`, `internal/org/`, `internal/agent/`, `internal/ref/`, `internal/app/`, `ui/app/features/codex/` | Organization-owned LLM Wiki in PostgreSQL + ParadeDB hybrid RAG, S3 raw sources, async ingest worker with circuit breakers, Gabriel MCP tools, and Obsidian `.zip` export |
 | [event.md](event.md) | 2026-12-01 | Anthonius Munthi | `internal/event/`, `ui/app/features/event/` | Parish and organization events, S3 media, RSVP, `.ics` export, and reminder scheduling |
 | [event_recurrence.md](event_recurrence.md) | 2026-12-04 | Anthonius Munthi | `ent/schema/event.go`, `internal/event/`, `ui/app/features/event/` | Single source of truth for recurring event series: nth-weekday monthly, multi-day weekly, month-end clamping, `single`/`future` mutations, and on-demand series extension |
 | [klerus.md](klerus.md) | 2026-12-01 | Anthonius Munthi | `internal/klerus/`, `ui/app/features/klerus/` | Catholic clergy directory (`klerus`) and parish/diocese assignment history (`klerus_penugasan`) with auto-sync to `ref` |
@@ -75,6 +76,11 @@ flowchart LR
   cantus --> agent
   liturgi --> agent
   umat -.-> agent
+  user --> codex["codex (/codex)"]
+  tenant --> codex
+  org --> codex
+  agent --> codex
+  codex -.-> agent
   user --> tauri["tauri (ui/src-tauri)"]
   all(("SPA & /api/*")) --> tauri
   user --> all
