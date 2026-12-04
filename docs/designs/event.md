@@ -8,16 +8,16 @@
 
 ## Overview
 
-The Event (`event`) feature manages parish-wide events (`org_id IS NULL`) and organization-owned events (`org_id IS NOT NULL`) within an active parish tenant (`paroki_id`). It provides configurable [Ref (`ref`)](./ref.md) (`event_type`) classification via the `jenis` (event type) field, pre-materialized recurring event series (`series_id`), S3 cover and attachment uploads, meeting notes (`note`), online/map links (`location_url`), RFC 5545 `.ics` export, RSVP tracking, and background reminder scheduling.
+The Event (`event`) feature manages parish-wide events (`org_id IS NULL`) and organization-owned events (`org_id IS NOT NULL`) within an active parish tenant (`paroki_id`). It provides configurable [Ref (`ref`)](./ref.md) (`event_type`) classification via the `jenis` (event type) field, S3 cover and attachment uploads, meeting notes (`note`), online/map links (`location_url`), RFC 5545 `.ics` export, RSVP tracking, and background reminder scheduling. For recurring event series, pattern rules, and on-demand series extension, see [Event Recurrence (`event_recurrence`)](./event_recurrence.md).
 
 ## The Problem
 
-Parishes and their internal organizations (youth groups (OMK), choirs, territorial communities, committees) need a unified calendar that respects organizational privacy boundaries while allowing parish-wide visibility for public activities and Mass schedules. Virtual recurrence rules (`RRULE`) complicate per-occurrence RSVPs, meeting notes, liturgical officer/song assignments, and deterministic reminder delivery.
+Parishes and their internal organizations (youth groups (OMK), choirs, territorial communities, committees) need a unified calendar that respects organizational privacy boundaries while allowing parish-wide visibility for public activities and Mass schedules, with concrete event rows for per-event RSVPs, meeting notes, liturgical officer/song assignments, and deterministic reminder delivery.
 
 ## Goals
 
 *   Support parish-wide events (`org_id IS NULL`, always `public`) managed by `tenant:paroki-admin` (or `liturgi:admin` when `jenis == "misa"`) and organization-owned events (`org_id IS NOT NULL`, `public` or `private`) managed by active `org:admin` of `org_id`.
-*   Pre-materialize recurring event series (`series_id`, `recurrence_freq`, `recurrence_interval`, `recurrence_until`, `series_index`, `series_count`) in parish local timezone (`tenants.timezone`) with `scope: "single" | "future"` update and soft-delete semantics.
+*   Delegate recurring series generation, `scope: "single" | "future"` mutations, and on-demand extension to [Event Recurrence (`event_recurrence`)](./event_recurrence.md).
 *   Provide idempotent RSVP tracking (`going`, `maybe`, `not_going`) with grace-period cutoff enforcement (`409 EVENT_RSVP_CLOSED`), summary aggregation, and cursor-paginated RSVP search.
 *   Support S3 cover/attachment uploads (`POST /api/events/media/upload` with hot-reloaded `storage.s3.*` settings), meeting notes (`note`), `location_url`, and RFC 5545 `.ics` calendar export (`GET /api/events/:id/ics`).
 *   Deliver creation/cancellation/reschedule notifications and background `h-24h`/`h-1h` (24-hour and 1-hour before start) reminders respecting user Quiet Hours (`22:00-06:00` in `users.timezone`), and expose 6 MCP tools (`event_*`) with deterministic timezone conversion.
@@ -28,7 +28,6 @@ Parishes and their internal organizations (youth groups (OMK), choirs, territori
 *   RSVP by non-members on organization-owned events.
 *   `max_capacity`, `guests_count`, or QR check-in workflows.
 *   Stored `"completed"` status (derived dynamically from `status == "scheduled" && now > end_at`).
-*   Virtual on-the-fly `RRULE` expansion.
 *   Liturgy officer and song tables (extracted to [Liturgi (`liturgi`)](./liturgi.md)).
 
 ## Open Questions
@@ -37,11 +36,11 @@ None.
 
 ## Critical User Journeys (CUJs)
 
-### CUJ 1: Organization Admin Creates a Recurring Event Series with Media
+### CUJ 1: Organization Admin Creates an Event with Media
 
 *   **Given**: An authenticated active `org:admin` of `org_id` within an active `paroki` navigates to `/event/new`.
-*   **When**: The admin uploads a cover/attachment via `POST /api/events/media/upload` and submits `POST /api/events` with `orgId`, `visibility` (`public` or `private`), and `recurrence: { freq, interval?, until?, count? }`.
-*   **Then**: The server validates time range (`end_at > start_at`), parish-scoped `s3Key` prefix (`events/<paroki_id>/`), and recurrence bounds (`2..52` occurrences, `interval` `1..12`), steps dates in parish local timezone (`tenants.timezone`) before converting to UTC, atomically persists all occurrences sharing `series_id`, and notifies active organization members once per series (`notifyEventCreated`).
+*   **When**: The admin uploads a cover/attachment via `POST /api/events/media/upload` and submits `POST /api/events` with `orgId` and `visibility` (`public` or `private`).
+*   **Then**: The server validates time range (`end_at > start_at`) and parish-scoped `s3Key` prefix (`events/<paroki_id>/`), persists the event in UTC, and notifies active organization members (`notifyEventCreated`). For recurring creation journeys, see [Event Recurrence (`event_recurrence`)](./event_recurrence.md).
 
 ### CUJ 2: Parishioner Views Visible Events, Exports `.ics`, and Submits RSVP
 
@@ -49,11 +48,11 @@ None.
 *   **When**: The user downloads `GET /api/events/:id/ics` and submits `POST /api/events/:id/rsvp` (`{ status, note? }`) or `DELETE /api/events/:id/rsvp`.
 *   **Then**: Private organization events return `403 EVENT_FORBIDDEN` to non-members on both read and `.ics` export; parish-wide RSVPs are open to all active parish `tenant_members`; org event RSVPs are restricted to active org members; and RSVP mutations after cutoff (`rsvp_enabled == false`, `status == "cancelled"`, or `now > effectiveDeadline`) return `409 EVENT_RSVP_CLOSED`.
 
-### CUJ 3: Admin Updates or Cancels Future Occurrences and Triggers Reminders
+### CUJ 3: Admin Reschedules or Cancels an Event and Triggers Reminders
 
-*   **Given**: An existing recurring event series exists with `going`/`maybe` RSVP respondents and `internal/app` runs `RunReminderTick` every `1m` via `startTrackedScheduler`.
-*   **When**: An authorized admin calls `PATCH /api/events/:id` with `scope: "future"` to reschedule `start_at` or cancel, or calls `DELETE /api/events/:id?scope=future`.
-*   **Then**: `PATCH` shifts wall-clock time-of-day and duration across `start_at >= target.start_at` within the same calendar day (keeping `note` per-instance unless explicitly sent) and notifies `going`/`maybe` respondents (plus `liturgi_petugas` via injected callback for parish Mass) across all updated occurrences. Separately, `RunReminderTick` dispatches `h-24h` and `h-1h` reminders outside user Quiet Hours (`22:00-06:00`) with `user_notification_logs` deduplication.
+*   **Given**: An existing scheduled event has `going`/`maybe` RSVP respondents and `internal/app` runs `RunReminderTick` every `1m` via `startTrackedScheduler`.
+*   **When**: An authorized admin calls `PATCH /api/events/:id` to reschedule `start_at` or cancel the event, or `RunReminderTick` evaluates upcoming events.
+*   **Then**: `PATCH` notifies `going`/`maybe` respondents (plus `liturgi_petugas` via injected callback for parish Mass). Separately, `RunReminderTick` dispatches `h-24h` and `h-1h` reminders outside user Quiet Hours (`22:00-06:00`) with `user_notification_logs` deduplication. For recurring `scope: "future"` update/delete behavior, see [Event Recurrence (`event_recurrence`)](./event_recurrence.md).
 
 ## Technical Plan (Architecture)
 
@@ -87,12 +86,7 @@ Mixins (defined in [Global Conventions](./conventions.md)): `IDMixin` (UUID prim
     *   `paroki_id` (`uuid.UUID`)
     *   `org_id` (`*uuid.UUID`, `NULL` = parish-wide)
     *   `place_id` (`*uuid.UUID`, optional linked `Place` ID)
-    *   `series_id` (`*uuid.UUID`)
-    *   `recurrence_freq` (`*enum`: `daily` | `weekly` | `monthly`)
-    *   `recurrence_interval` (`*int`)
-    *   `recurrence_until` (`*time.Time`, UTC)
-    *   `series_index` (`*int`, `1..N`)
-    *   `series_count` (`*int`)
+    *   Recurrence fields (`series_id`, `recurrence_*`, `series_index`, `series_count`) — specified in [Event Recurrence (`event_recurrence`)](./event_recurrence.md)
     *   `jenis` (`*string`, `ref.Lookup` `event_type` — event type code, e.g. `"misa"` for Mass)
     *   `title` (`string`)
     *   `description` (`*string`)
@@ -127,9 +121,9 @@ All endpoints require `RequireAuth` + `RequireTenant` (from [API Response Standa
 *   `POST /api/events/media/upload` (`201`) — `multipart/form-data` (`file` max `20 MiB`, optional `title`) stored at `events/<paroki_id>/<yyyy>/<mm>/<uuid>-<sanitized_filename>`; returns `{ type, title, s3Key, viewUrl, downloadUrl, mimeType, sizeBytes }`.
 *   `GET /api/events/:id` (`200`) — full event detail + `place` (if `place_id` is set and visible to caller), `myOrgRole`, `canManage`, `canRsvp`, `myRsvp`, `rsvpSummary`, `rsvpOpen`.
 *   `GET /api/events/:id/ics` (`200`, `text/calendar; charset=utf-8`) — RFC 5545 `VCALENDAR`/`VEVENT` download; emits `GEO:<latitude>;<longitude>` (`%.6f;%.6f`) when the resolved `place` has non-nil coordinates.
-*   `POST /api/events` (`201`) — create single event or pre-materialized recurring series (`recurrence`: `{ freq, interval?, until?, count? }`).
-*   `PATCH /api/events/:id` (`200`) — update metadata, `clearLocationUrl`, `clearCover`, `clearNote`, `clearRsvpDeadline`, `status`, with `scope: "single" | "future"`.
-*   `DELETE /api/events/:id` (`204`) — soft-delete with `?scope=single|future` (leaves `series_index`/`series_count` on remaining occurrences unchanged).
+*   `POST /api/events` (`201`) — create single event (or recurring series per [Event Recurrence (`event_recurrence`)](./event_recurrence.md)).
+*   `PATCH /api/events/:id` (`200`) — update metadata, `clearLocationUrl`, `clearCover`, `clearNote`, `clearRsvpDeadline`, `status` (series `scope` defined in [Event Recurrence (`event_recurrence`)](./event_recurrence.md)).
+*   `DELETE /api/events/:id` (`204`) — soft-delete event (series `scope` defined in [Event Recurrence (`event_recurrence`)](./event_recurrence.md)).
 *   `POST /api/events/:id/rsvp` (`200`) — idempotent upsert `{ status, note? }`.
 *   `DELETE /api/events/:id/rsvp` (`204`) — hard-delete caller's RSVP.
 *   `GET /api/events/:id/rsvps/summary` (`200`) — `{ eventId, going, maybe, notGoing, totalResponded, totalActiveMembers, unresponded }` (`totalActiveMembers` counts active `tenant_members` for parish-wide events and active org members for org events).
@@ -141,9 +135,9 @@ All endpoints require `RequireAuth` + `RequireTenant` (from [API Response Standa
 *   **Runtime Settings (`RegisterSettings`):** Registers 6 global S3 settings (`storage.s3.endpoint`, `storage.s3.region`, `storage.s3.bucket`, `storage.s3.access_key_id`, `storage.s3.secret_access_key`, `storage.s3.public_base_url`) in `*setting.Store` ([Global Conventions](./conventions.md)) with hot-reload S3 client wiring.
 *   **Casbin (`RegisterPermissions`):** `event:events` (`read`: `user:user`, `tenant:paroki-admin`, `org:member`, `org:admin`; `write`: `tenant:paroki-admin`, `org:admin`) and `event:rsvps` (`read`/`write`: `user:user`, `tenant:paroki-admin`, `org:member`, `org:admin`).
 *   **MCP Tools (`internal/event/mcp.go`, `RegisterMCP`):**
-    *   `event_list` (sets `UserScope: true`), `event_get`, `event_create` (accepts nested `recurrence`: `*MCPEventRecurrenceInput { freq, interval?, count?, until? }`), `event_update` (with `scope: "single" | "future"`), `event_rsvp`, `event_list_rsvps`.
+    *   `event_list` (sets `UserScope: true`), `event_get`, `event_create`, `event_update`, `event_rsvp`, `event_list_rsvps` (plus recurrence inputs and `event_extend` in [Event Recurrence (`event_recurrence`)](./event_recurrence.md)).
     *   Deterministic timezone conversion: resolves `*time.Location` from active parish `tenants.timezone` (fallback `"Asia/Makassar"`), parses wall-clock (`YYYY-MM-DDTHH:MM:SS`, `YYYY-MM-DDTHH:MM`, `YYYY-MM-DD`) and RFC 3339 inputs to UTC, and formats output `MCPEvent` timestamps in local offset with a `timezone` field.
-*   **Go Config & Constants:** `Config` (`DefaultVisibility = "public"`, `RSVPGracePeriod = 30m`), `MaxRecurrenceOccurrences = 52`, `MaxEventAttachments = 10`, `MaxEventMediaBytes = 20 MiB`.
+*   **Go Config & Constants:** `Config` (`DefaultVisibility = "public"`, `RSVPGracePeriod = 30m`), `MaxEventAttachments = 10`, `MaxEventMediaBytes = 20 MiB`.
 
 ### UI Routes (`ui/app/features/event/routes.ts`)
 
@@ -155,10 +149,7 @@ All endpoints require `RequireAuth` + `RequireTenant` (from [API Response Standa
 *   **Ownership & Visibility:**
     *   Org events (`org_id != nil`): write/delete restricted to active `org:admin` of `org_id` (no `tenant:paroki-admin` or `user:super-admin` bypass). `private` events are visible and `.ics`-exportable only to active members of `org_id`.
     *   Parish-wide events (`org_id == nil`): write/delete restricted to `tenant:paroki-admin` (or `liturgi:admin` when `jenis == "misa"`). Always `public`; RSVP open to all active parish `tenant_members`.
-*   **Recurrence Expansion:**
-    *   Max `52` occurrences (`MaxRecurrenceOccurrences = 52`), min `2` when `recurrence` is set; `interval` in `1..12`.
-    *   Date stepping (`AddDate`) runs in parish local timezone (`tenants.timezone`) before converting to UTC, stored atomically with shared `series_id`.
-    *   `PATCH` with `scope: "future"` shifts wall-clock time-of-day and duration across `start_at >= target.start_at` within the same calendar day (`422 CROSSES_MIDNIGHT` if shifted across midnight); `note` stays per-instance unless explicitly sent.
+*   **Recurrence:** See [Event Recurrence (`event_recurrence`)](./event_recurrence.md) for recurrence creation, validation, clamping, `scope: "single" | "future"` mutations, and on-demand series extension.
 *   **RSVP Cutoff & Concurrency:** Closed (`409 EVENT_RSVP_CLOSED`) when `rsvp_enabled == false`, `status == "cancelled"`, or `now > effectiveDeadline` (`rsvp_deadline` if set, else `start_at + 30m`). Concurrent `UpsertRSVP` calls recover from unique-index races cleanly.
 *   **S3 Key Validation & Retention:** `CoverS3Key` and `Attachments[].S3Key` must start with `events/<paroki_id>/`. S3 objects are retained when covers/attachments are cleared or events are soft-deleted (so sibling series occurrences remain valid without S3 GC).
 *   **Place Attachment, Redaction & `.ics` `GEO:`:**
@@ -178,7 +169,7 @@ All endpoints require `RequireAuth` + `RequireTenant` (from [API Response Standa
 *   `404 EVENT_NOT_FOUND` — missing or soft-deleted event in active parish.
 *   `409 EVENT_RSVP_CLOSED` — RSVP mutation when disabled, cancelled, or past cutoff.
 *   `422 EVENT_STORAGE_UNCONFIGURED` (`ErrStorageUnconfigured`) — S3 media upload attempted without configured S3 settings.
-*   `422 VALIDATION_ERROR` — invalid recurrence bounds, `private` parish-wide event, non-`http(s)` URL, `> 10` attachments, `> 20 MiB` upload, disallowed MIME type, `INVALID_S3_KEY` (non-parish S3 key), or `CROSSES_MIDNIGHT` (future-series reschedule crossing midnight).
+*   `422 VALIDATION_ERROR` — `private` parish-wide event, non-`http(s)` URL, `> 10` attachments, `> 20 MiB` upload, disallowed MIME type, or `INVALID_S3_KEY` (non-parish S3 key). Recurrence validation errors are documented in [Event Recurrence (`event_recurrence`)](./event_recurrence.md).
 
 ### Dependencies
 
@@ -186,23 +177,17 @@ All endpoints require `RequireAuth` + `RequireTenant` (from [API Response Standa
 
 ## Alternatives Considered
 
-### Alternative A: Virtual On-the-Fly `RRULE` Expansion
-
-*   **Pros**: Fewer database rows for long-running recurring schedules.
-*   **Cons**: Occurrences lack persistent UUIDs, breaking foreign references from `event_rsvps`, `liturgi_petugas`, `liturgi_lagu`, per-occurrence meeting notes, and deterministic reminder deduplication.
-*   **Reason for Rejection**: Pre-materialized rows (`series_id`, capped at 52 occurrences) give every occurrence a real UUID for RSVPs, liturgy assignments, meeting notes, and reminders.
-
-### Alternative B: Separate Table for Mass Schedules Outside `events`
+### Alternative A: Separate Table for Mass Schedules Outside `events`
 
 *   **Pros**: Decouples liturgical schedule schema from general parish events.
 *   **Cons**: Duplicates calendar search, timezone handling, RSVP tracking, and notification scheduling across two tables.
 *   **Reason for Rejection**: Mass schedules (`jenis = "misa"`, `org_id = NULL`) live in `events` so parish-wide calendar and RSVP share a single record with [Liturgi (`liturgi`)](./liturgi.md).
 
-### Alternative C: Environment Variables for Event Bounds and Grace Periods
+### Alternative B: Environment Variables for Event Bounds and Grace Periods
 
 *   **Pros**: Allows per-deployment tuning without recompilation.
 *   **Cons**: Adds unnecessary configuration keys for fixed product defaults.
-*   **Reason for Rejection**: Defaults (`DefaultVisibility = "public"`, `RSVPGracePeriod = 30m`, `MaxRecurrenceOccurrences = 52`, `MaxEventAttachments = 10`, `MaxEventMediaBytes = 20 MiB`) are fixed in Go without extra env vars.
+*   **Reason for Rejection**: Defaults (`DefaultVisibility = "public"`, `RSVPGracePeriod = 30m`, `MaxEventAttachments = 10`, `MaxEventMediaBytes = 20 MiB`) are fixed in Go without extra env vars.
 
 ## Non-Functional Requirements
 
@@ -210,7 +195,7 @@ All endpoints require `RequireAuth` + `RequireTenant` (from [API Response Standa
     *   Tenant (`paroki_id`) and organization (`org_id`) isolation; `org:admin` write authority has no `tenant:paroki-admin` or `user:super-admin` bypass. Private org events block non-member reads and `.ics` downloads with `403 EVENT_FORBIDDEN`. Parish-wide RSVP search redacts `email`/`phone` for non-managers.
     *   Upload validation enforces `20 MiB` max file size, MIME whitelist, max `10` attachments, `events/<paroki_id>/` S3 key prefix, and `http(s)` URL schemes.
 *   **Performance & Latency**:
-    *   Recurrence creation is bounded to `MaxRecurrenceOccurrences = 52` per transaction, and event/RSVP search endpoints use keyset cursor pagination.
+    *   Event and RSVP search endpoints use keyset cursor pagination.
 *   **Rollout & Rollback**:
     *   S3 client hot-reloads from `storage.s3.*` runtime settings; unconfigured S3 returns `422 EVENT_STORAGE_UNCONFIGURED` without affecting non-media event operations.
 
@@ -223,6 +208,7 @@ All endpoints require `RequireAuth` + `RequireTenant` (from [API Response Standa
 
 ## Additional Resources
 
+*   [Event Recurrence (`event_recurrence`)](./event_recurrence.md)
 *   [Engineering Governance Manual](../../EGM.md)
 *   [Design Sitemap](./SITEMAP.md)
 *   [Global Conventions](./conventions.md)
