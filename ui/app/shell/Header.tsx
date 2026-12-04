@@ -3,7 +3,6 @@ import {
   Check,
   ChevronDown,
   Church,
-  Home,
   Loader2,
   LogOut,
   Search,
@@ -17,7 +16,7 @@ import {
   useState,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useLocation, useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 
 import {
   useLogout,
@@ -57,7 +56,6 @@ function handleMenuKeyDown(e: ReactKeyboardEvent<HTMLDivElement>) {
 
 export function Header() {
   const { t } = useTranslation();
-  const { pathname } = useLocation();
   const navigate = useNavigate();
   const { data: me } = useMe();
   const [avatarFailed, setAvatarFailed] = useState(false);
@@ -174,26 +172,19 @@ export function Header() {
   }
 
   const initials = getInitials(me?.name);
-  const isHome = pathname === "/";
 
   return (
-    <header className="flex min-h-15 flex-wrap items-center gap-x-3 gap-y-2 border-b border-line bg-surface px-4 py-2 pt-[env(safe-area-inset-top)] sm:px-6">
+    <header className="flex min-h-15 items-center gap-2 border-b border-line bg-surface px-4 py-2 pt-[env(safe-area-inset-top)] sm:gap-3 sm:px-6">
       <Link
         to="/"
         aria-label={t("header.homeLabel")}
-        className="flex min-h-11 items-center gap-2.5 text-lg font-bold text-fg no-underline"
+        className="flex min-h-11 shrink-0 items-center gap-2 text-lg font-bold text-fg no-underline"
       >
         <img src="/logo.svg" alt="" aria-hidden className="size-8 rounded-lg" />
         <span>Domus</span>
-        {!isHome ? (
-          <span className="inline-flex items-center gap-1 rounded-full border border-line bg-canvas px-2 py-0.5 text-xs font-medium text-muted">
-            <Home aria-hidden className="size-3" />
-            {t("header.homeLink")}
-          </span>
-        ) : null}
       </Link>
 
-      <div className="ml-auto flex items-center gap-2">
+      <div className="ml-auto flex min-w-0 items-center gap-2">
         {me && (
           <div ref={parokiRef} className="relative">
             <button
@@ -207,7 +198,7 @@ export function Header() {
                 setParokiSearch("");
                 setParokiOpen((v) => !v);
               }}
-              className="inline-flex min-h-11 max-w-48 items-center gap-1.5 rounded-full border border-line bg-canvas px-3 text-xs font-semibold text-fg hover:bg-fg/8 sm:max-w-60"
+              className="inline-flex min-h-11 max-w-40 items-center gap-1.5 rounded-full border border-line bg-canvas px-3 text-xs font-semibold text-fg hover:bg-fg/8 sm:max-w-60"
             >
               {switchTenant.isPending || tenantsQuery.isLoading ? (
                 <Loader2
