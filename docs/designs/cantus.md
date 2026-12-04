@@ -8,25 +8,25 @@
 
 ## Overview
 
-The Cantus (`cantus`) feature provides a cross-parish Catholic hymn and psalm repertoire catalog (`Cantus`, table `cantus`) unifying official hymnals (*Puji Syukur*, *Madah Bakti*, *Kidung Adi*), Responsorial Psalms (*Mazmur Tanggapan*) with Gospel Acclamations (*Bait Pengantar Injil* / BPI), and non-liturgical (*profan*) songs without `paroki_id` isolation. It integrates with Mass song list planning (`liturgi_lagu`) in [Liturgi (`liturgi`)](./liturgi.md) and sub-agent **Sesilia** in [AI Agent (`agent`)](./agent.md).
+The Cantus (`cantus`) feature provides a cross-parish Catholic hymn and psalm repertoire catalog (`Cantus`, table `cantus`) unifying official hymnals (*Puji Syukur*, *Madah Bakti*, *Kidung Adi*), Responsorial Psalms (*Mazmur Tanggapan*) with Gospel Acclamations (*Bait Pengantar Injil* / BPI), and non-liturgical (*profan*) songs without `paroki_id` isolation. It integrates with reusable parish/org song lineups (`cantus_setlists` / `cantus_setlist_items`) in [Cantus Setlist (`cantus_setlist`)](./cantus_setlist.md), Mass schedules in [Liturgi (`liturgi`)](./liturgi.md), and sub-agent **Sesilia** in [AI Agent (`agent`)](./agent.md).
 
 ## The Problem
 
 Parishes across Indonesia share the same national Catholic hymnals and liturgical psalms, yet each parish choir and organist typically re-enters song titles, numbers, keys, lyrics, and PDF sheet music independently. Without a shared global catalog, duplicate entries proliferate, Mass song planning requires manual typing, and importing PDF scores is slow.
 
-To solve this, Domus provides a single global `cantus` directory readable by all authenticated users without parish tenant isolation, managed centrally by `cantus:admin` curators with S3 media uploads, AI Vision PDF score extraction (`PartiturExtractor`), and cross-feature deletion protection against active Mass song lists (`liturgi_lagu`).
+To solve this, Domus provides a single global `cantus` directory readable by all authenticated users without parish tenant isolation, managed centrally by `cantus:admin` curators with S3 media uploads, AI Vision PDF score extraction (`PartiturExtractor`), and cross-feature deletion protection against active setlist lineups (`cantus_setlist_items`, see [Cantus Setlist (`cantus_setlist`)](./cantus_setlist.md)).
 
 ## Goals
 
 *   Maintain a global single-table catalog (`cantus`) with active-unique `slug`, `jenis` classification (`lagu` | `mazmur` | `profan`), multi-label `tag`, `kredit`, `media` (S3 uploads and URLs), and structured JSONB `meta` (including Mazmur + BPI structure).
 *   Allow global read access for all authenticated users (`user:user`) without `RequireTenant` ([User (`user`)](./user.md)), while restricting write, upload, and extraction operations to global role `cantus:admin` (centrally managed via `users.cantus_admin` at `/users`).
-*   Enforce soft-delete reactivation on matching `slug` and block deletion with `409 CANTUS_IN_USE` via the `SetInUseChecker` hook when referenced by `liturgi_lagu`.
+*   Enforce soft-delete reactivation on matching `slug` and block deletion with `409 CANTUS_IN_USE` via the `SetInUseChecker` hook when referenced by `cantus_setlist_items` ([Cantus Setlist (`cantus_setlist`)](./cantus_setlist.md)).
 *   Support S3 media upload (`POST /api/cantus/media/upload`) and hot-reloaded `storage.s3.*` runtime settings, plus 6 MCP tools (`cantus_search`, `cantus_get`, `cantus_extract_pdf`, `cantus_create`, `cantus_update`, `cantus_delete`) including AI Vision PDF score extraction.
 
 ## Non-Goals
 
 *   Per-parish isolated song catalogs (`paroki_id`).
-*   Per-Mass song lineups (managed in `liturgi_lagu` under `liturgi`).
+*   Parish and organization song lineups (managed in `cantus_setlists` and `cantus_setlist_items`; see [Cantus Setlist (`cantus_setlist`)](./cantus_setlist.md)).
 *   Interactive browser sheet-music editor or renderer (MusicXML / MIDI).
 
 ## Open Questions
@@ -38,14 +38,14 @@ None.
 ### CUJ 1: Parishioner or Organist Searches the Global Repertoire
 
 *   **Given**: An authenticated `user:user` (with or without an active `paroki`) navigates to `/cantus` or invokes `POST /api/cantus/search` and `GET /api/cantus/:id`.
-*   **When**: The user searches across `judul`, `nomor`, `lirik`, and `kredit` with filters (`slug`, `jenis`, `sumber`, `kategori`, `tag`, `nadaDasar`, `active`) and paginates with a cursor.
+*   **When**: The user searches across `judul`, `nomor`, `lirik`, and `kredit` with filters (`slug`, `jenis`, `sumber`, `kategori`, `tag`, `nadaDasar`, `status`) and paginates with a cursor.
 *   **Then**: The server returns matching entries with query-hash-bound keyset pagination (`cantusCursor`), and detail responses include `canManage` reflecting whether the caller holds `cantus:admin`.
 
 ### CUJ 2: Cantus Admin Creates, Uploads Media, and Manages Entries
 
 *   **Given**: A user granted global role `cantus:admin` via `users.cantus_admin` at `/users` navigates to `/cantus/new` or `/cantus/:cantusId`.
 *   **When**: The admin uploads sheet music/audio via `POST /api/cantus/media/upload`, submits the 3-step create wizard (`POST /api/cantus`), edits sections (`PATCH /api/cantus/:id`), or attempts to delete an entry (`DELETE /api/cantus/:id`).
-*   **Then**: S3 uploads succeed when `storage.s3.*` is configured (or return `422 CANTUS_STORAGE_UNCONFIGURED`), soft-deleted slugs are reactivated on re-creation, non-`cantus:admin` callers receive `403 CANTUS_FORBIDDEN`, and deletion of an entry referenced by `liturgi_lagu` is blocked with `409 CANTUS_IN_USE`.
+*   **Then**: S3 uploads succeed when `storage.s3.*` is configured (or return `422 CANTUS_STORAGE_UNCONFIGURED`), soft-deleted slugs are reactivated on re-creation, non-`cantus:admin` callers receive `403 CANTUS_FORBIDDEN`, and deletion of an entry referenced by `cantus_setlist_items` ([Cantus Setlist (`cantus_setlist`)](./cantus_setlist.md)) is blocked with `409 CANTUS_IN_USE`.
 
 ### CUJ 3: Sub-Agent Sesilia Extracts PDF Scores and Registers Songs
 
@@ -91,15 +91,15 @@ Mixins: `IDMixin`, `AuditMixin`, `SoftDeleteMixin` per [Global Conventions](./co
 | `kredit` / `kredit` | `JSON map[string]string` | Optional (`lagu` melody, `syair` lyrics, `aransemen` arrangement) |
 | `media` / `media` | `JSON []CantusMediaItem` | Optional (`{ type: "image"\|"pdf"\|"audio"\|"video", title?, viewUrl?, downloadUrl?, s3Key? }`) |
 | `meta` / `meta` | `JSON map[string]any` | Optional (for `mazmur`: `perayaan` celebration, `siklus_tahun` lectionary cycle `A\|B\|C\|I\|II`, `masa` liturgical season, `ref_alkitab` scripture ref, `ulangan` refrain, `bait` verse, `bpi` Gospel Acclamation; for `lagu`/`profan`: `birama` time signature, `tempo`, `not_awal` starting note) |
-| `active` / `active` | `bool` | Default `true` |
+| `status` / `status` | `enum` (`"draft" \| "published"`) | Default `"published"` |
 
 *   **Indexes:**
     *   Partial unique `cantus_slug_active_unique`: `(slug) WHERE deleted_at IS NULL`
     *   `(sumber, nomor)`
-    *   `(jenis, sumber, active)`
+    *   `(jenis, sumber, status)`
     *   `(judul)`
 *   **State transitions:**
-    *   `active = true` <-> `active = false` via `PATCH /api/cantus/:id` (business deactivation to keep historical `liturgi_lagu` references intact).
+    *   `status = "published"` <-> `status = "draft"` via `PATCH /api/cantus/:id` (drafting/unpublishing to keep historical `cantus_setlist_items` references intact).
     *   Soft-delete (`deleted_at = NOW()`) via `DELETE /api/cantus/:id`; automatically reactivated if `POST /api/cantus` (or `cantus_create`) submits a previously soft-deleted `slug`.
 
 ### HTTP Endpoints (`internal/cantus/handler/handler.go`)
@@ -108,18 +108,18 @@ All endpoints under `/api/cantus` pass through `AuthenticateMiddleware` + `Requi
 
 | Method & Path | Permission | Status | Contract Summary |
 | --- | --- | --- | --- |
-| `POST /api/cantus/search` | `cantus:cantus` (`read`) | `200` | Searches across `judul`, `nomor`, `lirik`, `kredit` with `filter` (`slug`, `jenis`, `sumber`, `kategori`, `tag`, `nadaDasar`, `active` — returns all statuses when `active` is omitted), query-hash-bound keyset cursor (`cantusCursor`), `limit` `1..100`. |
+| `POST /api/cantus/search` | `cantus:cantus` (`read`) | `200` | Searches across `judul`, `nomor`, `lirik`, `kredit` with `filter` (`slug`, `jenis`, `sumber`, `kategori`, `tag`, `nadaDasar`, `status` — `"draft"` \| `"published"`, returns all statuses when `status` is omitted), query-hash-bound keyset cursor (`cantusCursor`), `limit` `1..100`. |
 | `POST /api/cantus/media/upload` | `cantus:cantus` (`write`) | `201` | Uploads media (`multipart/form-data`: `file` max `20 MiB`, optional `title`) to S3; returns `UploadCantusMediaResponse` (`type`, `title?`, `s3Key`, `viewUrl`, `downloadUrl`, `mimeType`, `sizeBytes`). |
 | `GET /api/cantus/:id` | `cantus:cantus` (`read`) | `200` | Full `CantusResponse` details including `canManage` flag. |
 | `POST /api/cantus` | `cantus:cantus` (`write`) | `201` | Creates a new entry or reactivates a soft-deleted `slug` (`CreateCantusRequest`, supports `sourceS3Key` & `mediaTitle`). |
-| `PATCH /api/cantus/:id` | `cantus:cantus` (`write`) | `200` | Partially updates fields / toggles `active` (`UpdateCantusRequest`, supports `sourceS3Key` & `mediaTitle`). |
-| `DELETE /api/cantus/:id` | `cantus:cantus` (`write`) | `204` | Soft-deletes entry (rejected with `409 CANTUS_IN_USE` if still referenced by `liturgi_lagu`). |
+| `PATCH /api/cantus/:id` | `cantus:cantus` (`write`) | `200` | Partially updates fields / toggles `status` (`"draft" \| "published"`) (`UpdateCantusRequest`, supports `sourceS3Key` & `mediaTitle`). |
+| `DELETE /api/cantus/:id` | `cantus:cantus` (`write`) | `204` | Soft-deletes entry (rejected with `409 CANTUS_IN_USE` if still referenced by `cantus_setlist_items`). |
 
 ### MCP Tools (`internal/cantus/mcp.go` via `RegisterMCP`)
 
 | Tool | Authz | Input / Output |
 | --- | --- | --- |
-| `cantus_search` | `cantus:cantus` (`read`) | Input: `MCPSearchInput` (`query`, `slug`, `jenis`, `sumber`, `kategori`, `tag`, `nadaDasar`, `active` defaulting to `true` when omitted, `limit`). Output: `{ cantus: []MCPCantusItem }`. |
+| `cantus_search` | `cantus:cantus` (`read`) | Input: `MCPSearchInput` (`query`, `slug`, `jenis`, `sumber`, `kategori`, `tag`, `nadaDasar`, `status` `"published" \| "draft" \| "all"` defaulting to `"published"` when omitted, `limit`). Output: `{ cantus: []MCPCantusItem }`. |
 | `cantus_get` | `cantus:cantus` (`read`) | Input: `cantusId` or `slug`. Output: `MCPCantusItem`. |
 | `cantus_extract_pdf` | `cantus:cantus` (`write`) | Input: `MCPExtractPDFInput` (exactly one of `s3Key`, `pdfUrl`, `base64Data`; optional `filename`, `hints`). Output `domain.PartiturExtractOutput`: `{ songs: []ExtractedCantusDraft, pageCount?, warnings?, sourceS3Key? }`. |
 | `cantus_create` | `cantus:cantus` (`write`) | Input: `MCPCreateInput` (supports `sourceS3Key` + `mediaTitle` to promote PDF into `cantus/...`). Output: `MCPCantusItem`. |
@@ -167,7 +167,7 @@ All endpoints under `/api/cantus` pass through `AuthenticateMiddleware` + `Requi
     *   `slug` is validated as lowercase (`^[a-z0-9][a-z0-9_-]{1,63}$`). Collisions against active rows (`deleted_at IS NULL`) return `409 CANTUS_CODE_CONFLICT`.
     *   If a submitted `slug` matches a soft-deleted row, `Create` reactivates that row atomically (`WHERE deleted_at IS NOT NULL`); concurrent reactivation collisions return `409 CANTUS_CODE_CONFLICT`.
 3.  **In-Use Delete Guard (`G2` — referential delete protection per [Global Conventions](./conventions.md)):**
-    *   `DELETE /api/cantus/:id` and `cantus_delete` invoke the `SetInUseChecker` callback (wired to `liturgi.IsCantusInUse` in `internal/app/domus.go`) and reject soft-deletion with `409 CANTUS_IN_USE` if `cantus_id` is still referenced by `liturgi_lagu` on an active Mass schedule.
+    *   `DELETE /api/cantus/:id` and `cantus_delete` invoke the `SetInUseChecker` callback (wired in `internal/app/domus.go`) and reject soft-deletion with `409 CANTUS_IN_USE` if `cantus_id` is still referenced by `cantus_setlist_items` ([Cantus Setlist (`cantus_setlist`)](./cantus_setlist.md)).
 4.  **S3 Media Upload, Key Allowlist & PDF Promotion:**
     *   `POST /api/cantus/media/upload` and `sourceS3Key` promotion require an active `*s3x.Client`; if unconfigured, they return `422 CANTUS_STORAGE_UNCONFIGURED`.
     *   `media[*].viewUrl` / `downloadUrl` URLs must use `http://` or `https://`. `media[*].s3Key` must be a relative key under `cantus/`.
@@ -188,7 +188,7 @@ All endpoints under `/api/cantus` pass through `AuthenticateMiddleware` + `Requi
 | `403` | `CANTUS_FORBIDDEN` | `ErrCantusForbidden` — caller does not hold `cantus:admin` on a write endpoint. |
 | `404` | `CANTUS_NOT_FOUND` | `ErrCantusNotFound` — entry not found or already soft-deleted. |
 | `409` | `CANTUS_CODE_CONFLICT` | `ErrCantusCodeConflict` — `slug` conflicts with an active entry (`deleted_at IS NULL`) or lost a concurrent reactivation race. |
-| `409` | `CANTUS_IN_USE` | `ErrCantusInUse` — entry is still referenced by `liturgi_lagu.cantus_id` on an active Mass schedule. |
+| `409` | `CANTUS_IN_USE` | `ErrCantusInUse` — entry is still referenced by `cantus_setlist_items.cantus_id` (see [Cantus Setlist (`cantus_setlist`)](./cantus_setlist.md)). |
 | `422` | `CANTUS_STORAGE_UNCONFIGURED` | `ErrCantusStorageUnconfigured` — S3 storage is not configured in System Settings. |
 | `422` | `VALIDATION_ERROR` | Invalid `slug`, empty `judul`, out-of-enum `jenis`/media type, non-`http(s)://` URL, disallowed/traversal `s3Key`, or file `> 20 MiB`. |
 
@@ -254,7 +254,7 @@ All endpoints under `/api/cantus` pass through `AuthenticateMiddleware` + `Requi
     *   `cantus_extract_pdf` blocks SSRF via dial-time IP validation (blocking loopback, private, link-local, CGNAT, and reserved/benchmarking CIDRs), `.local`/`.internal` host rejection, `80`/`443` port restriction, `20 MiB` max payload size, and `%PDF-` magic header checks.
     *   `s3Key` access is restricted to `cantus/` or caller-owned `agent/<paroki_id>/<user_id>/...` paths.
 *   **Performance & Latency**:
-    *   `POST /api/cantus/search` uses query-hash-bound keyset pagination (8-byte SHA-256 hash of `(q, filter)` embedded in `cantusCursor`) backed by composite indexes `(sumber, nomor)`, `(jenis, sumber, active)`, and `(judul)`.
+    *   `POST /api/cantus/search` uses query-hash-bound keyset pagination (8-byte SHA-256 hash of `(q, filter)` embedded in `cantusCursor`) backed by composite indexes `(sumber, nomor)`, `(jenis, sumber, status)`, and `(judul)`.
 *   **Rollout & Rollback**:
     *   S3 client configuration hot-reloads via `storage.s3.*` runtime settings; unconfigured S3 returns `422 CANTUS_STORAGE_UNCONFIGURED` without affecting catalog reads or non-media CRUD.
 

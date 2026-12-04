@@ -28,7 +28,7 @@ Parishes and their internal organizations (youth groups (OMK), choirs, territori
 *   RSVP by non-members on organization-owned events.
 *   `max_capacity`, `guests_count`, or QR check-in workflows.
 *   Stored `"completed"` status (derived dynamically from `status == "scheduled" && now > end_at`).
-*   Liturgy officer and song tables (extracted to [Liturgi (`liturgi`)](./liturgi.md)).
+*   Liturgy officer and song tables (extracted to [Liturgi (`liturgi`)](./liturgi.md) and [Cantus Setlist (`cantus_setlist`)](./cantus_setlist.md)).
 
 ## Open Questions
 
@@ -86,6 +86,7 @@ Mixins (defined in [Global Conventions](./conventions.md)): `IDMixin` (UUID prim
     *   `paroki_id` (`uuid.UUID`)
     *   `org_id` (`*uuid.UUID`, `NULL` = parish-wide)
     *   `place_id` (`*uuid.UUID`, optional linked `Place` ID)
+    *   `setlist_id` (`*uuid.UUID`, optional linked setlist in [Cantus Setlist (`cantus_setlist`)](./cantus_setlist.md))
     *   Recurrence fields (`series_id`, `recurrence_*`, `series_index`, `series_count`) — specified in [Event Recurrence (`event_recurrence`)](./event_recurrence.md)
     *   `jenis` (`*string`, `ref.Lookup` `event_type` — event type code, e.g. `"misa"` for Mass)
     *   `title` (`string`)
@@ -103,7 +104,7 @@ Mixins (defined in [Global Conventions](./conventions.md)): `IDMixin` (UUID prim
     *   `rsvp_deadline` (`*time.Time`, UTC)
     *   `status` (`enum`: `scheduled` | `cancelled`, default `scheduled`)
 *   **Edge:** `rsvps` -> `EventRSVP`.
-*   **Indexes:** `(paroki_id, start_at)`, `(paroki_id, org_id, start_at)`, `(paroki_id, place_id)`, `(paroki_id, jenis, start_at)`, `(paroki_id, series_id, start_at)`, `(paroki_id, visibility, status, start_at)`, `(status, start_at)`, `(org_id)`.
+*   **Indexes:** `(paroki_id, start_at)`, `(paroki_id, org_id, start_at)`, `(paroki_id, place_id)`, `(paroki_id, setlist_id)`, `(paroki_id, jenis, start_at)`, `(paroki_id, series_id, start_at)`, `(paroki_id, visibility, status, start_at)`, `(status, start_at)`, `(org_id)`.
 
 #### `event_rsvps` (`ent/schema/event_rsvp.go`)
 
@@ -131,7 +132,7 @@ All endpoints require `RequireAuth` + `RequireTenant` (from [API Response Standa
 
 ### Go Facade, Runtime Settings, Casbin & MCP (`internal/event/`)
 
-*   **Facade (`internal/event/event.go`):** Re-exports `Event`, `EventAttachment`, `EventRecurrenceInput`, `UploadEventMediaResponse`, `SearchEventsRequest`, `EventSearchFilter`, `CreateEventRequest`, `UpdateEventRequest`, `RSVP`, `RSVPSummary`, `PlaceReader`, `PermEvents`, `PermRSVPs`, `ErrEventNotFound`, `ErrForbidden`, `ErrInvalidTimeRange`, `SetS3Client`, `SetPlaceReader`, `SetLiturgiRecipientReader`, `RegisterSettings`, `SearchEvents`, `GetEvent`, `CreateEvent`, `UpdateEvent`, `DeleteEvent`, `RunReminderTick`, and `StartReminderScheduler` (`RunReminderTick` is wired via `startTrackedScheduler` in `internal/app/domus.go`).
+*   **Facade (`internal/event/event.go`):** Re-exports `Event`, `EventAttachment`, `EventRecurrenceInput`, `UploadEventMediaResponse`, `SearchEventsRequest`, `EventSearchFilter`, `CreateEventRequest`, `UpdateEventRequest`, `RSVP`, `RSVPSummary`, `PlaceReader`, `PermEvents`, `PermRSVPs`, `ErrEventNotFound`, `ErrForbidden`, `ErrInvalidTimeRange`, `SetS3Client`, `SetPlaceReader`, `SetSetlistReader`, `SetMusicLeaderChecker`, `SetLiturgiRecipientReader`, `IsSetlistInUse`, `RegisterSettings`, `SearchEvents`, `GetEvent`, `CreateEvent`, `UpdateEvent`, `DeleteEvent`, `RunReminderTick`, and `StartReminderScheduler` (`RunReminderTick` is wired via `startTrackedScheduler` in `internal/app/domus.go`).
 *   **Runtime Settings (`RegisterSettings`):** Registers 6 global S3 settings (`storage.s3.endpoint`, `storage.s3.region`, `storage.s3.bucket`, `storage.s3.access_key_id`, `storage.s3.secret_access_key`, `storage.s3.public_base_url`) in `*setting.Store` ([Global Conventions](./conventions.md)) with hot-reload S3 client wiring.
 *   **Casbin (`RegisterPermissions`):** `event:events` (`read`: `user:user`, `tenant:paroki-admin`, `org:member`, `org:admin`; `write`: `tenant:paroki-admin`, `org:admin`) and `event:rsvps` (`read`/`write`: `user:user`, `tenant:paroki-admin`, `org:member`, `org:admin`).
 *   **MCP Tools (`internal/event/mcp.go`, `RegisterMCP`):**
@@ -141,7 +142,7 @@ All endpoints require `RequireAuth` + `RequireTenant` (from [API Response Standa
 
 ### UI Routes (`ui/app/features/event/routes.ts`)
 
-*   `/event` (`EventsPage.tsx`), `/event/new` (`EventCreatePage.tsx`), `/event/:eventId` (`EventDetailPage.tsx`).
+*   `/event` (`EventsPage.tsx`), `/event/new` (`EventCreatePage.tsx`), `/event/:eventId` (`EventDetailPage.tsx` — `"Setlist"` tab at `?tab=setlist` via [Cantus Setlist (`cantus_setlist`)](./cantus_setlist.md)).
 *   For `jenis === "misa"`, `/event/:eventId` links to `/liturgi/:eventId`.
 
 ### Behavior, Invariants & Side Effects

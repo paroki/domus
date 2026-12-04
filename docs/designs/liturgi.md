@@ -8,19 +8,19 @@
 
 ## Overview
 
-The Liturgi (`liturgi`) feature manages parish (*paroki*) Mass (*misa*) schedules backed by parish-wide `events` (`org_id = NULL`, `jenis = "misa"`, `visibility = "public"`, `rsvp_enabled = true`). It configures six liturgy ministry fields (`liturgi_bidang`: `lektor`, `mazmur`, `pembagi-komuni`, `misdinar`, `organis`, `kor`), tracks officer (*petugas*) assignments, confirmations, and substitutions (`liturgi_petugas`), and manages celebration song (*lagu*) lists (`liturgi_lagu` linked optionally to [Cantus (`cantus`)](./cantus.md)). It also delivers instant and scheduled officer notifications and exposes conversational MCP tools for parishioner duty (*tugas*) queries and confirmations.
+The Liturgi (`liturgi`) feature manages parish (*paroki*) Mass (*misa*) schedules backed by parish-wide `events` (`org_id = NULL`, `jenis = "misa"`, `visibility = "public"`, `rsvp_enabled = true`). It configures six liturgy ministry fields (`liturgi_bidang`: `lektor`, `mazmur`, `pembagi-komuni`, `misdinar`, `organis`, `kor`) and tracks officer (*petugas*) assignments, confirmations, and substitutions (`liturgi_petugas`). Celebration song lists are managed separately via `cantus_setlists` and `cantus_setlist_items` in [Cantus Setlist (`cantus_setlist`)](./cantus_setlist.md). It also delivers instant and scheduled officer notifications and exposes conversational MCP tools for parishioner duty (*tugas*) queries and confirmations.
 
 --------------------------------------------------------------------------------
 
 ## The Problem
 
-Coordinating liturgical ministries for weekly and feast-day Masses involves multiple independent coordinators (lectors, psalmists, extraordinary ministers, altar servers, organists, choirs) who need scoped authority over their own ministry slots, confirmation/decline workflows with substitute handoffs, and structured song lineups tied to the global hymn catalog. Previously, `event_petugas` and `event_lagu` lived inside `event` without per-ministry delegation or substitution workflows.
+Coordinating liturgical ministries for weekly and feast-day Masses involves multiple independent coordinators (lectors, psalmists, extraordinary ministers, altar servers, organists, choirs) who need scoped authority over their own ministry slots and confirmation/decline workflows with substitute handoffs. Previously, `event_petugas` lived inside `event` without per-ministry delegation or substitution workflows.
 
 Additionally, when parishioners ask the AI agent personal duty questions (such as *"apakah saya ada tugas minggu ini?"* or *"saya tidak bisa jadi lektor minggu ini"*), relying on `liturgi_list_misa` and `liturgi_respond_petugas` causes two issues:
 1. `liturgi_list_misa` is named for parish Mass schedules (*jadwal*) and returns full Mass objects (all songs and all other officers), which risks tool-selection ambiguity and adds unnecessary token overhead.
 2. `liturgi_respond_petugas` does not share the `tugas` noun with personal duty queries, and `RespondPetugas` previously blocked proposed substitutes (`substitute_user_id` / `substitute_org_id`) from responding directly even though the schedule detail projection marks `canRespond = true` for them.
 
-To solve this, Domus houses liturgy management in `internal/liturgi` with role-delegated authorization (`canManageRole`, `canManageLagu`), atomic substitute approval via `approve-pengganti`, `cantus` auto-fill, instant and scheduled notifications, and 8 MCP tools (`liturgi_*` including `liturgi_list_tugas` and `liturgi_respond_tugas`) routed to **Gregorius** and **Sesilia** (see [AI Agent (`agent`)](./agent.md)), alongside [Inductive UI](./conventions.md) SPA routes under `/liturgi*`.
+To solve this, Domus houses liturgy management in `internal/liturgi` with role-delegated authorization (`canManageRole`), atomic substitute approval via `approve-pengganti`, instant and scheduled notifications, and 7 MCP tools (`liturgi_*` including `liturgi_list_tugas` and `liturgi_respond_tugas`) routed to **Gregorius** and **Sesilia** (see [AI Agent (`agent`)](./agent.md)), alongside [Inductive UI](./conventions.md) SPA routes under `/liturgi*` (while song setlists live in [Cantus Setlist (`cantus_setlist`)](./cantus_setlist.md)).
 
 --------------------------------------------------------------------------------
 
@@ -28,9 +28,9 @@ To solve this, Domus houses liturgy management in `internal/liturgi` with role-d
 
 *   Store Mass schedules in `events` (`org_id = NULL`, `jenis = "misa"`, `visibility = "public"`, `rsvp_enabled = true`) with parish-wide RSVP and direct links from `/event/:eventId` to `/liturgi/:eventId`.
 *   Configure six locked liturgy ministry fields (`liturgi_bidang`: `lektor`, `mazmur`, `pembagi-komuni`, `misdinar`, `organis`, `kor`) mapping each field to an organization (`org_id`) and/or individual leader (`leader_user_id`).
-*   Enforce per-field leader authorization (`canManageRole`) on `liturgi_petugas` and song authorization (`canManageLagu`) on `liturgi_lagu`, with officer confirmation/decline, substitute proposal (allowing proposed substitutes to respond), and atomic `approve-pengganti` handoff.
+*   Enforce per-field leader authorization (`canManageRole`) on `liturgi_petugas`, with officer confirmation/decline, substitute proposal (allowing proposed substitutes to respond), and atomic `approve-pengganti` handoff.
 *   Provide a dedicated, flat `liturgi_list_tugas` MCP tool (defaulting `from = now` and `eventStatus = "scheduled"`, omitting songs and unrelated officers, exposing `bidangOrgId` and `canRespond`) paired with `liturgi_respond_tugas` so the AI agent handles personal duty queries, multi-Mass disambiguation, and org-scoped substitute lookups.
-*   Integrate `liturgi_lagu` with `cantus.GetCantus` auto-fill and manual fallback, enforce cross-feature deletion guards (`409 ORG_IN_USE`, `409 CANTUS_IN_USE`, `409 REF_IN_USE`), deliver instant and scheduled (`h-24h` and `h-1h` relative to `events.start_at`) officer notifications, and expose 8 MCP tools (`liturgi_*`) plus SPA routes under `/liturgi*`.
+*   Enforce cross-feature deletion guards (`409 ORG_IN_USE`, `409 REF_IN_USE`), deliver instant and scheduled (`h-24h` and `h-1h` relative to `events.start_at`) officer notifications, and expose 7 MCP tools (`liturgi_*`) plus SPA routes under `/liturgi*`. Song setlists are managed in [Cantus Setlist (`cantus_setlist`)](./cantus_setlist.md).
 
 --------------------------------------------------------------------------------
 
@@ -65,11 +65,11 @@ None.
 *   **When**: The assigned officer (`user_id` or `org:admin` of `org_id`) calls `PATCH .../petugas/:petugasId/respond` with `status: "declined"` and a proposed `substitute_user_id` or `substitute_org_id`, and the field leader calls `POST .../petugas/:petugasId/approve-pengganti`.
 *   **Then**: Assignment triggers instant `liturgi_assigned`, decline with substitute triggers `liturgi_substitute_proposed`, `approve-pengganti` atomically swaps the substitute into the primary officer and triggers `liturgi_substitute_approved`, and cross-field mutation attempts return `403 LITURGI_FORBIDDEN`.
 
-### CUJ 3: Organist or Choir Admin Plans the Mass Song List
+### CUJ 3: Song Lineup Management (Moved to Cantus Setlist)
 
-*   **Given**: A user satisfying `canManageLagu` (`liturgi:admin`, `tenant:paroki-admin`, leader of `kor`/`organis`, or assigned `organis` / `org:admin` of assigned `kor` on that `event_id`) opens `/liturgi/:eventId/lagu/new`.
-*   **When**: The user adds a song via `POST /api/liturgi/jadwal/:eventId/lagu` (or sub-agent **Sesilia** calls `liturgi_set_lagu`) referencing an optional `cantus_id` or manual fields with a `liturgi_song_part` lookup `bagian` (liturgical song part).
-*   **Then**: When `cantus_id` is supplied, `cantus.GetCantus` populates default `sumber` (hymnal source), `nomor` (number), `judul` (title), and `nada_dasar` (musical key); the song is stored in `liturgi_lagu`; and attempting to delete that `cantus` entry while referenced by an active Mass schedule is blocked with `409 CANTUS_IN_USE`.
+*   **Given**: Song lineups for Masses and choir rehearsals are managed via reusable `cantus_setlists` attached to `events.setlist_id` (see [Cantus Setlist (`cantus_setlist`)](./cantus_setlist.md)).
+*   **When**: A choir or liturgy leader curates songs on `/cantus/setlists/:setlistId` and attaches the setlist to an event on `/event/:eventId?tab=setlist`.
+*   **Then**: `cantus` auto-fill and `409 CANTUS_IN_USE` deletion protection are enforced by [Cantus Setlist (`cantus_setlist`)](./cantus_setlist.md).
 
 ### CUJ 4: Parishioner Checks Upcoming Duties and Confirms or Declines via AI Agent
 
@@ -87,22 +87,21 @@ None.
 Web UI (/liturgi, /liturgi/new, /liturgi/bidang, /liturgi/:eventId/*)
   & Sub-Agents (see docs/designs/agent.md):
     - Gregorius (liturgi_list_tugas, liturgi_respond_tugas, liturgi_create/update_misa, liturgi_set_petugas, liturgi_approve_pengganti)
-    - Sesilia (liturgi_list_misa, liturgi_set_lagu)
+    - Sesilia (liturgi_list_misa; song setlist tools cantus_setlist_* in cantus_setlist.md)
     - Rafael (org_list_members via bidangOrgId for substitute lookup)
-  │  HTTP JSON (RequireAuth + RequireTenant)              │  8 MCP Tools
+  │  HTTP JSON (RequireAuth + RequireTenant)              │  7 MCP Tools
   ▼                                                       ▼
 internal/liturgi/handler/handler.go           internal/liturgi/mcp.go
   └──────────────────────────┬────────────────────────────┘
                              ▼
                   internal/liturgi/service/
                     ├── ent/schema/event.go (org_id=NULL, jenis="misa")
-                    ├── ent/schema/{liturgi_bidang,liturgi_petugas,liturgi_lagu}.go
+                    ├── ent/schema/{liturgi_bidang,liturgi_petugas}.go
                     ├── ListMyTugas (flat duty projection, default from=now)
                     ├── RespondPetugas (assigned + proposed substitute parity)
                     ├── notification.go & StartReminderScheduler (h-24h, h-1h)
-                    ├── internal/cantus (GetCantus + IsCantusInUse guard)
                     ├── internal/org (org:admin checks, member orgs, ORG_IN_USE guard)
-                    ├── internal/ref (liturgi_song_part + HasParokiChildren)
+                    ├── internal/ref (HasParokiChildren)
                     └── internal/tenant & internal/user (liturgi_admin sync, NotifyUsers)
 ```
 
@@ -136,9 +135,7 @@ Gabriel (Supervisor) ──▶ Gregorius: liturgi_list_tugas(role="lektor", from
 *   **`liturgi_petugas`** (`ent/schema/liturgi_petugas.go`, `IDMixin` + `AuditMixin`, hard-delete):
     *   Fields: `paroki_id`, `event_id` (scalar UUID -> `events.id`), `role` (6-value enum), `slot_label` (`*string`), `user_id` (`*uuid.UUID`), `org_id` (`*uuid.UUID`), `name` (`string`), `status` (`enum`: `assigned` | `confirmed` | `declined`, default `assigned`), `note` (`*string`), `responded_at` (`*time.Time`, UTC), `responded_by` (`*uuid.UUID`), `substitute_user_id` (`*uuid.UUID`), `substitute_org_id` (`*uuid.UUID`), `substitute_name` (`*string`).
     *   Indexes: `(event_id, role)`, `(paroki_id, event_id)`, `(paroki_id, user_id)`, `(paroki_id, org_id)`, `(paroki_id, substitute_org_id)`, `(paroki_id, status)`.
-*   **`liturgi_lagu`** (`ent/schema/liturgi_lagu.go`, `IDMixin` + `AuditMixin`, hard-delete):
-    *   Fields: `paroki_id`, `event_id`, `urutan` (`int` order, default `0`), `bagian` (`string`, `ref.Lookup` `liturgi_song_part`), `cantus_id` (`*uuid.UUID`), `sumber` (`*string`), `nomor` (`*string`), `judul` (`string`), `nada_dasar` (`*string`), `note` (`*string`).
-    *   Indexes: `(event_id, urutan)`, `(paroki_id, event_id)`, `(cantus_id)`.
+*   *(Song lineups `cantus_setlists` and `cantus_setlist_items` are defined in [Cantus Setlist (`cantus_setlist`)](./cantus_setlist.md).)*
 
 ### HTTP Endpoints (`internal/liturgi/handler/handler.go`)
 
@@ -149,27 +146,26 @@ All endpoints require `RequireAuth` + `RequireTenant`:
     *   `PATCH /api/liturgi/bidang/:roleSlug` (`200`) — set/clear `orgId` and/or `leaderUserId` (`liturgi:admin` or `tenant:paroki-admin`).
 *   **Jadwal Misa (`/api/liturgi/jadwal`):**
     *   `POST /api/liturgi/jadwal/search` (`200`) — cursor-paginated Mass list (`q`, `filter`: `from`, `to`, `status`, `role`, `assignedToMe`, `assignedOrgId`, `hasDeclined`).
-    *   `GET /api/liturgi/jadwal/:eventId` (`200`) — full schedule + `petugas`, `lagu`, RSVP state, `canManageSchedule`, `manageableRoles`, `canManageLagu`.
+    *   `GET /api/liturgi/jadwal/:eventId` (`200`) — full schedule + `petugas`, RSVP state, `canManageSchedule`, `manageableRoles`.
     *   `POST /api/liturgi/jadwal` (`201`), `PATCH /api/liturgi/jadwal/:eventId` (`200`), `DELETE /api/liturgi/jadwal/:eventId` (`204`, soft-delete) — `liturgi:admin` or `tenant:paroki-admin`.
 *   **Petugas (`/api/liturgi/jadwal/:eventId/petugas*`):**
     *   `POST /api/liturgi/jadwal/:eventId/petugas` (`201`), `PATCH /api/liturgi/jadwal/:eventId/petugas/:petugasId` (`200`), `DELETE /api/liturgi/jadwal/:eventId/petugas/:petugasId` (`204`) — restricted to `canManageRole(role)`.
     *   `PATCH /api/liturgi/jadwal/:eventId/petugas/:petugasId/respond` (`200`) — assigned officer (`user_id` or `org:admin` of `org_id`), proposed substitute (`substitute_user_id` or `org:admin` of `substitute_org_id`), or `canManageRole(role)` confirms/declines + optional `substitute_*`.
     *   `POST /api/liturgi/jadwal/:eventId/petugas/:petugasId/approve-pengganti` (`200`) — `canManageRole(role)` atomically swaps substitute into primary officer.
-*   **Lagu (`/api/liturgi/jadwal/:eventId/lagu*`):**
-    *   `POST /api/liturgi/jadwal/:eventId/lagu` (`201`), `PATCH /api/liturgi/jadwal/:eventId/lagu/:laguId` (`200`), `DELETE /api/liturgi/jadwal/:eventId/lagu/:laguId` (`204`) — restricted to `canManageLagu`.
+*   *(Song list endpoints moved to `/api/cantus/setlists*` in [Cantus Setlist (`cantus_setlist`)](./cantus_setlist.md).)*
 
 ### Go Facade, Casbin, MCP & UI
 
-*   **Go Facade (`internal/liturgi/liturgi.go`):** Exports `RoleAdmin` (`"liturgi:admin"`), `PermJadwal` (`"liturgi:jadwal"`), `PermBidang` (`"liturgi:bidang"`), `PermPetugas`, `PermLagu`, `IsCantusInUse`, `IsOrgInUse`, `ListMyTugas`, `ListActivePetugasRecipients`, `RunReminderTick`, and `StartReminderScheduler` (wired in `cmd/domus/serve.go`).
-*   **Casbin (`RegisterPermissions`):** `liturgi:admin` (synced from `tenant_members.liturgi_admin` in domain `"paroki:<paroki_id>"` per [Tenant (`tenant`)](./tenant.md)) and `tenant:paroki-admin` have full `read`/`write`; `user:user` (the baseline authenticated role per [Global Conventions](./conventions.md)) holds `read` plus contextual `write` (checked per-request in the service layer for `canManageRole`, `canManageLagu`, and duty responses).
-*   **MCP Tools (`internal/liturgi/mcp.go` — 8 tools):**
+*   **Go Facade (`internal/liturgi/liturgi.go`):** Exports `RoleAdmin` (`"liturgi:admin"`), `PermJadwal` (`"liturgi:jadwal"`), `PermBidang` (`"liturgi:bidang"`), `PermPetugas`, `IsOrgInUse`, `ListMyTugas`, `ListActivePetugasRecipients`, `RunReminderTick`, and `StartReminderScheduler` (wired in `cmd/domus/serve.go`).
+*   **Casbin (`RegisterPermissions`):** `liturgi:admin` (synced from `tenant_members.liturgi_admin` in domain `"paroki:<paroki_id>"` per [Tenant (`tenant`)](./tenant.md)) and `tenant:paroki-admin` have full `read`/`write`; `user:user` (the baseline authenticated role per [Global Conventions](./conventions.md)) holds `read` plus contextual `write` (checked per-request in the service layer for `canManageRole` and duty responses).
+*   **MCP Tools (`internal/liturgi/mcp.go` — 7 tools):**
     *   Mass schedules: `liturgi_list_misa` (omits `assignedToMe` on MCP to keep Mass schedule queries distinct from personal duties), `liturgi_create_misa`, `liturgi_update_misa`.
-    *   Officer assignments & songs: `liturgi_set_petugas`, `liturgi_approve_pengganti`, `liturgi_set_lagu`.
+    *   Officer assignments: `liturgi_set_petugas`, `liturgi_approve_pengganti`.
     *   Personal duties & confirmation:
-        *   `liturgi_list_tugas`: Inputs `from` (defaults to `now` when omitted), `to`, `role`, `status` (`assigned` | `confirmed` | `declined`), `eventStatus` (defaults to `"scheduled"`), `limit` (default `20`, max `50`). Timestamps normalize against `tenants.timezone` (matching `event`). Returns flat `[]MCPLiturgiTugas` (`petugasId`, `eventId`, `eventTitle`, `startAt`, `endAt`, `location`, `role`, `slotLabel`, `status`, `assignmentScope` [`direct` | `org` | `substitute`], `assignedName`, `bidangOrgId`, `substituteName`, `canRespond`, `note`) without `lagu` or unrelated `petugas`.
+        *   `liturgi_list_tugas`: Inputs `from` (defaults to `now` when omitted), `to`, `role`, `status` (`assigned` | `confirmed` | `declined`), `eventStatus` (defaults to `"scheduled"`), `limit` (default `20`, max `50`). Timestamps normalize against `tenants.timezone` (matching `event`). Returns flat `[]MCPLiturgiTugas` (`petugasId`, `eventId`, `eventTitle`, `startAt`, `endAt`, `location`, `role`, `slotLabel`, `status`, `assignmentScope` [`direct` | `org` | `substitute`], `assignedName`, `bidangOrgId`, `substituteName`, `canRespond`, `note`) without unrelated `petugas`.
         *   `liturgi_respond_tugas`: Inputs `eventId`, `petugasId`, `status` (`confirmed` | `declined`), `note`, `substituteUserId`, `substituteOrgId`, `substituteName`.
-    *   Routing (`internal/agent/service/mcp_bridge.go` & `supervisor.go`): `GregoriusMCPPrefixes = ["liturgi_"]` paired with `GregoriusExcluded` and `SesiliaSharedTools` (see [AI Agent (`agent`)](./agent.md)) routes `liturgi_list_tugas`, `liturgi_respond_tugas`, `liturgi_create_misa`, `liturgi_update_misa`, `liturgi_set_petugas`, and `liturgi_approve_pengganti` to **Gregorius**, while **Sesilia** keeps `liturgi_list_misa` and `liturgi_set_lagu`.
-*   **UI Routes (`ui/app/features/liturgi/routes.ts`):** `/liturgi` (`LiturgiJadwalPage.tsx` — Mobile Card Stack on `< lg`, 7-column matrix on `lg+`), `/liturgi/new` (`LiturgiJadwalCreatePage.tsx`), `/liturgi/bidang` (`LiturgiBidangPage.tsx`), `/liturgi/:eventId` (`LiturgiDetailPage.tsx`), `/liturgi/:eventId/petugas/{new,:petugasId/edit,:petugasId/respond}` (`LiturgiPetugasFormPage.tsx`, `LiturgiPetugasRespondPage.tsx`), `/liturgi/:eventId/lagu/{new,:laguId/edit}` (`LiturgiLaguFormPage.tsx`).
+    *   Routing (`internal/agent/service/mcp_bridge.go` & `supervisor.go`): `GregoriusMCPPrefixes = ["liturgi_"]` paired with `GregoriusExcluded` and `SesiliaSharedTools` (see [AI Agent (`agent`)](./agent.md)) routes `liturgi_list_tugas`, `liturgi_respond_tugas`, `liturgi_create_misa`, `liturgi_update_misa`, `liturgi_set_petugas`, and `liturgi_approve_pengganti` to **Gregorius**, while **Sesilia** keeps `liturgi_list_misa` alongside `cantus_setlist_*` tools.
+*   **UI Routes (`ui/app/features/liturgi/routes.ts`):** `/liturgi` (`LiturgiJadwalPage.tsx` — Mobile Card Stack on `< lg`, 7-column matrix on `lg+`), `/liturgi/new` (`LiturgiJadwalCreatePage.tsx`), `/liturgi/bidang` (`LiturgiBidangPage.tsx`), `/liturgi/:eventId` (`LiturgiDetailPage.tsx`), `/liturgi/:eventId/petugas/{new,:petugasId/edit,:petugasId/respond}` (`LiturgiPetugasFormPage.tsx`, `LiturgiPetugasRespondPage.tsx`). Song setlists are routed under `/cantus/setlists*` and `/event/:eventId?tab=setlist` ([Cantus Setlist (`cantus_setlist`)](./cantus_setlist.md)).
 
 ### Behavior, Invariants & Side Effects
 
@@ -185,7 +181,7 @@ All endpoints require `RequireAuth` + `RequireTenant`:
 *   **Instant & Scheduled Notifications (`internal/liturgi/service/notification.go`, `internal/liturgi/liturgi.go`):**
     *   Instant triggers: `liturgi_assigned` (skipped if created with `status: "declined"`), `liturgi_substitute_proposed`, `liturgi_substitute_approved` -> `/liturgi/:eventId`.
     *   Background `StartReminderScheduler` (`RunReminderTick`): sends `liturgi_reminder` (`h-24h` and `h-1h` relative to `events.start_at`) for non-declined slots (`status != "declined"`), shifting `h-24h` reminders that fall in Quiet Hours (`22:00`-`06:00` in `users.timezone`) to `20:00` local time (skipping `h-1h` in quiet hours) with `user_notification_logs` deduplication.
-*   **Cross-Feature Delete Guards:** `org` checks `RegisterInUseChecker` callbacks (`event.IsOrgInUse` and `liturgi.IsOrgInUse`, `409 ORG_IN_USE`); `cantus` checks `IsCantusInUse` (filtering `events.deleted_at IS NULL`, `409 CANTUS_IN_USE`); `ref` checks `HasParokiChildren` (`409 REF_IN_USE`).
+*   **Cross-Feature Delete Guards:** `org` checks `RegisterInUseChecker` callbacks (`event.IsOrgInUse` and `liturgi.IsOrgInUse`, `409 ORG_IN_USE`); `ref` checks `HasParokiChildren` (`409 REF_IN_USE`). (`409 CANTUS_IN_USE` is handled by [Cantus Setlist (`cantus_setlist`)](./cantus_setlist.md).)
 
 ### Errors & Edge Cases
 
@@ -198,7 +194,7 @@ All endpoints require `RequireAuth` + `RequireTenant`:
 
 ### Dependencies
 
-*   `internal/event`, `internal/cantus`, `internal/org`, `internal/ref`, `internal/tenant`, `internal/user` (note: `internal/agent` depends on `internal/liturgi` via the MCP bridge; `liturgi` does not import `internal/agent`).
+*   `internal/event`, `internal/org`, `internal/ref`, `internal/tenant`, `internal/user` (note: `internal/agent` depends on `internal/liturgi` via the MCP bridge; `liturgi` does not import `internal/agent`, and song setlists live in `internal/cantus`).
 
 --------------------------------------------------------------------------------
 
@@ -219,8 +215,8 @@ All endpoints require `RequireAuth` + `RequireTenant`:
 ### Alternative C: Prompt-Only Update Using `liturgi_list_misa(assignedToMe=true)` and `liturgi_respond_petugas`
 
 *   **Pros**: Zero Go code changes.
-*   **Cons**: `liturgi_list_misa` is named for parish Mass schedules (causing LLM tool-selection ambiguity) and dumps all `lagu` and unrelated `petugas` rows into the prompt context.
-*   **Reason for Rejection**: A dedicated `liturgi_list_tugas` tool paired with `liturgi_respond_tugas` reduces tool-selection ambiguity and omits `lagu` and unrelated `petugas` rows from the response payload.
+*   **Cons**: `liturgi_list_misa` is named for parish Mass schedules (causing LLM tool-selection ambiguity) and dumps unrelated `petugas` rows into the prompt context.
+*   **Reason for Rejection**: A dedicated `liturgi_list_tugas` tool paired with `liturgi_respond_tugas` reduces tool-selection ambiguity and omits unrelated `petugas` rows from the response payload.
 
 ### Alternative D: Cross-Feature `tugas_list` Tool or Parish-Wide Non-Admin `user_search`
 
@@ -235,7 +231,7 @@ All endpoints require `RequireAuth` + `RequireTenant`:
 *   **Security & Privacy**:
     *   Tenant (`paroki_id`) isolation is enforced on all endpoints and MCP tools. Per-field RBAC (`canManageRole`), song RBAC (`canManageLagu`), and org-scoped `org_list_members` substitute lookup enforce least-privilege access, preventing non-admin parish-wide user lookups.
 *   **Performance & Latency**:
-    *   Composite indexes on `(paroki_id, event_id)`, `(event_id, role)`, `(event_id, urutan)`, `(paroki_id, user_id)`, `(paroki_id, org_id)`, `(paroki_id, status)`, and `(cantus_id)` provide index coverage for schedule matrix queries, officer filters, and `IsCantusInUse` checks. `ListMyTugas` skips `liturgi_lagu` queries.
+    *   Composite indexes on `(paroki_id, event_id)`, `(event_id, role)`, `(paroki_id, user_id)`, `(paroki_id, org_id)`, and `(paroki_id, status)` provide index coverage for schedule matrix queries and officer filters.
 *   **Reliability & Idempotency**:
     *   `StartReminderScheduler` deduplicates via `user_notification_logs` and honors user Quiet Hours (`22:00-06:00`), preventing duplicate push notifications across service restarts.
 
@@ -258,6 +254,7 @@ All endpoints require `RequireAuth` + `RequireTenant`:
 *   [Global Conventions](./conventions.md)
 *   [API Response Standard](./api.md)
 *   [Tauri v2 & Native Push](./tauri.md)
+*   [Cantus Setlist (`cantus_setlist`)](./cantus_setlist.md)
 *   [Cantus (`cantus`)](./cantus.md)
 *   [Event (`event`)](./event.md)
 *   [Organization (`org`)](./org.md)
@@ -274,16 +271,16 @@ All endpoints require `RequireAuth` + `RequireTenant`:
 
 #### 1. `ent/schema/` (Implemented)
 
-*   `ent/schema/liturgi_bidang.go`, `ent/schema/liturgi_petugas.go`, `ent/schema/liturgi_lagu.go` — Ministry fields, officer assignments/substitutions, and celebration song lists linked to `events` (`jenis = "misa"`).
+*   `ent/schema/liturgi_bidang.go`, `ent/schema/liturgi_petugas.go` — Ministry fields and officer assignments/substitutions linked to `events` (`jenis = "misa"`).
 
 #### 2. `internal/liturgi/` & `internal/agent/` (Implemented)
 
-*   `internal/liturgi/liturgi.go` — Feature facade (`RoleAdmin`, `Perm*`, `RegisterPermissions`, `IsCantusInUse`, `ListMyTugas`, `ListActivePetugasRecipients`, `RunReminderTick`, `StartReminderScheduler`).
-*   `internal/liturgi/mcp.go` — 8 MCP tools (`liturgi_list_misa`, `liturgi_list_tugas`, `liturgi_create_misa`, `liturgi_update_misa`, `liturgi_set_petugas`, `liturgi_respond_tugas`, `liturgi_approve_pengganti`, `liturgi_set_lagu`).
+*   `internal/liturgi/liturgi.go` — Feature facade (`RoleAdmin`, `Perm*`, `RegisterPermissions`, `IsOrgInUse`, `ListMyTugas`, `ListActivePetugasRecipients`, `RunReminderTick`, `StartReminderScheduler`).
+*   `internal/liturgi/mcp.go` — 7 MCP tools (`liturgi_list_misa`, `liturgi_list_tugas`, `liturgi_create_misa`, `liturgi_update_misa`, `liturgi_set_petugas`, `liturgi_respond_tugas`, `liturgi_approve_pengganti`).
 *   `internal/liturgi/domain/{dto.go,errors.go}` — Request/response DTOs (`ListLiturgiTugasRequest`, `LiturgiTugasResponse`, etc.) and sentinel errors (`ErrConflict`, `ErrForbidden`, etc.).
-*   `internal/liturgi/repo/{repo.go,petugas.go,lagu.go}` — Ent persistence, constraint-safe `UpsertBidang`, `ExpectedUpdatedAt` conditional updates, and `DeletedAtIsNil` org-member filtering.
-*   `internal/liturgi/service/{service.go,petugas.go,lagu.go,notification.go}` — `ListMyTugas`, transactional `RespondPetugas` and `ApprovePengganti` (ID-only promotion), `org:admin`-scoped reminders, and quiet-hours scheduling.
-*   `internal/liturgi/handler/{handler.go,petugas.go,lagu.go}` — Fiber v3 HTTP endpoints with UTC cursor parsing.
+*   `internal/liturgi/repo/{repo.go,petugas.go}` — Ent persistence, constraint-safe `UpsertBidang`, `ExpectedUpdatedAt` conditional updates, and `DeletedAtIsNil` org-member filtering.
+*   `internal/liturgi/service/{service.go,petugas.go,notification.go}` — `ListMyTugas`, transactional `RespondPetugas` and `ApprovePengganti` (ID-only promotion), `org:admin`-scoped reminders, and quiet-hours scheduling.
+*   `internal/liturgi/handler/{handler.go,petugas.go}` — Fiber v3 HTTP endpoints with UTC cursor parsing.
 *   `internal/agent/{service/supervisor.go,service/mcp_bridge.go,prompts/gregorius.md,prompts/gabriel.md,prompts/sesilia.md}` — Sub-agent routing and conversational duty/substitute instructions.
 *   `internal/liturgi/{liturgi_test.go,mcp_test.go}`, `internal/agent/service/mcp_bridge_test.go` — HTTP API, reminder, MCP contract, and routing tests.
 
@@ -291,7 +288,7 @@ All endpoints require `RequireAuth` + `RequireTenant`:
 
 *   `ui/app/features/liturgi/{routes.ts,app.ts,model.ts,model.test.ts}` — SPA routes, app switcher entry, domain helpers, and unit tests.
 *   `ui/app/features/liturgi/api/{keys.ts,types.ts,errors.ts,queries.ts,actions.ts}` — TanStack Query keys, OpenAPI type aliases, Indonesian error map, and hooks.
-*   `ui/app/features/liturgi/pages/*.tsx` — Schedule matrix, create, bidang config, detail, officer assignment/response, and song forms.
+*   `ui/app/features/liturgi/pages/*.tsx` — Schedule matrix, create, bidang config, detail, and officer assignment/response forms.
 
 ### Verification Plan
 

@@ -55,12 +55,13 @@ flowchart LR
   org --> event
   place -.-> event
   user --> cantus["cantus (/cantus)"]
+  tenant --> cantus
+  org --> cantus
   user --> liturgi["liturgi (/liturgi)"]
   ref --> liturgi
   tenant --> liturgi
   org --> liturgi
   event --> liturgi
-  cantus --> liturgi
   user --> umat["umat (/umat)"]
   ref --> umat
   tenant --> umat
