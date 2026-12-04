@@ -12,9 +12,6 @@ Feature: Super Admin system settings for communication channels and LLM provider
     When I open settings launcher "Telegram"
     Then I see channel groups "Telegram Bot" without raw agent keys
     When I open settings launcher "Sistem & Integrasi"
-    And I open settings launcher "S3 Storage"
-    Then I see channel groups "S3 Storage" without raw agent keys
-    When I open settings launcher "Sistem & Integrasi"
     And I open settings launcher "AI Provider"
     And I configure provider "openai" with key "e2e-test-api-key" and mock LLM base URL
     And I sync models for provider "openai" labeled "OpenAI"

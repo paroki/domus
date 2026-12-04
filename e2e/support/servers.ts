@@ -74,6 +74,7 @@ async function waitForHttp(
 export async function startServers(opts?: {
   smtpPort?: number;
   gowaBaseUrl?: string;
+  s3BaseUrl?: string;
 }): Promise<void> {
   if (!config.autoStart) return;
 
@@ -119,6 +120,14 @@ export async function startServers(opts?: {
       ...(opts?.gowaBaseUrl
         ? {
             APP_GOWA_BASE_URL: opts.gowaBaseUrl,
+          }
+        : {}),
+      ...(opts?.s3BaseUrl
+        ? {
+            APP_S3_ENDPOINT: opts.s3BaseUrl,
+            APP_S3_REGION: "us-east-1",
+            APP_S3_ACCESS_KEY_ID: "e2e-key",
+            APP_S3_SECRET_ACCESS_KEY: "e2e-secret",
           }
         : {}),
     },

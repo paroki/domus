@@ -25,7 +25,6 @@ import { startMockLLMServer, stopMockLLMServer } from "./mock-llm";
 import { startMockS3Server, stopMockS3Server } from "./mock-s3";
 import { startMockSMTPServer, stopMockSMTPServer } from "./mock-smtp";
 import { startServers, stopServers } from "./servers";
-import { TestClient } from "./test-client";
 import type { DomusWorld } from "./world";
 
 setDefaultTimeout(30_000);
@@ -39,25 +38,7 @@ BeforeAll({ timeout: 240_000 }, async () => {
   const smtpPort = await startMockSMTPServer();
   const gowaBaseUrl = await startMockGowaServer();
   const s3BaseUrl = await startMockS3Server();
-  await startServers({ smtpPort, gowaBaseUrl });
-
-  const sa = await loginAsSuperAdmin();
-  const saClient = new TestClient();
-  saClient.setToken(sa.rawToken);
-  const s3Res = await saClient.patch("/settings", {
-    values: {
-      "storage.s3.endpoint": s3BaseUrl,
-      "storage.s3.region": "us-east-1",
-      "storage.s3.bucket": "domus-e2e",
-      "storage.s3.access_key_id": "e2e-key",
-      "storage.s3.secret_access_key": "e2e-secret",
-    },
-  });
-  if (s3Res.status !== 200) {
-    throw new Error(
-      `Failed to configure E2E S3 settings: ${s3Res.status} ${JSON.stringify(s3Res.data)}`,
-    );
-  }
+  await startServers({ smtpPort, gowaBaseUrl, s3BaseUrl });
 
   browser = await chromium.launch();
 });
