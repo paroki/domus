@@ -18,6 +18,7 @@ This directory contains the canonical Elephant-Goldfish Model (EGM) design speci
 | :--- | :--- | :--- | :--- | :--- |
 | [agent.md](agent.md) | 2026-12-01 | Anthonius Munthi | `internal/agent/`, `ui/app/features/agent/` | Eino multi-agent supervisor parish AI assistant, MCP tools, ParadeDB hybrid RAG memory, S3 media, and AI Vision facades |
 | [cantus.md](cantus.md) | 2026-12-01 | Anthonius Munthi | `internal/cantus/`, `ui/app/features/cantus/` | Global Catholic hymnal and psalm catalog with lyrics, liturgical tags, S3 sheet music, and AI PDF extraction |
+| [cantus_setlist.md](cantus_setlist.md) | 2026-12-04 | Anthonius | `internal/cantus/`, `internal/event/`, `internal/liturgi/`, `internal/agent/`, `ui/app/features/cantus/` | Parish/org-scoped reusable setlists under `cantus`, atomic reorder, clone, Sing View with `MediaViewer`, and removal of `daftarlagu` and `liturgi_lagu` |
 | [event.md](event.md) | 2026-12-01 | Anthonius Munthi | `internal/event/`, `ui/app/features/event/` | Parish and organization events, materialized recurrence, RSVP, `.ics` export, and reminder scheduling |
 | [klerus.md](klerus.md) | 2026-12-01 | Anthonius Munthi | `internal/klerus/`, `ui/app/features/klerus/` | Catholic clergy directory (`klerus`) and parish/diocese assignment history (`klerus_penugasan`) with auto-sync to `ref` |
 | [liturgi.md](liturgi.md) | 2026-12-02 | Anthonius Munthi | `internal/liturgi/`, `ui/app/features/liturgi/` | Liturgical ministry divisions (`liturgi_bidang`), minister scheduling (`liturgi_petugas`), song lineups, and reminders |
