@@ -44,12 +44,7 @@ The solution extends the existing pre-materialized `events` model with two struc
 
 ## Open Questions
 
-*   Anchor drift: a `future` edit is not reflected in the earliest row's time/duration, so extended rows may revert it; and editing the earliest row re-anchors the series.
-*   Template choice: cloning the latest active row copies its one-off edits into new rows.
-*   Cover/attachment S3 objects are shared across cloned rows; lifecycle on delete/replace is undefined.
-*   `MaxSeriesActiveRows = 260` counts past rows; recovery and archive path undefined.
-*   `DELETE scope=future` then `extend` never regenerates the deleted dates; no undelete.
-*   Authorization uses row `:id` while cloning uses the latest row; per-series immutability of `org_id`/`jenis`/`visibility` undecided.
+None.
 
 ## Critical User Journeys (CUJs)
 
@@ -70,7 +65,7 @@ The solution extends the existing pre-materialized `events` model with two struc
 *   **Given**: A choir weekly series has 8 occurrences ending `2026-05-28` (`series_index` `1..8`, where occurrence 8 was soft-deleted and occurrence 7 is the latest active row with a populated `note` and song assignment).
 *   **When**: The admin opens any occurrence of the series on `/event/:eventId`, clicks "Perpanjang Seri", and selects the "+12" count preset (or calls `POST /api/events/:id/extend` / `event_extend` MCP with `count` or `until`).
 *   **Then**:
-    *   The backend clones shared metadata (`org_id`, `title`, `jenis`, `description`, `location`, `location_url`, `cover`, `attachments`, `visibility`, `rsvp_enabled`, `place_id`) from occurrence 7 and takes duration and the relative `rsvp_deadline` offset from the series's earliest row.
+    *   The backend clones shared metadata (`org_id`, `title`, `jenis`, `description`, `location`, `location_url`, `cover`, `attachments`, `visibility`, `rsvp_enabled`, `place_id`), time-of-day, duration, and relative `rsvp_deadline` offset from occurrence 7 (`template`), while `baseDay` and `interval` phase come from the earliest row.
     *   It forces `status = "scheduled"` and omits `note` and `daftar_lagu_id` (`setlist_id` once [Cantus Setlist (`cantus`)](./cantus_setlist.md) is implemented).
     *   It generates new dates strictly after `max(2026-05-28, now)` (including soft-deleted rows so occurrence 8 is not resurrected; a lapsed series resumes at the next matching date after now, leaving an intentional gap) and assigns `series_index` starting at `9`.
     *   It updates `series_count` across all active rows in the series and does not trigger `notifyEventCreated` (the series-creation notification helper in `internal/event/service/reminder.go`).
@@ -79,7 +74,7 @@ The solution extends the existing pre-materialized `events` model with two struc
 
 *   **Given**: A recurring series has 12 active occurrences (`series_index` `1..12`).
 *   **When**: The admin submits `PATCH /api/events/:id` on occurrence 5 with `scope: "future"` (updating `title` and shifting `start_at` by +1 hour) or `DELETE /api/events/:id?scope=future`.
-*   **Then**: Occurrences `1..4` remain untouched; occurrences `5..12` receive the metadata update and wall-clock time shift (preserving each occurrence's local calendar date, or returning `422 CROSSES_MIDNIGHT` if shifted across midnight) or are soft-deleted atomically within a transaction while recomputing `series_count` on the remaining active rows.
+*   **Then**: Occurrences `1..4` remain untouched; occurrences `5..12` receive the metadata update and wall-clock time shift (preserving each occurrence's local calendar date, or returning `422 CROSSES_MIDNIGHT` if shifted across midnight) or are soft-deleted atomically within a transaction while recomputing `series_count` on the remaining active rows. Soft-deleted tail dates act as a permanent watermark (cannot be recreated by `extend`).
 
 ## Technical Plan (Architecture)
 
@@ -106,8 +101,8 @@ Recurring events are stored as concrete rows in `events` with no separate `event
 | `recurrence_interval` | `int` (nullable) | Step interval `1..12` (default `1`). |
 | `recurrence_by_weekday` | `JSONB []string` (nullable) | **New.** Canonical sorted uppercase weekday codes (`MO`, `TU`, `WE`, `TH`, `FR`, `SA`, `SU`). |
 | `recurrence_week_of_month` | `int` (nullable) | **New.** Ordinal weekday position in month: `1..4` (1st–4th) or `-1` (last). |
-| `recurrence_until` | `timestamptz` (nullable) | Inclusive UTC end bound if created or last extended via `until` (`NULL` when created or last extended by `count`; informational for UI display only, extend does not read it; soft-deleted rows may keep stale values). |
-| `series_index` | `int` (nullable) | 1-based monotonic sequence index across the lifetime of `series_id`. |
+| `recurrence_until` | `timestamptz` (nullable) | Inclusive UTC end bound if created or last extended via `until` (`NULL` when created or last extended by `count`; informational best-effort for UI `formatRecurrenceSummary` only—extend does not read it, and `DELETE scope=future` / soft-deleted rows may leave stale values). |
+| `series_index` | `int` (nullable) | 1-based monotonic sequence index across the lifetime of `series_id` (reflects creation order, not chronological order after `scope: "single"` date edits). |
 | `series_count` | `int` (nullable) | Count of active (non-deleted) rows currently in `series_id`. UI shows `series_index` as position and `series_count` as total; `series_index` gaps after deletes are allowed (e.g. position 5 of 11). |
 
 ### Cross-Field Validation Matrix (`422 VALIDATION_ERROR`)
@@ -122,20 +117,21 @@ All field validation errors below return HTTP `422` with top-level `error.code =
 | `count` (create) | `recurrence.count` | `2..52` | `INVALID_RECURRENCE_COUNT` |
 | `count` (extend) | `count` | `1..52` | `INVALID_RECURRENCE_COUNT` |
 | `until` (< min) | `recurrence.until` / `until` | Produces `< 2` (create) or `< 1` (extend) dates | `INVALID_RECURRENCE_RANGE` |
-| `until` (> max) | `recurrence.until` / `until` | Exceeds `52` occurrences, or (extend, `count` or `until`) the series would exceed `MaxSeriesActiveRows = 260` active rows | `RECURRENCE_LIMIT_EXCEEDED` (field-level `details[].code`; UI branches on it) |
+| `until` (> max) | `recurrence.until` / `until` | Exceeds `52` occurrences, or (extend, `count` or `until`) future active rows (`start_at >= now`) would exceed `MaxSeriesActiveRows = 260` or total rows would exceed `MaxSeriesTotalRows = 1000` | `RECURRENCE_LIMIT_EXCEEDED` (field-level `details[].code`; UI branches on it) |
 | `daily` | `recurrence.byWeekday` / `recurrence.weekOfMonth` | Must be empty/nil | `INVALID_RECURRENCE_RULE` |
-| `weekly` | `recurrence.weekOfMonth` / `recurrence.byWeekday` | `weekOfMonth` must be nil; `byWeekday` items in `MO..SU` (deduped, sorted Mon–Sun; defaults to `start_at`'s local weekday when omitted) | `INVALID_RECURRENCE_RULE` / `INVALID_RECURRENCE_WEEKDAY` |
-| `monthly` + `weekOfMonth` | `recurrence.weekOfMonth` / `recurrence.byWeekday` | `weekOfMonth` in `{1, 2, 3, 4, -1}` AND `len(byWeekday) == 1` | `INVALID_RECURRENCE_WEEK_OF_MONTH` / `INVALID_RECURRENCE_WEEKDAY` |
+| `weekly` | `recurrence.weekOfMonth` / `recurrence.byWeekday` | `weekOfMonth` must be nil; `byWeekday` items in `MO..SU` (deduped, sorted Mon–Sun; nil or empty `[]` defaults to `start_at`'s local weekday) | `INVALID_RECURRENCE_RULE` / `INVALID_RECURRENCE_WEEKDAY` |
+| `monthly` + `weekOfMonth` | `recurrence.weekOfMonth` / `recurrence.byWeekday` | `weekOfMonth` in `{1, 2, 3, 4, -1}` AND `len(deduped(byWeekday)) == 1` | `INVALID_RECURRENCE_WEEK_OF_MONTH` / `INVALID_RECURRENCE_WEEKDAY` |
 | `monthly` without `weekOfMonth` | `recurrence.byWeekday` | Must be empty (uses day-of-month clamping) | `INVALID_RECURRENCE_RULE` |
+
 Struct tag violations on `count` map to `INVALID_RECURRENCE_COUNT`.
 
 ### Deterministic Local-Timezone Stepper (`generateRecurrenceDates`)
 
-Both `CreateEvent` and `ExtendEventSeries` call a single pure helper `generateRecurrenceDates(params, loc)` that operates on `time.Time` values and constructs every occurrence via `time.Date(year, month, day, hour, min, sec, nsec, loc)` in `tenants.timezone` (fallback `time.UTC`), preserving local wall-clock time across DST transitions (parish zones WIB/WITA/WIT observe no DST; for DST zones `time.Date` normalizes nonexistent local times). Date-only `YYYY-MM-DD` parsing belongs strictly at API/MCP boundaries (`parseMCPTimestampInLocation(..., true)` in `internal/event/mcp.go` and UI date conversion to RFC3339), never inside `generateRecurrenceDates`. Hour, minute, second, and nanosecond come from `anchorStartLocal` (the earliest row on extend), so a `scope: "single"` time edit on the tail row does not propagate to extended occurrences.
+Both `CreateEvent` and `ExtendEventSeries` call a single pure helper `generateRecurrenceDates(params, loc)` that operates on `time.Time` values and constructs every occurrence via `time.Date(year, month, day, hour, min, sec, nsec, loc)` in `tenants.timezone` (fallback `time.UTC`), preserving local wall-clock time across DST transitions (parish zones WIB/WITA/WIT observe no DST; for DST zones `time.Date` normalizes nonexistent local times). Date-only `YYYY-MM-DD` parsing belongs strictly at API/MCP boundaries (`parseMCPTimestampInLocation(..., true)` in `internal/event/mcp.go` and UI date conversion to RFC3339), never inside `generateRecurrenceDates`. Hour, minute, second, and nanosecond come from `template` (the latest active row on extend), so `scope: "future"` time shifts carry forward to extended occurrences, while `baseDay` and `interval > 1` phase come from `anchorStartLocal` (the earliest row).
 
 1.  **Anchor & Snapping**:
     *   **Create mode**: `anchorStartLocal` is `base.StartAt.In(loc)`. Occurrence 1 snaps forward to the first calendar date `>= anchorStartLocal` matching the recurrence rule.
-    *   **Extend mode**: `anchorStartLocal` comes from the series's earliest row (`ORDER BY series_index ASC LIMIT 1`, including soft-deleted rows) to preserve the original `baseDay` and `interval > 1` phase alignment; `thresholdLocal` is `max(maxStartAt, now).In(loc)` where `maxStartAt` is the maximum `start_at` across all rows in `series_id` (including soft-deleted rows) so new occurrences fall strictly after existing/deleted dates.
+    *   **Extend mode**: `anchorStartLocal` comes from the series's earliest row (`ORDER BY series_index ASC LIMIT 1`, including soft-deleted rows) to preserve the original `baseDay` and `interval > 1` phase alignment; `thresholdLocal` is `max(maxStartAt, now).In(loc)` where `maxStartAt` is the maximum `start_at` across all rows in `series_id` (including soft-deleted rows) so new occurrences fall strictly after existing/deleted dates. Step index `k` jumps ahead in O(1) via quotient/modular arithmetic from `anchorStartLocal` to `thresholdLocal` (never linearly iterating from a far-past anchor).
 2.  **`daily`**: Step calendar day from `anchorStartLocal` by `k * interval` days (`k >= 0`).
 3.  **`weekly`**: Compute the Monday of `anchorStartLocal`'s week, then step week blocks by `7 * interval` days. Within each week block, iterate canonical Monday-first `byWeekday` (`MO..SU`) and emit each date matching the mode threshold (`>= anchorStartLocal` on create, `> thresholdLocal` on extend).
 4.  **`monthly` (Day-of-Month Clamping)**: Retain `baseDay = anchorStartLocal.Day()` (`1..31`). For month offset `k * interval` from `anchorStartLocal`, calculate `lastDay = daysInMonth(targetYear, targetMonth)` and clamp `day = min(baseDay, lastDay)`. Example: `Jan 31` with `interval = 1` generates `Jan 31`, `Feb 28` (or `Feb 29`), `Mar 31`, `Apr 30` — eliminating `time.AddDate` overflow drift.
@@ -147,10 +143,10 @@ Both `CreateEvent` and `ExtendEventSeries` call a single pure helper `generateRe
 
 ### On-Demand Series Extension (`POST /api/events/:id/extend`)
 
-*   **Route & Auth**: `POST /api/events/:id/extend` mounted under `/api/events` with no route-level permission middleware (same as `PATCH /api/events/:id`). The service enforces the same authorization via a shared `canManageEvent` helper (`tenant:paroki-admin`, `liturgi:admin` for parish-wide `jenis == "misa"`, or active `org:admin` for organization-owned events).
+*   **Route & Auth**: `POST /api/events/:id/extend` mounted under `/api/events` with no route-level permission middleware (same as `PATCH /api/events/:id`). The service enforces `canManageEvent` (`tenant:paroki-admin`, `liturgi:admin` for parish-wide `jenis == "misa"`, or active `org:admin` for organization-owned events) on both the target row `:id` and the `template` row loaded under the lock (`org_id` is already immutable in `UpdateEventRequest`).
 *   **Request DTO (`domain.ExtendEventSeriesRequest`)**:
     *   `Count *int` (`json:"count,omitempty" validate:"omitempty,min=1,max=52"`) — mutually exclusive with `Until`.
-    *   `Until *time.Time` (`json:"until,omitempty"`) — RFC3339 timestamp, mutually exclusive with `Count`. End-of-day for date-only input (UI and MCP) is `23:59:59.999999999` in `tenants.timezone`.
+    *   `Until *time.Time` (`json:"until,omitempty"`) — RFC3339 timestamp, mutually exclusive with `Count`. Date-only MCP input uses `23:59:59.999999999` in `tenants.timezone`; the UI uses `T23:59:59` (second precision via `fromLocalDatetimeInputValue`).
     *   `ExpectedSeriesCount *int` (`json:"expectedSeriesCount,omitempty"`) — optional precondition checked under the series lock; mismatch returns `409 SERIES_CHANGED` so retries and stale clients cannot double-append.
 *   **Response DTO (`domain.ExtendEventSeriesResponse`)**:
     *   `SeriesID uuid.UUID` (`json:"seriesId"`)
@@ -159,26 +155,28 @@ Both `CreateEvent` and `ExtendEventSeries` call a single pure helper `generateRe
     *   `Events []domain.EventResponse` (`json:"events"`) — newly created occurrences ordered by `start_at ASC`.
 *   **Error Handling**:
     *   `201 Created` on success.
+    *   `403 EVENT_FORBIDDEN` if the caller fails `canManageEvent`.
     *   `404 EVENT_NOT_FOUND` if `:id` does not exist or is soft-deleted in the active `paroki_id`.
+    *   `409 SERIES_CHANGED` if `expectedSeriesCount` is provided and does not match the current active row count under the lock.
     *   `422 EVENT_NOT_RECURRING` if `series_id == nil`, `recurrence_freq == nil`, or the series has no active rows once re-read under the lock.
-    *   `422 VALIDATION_ERROR` for invalid `count`/`until`, exceeding 52 occurrences per call, or exceeding `MaxSeriesActiveRows = 260` (detail code `RECURRENCE_LIMIT_EXCEEDED`).
+    *   `422 VALIDATION_ERROR` for invalid `count`/`until`, exceeding 52 occurrences per call, or exceeding `MaxSeriesActiveRows = 260` future active rows (`start_at >= now`) or `MaxSeriesTotalRows = 1000` total rows (including soft-deleted; detail code `RECURRENCE_LIMIT_EXCEEDED`).
 *   **Retries**: `extend` has no idempotency key. Callers may send `expectedSeriesCount` to make a retry safe (`409 SERIES_CHANGED` if the series changed). Without it, a retry appends another batch, bounded by `MaxSeriesActiveRows`; the UI disables submit while pending.
 *   **Transactional Execution**:
-    1.  Inside a single Ent transaction, acquire a transaction-scoped PostgreSQL advisory lock (`pg_advisory_xact_lock`) via `AcquireSeriesLock` (key `hashtextextended(series_id::text, 0)`) before reading series state; re-read all series state under the lock.
-    2.  Load the latest **active** row in `series_id` (`deleted_at IS NULL`, ordered by `start_at DESC, series_index DESC`) as `template` for shared metadata.
-    3.  Query the earliest row (`anchor`, ordered by `series_index ASC LIMIT 1`; supplies `start_at`, `end_at`, and `rsvp_deadline`), `max(start_at)`, and `max(series_index)` across **all** rows in `series_id` (including soft-deleted rows) so previously deleted dates are never resurrected and `baseDay`/`series_index` remain intact.
-    4.  Compute `duration = anchor.EndAt - anchor.StartAt` and relative `rsvpOffset = anchor.RsvpDeadline - anchor.StartAt` (if `anchor.RsvpDeadline != nil`) from the earliest row, not the tail. `template` supplies only the cloned metadata fields.
+    1.  Inside a single Ent transaction, acquire a transaction-scoped PostgreSQL advisory lock (`pg_advisory_xact_lock`) via `AcquireSeriesLock` (2-int key `pg_advisory_xact_lock(advisoryLockNamespaceEvent, hashtext(series_id::text))` with `advisoryLockNamespaceEvent = 1`) before reading series state; re-read all series state under the lock.
+    2.  Load the latest **active** row in `series_id` (`deleted_at IS NULL`, ordered by `start_at DESC, series_index DESC`) as `template` for shared metadata, time-of-day, duration, and `rsvpOffset`, and verify `canManageEvent(ctx, p, template)`.
+    3.  Query the earliest row (`anchor`, ordered by `series_index ASC LIMIT 1`; supplies `baseDay` and `interval` phase), `max(start_at)`, and `max(series_index)` across **all** rows in `series_id` (including soft-deleted rows) so previously deleted dates are never resurrected and `baseDay`/`series_index` remain intact.
+    4.  Compute `duration = template.EndAt - template.StartAt` and relative `rsvpOffset = template.RsvpDeadline - template.StartAt` (if `template.RsvpDeadline != nil`). (On a lapsed series, an `rsvp_deadline` derived from `rsvpOffset` may fall in the past and is accepted as-is.)
     5.  Call `generateRecurrenceDates` in extend mode with `template`'s stored recurrence pattern (`freq`, `interval`, `byWeekday`, `weekOfMonth`) and `tenants.timezone`. The threshold is `max(maxStartAt, now)` in extend mode so no past-dated occurrences are created.
-    6.  Build `N` (`1..52`) new rows cloning shared fields (`org_id`, `title`, `jenis`, `description`, `location`, `location_url`, `place_id`, `cover_url`, `cover_s3_key`, `attachments`, `visibility`, `rsvp_enabled`), forcing `status = "scheduled"`, setting `created_by` to the caller's user ID, applying `rsvpOffset` to `rsvp_deadline`, and omitting `note` and `daftar_lagu_id` (or `setlist_id` after [Cantus Setlist (`cantus`)](./cantus_setlist.md)).
+    6.  Build `N` (`1..52`) new rows cloning shared fields (`org_id`, `title`, `jenis`, `description`, `location`, `location_url`, `place_id`, `cover_url`, `cover_s3_key`, `attachments`, `visibility`, `rsvp_enabled`), forcing `status = "scheduled"`, setting `created_by` to the caller's user ID, applying `rsvpOffset` to `rsvp_deadline`, and omitting `note` and `daftar_lagu_id` (or `setlist_id` after [Cantus Setlist (`cantus`)](./cantus_setlist.md)). Sharing `cover_s3_key` and `attachments` is safe because `internal/event/service/event.go` only resolves read-only presigned URLs and never deletes S3 objects on `ClearCover`, `UpdateEvent`, or `SoftDeleteEvent`.
     7.  Batch-insert the new rows via `buildEventCreate`/`CreateEventsBulk` with `series_index` `maxIndex+1 .. maxIndex+N`, count active rows in `series_id`, and update `series_count` across all active rows in `series_id`. Set `recurrence_until` on all active rows to `newUntil` when extending by `until`, or clear `recurrence_until = NULL` when extending by `count`.
     8.  Skip `notifyEventCreated` so extending a calendar avoids sending bulk creation notifications to members.
 
 ### Series Mutation & Soft-Delete Semantics
 
 *   **`PATCH /api/events/:id` (`scope: "single" | "future"`, default `"single"`)**:
-    *   `"single"`: updates only the targeted event row. When `start_at` or `end_at` changes on a series row, it acquires the series lock first (`pg_advisory_xact_lock(<event feature const>, hashtext(series_id::text))`, a two-int key namespaced to the event feature) so it cannot race an `extend` that reads the watermark or anchor.
+    *   `"single"`: updates only the targeted event row. When `start_at` or `end_at` changes on a series row, it acquires the series lock first via `AcquireSeriesLock` inside `s.repo.WithTx` so it cannot race an `extend` that reads the watermark or anchor.
     *   `"future"`: acquires the series lock via `AcquireSeriesLock` inside `s.repo.WithTx` (in `Service.updateFutureSeries`, before listing rows) and updates the targeted row plus all active rows in `series_id` with `start_at >= target.StartAt` (chronological `start_at`, not `series_index`, is intentional).
-        *   When `start_at` or `end_at` changes, each future occurrence preserves its own local calendar date in `tenants.timezone` and applies the new local time-of-day and duration; if shifting `start_at` or `end_at` crosses onto a different local calendar date than that field's original local calendar date (`start_at` and `end_at` are each compared against their own original date), return `422` with top-level `error.code = "CROSSES_MIDNIGHT"` (not a `VALIDATION_ERROR` detail).
+        *   When `start_at` or `end_at` changes, each future occurrence preserves its own local calendar date in `tenants.timezone` and applies the new local time-of-day and `targetDuration` (`newEndAt = newStartAt + targetDuration`); `CROSSES_MIDNIGHT` is evaluated per-row across the entire `scope: "future"` batch (comparing each row's `start_at` and `end_at` against its own original local calendar date), aborting the transaction atomically with `422` (`error.code = "CROSSES_MIDNIGHT"`, not a `VALIDATION_ERROR` detail) if any row crosses midnight.
         *   When `start_at` shifts and `rsvpDeadline` is not explicitly set or cleared, each occurrence's existing non-nil `rsvp_deadline` shifts by the same delta.
         *   `note` and `daftar_lagu_id`/`setlist_id` stay per-instance unless explicitly sent in the request. Recurrence pattern columns (`freq`, `interval`, `byWeekday`, `weekOfMonth`) are not mutable via `PATCH`.
 *   **`DELETE /api/events/:id?scope=single|future` (default `"single"`)**:
@@ -231,21 +229,21 @@ Both `CreateEvent` and `ExtendEventSeries` call a single pure helper `generateRe
 
 *   **Pros**: `SELECT ... FOR UPDATE` on a series row or a unique `(series_id, series_index)` constraint needs no advisory-lock key convention.
 *   **Cons**: Without a series table there is no single row to lock; a unique constraint alone only makes the loser fail after computing dates, forcing a retry loop, and does not protect `series_count` recomputation.
-*   **Reason for Rejection**: `pg_advisory_xact_lock` serializes extend, `future` edits and deletes on one key with no new schema. The key is `hashtextextended(series_id::text, 0)`, shared with every advisory-lock user in the database; keep it namespaced to series IDs.
+*   **Reason for Rejection**: `pg_advisory_xact_lock` serializes extend, `future` edits and deletes on one key with no new schema. Using the 2-int `pg_advisory_xact_lock(advisoryLockNamespaceEvent, hashtext(series_id::text))` (`advisoryLockNamespaceEvent = 1`) form isolates the event feature from other advisory-lock users; 32-bit `hashtext` collisions only cause benign lock contention (no deadlock, since one lock is acquired per transaction).
 
 ## Non-Functional Requirements
 
-*   **Security & Authorization**: `POST /api/events/:id/extend` and `event_extend` enforce the same tenant isolation (`paroki_id`) and write authorization as `PATCH /api/events/:id` (`tenant:paroki-admin`, `liturgi:admin` for parish-wide `jenis == "misa"`, or active `org:admin` for organization-owned events).
-*   **Performance & Bounded Transactions**: Both `CreateEvent` and `ExtendEventSeries` cap inserts at `MaxRecurrenceOccurrences = 52` rows per call inside a single PostgreSQL transaction. Querying series anchor/watermark stats (`min`/`max(start_at)`, `max(series_index)`) uses the existing composite index `(paroki_id, series_id, start_at)` in `ent/schema/event.go`.
+*   **Security & Authorization**: `POST /api/events/:id/extend` and `event_extend` enforce the same tenant isolation (`paroki_id`) and write authorization as `PATCH /api/events/:id` (`tenant:paroki-admin`, `liturgi:admin` for parish-wide `jenis == "misa"`, or active `org:admin` for organization-owned events) on both row `:id` and `template`.
+*   **Performance & Bounded Transactions**: Both `CreateEvent` and `ExtendEventSeries` cap inserts at `MaxRecurrenceOccurrences = 52` rows per call inside a single PostgreSQL transaction, with `MaxSeriesActiveRows = 260` future active rows (`start_at >= now`) and `MaxSeriesTotalRows = 1000` total rows (including past and soft-deleted rows). `(paroki_id, series_id, start_at)` in `ent/schema/event.go` covers `min`/`max(start_at)`, while `series_index` lookups scan the bounded `series_id` slice.
 *   **Backward Compatibility & Rollout**: Both new columns (`recurrence_by_weekday`, `recurrence_week_of_month`) are nullable. Existing recurring series with `NULL` values in both columns continue working: `weekly` keeps its existing single-weekday behavior (defaults to the anchor row's local weekday), and `monthly` switches from `time.AddDate` overflow to day-of-month clamping, which changes dates only for base days `29..31`. No backfill migration is required.
 
 ## Risks & Mitigations
 
 *   **Concurrent `extend` / `future` Series Mutations**: Concurrent requests against the same `series_id` under PostgreSQL `READ COMMITTED` could otherwise read identical `max(start_at)` / `max(series_index)` values and produce duplicate dates or stale `series_count`. *Mitigation*: Acquire a transaction-scoped PostgreSQL advisory lock (`pg_advisory_xact_lock`) keyed on `series_id` via `AcquireSeriesLock` at the start of `ExtendSeriesTx`, `Service.updateFutureSeries`, `SoftDeleteEvent`, and `SoftDeleteFutureSeriesEvents`.
-*   **`baseDay` & Phase Drift After Short Months or Single Edits**: Relying on the latest row's `start_at` when extending would permanently clamp `31st`-of-month series to `28`/`30` or shift `interval > 1` phase after a `scope: "single"` reschedule. *Mitigation*: Query the earliest row (`series_index ASC LIMIT 1`, including soft-deleted rows) as the canonical anchor for `baseDay` and `interval` phase.
-*   **Write Fan-Out on `series_count`**: `extend` and `DELETE` rewrite `series_count` (and `recurrence_until` on extend) on every active row in the series. *Mitigation*: at most 52 new rows per call and a lifetime cap `MaxSeriesActiveRows = 260`, so one locked transaction updates at most 260 rows. `ponytail:` write fan-out on `series_count`; move to read-time `COUNT(*)` when a series exceeds ~500 rows.
-*   **Retried or Accidental `extend`**: A double-submit or agent retry appends another batch without notifying members. *Mitigation*: lifetime cap, UI submit-disable while pending, response returns `seriesCount` for callers to check; no idempotency key (Non-Goal).
-*   **Soft-Deleted Watermark Growth**: Soft-deleted occurrences remain in `events` so `extend` never resurrects deleted dates; indexes on `(paroki_id, series_id, start_at)` keep watermark query latency low as soft-deleted rows accumulate.
+*   **`baseDay` & Phase Drift vs. Single Edits**: Relying on the latest row's `start_at` for calendar math would clamp `31st`-of-month series to `28`/`30` or shift `interval > 1` phase. *Mitigation*: Query the earliest row (`series_index ASC LIMIT 1`, including soft-deleted rows) for `baseDay` and `interval` phase, while taking time-of-day, duration, `rsvpOffset`, and metadata from `template` (latest active row) so `future` edits persist on `extend`. Accepted trade-offs: a `scope: "single"` edit on `series_index = 1` shifts `baseDay`/`interval` phase for future extensions, and a `scope: "single"` edit on the latest active row propagates to future extensions.
+*   **Write Fan-Out on `series_count`**: `extend` and `DELETE` rewrite `series_count` (and `recurrence_until` on extend) on every active row in the series. *Mitigation*: `MaxSeriesTotalRows = 1000` bounds total rows in one locked transaction (`MaxSeriesActiveRows = 260` caps future active rows). `ponytail:` write fan-out on `series_count`; move to read-time `COUNT(*)` when a series exceeds ~500 rows.
+*   **Retried or Accidental `extend`**: A double-submit or agent retry appends another batch without notifying members. *Mitigation*: `expectedSeriesCount` precondition (`409`), future/total caps, UI submit-disable while pending, and `seriesCount` in response; no idempotency key (Non-Goal).
+*   **Soft-Deleted Watermark, 1,000-Row Ceiling & No Undelete**: Soft-deleted occurrences remain in `events` so `extend` never resurrects deleted dates; `MaxSeriesTotalRows = 1000` bounds total rows per `series_id` (a daily series hits 1,000 rows in ~2.7 years, after which admins must start a new series), and `(paroki_id, series_id, start_at)` keeps watermark latency low. Accepted risk: `DELETE scope=future` cannot be undone via `extend` (admin must create new events or a new series).
 
 ## Additional Resources
 
@@ -285,7 +283,7 @@ Execute in three incremental phases. Each phase must compile and pass its verifi
 *   **Proposed Changes**:
     *   Add `RecurrenceByWeekday []string` and `RecurrenceWeekOfMonth *int` to `CreateEventInput` and persist them in `buildEventCreate` (used by `CreateEvent` and `CreateEventsBulk`).
     *   Add `GetSeriesAnchorAndWatermark(ctx, parokiID, seriesID)` querying all rows in `series_id` (including soft-deleted) to return the earliest row (`anchor`, supplying `start_at`, `end_at`, and `rsvp_deadline`), `maxStartAt`, and `maxSeriesIndex`, plus `GetLatestActiveInSeries(ctx, parokiID, seriesID)` returning the latest active row (`deleted_at IS NULL`, ordered by `start_at DESC, series_index DESC`).
-    *   Add `AcquireSeriesLock(ctx, seriesID uuid.UUID) error` on the transaction-bound repository, executing `SELECT pg_advisory_xact_lock(hashtextextended($1::text, 0))` with `seriesID.String()`. Every series mutation calls it as its first statement inside the transaction.
+    *   Add `AcquireSeriesLock(ctx, seriesID uuid.UUID) error` on the transaction-bound repository, executing `SELECT pg_advisory_xact_lock($1, hashtext($2::text))` with `advisoryLockNamespaceEvent` (`int32 = 1`) and `seriesID.String()`. Every series mutation calls it as its first statement inside the transaction.
     *   Add `ExtendSeriesTx(ctx, parokiID, seriesID, inputs, newUntil, clearUntil)`: calls `AcquireSeriesLock`, inserts `inputs` via `buildEventCreate`/`CreateEventsBulk`, recounts active rows, updates `series_count` (and `recurrence_until = newUntil` or `NULL` when `clearUntil == true`) on all active rows, and returns inserted rows + updated `seriesCount`.
     *   Change `SoftDeleteEvent` to `SoftDeleteEvent(ctx, parokiID uuid.UUID, eventID uuid.UUID, seriesID *uuid.UUID, at time.Time)`; when `seriesID != nil` it calls `AcquireSeriesLock` first and recomputes `series_count` on remaining active rows after the soft-delete. Update `SoftDeleteFutureSeriesEvents` the same way (lock, soft-delete, recompute `series_count`). Callers run both inside `s.repo.WithTx`.
 
@@ -301,7 +299,7 @@ Execute in three incremental phases. Each phase must compile and pass its verifi
         *   `monthly` nth-weekday (`weekOfMonth` `1..4, -1` + single `byWeekday`);
         *   create snapping (`>= anchorStartLocal`) and extend filtering (`> thresholdLocal`).
     *   Enforce the cross-field validation matrix via `domain.ValidationError(field, code, message)` using exact `field` paths (`recurrence.freq`, `recurrence.interval`, `recurrence`, `recurrence.count`, `recurrence.until`, `recurrence.byWeekday`, `recurrence.weekOfMonth` on create; `count`, `until` on extend).
-    *   Implement `ExtendEventSeries(ctx, p authx.Principal, eventID uuid.UUID, req domain.ExtendEventSeriesRequest)` enforcing `canManageEvent` and `ErrNotRecurring`, cloning shared fields (`org_id`, `title`, `jenis`, `description`, `location`, `location_url`, `place_id`, `cover_url`, `cover_s3_key`, `attachments`, `visibility`, `rsvp_enabled`), forcing `status = "scheduled"`, omitting `note` and `daftar_lagu_id` (or `setlist_id` after `cantus_setlist.md`), setting `created_by = p.UserID`, applying `rsvpOffset` to `rsvp_deadline` when the anchor row has one, calling `ExtendSeriesTx`, and skipping `notifyEventCreated`.
+    *   Implement `ExtendEventSeries(ctx, p authx.Principal, eventID uuid.UUID, req domain.ExtendEventSeriesRequest)` enforcing `canManageEvent` on both `:id` and `template`, `ErrNotRecurring`, `MaxSeriesActiveRows = 260` (future active rows `start_at >= now`), and `MaxSeriesTotalRows = 1000`, cloning shared fields (`org_id`, `title`, `jenis`, `description`, `location`, `location_url`, `place_id`, `cover_url`, `cover_s3_key`, `attachments`, `visibility`, `rsvp_enabled`), forcing `status = "scheduled"`, omitting `note` and `daftar_lagu_id` (or `setlist_id` after [Cantus Setlist (`cantus`)](./cantus_setlist.md)), setting `created_by = p.UserID`, applying `rsvpOffset` from `template` to `rsvp_deadline` when `template` has one, calling `ExtendSeriesTx`, and skipping `notifyEventCreated`.
     *   Populate `RecurrenceByWeekday` and `RecurrenceWeekOfMonth` in `toEventResponse` (both are plain `*ent.Event` fields).
     *   In `Service.updateFutureSeries`, call `txRepo.AcquireSeriesLock(ctx, seriesID)` inside `s.repo.WithTx` before `txRepo.ListFutureSeriesEvents`.
 
@@ -339,7 +337,9 @@ Execute in three incremental phases. Each phase must compile and pass its verifi
     *   Test `POST /api/events/:id/extend`: concurrent `extend` vs `future` edit, `MaxSeriesActiveRows` cap, `interval > 1` phase after extend, legacy series with `NULL` pattern columns, `future` edit followed by `extend`, lapsed series (threshold `now`), `expectedSeriesCount` mismatch `409`, DST gap/overlap wall-clock times, `count = 1` on `monthly`, `until` bound, `org_id` and shared field cloning, `note` and `daftar_lagu_id`/`setlist_id` unset on new rows, canonical `baseDay` preservation after short months, soft-deleted tail protection, monotonic `series_index`, `series_count` recomputation on `extend` and `DELETE`, `recurrence_until` clearing on `count` extend, `422 EVENT_NOT_RECURRING`, `403 EVENT_FORBIDDEN`, and verify `notifyEventCreated` is not called.
     *   Test `event_create` with `byWeekday`/`weekOfMonth` and `event_extend` with date-only `YYYY-MM-DD` `until` in `mcp_test.go`.
 
-*   **Phase 1 Checkpoint**: `mise run ent && mise run api && mise run qc:api`.
+#### Phase 1 Checkpoint
+
+Run `mise run ent && mise run api && mise run qc:api`.
 
 ---
 
@@ -350,7 +350,7 @@ Execute in three incremental phases. Each phase must compile and pass its verifi
 *   **Type / Scope**: Frontend TanStack Query API Layer.
 *   **Proposed Changes**:
     *   Export `ExtendEventSeriesRequest` and `ExtendEventSeriesResponse` from `~/shared/api/schema` in `types.ts`.
-    *   Add `EVENT_NOT_RECURRING` Indonesian message to `EVENT_ERRORS` in `errors.ts`.
+    *   Add `EVENT_NOT_RECURRING` and `SERIES_CHANGED` Indonesian messages to `EVENT_ERRORS` in `errors.ts`.
     *   Add `useExtendEventSeries(eventId: string)` mutation hook calling `POST /events/{id}/extend` and invalidating `eventKeys.all` and `["liturgi"]` (refreshes Mass schedules in Liturgi views) in `actions.ts`.
 
 #### 12. `ui/app/features/event/model.ts` & `ui/app/features/event/model.test.ts` (Modify)
@@ -361,7 +361,7 @@ Execute in three incremental phases. Each phase must compile and pass its verifi
 #### 13. `ui/app/features/event/pages/EventExtendPage.tsx` & `ui/app/features/event/routes.ts` (Create / Modify)
 
 *   **Type / Scope**: Frontend Route Page.
-*   **Proposed Changes**: Create a full-page route `/event/:eventId/extend` that loads the event, calls `useExtendEventSeries(eventId)`, and offers `EXTEND_COUNT_PRESETS` buttons plus custom `count` (`1..52`) or `until` date input (converted with `fromLocalDatetimeInputValue("<date>T23:59:59", parokiTimezone)`). Show errors via `resolveEventError`. Register the route in `routes.ts`; navigate back to `/event/:eventId` on success.
+*   **Proposed Changes**: Create a full-page route `/event/:eventId/extend` that loads the event, calls `useExtendEventSeries(eventId)` passing `expectedSeriesCount: event.seriesCount`, and offers `EXTEND_COUNT_PRESETS` buttons plus custom `count` (`1..52`) or `until` date input (converted with `fromLocalDatetimeInputValue("<date>T23:59:59", parokiTimezone)`). Show errors via `resolveEventError`. Register the route in `routes.ts`; navigate back to `/event/:eventId` on success.
 
 #### 14. `ui/app/features/event/pages/EventCreatePage.tsx` & `ui/app/features/event/pages/EventDetailPage.tsx` (Modify)
 
@@ -370,7 +370,9 @@ Execute in three incremental phases. Each phase must compile and pass its verifi
     *   In `EventCreatePage.tsx`, add 7-day multi-select pills (`Sen..Min` -> `MO..SU`, defaulting to `startAt`'s weekday once `startAt` is set; the last selected pill cannot be deselected) when `freq === "weekly"`, and a mode toggle ("Tanggal sama setiap bulan" vs. "Hari tertentu setiap bulan" defaulting `byWeekday` from `startAt` and `weekOfMonth` to `ceil(day/7)` when that is `1..4`, otherwise `-1`) when `freq === "monthly"`.
     *   In `EventDetailPage.tsx`, display `formatRecurrenceSummary` and render a "Perpanjang Seri" link to `/event/:eventId/extend` when `event.seriesId && event.canManage`.
 
-*   **Phase 2 Checkpoint**: `mise run qc:ui`.
+#### Phase 2 Checkpoint
+
+Run `mise run qc:ui`.
 
 ---
 
@@ -386,7 +388,9 @@ Execute in three incremental phases. Each phase must compile and pass its verifi
 *   **Type / Scope**: EGM Directory Contracts (`internal/event/EGM.md`, `internal/event/domain/EGM.md`, `internal/event/repo/EGM.md`, `internal/event/service/EGM.md`, `internal/event/handler/EGM.md`, `ui/app/features/event/EGM.md`, `ui/app/features/event/api/EGM.md`, `ui/app/features/event/pages/EGM.md`).
 *   **Proposed Changes**: Update directory contracts to reflect `recurrence_by_weekday`, `recurrence_week_of_month`, `POST /api/events/:id/extend`, `event_extend` MCP tool, and `EventExtendPage`.
 
-*   **Phase 3 Checkpoint**: `mise run qc`.
+#### Phase 3 Checkpoint
+
+Run `mise run qc`.
 
 --------------------------------------------------------------------------------
 
