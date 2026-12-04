@@ -49,6 +49,7 @@ import {
   useEventSetlistOptions,
   useEventTypeLookups,
 } from "../api/queries";
+import type { UploadEventMediaResponse } from "../api/types";
 import {
   EVENT_ATTACHMENT_ACCEPT,
   EVENT_COVER_ACCEPT,
@@ -569,6 +570,33 @@ export default function EventDetailPage({
     } catch (err) {
       setNoteError(resolveEventError(err));
       setPendingDeleteNote(false);
+    }
+  }
+
+  async function handleUploadAttachment(
+    res: UploadEventMediaResponse,
+    filename: string,
+  ) {
+    if (!ev) return;
+    setAttachmentsError(null);
+    const current = ev.attachments ?? [];
+    try {
+      await updateEvent.mutateAsync({
+        attachments: [
+          ...current,
+          {
+            type: res.type,
+            title: res.title || filename,
+            s3Key: res.s3Key,
+            viewUrl: res.viewUrl,
+            downloadUrl: res.downloadUrl,
+            mimeType: res.mimeType,
+            sizeBytes: res.sizeBytes,
+          },
+        ],
+      });
+    } catch (err) {
+      setAttachmentsError(resolveEventError(err));
     }
   }
 
@@ -1286,7 +1314,42 @@ export default function EventDetailPage({
             </dl>
           </Card>
 
-          {(canManage || Boolean(ev.note)) && (
+          {canManage &&
+            ((!ev.note && !editingNote && !noteSaved && !noteError) ||
+              ((ev.attachments?.length ?? 0) === 0 && !attachmentsError)) && (
+              <div className="flex flex-wrap items-center gap-2">
+                {!ev.note && !editingNote && !noteSaved && !noteError && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => {
+                      setNoteDraft("");
+                      setNoteError(null);
+                      setNoteSaved(false);
+                      setEditingNote(true);
+                    }}
+                    className="w-full sm:w-auto"
+                  >
+                    <Pencil aria-hidden className="size-4" />
+                    Tambah Notulensi
+                  </Button>
+                )}
+                {(ev.attachments?.length ?? 0) === 0 && !attachmentsError && (
+                  <EventMediaUploadButton
+                    accept={EVENT_ATTACHMENT_ACCEPT}
+                    label={t("event.uploadAttachmentAction")}
+                    disabled={updateEvent.isPending}
+                    onUploaded={handleUploadAttachment}
+                    onError={(msg) => setAttachmentsError(msg)}
+                  />
+                )}
+              </div>
+            )}
+
+          {(Boolean(ev.note) ||
+            editingNote ||
+            noteSaved ||
+            Boolean(noteError)) && (
             <Card className="space-y-4 p-4 sm:p-6">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2 className="text-lg font-semibold text-fg">
@@ -1389,7 +1452,7 @@ export default function EventDetailPage({
             </Card>
           )}
 
-          {(canManage || (ev.attachments?.length ?? 0) > 0) && (
+          {((ev.attachments?.length ?? 0) > 0 || Boolean(attachmentsError)) && (
             <Card className="space-y-4 p-4 sm:p-6">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2 className="text-lg font-semibold text-fg">
@@ -1405,28 +1468,7 @@ export default function EventDetailPage({
                     accept={EVENT_ATTACHMENT_ACCEPT}
                     label={t("event.uploadAttachmentAction")}
                     disabled={updateEvent.isPending}
-                    onUploaded={async (res, filename) => {
-                      setAttachmentsError(null);
-                      const current = ev.attachments ?? [];
-                      try {
-                        await updateEvent.mutateAsync({
-                          attachments: [
-                            ...current,
-                            {
-                              type: res.type,
-                              title: res.title || filename,
-                              s3Key: res.s3Key,
-                              viewUrl: res.viewUrl,
-                              downloadUrl: res.downloadUrl,
-                              mimeType: res.mimeType,
-                              sizeBytes: res.sizeBytes,
-                            },
-                          ],
-                        });
-                      } catch (err) {
-                        setAttachmentsError(resolveEventError(err));
-                      }
-                    }}
+                    onUploaded={handleUploadAttachment}
                     onError={(msg) => setAttachmentsError(msg)}
                   />
                 )}
