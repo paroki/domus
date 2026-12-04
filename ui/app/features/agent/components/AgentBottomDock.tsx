@@ -459,7 +459,9 @@ export function AgentBottomDock() {
           aria-controls={panelId}
           title={t("agent.dockQuickPlaceholder")}
           onClick={() => setExpanded(true)}
-          className="pointer-events-auto inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-surface/95 py-1.5 pr-3.5 pl-1.5 text-sm font-medium text-fg shadow-lg backdrop-blur-md transition-all duration-200 ease-out hover:border-primary/40 hover:shadow-xl active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none"
+          className={`pointer-events-auto inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full border border-line bg-surface/95 py-1.5 pl-1.5 text-sm font-medium text-fg shadow-lg backdrop-blur-md transition-all duration-200 ease-out hover:border-primary/40 hover:shadow-xl active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none ${
+            streaming || errorMsg ? "pr-3.5" : "pr-1.5 sm:pr-3.5"
+          }`}
         >
           <span className="relative flex shrink-0 items-center justify-center">
             <AgentAvatar
@@ -478,7 +480,11 @@ export function AgentBottomDock() {
               />
             ) : null}
           </span>
-          <span className="max-w-44 truncate">
+          <span
+            className={`max-w-44 truncate ${
+              streaming || errorMsg ? "inline" : "hidden sm:inline"
+            }`}
+          >
             {streaming ? t("agent.typingLabel") : t("agent.title")}
           </span>
           {!streaming && errorMsg ? (
@@ -487,7 +493,7 @@ export function AgentBottomDock() {
             </span>
           ) : null}
           <span className="sr-only">
-            {` — ${t("agent.dockQuickPlaceholder")}`}
+            {`${streaming ? t("agent.typingLabel") : t("agent.title")} — ${t("agent.dockQuickPlaceholder")}`}
           </span>
         </button>
       </div>
