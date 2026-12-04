@@ -5,13 +5,13 @@ Feature root wiring parish-level and organization-owned event management, RSVP t
 
 ## Interface
 - `[config.go:Config]`, `[config.go:GetConfig]`: Default feature configuration (`DefaultVisibility: "public"`, `RSVPGracePeriod: 30m`).
-- `[event.go:MaxRecurrenceOccurrences]`, `[event.go:MaxEventAttachments]`, `[event.go:MaxEventMediaBytes]`: Re-exported limits.
-- `[event.go:Event]`, `[event.go:EventAttachment]`, `[event.go:UploadEventMediaResponse]`, `[event.go:RSVP]`, `[event.go:RSVPSummary]`, `[event.go:SearchEventsRequest]`, `[event.go:EventSearchFilter]`, `[event.go:EventRecurrenceInput]`, `[event.go:CreateEventRequest]`, `[event.go:UpdateEventRequest]`, `[event.go:ErrEventNotFound]`, `[event.go:ErrForbidden]`, `[event.go:ErrInvalidTimeRange]`: Re-exported cross-feature DTOs and errors.
+- `[event.go:MaxRecurrenceOccurrences]`, `[event.go:MaxSeriesActiveRows]`, `[event.go:MaxSeriesTotalRows]`, `[event.go:MaxEventAttachments]`, `[event.go:MaxEventMediaBytes]`: Re-exported limits.
+- `[event.go:Event]`, `[event.go:EventAttachment]`, `[event.go:UploadEventMediaResponse]`, `[event.go:RSVP]`, `[event.go:RSVPSummary]`, `[event.go:SearchEventsRequest]`, `[event.go:EventSearchFilter]`, `[event.go:EventRecurrenceInput]`, `[event.go:CreateEventRequest]`, `[event.go:UpdateEventRequest]`, `[event.go:ExtendEventSeriesRequest]`, `[event.go:ExtendEventSeriesResponse]`, `[event.go:ErrEventNotFound]`, `[event.go:ErrForbidden]`, `[event.go:ErrInvalidTimeRange]`, `[event.go:ErrNotRecurring]`, `[event.go:ErrSeriesChanged]`, `[event.go:ErrCrossesMidnight]`: Re-exported cross-feature DTOs and errors.
 - `[event.go:PermEvents]`, `[event.go:PermRSVPs]`: Casbin resource permissions (`event:events`, `event:rsvps`).
 - `[event.go:Option]`, `[event.go:WithRef]`, `[event.go:WithTenant]`, `[event.go:Feature]`, `[event.go:New]`: Feature constructor and functional options wiring `org`, `ref`, `tenant`, and `user` adapters.
 - `[event.go:Feature.Register]`, `[event.go:Feature.RegisterPermissions]`, `[event.go:Feature.SetS3Client]`, `[event.go:Feature.SetLiturgiRecipientReader]`: Route mounting, Casbin policy seeding, S3 client injection, and liturgi Mass-recipient callback.
-- `[event.go:Feature.SearchEvents]`, `[event.go:Feature.GetEvent]`, `[event.go:Feature.CreateEvent]`, `[event.go:Feature.UpdateEvent]`, `[event.go:Feature.DeleteEvent]`, `[event.go:Feature.RunReminderTick]`, `[event.go:Feature.StartReminderScheduler]`: Cross-feature Go APIs and reminder scheduler controls.
-- `[mcp.go:Feature.RegisterMCP]`, `[mcp.go:MCPEvent]`, `[mcp.go:MCPEventRSVP]`, `[mcp.go:MCPEventRSVPSummary]`, `[mcp.go:EventListInput]`, `[mcp.go:EventListOutput]`, `[mcp.go:EventGetInput]`, `[mcp.go:MCPEventRecurrenceInput]`, `[mcp.go:EventCreateInput]`, `[mcp.go:EventUpdateInput]`, `[mcp.go:EventRSVPInput]`, `[mcp.go:EventListRSVPsInput]`, `[mcp.go:EventListRSVPsOutput]`: Registers `event_list`, `event_get`, `event_create`, `event_update`, `event_rsvp`, and `event_list_rsvps` MCP tools.
+- `[event.go:Feature.SearchEvents]`, `[event.go:Feature.GetEvent]`, `[event.go:Feature.CreateEvent]`, `[event.go:Feature.ExtendEventSeries]`, `[event.go:Feature.UpdateEvent]`, `[event.go:Feature.DeleteEvent]`, `[event.go:Feature.RunReminderTick]`, `[event.go:Feature.StartReminderScheduler]`: Cross-feature Go APIs and reminder scheduler controls.
+- `[mcp.go:Feature.RegisterMCP]`, `[mcp.go:MCPEvent]`, `[mcp.go:MCPEventRSVP]`, `[mcp.go:MCPEventRSVPSummary]`, `[mcp.go:EventListInput]`, `[mcp.go:EventListOutput]`, `[mcp.go:EventGetInput]`, `[mcp.go:MCPEventRecurrenceInput]`, `[mcp.go:EventCreateInput]`, `[mcp.go:EventUpdateInput]`, `[mcp.go:EventExtendInput]`, `[mcp.go:EventExtendOutput]`, `[mcp.go:EventRSVPInput]`, `[mcp.go:EventListRSVPsInput]`, `[mcp.go:EventListRSVPsOutput]`: Registers `event_list`, `event_get`, `event_create`, `event_update`, `event_extend`, `event_rsvp`, and `event_list_rsvps` MCP tools (`event_create` accepts `byWeekday`/`weekOfMonth`, `event_extend` appends occurrences to an existing series).
 - Subdirectories:
   - `./domain/EGM.md` — Event/RSVP DTOs, limits, and sentinel errors.
   - `./handler/EGM.md` — Fiber v3 HTTP endpoints, cursor pagination, and `.ics` download handler.
@@ -28,7 +28,7 @@ Feature root wiring parish-level and organization-owned event management, RSVP t
 - `[event.go:Feature.Register]`: Mounts `/events` routes on the Fiber router.
 - `[event.go:Feature.RegisterPermissions]`: Writes Casbin role policies into `*authz.Enforcer`.
 - `[event.go:Feature.StartReminderScheduler]`: Spawns a background goroutine for periodic reminder ticks.
-- `[mcp.go:Feature.RegisterMCP]`: Registers six tools on `*mcp.Server`.
+- `[mcp.go:Feature.RegisterMCP]`: Registers seven tools on `*mcp.Server`.
 
 ## Verification
 - Run: `go test ./internal/event/...`
