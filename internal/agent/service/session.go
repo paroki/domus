@@ -76,9 +76,11 @@ func (s *Service) GetSession(ctx context.Context, p authx.Principal, sessionID u
 				if strings.TrimSpace(s3Key) == "" {
 					continue
 				}
-				if viewURL, downloadURL, err := s3Client.ResolveURLs(s3Key, time.Hour); err == nil {
-					attMap["viewUrl"] = viewURL
-					attMap["downloadUrl"] = downloadURL
+				if attClient := s3ClientForAttachmentKey(s3Client, s3Key); attClient != nil {
+					if viewURL, downloadURL, err := attClient.ResolveURLs(s3Key, time.Hour); err == nil {
+						attMap["viewUrl"] = viewURL
+						attMap["downloadUrl"] = downloadURL
+					}
 				}
 			}
 		}

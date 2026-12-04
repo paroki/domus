@@ -17,6 +17,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/paroki/domus/ent/schema"
 	"github.com/paroki/domus/internal/cantus/domain"
+	"github.com/paroki/domus/internal/platform/s3x"
 )
 
 const (
@@ -102,7 +103,11 @@ func (s *Service) fetchPDFFromS3(ctx context.Context, actorID uuid.UUID, s3Key s
 	if client == nil {
 		return nil, domain.ErrCantusStorageUnconfigured
 	}
-	data, _, err := client.GetObject(ctx, s3Key)
+	readClient, err := s3ClientForSourceKey(client, s3Key)
+	if err != nil {
+		return nil, err
+	}
+	data, _, err := readClient.GetObject(ctx, s3Key)
 	if err != nil {
 		return nil, err
 	}
@@ -134,7 +139,11 @@ func (s *Service) promoteSourceS3Key(ctx context.Context, actorID uuid.UUID, raw
 		return schema.CantusMediaItem{}, domain.ErrCantusStorageUnconfigured
 	}
 
-	data, _, err := client.GetObject(ctx, key)
+	readClient, err := s3ClientForSourceKey(client, key)
+	if err != nil {
+		return schema.CantusMediaItem{}, err
+	}
+	data, _, err := readClient.GetObject(ctx, key)
 	if err != nil {
 		return schema.CantusMediaItem{}, err
 	}
@@ -162,17 +171,28 @@ func (s *Service) promoteSourceS3Key(ctx context.Context, actorID uuid.UUID, raw
 	}, nil
 }
 
+func s3ClientForSourceKey(client *s3x.Client, key string) (*s3x.Client, error) {
+	switch {
+	case strings.HasPrefix(key, "agent/"):
+		return client.ForBucket("agent")
+	case strings.HasPrefix(key, "whatsapp/"):
+		return client.ForBucket("whatsapp")
+	default:
+		return client, nil
+	}
+}
+
 func validateCantusOrAgentS3Key(actorID uuid.UUID, key string) error {
 	if err := validateRelativeS3Key(key); err != nil {
 		return err
 	}
 	switch {
-	case strings.HasPrefix(key, "agent/"):
+	case strings.HasPrefix(key, "agent/"), strings.HasPrefix(key, "whatsapp/"):
 		return validateAgentS3Ownership(actorID, key)
 	case strings.HasPrefix(key, "cantus/"):
 		return nil
 	default:
-		return domain.ValidationError("s3Key", "INVALID_S3_KEY", "s3Key must be under agent/ or cantus/ prefix.")
+		return domain.ValidationError("s3Key", "INVALID_S3_KEY", "s3Key must be under agent/, whatsapp/, or cantus/ prefix.")
 	}
 }
 
@@ -188,8 +208,8 @@ func validateAgentS3Ownership(actorID uuid.UUID, key string) error {
 		return domain.ErrCantusForbidden
 	}
 	parts := strings.Split(key, "/")
-	// Expected format: agent/<paroki_id>/<user_id>/...
-	if len(parts) < 4 || parts[0] != "agent" || parts[2] != actorID.String() {
+	// Expected format: (agent|whatsapp)/<paroki_id>/<user_id>/...
+	if len(parts) < 4 || (parts[0] != "agent" && parts[0] != "whatsapp") || parts[2] != actorID.String() {
 		return domain.ErrCantusForbidden
 	}
 	return nil

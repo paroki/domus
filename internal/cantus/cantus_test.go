@@ -17,7 +17,7 @@ import (
 	"github.com/paroki/domus/internal/cantus"
 	"github.com/paroki/domus/internal/cantus/domain"
 	"github.com/paroki/domus/internal/platform/authz"
-	"github.com/paroki/domus/internal/platform/setting"
+	"github.com/paroki/domus/internal/platform/s3x"
 	"github.com/paroki/domus/internal/user"
 	"github.com/paroki/domus/testutil"
 	"github.com/stretchr/testify/suite"
@@ -341,7 +341,6 @@ func (s *CantusFeatureSuite) TestSearch_FiltersTagContainmentAndCursor() {
 }
 
 func (s *CantusFeatureSuite) TestS3SettingsValidationAndUpload() {
-	ctx := context.Background()
 	_, memberCookie := s.createUserWithRoles("member-s3@paroki.org", "Member", false)
 	_, cantusAdminCookie := s.createUserWithRoles("admin-s3@paroki.org", "Cantus Admin", true)
 
@@ -357,26 +356,6 @@ func (s *CantusFeatureSuite) TestS3SettingsValidationAndUpload() {
 	s.RequestMultipart("/api/cantus/media/upload", http.MethodPost, "file", "partitur.pdf", []byte("%PDF-1.4\n%test\n"))
 	s.Forbidden()
 	s.Equal("CANTUS_FORBIDDEN", s.GetErrorResponse().Error.Code)
-
-	// Register S3 settings and test validation
-	store := setting.NewStore(s.client)
-	s.cantusFeature.RegisterSettings(store)
-	s.Require().NoError(store.Load(ctx))
-
-	// Partial config fails validation
-	_, err := store.Update(ctx, map[string]string{
-		cantus.SettingS3Endpoint: "https://s3.example.com",
-	})
-	s.Require().Error(err)
-
-	// Invalid URL fails validation
-	_, err = store.Update(ctx, map[string]string{
-		cantus.SettingS3Endpoint:        "ftp://s3.example.com",
-		cantus.SettingS3Bucket:          "domus-media",
-		cantus.SettingS3AccessKeyID:     "ak",
-		cantus.SettingS3SecretAccessKey: "sk",
-	})
-	s.Require().Error(err)
 
 	// Valid config pointing to httptest server
 	var putCount int
@@ -394,14 +373,17 @@ func (s *CantusFeatureSuite) TestS3SettingsValidationAndUpload() {
 	}))
 	defer srv.Close()
 
-	_, err = store.Update(ctx, map[string]string{
-		cantus.SettingS3Endpoint:        srv.URL,
-		cantus.SettingS3Region:          "us-east-1",
-		cantus.SettingS3Bucket:          "domus-media",
-		cantus.SettingS3AccessKeyID:     "AKIA123",
-		cantus.SettingS3SecretAccessKey: "secret123",
+	s3Client, err := s3x.New(s3x.Config{
+		Endpoint:        srv.URL,
+		Region:          "us-east-1",
+		Bucket:          cantus.Bucket,
+		AccessKeyID:     "AKIA123",
+		SecretAccessKey: "secret123",
+		ForcePathStyle:  true,
 	})
 	s.Require().NoError(err)
+	s.cantusFeature.SetS3Client(s3Client)
+	defer s.cantusFeature.SetS3Client(nil)
 
 	// Upload PDF
 	s.ClearCookies()
@@ -417,7 +399,7 @@ func (s *CantusFeatureSuite) TestS3SettingsValidationAndUpload() {
 	s.Contains(upRes.ViewURL, "X-Amz-Signature=")
 	s.Contains(upRes.DownloadURL, "response-content-disposition=attachment")
 	s.Equal(1, putCount)
-	s.Equal("/domus-media/"+upRes.S3Key, lastPutPath)
+	s.Equal("/"+cantus.Bucket+"/"+upRes.S3Key, lastPutPath)
 	s.Equal(pdfBytes, lastPutBody)
 
 	// Upload MP3 with octet-stream fallback
@@ -439,7 +421,6 @@ func (s *CantusFeatureSuite) TestS3SettingsValidationAndUpload() {
 }
 
 func (s *CantusFeatureSuite) TestCantusS3KeyValidationAndURLHydration() {
-	ctx := context.Background()
 	_, cantusAdminCookie := s.createUserWithRoles("admin-hydrate@paroki.org", "Cantus Admin", true)
 	s.SetCookie(cantusAdminCookie)
 
@@ -478,19 +459,18 @@ func (s *CantusFeatureSuite) TestCantusS3KeyValidationAndURLHydration() {
 	s.UnprocessableEntity()
 	s.Equal("INVALID_S3_KEY", s.GetErrorResponse().Error.Details[0].Code)
 
-	// Configure S3 with PublicBaseURL and verify URL hydration on Create & Get
-	store := setting.NewStore(s.client)
-	s.cantusFeature.RegisterSettings(store)
-	s.Require().NoError(store.Load(ctx))
-	_, err := store.Update(ctx, map[string]string{
-		cantus.SettingS3Endpoint:        "https://s3.example.com",
-		cantus.SettingS3Region:          "us-east-1",
-		cantus.SettingS3Bucket:          "domus-media",
-		cantus.SettingS3AccessKeyID:     "AKIA123",
-		cantus.SettingS3SecretAccessKey: "secret123",
-		cantus.SettingS3PublicBaseURL:   "https://cdn.example.com",
+	// Configure S3 and verify presigned URL hydration on Create & Get
+	s3Client, err := s3x.New(s3x.Config{
+		Endpoint:        "https://s3.example.com",
+		Region:          "us-east-1",
+		Bucket:          cantus.Bucket,
+		AccessKeyID:     "AKIA123",
+		SecretAccessKey: "secret123",
+		ForcePathStyle:  true,
 	})
 	s.Require().NoError(err)
+	s.cantusFeature.SetS3Client(s3Client)
+	defer s.cantusFeature.SetS3Client(nil)
 
 	s.Request("/api/cantus", http.MethodPost, map[string]any{
 		"slug":  "ps-s3-hydrated",
@@ -504,13 +484,15 @@ func (s *CantusFeatureSuite) TestCantusS3KeyValidationAndURLHydration() {
 	created := s.GetResponse().Data
 	s.Require().Len(created.Media, 1)
 	s.Equal("cantus/2026/05/partitur.pdf", created.Media[0].S3Key)
-	s.Equal("https://cdn.example.com/cantus/2026/05/partitur.pdf", created.Media[0].ViewURL)
-	s.Equal("https://cdn.example.com/cantus/2026/05/partitur.pdf", created.Media[0].DownloadURL)
+	s.Contains(created.Media[0].ViewURL, "/cantus/cantus/2026/05/partitur.pdf")
+	s.Contains(created.Media[0].ViewURL, "X-Amz-Signature=")
+	s.Contains(created.Media[0].DownloadURL, "response-content-disposition=attachment")
 
 	// Also verify Get hydrates URLs
 	s.Request("/api/cantus/"+created.ID.String(), http.MethodGet, nil)
 	s.OK()
 	fetched := s.GetResponse().Data
 	s.Require().Len(fetched.Media, 1)
-	s.Equal("https://cdn.example.com/cantus/2026/05/partitur.pdf", fetched.Media[0].ViewURL)
+	s.Contains(fetched.Media[0].ViewURL, "/cantus/cantus/2026/05/partitur.pdf")
+	s.Contains(fetched.Media[0].ViewURL, "X-Amz-Signature=")
 }

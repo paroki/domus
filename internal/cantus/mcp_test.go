@@ -21,7 +21,7 @@ import (
 	"github.com/paroki/domus/internal/platform/authx"
 	"github.com/paroki/domus/internal/platform/authz"
 	"github.com/paroki/domus/internal/platform/mcpx"
-	"github.com/paroki/domus/internal/platform/setting"
+	"github.com/paroki/domus/internal/platform/s3x"
 	"github.com/paroki/domus/internal/user"
 	"github.com/paroki/domus/testutil"
 	"github.com/stretchr/testify/require"
@@ -258,9 +258,9 @@ func TestCantusMCPTools_ExtractPDFAndDeleteAndPromote(t *testing.T) {
 
 	var s3Mu sync.Mutex
 	s3Objects := map[string][]byte{
-		"/domus-media/" + callerKey:    pdfBytes,
-		"/domus-media/" + otherKey:     pdfBytes,
-		"/domus-media/" + oversizedKey: oversized,
+		"/agent/" + callerKey:    pdfBytes,
+		"/agent/" + otherKey:     pdfBytes,
+		"/agent/" + oversizedKey: oversized,
 	}
 	s3Srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		s3Mu.Lock()
@@ -284,17 +284,16 @@ func TestCantusMCPTools_ExtractPDFAndDeleteAndPromote(t *testing.T) {
 	}))
 	defer s3Srv.Close()
 
-	store := setting.NewStore(db)
-	cantusFeature.RegisterSettings(store)
-	require.NoError(t, store.Load(ctx))
-	_, err = store.Update(ctx, map[string]string{
-		cantus.SettingS3Endpoint:        s3Srv.URL,
-		cantus.SettingS3Region:          "us-east-1",
-		cantus.SettingS3Bucket:          "domus-media",
-		cantus.SettingS3AccessKeyID:     "AKIA123",
-		cantus.SettingS3SecretAccessKey: "secret123",
+	s3Client, err := s3x.New(s3x.Config{
+		Endpoint:        s3Srv.URL,
+		Region:          "us-east-1",
+		Bucket:          cantus.Bucket,
+		AccessKeyID:     "AKIA123",
+		SecretAccessKey: "secret123",
+		ForcePathStyle:  true,
 	})
 	require.NoError(t, err)
+	cantusFeature.SetS3Client(s3Client)
 
 	stub := &stubPartiturExtractor{
 		out: cantus.PartiturExtractOutput{

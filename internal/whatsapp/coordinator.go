@@ -17,6 +17,9 @@ import (
 )
 
 const (
+	// Bucket is the S3 bucket owned by the whatsapp feature.
+	Bucket = "whatsapp"
+
 	// MaxMediaBytes is the maximum allowed WhatsApp media attachment size (20 MiB).
 	MaxMediaBytes int64 = 20 << 20
 

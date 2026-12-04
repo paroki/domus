@@ -38,7 +38,7 @@ func (s *Service) ExecuteGroupTurn(ctx context.Context, p authx.Principal, req d
 	if n > maxChatMessageRunes {
 		return "", domain.ValidationError("text", "MAX_LENGTH", "Message must be at most 16000 characters.")
 	}
-	attachments, err := validateChatAttachments(p, req.Attachments)
+	attachments, err := validateChatAttachmentsWithRoot(p, "whatsapp", req.Attachments)
 	if err != nil {
 		return "", err
 	}

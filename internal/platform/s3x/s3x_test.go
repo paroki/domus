@@ -29,6 +29,36 @@ func TestNewValidation(t *testing.T) {
 		})
 		require.Error(t, err)
 	})
+	t.Run("base client without bucket requires ForBucket for object ops", func(t *testing.T) {
+		c, err := s3x.New(s3x.Config{
+			Endpoint:        "https://s3.example.com",
+			AccessKeyID:     "AKIA123",
+			SecretAccessKey: "secret",
+			ForcePathStyle:  true,
+		})
+		require.NoError(t, err)
+		require.NotNil(t, c)
+		require.Error(t, c.EnsureBucket(context.Background()))
+		require.Error(t, c.PutObject(context.Background(), "a.pdf", []byte("x"), "application/pdf"))
+		_, _, err = c.GetObject(context.Background(), "a.pdf")
+		require.Error(t, err)
+		require.Error(t, c.DeleteObject(context.Background(), "a.pdf"))
+		_, err = c.PresignGetObject("a.pdf", time.Hour, nil)
+		require.Error(t, err)
+		_, _, err = c.ResolveURLs("a.pdf", time.Hour)
+		require.Error(t, err)
+
+		_, err = c.ForBucket("")
+		require.Error(t, err)
+		_, err = c.ForBucket("bad/bucket")
+		require.Error(t, err)
+
+		scoped, err := c.ForBucket("cantus")
+		require.NoError(t, err)
+		u, err := scoped.PresignGetObject("2026/05/song.mp3", time.Hour, nil)
+		require.NoError(t, err)
+		require.Contains(t, u, "/cantus/2026/05/song.mp3")
+	})
 	t.Run("valid minimal config", func(t *testing.T) {
 		c, err := s3x.New(s3x.Config{
 			Endpoint:        "https://s3.example.com",
@@ -238,5 +268,133 @@ func TestPresignAndResolveURLs(t *testing.T) {
 		require.NoError(t, err)
 		require.Equal(t, "https://cdn.example.com/cantus/2026/05/partitur.pdf", viewURL)
 		require.Equal(t, "https://cdn.example.com/cantus/2026/05/partitur.pdf", downloadURL)
+	})
+}
+
+func TestEnsureBucket(t *testing.T) {
+	t.Run("existing bucket returns nil on HEAD 200", func(t *testing.T) {
+		var methods []string
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			methods = append(methods, r.Method+" "+r.URL.Path)
+			w.WriteHeader(http.StatusOK)
+		}))
+		defer srv.Close()
+
+		base, err := s3x.New(s3x.Config{
+			Endpoint:        srv.URL,
+			AccessKeyID:     "ak",
+			SecretAccessKey: "sk",
+			ForcePathStyle:  true,
+		})
+		require.NoError(t, err)
+		c, err := base.ForBucket("cantus")
+		require.NoError(t, err)
+
+		require.NoError(t, c.EnsureBucket(context.Background()))
+		require.Equal(t, []string{"HEAD /cantus"}, methods)
+	})
+
+	t.Run("creates bucket on HEAD 404 with empty body for us-east-1 and auto", func(t *testing.T) {
+		for _, region := range []string{"us-east-1", "auto"} {
+			t.Run(region, func(t *testing.T) {
+				var putBody []byte
+				var methods []string
+				srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+					methods = append(methods, r.Method+" "+r.URL.Path)
+					if r.Method == http.MethodHead {
+						w.WriteHeader(http.StatusNotFound)
+						return
+					}
+					var err error
+					putBody, err = io.ReadAll(r.Body)
+					require.NoError(t, err)
+					w.WriteHeader(http.StatusOK)
+				}))
+				defer srv.Close()
+
+				c, err := s3x.New(s3x.Config{
+					Endpoint:        srv.URL,
+					Region:          region,
+					Bucket:          "event",
+					AccessKeyID:     "ak",
+					SecretAccessKey: "sk",
+					ForcePathStyle:  true,
+				})
+				require.NoError(t, err)
+				require.NoError(t, c.EnsureBucket(context.Background()))
+				require.Equal(t, []string{"HEAD /event", "PUT /event"}, methods)
+				require.Empty(t, putBody)
+			})
+		}
+	})
+
+	t.Run("creates bucket with LocationConstraint for non-default region", func(t *testing.T) {
+		var putBody, contentType string
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.Method == http.MethodHead {
+				w.WriteHeader(http.StatusNotFound)
+				return
+			}
+			contentType = r.Header.Get("Content-Type")
+			b, err := io.ReadAll(r.Body)
+			require.NoError(t, err)
+			putBody = string(b)
+			w.WriteHeader(http.StatusOK)
+		}))
+		defer srv.Close()
+
+		c, err := s3x.New(s3x.Config{
+			Endpoint:        srv.URL,
+			Region:          "ap-southeast-1",
+			Bucket:          "umat",
+			AccessKeyID:     "ak",
+			SecretAccessKey: "sk",
+			ForcePathStyle:  true,
+		})
+		require.NoError(t, err)
+		require.NoError(t, c.EnsureBucket(context.Background()))
+		require.Equal(t, "application/xml", contentType)
+		require.Contains(t, putBody, "<LocationConstraint>ap-southeast-1</LocationConstraint>")
+	})
+
+	t.Run("treats 409 BucketAlreadyOwnedByYou as idempotent success", func(t *testing.T) {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.Method == http.MethodHead {
+				w.WriteHeader(http.StatusNotFound)
+				return
+			}
+			w.WriteHeader(http.StatusConflict)
+			_, _ = w.Write([]byte(`<Error><Code>BucketAlreadyOwnedByYou</Code></Error>`))
+		}))
+		defer srv.Close()
+
+		c, err := s3x.New(s3x.Config{
+			Endpoint:        srv.URL,
+			Bucket:          "whatsapp",
+			AccessKeyID:     "ak",
+			SecretAccessKey: "sk",
+			ForcePathStyle:  true,
+		})
+		require.NoError(t, err)
+		require.NoError(t, c.EnsureBucket(context.Background()))
+	})
+
+	t.Run("fails on non-404 HEAD or PUT error", func(t *testing.T) {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			http.Error(w, "AccessDenied", http.StatusForbidden)
+		}))
+		defer srv.Close()
+
+		c, err := s3x.New(s3x.Config{
+			Endpoint:        srv.URL,
+			Bucket:          "cantus",
+			AccessKeyID:     "ak",
+			SecretAccessKey: "sk",
+			ForcePathStyle:  true,
+		})
+		require.NoError(t, err)
+		err = c.EnsureBucket(context.Background())
+		require.Error(t, err)
+		require.Contains(t, err.Error(), "403")
 	})
 }

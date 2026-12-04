@@ -26,6 +26,7 @@ import (
 	"github.com/paroki/domus/internal/platform/crypt"
 	"github.com/paroki/domus/internal/platform/gowa"
 	"github.com/paroki/domus/internal/platform/mailx"
+	"github.com/paroki/domus/internal/platform/s3x"
 	"github.com/paroki/domus/internal/platform/setting"
 	"github.com/paroki/domus/internal/ref"
 	"github.com/paroki/domus/internal/seed"
@@ -280,6 +281,40 @@ func wireFeatures(
 	userFeature.SetCensusVerifier(umatFeature)
 	cantusFeature.SetPartiturExtractor(agentFeature)
 
+	if strings.TrimSpace(rc.cfg.S3Endpoint) != "" {
+		baseS3, err := s3x.New(s3x.Config{
+			Endpoint:        rc.cfg.S3Endpoint,
+			Region:          rc.cfg.S3Region,
+			AccessKeyID:     rc.cfg.S3AccessKeyID,
+			SecretAccessKey: rc.cfg.S3SecretAccessKey,
+			ForcePathStyle:  true,
+		})
+		if err != nil {
+			return nil, nil, nil, nil, fmt.Errorf("init s3 client: %w", err)
+		}
+		for _, target := range []struct {
+			bucket string
+			wire   func(*s3x.Client)
+		}{
+			{cantus.Bucket, cantusFeature.SetS3Client},
+			{event.Bucket, eventFeature.SetS3Client},
+			{umat.Bucket, umatFeature.SetS3Client},
+			{agent.Bucket, agentFeature.SetS3Client},
+			{whatsapp.Bucket, nil},
+		} {
+			scoped, err := baseS3.ForBucket(target.bucket)
+			if err != nil {
+				return nil, nil, nil, nil, fmt.Errorf("scope s3 bucket %q: %w", target.bucket, err)
+			}
+			if err := scoped.EnsureBucket(ctx); err != nil {
+				return nil, nil, nil, nil, fmt.Errorf("ensure s3 bucket %q: %w", target.bucket, err)
+			}
+			if target.wire != nil {
+				target.wire(scoped)
+			}
+		}
+	}
+
 	seedFeature := seed.NewFeature(
 		sqlDB,
 		rc.logger,
@@ -292,7 +327,7 @@ func wireFeatures(
 	if err := authz.RegisterFeatures(ctx, enforcer, userFeature, refFeature, klerusFeature, tenantFeature, orgFeature, eventFeature, placeFeature, liturgiFeature, umatFeature, cantusFeature, agentFeature, seedFeature); err != nil {
 		return nil, nil, nil, nil, fmt.Errorf("register authz features: %w", err)
 	}
-	setting.RegisterFeatures(settingStore, userFeature, refFeature, orgFeature, eventFeature, cantusFeature, umatFeature, agentFeature)
+	setting.RegisterFeatures(settingStore, userFeature, refFeature, orgFeature, agentFeature)
 	if err := settingStore.Load(ctx); err != nil {
 		return nil, nil, nil, nil, fmt.Errorf("load settings: %w", err)
 	}

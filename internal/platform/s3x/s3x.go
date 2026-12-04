@@ -57,8 +57,12 @@ func New(cfg Config) (*Client, error) {
 	}
 
 	bucket := strings.TrimSpace(cfg.Bucket)
-	if bucket == "" {
-		return nil, errors.New("s3x: bucket is required")
+	if bucket != "" {
+		var bErr error
+		bucket, bErr = normalizeBucket(bucket)
+		if bErr != nil {
+			return nil, bErr
+		}
 	}
 	accessKey := strings.TrimSpace(cfg.AccessKeyID)
 	if accessKey == "" {
@@ -108,8 +112,118 @@ func New(cfg Config) (*Client, error) {
 	}, nil
 }
 
+// ForBucket returns a shallow copy of Client scoped to bucket.
+func (c *Client) ForBucket(bucket string) (*Client, error) {
+	b, err := normalizeBucket(bucket)
+	if err != nil {
+		return nil, err
+	}
+	cp := *c
+	cp.cfg.Bucket = b
+	return &cp, nil
+}
+
+// EnsureBucket verifies that the configured bucket exists via HEAD and creates
+// it via S3 CreateBucket (PUT) when absent. BucketAlreadyOwnedByYou /
+// BucketAlreadyExists responses are treated as idempotent success.
+func (c *Client) EnsureBucket(ctx context.Context) error {
+	if c.cfg.Bucket == "" {
+		return errors.New("s3x: bucket is required")
+	}
+
+	host, canonicalURI := c.bucketLocation()
+	targetURL := fmt.Sprintf("%s://%s%s", c.endpointURL.Scheme, host, canonicalURI)
+
+	headReq, err := http.NewRequestWithContext(ctx, http.MethodHead, targetURL, nil)
+	if err != nil {
+		return fmt.Errorf("s3x: build head bucket request: %w", err)
+	}
+	headReq.Host = host
+
+	now := c.now().UTC()
+	amzDate := now.Format("20060102T150405Z")
+	dateStamp := now.Format("20060102")
+	emptyHash := sha256Hex(nil)
+	headHeaders := map[string]string{
+		"host":                 host,
+		"x-amz-content-sha256": emptyHash,
+		"x-amz-date":           amzDate,
+	}
+	headReq.Header.Set("x-amz-content-sha256", emptyHash)
+	headReq.Header.Set("x-amz-date", amzDate)
+	c.signRequest(headReq, http.MethodHead, canonicalURI, emptyHash, amzDate, dateStamp, headHeaders)
+
+	headResp, err := c.httpClient.Do(headReq)
+	if err != nil {
+		return fmt.Errorf("s3x: head bucket %q: %w", c.cfg.Bucket, err)
+	}
+	headBody, _ := io.ReadAll(io.LimitReader(headResp.Body, maxErrResponseRead))
+	_ = headResp.Body.Close()
+
+	if headResp.StatusCode >= http.StatusOK && headResp.StatusCode < http.StatusMultipleChoices {
+		return nil
+	}
+	if headResp.StatusCode != http.StatusNotFound {
+		return fmt.Errorf("s3x: head bucket %q failed with status %d: %s", c.cfg.Bucket, headResp.StatusCode, strings.TrimSpace(string(headBody)))
+	}
+
+	var payload []byte
+	if c.cfg.Region != defaultRegion && !strings.EqualFold(c.cfg.Region, "auto") {
+		payload = fmt.Appendf(nil, `<CreateBucketConfiguration xmlns="http://s3.amazonaws.com/doc/2006-03-01/"><LocationConstraint>%s</LocationConstraint></CreateBucketConfiguration>`, c.cfg.Region)
+	}
+
+	var bodyReader io.Reader
+	if len(payload) > 0 {
+		bodyReader = bytes.NewReader(payload)
+	}
+	putReq, err := http.NewRequestWithContext(ctx, http.MethodPut, targetURL, bodyReader)
+	if err != nil {
+		return fmt.Errorf("s3x: build create bucket request: %w", err)
+	}
+	putReq.Host = host
+	putReq.ContentLength = int64(len(payload))
+
+	now = c.now().UTC()
+	amzDate = now.Format("20060102T150405Z")
+	dateStamp = now.Format("20060102")
+	payloadHash := sha256Hex(payload)
+	putHeaders := map[string]string{
+		"host":                 host,
+		"x-amz-content-sha256": payloadHash,
+		"x-amz-date":           amzDate,
+	}
+	putReq.Header.Set("x-amz-content-sha256", payloadHash)
+	putReq.Header.Set("x-amz-date", amzDate)
+	if len(payload) > 0 {
+		putHeaders["content-type"] = "application/xml"
+		putReq.Header.Set("Content-Type", "application/xml")
+	}
+	c.signRequest(putReq, http.MethodPut, canonicalURI, payloadHash, amzDate, dateStamp, putHeaders)
+
+	putResp, err := c.httpClient.Do(putReq)
+	if err != nil {
+		return fmt.Errorf("s3x: create bucket %q: %w", c.cfg.Bucket, err)
+	}
+	putBody, _ := io.ReadAll(io.LimitReader(putResp.Body, maxErrResponseRead))
+	_ = putResp.Body.Close()
+
+	if putResp.StatusCode >= http.StatusOK && putResp.StatusCode < http.StatusMultipleChoices {
+		return nil
+	}
+	if putResp.StatusCode == http.StatusConflict {
+		msg := string(putBody)
+		if strings.Contains(msg, "BucketAlreadyOwnedByYou") || strings.Contains(msg, "BucketAlreadyExists") {
+			return nil
+		}
+	}
+	return fmt.Errorf("s3x: create bucket %q failed with status %d: %s", c.cfg.Bucket, putResp.StatusCode, strings.TrimSpace(string(putBody)))
+}
+
 // PutObject uploads data to key with contentType using AWS4-HMAC-SHA256 header signing.
 func (c *Client) PutObject(ctx context.Context, key string, data []byte, contentType string) error {
+	if c.cfg.Bucket == "" {
+		return errors.New("s3x: bucket is required")
+	}
 	cleanKey, err := normalizeKey(key)
 	if err != nil {
 		return err
@@ -160,6 +274,9 @@ func (c *Client) PutObject(ctx context.Context, key string, data []byte, content
 // GetObject downloads the object at key using AWS4-HMAC-SHA256 header signing,
 // returning its bytes and Content-Type response header.
 func (c *Client) GetObject(ctx context.Context, key string) ([]byte, string, error) {
+	if c.cfg.Bucket == "" {
+		return nil, "", errors.New("s3x: bucket is required")
+	}
 	cleanKey, err := normalizeKey(key)
 	if err != nil {
 		return nil, "", err
@@ -210,6 +327,9 @@ func (c *Client) GetObject(ctx context.Context, key string) ([]byte, string, err
 // DeleteObject removes the object at key using AWS4-HMAC-SHA256 header signing.
 // A 404 Not Found response is treated as success for idempotency.
 func (c *Client) DeleteObject(ctx context.Context, key string) error {
+	if c.cfg.Bucket == "" {
+		return errors.New("s3x: bucket is required")
+	}
 	cleanKey, err := normalizeKey(key)
 	if err != nil {
 		return err
@@ -289,6 +409,9 @@ func (c *Client) signRequest(
 
 // PresignGetObject generates a SigV4 presigned GET URL for key valid for ttl.
 func (c *Client) PresignGetObject(key string, ttl time.Duration, extraQuery url.Values) (string, error) {
+	if c.cfg.Bucket == "" {
+		return "", errors.New("s3x: bucket is required")
+	}
 	cleanKey, err := normalizeKey(key)
 	if err != nil {
 		return "", err
@@ -344,6 +467,9 @@ func (c *Client) PresignGetObject(key string, ttl time.Duration, extraQuery url.
 // When PublicBaseURL is configured, both URLs use <publicBaseURL>/<key>.
 // Otherwise, presigned GET URLs are generated with ttl.
 func (c *Client) ResolveURLs(key string, ttl time.Duration) (viewURL, downloadURL string, err error) {
+	if c.cfg.Bucket == "" {
+		return "", "", errors.New("s3x: bucket is required")
+	}
 	cleanKey, err := normalizeKey(key)
 	if err != nil {
 		return "", "", err
@@ -365,6 +491,17 @@ func (c *Client) ResolveURLs(key string, ttl time.Duration) (viewURL, downloadUR
 	return viewURL, downloadURL, nil
 }
 
+func (c *Client) bucketLocation() (host, canonicalURI string) {
+	basePath := strings.TrimRight(c.endpointURL.Path, "/")
+	if c.cfg.ForcePathStyle {
+		return c.endpointURL.Host, basePath + "/" + encodeS3Segment(c.cfg.Bucket)
+	}
+	if basePath == "" {
+		return c.cfg.Bucket + "." + c.endpointURL.Host, "/"
+	}
+	return c.cfg.Bucket + "." + c.endpointURL.Host, basePath
+}
+
 func (c *Client) objectLocation(cleanKey string) (host, canonicalURI string) {
 	basePath := strings.TrimRight(c.endpointURL.Path, "/")
 	encodedKey := encodeS3Path(cleanKey)
@@ -380,6 +517,17 @@ func (c *Client) sign(dateStamp, stringToSign string) string {
 	kService := hmacSHA256(kRegion, "s3")
 	kSigning := hmacSHA256(kService, "aws4_request")
 	return hex.EncodeToString(hmacSHA256(kSigning, stringToSign))
+}
+
+func normalizeBucket(bucket string) (string, error) {
+	b := strings.TrimSpace(bucket)
+	if b == "" {
+		return "", errors.New("s3x: bucket is required")
+	}
+	if strings.ContainsAny(b, "/ \t\r\n") {
+		return "", errors.New("s3x: bucket must not contain slashes or whitespace")
+	}
+	return b, nil
 }
 
 func normalizeKey(key string) (string, error) {

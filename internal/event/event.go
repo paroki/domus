@@ -17,7 +17,6 @@ import (
 	"github.com/paroki/domus/internal/platform/authx"
 	"github.com/paroki/domus/internal/platform/authz"
 	"github.com/paroki/domus/internal/platform/s3x"
-	"github.com/paroki/domus/internal/platform/setting"
 	"github.com/paroki/domus/internal/ref"
 	"github.com/paroki/domus/internal/tenant"
 	"github.com/paroki/domus/internal/user"
@@ -32,15 +31,8 @@ const MaxEventAttachments = domain.MaxEventAttachments
 // MaxEventMediaBytes caps uploaded event media/attachment size (20 MiB).
 const MaxEventMediaBytes = domain.MaxEventMediaBytes
 
-// Setting keys for event S3 object storage configuration.
-const (
-	SettingS3Endpoint        = "storage.s3.endpoint"
-	SettingS3Region          = "storage.s3.region"
-	SettingS3Bucket          = "storage.s3.bucket"
-	SettingS3AccessKeyID     = "storage.s3.access_key_id"
-	SettingS3SecretAccessKey = "storage.s3.secret_access_key"
-	SettingS3PublicBaseURL   = "storage.s3.public_base_url"
-)
+// Bucket is the S3 bucket owned by the event feature.
+const Bucket = "event"
 
 // Re-export read-only DTO types and errors for downstream features.
 type (
@@ -397,88 +389,6 @@ func (f *Feature) HasPublicEventUsingPlace(ctx context.Context, parokiID, placeI
 // IsOrgInUse reports whether any non-deleted Event references orgID.
 func (f *Feature) IsOrgInUse(ctx context.Context, orgID uuid.UUID) (bool, error) {
 	return f.service.IsOrgInUse(ctx, orgID)
-}
-
-// RegisterSettings registers S3 Storage descriptors and a hot-reload listener on s.
-func (f *Feature) RegisterSettings(s *setting.Store) {
-	s.Register(setting.Descriptor{
-		Key:         SettingS3Endpoint,
-		Group:       "S3 Storage",
-		Label:       "Endpoint URL",
-		Description: "URL dasar endpoint S3 (MinIO, Cloudflare R2, AWS S3, Garage, atau SeaweedFS).",
-		Secret:      false,
-		Placeholder: "https://s3.example.com",
-	})
-	s.Register(setting.Descriptor{
-		Key:          SettingS3Region,
-		Group:        "S3 Storage",
-		Label:        "Region",
-		Description:  "Region S3 untuk penandatanganan SigV4.",
-		Secret:       false,
-		DefaultValue: "us-east-1",
-		Placeholder:  "us-east-1",
-	})
-	s.Register(setting.Descriptor{
-		Key:         SettingS3Bucket,
-		Group:       "S3 Storage",
-		Label:       "Bucket Name",
-		Description: "Nama bucket S3 tempat berkas media disimpan.",
-		Secret:      false,
-		Placeholder: "domus-media",
-	})
-	s.Register(setting.Descriptor{
-		Key:         SettingS3AccessKeyID,
-		Group:       "S3 Storage",
-		Label:       "Access Key ID",
-		Description: "Access Key ID untuk autentikasi S3.",
-		Secret:      false,
-		Placeholder: "AKIA...",
-	})
-	s.Register(setting.Descriptor{
-		Key:         SettingS3SecretAccessKey,
-		Group:       "S3 Storage",
-		Label:       "Secret Access Key",
-		Description: "Secret Access Key untuk autentikasi S3 (disimpan terenkripsi).",
-		Secret:      true,
-		Placeholder: "••••••••",
-	})
-	s.Register(setting.Descriptor{
-		Key:         SettingS3PublicBaseURL,
-		Group:       "S3 Storage",
-		Label:       "Public Base URL (Opsional)",
-		Description: "URL publik CDN atau bucket jika media dapat diakses langsung tanpa presigned URL.",
-		Secret:      false,
-		Placeholder: "https://cdn.example.com",
-	})
-
-	s.OnChange(func(_ context.Context, values map[string]string) error {
-		endpoint := strings.TrimSpace(values[SettingS3Endpoint])
-		region := strings.TrimSpace(values[SettingS3Region])
-		bucket := strings.TrimSpace(values[SettingS3Bucket])
-		accessKeyID := strings.TrimSpace(values[SettingS3AccessKeyID])
-		secretAccessKey := strings.TrimSpace(values[SettingS3SecretAccessKey])
-		publicBaseURL := strings.TrimSpace(values[SettingS3PublicBaseURL])
-
-		if endpoint == "" && bucket == "" && accessKeyID == "" && secretAccessKey == "" && publicBaseURL == "" {
-			f.service.SetS3Client(nil)
-			return nil
-		}
-
-		client, err := s3x.New(s3x.Config{
-			Endpoint:        endpoint,
-			Region:          region,
-			Bucket:          bucket,
-			AccessKeyID:     accessKeyID,
-			SecretAccessKey: secretAccessKey,
-			PublicBaseURL:   publicBaseURL,
-			ForcePathStyle:  true,
-		})
-		if err != nil {
-			return err
-		}
-		f.service.SetS3Client(client)
-		return nil
-	})
 }
 
 func requireTenantMiddleware() fiber.Handler {
