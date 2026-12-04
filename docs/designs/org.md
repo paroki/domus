@@ -40,7 +40,7 @@ None.
 
 *   **Given**: An authenticated user holding `tenant:paroki-admin` on an active parish tenant.
 *   **When**: The user creates an organization via `POST /api/orgs` (or `/org/new`) with integer `code`, URL `slug`, and optional initial `org:admin` assignment, then attempts to manage or soft-delete the organization.
-*   **Then**: The organization is created with unique `(paroki_id, code)` and `(paroki_id, slug)` and optional validated `wilayah_id`/`lingkungan_id`; `user:super-admin` receives no implicit `org:admin` access inside unjoined organizations; and `DELETE /api/orgs/:id` rejects soft-delete with `409 ORG_IN_USE` whenever active child orgs, non-deleted `org_periode`, active `events`, `liturgi_bidang`, or `liturgi_petugas` on active events exist.
+*   **Then**: The organization is created with unique `(paroki_id, code)` and `(paroki_id, slug)` and optional validated `wilayah_id`/`lingkungan_id`; `user:super-admin` receives no implicit `org:admin` access inside unjoined organizations; and `DELETE /api/orgs/:id` rejects soft-delete with `409 ORG_IN_USE` whenever active child orgs, non-deleted `org_periode`, active `events`, active `places`, `liturgi_bidang`, or `liturgi_petugas` on active events exist.
 
 ### CUJ 2: Leadership Term and Hierarchical Office Tree Management
 
@@ -111,7 +111,7 @@ All tables embed shared mixins from `ent/schema/mixin.go`: `IDMixin` (UUID prima
 
 *   **Tenant Delegation**: Territory validation and parish membership are delegated to `internal/tenant` (`ValidateWilayahInParoki`, `ValidateLingkunganInParoki`, `EnsureParokiTenantMember`) using `tenant:paroki-admin` (`tenant.RoleParokiAdmin`) and `TenantMember`.
 *   **Delete Guards (`409 ORG_IN_USE`)**:
-    *   `DELETE /api/orgs/:id` (`internal/org/service/org.go`, `internal/org/repo/org.go`) runs inside `WithTx` and rejects soft-delete when active child orgs, non-deleted `org_periode` (`HasOrgPeriode`), active `events`, `liturgi_bidang`, or `liturgi_petugas` on active events (via SQL `EXISTS`) exist.
+    *   `DELETE /api/orgs/:id` (`internal/org/service/org.go`, `internal/org/repo/org.go`) runs inside `WithTx` and rejects soft-delete when active child orgs, non-deleted `org_periode` (`HasOrgPeriode`), active `events`, active `places` (`placeFeature.IsOrgInUse`), `liturgi_bidang`, or `liturgi_petugas` on active events (via SQL `EXISTS`) exist.
     *   `DELETE /api/orgs/:id/periode/:periodeId` rejects if active `org_jabatan` rows exist; `DELETE /api/orgs/:id/jabatan/:jabatanId` rejects if active child `org_jabatan` nodes exist.
 *   **Periode & Jabatan Rules**: Non-overlapping date ranges (`409 ORG_PERIODE_OVERLAP`), atomic single `is_current = true` per `org_id`, cycle-free `parent_id` within `(org_id, periode_id)`, and concurrent multi-office holding allowed. `user_id <-> umat_id <-> nama` resolution (`resolveJabatanPerson`): validates `user_id` and `umat_id` match if both given (`422 PERSON_MISMATCH`), resolves `umat_id` from `user_id` via `umat.GetByUserID` or `user_id` from `umatBasic.UserID`, and populates `nama` from explicit input -> `umatBasic.Nama` (when `umat_id` supplied without `user_id`) -> `userName` -> `umatBasic.Nama` (allowing name-only rows when neither ID is supplied).
 *   **Membership & Invite Saga**: Write-through Casbin sync on `org_members`; last active `org:admin` protected (`409 ORG_LAST_ADMIN_REQUIRED`). Custom (`^[a-z0-9][a-z0-9_-]{2,31}$`) or 8-char `crypto/rand` invite codes are globally unique while `active` (`409 ORG_INVITE_CODE_CONFLICT`), max TTL `168h` (default `24h`). Redeem saga runs `user.EnsureUser` -> `tenant.EnsureParokiTenantMember` -> local `OrgMember`/`OrgInvite` tx -> Casbin sync -> switches session `active_paroki_id`.
@@ -127,7 +127,7 @@ All tables embed shared mixins from `ent/schema/mixin.go`: `IDMixin` (UUID prima
 
 ### Dependencies
 
-*   `internal/tenant`, `internal/user`, `internal/umat` (parishioner lookups for `org_jabatan`), `internal/ref` (paroki lookup for invite previews), `internal/event` & `internal/liturgi` (read-only Ent delete-guard checks).
+*   `internal/tenant`, `internal/user`, `internal/umat` (parishioner lookups for `org_jabatan`), `internal/ref` (paroki lookup for invite previews), `internal/event`, `internal/place`, & `internal/liturgi` (read-only Ent delete-guard checks).
 
 --------------------------------------------------------------------------------
 

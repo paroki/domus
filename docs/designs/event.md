@@ -73,6 +73,7 @@ internal/event/handler/handler.go                    internal/event/mcp.go
                     ├── internal/org (org membership/admin & 409 ORG_IN_USE guard)
                     ├── internal/ref (event_type lookup)
                     ├── internal/user (NotifyUser/NotifyUsers & user_notification_logs)
+                    ├── PlaceReader callback (wired to internal/place by internal/app)
                     └── SetLiturgiRecipientReader callback (wired by internal/app)
 ```
 
@@ -85,6 +86,7 @@ Mixins (defined in [Global Conventions](./conventions.md)): `IDMixin` (UUID prim
 *   **Fields:**
     *   `paroki_id` (`uuid.UUID`)
     *   `org_id` (`*uuid.UUID`, `NULL` = parish-wide)
+    *   `place_id` (`*uuid.UUID`, optional linked `Place` ID)
     *   `series_id` (`*uuid.UUID`)
     *   `recurrence_freq` (`*enum`: `daily` | `weekly` | `monthly`)
     *   `recurrence_interval` (`*int`)
@@ -107,7 +109,7 @@ Mixins (defined in [Global Conventions](./conventions.md)): `IDMixin` (UUID prim
     *   `rsvp_deadline` (`*time.Time`, UTC)
     *   `status` (`enum`: `scheduled` | `cancelled`, default `scheduled`)
 *   **Edge:** `rsvps` -> `EventRSVP`.
-*   **Indexes:** `(paroki_id, start_at)`, `(paroki_id, org_id, start_at)`, `(paroki_id, jenis, start_at)`, `(paroki_id, series_id, start_at)`, `(paroki_id, visibility, status, start_at)`, `(status, start_at)`, `(org_id)`.
+*   **Indexes:** `(paroki_id, start_at)`, `(paroki_id, org_id, start_at)`, `(paroki_id, place_id)`, `(paroki_id, jenis, start_at)`, `(paroki_id, series_id, start_at)`, `(paroki_id, visibility, status, start_at)`, `(status, start_at)`, `(org_id)`.
 
 #### `event_rsvps` (`ent/schema/event_rsvp.go`)
 
@@ -123,8 +125,8 @@ All endpoints require `RequireAuth` + `RequireTenant` (from [API Response Standa
 
 *   `POST /api/events/search` (`200`) — search visible events with `q` (matches `title`, `description`, `location`, `note`) and `EventSearchFilter` (`orgId`, `parokiWideOnly`, `jenis`, `seriesId`, `from`, `to`, `endFrom`, `visibility`, `status`, `myOrgsOnly`), cursor pagination.
 *   `POST /api/events/media/upload` (`201`) — `multipart/form-data` (`file` max `20 MiB`, optional `title`) stored at `events/<paroki_id>/<yyyy>/<mm>/<uuid>-<sanitized_filename>`; returns `{ type, title, s3Key, viewUrl, downloadUrl, mimeType, sizeBytes }`.
-*   `GET /api/events/:id` (`200`) — full event detail + `myOrgRole`, `canManage`, `canRsvp`, `myRsvp`, `rsvpSummary`, `rsvpOpen`.
-*   `GET /api/events/:id/ics` (`200`, `text/calendar; charset=utf-8`) — RFC 5545 `VCALENDAR`/`VEVENT` download.
+*   `GET /api/events/:id` (`200`) — full event detail + `place` (if `place_id` is set and visible to caller), `myOrgRole`, `canManage`, `canRsvp`, `myRsvp`, `rsvpSummary`, `rsvpOpen`.
+*   `GET /api/events/:id/ics` (`200`, `text/calendar; charset=utf-8`) — RFC 5545 `VCALENDAR`/`VEVENT` download; emits `GEO:<latitude>;<longitude>` (`%.6f;%.6f`) when the resolved `place` has non-nil coordinates.
 *   `POST /api/events` (`201`) — create single event or pre-materialized recurring series (`recurrence`: `{ freq, interval?, until?, count? }`).
 *   `PATCH /api/events/:id` (`200`) — update metadata, `clearLocationUrl`, `clearCover`, `clearNote`, `clearRsvpDeadline`, `status`, with `scope: "single" | "future"`.
 *   `DELETE /api/events/:id` (`204`) — soft-delete with `?scope=single|future` (leaves `series_index`/`series_count` on remaining occurrences unchanged).
@@ -135,7 +137,7 @@ All endpoints require `RequireAuth` + `RequireTenant` (from [API Response Standa
 
 ### Go Facade, Runtime Settings, Casbin & MCP (`internal/event/`)
 
-*   **Facade (`internal/event/event.go`):** Re-exports `Event`, `EventAttachment`, `EventRecurrenceInput`, `UploadEventMediaResponse`, `SearchEventsRequest`, `EventSearchFilter`, `CreateEventRequest`, `UpdateEventRequest`, `RSVP`, `RSVPSummary`, `PermEvents`, `PermRSVPs`, `ErrEventNotFound`, `ErrForbidden`, `ErrInvalidTimeRange`, `SetS3Client`, `SetLiturgiRecipientReader`, `RegisterSettings`, `SearchEvents`, `GetEvent`, `CreateEvent`, `UpdateEvent`, `DeleteEvent`, `RunReminderTick`, and `StartReminderScheduler` (`RunReminderTick` is wired via `startTrackedScheduler` in `internal/app/domus.go`).
+*   **Facade (`internal/event/event.go`):** Re-exports `Event`, `EventAttachment`, `EventRecurrenceInput`, `UploadEventMediaResponse`, `SearchEventsRequest`, `EventSearchFilter`, `CreateEventRequest`, `UpdateEventRequest`, `RSVP`, `RSVPSummary`, `PlaceReader`, `PermEvents`, `PermRSVPs`, `ErrEventNotFound`, `ErrForbidden`, `ErrInvalidTimeRange`, `SetS3Client`, `SetPlaceReader`, `SetLiturgiRecipientReader`, `RegisterSettings`, `SearchEvents`, `GetEvent`, `CreateEvent`, `UpdateEvent`, `DeleteEvent`, `RunReminderTick`, and `StartReminderScheduler` (`RunReminderTick` is wired via `startTrackedScheduler` in `internal/app/domus.go`).
 *   **Runtime Settings (`RegisterSettings`):** Registers 6 global S3 settings (`storage.s3.endpoint`, `storage.s3.region`, `storage.s3.bucket`, `storage.s3.access_key_id`, `storage.s3.secret_access_key`, `storage.s3.public_base_url`) in `*setting.Store` ([Global Conventions](./conventions.md)) with hot-reload S3 client wiring.
 *   **Casbin (`RegisterPermissions`):** `event:events` (`read`: `user:user`, `tenant:paroki-admin`, `org:member`, `org:admin`; `write`: `tenant:paroki-admin`, `org:admin`) and `event:rsvps` (`read`/`write`: `user:user`, `tenant:paroki-admin`, `org:member`, `org:admin`).
 *   **MCP Tools (`internal/event/mcp.go`, `RegisterMCP`):**
@@ -159,6 +161,11 @@ All endpoints require `RequireAuth` + `RequireTenant` (from [API Response Standa
     *   `PATCH` with `scope: "future"` shifts wall-clock time-of-day and duration across `start_at >= target.start_at` within the same calendar day (`422 CROSSES_MIDNIGHT` if shifted across midnight); `note` stays per-instance unless explicitly sent.
 *   **RSVP Cutoff & Concurrency:** Closed (`409 EVENT_RSVP_CLOSED`) when `rsvp_enabled == false`, `status == "cancelled"`, or `now > effectiveDeadline` (`rsvp_deadline` if set, else `start_at + 30m`). Concurrent `UpsertRSVP` calls recover from unique-index races cleanly.
 *   **S3 Key Validation & Retention:** `CoverS3Key` and `Attachments[].S3Key` must start with `events/<paroki_id>/`. S3 objects are retained when covers/attachments are cleared or events are soft-deleted (so sibling series occurrences remain valid without S3 GC).
+*   **Place Attachment, Redaction & `.ics` `GEO:`:**
+    *   Optional `place_id` is validated via `PlaceReader` (`SetPlaceReader`): parish-wide events (`org_id == nil`) may only attach parish-wide places (`place.org_id == nil`, else `422 PLACE_SCOPE_MISMATCH`); organization events may attach parish-wide places or places owned by the same `org_id`. Public events (`visibility == "public"`) cannot attach a `private` place (`422 PRIVATE_PLACE_ON_PUBLIC_EVENT`).
+    *   Attaching a place snapshots `location` and `location_url` from the place unless explicitly overridden; `clearPlaceId` unlinks `place_id`.
+    *   On read (`populateEventPlace`), `PlaceReader.GetPlaceForEvent(..., includeDeleted: true)` preserves historical metadata (`deleted: true`) for soft-deleted places, while `private` org places are redacted (`place = nil`) for non-members of the place's organization.
+    *   `GET /api/events/:id/ics` emits `GEO:<latitude>;<longitude>` (`%.6f;%.6f`) when `ev.Place` is populated with non-nil `Latitude` and `Longitude` (omitted if redacted or coordinates are absent).
 *   **Notifications & Reminders:**
     *   Org creation notifies active org members once per single/recurring series (`notifyEventCreated`); cancellation or `start_at` reschedule notifies `going`/`maybe` respondents (and `liturgi_petugas` via `SetLiturgiRecipientReader` for parish Mass) across all updated occurrences, linking to `/event/<id>` (or `/liturgi/<id>` for parish Mass).
     *   `RunReminderTick` runs every `1m` via `startTrackedScheduler` in `internal/app/domus.go`: cleans up `user_notification_logs` older than 7 days, queries scheduled events in `[now, now + 36h]`, isolates per-event errors, and dispatches `h-24h` (shifted to `20:00` local if falling in `22:00-06:00` Quiet Hours) and `h-1h` (held until `06:00` local) reminders to `going`/`maybe` RSVP respondents via [User (`user`)](./user.md) `NotifyUser`.
