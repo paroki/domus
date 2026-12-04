@@ -156,7 +156,7 @@ export default function EventRsvpPage() {
         action={
           <Link
             to={returnTo}
-            className={`${buttonClass("outline")} h-11 w-full sm:w-auto`}
+            className={`${buttonClass("secondary")} h-11 w-full sm:w-auto`}
           >
             <ArrowLeft aria-hidden className="size-4" />
             {t("event.rsvpBack")}
@@ -319,13 +319,16 @@ export default function EventRsvpPage() {
                           aria-hidden
                           className="size-4 animate-spin motion-reduce:animate-none"
                         />
-                      ) : null}
+                      ) : (
+                        <Check aria-hidden className="size-4" />
+                      )}
                       {t("home.feeds.saveRsvpNote")}
                     </Button>
                     <Link
                       to={returnTo}
-                      className={`${buttonClass("outline")} min-h-11 px-4`}
+                      className={`${buttonClass("secondary")} min-h-11 px-4`}
                     >
+                      <X aria-hidden className="size-4" />
                       {t("home.feeds.cancelEdit")}
                     </Link>
                   </div>
@@ -333,10 +336,10 @@ export default function EventRsvpPage() {
                   {ev.myRsvp ? (
                     <Button
                       type="button"
-                      variant="ghost"
+                      variant="danger"
                       disabled={pending}
                       onClick={() => setConfirmClear(true)}
-                      className="min-h-11 text-danger-fg hover:bg-danger-bg"
+                      className="min-h-11"
                     >
                       <Trash2 aria-hidden className="size-4" />
                       {t("event.removeRsvp")}

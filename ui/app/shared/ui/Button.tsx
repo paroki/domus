@@ -2,6 +2,7 @@ import type { ButtonHTMLAttributes, Ref } from "react";
 
 export type ButtonVariant =
   | "primary"
+  | "secondary"
   | "outline"
   | "ghost"
   | "danger"
@@ -18,6 +19,7 @@ const sizes: Record<ButtonSize, string> = {
 
 const variants: Record<ButtonVariant, string> = {
   primary: "bg-primary text-on-primary hover:opacity-90",
+  secondary: "bg-neutral-bg text-neutral-fg hover:opacity-90",
   outline:
     "border border-primary bg-transparent text-primary hover:bg-primary/10",
   ghost: "bg-transparent text-primary hover:bg-primary/10",
