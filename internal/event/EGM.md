@@ -5,7 +5,7 @@ Feature root wiring parish-level and organization-owned event management, RSVP t
 
 ## Interface
 - `[config.go:Config]`, `[config.go:GetConfig]`: Default feature configuration (`DefaultVisibility: "public"`, `RSVPGracePeriod: 30m`).
-- `[event.go:Bucket]`, `[event.go:MaxRecurrenceOccurrences]`, `[event.go:MaxEventAttachments]`, `[event.go:MaxEventMediaBytes]`: S3 bucket name (`"event"`) and re-exported limits.
+- `[event.go:MaxRecurrenceOccurrences]`, `[event.go:MaxEventAttachments]`, `[event.go:MaxEventMediaBytes]`: Re-exported limits.
 - `[event.go:Event]`, `[event.go:EventAttachment]`, `[event.go:UploadEventMediaResponse]`, `[event.go:RSVP]`, `[event.go:RSVPSummary]`, `[event.go:SearchEventsRequest]`, `[event.go:EventSearchFilter]`, `[event.go:EventRecurrenceInput]`, `[event.go:CreateEventRequest]`, `[event.go:UpdateEventRequest]`, `[event.go:ErrEventNotFound]`, `[event.go:ErrForbidden]`, `[event.go:ErrInvalidTimeRange]`: Re-exported cross-feature DTOs and errors.
 - `[event.go:PermEvents]`, `[event.go:PermRSVPs]`: Casbin resource permissions (`event:events`, `event:rsvps`).
 - `[event.go:Option]`, `[event.go:WithRef]`, `[event.go:WithTenant]`, `[event.go:Feature]`, `[event.go:New]`: Feature constructor and functional options wiring `org`, `ref`, `tenant`, and `user` adapters.

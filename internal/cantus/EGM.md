@@ -1,10 +1,9 @@
 # Cantus Feature
 
 ## Overview
-Feature root wiring the global cross-parish `cantus` catalog (songs, psalms, and BPI entries) across HTTP routes, Casbin RBAC policies, per-feature S3 bucket (`cantus`), cross-feature lookup/hooks, and MCP tools.
+Feature root wiring the global cross-parish `cantus` catalog (songs, psalms, and BPI entries) across HTTP routes, Casbin RBAC policies, shared S3 storage, cross-feature lookup/hooks, and MCP tools.
 
 ## Interface
-- `[cantus.go:Bucket]`: S3 bucket name owned by the cantus feature (`"cantus"`).
 - `[cantus.go:Cantus]`, `[cantus.go:CantusMedia]`, `[cantus.go:PartiturExtractInput]`, `[cantus.go:PartiturExtractOutput]`, `[cantus.go:ExtractedCantusDraft]`, `[cantus.go:PartiturExtractor]`: Re-exported cross-feature DTOs and interfaces from `domain`.
 - `[cantus.go:RoleAdmin]`, `[cantus.go:PermCantus]`: Re-exported Casbin role and permission constants.
 - `[cantus.go:Feature]`, `[cantus.go:New]`: Feature container and constructor wiring `repo`, `service`, and `handler`.
