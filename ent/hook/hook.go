@@ -105,30 +105,6 @@ func (f CasbinRuleFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, 
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.CasbinRuleMutation", m)
 }
 
-// The DaftarLaguFunc type is an adapter to allow the use of ordinary
-// function as DaftarLagu mutator.
-type DaftarLaguFunc func(context.Context, *ent.DaftarLaguMutation) (ent.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f DaftarLaguFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
-	if mv, ok := m.(*ent.DaftarLaguMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.DaftarLaguMutation", m)
-}
-
-// The DaftarLaguItemFunc type is an adapter to allow the use of ordinary
-// function as DaftarLaguItem mutator.
-type DaftarLaguItemFunc func(context.Context, *ent.DaftarLaguItemMutation) (ent.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f DaftarLaguItemFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
-	if mv, ok := m.(*ent.DaftarLaguItemMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.DaftarLaguItemMutation", m)
-}
-
 // The EventFunc type is an adapter to allow the use of ordinary
 // function as Event mutator.
 type EventFunc func(context.Context, *ent.EventMutation) (ent.Value, error)
@@ -271,18 +247,6 @@ func (f LiturgiBidangFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Valu
 		return f(ctx, mv)
 	}
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.LiturgiBidangMutation", m)
-}
-
-// The LiturgiLaguFunc type is an adapter to allow the use of ordinary
-// function as LiturgiLagu mutator.
-type LiturgiLaguFunc func(context.Context, *ent.LiturgiLaguMutation) (ent.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f LiturgiLaguFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
-	if mv, ok := m.(*ent.LiturgiLaguMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.LiturgiLaguMutation", m)
 }
 
 // The LiturgiPetugasFunc type is an adapter to allow the use of ordinary

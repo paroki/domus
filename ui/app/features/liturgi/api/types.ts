@@ -10,7 +10,6 @@ export type LiturgiJadwal = Schemas["domain.LiturgiJadwalResponse"];
 export type LiturgiPetugas = Schemas["domain.LiturgiPetugasResponse"];
 export type LiturgiPetugasMemberConfirmation =
   Schemas["domain.LiturgiPetugasMemberConfirmationResponse"];
-export type LiturgiLagu = Schemas["domain.LiturgiLaguResponse"];
 export type LiturgiRSVP = Schemas["domain.LiturgiRSVPResponse"];
 export type LiturgiRSVPSummary = Schemas["domain.LiturgiRSVPSummaryResponse"];
 
@@ -34,17 +33,9 @@ export type RespondLiturgiPetugasMemberRequest =
 export type ApproveLiturgiPenggantiRequest =
   Schemas["domain.ApproveLiturgiPenggantiRequest"];
 
-export type CreateLiturgiLaguRequest =
-  Schemas["domain.CreateLiturgiLaguRequest"];
-export type UpdateLiturgiLaguRequest =
-  Schemas["domain.UpdateLiturgiLaguRequest"];
-
 export type UpsertEventRSVPRequest = Schemas["domain.UpsertEventRSVPRequest"];
 
 export type Paroki = Schemas["domain.ParokiResponse"];
 export type ParokiMember = Schemas["domain.TenantMemberResponse"];
 export type Organization = Schemas["domain.OrganizationResponse"];
 export type Lookup = Schemas["domain.LookupResponse"];
-
-export type CantusItem = Schemas["domain.CantusResponse"];
-export type SearchCantusRequest = Schemas["domain.SearchCantusRequest"];

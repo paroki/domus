@@ -39,7 +39,7 @@ type CreateEventInput struct {
 	RecurrenceUntil    *time.Time
 	SeriesIndex        *int
 	SeriesCount        *int
-	DaftarLaguID       *uuid.UUID
+	SetlistID          *uuid.UUID
 }
 
 // SearchEventsInput holds query filters and pagination for SearchEvents.
@@ -243,8 +243,8 @@ func (r *Repository) buildEventCreate(in CreateEventInput) *ent.EventCreate {
 	if in.SeriesCount != nil {
 		q.SetSeriesCount(*in.SeriesCount)
 	}
-	if in.DaftarLaguID != nil && *in.DaftarLaguID != uuid.Nil {
-		q.SetDaftarLaguID(*in.DaftarLaguID)
+	if in.SetlistID != nil && *in.SetlistID != uuid.Nil {
+		q.SetSetlistID(*in.SetlistID)
 	}
 	if in.PlaceID != nil && *in.PlaceID != uuid.Nil {
 		q.SetPlaceID(*in.PlaceID)
@@ -317,8 +317,8 @@ type UpdateEventInput struct {
 	RsvpDeadline      *time.Time
 	ClearRsvpDeadline bool
 	Status            *event.Status
-	DaftarLaguID      *uuid.UUID
-	ClearDaftarLaguID bool
+	SetlistID         *uuid.UUID
+	ClearSetlistID    bool
 	PlaceID           *uuid.UUID
 	ClearPlaceID      bool
 }
@@ -413,10 +413,10 @@ func (r *Repository) UpdateEvent(ctx context.Context, eventID uuid.UUID, in Upda
 	if in.Status != nil {
 		q.SetStatus(*in.Status)
 	}
-	if in.ClearDaftarLaguID {
-		q.ClearDaftarLaguID()
-	} else if in.DaftarLaguID != nil && *in.DaftarLaguID != uuid.Nil {
-		q.SetDaftarLaguID(*in.DaftarLaguID)
+	if in.ClearSetlistID {
+		q.ClearSetlistID()
+	} else if in.SetlistID != nil && *in.SetlistID != uuid.Nil {
+		q.SetSetlistID(*in.SetlistID)
 	}
 	if in.ClearPlaceID {
 		q.ClearPlaceID()
@@ -455,6 +455,19 @@ func (r *Repository) HasPublicEventUsingPlace(ctx context.Context, parokiID, pla
 			event.PlaceIDEQ(placeID),
 			event.VisibilityEQ(event.VisibilityPublic),
 			event.DeletedAtIsNil(),
+		).
+		Exist(ctx)
+}
+
+// IsSetlistInUse reports whether any non-deleted upcoming or ongoing scheduled Event in parokiID references setlistID.
+func (r *Repository) IsSetlistInUse(ctx context.Context, parokiID, setlistID uuid.UUID, now time.Time) (bool, error) {
+	return r.client.Event.Query().
+		Where(
+			event.ParokiIDEQ(parokiID),
+			event.SetlistIDEQ(setlistID),
+			event.DeletedAtIsNil(),
+			event.StatusEQ(event.StatusScheduled),
+			event.EndAtGTE(now.UTC()),
 		).
 		Exist(ctx)
 }

@@ -73,8 +73,8 @@ const (
 	FieldSeriesIndex = "series_index"
 	// FieldSeriesCount holds the string denoting the series_count field in the database.
 	FieldSeriesCount = "series_count"
-	// FieldDaftarLaguID holds the string denoting the daftar_lagu_id field in the database.
-	FieldDaftarLaguID = "daftar_lagu_id"
+	// FieldSetlistID holds the string denoting the setlist_id field in the database.
+	FieldSetlistID = "setlist_id"
 	// FieldPlaceID holds the string denoting the place_id field in the database.
 	FieldPlaceID = "place_id"
 	// EdgeRsvps holds the string denoting the rsvps edge name in mutations.
@@ -121,7 +121,7 @@ var Columns = []string{
 	FieldRecurrenceUntil,
 	FieldSeriesIndex,
 	FieldSeriesCount,
-	FieldDaftarLaguID,
+	FieldSetlistID,
 	FieldPlaceID,
 }
 
@@ -375,9 +375,9 @@ func BySeriesCount(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldSeriesCount, opts...).ToFunc()
 }
 
-// ByDaftarLaguID orders the results by the daftar_lagu_id field.
-func ByDaftarLaguID(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldDaftarLaguID, opts...).ToFunc()
+// BySetlistID orders the results by the setlist_id field.
+func BySetlistID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldSetlistID, opts...).ToFunc()
 }
 
 // ByPlaceID orders the results by the place_id field.

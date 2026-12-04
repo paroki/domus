@@ -644,118 +644,6 @@ export interface paths {
     patch: operations["updateCantus"];
     trace?: never;
   };
-  "/daftar-lagu": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /**
-     * Create daftar lagu
-     * @description Creates a parish-wide daftar lagu (requires tenant:paroki-admin, liturgi:admin, or kor/organis bidang leader) or organization-owned daftar lagu (requires active org:admin).
-     */
-    post: operations["createDaftarLagu"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/daftar-lagu/search": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /**
-     * Search daftar lagu
-     * @description Searches non-deleted parish-wide and organization-owned Daftar Lagu with cursor pagination.
-     */
-    post: operations["searchDaftarLagu"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/daftar-lagu/{id}": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * Get daftar lagu detail
-     * @description Returns a Daftar Lagu with its ordered song items (sorted by urutan ASC, createdAt ASC).
-     */
-    get: operations["getDaftarLagu"];
-    put?: never;
-    post?: never;
-    /**
-     * Delete daftar lagu
-     * @description Soft-deletes a Daftar Lagu (requires canManage).
-     */
-    delete: operations["deleteDaftarLagu"];
-    options?: never;
-    head?: never;
-    /**
-     * Update daftar lagu
-     * @description Updates a Daftar Lagu's metadata (requires canManage).
-     */
-    patch: operations["updateDaftarLagu"];
-    trace?: never;
-  };
-  "/daftar-lagu/{id}/items": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /**
-     * Add daftar lagu item
-     * @description Adds a song entry to a Daftar Lagu, auto-filling metadata from cantusId when provided.
-     */
-    post: operations["createDaftarLaguItem"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/daftar-lagu/{id}/items/{itemId}": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    post?: never;
-    /**
-     * Delete daftar lagu item
-     * @description Removes a song entry from a Daftar Lagu (requires canManage).
-     */
-    delete: operations["deleteDaftarLaguItem"];
-    options?: never;
-    head?: never;
-    /**
-     * Update daftar lagu item
-     * @description Updates a song entry in a Daftar Lagu (requires canManage).
-     */
-    patch: operations["updateDaftarLaguItem"];
-    trace?: never;
-  };
   "/events": {
     parameters: {
       query?: never;
@@ -1148,7 +1036,7 @@ export interface paths {
     put?: never;
     /**
      * Search Mass schedules
-     * @description Searches parish-level Mass schedules (events with org_id=NULL and jenis=misa) with petugas and lagu lists.
+     * @description Searches parish-level Mass schedules (events with org_id=NULL and jenis=misa) with petugas lists.
      */
     post: operations["searchLiturgiJadwal"];
     delete?: never;
@@ -1166,7 +1054,7 @@ export interface paths {
     };
     /**
      * Get Mass schedule
-     * @description Returns a single parish-level Mass schedule with petugas, lagu, RSVP summary, and bidang permissions.
+     * @description Returns a single parish-level Mass schedule with petugas, RSVP summary, and bidang permissions.
      */
     get: operations["getLiturgiJadwal"];
     put?: never;
@@ -1183,50 +1071,6 @@ export interface paths {
      * @description Updates an existing parish-level Mass schedule (requires liturgi:admin or tenant:paroki-admin).
      */
     patch: operations["updateLiturgiJadwal"];
-    trace?: never;
-  };
-  "/liturgi/jadwal/{eventId}/lagu": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /**
-     * Add liturgy song
-     * @description Adds a liturgical song entry (optionally linked to cantusId with auto-filled metadata) to a Mass schedule.
-     */
-    post: operations["createLiturgiLagu"];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  "/liturgi/jadwal/{eventId}/lagu/{laguId}": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    post?: never;
-    /**
-     * Delete liturgy song
-     * @description Removes a liturgical song entry from a Mass schedule.
-     */
-    delete: operations["deleteLiturgiLagu"];
-    options?: never;
-    head?: never;
-    /**
-     * Update liturgy song
-     * @description Updates a liturgical song entry on a Mass schedule.
-     */
-    patch: operations["updateLiturgiLagu"];
     trace?: never;
   };
   "/liturgi/jadwal/{eventId}/petugas": {
@@ -3529,26 +3373,10 @@ export interface components {
       orgId?: string;
       title: string;
     };
-    "domain.CreateDaftarLaguItemRequest": {
-      bagian: string;
-      cantusId?: string;
-      judul?: string;
-      nadaDasar?: string;
-      nomor?: string;
-      note?: string;
-      sumber?: string;
-      urutan?: number;
-    };
-    "domain.CreateDaftarLaguRequest": {
-      description?: string;
-      orgId?: string;
-      title: string;
-    };
     "domain.CreateEventRequest": {
       attachments?: components["schemas"]["domain.EventAttachment"][];
       coverS3Key?: string;
       coverUrl?: string;
-      daftarLaguId?: string;
       description?: string;
       endAt: string;
       jenis?: string;
@@ -3560,6 +3388,7 @@ export interface components {
       recurrence?: components["schemas"]["domain.EventRecurrenceInput"];
       rsvpDeadline?: string;
       rsvpEnabled?: boolean;
+      setlistId?: string;
       startAt: string;
       title: string;
       /** @enum {string} */
@@ -3681,18 +3510,9 @@ export interface components {
       location?: string;
       rsvpDeadline?: string;
       rsvpEnabled?: boolean;
+      setlistId?: string;
       startAt: string;
       title: string;
-    };
-    "domain.CreateLiturgiLaguRequest": {
-      bagian: string;
-      cantusId?: string;
-      judul?: string;
-      nadaDasar?: string;
-      nomor?: string;
-      note?: string;
-      sumber?: string;
-      urutan?: number;
     };
     "domain.CreateLiturgiPetugasRequest": {
       name?: string;
@@ -3846,51 +3666,6 @@ export interface components {
       token?: string;
       tokenPrefix?: string;
     };
-    "domain.DaftarLaguDetailResponse": {
-      canManage?: boolean;
-      createdAt?: string;
-      description?: string;
-      id?: string;
-      itemCount?: number;
-      items?: components["schemas"]["domain.DaftarLaguItemResponse"][];
-      orgId?: string;
-      orgName?: string;
-      parokiId?: string;
-      title?: string;
-      updatedAt?: string;
-    };
-    "domain.DaftarLaguItemResponse": {
-      bagian?: string;
-      cantusId?: string;
-      createdAt?: string;
-      daftarLaguId?: string;
-      id?: string;
-      judul?: string;
-      nadaDasar?: string;
-      nomor?: string;
-      note?: string;
-      parokiId?: string;
-      sumber?: string;
-      updatedAt?: string;
-      urutan?: number;
-    };
-    "domain.DaftarLaguResponse": {
-      canManage?: boolean;
-      createdAt?: string;
-      description?: string;
-      id?: string;
-      itemCount?: number;
-      orgId?: string;
-      orgName?: string;
-      parokiId?: string;
-      title?: string;
-      updatedAt?: string;
-    };
-    "domain.DaftarLaguSearchFilter": {
-      myOrgsOnly?: boolean;
-      orgId?: string;
-      parokiWideOnly?: boolean;
-    };
     "domain.DeviceTokenResponse": {
       createdAt?: string;
       deviceName?: string;
@@ -3960,8 +3735,6 @@ export interface components {
       coverUrl?: string;
       createdAt?: string;
       createdBy?: string;
-      daftarLaguId?: string;
-      daftarLaguTitle?: string;
       description?: string;
       endAt?: string;
       id?: string;
@@ -3988,6 +3761,8 @@ export interface components {
       seriesCount?: number;
       seriesId?: string;
       seriesIndex?: number;
+      setlistId?: string;
+      setlistTitle?: string;
       startAt?: string;
       status?: string;
       title?: string;
@@ -4300,7 +4075,6 @@ export interface components {
       updatedAt?: string;
     };
     "domain.LiturgiJadwalResponse": {
-      canManageLagu?: boolean;
       canManageSchedule?: boolean;
       canRsvp?: boolean;
       createdAt?: string;
@@ -4308,7 +4082,6 @@ export interface components {
       description?: string;
       endAt?: string;
       id?: string;
-      lagu?: components["schemas"]["domain.LiturgiLaguResponse"][];
       location?: string;
       manageableRoles?: string[];
       myRsvp?: components["schemas"]["domain.LiturgiRSVPResponse"];
@@ -4318,6 +4091,8 @@ export interface components {
       rsvpEnabled?: boolean;
       rsvpOpen?: boolean;
       rsvpSummary?: components["schemas"]["domain.LiturgiRSVPSummaryResponse"];
+      setlistId?: string;
+      setlistTitle?: string;
       startAt?: string;
       status?: string;
       title?: string;
@@ -4334,21 +4109,6 @@ export interface components {
       /** @enum {string} */
       status?: "scheduled" | "cancelled";
       to?: string;
-    };
-    "domain.LiturgiLaguResponse": {
-      bagian?: string;
-      cantusId?: string;
-      createdAt?: string;
-      eventId?: string;
-      id?: string;
-      judul?: string;
-      nadaDasar?: string;
-      nomor?: string;
-      note?: string;
-      parokiId?: string;
-      sumber?: string;
-      updatedAt?: string;
-      urutan?: number;
     };
     "domain.LiturgiPetugasMemberConfirmationResponse": {
       id?: string;
@@ -4678,12 +4438,6 @@ export interface components {
     "domain.SearchCantusSetlistRequest": {
       cursor?: string;
       filter?: components["schemas"]["domain.CantusSetlistSearchFilter"];
-      limit?: number;
-      q?: string;
-    };
-    "domain.SearchDaftarLaguRequest": {
-      cursor?: string;
-      filter?: components["schemas"]["domain.DaftarLaguSearchFilter"];
       limit?: number;
       q?: string;
     };
@@ -5232,33 +4986,16 @@ export interface components {
       description?: string;
       title?: string;
     };
-    "domain.UpdateDaftarLaguItemRequest": {
-      bagian?: string;
-      cantusId?: string;
-      clearCantusId?: boolean;
-      judul?: string;
-      nadaDasar?: string;
-      nomor?: string;
-      note?: string;
-      sumber?: string;
-      urutan?: number;
-    };
-    "domain.UpdateDaftarLaguRequest": {
-      clearDescription?: boolean;
-      description?: string;
-      title?: string;
-    };
     "domain.UpdateEventRequest": {
       attachments?: components["schemas"]["domain.EventAttachment"][];
       clearCover?: boolean;
-      clearDaftarLaguId?: boolean;
       clearLocationUrl?: boolean;
       clearNote?: boolean;
       clearPlaceId?: boolean;
       clearRsvpDeadline?: boolean;
+      clearSetlistId?: boolean;
       coverS3Key?: string;
       coverUrl?: string;
-      daftarLaguId?: string;
       description?: string;
       endAt?: string;
       jenis?: string;
@@ -5270,6 +5007,7 @@ export interface components {
       rsvpEnabled?: boolean;
       /** @enum {string} */
       scope?: "single" | "future";
+      setlistId?: string;
       startAt?: string;
       /** @enum {string} */
       status?: "scheduled" | "cancelled";
@@ -5396,26 +5134,17 @@ export interface components {
     };
     "domain.UpdateLiturgiJadwalRequest": {
       clearRsvpDeadline?: boolean;
+      clearSetlistId?: boolean;
       description?: string;
       endAt?: string;
       location?: string;
       rsvpDeadline?: string;
       rsvpEnabled?: boolean;
+      setlistId?: string;
       startAt?: string;
       /** @enum {string} */
       status?: "scheduled" | "cancelled";
       title?: string;
-    };
-    "domain.UpdateLiturgiLaguRequest": {
-      bagian?: string;
-      cantusId?: string;
-      clearCantusId?: boolean;
-      judul?: string;
-      nadaDasar?: string;
-      nomor?: string;
-      note?: string;
-      sumber?: string;
-      urutan?: number;
     };
     "domain.UpdateLiturgiPetugasRequest": {
       clearOrg?: boolean;
@@ -5800,11 +5529,6 @@ export interface components {
       error?: components["schemas"]["httpx.ErrorPayload"];
       meta?: components["schemas"]["httpx.Meta"];
     };
-    "httpx.Envelope-array_domain_DaftarLaguResponse": {
-      data?: components["schemas"]["domain.DaftarLaguResponse"][];
-      error?: components["schemas"]["httpx.ErrorPayload"];
-      meta?: components["schemas"]["httpx.Meta"];
-    };
     "httpx.Envelope-array_domain_EventRSVPResponse": {
       data?: components["schemas"]["domain.EventRSVPResponse"][];
       error?: components["schemas"]["httpx.ErrorPayload"];
@@ -6010,21 +5734,6 @@ export interface components {
       error?: components["schemas"]["httpx.ErrorPayload"];
       meta?: components["schemas"]["httpx.Meta"];
     };
-    "httpx.Envelope-domain_DaftarLaguDetailResponse": {
-      data?: components["schemas"]["domain.DaftarLaguDetailResponse"];
-      error?: components["schemas"]["httpx.ErrorPayload"];
-      meta?: components["schemas"]["httpx.Meta"];
-    };
-    "httpx.Envelope-domain_DaftarLaguItemResponse": {
-      data?: components["schemas"]["domain.DaftarLaguItemResponse"];
-      error?: components["schemas"]["httpx.ErrorPayload"];
-      meta?: components["schemas"]["httpx.Meta"];
-    };
-    "httpx.Envelope-domain_DaftarLaguResponse": {
-      data?: components["schemas"]["domain.DaftarLaguResponse"];
-      error?: components["schemas"]["httpx.ErrorPayload"];
-      meta?: components["schemas"]["httpx.Meta"];
-    };
     "httpx.Envelope-domain_DeviceTokenResponse": {
       data?: components["schemas"]["domain.DeviceTokenResponse"];
       error?: components["schemas"]["httpx.ErrorPayload"];
@@ -6092,11 +5801,6 @@ export interface components {
     };
     "httpx.Envelope-domain_LiturgiJadwalResponse": {
       data?: components["schemas"]["domain.LiturgiJadwalResponse"];
-      error?: components["schemas"]["httpx.ErrorPayload"];
-      meta?: components["schemas"]["httpx.Meta"];
-    };
-    "httpx.Envelope-domain_LiturgiLaguResponse": {
-      data?: components["schemas"]["domain.LiturgiLaguResponse"];
       error?: components["schemas"]["httpx.ErrorPayload"];
       meta?: components["schemas"]["httpx.Meta"];
     };
@@ -8717,506 +8421,6 @@ export interface operations {
       };
     };
   };
-  createDaftarLagu: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** @description Daftar Lagu details */
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["domain.CreateDaftarLaguRequest"];
-      };
-    };
-    responses: {
-      /** @description Created */
-      201: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-domain_DaftarLaguResponse"];
-        };
-      };
-      /** @description Bad Request */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-    };
-  };
-  searchDaftarLagu: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** @description Search query, filters, and cursor */
-    requestBody?: {
-      content: {
-        "application/json": components["schemas"]["domain.SearchDaftarLaguRequest"];
-      };
-    };
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-array_domain_DaftarLaguResponse"];
-        };
-      };
-      /** @description Bad Request */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-    };
-  };
-  getDaftarLagu: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description Daftar Lagu ID (UUID) */
-        id: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-domain_DaftarLaguDetailResponse"];
-        };
-      };
-      /** @description Bad Request */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Not Found */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-    };
-  };
-  deleteDaftarLagu: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description Daftar Lagu ID (UUID) */
-        id: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description No Content */
-      204: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-      /** @description Bad Request */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Not Found */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-    };
-  };
-  updateDaftarLagu: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description Daftar Lagu ID (UUID) */
-        id: string;
-      };
-      cookie?: never;
-    };
-    /** @description Daftar Lagu update fields */
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["domain.UpdateDaftarLaguRequest"];
-      };
-    };
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-domain_DaftarLaguResponse"];
-        };
-      };
-      /** @description Bad Request */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Not Found */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-    };
-  };
-  createDaftarLaguItem: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description Daftar Lagu ID (UUID) */
-        id: string;
-      };
-      cookie?: never;
-    };
-    /** @description Daftar Lagu song item */
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["domain.CreateDaftarLaguItemRequest"];
-      };
-    };
-    responses: {
-      /** @description Created */
-      201: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-domain_DaftarLaguItemResponse"];
-        };
-      };
-      /** @description Bad Request */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Not Found */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-    };
-  };
-  deleteDaftarLaguItem: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description Daftar Lagu ID (UUID) */
-        id: string;
-        /** @description Daftar Lagu Item ID (UUID) */
-        itemId: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description No Content */
-      204: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-      /** @description Bad Request */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Not Found */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-    };
-  };
-  updateDaftarLaguItem: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description Daftar Lagu ID (UUID) */
-        id: string;
-        /** @description Daftar Lagu Item ID (UUID) */
-        itemId: string;
-      };
-      cookie?: never;
-    };
-    /** @description Daftar Lagu song item update fields */
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["domain.UpdateDaftarLaguItemRequest"];
-      };
-    };
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-domain_DaftarLaguItemResponse"];
-        };
-      };
-      /** @description Bad Request */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Not Found */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-    };
-  };
   createEvent: {
     parameters: {
       query?: never;
@@ -10905,213 +10109,6 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["httpx.Envelope-domain_LiturgiJadwalResponse"];
-        };
-      };
-      /** @description Bad Request */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Not Found */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-    };
-  };
-  createLiturgiLagu: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description Mass schedule event UUID */
-        eventId: string;
-      };
-      cookie?: never;
-    };
-    /** @description Song entry payload */
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["domain.CreateLiturgiLaguRequest"];
-      };
-    };
-    responses: {
-      /** @description Created */
-      201: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-domain_LiturgiLaguResponse"];
-        };
-      };
-      /** @description Bad Request */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Not Found */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-    };
-  };
-  deleteLiturgiLagu: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description Mass schedule event UUID */
-        eventId: string;
-        /** @description Song entry UUID */
-        laguId: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description No Content */
-      204: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-      /** @description Bad Request */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-      /** @description Not Found */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-any"];
-        };
-      };
-    };
-  };
-  updateLiturgiLagu: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @description Mass schedule event UUID */
-        eventId: string;
-        /** @description Song entry UUID */
-        laguId: string;
-      };
-      cookie?: never;
-    };
-    /** @description Song entry update payload */
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["domain.UpdateLiturgiLaguRequest"];
-      };
-    };
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["httpx.Envelope-domain_LiturgiLaguResponse"];
         };
       };
       /** @description Bad Request */

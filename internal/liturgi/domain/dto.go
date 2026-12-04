@@ -1,7 +1,6 @@
 package domain
 
 import (
-	"regexp"
 	"slices"
 	"time"
 
@@ -15,7 +14,6 @@ var (
 	PermJadwal  = authz.Permission("liturgi", "jadwal")
 	PermBidang  = authz.Permission("liturgi", "bidang")
 	PermPetugas = authz.Permission("liturgi", "petugas")
-	PermLagu    = authz.Permission("liturgi", "lagu")
 )
 
 // BidangRoles is the fixed canonical order of the 6 liturgical bidang roles.
@@ -95,23 +93,6 @@ type LiturgiPetugasMemberConfirmationResponse struct {
 	RespondedAt time.Time `json:"respondedAt"`
 }
 
-// LiturgiLaguResponse is the public API representation of a liturgical song entry.
-type LiturgiLaguResponse struct {
-	ID        uuid.UUID  `json:"id"`
-	ParokiID  uuid.UUID  `json:"parokiId"`
-	EventID   uuid.UUID  `json:"eventId"`
-	Urutan    int        `json:"urutan"`
-	Bagian    string     `json:"bagian"`
-	CantusID  *uuid.UUID `json:"cantusId,omitempty"`
-	Sumber    *string    `json:"sumber,omitempty"`
-	Nomor     *string    `json:"nomor,omitempty"`
-	Judul     string     `json:"judul"`
-	NadaDasar *string    `json:"nadaDasar,omitempty"`
-	Note      *string    `json:"note,omitempty"`
-	CreatedAt time.Time  `json:"createdAt"`
-	UpdatedAt time.Time  `json:"updatedAt"`
-}
-
 // LiturgiRSVPResponse represents the caller's RSVP for a Mass schedule.
 type LiturgiRSVPResponse struct {
 	ID        uuid.UUID `json:"id"`
@@ -159,9 +140,9 @@ type LiturgiJadwalResponse struct {
 	RsvpSummary       *LiturgiRSVPSummaryResponse `json:"rsvpSummary,omitempty"`
 	CanManageSchedule bool                        `json:"canManageSchedule"`
 	ManageableRoles   []string                    `json:"manageableRoles"`
-	CanManageLagu     bool                        `json:"canManageLagu"`
+	SetlistID         *uuid.UUID                  `json:"setlistId,omitempty"`
+	SetlistTitle      *string                     `json:"setlistTitle,omitempty"`
 	Petugas           []LiturgiPetugasResponse    `json:"petugas"`
-	Lagu              []LiturgiLaguResponse       `json:"lagu"`
 	CreatedAt         time.Time                   `json:"createdAt"`
 	UpdatedAt         time.Time                   `json:"updatedAt"`
 }
@@ -227,6 +208,7 @@ type CreateLiturgiJadwalRequest struct {
 	EndAt        time.Time  `json:"endAt" validate:"required"`
 	RsvpEnabled  *bool      `json:"rsvpEnabled,omitempty"`
 	RsvpDeadline *time.Time `json:"rsvpDeadline,omitempty"`
+	SetlistID    *uuid.UUID `json:"setlistId,omitempty"`
 }
 
 // UpdateLiturgiJadwalRequest updates an existing parish-level Mass schedule.
@@ -239,36 +221,9 @@ type UpdateLiturgiJadwalRequest struct {
 	RsvpEnabled       *bool      `json:"rsvpEnabled,omitempty"`
 	RsvpDeadline      *time.Time `json:"rsvpDeadline,omitempty"`
 	ClearRsvpDeadline *bool      `json:"clearRsvpDeadline,omitempty"`
+	SetlistID         *uuid.UUID `json:"setlistId,omitempty"`
+	ClearSetlistID    *bool      `json:"clearSetlistId,omitempty"`
 	Status            *string    `json:"status,omitempty" validate:"omitempty,oneof=scheduled cancelled"`
-}
-
-// DefaultSongParts is the canonical list of default liturgical song part slugs.
-var DefaultSongParts = []string{
-	"pembuka",
-	"kyrie",
-	"gloria",
-	"mazmur",
-	"bpi",
-	"persembahan",
-	"sanctus",
-	"pater-noster",
-	"agnus-dei",
-	"komuni",
-	"madah-syukur",
-	"penutup",
-	"lainnya",
-}
-
-var songPartSlugRe = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{1,63}$`)
-
-// IsValidSongPartSlug reports whether slug matches the allowed song part format.
-func IsValidSongPartSlug(slug string) bool {
-	return songPartSlugRe.MatchString(slug)
-}
-
-// IsDefaultSongPart reports whether slug is one of DefaultSongParts.
-func IsDefaultSongPart(slug string) bool {
-	return slices.Contains(DefaultSongParts, slug)
 }
 
 // CreateLiturgiPetugasRequest creates a liturgical officer assignment for a Mass schedule.
@@ -313,29 +268,4 @@ type RespondLiturgiPetugasMemberRequest struct {
 // ApproveLiturgiPenggantiRequest promotes a proposed substitute onto the active assignment.
 type ApproveLiturgiPenggantiRequest struct {
 	MarkConfirmed bool `json:"markConfirmed"`
-}
-
-// CreateLiturgiLaguRequest creates a liturgical song entry for a Mass schedule.
-type CreateLiturgiLaguRequest struct {
-	Urutan    *int       `json:"urutan,omitempty"`
-	Bagian    string     `json:"bagian" validate:"required"`
-	CantusID  *uuid.UUID `json:"cantusId,omitempty"`
-	Sumber    *string    `json:"sumber,omitempty"`
-	Nomor     *string    `json:"nomor,omitempty"`
-	Judul     string     `json:"judul,omitempty"`
-	NadaDasar *string    `json:"nadaDasar,omitempty"`
-	Note      *string    `json:"note,omitempty"`
-}
-
-// UpdateLiturgiLaguRequest updates a liturgical song entry for a Mass schedule.
-type UpdateLiturgiLaguRequest struct {
-	Urutan        *int       `json:"urutan,omitempty"`
-	Bagian        *string    `json:"bagian,omitempty"`
-	CantusID      *uuid.UUID `json:"cantusId,omitempty"`
-	ClearCantusID *bool      `json:"clearCantusId,omitempty"`
-	Sumber        *string    `json:"sumber,omitempty"`
-	Nomor         *string    `json:"nomor,omitempty"`
-	Judul         *string    `json:"judul,omitempty"`
-	NadaDasar     *string    `json:"nadaDasar,omitempty"`
-	Note          *string    `json:"note,omitempty"`
 }

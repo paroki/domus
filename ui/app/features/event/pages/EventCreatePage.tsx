@@ -14,8 +14,8 @@ import { useCreateEvent } from "../api/actions";
 import { resolveEventError } from "../api/errors";
 import {
   useActiveParoki,
-  useEventDaftarLaguList,
   useEventOrgs,
+  useEventSetlistOptions,
   useEventTypeLookups,
 } from "../api/queries";
 import type { EventAttachment } from "../api/types";
@@ -68,14 +68,14 @@ export default function EventCreatePage() {
 
   const typeLookupsQuery = useEventTypeLookups(hasParish);
   const eventTypeOptions = mergeEventTypeOptions(typeLookupsQuery.data ?? []);
-  const daftarLaguQuery = useEventDaftarLaguList(hasParish);
-  const daftarLaguList = daftarLaguQuery.data ?? [];
+  const setlistQuery = useEventSetlistOptions(hasParish);
+  const setlistList = setlistQuery.data ?? [];
 
   const initialJenis = searchParams.get("jenis")?.trim().toLowerCase() ?? "";
   const [orgId, setOrgId] = useState("");
   const [title, setTitle] = useState("");
   const [jenis, setJenis] = useState(initialJenis);
-  const [daftarLaguId, setDaftarLaguId] = useState("");
+  const [setlistId, setSetlistId] = useState("");
   const [startAt, setStartAt] = useState("");
   const [endAt, setEndAt] = useState("");
   const [location, setLocation] = useState("");
@@ -122,7 +122,7 @@ export default function EventCreatePage() {
         orgId: isCreatingParokiEvent ? undefined : selectedOrgId,
         title: title.trim(),
         jenis: effectiveJenis || undefined,
-        daftarLaguId: daftarLaguId || undefined,
+        setlistId: setlistId || undefined,
         startAt: fromLocalDatetimeInputValue(startAt, parokiTimezone),
         endAt: fromLocalDatetimeInputValue(endAt, parokiTimezone),
         placeId: placeId || undefined,
@@ -301,16 +301,16 @@ export default function EventCreatePage() {
             </label>
 
             <label className="flex flex-col gap-1.5 text-sm font-medium text-fg sm:col-span-2">
-              {t("event.daftarLaguLabel")}
+              {t("event.setlistLabel")}
               <select
-                value={daftarLaguId}
-                onChange={(e) => setDaftarLaguId(e.target.value)}
+                value={setlistId}
+                onChange={(e) => setSetlistId(e.target.value)}
                 className="h-11 w-full rounded-lg border border-line bg-canvas px-3 text-base sm:text-sm text-fg"
               >
-                <option value="">{t("event.noDaftarLaguOption")}</option>
-                {daftarLaguList.map((dl) => (
-                  <option key={dl.id} value={dl.id}>
-                    {dl.title} ({dl.itemCount ?? 0} {t("event.songUnit")})
+                <option value="">{t("event.noSetlistOption")}</option>
+                {setlistList.map((sl) => (
+                  <option key={sl.id} value={sl.id}>
+                    {sl.title} ({sl.itemCount ?? 0} {t("event.songUnit")})
                   </option>
                 ))}
               </select>

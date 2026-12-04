@@ -20,8 +20,6 @@ import (
 	"github.com/paroki/domus/ent/cantussetlist"
 	"github.com/paroki/domus/ent/cantussetlistitem"
 	"github.com/paroki/domus/ent/casbinrule"
-	"github.com/paroki/domus/ent/daftarlagu"
-	"github.com/paroki/domus/ent/daftarlaguitem"
 	"github.com/paroki/domus/ent/event"
 	"github.com/paroki/domus/ent/eventrsvp"
 	"github.com/paroki/domus/ent/kecamatan"
@@ -34,7 +32,6 @@ import (
 	"github.com/paroki/domus/ent/kota"
 	"github.com/paroki/domus/ent/lingkungan"
 	"github.com/paroki/domus/ent/liturgibidang"
-	"github.com/paroki/domus/ent/liturgilagu"
 	"github.com/paroki/domus/ent/liturgipetugas"
 	"github.com/paroki/domus/ent/liturgipetugasmemberconfirmation"
 	"github.com/paroki/domus/ent/lookup"
@@ -128,8 +125,6 @@ func checkColumn(t, c string) error {
 			cantussetlist.Table:                    cantussetlist.ValidColumn,
 			cantussetlistitem.Table:                cantussetlistitem.ValidColumn,
 			casbinrule.Table:                       casbinrule.ValidColumn,
-			daftarlagu.Table:                       daftarlagu.ValidColumn,
-			daftarlaguitem.Table:                   daftarlaguitem.ValidColumn,
 			event.Table:                            event.ValidColumn,
 			eventrsvp.Table:                        eventrsvp.ValidColumn,
 			kecamatan.Table:                        kecamatan.ValidColumn,
@@ -142,7 +137,6 @@ func checkColumn(t, c string) error {
 			kota.Table:                             kota.ValidColumn,
 			lingkungan.Table:                       lingkungan.ValidColumn,
 			liturgibidang.Table:                    liturgibidang.ValidColumn,
-			liturgilagu.Table:                      liturgilagu.ValidColumn,
 			liturgipetugas.Table:                   liturgipetugas.ValidColumn,
 			liturgipetugasmemberconfirmation.Table: liturgipetugasmemberconfirmation.ValidColumn,
 			lookup.Table:                           lookup.ValidColumn,

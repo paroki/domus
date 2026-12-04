@@ -44,7 +44,7 @@ import { resolveEventError } from "../api/errors";
 import {
   useActiveParoki,
   useEvent,
-  useEventDaftarLaguList,
+  useEventSetlistOptions,
   useEventTypeLookups,
 } from "../api/queries";
 import {
@@ -75,7 +75,7 @@ import {
 } from "../model";
 
 export interface EventDetailExtraTab {
-  id: "petugas" | "daftar-lagu" | "lagu";
+  id: "petugas" | "setlist";
   label: string;
   icon: LucideIcon;
   count?: number;
@@ -87,8 +87,8 @@ export interface EventDetailExtensionContext {
   parokiTimezone: string;
   hasParish: boolean;
   isParishMass: boolean;
-  daftarLaguId?: string;
-  daftarLaguTitle?: string;
+  setlistId?: string;
+  setlistTitle?: string;
   canManage: boolean;
 }
 
@@ -145,8 +145,8 @@ export default function EventDetailPage({
     parokiTimezone,
     hasParish,
     isParishMass,
-    daftarLaguId: ev?.daftarLaguId,
-    daftarLaguTitle: ev?.daftarLaguTitle,
+    setlistId: ev?.setlistId,
+    setlistTitle: ev?.setlistTitle,
     canManage,
   });
 
@@ -159,11 +159,11 @@ export default function EventDetailPage({
   const deleteEvent = useDeleteEvent();
 
   const [editing, setEditing] = useState(false);
-  const daftarLaguQuery = useEventDaftarLaguList(hasParish && editing);
-  const daftarLaguOptions = daftarLaguQuery.data ?? [];
+  const setlistQuery = useEventSetlistOptions(hasParish && editing);
+  const setlistOptions = setlistQuery.data ?? [];
   const [title, setTitle] = useState("");
   const [jenis, setJenis] = useState("");
-  const [daftarLaguId, setDaftarLaguId] = useState("");
+  const [setlistId, setSetlistId] = useState("");
   const [startAt, setStartAt] = useState("");
   const [endAt, setEndAt] = useState("");
   const [location, setLocation] = useState("");
@@ -212,7 +212,7 @@ export default function EventDetailPage({
     if (!ev) return;
     setTitle(ev.title ?? "");
     setJenis(ev.jenis ?? "");
-    setDaftarLaguId(ev.daftarLaguId ?? "");
+    setSetlistId(ev.setlistId ?? "");
     setStartAt(toLocalDatetimeInputValue(ev.startAt, parokiTimezone));
     setEndAt(toLocalDatetimeInputValue(ev.endAt, parokiTimezone));
     setLocation(ev.location ?? "");
@@ -435,8 +435,8 @@ export default function EventDetailPage({
       await updateEvent.mutateAsync({
         title: title.trim(),
         jenis,
-        daftarLaguId: daftarLaguId || undefined,
-        clearDaftarLaguId: !daftarLaguId && ev?.daftarLaguId ? true : undefined,
+        setlistId: setlistId || undefined,
+        clearSetlistId: !setlistId && ev?.setlistId ? true : undefined,
         startAt: startIso,
         endAt: endIso,
         clearPlaceId: clearPlaceId || undefined,
@@ -832,16 +832,16 @@ export default function EventDetailPage({
               </label>
 
               <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-                {t("event.daftarLaguLabel")}
+                {t("event.setlistLabel")}
                 <select
-                  value={daftarLaguId}
-                  onChange={(e) => setDaftarLaguId(e.target.value)}
+                  value={setlistId}
+                  onChange={(e) => setSetlistId(e.target.value)}
                   className="h-11 w-full rounded-lg border border-line bg-canvas px-3 text-base text-fg sm:text-sm"
                 >
-                  <option value="">{t("event.noDaftarLaguOption")}</option>
-                  {daftarLaguOptions.map((dl) => (
-                    <option key={dl.id} value={dl.id}>
-                      {dl.title} ({dl.itemCount ?? 0} {t("event.songUnit")})
+                  <option value="">{t("event.noSetlistOption")}</option>
+                  {setlistOptions.map((sl) => (
+                    <option key={sl.id} value={sl.id}>
+                      {sl.title} ({sl.itemCount ?? 0} {t("event.songUnit")})
                     </option>
                   ))}
                 </select>

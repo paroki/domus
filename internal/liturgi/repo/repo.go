@@ -9,7 +9,6 @@ import (
 	"github.com/paroki/domus/ent"
 	"github.com/paroki/domus/ent/event"
 	"github.com/paroki/domus/ent/liturgibidang"
-	"github.com/paroki/domus/ent/liturgilagu"
 	"github.com/paroki/domus/ent/liturgipetugas"
 	"github.com/paroki/domus/ent/organization"
 	"github.com/paroki/domus/ent/predicate"
@@ -243,20 +242,6 @@ func (r *Repository) ListPetugasForEvents(ctx context.Context, eventIDs []uuid.U
 		Order(
 			liturgipetugas.ByRole(sql.OrderAsc()),
 			liturgipetugas.ByCreatedAt(sql.OrderAsc()),
-		).
-		All(ctx)
-}
-
-// ListLaguForEvents returns all LiturgiLagu rows for eventIDs ordered by urutan ASC, created_at ASC.
-func (r *Repository) ListLaguForEvents(ctx context.Context, eventIDs []uuid.UUID) ([]*ent.LiturgiLagu, error) {
-	if len(eventIDs) == 0 {
-		return []*ent.LiturgiLagu{}, nil
-	}
-	return r.client.LiturgiLagu.Query().
-		Where(liturgilagu.EventIDIn(eventIDs...)).
-		Order(
-			liturgilagu.ByUrutan(sql.OrderAsc()),
-			liturgilagu.ByCreatedAt(sql.OrderAsc()),
 		).
 		All(ctx)
 }

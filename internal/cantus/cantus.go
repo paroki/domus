@@ -199,16 +199,6 @@ func (f *Feature) IsOrgInUse(ctx context.Context, orgID uuid.UUID) (bool, error)
 	return f.service.IsOrgInUse(ctx, orgID)
 }
 
-// GetCantus returns a single non-deleted Cantus entry by ID for cross-feature consumers.
-func (f *Feature) GetCantus(ctx context.Context, id uuid.UUID) (Cantus, error) {
-	return f.service.Get(ctx, uuid.Nil, id)
-}
-
-// SetInUseChecker registers a callback checked before soft-deleting a cantus entry.
-func (f *Feature) SetInUseChecker(fn func(ctx context.Context, cantusID uuid.UUID) (bool, error)) {
-	f.service.SetInUseChecker(fn)
-}
-
 // SetPartiturExtractor wires the AI vision PDF partitur extractor into the cantus service.
 func (f *Feature) SetPartiturExtractor(e PartiturExtractor) {
 	f.service.SetPartiturExtractor(e)

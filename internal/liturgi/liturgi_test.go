@@ -15,8 +15,6 @@ import (
 	"github.com/paroki/domus/ent"
 	"github.com/paroki/domus/ent/orgnotificationlog"
 	"github.com/paroki/domus/ent/usernotificationlog"
-	"github.com/paroki/domus/internal/cantus"
-	cantusdomain "github.com/paroki/domus/internal/cantus/domain"
 	"github.com/paroki/domus/internal/event"
 	eventdomain "github.com/paroki/domus/internal/event/domain"
 	"github.com/paroki/domus/internal/liturgi"
@@ -54,7 +52,6 @@ type LiturgiFeatureSuite struct {
 	refFeature     *ref.Feature
 	tenantFeature  *tenant.Feature
 	orgFeature     *org.Feature
-	cantusFeature  *cantus.Feature
 	eventFeature   *event.Feature
 	liturgiFeature *liturgi.Feature
 }
@@ -94,17 +91,15 @@ func (s *LiturgiFeatureSuite) SetupTest() {
 	s.tenantFeature = tenant.New(s.client, s.enforcer, s.userFeature, s.refFeature)
 	s.orgFeature = org.New(s.client, s.enforcer, s.userFeature, s.refFeature, orgCfg, org.WithTenant(s.tenantFeature))
 	s.userFeature.SetInviteJoiner(s.orgFeature)
-	s.cantusFeature = cantus.New(s.client, s.enforcer, s.userFeature, s.orgFeature)
 	s.eventFeature = event.New(s.client, s.enforcer, s.userFeature, s.orgFeature, eventCfg, event.WithRef(s.refFeature), event.WithTenant(s.tenantFeature))
-	s.liturgiFeature = liturgi.New(s.client, s.enforcer, s.userFeature, s.orgFeature, s.eventFeature, liturgi.WithCantus(s.cantusFeature), liturgi.WithRef(s.refFeature), liturgi.WithTenant(s.tenantFeature))
+	s.liturgiFeature = liturgi.New(s.client, s.enforcer, s.userFeature, s.orgFeature, s.eventFeature, liturgi.WithRef(s.refFeature), liturgi.WithTenant(s.tenantFeature))
 	s.eventFeature.SetLiturgiRecipientReader(s.liturgiFeature.ListActivePetugasRecipients)
-	s.cantusFeature.SetInUseChecker(s.liturgiFeature.IsCantusInUse)
 
 	ctx := context.Background()
-	s.Require().NoError(authz.RegisterFeatures(ctx, s.enforcer, s.userFeature, s.refFeature, s.tenantFeature, s.orgFeature, s.cantusFeature, s.eventFeature, s.liturgiFeature))
+	s.Require().NoError(authz.RegisterFeatures(ctx, s.enforcer, s.userFeature, s.refFeature, s.tenantFeature, s.orgFeature, s.eventFeature, s.liturgiFeature))
 	s.Require().NoError(s.userFeature.Bootstrap(ctx))
 
-	s.WithFeatures(s.userFeature, s.refFeature, s.tenantFeature, s.orgFeature, s.cantusFeature, s.eventFeature, s.liturgiFeature)
+	s.WithFeatures(s.userFeature, s.refFeature, s.tenantFeature, s.orgFeature, s.eventFeature, s.liturgiFeature)
 }
 
 func (s *LiturgiFeatureSuite) loginViaOTP(email string) {
@@ -333,7 +328,7 @@ func (s *LiturgiFeatureSuite) TestSchedules_CRUD_SearchFilters_AndEventRSVPCompa
 	startAt := time.Now().UTC().Add(48 * time.Hour).Truncate(time.Second)
 	endAt := startAt.Add(90 * time.Minute)
 
-	// Configure kor org + lektor leader for manageableRoles & canManageLagu assertions.
+	// Configure kor org + lektor leader for manageableRoles assertions.
 	s.loginViaOTP("litadmin@paroki.org")
 	s.SetHeader("X-Paroki-Id", seed.parokiID.String())
 	s.Request("/api/liturgi/bidang/lektor", http.MethodPatch, domain.UpdateLiturgiBidangRequest{
@@ -382,7 +377,6 @@ func (s *LiturgiFeatureSuite) TestSchedules_CRUD_SearchFilters_AndEventRSVPCompa
 	s.True(sched.RsvpEnabled)
 	s.Equal("scheduled", sched.Status)
 	s.True(sched.CanManageSchedule)
-	s.True(sched.CanManageLagu)
 	s.Len(sched.ManageableRoles, 6)
 
 	// 4. Non-misa parish event is NOT accessible via /api/liturgi/jadwal/:eventId -> 404 LITURGI_JADWAL_NOT_FOUND.
@@ -417,7 +411,7 @@ func (s *LiturgiFeatureSuite) TestSchedules_CRUD_SearchFilters_AndEventRSVPCompa
 	})
 	s.OK()
 
-	// 6. Seed petugas & lagu rows directly to verify GetSchedule & SearchSchedules enrichment + filters.
+	// 6. Seed petugas rows directly to verify GetSchedule & SearchSchedules enrichment + filters.
 	_, err := s.client.LiturgiPetugas.Create().
 		SetParokiID(seed.parokiID).
 		SetEventID(sched.ID).
@@ -438,21 +432,11 @@ func (s *LiturgiFeatureSuite) TestSchedules_CRUD_SearchFilters_AndEventRSVPCompa
 		Save(ctx)
 	s.Require().NoError(err)
 
-	_, err = s.client.LiturgiLagu.Create().
-		SetParokiID(seed.parokiID).
-		SetEventID(sched.ID).
-		SetUrutan(1).
-		SetBagian("Pembuka").
-		SetJudul("Mari Kita Bersukacita").
-		Save(ctx)
-	s.Require().NoError(err)
-
-	// Member sees myRsvp, rsvpSummary, petugas[0].canConfirm=true, lagu, and canManageSchedule=false.
+	// Member sees myRsvp, rsvpSummary, petugas[0].canConfirm=true, and canManageSchedule=false.
 	s.Request("/api/liturgi/jadwal/"+sched.ID.String(), http.MethodGet, nil)
 	s.OK()
 	detail := testutil.DecodeAs[domain.LiturgiJadwalResponse](s).Data
 	s.False(detail.CanManageSchedule)
-	s.False(detail.CanManageLagu)
 	s.Empty(detail.ManageableRoles)
 	s.Require().NotNil(detail.MyRsvp)
 	s.Equal("going", detail.MyRsvp.Status)
@@ -463,16 +447,14 @@ func (s *LiturgiFeatureSuite) TestSchedules_CRUD_SearchFilters_AndEventRSVPCompa
 	s.False(detail.Petugas[0].CanConfirm)
 	s.Equal("lektor", detail.Petugas[1].Role)
 	s.True(detail.Petugas[1].CanConfirm)
-	s.Require().Len(detail.Lagu, 1)
 
-	// orgadmin@paroki.org sees manageableRoles=["kor"] and canManageLagu=true.
+	// orgadmin@paroki.org sees manageableRoles=["kor"].
 	s.loginViaOTP("orgadmin@paroki.org")
 	s.SetHeader("X-Paroki-Id", seed.parokiID.String())
 	s.Request("/api/liturgi/jadwal/"+sched.ID.String(), http.MethodGet, nil)
 	s.OK()
 	orgView := testutil.DecodeAs[domain.LiturgiJadwalResponse](s).Data
 	s.Equal([]string{"kor"}, orgView.ManageableRoles)
-	s.True(orgView.CanManageLagu)
 	s.True(orgView.Petugas[0].CanConfirm) // kor org admin
 
 	// Verify ListPetugasForEvents orders by role ASC, created_at ASC.
@@ -711,101 +693,6 @@ func (s *LiturgiFeatureSuite) TestPetugasLifecycleAndPermissions() {
 
 	// Delete manual assignment.
 	s.Request("/api/liturgi/jadwal/"+schedID.String()+"/petugas/"+pManual.ID.String(), http.MethodDelete, nil)
-	s.NoContent()
-}
-
-func (s *LiturgiFeatureSuite) TestLaguCantusIntegrationAnd409InUse() {
-	seed := s.seedParish()
-
-	// Grant liturgiAdmin cantus:admin and create a Cantus entry.
-	ctx := context.Background()
-	s.Require().NoError(s.enforcer.AssignRole(ctx, authz.UserSubject(seed.liturgiAdminID), cantus.RoleAdmin, authz.DomainGlobal))
-	s.loginViaOTP("litadmin@paroki.org")
-	s.Request("/api/cantus", http.MethodPost, cantusdomain.CreateCantusRequest{
-		Slug:      "ps-351-tuhan-kasihanilah",
-		Jenis:     "lagu",
-		Judul:     "Tuhan Kasihanilah Kami",
-		Sumber:    new("Puji Syukur"),
-		Nomor:     new("351"),
-		NadaDasar: new("F"),
-	})
-	s.Created()
-	cantusID := testutil.DecodeAs[cantusdomain.CantusResponse](s).Data.ID
-
-	// Create schedule + assign member@paroki.org as lektor and another member as organis.
-	s.loginViaOTP("super@paroki.org")
-	s.Request("/api/tenant/tenants/"+seed.tenantID.String()+"/members", http.MethodPost, tenantdomain.AddTenantMemberRequest{
-		Email: "organis@paroki.org",
-		Name:  "Organis Paroki",
-		Role:  "member",
-	})
-	s.Created()
-	organisID := testutil.DecodeAs[tenantdomain.TenantMemberResponse](s).Data.UserID
-
-	s.loginViaOTP("litadmin@paroki.org")
-	s.SetHeader("X-Paroki-Id", seed.parokiID.String())
-	startAt := time.Now().UTC().Add(48 * time.Hour).Truncate(time.Second)
-	s.Request("/api/liturgi/jadwal", http.MethodPost, domain.CreateLiturgiJadwalRequest{
-		Title:   "Misa Minggu",
-		StartAt: startAt,
-		EndAt:   startAt.Add(time.Hour),
-	})
-	s.Created()
-	schedID := testutil.DecodeAs[domain.LiturgiJadwalResponse](s).Data.ID
-
-	s.Request("/api/liturgi/jadwal/"+schedID.String()+"/petugas", http.MethodPost, domain.CreateLiturgiPetugasRequest{
-		Role:   "lektor",
-		UserID: &seed.memberID,
-	})
-	s.Created()
-	s.Request("/api/liturgi/jadwal/"+schedID.String()+"/petugas", http.MethodPost, domain.CreateLiturgiPetugasRequest{
-		Role:   "organis",
-		UserID: &organisID,
-	})
-	s.Created()
-
-	// Lektor officer cannot manage lagu -> 403 LITURGI_FORBIDDEN.
-	s.loginViaOTP("member@paroki.org")
-	s.SetHeader("X-Paroki-Id", seed.parokiID.String())
-	s.Request("/api/liturgi/jadwal/"+schedID.String()+"/lagu", http.MethodPost, domain.CreateLiturgiLaguRequest{
-		Bagian:   "kyrie",
-		CantusID: &cantusID,
-	})
-	s.Forbidden()
-	s.Equal("LITURGI_FORBIDDEN", s.GetErrorResponse().Error.Code)
-
-	// Assigned organis officer can add lagu with cantusId auto-fill.
-	s.loginViaOTP("organis@paroki.org")
-	s.SetHeader("X-Paroki-Id", seed.parokiID.String())
-	s.Request("/api/liturgi/jadwal/"+schedID.String()+"/lagu", http.MethodPost, domain.CreateLiturgiLaguRequest{
-		Bagian:   "kyrie",
-		CantusID: &cantusID,
-		Urutan:   new(2),
-	})
-	s.Created()
-	lagu := testutil.DecodeAs[domain.LiturgiLaguResponse](s).Data
-	s.Equal("Tuhan Kasihanilah Kami", lagu.Judul)
-	s.Require().NotNil(lagu.Sumber)
-	s.Equal("Puji Syukur", *lagu.Sumber)
-	s.Require().NotNil(lagu.Nomor)
-	s.Equal("351", *lagu.Nomor)
-	s.Require().NotNil(lagu.NadaDasar)
-	s.Equal("F", *lagu.NadaDasar)
-
-	// Deleting Cantus while referenced by active Mass schedule -> 409 CANTUS_IN_USE.
-	s.loginViaOTP("litadmin@paroki.org")
-	s.Request("/api/cantus/"+cantusID.String(), http.MethodDelete, nil)
-	s.Conflict()
-	s.Equal("CANTUS_IN_USE", s.GetErrorResponse().Error.Code)
-
-	// Delete the lagu entry, then Cantus delete succeeds.
-	s.loginViaOTP("organis@paroki.org")
-	s.SetHeader("X-Paroki-Id", seed.parokiID.String())
-	s.Request("/api/liturgi/jadwal/"+schedID.String()+"/lagu/"+lagu.ID.String(), http.MethodDelete, nil)
-	s.NoContent()
-
-	s.loginViaOTP("litadmin@paroki.org")
-	s.Request("/api/cantus/"+cantusID.String(), http.MethodDelete, nil)
 	s.NoContent()
 }
 
@@ -1424,7 +1311,6 @@ func (s *LiturgiFeatureSuite) TestOrgWhatsAppGroupReminders_ConsolidatedRolesAnd
 		nil,
 		s.orgFeature,
 		s.eventFeature,
-		liturgi.WithCantus(s.cantusFeature),
 		liturgi.WithRef(s.refFeature),
 		liturgi.WithTenant(s.tenantFeature),
 		liturgi.WithPublicURL("https://domus.example/"),

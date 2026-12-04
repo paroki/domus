@@ -84,6 +84,8 @@ type MCPEvent struct {
 	RecurrenceUntil    *string                  `json:"recurrenceUntil,omitempty"`
 	SeriesIndex        *int                     `json:"seriesIndex,omitempty"`
 	SeriesCount        *int                     `json:"seriesCount,omitempty"`
+	SetlistID          *string                  `json:"setlistId,omitempty"`
+	SetlistTitle       *string                  `json:"setlistTitle,omitempty"`
 	RsvpOpen           bool                     `json:"rsvpOpen"`
 	CanManage          bool                     `json:"canManage"`
 	CanRsvp            bool                     `json:"canRsvp"`
@@ -145,6 +147,7 @@ type EventCreateInput struct {
 	Visibility   string                   `json:"visibility,omitempty"`
 	RsvpEnabled  *bool                    `json:"rsvpEnabled,omitempty"`
 	RsvpDeadline *string                  `json:"rsvpDeadline,omitempty" jsonschema:"Optional RSVP deadline in parish local wall-clock YYYY-MM-DDTHH:MM:SS or RFC3339 with explicit offset (never append Z to a local wall-clock time)"`
+	SetlistID    *string                  `json:"setlistId,omitempty" jsonschema:"Optional Cantus setlist UUID to attach"`
 	Recurrence   *MCPEventRecurrenceInput `json:"recurrence,omitempty" jsonschema:"Optional recurrence rules to create a recurring series (max 52 occurrences)"`
 }
 
@@ -171,6 +174,8 @@ type EventUpdateInput struct {
 	RsvpEnabled       *bool                     `json:"rsvpEnabled,omitempty"`
 	RsvpDeadline      *string                   `json:"rsvpDeadline,omitempty" jsonschema:"RSVP deadline in parish local wall-clock YYYY-MM-DDTHH:MM:SS or RFC3339 with explicit offset (never append Z to a local wall-clock time)"`
 	ClearRsvpDeadline *bool                     `json:"clearRsvpDeadline,omitempty"`
+	SetlistID         *string                   `json:"setlistId,omitempty" jsonschema:"Optional Cantus setlist UUID to attach"`
+	ClearSetlistID    *bool                     `json:"clearSetlistId,omitempty" jsonschema:"If true, unlink any attached Cantus setlist"`
 	Status            *string                   `json:"status,omitempty"`
 	Scope             string                    `json:"scope,omitempty" jsonschema:"Update scope for recurring events: single (default) or future"`
 }
@@ -371,6 +376,15 @@ func (f *Feature) mcpEventCreate(ctx context.Context, _ *mcp.CallToolRequest, in
 		placeID = &parsed
 	}
 
+	var setlistID *uuid.UUID
+	if in.SetlistID != nil && strings.TrimSpace(*in.SetlistID) != "" {
+		parsed, err := uuid.Parse(strings.TrimSpace(*in.SetlistID))
+		if err != nil {
+			return nil, MCPEvent{}, httpx.BadRequest("Invalid setlist ID.")
+		}
+		setlistID = &parsed
+	}
+
 	res, err := f.service.CreateEvent(ctx, p, domain.CreateEventRequest{
 		OrgID:        orgID,
 		Title:        in.Title,
@@ -388,6 +402,7 @@ func (f *Feature) mcpEventCreate(ctx context.Context, _ *mcp.CallToolRequest, in
 		Visibility:   in.Visibility,
 		RsvpEnabled:  in.RsvpEnabled,
 		RsvpDeadline: rsvpDeadline,
+		SetlistID:    setlistID,
 		Recurrence:   recurrence,
 	})
 	if err != nil {
@@ -424,8 +439,16 @@ func (f *Feature) mcpEventUpdate(ctx context.Context, _ *mcp.CallToolRequest, in
 		Visibility:        in.Visibility,
 		RsvpEnabled:       in.RsvpEnabled,
 		ClearRsvpDeadline: in.ClearRsvpDeadline,
+		ClearSetlistID:    in.ClearSetlistID,
 		Status:            in.Status,
 		Scope:             in.Scope,
+	}
+	if in.SetlistID != nil && strings.TrimSpace(*in.SetlistID) != "" {
+		parsed, err := uuid.Parse(strings.TrimSpace(*in.SetlistID))
+		if err != nil {
+			return nil, MCPEvent{}, httpx.BadRequest("Invalid setlist ID.")
+		}
+		req.SetlistID = &parsed
 	}
 	if in.PlaceID != nil && strings.TrimSpace(*in.PlaceID) != "" {
 		parsed, err := uuid.Parse(strings.TrimSpace(*in.PlaceID))
@@ -550,6 +573,11 @@ func toMCPEvent(e domain.EventResponse, loc *time.Location) MCPEvent {
 		s := e.OrgID.String()
 		orgID = &s
 	}
+	var setlistID *string
+	if e.SetlistID != nil {
+		s := e.SetlistID.String()
+		setlistID = &s
+	}
 	var deadline *string
 	if e.RsvpDeadline != nil {
 		s := e.RsvpDeadline.In(loc).Format(time.RFC3339)
@@ -625,6 +653,8 @@ func toMCPEvent(e domain.EventResponse, loc *time.Location) MCPEvent {
 		RecurrenceUntil:    recurrenceUntil,
 		SeriesIndex:        e.SeriesIndex,
 		SeriesCount:        e.SeriesCount,
+		SetlistID:          setlistID,
+		SetlistTitle:       e.SetlistTitle,
 		RsvpOpen:           e.RsvpOpen,
 		CanManage:          e.CanManage,
 		CanRsvp:            e.CanRsvp,

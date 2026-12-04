@@ -4,13 +4,11 @@ import { liturgiKeys } from "./keys";
 import type {
   ApproveLiturgiPenggantiRequest,
   CreateLiturgiJadwalRequest,
-  CreateLiturgiLaguRequest,
   CreateLiturgiPetugasRequest,
   RespondLiturgiPetugasMemberRequest,
   RespondLiturgiPetugasRequest,
   UpdateLiturgiBidangRequest,
   UpdateLiturgiJadwalRequest,
-  UpdateLiturgiLaguRequest,
   UpdateLiturgiPetugasRequest,
   UpsertEventRSVPRequest,
 } from "./types";
@@ -260,53 +258,6 @@ export function useApproveLiturgiPengganti(eventId: string) {
             body,
           },
         ),
-      ),
-    onSuccess: () => qc.invalidateQueries({ queryKey: liturgiKeys.all }),
-  });
-}
-
-export function useCreateLiturgiLagu(eventId: string) {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (body: CreateLiturgiLaguRequest) =>
-      unwrap(
-        api.POST("/liturgi/jadwal/{eventId}/lagu", {
-          params: { path: { eventId } },
-          body,
-        }),
-      ),
-    onSuccess: () => qc.invalidateQueries({ queryKey: liturgiKeys.all }),
-  });
-}
-
-export function useUpdateLiturgiLagu(eventId: string) {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({
-      laguId,
-      body,
-    }: {
-      laguId: string;
-      body: UpdateLiturgiLaguRequest;
-    }) =>
-      unwrap(
-        api.PATCH("/liturgi/jadwal/{eventId}/lagu/{laguId}", {
-          params: { path: { eventId, laguId } },
-          body,
-        }),
-      ),
-    onSuccess: () => qc.invalidateQueries({ queryKey: liturgiKeys.all }),
-  });
-}
-
-export function useDeleteLiturgiLagu(eventId: string) {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (laguId: string) =>
-      unwrapVoid(
-        api.DELETE("/liturgi/jadwal/{eventId}/lagu/{laguId}", {
-          params: { path: { eventId, laguId } },
-        }),
       ),
     onSuccess: () => qc.invalidateQueries({ queryKey: liturgiKeys.all }),
   });

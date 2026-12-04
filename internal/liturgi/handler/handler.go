@@ -50,10 +50,6 @@ func (h *Handler) Register(
 	liturgi.Put("/jadwal/:eventId/petugas/:petugasId/member-confirmation", h.RespondPetugasMember)
 	liturgi.Post("/jadwal/:eventId/petugas/:petugasId/approve-pengganti", h.ApprovePengganti)
 	liturgi.Delete("/jadwal/:eventId/petugas/:petugasId", h.DeletePetugas)
-
-	liturgi.Post("/jadwal/:eventId/lagu", h.CreateLagu)
-	liturgi.Patch("/jadwal/:eventId/lagu/:laguId", h.UpdateLagu)
-	liturgi.Delete("/jadwal/:eventId/lagu/:laguId", h.DeleteLagu)
 }
 
 // ListBidang returns all 6 liturgical bidang configurations for the active parish.
@@ -115,7 +111,7 @@ func (h *Handler) UpdateBidang(c fiber.Ctx) error {
 // SearchJadwal searches parish Mass schedules in the active parish.
 //
 //	@Summary		Search Mass schedules
-//	@Description	Searches parish-level Mass schedules (events with org_id=NULL and jenis=misa) with petugas and lagu lists.
+//	@Description	Searches parish-level Mass schedules (events with org_id=NULL and jenis=misa) with petugas lists.
 //	@ID				searchLiturgiJadwal
 //	@Tags			Liturgi
 //	@Accept			json
@@ -158,7 +154,7 @@ func (h *Handler) SearchJadwal(c fiber.Ctx) error {
 // GetJadwal returns a single parish Mass schedule by eventId.
 //
 //	@Summary		Get Mass schedule
-//	@Description	Returns a single parish-level Mass schedule with petugas, lagu, RSVP summary, and bidang permissions.
+//	@Description	Returns a single parish-level Mass schedule with petugas, RSVP summary, and bidang permissions.
 //	@ID				getLiturgiJadwal
 //	@Tags			Liturgi
 //	@Produce		json

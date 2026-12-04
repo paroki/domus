@@ -10,6 +10,7 @@ import type {
   UpdateCantusRequest,
   UpdateCantusSetlistItemRequest,
   UpdateCantusSetlistRequest,
+  UpdateEventRequest,
 } from "./types";
 
 export function useCreateCantus() {
@@ -214,6 +215,26 @@ export function useReorderCantusSetlistItems(setlistId: string) {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: cantusKeys.setlistDetail(setlistId) });
       qc.invalidateQueries({ queryKey: cantusKeys.setlistLists() });
+    },
+  });
+}
+
+export function useUpdateEventSetlist(eventId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (
+      body: Pick<UpdateEventRequest, "setlistId" | "clearSetlistId">,
+    ) =>
+      unwrap(
+        api.PATCH("/events/{id}", {
+          params: { path: { id: eventId } },
+          body,
+        }),
+      ),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: cantusKeys.setlistLists() });
+      qc.invalidateQueries({ queryKey: ["event", "detail", eventId] });
+      qc.invalidateQueries({ queryKey: ["event", "list"] });
     },
   });
 }

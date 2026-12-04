@@ -575,17 +575,24 @@ func TestNewEntClient_EventAndRSVPSchemas(t *testing.T) {
 	assert.Equal(t, 7, int(petugas.ID.Version()))
 	assert.Equal(t, parishEv.ID, petugas.EventID)
 
-	lagu, err := client.LiturgiLagu.Create().
+	setlist, err := client.CantusSetlist.Create().
 		SetParokiID(parokiID).
-		SetEventID(parishEv.ID).
+		SetTitle("Misa Minggu Biasa").
+		Save(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, 7, int(setlist.ID.Version()))
+
+	setlistItem, err := client.CantusSetlistItem.Create().
+		SetParokiID(parokiID).
+		SetSetlistID(setlist.ID).
 		SetUrutan(1).
-		SetBagian("Pembuka").
-		SetSumber("Puji Syukur").
-		SetNomor("319").
+		SetBagian("pembuka").
+		SetSumber("PS").
+		SetNomor("PS-319").
 		SetJudul("Tuhan, Kasihanilah Kami").
 		SetNadaDasar("G").
 		Save(ctx)
 	require.NoError(t, err)
-	assert.Equal(t, 7, int(lagu.ID.Version()))
-	assert.Equal(t, parishEv.ID, lagu.EventID)
+	assert.Equal(t, 7, int(setlistItem.ID.Version()))
+	assert.Equal(t, setlist.ID, setlistItem.SetlistID)
 }

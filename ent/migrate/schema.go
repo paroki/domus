@@ -338,86 +338,6 @@ var (
 			},
 		},
 	}
-	// DaftarLaguColumns holds the columns for the "daftar_lagu" table.
-	DaftarLaguColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeUUID},
-		{Name: "created_at", Type: field.TypeTime},
-		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
-		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
-		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
-		{Name: "paroki_id", Type: field.TypeUUID},
-		{Name: "org_id", Type: field.TypeUUID, Nullable: true},
-		{Name: "title", Type: field.TypeString},
-		{Name: "description", Type: field.TypeString, Nullable: true},
-	}
-	// DaftarLaguTable holds the schema information for the "daftar_lagu" table.
-	DaftarLaguTable = &schema.Table{
-		Name:       "daftar_lagu",
-		Columns:    DaftarLaguColumns,
-		PrimaryKey: []*schema.Column{DaftarLaguColumns[0]},
-		Indexes: []*schema.Index{
-			{
-				Name:    "daftarlagu_paroki_id_org_id",
-				Unique:  false,
-				Columns: []*schema.Column{DaftarLaguColumns[6], DaftarLaguColumns[7]},
-			},
-			{
-				Name:    "daftarlagu_paroki_id_created_at_id",
-				Unique:  false,
-				Columns: []*schema.Column{DaftarLaguColumns[6], DaftarLaguColumns[1], DaftarLaguColumns[0]},
-			},
-		},
-	}
-	// DaftarLaguItemsColumns holds the columns for the "daftar_lagu_items" table.
-	DaftarLaguItemsColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeUUID},
-		{Name: "created_at", Type: field.TypeTime},
-		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
-		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
-		{Name: "paroki_id", Type: field.TypeUUID},
-		{Name: "urutan", Type: field.TypeInt, Default: 0},
-		{Name: "bagian", Type: field.TypeString},
-		{Name: "cantus_id", Type: field.TypeUUID, Nullable: true},
-		{Name: "sumber", Type: field.TypeString, Nullable: true},
-		{Name: "nomor", Type: field.TypeString, Nullable: true},
-		{Name: "judul", Type: field.TypeString},
-		{Name: "nada_dasar", Type: field.TypeString, Nullable: true},
-		{Name: "note", Type: field.TypeString, Nullable: true},
-		{Name: "daftar_lagu_id", Type: field.TypeUUID},
-	}
-	// DaftarLaguItemsTable holds the schema information for the "daftar_lagu_items" table.
-	DaftarLaguItemsTable = &schema.Table{
-		Name:       "daftar_lagu_items",
-		Columns:    DaftarLaguItemsColumns,
-		PrimaryKey: []*schema.Column{DaftarLaguItemsColumns[0]},
-		ForeignKeys: []*schema.ForeignKey{
-			{
-				Symbol:     "daftar_lagu_items_daftar_lagu_items",
-				Columns:    []*schema.Column{DaftarLaguItemsColumns[14]},
-				RefColumns: []*schema.Column{DaftarLaguColumns[0]},
-				OnDelete:   schema.Cascade,
-			},
-		},
-		Indexes: []*schema.Index{
-			{
-				Name:    "daftarlaguitem_daftar_lagu_id_urutan",
-				Unique:  false,
-				Columns: []*schema.Column{DaftarLaguItemsColumns[14], DaftarLaguItemsColumns[6]},
-			},
-			{
-				Name:    "daftarlaguitem_paroki_id_daftar_lagu_id",
-				Unique:  false,
-				Columns: []*schema.Column{DaftarLaguItemsColumns[5], DaftarLaguItemsColumns[14]},
-			},
-			{
-				Name:    "daftarlaguitem_cantus_id",
-				Unique:  false,
-				Columns: []*schema.Column{DaftarLaguItemsColumns[8]},
-			},
-		},
-	}
 	// EventsColumns holds the columns for the "events" table.
 	EventsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
@@ -449,7 +369,7 @@ var (
 		{Name: "recurrence_until", Type: field.TypeTime, Nullable: true},
 		{Name: "series_index", Type: field.TypeInt, Nullable: true},
 		{Name: "series_count", Type: field.TypeInt, Nullable: true},
-		{Name: "daftar_lagu_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "setlist_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "place_id", Type: field.TypeUUID, Nullable: true},
 	}
 	// EventsTable holds the schema information for the "events" table.
@@ -494,7 +414,7 @@ var (
 				Columns: []*schema.Column{EventsColumns[7]},
 			},
 			{
-				Name:    "event_paroki_id_daftar_lagu_id",
+				Name:    "event_paroki_id_setlist_id",
 				Unique:  false,
 				Columns: []*schema.Column{EventsColumns[6], EventsColumns[29]},
 			},
@@ -1137,47 +1057,6 @@ var (
 				Name:    "liturgibidang_paroki_id_leader_user_id",
 				Unique:  false,
 				Columns: []*schema.Column{LiturgiBidangColumns[5], LiturgiBidangColumns[8]},
-			},
-		},
-	}
-	// LiturgiLaguColumns holds the columns for the "liturgi_lagu" table.
-	LiturgiLaguColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeUUID},
-		{Name: "created_at", Type: field.TypeTime},
-		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
-		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
-		{Name: "paroki_id", Type: field.TypeUUID},
-		{Name: "event_id", Type: field.TypeUUID},
-		{Name: "urutan", Type: field.TypeInt, Default: 0},
-		{Name: "bagian", Type: field.TypeString},
-		{Name: "cantus_id", Type: field.TypeUUID, Nullable: true},
-		{Name: "sumber", Type: field.TypeString, Nullable: true},
-		{Name: "nomor", Type: field.TypeString, Nullable: true},
-		{Name: "judul", Type: field.TypeString},
-		{Name: "nada_dasar", Type: field.TypeString, Nullable: true},
-		{Name: "note", Type: field.TypeString, Nullable: true},
-	}
-	// LiturgiLaguTable holds the schema information for the "liturgi_lagu" table.
-	LiturgiLaguTable = &schema.Table{
-		Name:       "liturgi_lagu",
-		Columns:    LiturgiLaguColumns,
-		PrimaryKey: []*schema.Column{LiturgiLaguColumns[0]},
-		Indexes: []*schema.Index{
-			{
-				Name:    "liturgilagu_event_id_urutan",
-				Unique:  false,
-				Columns: []*schema.Column{LiturgiLaguColumns[6], LiturgiLaguColumns[7]},
-			},
-			{
-				Name:    "liturgilagu_paroki_id_event_id",
-				Unique:  false,
-				Columns: []*schema.Column{LiturgiLaguColumns[5], LiturgiLaguColumns[6]},
-			},
-			{
-				Name:    "liturgilagu_cantus_id",
-				Unique:  false,
-				Columns: []*schema.Column{LiturgiLaguColumns[9]},
 			},
 		},
 	}
@@ -2570,8 +2449,6 @@ var (
 		CantusSetlistsTable,
 		CantusSetlistItemsTable,
 		AppCasbinRulesTable,
-		DaftarLaguTable,
-		DaftarLaguItemsTable,
 		EventsTable,
 		EventRsvpsTable,
 		RefKecamatanTable,
@@ -2584,7 +2461,6 @@ var (
 		RefKotaTable,
 		TenantLingkunganTable,
 		LiturgiBidangTable,
-		LiturgiLaguTable,
 		LiturgiPetugasTable,
 		LiturgiPetugasMemberConfirmationsTable,
 		RefLookupsTable,
@@ -2642,13 +2518,6 @@ func init() {
 	AppCasbinRulesTable.Annotation = &entsql.Annotation{
 		Table: "app_casbin_rules",
 	}
-	DaftarLaguTable.Annotation = &entsql.Annotation{
-		Table: "daftar_lagu",
-	}
-	DaftarLaguItemsTable.ForeignKeys[0].RefTable = DaftarLaguTable
-	DaftarLaguItemsTable.Annotation = &entsql.Annotation{
-		Table: "daftar_lagu_items",
-	}
 	EventsTable.Annotation = &entsql.Annotation{
 		Table: "events",
 	}
@@ -2699,9 +2568,6 @@ func init() {
 	}
 	LiturgiBidangTable.Annotation = &entsql.Annotation{
 		Table: "liturgi_bidang",
-	}
-	LiturgiLaguTable.Annotation = &entsql.Annotation{
-		Table: "liturgi_lagu",
 	}
 	LiturgiPetugasTable.Annotation = &entsql.Annotation{
 		Table: "liturgi_petugas",

@@ -14,8 +14,6 @@ import (
 	"github.com/paroki/domus/ent/cantussetlist"
 	"github.com/paroki/domus/ent/cantussetlistitem"
 	"github.com/paroki/domus/ent/casbinrule"
-	"github.com/paroki/domus/ent/daftarlagu"
-	"github.com/paroki/domus/ent/daftarlaguitem"
 	"github.com/paroki/domus/ent/event"
 	"github.com/paroki/domus/ent/eventrsvp"
 	"github.com/paroki/domus/ent/kecamatan"
@@ -28,7 +26,6 @@ import (
 	"github.com/paroki/domus/ent/kota"
 	"github.com/paroki/domus/ent/lingkungan"
 	"github.com/paroki/domus/ent/liturgibidang"
-	"github.com/paroki/domus/ent/liturgilagu"
 	"github.com/paroki/domus/ent/liturgipetugas"
 	"github.com/paroki/domus/ent/liturgipetugasmemberconfirmation"
 	"github.com/paroki/domus/ent/lookup"
@@ -331,68 +328,6 @@ func init() {
 	casbinruleDescID := casbinruleMixinFields0[0].Descriptor()
 	// casbinrule.DefaultID holds the default value on creation for the id field.
 	casbinrule.DefaultID = casbinruleDescID.Default.(func() uuid.UUID)
-	daftarlaguMixin := schema.DaftarLagu{}.Mixin()
-	daftarlaguMixinHooks1 := daftarlaguMixin[1].Hooks()
-	daftarlagu.Hooks[0] = daftarlaguMixinHooks1[0]
-	daftarlaguMixinFields0 := daftarlaguMixin[0].Fields()
-	_ = daftarlaguMixinFields0
-	daftarlaguMixinFields1 := daftarlaguMixin[1].Fields()
-	_ = daftarlaguMixinFields1
-	daftarlaguFields := schema.DaftarLagu{}.Fields()
-	_ = daftarlaguFields
-	// daftarlaguDescCreatedAt is the schema descriptor for created_at field.
-	daftarlaguDescCreatedAt := daftarlaguMixinFields1[0].Descriptor()
-	// daftarlagu.DefaultCreatedAt holds the default value on creation for the created_at field.
-	daftarlagu.DefaultCreatedAt = daftarlaguDescCreatedAt.Default.(func() time.Time)
-	// daftarlaguDescUpdatedAt is the schema descriptor for updated_at field.
-	daftarlaguDescUpdatedAt := daftarlaguMixinFields1[1].Descriptor()
-	// daftarlagu.DefaultUpdatedAt holds the default value on creation for the updated_at field.
-	daftarlagu.DefaultUpdatedAt = daftarlaguDescUpdatedAt.Default.(func() time.Time)
-	// daftarlagu.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
-	daftarlagu.UpdateDefaultUpdatedAt = daftarlaguDescUpdatedAt.UpdateDefault.(func() time.Time)
-	// daftarlaguDescTitle is the schema descriptor for title field.
-	daftarlaguDescTitle := daftarlaguFields[2].Descriptor()
-	// daftarlagu.TitleValidator is a validator for the "title" field. It is called by the builders before save.
-	daftarlagu.TitleValidator = daftarlaguDescTitle.Validators[0].(func(string) error)
-	// daftarlaguDescID is the schema descriptor for id field.
-	daftarlaguDescID := daftarlaguMixinFields0[0].Descriptor()
-	// daftarlagu.DefaultID holds the default value on creation for the id field.
-	daftarlagu.DefaultID = daftarlaguDescID.Default.(func() uuid.UUID)
-	daftarlaguitemMixin := schema.DaftarLaguItem{}.Mixin()
-	daftarlaguitemMixinHooks1 := daftarlaguitemMixin[1].Hooks()
-	daftarlaguitem.Hooks[0] = daftarlaguitemMixinHooks1[0]
-	daftarlaguitemMixinFields0 := daftarlaguitemMixin[0].Fields()
-	_ = daftarlaguitemMixinFields0
-	daftarlaguitemMixinFields1 := daftarlaguitemMixin[1].Fields()
-	_ = daftarlaguitemMixinFields1
-	daftarlaguitemFields := schema.DaftarLaguItem{}.Fields()
-	_ = daftarlaguitemFields
-	// daftarlaguitemDescCreatedAt is the schema descriptor for created_at field.
-	daftarlaguitemDescCreatedAt := daftarlaguitemMixinFields1[0].Descriptor()
-	// daftarlaguitem.DefaultCreatedAt holds the default value on creation for the created_at field.
-	daftarlaguitem.DefaultCreatedAt = daftarlaguitemDescCreatedAt.Default.(func() time.Time)
-	// daftarlaguitemDescUpdatedAt is the schema descriptor for updated_at field.
-	daftarlaguitemDescUpdatedAt := daftarlaguitemMixinFields1[1].Descriptor()
-	// daftarlaguitem.DefaultUpdatedAt holds the default value on creation for the updated_at field.
-	daftarlaguitem.DefaultUpdatedAt = daftarlaguitemDescUpdatedAt.Default.(func() time.Time)
-	// daftarlaguitem.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
-	daftarlaguitem.UpdateDefaultUpdatedAt = daftarlaguitemDescUpdatedAt.UpdateDefault.(func() time.Time)
-	// daftarlaguitemDescUrutan is the schema descriptor for urutan field.
-	daftarlaguitemDescUrutan := daftarlaguitemFields[2].Descriptor()
-	// daftarlaguitem.DefaultUrutan holds the default value on creation for the urutan field.
-	daftarlaguitem.DefaultUrutan = daftarlaguitemDescUrutan.Default.(int)
-	// daftarlaguitemDescBagian is the schema descriptor for bagian field.
-	daftarlaguitemDescBagian := daftarlaguitemFields[3].Descriptor()
-	// daftarlaguitem.BagianValidator is a validator for the "bagian" field. It is called by the builders before save.
-	daftarlaguitem.BagianValidator = daftarlaguitemDescBagian.Validators[0].(func(string) error)
-	// daftarlaguitemDescJudul is the schema descriptor for judul field.
-	daftarlaguitemDescJudul := daftarlaguitemFields[7].Descriptor()
-	// daftarlaguitem.JudulValidator is a validator for the "judul" field. It is called by the builders before save.
-	daftarlaguitem.JudulValidator = daftarlaguitemDescJudul.Validators[0].(func(string) error)
-	// daftarlaguitemDescID is the schema descriptor for id field.
-	daftarlaguitemDescID := daftarlaguitemMixinFields0[0].Descriptor()
-	// daftarlaguitem.DefaultID holds the default value on creation for the id field.
-	daftarlaguitem.DefaultID = daftarlaguitemDescID.Default.(func() uuid.UUID)
 	eventMixin := schema.Event{}.Mixin()
 	eventMixinHooks1 := eventMixin[1].Hooks()
 	event.Hooks[0] = eventMixinHooks1[0]
@@ -831,41 +766,6 @@ func init() {
 	liturgibidangDescID := liturgibidangMixinFields0[0].Descriptor()
 	// liturgibidang.DefaultID holds the default value on creation for the id field.
 	liturgibidang.DefaultID = liturgibidangDescID.Default.(func() uuid.UUID)
-	liturgilaguMixin := schema.LiturgiLagu{}.Mixin()
-	liturgilaguMixinHooks1 := liturgilaguMixin[1].Hooks()
-	liturgilagu.Hooks[0] = liturgilaguMixinHooks1[0]
-	liturgilaguMixinFields0 := liturgilaguMixin[0].Fields()
-	_ = liturgilaguMixinFields0
-	liturgilaguMixinFields1 := liturgilaguMixin[1].Fields()
-	_ = liturgilaguMixinFields1
-	liturgilaguFields := schema.LiturgiLagu{}.Fields()
-	_ = liturgilaguFields
-	// liturgilaguDescCreatedAt is the schema descriptor for created_at field.
-	liturgilaguDescCreatedAt := liturgilaguMixinFields1[0].Descriptor()
-	// liturgilagu.DefaultCreatedAt holds the default value on creation for the created_at field.
-	liturgilagu.DefaultCreatedAt = liturgilaguDescCreatedAt.Default.(func() time.Time)
-	// liturgilaguDescUpdatedAt is the schema descriptor for updated_at field.
-	liturgilaguDescUpdatedAt := liturgilaguMixinFields1[1].Descriptor()
-	// liturgilagu.DefaultUpdatedAt holds the default value on creation for the updated_at field.
-	liturgilagu.DefaultUpdatedAt = liturgilaguDescUpdatedAt.Default.(func() time.Time)
-	// liturgilagu.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
-	liturgilagu.UpdateDefaultUpdatedAt = liturgilaguDescUpdatedAt.UpdateDefault.(func() time.Time)
-	// liturgilaguDescUrutan is the schema descriptor for urutan field.
-	liturgilaguDescUrutan := liturgilaguFields[2].Descriptor()
-	// liturgilagu.DefaultUrutan holds the default value on creation for the urutan field.
-	liturgilagu.DefaultUrutan = liturgilaguDescUrutan.Default.(int)
-	// liturgilaguDescBagian is the schema descriptor for bagian field.
-	liturgilaguDescBagian := liturgilaguFields[3].Descriptor()
-	// liturgilagu.BagianValidator is a validator for the "bagian" field. It is called by the builders before save.
-	liturgilagu.BagianValidator = liturgilaguDescBagian.Validators[0].(func(string) error)
-	// liturgilaguDescJudul is the schema descriptor for judul field.
-	liturgilaguDescJudul := liturgilaguFields[7].Descriptor()
-	// liturgilagu.JudulValidator is a validator for the "judul" field. It is called by the builders before save.
-	liturgilagu.JudulValidator = liturgilaguDescJudul.Validators[0].(func(string) error)
-	// liturgilaguDescID is the schema descriptor for id field.
-	liturgilaguDescID := liturgilaguMixinFields0[0].Descriptor()
-	// liturgilagu.DefaultID holds the default value on creation for the id field.
-	liturgilagu.DefaultID = liturgilaguDescID.Default.(func() uuid.UUID)
 	liturgipetugasMixin := schema.LiturgiPetugas{}.Mixin()
 	liturgipetugasMixinHooks1 := liturgipetugasMixin[1].Hooks()
 	liturgipetugas.Hooks[0] = liturgipetugasMixinHooks1[0]

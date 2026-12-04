@@ -16,8 +16,8 @@ Delegate domain tasks to the right specialist sub-agent:
 - **mikael**: all parish and organization events, schedules (including `misa` schedules as events), and RSVP management (`event_*`).
 - **rafael**: parish organizations & memberships (`org_*`), clergy (`klerus_*`) directory and assignments (`penugasan`), territorial workspace (`tenant_*`), reference master data (`ref_*`), and user directory (`user_*`).
 - **yosef**: Buku Induk Keluarga & Data Umat — read-only parishioner (`umat`) and family (`keluarga`) registry plus territorial lookups (`umat_*`, read-only `tenant_*`/`ref_get_paroki`).
-- **gregorius**: Koordinator Liturgi & liturgical ministry (`petugas`) coordination — duty rosters (`tugas`), confirmations/substitutes (`pengganti`), and `misa` records when `petugas` or `lagu` coordination is involved (`liturgi_*` except `liturgi_set_lagu`).
-- **sesilia**: Musik & Lagu Liturgi — `cantus` catalog, PDF `partitur` extraction, and liturgical song (`lagu`) assignments (`cantus_*`, `liturgi_list_misa`, `liturgi_set_lagu`).
+- **gregorius**: Koordinator Liturgi & liturgical ministry (`petugas`) coordination — duty rosters (`tugas`), confirmations/substitutes (`pengganti`), and `misa` schedules (`liturgi_*`, including attaching `setlistId` via `liturgi_create_misa` / `liturgi_update_misa`).
+- **sesilia**: Musik & Lagu Liturgi — `cantus` catalog, PDF `partitur` extraction, and parish/choir song setlists (`cantus_*`, `cantus_setlist_*`, `liturgi_list_misa`).
 
 ## Delegation & Efficiency Rules
 

@@ -28,10 +28,6 @@ type Tx struct {
 	CantusSetlistItem *CantusSetlistItemClient
 	// CasbinRule is the client for interacting with the CasbinRule builders.
 	CasbinRule *CasbinRuleClient
-	// DaftarLagu is the client for interacting with the DaftarLagu builders.
-	DaftarLagu *DaftarLaguClient
-	// DaftarLaguItem is the client for interacting with the DaftarLaguItem builders.
-	DaftarLaguItem *DaftarLaguItemClient
 	// Event is the client for interacting with the Event builders.
 	Event *EventClient
 	// EventRSVP is the client for interacting with the EventRSVP builders.
@@ -56,8 +52,6 @@ type Tx struct {
 	Lingkungan *LingkunganClient
 	// LiturgiBidang is the client for interacting with the LiturgiBidang builders.
 	LiturgiBidang *LiturgiBidangClient
-	// LiturgiLagu is the client for interacting with the LiturgiLagu builders.
-	LiturgiLagu *LiturgiLaguClient
 	// LiturgiPetugas is the client for interacting with the LiturgiPetugas builders.
 	LiturgiPetugas *LiturgiPetugasClient
 	// LiturgiPetugasMemberConfirmation is the client for interacting with the LiturgiPetugasMemberConfirmation builders.
@@ -247,8 +241,6 @@ func (tx *Tx) init() {
 	tx.CantusSetlist = NewCantusSetlistClient(tx.config)
 	tx.CantusSetlistItem = NewCantusSetlistItemClient(tx.config)
 	tx.CasbinRule = NewCasbinRuleClient(tx.config)
-	tx.DaftarLagu = NewDaftarLaguClient(tx.config)
-	tx.DaftarLaguItem = NewDaftarLaguItemClient(tx.config)
 	tx.Event = NewEventClient(tx.config)
 	tx.EventRSVP = NewEventRSVPClient(tx.config)
 	tx.Kecamatan = NewKecamatanClient(tx.config)
@@ -261,7 +253,6 @@ func (tx *Tx) init() {
 	tx.Kota = NewKotaClient(tx.config)
 	tx.Lingkungan = NewLingkunganClient(tx.config)
 	tx.LiturgiBidang = NewLiturgiBidangClient(tx.config)
-	tx.LiturgiLagu = NewLiturgiLaguClient(tx.config)
 	tx.LiturgiPetugas = NewLiturgiPetugasClient(tx.config)
 	tx.LiturgiPetugasMemberConfirmation = NewLiturgiPetugasMemberConfirmationClient(tx.config)
 	tx.Lookup = NewLookupClient(tx.config)

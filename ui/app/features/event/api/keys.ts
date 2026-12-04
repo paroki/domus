@@ -11,7 +11,7 @@ export const eventKeys = {
     [...eventKeys.all, "rsvps", eventId, params ?? {}] as const,
   orgs: () => [...eventKeys.all, "orgs"] as const,
   paroki: () => [...eventKeys.all, "paroki"] as const,
-  daftarLaguList: () => [...eventKeys.all, "daftar-lagu-list"] as const,
+  setlistOptions: () => [...eventKeys.all, "setlist-options"] as const,
   eventTypes: () => [...eventKeys.all, "event-types"] as const,
   eventRoles: () => [...eventKeys.all, "event-roles"] as const,
   eventSongParts: () => [...eventKeys.all, "event-song-parts"] as const,

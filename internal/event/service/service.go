@@ -98,21 +98,22 @@ type Config struct {
 
 // Service implements business logic for parish and organizational events.
 type Service struct {
-	repo              *repo.Repository
-	enforcer          *authz.Enforcer
-	orgs              OrgReader
-	parokis           ParokiReader
-	places            PlaceReader
-	notifier          Notifier
-	liturgiRecipients func(ctx context.Context, eventID uuid.UUID) ([]uuid.UUID, error)
-	daftarLaguReader  func(ctx context.Context, parokiID, daftarLaguID uuid.UUID) (string, error)
-	s3Mu              sync.RWMutex
-	s3Client          *s3x.Client
-	cfg               Config
-	publicURL         string
-	orgSendDelay      time.Duration
-	lastOrgCleanupMu  sync.Mutex
-	lastOrgCleanup    time.Time
+	repo               *repo.Repository
+	enforcer           *authz.Enforcer
+	orgs               OrgReader
+	parokis            ParokiReader
+	places             PlaceReader
+	notifier           Notifier
+	liturgiRecipients  func(ctx context.Context, eventID uuid.UUID) ([]uuid.UUID, error)
+	setlistReader      func(ctx context.Context, parokiID, setlistID uuid.UUID) (string, error)
+	musicLeaderChecker func(ctx context.Context, p authx.Principal) (bool, error)
+	s3Mu               sync.RWMutex
+	s3Client           *s3x.Client
+	cfg                Config
+	publicURL          string
+	orgSendDelay       time.Duration
+	lastOrgCleanupMu   sync.Mutex
+	lastOrgCleanup     time.Time
 }
 
 // SetPublicURL sets the public base URL used in event reminder RSVP links.
@@ -135,9 +136,14 @@ func (s *Service) SetLiturgiRecipientReader(fn func(ctx context.Context, eventID
 	s.liturgiRecipients = fn
 }
 
-// SetDaftarLaguReader wires a callback validating a daftarLaguId in parokiID and returning its title.
-func (s *Service) SetDaftarLaguReader(fn func(ctx context.Context, parokiID, daftarLaguID uuid.UUID) (string, error)) {
-	s.daftarLaguReader = fn
+// SetSetlistReader wires a callback validating a setlistId in parokiID and returning its title.
+func (s *Service) SetSetlistReader(fn func(ctx context.Context, parokiID, setlistID uuid.UUID) (string, error)) {
+	s.setlistReader = fn
+}
+
+// SetMusicLeaderChecker wires a callback reporting whether a user can manage music/setlists for parish Masses.
+func (s *Service) SetMusicLeaderChecker(fn func(ctx context.Context, p authx.Principal) (bool, error)) {
+	s.musicLeaderChecker = fn
 }
 
 // SetPlaceReader wires the PlaceReader used to validate and resolve linked places.

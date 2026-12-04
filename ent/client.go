@@ -24,8 +24,6 @@ import (
 	"github.com/paroki/domus/ent/cantussetlist"
 	"github.com/paroki/domus/ent/cantussetlistitem"
 	"github.com/paroki/domus/ent/casbinrule"
-	"github.com/paroki/domus/ent/daftarlagu"
-	"github.com/paroki/domus/ent/daftarlaguitem"
 	"github.com/paroki/domus/ent/event"
 	"github.com/paroki/domus/ent/eventrsvp"
 	"github.com/paroki/domus/ent/kecamatan"
@@ -38,7 +36,6 @@ import (
 	"github.com/paroki/domus/ent/kota"
 	"github.com/paroki/domus/ent/lingkungan"
 	"github.com/paroki/domus/ent/liturgibidang"
-	"github.com/paroki/domus/ent/liturgilagu"
 	"github.com/paroki/domus/ent/liturgipetugas"
 	"github.com/paroki/domus/ent/liturgipetugasmemberconfirmation"
 	"github.com/paroki/domus/ent/lookup"
@@ -87,10 +84,6 @@ type Client struct {
 	CantusSetlistItem *CantusSetlistItemClient
 	// CasbinRule is the client for interacting with the CasbinRule builders.
 	CasbinRule *CasbinRuleClient
-	// DaftarLagu is the client for interacting with the DaftarLagu builders.
-	DaftarLagu *DaftarLaguClient
-	// DaftarLaguItem is the client for interacting with the DaftarLaguItem builders.
-	DaftarLaguItem *DaftarLaguItemClient
 	// Event is the client for interacting with the Event builders.
 	Event *EventClient
 	// EventRSVP is the client for interacting with the EventRSVP builders.
@@ -115,8 +108,6 @@ type Client struct {
 	Lingkungan *LingkunganClient
 	// LiturgiBidang is the client for interacting with the LiturgiBidang builders.
 	LiturgiBidang *LiturgiBidangClient
-	// LiturgiLagu is the client for interacting with the LiturgiLagu builders.
-	LiturgiLagu *LiturgiLaguClient
 	// LiturgiPetugas is the client for interacting with the LiturgiPetugas builders.
 	LiturgiPetugas *LiturgiPetugasClient
 	// LiturgiPetugasMemberConfirmation is the client for interacting with the LiturgiPetugasMemberConfirmation builders.
@@ -186,8 +177,6 @@ func (c *Client) init() {
 	c.CantusSetlist = NewCantusSetlistClient(c.config)
 	c.CantusSetlistItem = NewCantusSetlistItemClient(c.config)
 	c.CasbinRule = NewCasbinRuleClient(c.config)
-	c.DaftarLagu = NewDaftarLaguClient(c.config)
-	c.DaftarLaguItem = NewDaftarLaguItemClient(c.config)
 	c.Event = NewEventClient(c.config)
 	c.EventRSVP = NewEventRSVPClient(c.config)
 	c.Kecamatan = NewKecamatanClient(c.config)
@@ -200,7 +189,6 @@ func (c *Client) init() {
 	c.Kota = NewKotaClient(c.config)
 	c.Lingkungan = NewLingkunganClient(c.config)
 	c.LiturgiBidang = NewLiturgiBidangClient(c.config)
-	c.LiturgiLagu = NewLiturgiLaguClient(c.config)
 	c.LiturgiPetugas = NewLiturgiPetugasClient(c.config)
 	c.LiturgiPetugasMemberConfirmation = NewLiturgiPetugasMemberConfirmationClient(c.config)
 	c.Lookup = NewLookupClient(c.config)
@@ -326,8 +314,6 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		CantusSetlist:                    NewCantusSetlistClient(cfg),
 		CantusSetlistItem:                NewCantusSetlistItemClient(cfg),
 		CasbinRule:                       NewCasbinRuleClient(cfg),
-		DaftarLagu:                       NewDaftarLaguClient(cfg),
-		DaftarLaguItem:                   NewDaftarLaguItemClient(cfg),
 		Event:                            NewEventClient(cfg),
 		EventRSVP:                        NewEventRSVPClient(cfg),
 		Kecamatan:                        NewKecamatanClient(cfg),
@@ -340,7 +326,6 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		Kota:                             NewKotaClient(cfg),
 		Lingkungan:                       NewLingkunganClient(cfg),
 		LiturgiBidang:                    NewLiturgiBidangClient(cfg),
-		LiturgiLagu:                      NewLiturgiLaguClient(cfg),
 		LiturgiPetugas:                   NewLiturgiPetugasClient(cfg),
 		LiturgiPetugasMemberConfirmation: NewLiturgiPetugasMemberConfirmationClient(cfg),
 		Lookup:                           NewLookupClient(cfg),
@@ -393,8 +378,6 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		CantusSetlist:                    NewCantusSetlistClient(cfg),
 		CantusSetlistItem:                NewCantusSetlistItemClient(cfg),
 		CasbinRule:                       NewCasbinRuleClient(cfg),
-		DaftarLagu:                       NewDaftarLaguClient(cfg),
-		DaftarLaguItem:                   NewDaftarLaguItemClient(cfg),
 		Event:                            NewEventClient(cfg),
 		EventRSVP:                        NewEventRSVPClient(cfg),
 		Kecamatan:                        NewKecamatanClient(cfg),
@@ -407,7 +390,6 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		Kota:                             NewKotaClient(cfg),
 		Lingkungan:                       NewLingkunganClient(cfg),
 		LiturgiBidang:                    NewLiturgiBidangClient(cfg),
-		LiturgiLagu:                      NewLiturgiLaguClient(cfg),
 		LiturgiPetugas:                   NewLiturgiPetugasClient(cfg),
 		LiturgiPetugasMemberConfirmation: NewLiturgiPetugasMemberConfirmationClient(cfg),
 		Lookup:                           NewLookupClient(cfg),
@@ -463,10 +445,9 @@ func (c *Client) Close() error {
 func (c *Client) Use(hooks ...Hook) {
 	for _, n := range []interface{ Use(...Hook) }{
 		c.AgentMemory, c.AgentMessage, c.AgentProvider, c.AgentSession, c.Cantus,
-		c.CantusSetlist, c.CantusSetlistItem, c.CasbinRule, c.DaftarLagu,
-		c.DaftarLaguItem, c.Event, c.EventRSVP, c.Kecamatan, c.Keluarga, c.Kelurahan,
-		c.Keuskupan, c.Kevikepan, c.Klerus, c.KlerusPenugasan, c.Kota, c.Lingkungan,
-		c.LiturgiBidang, c.LiturgiLagu, c.LiturgiPetugas,
+		c.CantusSetlist, c.CantusSetlistItem, c.CasbinRule, c.Event, c.EventRSVP,
+		c.Kecamatan, c.Keluarga, c.Kelurahan, c.Keuskupan, c.Kevikepan, c.Klerus,
+		c.KlerusPenugasan, c.Kota, c.Lingkungan, c.LiturgiBidang, c.LiturgiPetugas,
 		c.LiturgiPetugasMemberConfirmation, c.Lookup, c.OrgInvite, c.OrgJabatan,
 		c.OrgMember, c.OrgNotificationLog, c.OrgPeriode, c.Organization, c.Paroki,
 		c.Place, c.Setting, c.Tenant, c.TenantMember, c.Umat, c.UmatDokumen,
@@ -482,10 +463,9 @@ func (c *Client) Use(hooks ...Hook) {
 func (c *Client) Intercept(interceptors ...Interceptor) {
 	for _, n := range []interface{ Intercept(...Interceptor) }{
 		c.AgentMemory, c.AgentMessage, c.AgentProvider, c.AgentSession, c.Cantus,
-		c.CantusSetlist, c.CantusSetlistItem, c.CasbinRule, c.DaftarLagu,
-		c.DaftarLaguItem, c.Event, c.EventRSVP, c.Kecamatan, c.Keluarga, c.Kelurahan,
-		c.Keuskupan, c.Kevikepan, c.Klerus, c.KlerusPenugasan, c.Kota, c.Lingkungan,
-		c.LiturgiBidang, c.LiturgiLagu, c.LiturgiPetugas,
+		c.CantusSetlist, c.CantusSetlistItem, c.CasbinRule, c.Event, c.EventRSVP,
+		c.Kecamatan, c.Keluarga, c.Kelurahan, c.Keuskupan, c.Kevikepan, c.Klerus,
+		c.KlerusPenugasan, c.Kota, c.Lingkungan, c.LiturgiBidang, c.LiturgiPetugas,
 		c.LiturgiPetugasMemberConfirmation, c.Lookup, c.OrgInvite, c.OrgJabatan,
 		c.OrgMember, c.OrgNotificationLog, c.OrgPeriode, c.Organization, c.Paroki,
 		c.Place, c.Setting, c.Tenant, c.TenantMember, c.Umat, c.UmatDokumen,
@@ -515,10 +495,6 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.CantusSetlistItem.mutate(ctx, m)
 	case *CasbinRuleMutation:
 		return c.CasbinRule.mutate(ctx, m)
-	case *DaftarLaguMutation:
-		return c.DaftarLagu.mutate(ctx, m)
-	case *DaftarLaguItemMutation:
-		return c.DaftarLaguItem.mutate(ctx, m)
 	case *EventMutation:
 		return c.Event.mutate(ctx, m)
 	case *EventRSVPMutation:
@@ -543,8 +519,6 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.Lingkungan.mutate(ctx, m)
 	case *LiturgiBidangMutation:
 		return c.LiturgiBidang.mutate(ctx, m)
-	case *LiturgiLaguMutation:
-		return c.LiturgiLagu.mutate(ctx, m)
 	case *LiturgiPetugasMutation:
 		return c.LiturgiPetugas.mutate(ctx, m)
 	case *LiturgiPetugasMemberConfirmationMutation:
@@ -1796,306 +1770,6 @@ func (c *CasbinRuleClient) mutate(ctx context.Context, m *CasbinRuleMutation) (V
 		return (&CasbinRuleDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown CasbinRule mutation op: %q", m.Op())
-	}
-}
-
-// DaftarLaguClient is a client for the DaftarLagu schema.
-type DaftarLaguClient struct {
-	config
-}
-
-// NewDaftarLaguClient returns a client for the DaftarLagu from the given config.
-func NewDaftarLaguClient(c config) *DaftarLaguClient {
-	return &DaftarLaguClient{config: c}
-}
-
-// Use adds a list of mutation hooks to the hooks stack.
-// A call to `Use(f, g, h)` equals to `daftarlagu.Hooks(f(g(h())))`.
-func (c *DaftarLaguClient) Use(hooks ...Hook) {
-	c.hooks.DaftarLagu = append(c.hooks.DaftarLagu, hooks...)
-}
-
-// Intercept adds a list of query interceptors to the interceptors stack.
-// A call to `Intercept(f, g, h)` equals to `daftarlagu.Intercept(f(g(h())))`.
-func (c *DaftarLaguClient) Intercept(interceptors ...Interceptor) {
-	c.inters.DaftarLagu = append(c.inters.DaftarLagu, interceptors...)
-}
-
-// Create returns a builder for creating a DaftarLagu entity.
-func (c *DaftarLaguClient) Create() *DaftarLaguCreate {
-	mutation := newDaftarLaguMutation(c.config, OpCreate)
-	return &DaftarLaguCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// CreateBulk returns a builder for creating a bulk of DaftarLagu entities.
-func (c *DaftarLaguClient) CreateBulk(builders ...*DaftarLaguCreate) *DaftarLaguCreateBulk {
-	return &DaftarLaguCreateBulk{config: c.config, builders: builders}
-}
-
-// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
-// a builder and applies setFunc on it.
-func (c *DaftarLaguClient) MapCreateBulk(slice any, setFunc func(*DaftarLaguCreate, int)) *DaftarLaguCreateBulk {
-	rv := reflect.ValueOf(slice)
-	if rv.Kind() != reflect.Slice {
-		return &DaftarLaguCreateBulk{err: fmt.Errorf("calling to DaftarLaguClient.MapCreateBulk with wrong type %T, need slice", slice)}
-	}
-	builders := make([]*DaftarLaguCreate, rv.Len())
-	for i := 0; i < rv.Len(); i++ {
-		builders[i] = c.Create()
-		setFunc(builders[i], i)
-	}
-	return &DaftarLaguCreateBulk{config: c.config, builders: builders}
-}
-
-// Update returns an update builder for DaftarLagu.
-func (c *DaftarLaguClient) Update() *DaftarLaguUpdate {
-	mutation := newDaftarLaguMutation(c.config, OpUpdate)
-	return &DaftarLaguUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOne returns an update builder for the given entity.
-func (c *DaftarLaguClient) UpdateOne(_m *DaftarLagu) *DaftarLaguUpdateOne {
-	mutation := newDaftarLaguMutation(c.config, OpUpdateOne, withDaftarLagu(_m))
-	return &DaftarLaguUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOneID returns an update builder for the given id.
-func (c *DaftarLaguClient) UpdateOneID(id uuid.UUID) *DaftarLaguUpdateOne {
-	mutation := newDaftarLaguMutation(c.config, OpUpdateOne, withDaftarLaguID(id))
-	return &DaftarLaguUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// Delete returns a delete builder for DaftarLagu.
-func (c *DaftarLaguClient) Delete() *DaftarLaguDelete {
-	mutation := newDaftarLaguMutation(c.config, OpDelete)
-	return &DaftarLaguDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// DeleteOne returns a builder for deleting the given entity.
-func (c *DaftarLaguClient) DeleteOne(_m *DaftarLagu) *DaftarLaguDeleteOne {
-	return c.DeleteOneID(_m.ID)
-}
-
-// DeleteOneID returns a builder for deleting the given entity by its id.
-func (c *DaftarLaguClient) DeleteOneID(id uuid.UUID) *DaftarLaguDeleteOne {
-	builder := c.Delete().Where(daftarlagu.ID(id))
-	builder.mutation.id = &id
-	builder.mutation.op = OpDeleteOne
-	return &DaftarLaguDeleteOne{builder}
-}
-
-// Query returns a query builder for DaftarLagu.
-func (c *DaftarLaguClient) Query() *DaftarLaguQuery {
-	return &DaftarLaguQuery{
-		config: c.config,
-		ctx:    &QueryContext{Type: TypeDaftarLagu},
-		inters: c.Interceptors(),
-	}
-}
-
-// Get returns a DaftarLagu entity by its id.
-func (c *DaftarLaguClient) Get(ctx context.Context, id uuid.UUID) (*DaftarLagu, error) {
-	return c.Query().Where(daftarlagu.ID(id)).Only(ctx)
-}
-
-// GetX is like Get, but panics if an error occurs.
-func (c *DaftarLaguClient) GetX(ctx context.Context, id uuid.UUID) *DaftarLagu {
-	obj, err := c.Get(ctx, id)
-	if err != nil {
-		panic(err)
-	}
-	return obj
-}
-
-// QueryItems queries the items edge of a DaftarLagu.
-func (c *DaftarLaguClient) QueryItems(_m *DaftarLagu) *DaftarLaguItemQuery {
-	query := (&DaftarLaguItemClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(daftarlagu.Table, daftarlagu.FieldID, id),
-			sqlgraph.To(daftarlaguitem.Table, daftarlaguitem.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, daftarlagu.ItemsTable, daftarlagu.ItemsColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// Hooks returns the client hooks.
-func (c *DaftarLaguClient) Hooks() []Hook {
-	hooks := c.hooks.DaftarLagu
-	return append(hooks[:len(hooks):len(hooks)], daftarlagu.Hooks[:]...)
-}
-
-// Interceptors returns the client interceptors.
-func (c *DaftarLaguClient) Interceptors() []Interceptor {
-	return c.inters.DaftarLagu
-}
-
-func (c *DaftarLaguClient) mutate(ctx context.Context, m *DaftarLaguMutation) (Value, error) {
-	switch m.Op() {
-	case OpCreate:
-		return (&DaftarLaguCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdate:
-		return (&DaftarLaguUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdateOne:
-		return (&DaftarLaguUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpDelete, OpDeleteOne:
-		return (&DaftarLaguDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
-	default:
-		return nil, fmt.Errorf("ent: unknown DaftarLagu mutation op: %q", m.Op())
-	}
-}
-
-// DaftarLaguItemClient is a client for the DaftarLaguItem schema.
-type DaftarLaguItemClient struct {
-	config
-}
-
-// NewDaftarLaguItemClient returns a client for the DaftarLaguItem from the given config.
-func NewDaftarLaguItemClient(c config) *DaftarLaguItemClient {
-	return &DaftarLaguItemClient{config: c}
-}
-
-// Use adds a list of mutation hooks to the hooks stack.
-// A call to `Use(f, g, h)` equals to `daftarlaguitem.Hooks(f(g(h())))`.
-func (c *DaftarLaguItemClient) Use(hooks ...Hook) {
-	c.hooks.DaftarLaguItem = append(c.hooks.DaftarLaguItem, hooks...)
-}
-
-// Intercept adds a list of query interceptors to the interceptors stack.
-// A call to `Intercept(f, g, h)` equals to `daftarlaguitem.Intercept(f(g(h())))`.
-func (c *DaftarLaguItemClient) Intercept(interceptors ...Interceptor) {
-	c.inters.DaftarLaguItem = append(c.inters.DaftarLaguItem, interceptors...)
-}
-
-// Create returns a builder for creating a DaftarLaguItem entity.
-func (c *DaftarLaguItemClient) Create() *DaftarLaguItemCreate {
-	mutation := newDaftarLaguItemMutation(c.config, OpCreate)
-	return &DaftarLaguItemCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// CreateBulk returns a builder for creating a bulk of DaftarLaguItem entities.
-func (c *DaftarLaguItemClient) CreateBulk(builders ...*DaftarLaguItemCreate) *DaftarLaguItemCreateBulk {
-	return &DaftarLaguItemCreateBulk{config: c.config, builders: builders}
-}
-
-// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
-// a builder and applies setFunc on it.
-func (c *DaftarLaguItemClient) MapCreateBulk(slice any, setFunc func(*DaftarLaguItemCreate, int)) *DaftarLaguItemCreateBulk {
-	rv := reflect.ValueOf(slice)
-	if rv.Kind() != reflect.Slice {
-		return &DaftarLaguItemCreateBulk{err: fmt.Errorf("calling to DaftarLaguItemClient.MapCreateBulk with wrong type %T, need slice", slice)}
-	}
-	builders := make([]*DaftarLaguItemCreate, rv.Len())
-	for i := 0; i < rv.Len(); i++ {
-		builders[i] = c.Create()
-		setFunc(builders[i], i)
-	}
-	return &DaftarLaguItemCreateBulk{config: c.config, builders: builders}
-}
-
-// Update returns an update builder for DaftarLaguItem.
-func (c *DaftarLaguItemClient) Update() *DaftarLaguItemUpdate {
-	mutation := newDaftarLaguItemMutation(c.config, OpUpdate)
-	return &DaftarLaguItemUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOne returns an update builder for the given entity.
-func (c *DaftarLaguItemClient) UpdateOne(_m *DaftarLaguItem) *DaftarLaguItemUpdateOne {
-	mutation := newDaftarLaguItemMutation(c.config, OpUpdateOne, withDaftarLaguItem(_m))
-	return &DaftarLaguItemUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOneID returns an update builder for the given id.
-func (c *DaftarLaguItemClient) UpdateOneID(id uuid.UUID) *DaftarLaguItemUpdateOne {
-	mutation := newDaftarLaguItemMutation(c.config, OpUpdateOne, withDaftarLaguItemID(id))
-	return &DaftarLaguItemUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// Delete returns a delete builder for DaftarLaguItem.
-func (c *DaftarLaguItemClient) Delete() *DaftarLaguItemDelete {
-	mutation := newDaftarLaguItemMutation(c.config, OpDelete)
-	return &DaftarLaguItemDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// DeleteOne returns a builder for deleting the given entity.
-func (c *DaftarLaguItemClient) DeleteOne(_m *DaftarLaguItem) *DaftarLaguItemDeleteOne {
-	return c.DeleteOneID(_m.ID)
-}
-
-// DeleteOneID returns a builder for deleting the given entity by its id.
-func (c *DaftarLaguItemClient) DeleteOneID(id uuid.UUID) *DaftarLaguItemDeleteOne {
-	builder := c.Delete().Where(daftarlaguitem.ID(id))
-	builder.mutation.id = &id
-	builder.mutation.op = OpDeleteOne
-	return &DaftarLaguItemDeleteOne{builder}
-}
-
-// Query returns a query builder for DaftarLaguItem.
-func (c *DaftarLaguItemClient) Query() *DaftarLaguItemQuery {
-	return &DaftarLaguItemQuery{
-		config: c.config,
-		ctx:    &QueryContext{Type: TypeDaftarLaguItem},
-		inters: c.Interceptors(),
-	}
-}
-
-// Get returns a DaftarLaguItem entity by its id.
-func (c *DaftarLaguItemClient) Get(ctx context.Context, id uuid.UUID) (*DaftarLaguItem, error) {
-	return c.Query().Where(daftarlaguitem.ID(id)).Only(ctx)
-}
-
-// GetX is like Get, but panics if an error occurs.
-func (c *DaftarLaguItemClient) GetX(ctx context.Context, id uuid.UUID) *DaftarLaguItem {
-	obj, err := c.Get(ctx, id)
-	if err != nil {
-		panic(err)
-	}
-	return obj
-}
-
-// QueryDaftarLagu queries the daftar_lagu edge of a DaftarLaguItem.
-func (c *DaftarLaguItemClient) QueryDaftarLagu(_m *DaftarLaguItem) *DaftarLaguQuery {
-	query := (&DaftarLaguClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(daftarlaguitem.Table, daftarlaguitem.FieldID, id),
-			sqlgraph.To(daftarlagu.Table, daftarlagu.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, daftarlaguitem.DaftarLaguTable, daftarlaguitem.DaftarLaguColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// Hooks returns the client hooks.
-func (c *DaftarLaguItemClient) Hooks() []Hook {
-	hooks := c.hooks.DaftarLaguItem
-	return append(hooks[:len(hooks):len(hooks)], daftarlaguitem.Hooks[:]...)
-}
-
-// Interceptors returns the client interceptors.
-func (c *DaftarLaguItemClient) Interceptors() []Interceptor {
-	return c.inters.DaftarLaguItem
-}
-
-func (c *DaftarLaguItemClient) mutate(ctx context.Context, m *DaftarLaguItemMutation) (Value, error) {
-	switch m.Op() {
-	case OpCreate:
-		return (&DaftarLaguItemCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdate:
-		return (&DaftarLaguItemUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdateOne:
-		return (&DaftarLaguItemUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpDelete, OpDeleteOne:
-		return (&DaftarLaguItemDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
-	default:
-		return nil, fmt.Errorf("ent: unknown DaftarLaguItem mutation op: %q", m.Op())
 	}
 }
 
@@ -4088,140 +3762,6 @@ func (c *LiturgiBidangClient) mutate(ctx context.Context, m *LiturgiBidangMutati
 		return (&LiturgiBidangDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown LiturgiBidang mutation op: %q", m.Op())
-	}
-}
-
-// LiturgiLaguClient is a client for the LiturgiLagu schema.
-type LiturgiLaguClient struct {
-	config
-}
-
-// NewLiturgiLaguClient returns a client for the LiturgiLagu from the given config.
-func NewLiturgiLaguClient(c config) *LiturgiLaguClient {
-	return &LiturgiLaguClient{config: c}
-}
-
-// Use adds a list of mutation hooks to the hooks stack.
-// A call to `Use(f, g, h)` equals to `liturgilagu.Hooks(f(g(h())))`.
-func (c *LiturgiLaguClient) Use(hooks ...Hook) {
-	c.hooks.LiturgiLagu = append(c.hooks.LiturgiLagu, hooks...)
-}
-
-// Intercept adds a list of query interceptors to the interceptors stack.
-// A call to `Intercept(f, g, h)` equals to `liturgilagu.Intercept(f(g(h())))`.
-func (c *LiturgiLaguClient) Intercept(interceptors ...Interceptor) {
-	c.inters.LiturgiLagu = append(c.inters.LiturgiLagu, interceptors...)
-}
-
-// Create returns a builder for creating a LiturgiLagu entity.
-func (c *LiturgiLaguClient) Create() *LiturgiLaguCreate {
-	mutation := newLiturgiLaguMutation(c.config, OpCreate)
-	return &LiturgiLaguCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// CreateBulk returns a builder for creating a bulk of LiturgiLagu entities.
-func (c *LiturgiLaguClient) CreateBulk(builders ...*LiturgiLaguCreate) *LiturgiLaguCreateBulk {
-	return &LiturgiLaguCreateBulk{config: c.config, builders: builders}
-}
-
-// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
-// a builder and applies setFunc on it.
-func (c *LiturgiLaguClient) MapCreateBulk(slice any, setFunc func(*LiturgiLaguCreate, int)) *LiturgiLaguCreateBulk {
-	rv := reflect.ValueOf(slice)
-	if rv.Kind() != reflect.Slice {
-		return &LiturgiLaguCreateBulk{err: fmt.Errorf("calling to LiturgiLaguClient.MapCreateBulk with wrong type %T, need slice", slice)}
-	}
-	builders := make([]*LiturgiLaguCreate, rv.Len())
-	for i := 0; i < rv.Len(); i++ {
-		builders[i] = c.Create()
-		setFunc(builders[i], i)
-	}
-	return &LiturgiLaguCreateBulk{config: c.config, builders: builders}
-}
-
-// Update returns an update builder for LiturgiLagu.
-func (c *LiturgiLaguClient) Update() *LiturgiLaguUpdate {
-	mutation := newLiturgiLaguMutation(c.config, OpUpdate)
-	return &LiturgiLaguUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOne returns an update builder for the given entity.
-func (c *LiturgiLaguClient) UpdateOne(_m *LiturgiLagu) *LiturgiLaguUpdateOne {
-	mutation := newLiturgiLaguMutation(c.config, OpUpdateOne, withLiturgiLagu(_m))
-	return &LiturgiLaguUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOneID returns an update builder for the given id.
-func (c *LiturgiLaguClient) UpdateOneID(id uuid.UUID) *LiturgiLaguUpdateOne {
-	mutation := newLiturgiLaguMutation(c.config, OpUpdateOne, withLiturgiLaguID(id))
-	return &LiturgiLaguUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// Delete returns a delete builder for LiturgiLagu.
-func (c *LiturgiLaguClient) Delete() *LiturgiLaguDelete {
-	mutation := newLiturgiLaguMutation(c.config, OpDelete)
-	return &LiturgiLaguDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// DeleteOne returns a builder for deleting the given entity.
-func (c *LiturgiLaguClient) DeleteOne(_m *LiturgiLagu) *LiturgiLaguDeleteOne {
-	return c.DeleteOneID(_m.ID)
-}
-
-// DeleteOneID returns a builder for deleting the given entity by its id.
-func (c *LiturgiLaguClient) DeleteOneID(id uuid.UUID) *LiturgiLaguDeleteOne {
-	builder := c.Delete().Where(liturgilagu.ID(id))
-	builder.mutation.id = &id
-	builder.mutation.op = OpDeleteOne
-	return &LiturgiLaguDeleteOne{builder}
-}
-
-// Query returns a query builder for LiturgiLagu.
-func (c *LiturgiLaguClient) Query() *LiturgiLaguQuery {
-	return &LiturgiLaguQuery{
-		config: c.config,
-		ctx:    &QueryContext{Type: TypeLiturgiLagu},
-		inters: c.Interceptors(),
-	}
-}
-
-// Get returns a LiturgiLagu entity by its id.
-func (c *LiturgiLaguClient) Get(ctx context.Context, id uuid.UUID) (*LiturgiLagu, error) {
-	return c.Query().Where(liturgilagu.ID(id)).Only(ctx)
-}
-
-// GetX is like Get, but panics if an error occurs.
-func (c *LiturgiLaguClient) GetX(ctx context.Context, id uuid.UUID) *LiturgiLagu {
-	obj, err := c.Get(ctx, id)
-	if err != nil {
-		panic(err)
-	}
-	return obj
-}
-
-// Hooks returns the client hooks.
-func (c *LiturgiLaguClient) Hooks() []Hook {
-	hooks := c.hooks.LiturgiLagu
-	return append(hooks[:len(hooks):len(hooks)], liturgilagu.Hooks[:]...)
-}
-
-// Interceptors returns the client interceptors.
-func (c *LiturgiLaguClient) Interceptors() []Interceptor {
-	return c.inters.LiturgiLagu
-}
-
-func (c *LiturgiLaguClient) mutate(ctx context.Context, m *LiturgiLaguMutation) (Value, error) {
-	switch m.Op() {
-	case OpCreate:
-		return (&LiturgiLaguCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdate:
-		return (&LiturgiLaguUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdateOne:
-		return (&LiturgiLaguUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpDelete, OpDeleteOne:
-		return (&LiturgiLaguDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
-	default:
-		return nil, fmt.Errorf("ent: unknown LiturgiLagu mutation op: %q", m.Op())
 	}
 }
 
@@ -8283,24 +7823,22 @@ func (c *WilayahClient) mutate(ctx context.Context, m *WilayahMutation) (Value, 
 type (
 	hooks struct {
 		AgentMemory, AgentMessage, AgentProvider, AgentSession, Cantus, CantusSetlist,
-		CantusSetlistItem, CasbinRule, DaftarLagu, DaftarLaguItem, Event, EventRSVP,
-		Kecamatan, Keluarga, Kelurahan, Keuskupan, Kevikepan, Klerus, KlerusPenugasan,
-		Kota, Lingkungan, LiturgiBidang, LiturgiLagu, LiturgiPetugas,
-		LiturgiPetugasMemberConfirmation, Lookup, OrgInvite, OrgJabatan, OrgMember,
-		OrgNotificationLog, OrgPeriode, Organization, Paroki, Place, Setting, Tenant,
-		TenantMember, Umat, UmatDokumen, UmatSakramen, User, UserAccount,
-		UserDeviceToken, UserNotificationLog, UserOTP, UserSession, UserToken,
-		Wilayah []ent.Hook
+		CantusSetlistItem, CasbinRule, Event, EventRSVP, Kecamatan, Keluarga,
+		Kelurahan, Keuskupan, Kevikepan, Klerus, KlerusPenugasan, Kota, Lingkungan,
+		LiturgiBidang, LiturgiPetugas, LiturgiPetugasMemberConfirmation, Lookup,
+		OrgInvite, OrgJabatan, OrgMember, OrgNotificationLog, OrgPeriode, Organization,
+		Paroki, Place, Setting, Tenant, TenantMember, Umat, UmatDokumen, UmatSakramen,
+		User, UserAccount, UserDeviceToken, UserNotificationLog, UserOTP, UserSession,
+		UserToken, Wilayah []ent.Hook
 	}
 	inters struct {
 		AgentMemory, AgentMessage, AgentProvider, AgentSession, Cantus, CantusSetlist,
-		CantusSetlistItem, CasbinRule, DaftarLagu, DaftarLaguItem, Event, EventRSVP,
-		Kecamatan, Keluarga, Kelurahan, Keuskupan, Kevikepan, Klerus, KlerusPenugasan,
-		Kota, Lingkungan, LiturgiBidang, LiturgiLagu, LiturgiPetugas,
-		LiturgiPetugasMemberConfirmation, Lookup, OrgInvite, OrgJabatan, OrgMember,
-		OrgNotificationLog, OrgPeriode, Organization, Paroki, Place, Setting, Tenant,
-		TenantMember, Umat, UmatDokumen, UmatSakramen, User, UserAccount,
-		UserDeviceToken, UserNotificationLog, UserOTP, UserSession, UserToken,
-		Wilayah []ent.Interceptor
+		CantusSetlistItem, CasbinRule, Event, EventRSVP, Kecamatan, Keluarga,
+		Kelurahan, Keuskupan, Kevikepan, Klerus, KlerusPenugasan, Kota, Lingkungan,
+		LiturgiBidang, LiturgiPetugas, LiturgiPetugasMemberConfirmation, Lookup,
+		OrgInvite, OrgJabatan, OrgMember, OrgNotificationLog, OrgPeriode, Organization,
+		Paroki, Place, Setting, Tenant, TenantMember, Umat, UmatDokumen, UmatSakramen,
+		User, UserAccount, UserDeviceToken, UserNotificationLog, UserOTP, UserSession,
+		UserToken, Wilayah []ent.Interceptor
 	}
 )

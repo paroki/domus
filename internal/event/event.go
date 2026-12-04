@@ -369,9 +369,19 @@ func (f *Feature) SetLiturgiRecipientReader(fn func(ctx context.Context, eventID
 	f.service.SetLiturgiRecipientReader(fn)
 }
 
-// SetDaftarLaguReader wires a callback validating a daftarLaguId in parokiID and returning its title.
-func (f *Feature) SetDaftarLaguReader(fn func(ctx context.Context, parokiID, daftarLaguID uuid.UUID) (string, error)) {
-	f.service.SetDaftarLaguReader(fn)
+// SetSetlistReader wires a callback validating a setlistId in parokiID and returning its title.
+func (f *Feature) SetSetlistReader(fn func(ctx context.Context, parokiID, setlistID uuid.UUID) (string, error)) {
+	f.service.SetSetlistReader(fn)
+}
+
+// SetMusicLeaderChecker wires a callback reporting whether a user can manage music/setlists for parish Masses.
+func (f *Feature) SetMusicLeaderChecker(fn func(ctx context.Context, p authx.Principal) (bool, error)) {
+	f.service.SetMusicLeaderChecker(fn)
+}
+
+// IsSetlistInUse reports whether setlistID is referenced by any non-deleted upcoming/ongoing scheduled Event.
+func (f *Feature) IsSetlistInUse(ctx context.Context, parokiID, setlistID uuid.UUID) (bool, error) {
+	return f.service.IsSetlistInUse(ctx, parokiID, setlistID)
 }
 
 // SetPlaceReader wires the PlaceReader used to validate and resolve linked places.

@@ -17,6 +17,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/paroki/domus/ent"
 	"github.com/paroki/domus/ent/cantus"
+	"github.com/paroki/domus/ent/cantussetlist"
 	"github.com/paroki/domus/ent/event"
 	"github.com/paroki/domus/ent/keluarga"
 	"github.com/paroki/domus/ent/organization"
@@ -993,6 +994,25 @@ func (s *Service) resolvePageContextEntity(ctx context.Context, parokiID uuid.UU
 		return "Active Umat: " + row.Nama + " (umatId: " + row.ID.String() + ")"
 
 	case "cantus":
+		if segs[1] == "setlists" {
+			if len(segs) < 3 || segs[2] == "new" {
+				return ""
+			}
+			id, err := uuid.Parse(segs[2])
+			if err != nil {
+				return ""
+			}
+			row, err := s.db.CantusSetlist.Query().
+				Where(cantussetlist.IDEQ(id), cantussetlist.ParokiIDEQ(parokiID), cantussetlist.DeletedAtIsNil()).
+				Only(ctx)
+			if err != nil {
+				return ""
+			}
+			if len(segs) >= 4 && segs[3] == "sing" {
+				return "Active Cantus Setlist (Sing View): " + row.Title + " (setlistId: " + row.ID.String() + ")"
+			}
+			return "Active Cantus Setlist: " + row.Title + " (setlistId: " + row.ID.String() + ")"
+		}
 		if segs[1] == "new" {
 			return ""
 		}

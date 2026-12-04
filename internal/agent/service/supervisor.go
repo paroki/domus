@@ -165,7 +165,7 @@ func buildSupervisorRunner(ctx context.Context, cfg supervisorConfig) (*adk.Runn
 		},
 		{
 			name:   "sesilia",
-			desc:   "Musik & Lagu Liturgi specialist. Handles cantus_*, daftar_lagu_*, and liturgi_list_misa, liturgi_set_lagu.",
+			desc:   "Musik & Lagu Liturgi specialist. Handles cantus_*, cantus_setlist_*, and liturgi_list_misa.",
 			model:  cfg.SesiliaModel,
 			prompt: cfg.SesiliaPrompt,
 			tools:  cfg.SesiliaTools,

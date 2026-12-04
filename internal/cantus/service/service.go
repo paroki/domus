@@ -23,16 +23,12 @@ import (
 
 var slugRegex = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{1,63}$`)
 
-// InUseChecker reports whether a cantus entry is currently referenced by another feature.
-type InUseChecker func(ctx context.Context, cantusID uuid.UUID) (bool, error)
-
 // Service owns all business logic for the global cantus catalog and tenant-scoped setlists.
 type Service struct {
 	repo              *repo.Repository
 	enforcer          *authz.Enforcer
 	orgs              OrgReader
 	mu                sync.RWMutex
-	inUseChecker      InUseChecker
 	musicLeader       MusicLeaderChecker
 	setlistInUse      SetlistInUseChecker
 	s3Client          *s3x.Client
@@ -46,19 +42,6 @@ func New(r *repo.Repository, enforcer *authz.Enforcer, orgs OrgReader) *Service 
 		enforcer: enforcer,
 		orgs:     orgs,
 	}
-}
-
-// SetInUseChecker registers a cross-feature callback checked before soft-deleting a cantus entry.
-func (s *Service) SetInUseChecker(fn InUseChecker) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	s.inUseChecker = fn
-}
-
-func (s *Service) getInUseChecker() InUseChecker {
-	s.mu.RLock()
-	defer s.mu.RUnlock()
-	return s.inUseChecker
 }
 
 // SetS3Client sets or clears the active S3 client used for cantus media uploads and URL resolution.
@@ -379,7 +362,7 @@ func (s *Service) Update(ctx context.Context, actorID, id uuid.UUID, req domain.
 	return toResponse(updated, s.CanManage(ctx, actorID), s.getS3Client()), nil
 }
 
-// Delete soft-deletes a cantus entry after checking setlist references and any registered InUseChecker hook.
+// Delete soft-deletes a cantus entry after checking setlist references.
 func (s *Service) Delete(ctx context.Context, id uuid.UUID) error {
 	if _, err := s.repo.FindByID(ctx, id); err != nil {
 		if ent.IsNotFound(err) {
@@ -393,15 +376,6 @@ func (s *Service) Delete(ctx context.Context, id uuid.UUID) error {
 	}
 	if inUse {
 		return domain.ErrCantusInUse
-	}
-	if checker := s.getInUseChecker(); checker != nil {
-		extInUse, extErr := checker(ctx, id)
-		if extErr != nil {
-			return extErr
-		}
-		if extInUse {
-			return domain.ErrCantusInUse
-		}
 	}
 	return s.repo.SoftDelete(ctx, id, time.Now().UTC())
 }

@@ -9,11 +9,11 @@ import (
 	"github.com/paroki/domus/ent"
 	"github.com/paroki/domus/ent/agentmemory"
 	"github.com/paroki/domus/ent/agentsession"
+	"github.com/paroki/domus/ent/cantussetlist"
 	"github.com/paroki/domus/ent/event"
 	"github.com/paroki/domus/ent/keluarga"
 	"github.com/paroki/domus/ent/lingkungan"
 	"github.com/paroki/domus/ent/liturgibidang"
-	"github.com/paroki/domus/ent/liturgilagu"
 	"github.com/paroki/domus/ent/liturgipetugas"
 	"github.com/paroki/domus/ent/lookup"
 	"github.com/paroki/domus/ent/organization"
@@ -396,7 +396,7 @@ func (r *Repository) HasParokiChildren(ctx context.Context, parokiID uuid.UUID) 
 	if has, err := r.client.LiturgiPetugas.Query().Where(liturgipetugas.ParokiIDEQ(parokiID)).Exist(ctx); err != nil || has {
 		return has, err
 	}
-	if has, err := r.client.LiturgiLagu.Query().Where(liturgilagu.ParokiIDEQ(parokiID)).Exist(ctx); err != nil || has {
+	if has, err := r.client.CantusSetlist.Query().Where(cantussetlist.ParokiIDEQ(parokiID), cantussetlist.DeletedAtIsNil()).Exist(ctx); err != nil || has {
 		return has, err
 	}
 	if has, err := r.client.Tenant.Query().Where(tenant.ParokiIDEQ(parokiID), tenant.DeletedAtIsNil()).Exist(ctx); err != nil || has {

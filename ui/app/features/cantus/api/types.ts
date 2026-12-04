@@ -35,3 +35,5 @@ export type UpdateCantusSetlistItemRequest =
   components["schemas"]["domain.UpdateCantusSetlistItemRequest"];
 export type ReorderCantusSetlistItemsRequest =
   components["schemas"]["domain.ReorderCantusSetlistItemsRequest"];
+export type UpdateEventRequest =
+  components["schemas"]["domain.UpdateEventRequest"];

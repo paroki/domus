@@ -14,8 +14,6 @@ import (
 	"github.com/gofiber/fiber/v3"
 	"github.com/paroki/domus/ent"
 	"github.com/paroki/domus/internal/app"
-	"github.com/paroki/domus/internal/cantus"
-	cantusdomain "github.com/paroki/domus/internal/cantus/domain"
 	"github.com/paroki/domus/internal/event"
 	"github.com/paroki/domus/internal/liturgi"
 	"github.com/paroki/domus/internal/org"
@@ -39,7 +37,6 @@ type LiturgiMCPSuite struct {
 	userFeature    *user.Feature
 	refFeature     *ref.Feature
 	orgFeature     *org.Feature
-	cantusFeature  *cantus.Feature
 	eventFeature   *event.Feature
 	liturgiFeature *liturgi.Feature
 	fiberApp       *fiber.App
@@ -79,16 +76,14 @@ func (s *LiturgiMCPSuite) SetupTest() {
 	tenantFeature := tenant.New(s.client, s.enforcer, s.userFeature, s.refFeature)
 	s.orgFeature = org.New(s.client, s.enforcer, s.userFeature, s.refFeature, orgCfg, org.WithTenant(tenantFeature))
 	s.userFeature.SetInviteJoiner(s.orgFeature)
-	s.cantusFeature = cantus.New(s.client, s.enforcer, s.userFeature, s.orgFeature)
 	s.eventFeature = event.New(s.client, s.enforcer, s.userFeature, s.orgFeature, eventCfg, event.WithRef(s.refFeature), event.WithTenant(tenantFeature))
-	s.liturgiFeature = liturgi.New(s.client, s.enforcer, s.userFeature, s.orgFeature, s.eventFeature, liturgi.WithCantus(s.cantusFeature), liturgi.WithRef(s.refFeature), liturgi.WithTenant(tenantFeature))
-	s.cantusFeature.SetInUseChecker(s.liturgiFeature.IsCantusInUse)
+	s.liturgiFeature = liturgi.New(s.client, s.enforcer, s.userFeature, s.orgFeature, s.eventFeature, liturgi.WithRef(s.refFeature), liturgi.WithTenant(tenantFeature))
 
 	ctx := context.Background()
-	s.Require().NoError(authz.RegisterFeatures(ctx, s.enforcer, s.userFeature, s.refFeature, tenantFeature, s.orgFeature, s.cantusFeature, s.eventFeature, s.liturgiFeature))
+	s.Require().NoError(authz.RegisterFeatures(ctx, s.enforcer, s.userFeature, s.refFeature, tenantFeature, s.orgFeature, s.eventFeature, s.liturgiFeature))
 	s.Require().NoError(s.userFeature.Bootstrap(ctx))
 
-	s.fiberApp = app.GetFiber(app.Config{}, slog.New(slog.DiscardHandler), s.userFeature, s.refFeature, tenantFeature, s.orgFeature, s.cantusFeature, s.eventFeature, s.liturgiFeature)
+	s.fiberApp = app.GetFiber(app.Config{}, slog.New(slog.DiscardHandler), s.userFeature, s.refFeature, tenantFeature, s.orgFeature, s.eventFeature, s.liturgiFeature)
 }
 
 func (s *LiturgiMCPSuite) loginCookies(email string) []*http.Cookie {
@@ -272,8 +267,6 @@ func (s *LiturgiMCPSuite) TestLiturgiMCP_All9ToolsAndTimezoneNormalization() {
 		Role:  "member",
 	}, superCookies, "", &subEnv))
 
-	ctx := context.Background()
-	s.Require().NoError(s.enforcer.AssignRole(ctx, authz.UserSubject(adminMemberEnv.Data.UserID), cantus.RoleAdmin, authz.DomainGlobal))
 	adminCookies := s.loginCookies("padmin@paroki.org")
 
 	var orgEnv struct {
@@ -287,18 +280,6 @@ func (s *LiturgiMCPSuite) TestLiturgiMCP_All9ToolsAndTimezoneNormalization() {
 		InitialAdminEmail: "koradmin@paroki.org",
 		InitialAdminName:  "Kor Admin",
 	}, adminCookies, parokiID, &orgEnv))
-
-	// Create a Cantus entry for liturgi_set_lagu cantusId auto-fill.
-
-	var cantusEnv struct{ Data cantusdomain.CantusResponse }
-	s.Equal(http.StatusCreated, s.apiJSON(http.MethodPost, "/api/cantus", cantusdomain.CreateCantusRequest{
-		Slug:      "ps-565-datanglah",
-		Jenis:     "lagu",
-		Judul:     "Datanglah Ya Roh Pencipta",
-		Sumber:    new("Puji Syukur"),
-		Nomor:     new("565"),
-		NadaDasar: new("D"),
-	}, adminCookies, "", &cantusEnv))
 
 	adminSession := s.initMCPSession(adminCookies, parokiID)
 
@@ -362,76 +343,16 @@ func (s *LiturgiMCPSuite) TestLiturgiMCP_All9ToolsAndTimezoneNormalization() {
 	s.Equal("confirmed", appOut.Status)
 	s.Equal("Lektor Pengganti", appOut.Name)
 
-	// 8. liturgi_set_lagu (set with cantusId auto-fill)
-	var laguOut liturgi.MCPLiturgiLagu
-	s.callTool(adminSession, adminCookies, parokiID, 17, "liturgi_set_lagu", map[string]any{
-		"action":   "set",
-		"eventId":  sched.ID,
-		"bagian":   "pembuka",
-		"cantusId": cantusEnv.Data.ID.String(),
-	}, &laguOut)
-	s.Equal("Datanglah Ya Roh Pencipta", laguOut.Judul)
-
-	// 8b. liturgi_set_lagu supports pater-noster and custom section names
-	var paterOut liturgi.MCPLiturgiLagu
-	s.callTool(adminSession, adminCookies, parokiID, 1701, "liturgi_set_lagu", map[string]any{
-		"action":  "set",
-		"eventId": sched.ID,
-		"bagian":  "pater-noster",
-		"judul":   "Bapa Kami (Putut)",
-	}, &paterOut)
-	s.Equal("pater-noster", paterOut.Bagian)
-
-	var customOut liturgi.MCPLiturgiLagu
-	s.callTool(adminSession, adminCookies, parokiID, 1702, "liturgi_set_lagu", map[string]any{
-		"action":  "set",
-		"eventId": sched.ID,
-		"bagian":  "Malam Kudus",
-		"judul":   "Malam Kudus",
-	}, &customOut)
-	s.Equal("Malam Kudus", customOut.Bagian)
-
-	// 8c. liturgi_set_lagu batch mode via items[] (create, custom section, and partial error reporting)
-	var batchOut liturgi.LiturgiSetLaguBatchOutput
-	s.callTool(adminSession, adminCookies, parokiID, 1703, "liturgi_set_lagu", map[string]any{
-		"eventId": sched.ID,
-		"items": []map[string]any{
-			{
-				"bagian": "penutup",
-				"judul":  "Hai Dunia Gembiralah",
-				"urutan": 12,
-			},
-			{
-				"bagian": "   ",
-				"judul":  "Invalid Bagian",
-			},
-		},
-	}, &batchOut)
-	s.Equal(1, batchOut.Succeeded)
-	s.Equal(1, batchOut.Failed)
-	s.Require().Len(batchOut.Results, 2)
-	s.Require().NotNil(batchOut.Results[0].Lagu)
-	s.Equal("penutup", batchOut.Results[0].Lagu.Bagian)
-	s.NotEmpty(batchOut.Results[1].Error)
-
-	// Verify populated petugas & lagu via liturgi_list_misa
+	// Verify populated petugas via liturgi_list_misa
 	var getOut liturgi.LiturgiListJadwalOutput
 	s.callTool(adminSession, adminCookies, parokiID, 18, "liturgi_list_misa", map[string]any{
 		"query": "Pagi II",
 	}, &getOut)
 	s.Require().Len(getOut.Schedules, 1)
 	s.Require().Len(getOut.Schedules[0].Petugas, 1)
-	s.Require().Len(getOut.Schedules[0].Lagu, 4)
 
-	// Remove lagu & petugas via action="remove"
+	// Remove petugas via action="remove"
 	var delOut liturgi.LiturgiDeleteOutput
-	s.callTool(adminSession, adminCookies, parokiID, 19, "liturgi_set_lagu", map[string]any{
-		"action":  "remove",
-		"eventId": sched.ID,
-		"laguId":  laguOut.ID,
-	}, &delOut)
-	s.True(delOut.Deleted)
-
 	s.callTool(adminSession, adminCookies, parokiID, 20, "liturgi_set_petugas", map[string]any{
 		"action":    "remove",
 		"eventId":   sched.ID,

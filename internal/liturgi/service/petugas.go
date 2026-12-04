@@ -698,3 +698,43 @@ func uuidPtrEqual(a, b *uuid.UUID) bool {
 	}
 	return *a == *b
 }
+
+// CanManageSetlist reports whether p is a leader (or mapped org admin) of the kor or organis liturgical bidang.
+func (s *Service) CanManageSetlist(ctx context.Context, p authx.Principal) (bool, error) {
+	if ok, err := s.canManageRole(ctx, p, "kor"); err != nil || ok {
+		return ok, err
+	}
+	return s.canManageRole(ctx, p, "organis")
+}
+
+// ListActivePetugasRecipients returns distinct non-declined user IDs assigned to eventID, expanding org assignments.
+func (s *Service) ListActivePetugasRecipients(ctx context.Context, eventID uuid.UUID) ([]uuid.UUID, error) {
+	rows, err := s.repo.ListActivePetugasForEvent(ctx, eventID)
+	if err != nil {
+		return nil, err
+	}
+	seen := make(map[uuid.UUID]struct{})
+	ids := make([]uuid.UUID, 0, len(rows))
+	for _, row := range rows {
+		if row.UserID != nil && *row.UserID != uuid.Nil {
+			if _, ok := seen[*row.UserID]; !ok {
+				seen[*row.UserID] = struct{}{}
+				ids = append(ids, *row.UserID)
+			}
+		} else if row.OrgID != nil && *row.OrgID != uuid.Nil {
+			members, err := s.repo.ListActiveOrgMemberUserIDs(ctx, *row.OrgID)
+			if err != nil {
+				return nil, err
+			}
+			for _, uid := range members {
+				if uid != uuid.Nil {
+					if _, ok := seen[uid]; !ok {
+						seen[uid] = struct{}{}
+						ids = append(ids, uid)
+					}
+				}
+			}
+		}
+	}
+	return ids, nil
+}

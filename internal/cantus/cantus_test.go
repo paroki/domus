@@ -178,11 +178,6 @@ func (s *CantusFeatureSuite) TestCRUD_ConflictReactivateInUseAndFacade() {
 	s.Equal([]string{"pentakosta", "pembuka"}, created.Tag)
 	s.Equal(domain.StatusPublished, created.Status)
 
-	// Cross-feature GetCantus facade
-	facadeRow, err := s.cantusFeature.GetCantus(context.Background(), created.ID)
-	s.Require().NoError(err)
-	s.Equal(created.Slug, facadeRow.Slug)
-
 	// Duplicate active slug -> 409 CANTUS_CODE_CONFLICT
 	s.Request("/api/cantus", http.MethodPost, map[string]any{
 		"slug":  "ps-321_roh_kudus",
@@ -204,18 +199,7 @@ func (s *CantusFeatureSuite) TestCRUD_ConflictReactivateInUseAndFacade() {
 	s.Equal(newJudul, updated.Judul)
 	s.Equal(domain.StatusDraft, updated.Status)
 
-	// InUseChecker blocks DELETE with 409 CANTUS_IN_USE
-	s.cantusFeature.SetInUseChecker(func(_ context.Context, id uuid.UUID) (bool, error) {
-		return id == created.ID, nil
-	})
-	s.Request("/api/cantus/"+created.ID.String(), http.MethodDelete, nil)
-	s.Conflict()
-	s.Equal("CANTUS_IN_USE", s.GetErrorResponse().Error.Code)
-
-	// Release InUseChecker -> DELETE returns 204
-	s.cantusFeature.SetInUseChecker(func(_ context.Context, _ uuid.UUID) (bool, error) {
-		return false, nil
-	})
+	// Soft-delete -> DELETE returns 204
 	s.Request("/api/cantus/"+created.ID.String(), http.MethodDelete, nil)
 	s.NoContent()
 

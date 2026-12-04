@@ -58,6 +58,19 @@ export function useCantusSetlistSearch(
   });
 }
 
+export function useCantusSetlistPickerOptions(enabled = true) {
+  return useQuery({
+    queryKey: cantusKeys.setlistList({ limit: 100 }),
+    enabled,
+    queryFn: () =>
+      unwrap(
+        api.POST("/cantus/setlists/search", {
+          body: { limit: 100 },
+        }),
+      ),
+  });
+}
+
 export function cantusSetlistDetailQueryOptions(id: string, enabled = true) {
   return queryOptions({
     queryKey: cantusKeys.setlistDetail(id),

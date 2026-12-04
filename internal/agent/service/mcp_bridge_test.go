@@ -60,11 +60,10 @@ func TestLoadMCPTools_RoutingAndTenantIsolation(t *testing.T) {
 		"liturgi_list_tugas",
 		"liturgi_create_misa",
 		"liturgi_respond_tugas",
-		"liturgi_set_lagu",
 		"cantus_search",
 		"cantus_create",
-		"daftar_lagu_list",
-		"daftar_lagu_create",
+		"cantus_setlist_search",
+		"cantus_setlist_create",
 	} {
 		mcp.AddTool(srv, &mcp.Tool{Name: name, Description: name}, noopHandler)
 	}
@@ -108,14 +107,12 @@ func TestLoadMCPTools_RoutingAndTenantIsolation(t *testing.T) {
 	require.Contains(t, gregoriusNames, "liturgi_list_tugas")
 	require.Contains(t, gregoriusNames, "liturgi_create_misa")
 	require.Contains(t, gregoriusNames, "liturgi_respond_tugas")
-	require.NotContains(t, gregoriusNames, "liturgi_set_lagu")
 
 	require.Contains(t, sesiliaNames, "cantus_search")
 	require.Contains(t, sesiliaNames, "cantus_create")
-	require.Contains(t, sesiliaNames, "daftar_lagu_list")
-	require.Contains(t, sesiliaNames, "daftar_lagu_create")
+	require.Contains(t, sesiliaNames, "cantus_setlist_search")
+	require.Contains(t, sesiliaNames, "cantus_setlist_create")
 	require.Contains(t, sesiliaNames, "liturgi_list_misa")
-	require.Contains(t, sesiliaNames, "liturgi_set_lagu")
 	require.NotContains(t, sesiliaNames, "liturgi_create_misa")
 	require.NotContains(t, sesiliaNames, "liturgi_list_tugas")
 	require.NotContains(t, sesiliaNames, "liturgi_respond_tugas")
@@ -150,8 +147,9 @@ func TestLoadMCPToolsForChannel_WhatsAppGroupAllowlistAndPII(t *testing.T) {
 		"event_list", "event_get", "event_create",
 		"org_list_jabatan", "ref_get_paroki", "tenant_get_current", "user_get_me", "klerus_list",
 		"umat_search", "umat_get",
-		"liturgi_list_misa", "liturgi_list_tugas", "liturgi_create_misa", "liturgi_set_lagu",
+		"liturgi_list_misa", "liturgi_list_tugas", "liturgi_create_misa",
 		"cantus_search", "cantus_get", "cantus_create",
+		"cantus_setlist_search", "cantus_setlist_get", "cantus_setlist_create",
 	} {
 		mcp.AddTool(srv, &mcp.Tool{Name: name, Description: name}, noopHandler)
 	}
@@ -196,7 +194,7 @@ func TestLoadMCPToolsForChannel_WhatsAppGroupAllowlistAndPII(t *testing.T) {
 	require.ElementsMatch(t, []string{"org_list_members", "org_list_jabatan", "ref_get_paroki", "tenant_get_current"}, collectNames(set.Rafael))
 	require.Empty(t, set.Yosef)
 	require.ElementsMatch(t, []string{"liturgi_list_misa", "liturgi_list_tugas"}, collectNames(set.Gregorius))
-	require.ElementsMatch(t, []string{"cantus_search", "cantus_get"}, collectNames(set.Sesilia))
+	require.ElementsMatch(t, []string{"cantus_search", "cantus_get", "cantus_setlist_search", "cantus_setlist_get"}, collectNames(set.Sesilia))
 
 	var orgMembersTool tool.InvokableTool
 	for _, tl := range set.Rafael {

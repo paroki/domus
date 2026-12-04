@@ -9,7 +9,6 @@ import (
 	"github.com/gofiber/fiber/v3"
 	"github.com/google/uuid"
 	"github.com/paroki/domus/ent"
-	"github.com/paroki/domus/internal/cantus"
 	"github.com/paroki/domus/internal/event"
 	"github.com/paroki/domus/internal/liturgi/domain"
 	"github.com/paroki/domus/internal/liturgi/handler"
@@ -29,7 +28,6 @@ var (
 	PermJadwal  = domain.PermJadwal
 	PermBidang  = domain.PermBidang
 	PermPetugas = domain.PermPetugas
-	PermLagu    = domain.PermLagu
 )
 
 type orgReaderAdapter struct {
@@ -68,24 +66,6 @@ func (a orgReaderAdapter) ListUserOrgs(ctx context.Context, parokiID, userID uui
 
 func (a orgReaderAdapter) NotifyWhatsAppGroup(ctx context.Context, orgID uuid.UUID, kind string, refID uuid.UUID, eventStartAt time.Time, window, message string) (bool, error) {
 	return a.orgs.NotifyWhatsAppGroup(ctx, orgID, kind, refID, eventStartAt, window, message)
-}
-
-type cantusReaderAdapter struct {
-	cantus *cantus.Feature
-}
-
-func (a cantusReaderAdapter) GetCantus(ctx context.Context, id uuid.UUID) (*service.CantusInfo, error) {
-	c, err := a.cantus.GetCantus(ctx, id)
-	if err != nil {
-		return nil, err
-	}
-	return &service.CantusInfo{
-		ID:        c.ID,
-		Sumber:    c.Sumber,
-		Nomor:     c.Nomor,
-		Judul:     c.Judul,
-		NadaDasar: c.NadaDasar,
-	}, nil
 }
 
 type refReaderAdapter struct {
@@ -145,17 +125,9 @@ func (a userNotifierAdapter) CleanupExpiredNotificationLogs(ctx context.Context,
 type Option func(*options)
 
 type options struct {
-	cantus    *cantus.Feature
 	refs      *ref.Feature
 	tenants   *tenant.Feature
 	publicURL string
-}
-
-// WithCantus wires the cantus.Feature for resolving cantusId song metadata.
-func WithCantus(c *cantus.Feature) Option {
-	return func(o *options) {
-		o.cantus = c
-	}
 }
 
 // WithRef wires the ref.Feature for reading liturgi_song_part lookups.
@@ -203,9 +175,6 @@ func New(db *ent.Client, enforcer *authz.Enforcer, users *user.Feature, orgs *or
 	if o.publicURL != "" {
 		svc.SetPublicURL(o.publicURL)
 	}
-	if o.cantus != nil {
-		svc.SetCantus(cantusReaderAdapter{cantus: o.cantus})
-	}
 	if o.refs != nil || o.tenants != nil {
 		svc.SetRef(refReaderAdapter{refs: o.refs, tenants: o.tenants})
 	}
@@ -220,14 +189,9 @@ func New(db *ent.Client, enforcer *authz.Enforcer, users *user.Feature, orgs *or
 	}
 }
 
-// IsCantusInUse reports whether cantusID is referenced by any liturgi_lagu row of a non-deleted Event.
-func (f *Feature) IsCantusInUse(ctx context.Context, cantusID uuid.UUID) (bool, error) {
-	return f.service.IsCantusInUse(ctx, cantusID)
-}
-
-// CanManageDaftarLagu reports whether p is a leader (or mapped org admin) of the kor or organis liturgical bidang.
-func (f *Feature) CanManageDaftarLagu(ctx context.Context, p authx.Principal) (bool, error) {
-	return f.service.CanManageDaftarLagu(ctx, p)
+// CanManageSetlist reports whether p is a leader (or mapped org admin) of the kor or organis liturgical bidang.
+func (f *Feature) CanManageSetlist(ctx context.Context, p authx.Principal) (bool, error) {
+	return f.service.CanManageSetlist(ctx, p)
 }
 
 // IsOrgInUse reports whether orgID is referenced by any liturgi_bidang or active-event liturgi_petugas row.
@@ -291,25 +255,19 @@ func (f *Feature) RegisterPermissions(ctx context.Context, e *authz.Enforcer) er
 		{user.RoleUser, PermJadwal, authz.ActionRead},
 		{user.RoleUser, PermBidang, authz.ActionRead},
 		{user.RoleUser, PermPetugas, authz.ActionRead},
-		{user.RoleUser, PermLagu, authz.ActionRead},
 		{user.RoleUser, PermPetugas, authz.ActionWrite},
-		{user.RoleUser, PermLagu, authz.ActionWrite},
 		{tenant.RoleParokiAdmin, PermJadwal, authz.ActionRead},
 		{tenant.RoleParokiAdmin, PermJadwal, authz.ActionWrite},
 		{tenant.RoleParokiAdmin, PermBidang, authz.ActionRead},
 		{tenant.RoleParokiAdmin, PermBidang, authz.ActionWrite},
 		{tenant.RoleParokiAdmin, PermPetugas, authz.ActionRead},
 		{tenant.RoleParokiAdmin, PermPetugas, authz.ActionWrite},
-		{tenant.RoleParokiAdmin, PermLagu, authz.ActionRead},
-		{tenant.RoleParokiAdmin, PermLagu, authz.ActionWrite},
 		{RoleAdmin, PermJadwal, authz.ActionRead},
 		{RoleAdmin, PermJadwal, authz.ActionWrite},
 		{RoleAdmin, PermBidang, authz.ActionRead},
 		{RoleAdmin, PermBidang, authz.ActionWrite},
 		{RoleAdmin, PermPetugas, authz.ActionRead},
 		{RoleAdmin, PermPetugas, authz.ActionWrite},
-		{RoleAdmin, PermLagu, authz.ActionRead},
-		{RoleAdmin, PermLagu, authz.ActionWrite},
 	}
 	for _, p := range policies {
 		if err := e.AddPermissionForRole(ctx, p.role, authz.DomainGlobal, p.perm, p.act); err != nil {

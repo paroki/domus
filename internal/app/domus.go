@@ -16,7 +16,6 @@ import (
 	"github.com/paroki/domus/internal/agent"
 	agentdomain "github.com/paroki/domus/internal/agent/domain"
 	"github.com/paroki/domus/internal/cantus"
-	"github.com/paroki/domus/internal/daftarlagu"
 	"github.com/paroki/domus/internal/event"
 	"github.com/paroki/domus/internal/klerus"
 	"github.com/paroki/domus/internal/liturgi"
@@ -237,29 +236,21 @@ func wireFeatures(
 	placeFeature := place.New(db, enforcer, userFeature, orgFeature)
 	placeFeature.SetEventInUseChecker(eventFeature.HasPublicEventUsingPlace)
 	eventFeature.SetPlaceReader(eventPlaceAdapter{places: placeFeature})
-	liturgiFeature := liturgi.New(db, enforcer, userFeature, orgFeature, eventFeature, liturgi.WithCantus(cantusFeature), liturgi.WithRef(refFeature), liturgi.WithTenant(tenantFeature), liturgi.WithPublicURL(rc.cfg.PublicURL))
-	cantusFeature.SetMusicLeaderChecker(liturgiFeature.CanManageDaftarLagu)
-	daftarLaguFeature := daftarlagu.New(db, enforcer, userFeature, orgFeature, cantusFeature)
-	daftarLaguFeature.SetMusicLeaderChecker(liturgiFeature.CanManageDaftarLagu)
+	liturgiFeature := liturgi.New(db, enforcer, userFeature, orgFeature, eventFeature, liturgi.WithRef(refFeature), liturgi.WithTenant(tenantFeature), liturgi.WithPublicURL(rc.cfg.PublicURL))
+	cantusFeature.SetMusicLeaderChecker(liturgiFeature.CanManageSetlist)
+	cantusFeature.SetSetlistInUseChecker(eventFeature.IsSetlistInUse)
 	eventFeature.SetLiturgiRecipientReader(liturgiFeature.ListActivePetugasRecipients)
-	eventFeature.SetDaftarLaguReader(func(ctx context.Context, parokiID, daftarLaguID uuid.UUID) (string, error) {
-		summary, err := daftarLaguFeature.GetDaftarLaguSummary(ctx, parokiID, daftarLaguID)
+	eventFeature.SetMusicLeaderChecker(liturgiFeature.CanManageSetlist)
+	eventFeature.SetSetlistReader(func(ctx context.Context, parokiID, setlistID uuid.UUID) (string, error) {
+		summary, err := cantusFeature.GetSetlistSummary(ctx, parokiID, setlistID)
 		if err != nil {
 			return "", err
 		}
 		return summary.Title, nil
 	})
-	cantusFeature.SetInUseChecker(func(ctx context.Context, cantusID uuid.UUID) (bool, error) {
-		inLiturgi, err := liturgiFeature.IsCantusInUse(ctx, cantusID)
-		if err != nil || inLiturgi {
-			return inLiturgi, err
-		}
-		return daftarLaguFeature.IsCantusInUse(ctx, cantusID)
-	})
 	orgFeature.RegisterInUseChecker(eventFeature.IsOrgInUse)
 	orgFeature.RegisterInUseChecker(placeFeature.IsOrgInUse)
 	orgFeature.RegisterInUseChecker(liturgiFeature.IsOrgInUse)
-	orgFeature.RegisterInUseChecker(daftarLaguFeature.IsOrgInUse)
 	orgFeature.RegisterInUseChecker(cantusFeature.IsOrgInUse)
 
 	settingStore := setting.NewStore(db, setting.WithCipher(rc.cipher))
@@ -298,7 +289,7 @@ func wireFeatures(
 		userFeature.Require(seed.PermMasterData, authz.ActionWrite),
 	)
 
-	if err := authz.RegisterFeatures(ctx, enforcer, userFeature, refFeature, klerusFeature, tenantFeature, orgFeature, eventFeature, placeFeature, liturgiFeature, daftarLaguFeature, umatFeature, cantusFeature, agentFeature, seedFeature); err != nil {
+	if err := authz.RegisterFeatures(ctx, enforcer, userFeature, refFeature, klerusFeature, tenantFeature, orgFeature, eventFeature, placeFeature, liturgiFeature, umatFeature, cantusFeature, agentFeature, seedFeature); err != nil {
 		return nil, nil, nil, nil, fmt.Errorf("register authz features: %w", err)
 	}
 	setting.RegisterFeatures(settingStore, userFeature, refFeature, orgFeature, eventFeature, cantusFeature, umatFeature, agentFeature)
@@ -330,7 +321,6 @@ func wireFeatures(
 		eventFeature,
 		placeFeature,
 		liturgiFeature,
-		daftarLaguFeature,
 		umatFeature,
 		cantusFeature,
 		settingFeature,

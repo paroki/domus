@@ -438,20 +438,7 @@ func TestCantusMCPTools_ExtractPDFAndDeleteAndPromote(t *testing.T) {
 	require.Equal(t, "Partitur Utama", updated.Media[0].Title)
 	require.Equal(t, "Partitur Tambahan", updated.Media[1].Title)
 
-	// 6. cantus_delete: 409 CANTUS_IN_USE guard, then happy path
-	inUse := true
-	cantusFeature.SetInUseChecker(func(_ context.Context, _ uuid.UUID) (bool, error) {
-		return inUse, nil
-	})
-	delInUseRes, err := adminSess.CallTool(adminCtx, &mcp.CallToolParams{
-		Name:      "cantus_delete",
-		Arguments: map[string]any{"cantusId": created.ID},
-	})
-	require.NoError(t, err)
-	require.True(t, delInUseRes.IsError)
-	require.Contains(t, delInUseRes.Content[0].(*mcp.TextContent).Text, "currently in use")
-
-	inUse = false
+	// 6. cantus_delete happy path
 	delRes, err := adminSess.CallTool(adminCtx, &mcp.CallToolParams{
 		Name:      "cantus_delete",
 		Arguments: map[string]any{"slug": "ps-100-kristus-jaya"},

@@ -108,37 +108,3 @@ export function useLiturgiParokiMembers(
     },
   });
 }
-
-export function useLiturgiSongPartLookups(enabled = true) {
-  return useQuery({
-    queryKey: liturgiKeys.songPartLookups(),
-    enabled,
-    queryFn: () =>
-      unwrap(
-        api.POST("/ref/lookups/search", {
-          body: {
-            filter: { category: "liturgi_song_part", active: true },
-            limit: 50,
-          },
-        }),
-      ),
-  });
-}
-
-export function useLiturgiCantusSearch(q = "", enabled = true) {
-  const trimmed = q.trim();
-  return useQuery({
-    queryKey: liturgiKeys.cantusSearch(trimmed),
-    enabled,
-    queryFn: () =>
-      unwrap(
-        api.POST("/cantus/search", {
-          body: {
-            q: trimmed || undefined,
-            filter: { status: "published" },
-            limit: 20,
-          },
-        }),
-      ),
-  });
-}

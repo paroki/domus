@@ -35,14 +35,4 @@ export default [
     "./features/liturgi/pages/LiturgiPetugasRespondPage.tsx",
     { id: "liturgi-petugas-respond" },
   ),
-  route(
-    "liturgi/:eventId/lagu/new",
-    "./features/liturgi/pages/LiturgiLaguFormPage.tsx",
-    { id: "liturgi-lagu-new" },
-  ),
-  route(
-    "liturgi/:eventId/lagu/:laguId/edit",
-    "./features/liturgi/pages/LiturgiLaguFormPage.tsx",
-    { id: "liturgi-lagu-edit" },
-  ),
 ] satisfies RouteConfig;

@@ -9,9 +9,6 @@ const LITURGI_ERROR_MESSAGES: Record<string, string> = {
   LITURGI_PETUGAS_FORBIDDEN:
     "Anda tidak memiliki izin mengelola petugas untuk bidang ini.",
   LITURGI_PETUGAS_INVALID_STATUS: "Status penugasan petugas tidak valid.",
-  LITURGI_LAGU_NOT_FOUND: "Entri lagu liturgi tidak ditemukan.",
-  LITURGI_LAGU_FORBIDDEN:
-    "Anda tidak memiliki izin mengelola daftar lagu untuk Misa ini.",
   EVENT_RSVP_CLOSED: "Batas waktu konfirmasi kehadiran (RSVP) sudah berakhir.",
   EVENT_RSVP_DISABLED: "Konfirmasi kehadiran tidak diaktifkan untuk Misa ini.",
 };

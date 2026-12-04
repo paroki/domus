@@ -1,27 +1,22 @@
-import { Music, Users } from "lucide-react";
+import { Users } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Card } from "~/shared/ui/Card";
 import { ConfirmDialog } from "~/shared/ui/ConfirmDialog";
 import {
   useApproveLiturgiPengganti,
-  useDeleteLiturgiLagu,
   useDeleteLiturgiPetugas,
   useRespondLiturgiPetugas,
   useRespondLiturgiPetugasMember,
   useSyncLiturgiAutoRsvp,
 } from "../api/actions";
 import { resolveLiturgiError } from "../api/errors";
-import { useLiturgiJadwal, useLiturgiSongPartLookups } from "../api/queries";
-import type { LiturgiLagu, LiturgiPetugas } from "../api/types";
+import { useLiturgiJadwal } from "../api/queries";
+import type { LiturgiPetugas } from "../api/types";
 import { deriveAutoRsvpStatus, groupPetugasByRole } from "../model";
-import { LiturgiLaguTab } from "./LiturgiLaguTab";
 import { LiturgiPetugasTab } from "./LiturgiPetugasTab";
 
-type ConfirmTarget =
-  | { type: "delete-petugas"; petugas: LiturgiPetugas }
-  | { type: "delete-lagu"; lagu: LiturgiLagu }
-  | null;
+type ConfirmTarget = { type: "delete-petugas"; petugas: LiturgiPetugas } | null;
 
 export function useLiturgiEventExtension(ctx: {
   eventId: string;
@@ -34,15 +29,12 @@ export function useLiturgiEventExtension(ctx: {
 
   const scheduleQuery = useLiturgiJadwal(ctx.eventId, enabled);
   const schedule = scheduleQuery.data;
-  const songPartLookupsQuery = useLiturgiSongPartLookups(enabled);
-  const songPartLookups = songPartLookupsQuery.data ?? [];
 
   const respondPetugas = useRespondLiturgiPetugas(ctx.eventId);
   const respondPetugasMember = useRespondLiturgiPetugasMember(ctx.eventId);
   const syncAutoRsvp = useSyncLiturgiAutoRsvp(ctx.eventId);
   const approveSubstitute = useApproveLiturgiPengganti(ctx.eventId);
   const deletePetugas = useDeleteLiturgiPetugas(ctx.eventId);
-  const deleteLagu = useDeleteLiturgiLagu(ctx.eventId);
 
   const [actionFeedback, setActionFeedback] = useState<{
     tone: "success" | "error";
@@ -150,14 +142,6 @@ export function useLiturgiEventExtension(ctx: {
           tone: "success",
           message: t("liturgi.statusPetugasDeleted"),
         });
-      } else if (confirmTarget.type === "delete-lagu") {
-        if (confirmTarget.lagu.id) {
-          await deleteLagu.mutateAsync(confirmTarget.lagu.id);
-        }
-        setActionFeedback({
-          tone: "success",
-          message: t("liturgi.statusLaguDeleted"),
-        });
       }
       setConfirmTarget(null);
     } catch (err) {
@@ -189,10 +173,7 @@ export function useLiturgiEventExtension(ctx: {
 
   const groupedPetugas = groupPetugasByRole(schedule?.petugas);
   const manageableRoles = new Set(schedule?.manageableRoles ?? []);
-  const sortedLagu = [...(schedule?.lagu ?? [])].sort(
-    (a, b) => (a.urutan ?? 0) - (b.urutan ?? 0),
-  );
-  const confirmPending = deletePetugas.isPending || deleteLagu.isPending;
+  const confirmPending = deletePetugas.isPending;
 
   return {
     tabs: [
@@ -223,53 +204,20 @@ export function useLiturgiEventExtension(ctx: {
           />
         ),
       },
-      {
-        id: "lagu" as const,
-        label: t("liturgi.tabLagu"),
-        icon: Music,
-        count: schedule ? sortedLagu.length : undefined,
-        content: scheduleQuery.isLoading ? (
-          loadingSkeleton
-        ) : errorCard || !schedule ? (
-          errorCard
-        ) : (
-          <LiturgiLaguTab
-            scheduleId={schedule.id ?? ctx.eventId}
-            sortedLagu={sortedLagu}
-            songPartLookups={songPartLookups}
-            canManageLagu={Boolean(schedule.canManageLagu)}
-            onRequestDelete={(lagu) =>
-              setConfirmTarget({ type: "delete-lagu", lagu })
-            }
-          />
-        ),
-      },
     ],
     feedback: actionFeedback,
     dialogs: (
       <ConfirmDialog
         open={confirmTarget !== null}
-        title={
-          confirmTarget?.type === "delete-petugas"
-            ? t("liturgi.petugasDeleteTitle")
-            : t("liturgi.laguDeleteTitle")
-        }
+        title={t("liturgi.petugasDeleteTitle")}
         description={
           confirmTarget?.type === "delete-petugas"
             ? t("liturgi.petugasDeleteDescription", {
                 name: confirmTarget.petugas.name ?? "",
               })
-            : confirmTarget?.type === "delete-lagu"
-              ? t("liturgi.laguDeleteDescription", {
-                  title: confirmTarget.lagu.judul ?? "",
-                })
-              : ""
+            : ""
         }
-        confirmLabel={
-          confirmTarget?.type === "delete-lagu"
-            ? t("liturgi.laguDeleteCta")
-            : t("liturgi.petugasDeleteCta")
-        }
+        confirmLabel={t("liturgi.petugasDeleteCta")}
         confirmVariant="danger"
         pending={confirmPending}
         onConfirm={handleConfirmDialog}

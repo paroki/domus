@@ -74,21 +74,6 @@ export function getLiturgiBidangMeta(
   return LITURGI_BIDANG.find((m) => m.slug === slug);
 }
 
-export const DEFAULT_LITURGI_SONG_PARTS = [
-  "Pembuka",
-  "Kyrie",
-  "Gloria",
-  "Mazmur",
-  "BPI",
-  "Persembahan",
-  "Sanctus",
-  "Pater Noster",
-  "Agnus Dei",
-  "Komuni",
-  "Madah Syukur",
-  "Penutup",
-] as const;
-
 export function petugasStatusMeta(status?: string): {
   label: string;
   tone: BadgeTone;
@@ -311,89 +296,6 @@ export function formatSubstituteLabel(petugas?: {
   return "Usulan Pengganti: Anggota Terdaftar";
 }
 
-function toSongPartCode(label: string): string {
-  return label.trim().toLowerCase().replace(/\s+/g, "-");
-}
-
-export function resolveSongPartOptions(
-  lookups?: Array<{ code?: string; label?: string; active?: boolean }>,
-): Array<{ value: string; label: string }> {
-  const merged = DEFAULT_LITURGI_SONG_PARTS.map((label) => ({
-    value: toSongPartCode(label),
-    label: label as string,
-  }));
-  const indexByCode = new Map(
-    merged.map((opt, idx) => [opt.value.toLowerCase(), idx]),
-  );
-
-  for (const item of lookups ?? []) {
-    if (item.active === false || !item.code || !item.label) continue;
-    const key = item.code.toLowerCase();
-    const existingIdx = indexByCode.get(key);
-    if (existingIdx !== undefined) {
-      merged[existingIdx] = { value: item.code, label: item.label };
-    } else {
-      indexByCode.set(key, merged.length);
-      merged.push({ value: item.code, label: item.label });
-    }
-  }
-  return merged;
-}
-
-export function songPartLabel(
-  bagian?: string,
-  lookups?: Array<{ code?: string; label?: string; active?: boolean }>,
-): string {
-  if (!bagian) return "";
-  const options = resolveSongPartOptions(lookups);
-  const found = options.find(
-    (opt) =>
-      opt.value.toLowerCase() === bagian.toLowerCase() ||
-      opt.label.toLowerCase() === bagian.toLowerCase(),
-  );
-  return found?.label ?? bagian;
-}
-
-export function defaultSongPartUrutan(
-  bagian: string,
-  options: Array<{ value: string; label: string }> = resolveSongPartOptions(),
-  fallback = 1,
-): number {
-  const key = bagian.trim().toLowerCase();
-  const idx = options.findIndex(
-    (opt) => opt.value.toLowerCase() === key || opt.label.toLowerCase() === key,
-  );
-  return idx >= 0 ? idx + 1 : fallback;
-}
-
-export interface LaguFormValues {
-  cantusId: string;
-  sumber: string;
-  nomor: string;
-  judul: string;
-  nadaDasar: string;
-}
-
-export function mergeCantusIntoLaguForm<T extends LaguFormValues>(
-  prev: T,
-  cantus: {
-    id?: string;
-    sumber?: string;
-    nomor?: string;
-    judul?: string;
-    nadaDasar?: string;
-  },
-): T {
-  return {
-    ...prev,
-    cantusId: cantus.id ?? "",
-    sumber: cantus.sumber ?? prev.sumber,
-    nomor: cantus.nomor ?? prev.nomor,
-    judul: cantus.judul ?? prev.judul,
-    nadaDasar: cantus.nadaDasar ?? "",
-  };
-}
-
 /** Derives the automatic event RSVP status matching a duty confirmation or decline. */
 export function deriveAutoRsvpStatus(
   jadwal: {
@@ -409,12 +311,9 @@ export function deriveAutoRsvpStatus(
   return target;
 }
 
-export type LiturgiDetailTab = "petugas" | "lagu";
+export type LiturgiDetailTab = "petugas";
 
-export const LITURGI_DETAIL_TABS: readonly LiturgiDetailTab[] = [
-  "petugas",
-  "lagu",
-];
+export const LITURGI_DETAIL_TABS: readonly LiturgiDetailTab[] = ["petugas"];
 
 export function parseLiturgiDetailTab(raw: string | null): LiturgiDetailTab {
   if (raw && LITURGI_DETAIL_TABS.includes(raw as LiturgiDetailTab)) {

@@ -1,4 +1,4 @@
-import { ExternalLink, ListMusic, Plus, Unlink } from "lucide-react";
+import { ExternalLink, ListMusic, Music2, Plus, Unlink } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
@@ -6,39 +6,39 @@ import { Badge } from "~/shared/ui/Badge";
 import { Button, buttonClass } from "~/shared/ui/Button";
 import { Card } from "~/shared/ui/Card";
 import { ConfirmDialog } from "~/shared/ui/ConfirmDialog";
-import { useUpdateEventDaftarLagu } from "../api/actions";
-import { resolveDaftarLaguError } from "../api/errors";
+import { useUpdateEventSetlist } from "../api/actions";
+import { resolveCantusErrorMessage } from "../api/errors";
 import {
-  useDaftarLaguDetail,
-  useDaftarLaguPickerOptions,
-  useDaftarLaguSongPartLookups,
+  useCantusSetlistDetail,
+  useCantusSetlistPickerOptions,
+  useCantusSetlistSongPartLookups,
 } from "../api/queries";
-import { songPartLabel, sortDaftarLaguItems } from "../model";
+import { songPartLabel, sortSetlistItems } from "../model";
 
-export interface DaftarLaguEventExtensionContext {
+export interface CantusSetlistEventExtensionContext {
   eventId: string;
-  daftarLaguId?: string;
-  daftarLaguTitle?: string;
+  setlistId?: string;
+  setlistTitle?: string;
   canManage: boolean;
   isParishMass: boolean;
   hasParish: boolean;
 }
 
-export function useDaftarLaguEventExtension(
-  ctx: DaftarLaguEventExtensionContext,
+export function useCantusSetlistEventExtension(
+  ctx: CantusSetlistEventExtensionContext,
 ) {
   const { t } = useTranslation();
   const showTab =
     ctx.hasParish &&
-    (Boolean(ctx.daftarLaguId) || ctx.isParishMass || ctx.canManage);
+    (Boolean(ctx.setlistId) || ctx.isParishMass || ctx.canManage);
 
-  const detailQuery = useDaftarLaguDetail(
-    ctx.daftarLaguId,
-    showTab && Boolean(ctx.daftarLaguId),
+  const detailQuery = useCantusSetlistDetail(
+    ctx.setlistId,
+    showTab && Boolean(ctx.setlistId),
   );
-  const pickerQuery = useDaftarLaguPickerOptions(showTab && ctx.canManage);
-  const songPartLookupsQuery = useDaftarLaguSongPartLookups(showTab);
-  const updateEventDaftarLagu = useUpdateEventDaftarLagu(ctx.eventId);
+  const pickerQuery = useCantusSetlistPickerOptions(showTab && ctx.canManage);
+  const songPartLookupsQuery = useCantusSetlistSongPartLookups(showTab);
+  const updateEventSetlist = useUpdateEventSetlist(ctx.eventId);
 
   const [selectedPickerId, setSelectedPickerId] = useState("");
   const [confirmDetach, setConfirmDetach] = useState(false);
@@ -47,117 +47,136 @@ export function useDaftarLaguEventExtension(
     message: string;
   } | null>(null);
 
-  const daftarLagu = detailQuery.data;
+  const setlist = detailQuery.data;
   const sortedItems = useMemo(
-    () => sortDaftarLaguItems(daftarLagu?.items),
-    [daftarLagu?.items],
+    () => sortSetlistItems(setlist?.items),
+    [setlist?.items],
   );
   const songPartLookups = songPartLookupsQuery.data ?? [];
-  const availableDaftarLagu = pickerQuery.data ?? [];
+  const availableSetlists = pickerQuery.data ?? [];
 
   if (!showTab) {
     return { tabs: [] };
   }
 
-  async function handleAttachDaftarLagu(targetId: string) {
+  async function handleAttachSetlist(targetId: string) {
     if (!targetId) return;
     setFeedback(null);
     try {
-      await updateEventDaftarLagu.mutateAsync({ daftarLaguId: targetId });
+      await updateEventSetlist.mutateAsync({ setlistId: targetId });
       setSelectedPickerId("");
       setFeedback({
         tone: "success",
-        message: t("daftarLagu.eventAttachSuccess"),
+        message: t("cantusSetlist.eventAttachSuccess"),
       });
     } catch (err) {
       setFeedback({
         tone: "error",
-        message: resolveDaftarLaguError(err),
+        message: resolveCantusErrorMessage(err),
       });
     }
   }
 
-  async function handleDetachDaftarLagu() {
+  async function handleDetachSetlist() {
     setFeedback(null);
     try {
-      await updateEventDaftarLagu.mutateAsync({ clearDaftarLaguId: true });
+      await updateEventSetlist.mutateAsync({ clearSetlistId: true });
       setConfirmDetach(false);
       setFeedback({
         tone: "success",
-        message: t("daftarLagu.eventDetachSuccess"),
+        message: t("cantusSetlist.eventDetachSuccess"),
       });
     } catch (err) {
       setConfirmDetach(false);
       setFeedback({
         tone: "error",
-        message: resolveDaftarLaguError(err),
+        message: resolveCantusErrorMessage(err),
       });
     }
   }
 
-  const content = ctx.daftarLaguId ? (
+  const content = ctx.setlistId ? (
     detailQuery.isLoading ? (
       <div
         role="status"
-        aria-label={t("daftarLagu.loadingDetail")}
+        aria-label={t("cantusSetlist.loadingDetail")}
         className="space-y-4 rounded-xl border border-line bg-surface p-4 sm:p-6"
       >
         <div className="h-5 w-44 animate-pulse rounded bg-surface-2 motion-reduce:animate-none" />
         <div className="h-16 animate-pulse rounded-lg bg-surface-2 motion-reduce:animate-none" />
         <div className="h-16 animate-pulse rounded-lg bg-surface-2 motion-reduce:animate-none" />
       </div>
-    ) : detailQuery.isError || !daftarLagu ? (
-      <Card className="border-danger/30 bg-danger-bg p-4 text-sm text-danger-fg">
-        {detailQuery.isError
-          ? resolveDaftarLaguError(detailQuery.error)
-          : t("daftarLagu.notFound")}
+    ) : detailQuery.isError || !setlist ? (
+      <Card className="space-y-3 border-danger/30 bg-danger-bg p-4 text-sm text-danger-fg sm:p-6">
+        <p>{t("cantusSetlist.notFound")}</p>
+        {ctx.canManage && (
+          <div>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setConfirmDetach(true)}
+              disabled={updateEventSetlist.isPending}
+              className="h-11 w-full sm:w-auto"
+            >
+              <Unlink aria-hidden className="size-4" />
+              {t("cantusSetlist.eventDetachCta")}
+            </Button>
+          </div>
+        )}
       </Card>
     ) : (
       <Card className="space-y-4 p-4 sm:p-6">
         <div className="flex flex-col gap-3 border-b border-line pb-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0 space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
-              <Badge tone={daftarLagu.orgId ? "warning" : "neutral"}>
-                {daftarLagu.orgName || t("daftarLagu.parishOwnerBadge")}
+              <Badge tone={setlist.orgId ? "warning" : "neutral"}>
+                {setlist.orgName || t("cantusSetlist.parishOwnerBadge")}
               </Badge>
               <Badge tone="success">
                 <span className="tabular-nums">{sortedItems.length}</span>{" "}
-                {t("daftarLagu.songUnit")}
+                {t("cantusSetlist.songUnit")}
               </Badge>
             </div>
             <h2 className="text-base font-semibold text-fg">
-              {daftarLagu.title || ctx.daftarLaguTitle}
+              {setlist.title || ctx.setlistTitle}
             </h2>
-            {daftarLagu.description && (
-              <p className="text-sm text-muted">{daftarLagu.description}</p>
+            {setlist.description && (
+              <p className="text-sm text-muted">{setlist.description}</p>
             )}
           </div>
 
           <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
             <Link
-              to={`/daftar-lagu/${ctx.daftarLaguId}`}
+              to={`/cantus/setlists/${ctx.setlistId}/sing`}
+              className={`${buttonClass("primary")} h-11 w-full sm:w-auto`}
+            >
+              <Music2 aria-hidden className="size-4" />
+              {t("cantusSetlist.singModeCta")}
+            </Link>
+            <Link
+              to={`/cantus/setlists/${ctx.setlistId}`}
               className={`${buttonClass("outline")} h-11 w-full sm:w-auto`}
             >
               <ExternalLink aria-hidden className="size-4" />
-              {t("daftarLagu.openMasterCta")}
+              {t("cantusSetlist.openMasterCta")}
             </Link>
             {ctx.canManage && (
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => setConfirmDetach(true)}
-                disabled={updateEventDaftarLagu.isPending}
+                disabled={updateEventSetlist.isPending}
                 className="h-11 w-full sm:w-auto"
               >
                 <Unlink aria-hidden className="size-4" />
-                {t("daftarLagu.eventDetachCta")}
+                {t("cantusSetlist.eventDetachCta")}
               </Button>
             )}
           </div>
         </div>
 
         {sortedItems.length === 0 ? (
-          <p className="text-sm text-muted">{t("daftarLagu.itemsEmpty")}</p>
+          <p className="text-sm text-muted">{t("cantusSetlist.itemsEmpty")}</p>
         ) : (
           <ul className="divide-y divide-line/70">
             {sortedItems.map((item, idx) => {
@@ -205,25 +224,25 @@ export function useDaftarLaguEventExtension(
           </ul>
         )}
 
-        {ctx.canManage && availableDaftarLagu.length > 1 && (
+        {ctx.canManage && availableSetlists.length > 1 && (
           <div className="border-t border-line pt-4">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
               <label className="flex flex-1 flex-col gap-1.5 text-sm font-medium text-fg">
-                {t("daftarLagu.eventSwitchLabel")}
+                {t("cantusSetlist.eventSwitchLabel")}
                 <select
                   value={selectedPickerId}
                   onChange={(e) => setSelectedPickerId(e.target.value)}
                   className="h-11 w-full rounded-lg border border-line bg-canvas px-3 text-base text-fg sm:text-sm"
                 >
                   <option value="">
-                    {t("daftarLagu.eventPickerPlaceholder")}
+                    {t("cantusSetlist.eventPickerPlaceholder")}
                   </option>
-                  {availableDaftarLagu
-                    .filter((dl) => dl.id && dl.id !== ctx.daftarLaguId)
-                    .map((dl) => (
-                      <option key={dl.id} value={dl.id}>
-                        {dl.title} ({dl.itemCount ?? 0}{" "}
-                        {t("daftarLagu.songUnit")})
+                  {availableSetlists
+                    .filter((sl) => sl.id && sl.id !== ctx.setlistId)
+                    .map((sl) => (
+                      <option key={sl.id} value={sl.id}>
+                        {sl.title} ({sl.itemCount ?? 0}{" "}
+                        {t("cantusSetlist.songUnit")})
                       </option>
                     ))}
                 </select>
@@ -231,11 +250,11 @@ export function useDaftarLaguEventExtension(
               <Button
                 type="button"
                 variant="outline"
-                disabled={!selectedPickerId || updateEventDaftarLagu.isPending}
-                onClick={() => handleAttachDaftarLagu(selectedPickerId)}
+                disabled={!selectedPickerId || updateEventSetlist.isPending}
+                onClick={() => handleAttachSetlist(selectedPickerId)}
                 className="h-11 w-full sm:w-auto"
               >
-                {t("daftarLagu.eventSwitchCta")}
+                {t("cantusSetlist.eventSwitchCta")}
               </Button>
             </div>
           </div>
@@ -247,28 +266,30 @@ export function useDaftarLaguEventExtension(
       <div className="flex items-center gap-2">
         <ListMusic aria-hidden className="size-5 text-muted" />
         <h2 className="text-base font-semibold text-fg">
-          {t("daftarLagu.eventEmptyTitle")}
+          {t("cantusSetlist.eventEmptyTitle")}
         </h2>
       </div>
       <p className="text-sm text-muted">
         {ctx.canManage
-          ? t("daftarLagu.eventEmptyManageHint")
-          : t("daftarLagu.eventEmptyViewerHint")}
+          ? t("cantusSetlist.eventEmptyManageHint")
+          : t("cantusSetlist.eventEmptyViewerHint")}
       </p>
 
       {ctx.canManage && (
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
           <label className="flex flex-1 flex-col gap-1.5 text-sm font-medium text-fg">
-            {t("daftarLagu.eventPickerLabel")}
+            {t("cantusSetlist.eventPickerLabel")}
             <select
               value={selectedPickerId}
               onChange={(e) => setSelectedPickerId(e.target.value)}
               className="h-11 w-full rounded-lg border border-line bg-canvas px-3 text-base text-fg sm:text-sm"
             >
-              <option value="">{t("daftarLagu.eventPickerPlaceholder")}</option>
-              {availableDaftarLagu.map((dl) => (
-                <option key={dl.id} value={dl.id}>
-                  {dl.title} ({dl.itemCount ?? 0} {t("daftarLagu.songUnit")})
+              <option value="">
+                {t("cantusSetlist.eventPickerPlaceholder")}
+              </option>
+              {availableSetlists.map((sl) => (
+                <option key={sl.id} value={sl.id}>
+                  {sl.title} ({sl.itemCount ?? 0} {t("cantusSetlist.songUnit")})
                 </option>
               ))}
             </select>
@@ -276,18 +297,18 @@ export function useDaftarLaguEventExtension(
           <div className="flex flex-col gap-2 sm:flex-row">
             <Button
               type="button"
-              disabled={!selectedPickerId || updateEventDaftarLagu.isPending}
-              onClick={() => handleAttachDaftarLagu(selectedPickerId)}
+              disabled={!selectedPickerId || updateEventSetlist.isPending}
+              onClick={() => handleAttachSetlist(selectedPickerId)}
               className="h-11 w-full sm:w-auto"
             >
-              {t("daftarLagu.eventAttachCta")}
+              {t("cantusSetlist.eventAttachCta")}
             </Button>
             <Link
-              to={`/daftar-lagu/new?eventId=${ctx.eventId}`}
+              to={`/cantus/setlists/new?eventId=${ctx.eventId}`}
               className={`${buttonClass("outline")} h-11 w-full sm:w-auto`}
             >
               <Plus aria-hidden className="size-4" />
-              {t("daftarLagu.createCta")}
+              {t("cantusSetlist.createCta")}
             </Link>
           </div>
         </div>
@@ -298,10 +319,10 @@ export function useDaftarLaguEventExtension(
   return {
     tabs: [
       {
-        id: "daftar-lagu" as const,
-        label: t("event.tabDaftarLagu"),
+        id: "setlist" as const,
+        label: t("event.tabSetlist"),
         icon: ListMusic,
-        count: ctx.daftarLaguId && daftarLagu ? sortedItems.length : undefined,
+        count: ctx.setlistId && setlist ? sortedItems.length : undefined,
         content,
       },
     ],
@@ -309,14 +330,14 @@ export function useDaftarLaguEventExtension(
     dialogs: (
       <ConfirmDialog
         open={confirmDetach}
-        title={t("daftarLagu.eventDetachTitle")}
-        description={t("daftarLagu.eventDetachDescription", {
-          title: daftarLagu?.title ?? ctx.daftarLaguTitle ?? "",
+        title={t("cantusSetlist.eventDetachTitle")}
+        description={t("cantusSetlist.eventDetachDescription", {
+          title: setlist?.title ?? ctx.setlistTitle ?? "",
         })}
-        confirmLabel={t("daftarLagu.eventDetachCta")}
+        confirmLabel={t("cantusSetlist.eventDetachCta")}
         confirmVariant="danger"
-        pending={updateEventDaftarLagu.isPending}
-        onConfirm={handleDetachDaftarLagu}
+        pending={updateEventSetlist.isPending}
+        onConfirm={handleDetachSetlist}
         onCancel={() => setConfirmDetach(false)}
       />
     ),

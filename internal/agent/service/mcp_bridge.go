@@ -27,11 +27,10 @@ var (
 		"tenant_list_lingkungan": true,
 	}
 	GregoriusMCPPrefixes = []string{"liturgi_"}
-	GregoriusExcluded    = map[string]bool{"liturgi_set_lagu": true}
-	SesiliaMCPPrefixes   = []string{"cantus_", "daftar_lagu_"}
+	GregoriusExcluded    = map[string]bool{}
+	SesiliaMCPPrefixes   = []string{"cantus_"}
 	SesiliaSharedTools   = map[string]bool{
 		"liturgi_list_misa": true,
-		"liturgi_set_lagu":  true,
 	}
 
 	// ChannelWhatsAppGroup identifies the shared WhatsApp organization group channel.
@@ -52,10 +51,10 @@ var (
 		"liturgi_list_tugas": true,
 	}
 	waGroupSesiliaTools = map[string]bool{
-		"cantus_search":    true,
-		"cantus_get":       true,
-		"daftar_lagu_list": true,
-		"daftar_lagu_get":  true,
+		"cantus_search":         true,
+		"cantus_get":            true,
+		"cantus_setlist_search": true,
+		"cantus_setlist_get":    true,
 	}
 )
 

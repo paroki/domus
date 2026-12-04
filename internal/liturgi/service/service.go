@@ -32,20 +32,6 @@ type OrgReader interface {
 	NotifyWhatsAppGroup(ctx context.Context, orgID uuid.UUID, kind string, refID uuid.UUID, eventStartAt time.Time, window, message string) (bool, error)
 }
 
-// CantusInfo holds minimal song catalog metadata needed by the liturgi service.
-type CantusInfo struct {
-	ID        uuid.UUID
-	Sumber    *string
-	Nomor     *string
-	Judul     string
-	NadaDasar *string
-}
-
-// CantusReader reads global cantus entries.
-type CantusReader interface {
-	GetCantus(ctx context.Context, id uuid.UUID) (*CantusInfo, error)
-}
-
 // RefReader reads parish metadata and lookups from the ref feature.
 type RefReader interface {
 	GetParokiTimezone(ctx context.Context, parokiID uuid.UUID) (string, error)
@@ -76,7 +62,6 @@ type Service struct {
 	enforcer     *authz.Enforcer
 	orgs         OrgReader
 	events       *event.Feature
-	cantus       CantusReader
 	refs         RefReader
 	notifier     UserNotifier
 	publicURL    string
@@ -102,11 +87,6 @@ func (s *Service) SetPublicURL(url string) {
 // SetOrgSendDelay overrides the spacing delay between outbound org WhatsApp group sends.
 func (s *Service) SetOrgSendDelay(d time.Duration) {
 	s.orgSendDelay = d
-}
-
-// SetCantus wires the CantusReader dependency.
-func (s *Service) SetCantus(c CantusReader) {
-	s.cantus = c
 }
 
 // SetRef wires the RefReader dependency.
@@ -622,6 +602,7 @@ func (s *Service) CreateJadwal(ctx context.Context, p authx.Principal, req domai
 		Visibility:   "public",
 		RsvpEnabled:  req.RsvpEnabled,
 		RsvpDeadline: req.RsvpDeadline,
+		SetlistID:    req.SetlistID,
 	})
 	if err != nil {
 		return domain.LiturgiJadwalResponse{}, mapEventError(err)
@@ -660,6 +641,8 @@ func (s *Service) UpdateJadwal(ctx context.Context, p authx.Principal, eventID u
 		RsvpEnabled:       req.RsvpEnabled,
 		RsvpDeadline:      req.RsvpDeadline,
 		ClearRsvpDeadline: req.ClearRsvpDeadline,
+		SetlistID:         req.SetlistID,
+		ClearSetlistID:    req.ClearSetlistID,
 		Status:            req.Status,
 	})
 	if err != nil {
@@ -714,18 +697,12 @@ func (s *Service) enrichJadwal(ctx context.Context, p authx.Principal, events []
 			manageableRoles = append(manageableRoles, m.RoleSlug)
 		}
 	}
-	canManageLagu := isAdmin || canManageRole["organis"] || canManageRole["kor"]
-
 	eventIDs := make([]uuid.UUID, 0, len(events))
 	for _, ev := range events {
 		eventIDs = append(eventIDs, ev.ID)
 	}
 
 	petugasRows, err := s.repo.ListPetugasForEvents(ctx, eventIDs)
-	if err != nil {
-		return nil, err
-	}
-	laguRows, err := s.repo.ListLaguForEvents(ctx, eventIDs)
 	if err != nil {
 		return nil, err
 	}
@@ -759,7 +736,6 @@ func (s *Service) enrichJadwal(ctx context.Context, p authx.Principal, events []
 	}
 
 	orgAdminCache := make(map[uuid.UUID]bool)
-	canManageLaguByEvent := make(map[uuid.UUID]bool, len(eventIDs))
 	petugasByEvent := make(map[uuid.UUID][]domain.LiturgiPetugasResponse, len(eventIDs))
 	for _, row := range petugasRows {
 		canEdit := canManageRole[string(row.Role)]
@@ -770,13 +746,11 @@ func (s *Service) enrichJadwal(ctx context.Context, p authx.Principal, events []
 		if !canRespond && row.SubstituteUserID != nil && *row.SubstituteUserID == p.UserID {
 			canRespond = true
 		}
-		isRowOrgAdmin := false
 		if row.OrgID != nil {
 			adm, err := s.isOrgAdminCached(ctx, p.UserID, *row.OrgID, orgAdminCache)
 			if err != nil {
 				return nil, err
 			}
-			isRowOrgAdmin = adm
 			if !canRespond {
 				canRespond = adm
 			}
@@ -787,11 +761,6 @@ func (s *Service) enrichJadwal(ctx context.Context, p authx.Principal, events []
 				return nil, err
 			}
 			canRespond = adm
-		}
-		if !canManageLagu && string(row.Status) != "declined" && (row.Role == "organis" || row.Role == "kor") {
-			if (row.UserID != nil && *row.UserID == p.UserID) || isRowOrgAdmin {
-				canManageLaguByEvent[row.EventID] = true
-			}
 		}
 		canApprove := canEdit && hasProposedSubstitute(row)
 		canConfirmMember := eventStatusByID[row.EventID] != "cancelled" &&
@@ -805,20 +774,11 @@ func (s *Service) enrichJadwal(ctx context.Context, p authx.Principal, events []
 		petugasByEvent[row.EventID] = append(petugasByEvent[row.EventID], resp)
 	}
 
-	laguByEvent := make(map[uuid.UUID][]domain.LiturgiLaguResponse, len(eventIDs))
-	for _, row := range laguRows {
-		laguByEvent[row.EventID] = append(laguByEvent[row.EventID], toLaguResponse(row))
-	}
-
 	out := make([]domain.LiturgiJadwalResponse, 0, len(events))
 	for _, ev := range events {
 		pList := petugasByEvent[ev.ID]
 		if pList == nil {
 			pList = []domain.LiturgiPetugasResponse{}
-		}
-		lList := laguByEvent[ev.ID]
-		if lList == nil {
-			lList = []domain.LiturgiLaguResponse{}
 		}
 		var myRsvp *domain.LiturgiRSVPResponse
 		if ev.MyRsvp != nil {
@@ -870,9 +830,9 @@ func (s *Service) enrichJadwal(ctx context.Context, p authx.Principal, events []
 			RsvpSummary:       rsvpSummary,
 			CanManageSchedule: isAdmin,
 			ManageableRoles:   manageableRoles,
-			CanManageLagu:     canManageLagu || canManageLaguByEvent[ev.ID],
+			SetlistID:         ev.SetlistID,
+			SetlistTitle:      ev.SetlistTitle,
 			Petugas:           pList,
-			Lagu:              lList,
 			CreatedAt:         ev.CreatedAt,
 			UpdatedAt:         ev.UpdatedAt,
 		})
@@ -984,24 +944,6 @@ func toPetugasResponse(row *ent.LiturgiPetugas, canConfirm, canEdit, canRespond,
 		CanApproveSubstitute: canApproveSubstitute,
 		CreatedAt:            row.CreatedAt,
 		UpdatedAt:            row.UpdatedAt,
-	}
-}
-
-func toLaguResponse(row *ent.LiturgiLagu) domain.LiturgiLaguResponse {
-	return domain.LiturgiLaguResponse{
-		ID:        row.ID,
-		ParokiID:  row.ParokiID,
-		EventID:   row.EventID,
-		Urutan:    row.Urutan,
-		Bagian:    row.Bagian,
-		CantusID:  row.CantusID,
-		Sumber:    row.Sumber,
-		Nomor:     row.Nomor,
-		Judul:     row.Judul,
-		NadaDasar: row.NadaDasar,
-		Note:      row.Note,
-		CreatedAt: row.CreatedAt,
-		UpdatedAt: row.UpdatedAt,
 	}
 }
 

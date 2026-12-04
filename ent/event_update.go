@@ -535,23 +535,23 @@ func (_u *EventUpdate) ClearSeriesCount() *EventUpdate {
 	return _u
 }
 
-// SetDaftarLaguID sets the "daftar_lagu_id" field.
-func (_u *EventUpdate) SetDaftarLaguID(v uuid.UUID) *EventUpdate {
-	_u.mutation.SetDaftarLaguID(v)
+// SetSetlistID sets the "setlist_id" field.
+func (_u *EventUpdate) SetSetlistID(v uuid.UUID) *EventUpdate {
+	_u.mutation.SetSetlistID(v)
 	return _u
 }
 
-// SetNillableDaftarLaguID sets the "daftar_lagu_id" field if the given value is not nil.
-func (_u *EventUpdate) SetNillableDaftarLaguID(v *uuid.UUID) *EventUpdate {
+// SetNillableSetlistID sets the "setlist_id" field if the given value is not nil.
+func (_u *EventUpdate) SetNillableSetlistID(v *uuid.UUID) *EventUpdate {
 	if v != nil {
-		_u.SetDaftarLaguID(*v)
+		_u.SetSetlistID(*v)
 	}
 	return _u
 }
 
-// ClearDaftarLaguID clears the value of the "daftar_lagu_id" field.
-func (_u *EventUpdate) ClearDaftarLaguID() *EventUpdate {
-	_u.mutation.ClearDaftarLaguID()
+// ClearSetlistID clears the value of the "setlist_id" field.
+func (_u *EventUpdate) ClearSetlistID() *EventUpdate {
+	_u.mutation.ClearSetlistID()
 	return _u
 }
 
@@ -847,11 +847,11 @@ func (_u *EventUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if _u.mutation.SeriesCountCleared() {
 		_spec.ClearField(event.FieldSeriesCount, field.TypeInt)
 	}
-	if value, ok := _u.mutation.DaftarLaguID(); ok {
-		_spec.SetField(event.FieldDaftarLaguID, field.TypeUUID, value)
+	if value, ok := _u.mutation.SetlistID(); ok {
+		_spec.SetField(event.FieldSetlistID, field.TypeUUID, value)
 	}
-	if _u.mutation.DaftarLaguIDCleared() {
-		_spec.ClearField(event.FieldDaftarLaguID, field.TypeUUID)
+	if _u.mutation.SetlistIDCleared() {
+		_spec.ClearField(event.FieldSetlistID, field.TypeUUID)
 	}
 	if value, ok := _u.mutation.PlaceID(); ok {
 		_spec.SetField(event.FieldPlaceID, field.TypeUUID, value)
@@ -1427,23 +1427,23 @@ func (_u *EventUpdateOne) ClearSeriesCount() *EventUpdateOne {
 	return _u
 }
 
-// SetDaftarLaguID sets the "daftar_lagu_id" field.
-func (_u *EventUpdateOne) SetDaftarLaguID(v uuid.UUID) *EventUpdateOne {
-	_u.mutation.SetDaftarLaguID(v)
+// SetSetlistID sets the "setlist_id" field.
+func (_u *EventUpdateOne) SetSetlistID(v uuid.UUID) *EventUpdateOne {
+	_u.mutation.SetSetlistID(v)
 	return _u
 }
 
-// SetNillableDaftarLaguID sets the "daftar_lagu_id" field if the given value is not nil.
-func (_u *EventUpdateOne) SetNillableDaftarLaguID(v *uuid.UUID) *EventUpdateOne {
+// SetNillableSetlistID sets the "setlist_id" field if the given value is not nil.
+func (_u *EventUpdateOne) SetNillableSetlistID(v *uuid.UUID) *EventUpdateOne {
 	if v != nil {
-		_u.SetDaftarLaguID(*v)
+		_u.SetSetlistID(*v)
 	}
 	return _u
 }
 
-// ClearDaftarLaguID clears the value of the "daftar_lagu_id" field.
-func (_u *EventUpdateOne) ClearDaftarLaguID() *EventUpdateOne {
-	_u.mutation.ClearDaftarLaguID()
+// ClearSetlistID clears the value of the "setlist_id" field.
+func (_u *EventUpdateOne) ClearSetlistID() *EventUpdateOne {
+	_u.mutation.ClearSetlistID()
 	return _u
 }
 
@@ -1769,11 +1769,11 @@ func (_u *EventUpdateOne) sqlSave(ctx context.Context) (_node *Event, err error)
 	if _u.mutation.SeriesCountCleared() {
 		_spec.ClearField(event.FieldSeriesCount, field.TypeInt)
 	}
-	if value, ok := _u.mutation.DaftarLaguID(); ok {
-		_spec.SetField(event.FieldDaftarLaguID, field.TypeUUID, value)
+	if value, ok := _u.mutation.SetlistID(); ok {
+		_spec.SetField(event.FieldSetlistID, field.TypeUUID, value)
 	}
-	if _u.mutation.DaftarLaguIDCleared() {
-		_spec.ClearField(event.FieldDaftarLaguID, field.TypeUUID)
+	if _u.mutation.SetlistIDCleared() {
+		_spec.ClearField(event.FieldSetlistID, field.TypeUUID)
 	}
 	if value, ok := _u.mutation.PlaceID(); ok {
 		_spec.SetField(event.FieldPlaceID, field.TypeUUID, value)

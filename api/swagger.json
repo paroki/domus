@@ -770,56 +770,6 @@
                 ],
                 "type": "object"
             },
-            "domain.CreateDaftarLaguItemRequest": {
-                "properties": {
-                    "bagian": {
-                        "type": "string"
-                    },
-                    "cantusId": {
-                        "type": "string"
-                    },
-                    "judul": {
-                        "type": "string"
-                    },
-                    "nadaDasar": {
-                        "type": "string"
-                    },
-                    "nomor": {
-                        "type": "string"
-                    },
-                    "note": {
-                        "type": "string"
-                    },
-                    "sumber": {
-                        "type": "string"
-                    },
-                    "urutan": {
-                        "type": "integer"
-                    }
-                },
-                "required": [
-                    "bagian"
-                ],
-                "type": "object"
-            },
-            "domain.CreateDaftarLaguRequest": {
-                "properties": {
-                    "description": {
-                        "type": "string"
-                    },
-                    "orgId": {
-                        "type": "string"
-                    },
-                    "title": {
-                        "minLength": 1,
-                        "type": "string"
-                    }
-                },
-                "required": [
-                    "title"
-                ],
-                "type": "object"
-            },
             "domain.CreateEventRequest": {
                 "properties": {
                     "attachments": {
@@ -833,9 +783,6 @@
                         "type": "string"
                     },
                     "coverUrl": {
-                        "type": "string"
-                    },
-                    "daftarLaguId": {
                         "type": "string"
                     },
                     "description": {
@@ -870,6 +817,9 @@
                     },
                     "rsvpEnabled": {
                         "type": "boolean"
+                    },
+                    "setlistId": {
+                        "type": "string"
                     },
                     "startAt": {
                         "type": "string"
@@ -1267,6 +1217,9 @@
                     "rsvpEnabled": {
                         "type": "boolean"
                     },
+                    "setlistId": {
+                        "type": "string"
+                    },
                     "startAt": {
                         "type": "string"
                     },
@@ -1279,38 +1232,6 @@
                     "endAt",
                     "startAt",
                     "title"
-                ],
-                "type": "object"
-            },
-            "domain.CreateLiturgiLaguRequest": {
-                "properties": {
-                    "bagian": {
-                        "type": "string"
-                    },
-                    "cantusId": {
-                        "type": "string"
-                    },
-                    "judul": {
-                        "type": "string"
-                    },
-                    "nadaDasar": {
-                        "type": "string"
-                    },
-                    "nomor": {
-                        "type": "string"
-                    },
-                    "note": {
-                        "type": "string"
-                    },
-                    "sumber": {
-                        "type": "string"
-                    },
-                    "urutan": {
-                        "type": "integer"
-                    }
-                },
-                "required": [
-                    "bagian"
                 ],
                 "type": "object"
             },
@@ -1818,141 +1739,6 @@
                 },
                 "type": "object"
             },
-            "domain.DaftarLaguDetailResponse": {
-                "properties": {
-                    "canManage": {
-                        "type": "boolean"
-                    },
-                    "createdAt": {
-                        "type": "string"
-                    },
-                    "description": {
-                        "type": "string"
-                    },
-                    "id": {
-                        "type": "string"
-                    },
-                    "itemCount": {
-                        "type": "integer"
-                    },
-                    "items": {
-                        "items": {
-                            "$ref": "#/components/schemas/domain.DaftarLaguItemResponse"
-                        },
-                        "type": "array",
-                        "uniqueItems": false
-                    },
-                    "orgId": {
-                        "type": "string"
-                    },
-                    "orgName": {
-                        "type": "string"
-                    },
-                    "parokiId": {
-                        "type": "string"
-                    },
-                    "title": {
-                        "type": "string"
-                    },
-                    "updatedAt": {
-                        "type": "string"
-                    }
-                },
-                "type": "object"
-            },
-            "domain.DaftarLaguItemResponse": {
-                "properties": {
-                    "bagian": {
-                        "type": "string"
-                    },
-                    "cantusId": {
-                        "type": "string"
-                    },
-                    "createdAt": {
-                        "type": "string"
-                    },
-                    "daftarLaguId": {
-                        "type": "string"
-                    },
-                    "id": {
-                        "type": "string"
-                    },
-                    "judul": {
-                        "type": "string"
-                    },
-                    "nadaDasar": {
-                        "type": "string"
-                    },
-                    "nomor": {
-                        "type": "string"
-                    },
-                    "note": {
-                        "type": "string"
-                    },
-                    "parokiId": {
-                        "type": "string"
-                    },
-                    "sumber": {
-                        "type": "string"
-                    },
-                    "updatedAt": {
-                        "type": "string"
-                    },
-                    "urutan": {
-                        "type": "integer"
-                    }
-                },
-                "type": "object"
-            },
-            "domain.DaftarLaguResponse": {
-                "properties": {
-                    "canManage": {
-                        "type": "boolean"
-                    },
-                    "createdAt": {
-                        "type": "string"
-                    },
-                    "description": {
-                        "type": "string"
-                    },
-                    "id": {
-                        "type": "string"
-                    },
-                    "itemCount": {
-                        "type": "integer"
-                    },
-                    "orgId": {
-                        "type": "string"
-                    },
-                    "orgName": {
-                        "type": "string"
-                    },
-                    "parokiId": {
-                        "type": "string"
-                    },
-                    "title": {
-                        "type": "string"
-                    },
-                    "updatedAt": {
-                        "type": "string"
-                    }
-                },
-                "type": "object"
-            },
-            "domain.DaftarLaguSearchFilter": {
-                "properties": {
-                    "myOrgsOnly": {
-                        "type": "boolean"
-                    },
-                    "orgId": {
-                        "type": "string"
-                    },
-                    "parokiWideOnly": {
-                        "type": "boolean"
-                    }
-                },
-                "type": "object"
-            },
             "domain.DeviceTokenResponse": {
                 "properties": {
                     "createdAt": {
@@ -2167,12 +1953,6 @@
                     "createdBy": {
                         "type": "string"
                     },
-                    "daftarLaguId": {
-                        "type": "string"
-                    },
-                    "daftarLaguTitle": {
-                        "type": "string"
-                    },
                     "description": {
                         "type": "string"
                     },
@@ -2250,6 +2030,12 @@
                     },
                     "seriesIndex": {
                         "type": "integer"
+                    },
+                    "setlistId": {
+                        "type": "string"
+                    },
+                    "setlistTitle": {
+                        "type": "string"
                     },
                     "startAt": {
                         "type": "string"
@@ -3146,9 +2932,6 @@
             },
             "domain.LiturgiJadwalResponse": {
                 "properties": {
-                    "canManageLagu": {
-                        "type": "boolean"
-                    },
                     "canManageSchedule": {
                         "type": "boolean"
                     },
@@ -3169,13 +2952,6 @@
                     },
                     "id": {
                         "type": "string"
-                    },
-                    "lagu": {
-                        "items": {
-                            "$ref": "#/components/schemas/domain.LiturgiLaguResponse"
-                        },
-                        "type": "array",
-                        "uniqueItems": false
                     },
                     "location": {
                         "type": "string"
@@ -3211,6 +2987,12 @@
                     },
                     "rsvpSummary": {
                         "$ref": "#/components/schemas/domain.LiturgiRSVPSummaryResponse"
+                    },
+                    "setlistId": {
+                        "type": "string"
+                    },
+                    "setlistTitle": {
+                        "type": "string"
                     },
                     "startAt": {
                         "type": "string"
@@ -3259,50 +3041,6 @@
                     },
                     "to": {
                         "type": "string"
-                    }
-                },
-                "type": "object"
-            },
-            "domain.LiturgiLaguResponse": {
-                "properties": {
-                    "bagian": {
-                        "type": "string"
-                    },
-                    "cantusId": {
-                        "type": "string"
-                    },
-                    "createdAt": {
-                        "type": "string"
-                    },
-                    "eventId": {
-                        "type": "string"
-                    },
-                    "id": {
-                        "type": "string"
-                    },
-                    "judul": {
-                        "type": "string"
-                    },
-                    "nadaDasar": {
-                        "type": "string"
-                    },
-                    "nomor": {
-                        "type": "string"
-                    },
-                    "note": {
-                        "type": "string"
-                    },
-                    "parokiId": {
-                        "type": "string"
-                    },
-                    "sumber": {
-                        "type": "string"
-                    },
-                    "updatedAt": {
-                        "type": "string"
-                    },
-                    "urutan": {
-                        "type": "integer"
                     }
                 },
                 "type": "object"
@@ -4299,25 +4037,6 @@
                     },
                     "filter": {
                         "$ref": "#/components/schemas/domain.CantusSetlistSearchFilter"
-                    },
-                    "limit": {
-                        "maximum": 100,
-                        "minimum": 1,
-                        "type": "integer"
-                    },
-                    "q": {
-                        "type": "string"
-                    }
-                },
-                "type": "object"
-            },
-            "domain.SearchDaftarLaguRequest": {
-                "properties": {
-                    "cursor": {
-                        "type": "string"
-                    },
-                    "filter": {
-                        "$ref": "#/components/schemas/domain.DaftarLaguSearchFilter"
                     },
                     "limit": {
                         "maximum": 100,
@@ -6014,53 +5733,6 @@
                 },
                 "type": "object"
             },
-            "domain.UpdateDaftarLaguItemRequest": {
-                "properties": {
-                    "bagian": {
-                        "type": "string"
-                    },
-                    "cantusId": {
-                        "type": "string"
-                    },
-                    "clearCantusId": {
-                        "type": "boolean"
-                    },
-                    "judul": {
-                        "type": "string"
-                    },
-                    "nadaDasar": {
-                        "type": "string"
-                    },
-                    "nomor": {
-                        "type": "string"
-                    },
-                    "note": {
-                        "type": "string"
-                    },
-                    "sumber": {
-                        "type": "string"
-                    },
-                    "urutan": {
-                        "type": "integer"
-                    }
-                },
-                "type": "object"
-            },
-            "domain.UpdateDaftarLaguRequest": {
-                "properties": {
-                    "clearDescription": {
-                        "type": "boolean"
-                    },
-                    "description": {
-                        "type": "string"
-                    },
-                    "title": {
-                        "minLength": 1,
-                        "type": "string"
-                    }
-                },
-                "type": "object"
-            },
             "domain.UpdateEventRequest": {
                 "properties": {
                     "attachments": {
@@ -6071,9 +5743,6 @@
                         "uniqueItems": false
                     },
                     "clearCover": {
-                        "type": "boolean"
-                    },
-                    "clearDaftarLaguId": {
                         "type": "boolean"
                     },
                     "clearLocationUrl": {
@@ -6088,13 +5757,13 @@
                     "clearRsvpDeadline": {
                         "type": "boolean"
                     },
+                    "clearSetlistId": {
+                        "type": "boolean"
+                    },
                     "coverS3Key": {
                         "type": "string"
                     },
                     "coverUrl": {
-                        "type": "string"
-                    },
-                    "daftarLaguId": {
                         "type": "string"
                     },
                     "description": {
@@ -6129,6 +5798,9 @@
                             "single",
                             "future"
                         ],
+                        "type": "string"
+                    },
+                    "setlistId": {
                         "type": "string"
                     },
                     "startAt": {
@@ -6496,6 +6168,9 @@
                     "clearRsvpDeadline": {
                         "type": "boolean"
                     },
+                    "clearSetlistId": {
+                        "type": "boolean"
+                    },
                     "description": {
                         "type": "string"
                     },
@@ -6511,6 +6186,9 @@
                     "rsvpEnabled": {
                         "type": "boolean"
                     },
+                    "setlistId": {
+                        "type": "string"
+                    },
                     "startAt": {
                         "type": "string"
                     },
@@ -6524,38 +6202,6 @@
                     "title": {
                         "minLength": 1,
                         "type": "string"
-                    }
-                },
-                "type": "object"
-            },
-            "domain.UpdateLiturgiLaguRequest": {
-                "properties": {
-                    "bagian": {
-                        "type": "string"
-                    },
-                    "cantusId": {
-                        "type": "string"
-                    },
-                    "clearCantusId": {
-                        "type": "boolean"
-                    },
-                    "judul": {
-                        "type": "string"
-                    },
-                    "nadaDasar": {
-                        "type": "string"
-                    },
-                    "nomor": {
-                        "type": "string"
-                    },
-                    "note": {
-                        "type": "string"
-                    },
-                    "sumber": {
-                        "type": "string"
-                    },
-                    "urutan": {
-                        "type": "integer"
                     }
                 },
                 "type": "object"
@@ -7713,24 +7359,6 @@
                 },
                 "type": "object"
             },
-            "httpx.Envelope-array_domain_DaftarLaguResponse": {
-                "properties": {
-                    "data": {
-                        "items": {
-                            "$ref": "#/components/schemas/domain.DaftarLaguResponse"
-                        },
-                        "type": "array",
-                        "uniqueItems": false
-                    },
-                    "error": {
-                        "$ref": "#/components/schemas/httpx.ErrorPayload"
-                    },
-                    "meta": {
-                        "$ref": "#/components/schemas/httpx.Meta"
-                    }
-                },
-                "type": "object"
-            },
             "httpx.Envelope-array_domain_EventRSVPResponse": {
                 "properties": {
                     "data": {
@@ -8433,48 +8061,6 @@
                 },
                 "type": "object"
             },
-            "httpx.Envelope-domain_DaftarLaguDetailResponse": {
-                "properties": {
-                    "data": {
-                        "$ref": "#/components/schemas/domain.DaftarLaguDetailResponse"
-                    },
-                    "error": {
-                        "$ref": "#/components/schemas/httpx.ErrorPayload"
-                    },
-                    "meta": {
-                        "$ref": "#/components/schemas/httpx.Meta"
-                    }
-                },
-                "type": "object"
-            },
-            "httpx.Envelope-domain_DaftarLaguItemResponse": {
-                "properties": {
-                    "data": {
-                        "$ref": "#/components/schemas/domain.DaftarLaguItemResponse"
-                    },
-                    "error": {
-                        "$ref": "#/components/schemas/httpx.ErrorPayload"
-                    },
-                    "meta": {
-                        "$ref": "#/components/schemas/httpx.Meta"
-                    }
-                },
-                "type": "object"
-            },
-            "httpx.Envelope-domain_DaftarLaguResponse": {
-                "properties": {
-                    "data": {
-                        "$ref": "#/components/schemas/domain.DaftarLaguResponse"
-                    },
-                    "error": {
-                        "$ref": "#/components/schemas/httpx.ErrorPayload"
-                    },
-                    "meta": {
-                        "$ref": "#/components/schemas/httpx.Meta"
-                    }
-                },
-                "type": "object"
-            },
             "httpx.Envelope-domain_DeviceTokenResponse": {
                 "properties": {
                     "data": {
@@ -8661,20 +8247,6 @@
                 "properties": {
                     "data": {
                         "$ref": "#/components/schemas/domain.LiturgiJadwalResponse"
-                    },
-                    "error": {
-                        "$ref": "#/components/schemas/httpx.ErrorPayload"
-                    },
-                    "meta": {
-                        "$ref": "#/components/schemas/httpx.Meta"
-                    }
-                },
-                "type": "object"
-            },
-            "httpx.Envelope-domain_LiturgiLaguResponse": {
-                "properties": {
-                    "data": {
-                        "$ref": "#/components/schemas/domain.LiturgiLaguResponse"
                     },
                     "error": {
                         "$ref": "#/components/schemas/httpx.ErrorPayload"
@@ -12335,640 +11907,6 @@
                 ]
             }
         },
-        "/daftar-lagu": {
-            "post": {
-                "description": "Creates a parish-wide daftar lagu (requires tenant:paroki-admin, liturgi:admin, or kor/organis bidang leader) or organization-owned daftar lagu (requires active org:admin).",
-                "operationId": "createDaftarLagu",
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/domain.CreateDaftarLaguRequest",
-                                "summary": "request",
-                                "description": "Daftar Lagu details"
-                            }
-                        }
-                    },
-                    "description": "Daftar Lagu details",
-                    "required": true
-                },
-                "responses": {
-                    "201": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-domain_DaftarLaguResponse"
-                                }
-                            }
-                        },
-                        "description": "Created"
-                    },
-                    "400": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Bad Request"
-                    },
-                    "401": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Unauthorized"
-                    },
-                    "403": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Forbidden"
-                    },
-                    "422": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Unprocessable Entity"
-                    }
-                },
-                "summary": "Create daftar lagu",
-                "tags": [
-                    "DaftarLagu"
-                ]
-            }
-        },
-        "/daftar-lagu/search": {
-            "post": {
-                "description": "Searches non-deleted parish-wide and organization-owned Daftar Lagu with cursor pagination.",
-                "operationId": "searchDaftarLagu",
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/domain.SearchDaftarLaguRequest",
-                                "summary": "request",
-                                "description": "Search query, filters, and cursor"
-                            }
-                        }
-                    },
-                    "description": "Search query, filters, and cursor"
-                },
-                "responses": {
-                    "200": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-array_domain_DaftarLaguResponse"
-                                }
-                            }
-                        },
-                        "description": "OK"
-                    },
-                    "400": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Bad Request"
-                    },
-                    "401": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Unauthorized"
-                    },
-                    "422": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Unprocessable Entity"
-                    }
-                },
-                "summary": "Search daftar lagu",
-                "tags": [
-                    "DaftarLagu"
-                ]
-            }
-        },
-        "/daftar-lagu/{id}": {
-            "delete": {
-                "description": "Soft-deletes a Daftar Lagu (requires canManage).",
-                "operationId": "deleteDaftarLagu",
-                "parameters": [
-                    {
-                        "description": "Daftar Lagu ID (UUID)",
-                        "in": "path",
-                        "name": "id",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "responses": {
-                    "204": {
-                        "description": "No Content"
-                    },
-                    "400": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Bad Request"
-                    },
-                    "401": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Unauthorized"
-                    },
-                    "403": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Forbidden"
-                    },
-                    "404": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Not Found"
-                    }
-                },
-                "summary": "Delete daftar lagu",
-                "tags": [
-                    "DaftarLagu"
-                ]
-            },
-            "get": {
-                "description": "Returns a Daftar Lagu with its ordered song items (sorted by urutan ASC, createdAt ASC).",
-                "operationId": "getDaftarLagu",
-                "parameters": [
-                    {
-                        "description": "Daftar Lagu ID (UUID)",
-                        "in": "path",
-                        "name": "id",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-domain_DaftarLaguDetailResponse"
-                                }
-                            }
-                        },
-                        "description": "OK"
-                    },
-                    "400": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Bad Request"
-                    },
-                    "401": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Unauthorized"
-                    },
-                    "404": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Not Found"
-                    }
-                },
-                "summary": "Get daftar lagu detail",
-                "tags": [
-                    "DaftarLagu"
-                ]
-            },
-            "patch": {
-                "description": "Updates a Daftar Lagu's metadata (requires canManage).",
-                "operationId": "updateDaftarLagu",
-                "parameters": [
-                    {
-                        "description": "Daftar Lagu ID (UUID)",
-                        "in": "path",
-                        "name": "id",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/domain.UpdateDaftarLaguRequest",
-                                "summary": "request",
-                                "description": "Daftar Lagu update fields"
-                            }
-                        }
-                    },
-                    "description": "Daftar Lagu update fields",
-                    "required": true
-                },
-                "responses": {
-                    "200": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-domain_DaftarLaguResponse"
-                                }
-                            }
-                        },
-                        "description": "OK"
-                    },
-                    "400": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Bad Request"
-                    },
-                    "401": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Unauthorized"
-                    },
-                    "403": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Forbidden"
-                    },
-                    "404": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Not Found"
-                    },
-                    "422": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Unprocessable Entity"
-                    }
-                },
-                "summary": "Update daftar lagu",
-                "tags": [
-                    "DaftarLagu"
-                ]
-            }
-        },
-        "/daftar-lagu/{id}/items": {
-            "post": {
-                "description": "Adds a song entry to a Daftar Lagu, auto-filling metadata from cantusId when provided.",
-                "operationId": "createDaftarLaguItem",
-                "parameters": [
-                    {
-                        "description": "Daftar Lagu ID (UUID)",
-                        "in": "path",
-                        "name": "id",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/domain.CreateDaftarLaguItemRequest",
-                                "summary": "request",
-                                "description": "Daftar Lagu song item"
-                            }
-                        }
-                    },
-                    "description": "Daftar Lagu song item",
-                    "required": true
-                },
-                "responses": {
-                    "201": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-domain_DaftarLaguItemResponse"
-                                }
-                            }
-                        },
-                        "description": "Created"
-                    },
-                    "400": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Bad Request"
-                    },
-                    "401": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Unauthorized"
-                    },
-                    "403": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Forbidden"
-                    },
-                    "404": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Not Found"
-                    },
-                    "422": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Unprocessable Entity"
-                    }
-                },
-                "summary": "Add daftar lagu item",
-                "tags": [
-                    "DaftarLagu"
-                ]
-            }
-        },
-        "/daftar-lagu/{id}/items/{itemId}": {
-            "delete": {
-                "description": "Removes a song entry from a Daftar Lagu (requires canManage).",
-                "operationId": "deleteDaftarLaguItem",
-                "parameters": [
-                    {
-                        "description": "Daftar Lagu ID (UUID)",
-                        "in": "path",
-                        "name": "id",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    },
-                    {
-                        "description": "Daftar Lagu Item ID (UUID)",
-                        "in": "path",
-                        "name": "itemId",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "responses": {
-                    "204": {
-                        "description": "No Content"
-                    },
-                    "400": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Bad Request"
-                    },
-                    "401": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Unauthorized"
-                    },
-                    "403": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Forbidden"
-                    },
-                    "404": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Not Found"
-                    }
-                },
-                "summary": "Delete daftar lagu item",
-                "tags": [
-                    "DaftarLagu"
-                ]
-            },
-            "patch": {
-                "description": "Updates a song entry in a Daftar Lagu (requires canManage).",
-                "operationId": "updateDaftarLaguItem",
-                "parameters": [
-                    {
-                        "description": "Daftar Lagu ID (UUID)",
-                        "in": "path",
-                        "name": "id",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    },
-                    {
-                        "description": "Daftar Lagu Item ID (UUID)",
-                        "in": "path",
-                        "name": "itemId",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/domain.UpdateDaftarLaguItemRequest",
-                                "summary": "request",
-                                "description": "Daftar Lagu song item update fields"
-                            }
-                        }
-                    },
-                    "description": "Daftar Lagu song item update fields",
-                    "required": true
-                },
-                "responses": {
-                    "200": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-domain_DaftarLaguItemResponse"
-                                }
-                            }
-                        },
-                        "description": "OK"
-                    },
-                    "400": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Bad Request"
-                    },
-                    "401": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Unauthorized"
-                    },
-                    "403": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Forbidden"
-                    },
-                    "404": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Not Found"
-                    },
-                    "422": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Unprocessable Entity"
-                    }
-                },
-                "summary": "Update daftar lagu item",
-                "tags": [
-                    "DaftarLagu"
-                ]
-            }
-        },
         "/events": {
             "post": {
                 "description": "Creates an organization-owned event in the active parish (requires org:admin of the owning organization).",
@@ -14836,7 +13774,7 @@
         },
         "/liturgi/jadwal/search": {
             "post": {
-                "description": "Searches parish-level Mass schedules (events with org_id=NULL and jenis=misa) with petugas and lagu lists.",
+                "description": "Searches parish-level Mass schedules (events with org_id=NULL and jenis=misa) with petugas lists.",
                 "operationId": "searchLiturgiJadwal",
                 "requestBody": {
                     "content": {
@@ -14964,7 +13902,7 @@
                 ]
             },
             "get": {
-                "description": "Returns a single parish-level Mass schedule with petugas, lagu, RSVP summary, and bidang permissions.",
+                "description": "Returns a single parish-level Mass schedule with petugas, RSVP summary, and bidang permissions.",
                 "operationId": "getLiturgiJadwal",
                 "parameters": [
                     {
@@ -15124,280 +14062,6 @@
                     }
                 },
                 "summary": "Update Mass schedule",
-                "tags": [
-                    "Liturgi"
-                ]
-            }
-        },
-        "/liturgi/jadwal/{eventId}/lagu": {
-            "post": {
-                "description": "Adds a liturgical song entry (optionally linked to cantusId with auto-filled metadata) to a Mass schedule.",
-                "operationId": "createLiturgiLagu",
-                "parameters": [
-                    {
-                        "description": "Mass schedule event UUID",
-                        "in": "path",
-                        "name": "eventId",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/domain.CreateLiturgiLaguRequest",
-                                "summary": "body",
-                                "description": "Song entry payload"
-                            }
-                        }
-                    },
-                    "description": "Song entry payload",
-                    "required": true
-                },
-                "responses": {
-                    "201": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-domain_LiturgiLaguResponse"
-                                }
-                            }
-                        },
-                        "description": "Created"
-                    },
-                    "400": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Bad Request"
-                    },
-                    "401": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Unauthorized"
-                    },
-                    "403": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Forbidden"
-                    },
-                    "404": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Not Found"
-                    },
-                    "422": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Unprocessable Entity"
-                    }
-                },
-                "summary": "Add liturgy song",
-                "tags": [
-                    "Liturgi"
-                ]
-            }
-        },
-        "/liturgi/jadwal/{eventId}/lagu/{laguId}": {
-            "delete": {
-                "description": "Removes a liturgical song entry from a Mass schedule.",
-                "operationId": "deleteLiturgiLagu",
-                "parameters": [
-                    {
-                        "description": "Mass schedule event UUID",
-                        "in": "path",
-                        "name": "eventId",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    },
-                    {
-                        "description": "Song entry UUID",
-                        "in": "path",
-                        "name": "laguId",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "responses": {
-                    "204": {
-                        "description": "No Content"
-                    },
-                    "400": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Bad Request"
-                    },
-                    "401": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Unauthorized"
-                    },
-                    "403": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Forbidden"
-                    },
-                    "404": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Not Found"
-                    }
-                },
-                "summary": "Delete liturgy song",
-                "tags": [
-                    "Liturgi"
-                ]
-            },
-            "patch": {
-                "description": "Updates a liturgical song entry on a Mass schedule.",
-                "operationId": "updateLiturgiLagu",
-                "parameters": [
-                    {
-                        "description": "Mass schedule event UUID",
-                        "in": "path",
-                        "name": "eventId",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    },
-                    {
-                        "description": "Song entry UUID",
-                        "in": "path",
-                        "name": "laguId",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/domain.UpdateLiturgiLaguRequest",
-                                "summary": "body",
-                                "description": "Song entry update payload"
-                            }
-                        }
-                    },
-                    "description": "Song entry update payload",
-                    "required": true
-                },
-                "responses": {
-                    "200": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-domain_LiturgiLaguResponse"
-                                }
-                            }
-                        },
-                        "description": "OK"
-                    },
-                    "400": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Bad Request"
-                    },
-                    "401": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Unauthorized"
-                    },
-                    "403": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Forbidden"
-                    },
-                    "404": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Not Found"
-                    },
-                    "422": {
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/httpx.Envelope-any"
-                                }
-                            }
-                        },
-                        "description": "Unprocessable Entity"
-                    }
-                },
-                "summary": "Update liturgy song",
                 "tags": [
                     "Liturgi"
                 ]

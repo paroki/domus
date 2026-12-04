@@ -1702,12 +1702,13 @@ func (s *EventFeatureSuite) TestOrgWhatsAppGroupReminders_NotifierNilEmptyRecipi
 	s.False(exists)
 }
 
-func (s *EventFeatureSuite) TestDaftarLaguLinkage() {
+func (s *EventFeatureSuite) TestSetlistLinkage() {
 	parokiID, orgID := s.seedParokiAndOrg()
-	daftarLaguID := uuid.New()
-	s.eventFeature.SetDaftarLaguReader(func(_ context.Context, pID, sID uuid.UUID) (string, error) {
-		if pID == parokiID && sID == daftarLaguID {
-			return "Daftar Lagu Paskah", nil
+	setlistID := uuid.New()
+	setlistMissing := false
+	s.eventFeature.SetSetlistReader(func(_ context.Context, pID, sID uuid.UUID) (string, error) {
+		if !setlistMissing && pID == parokiID && sID == setlistID {
+			return "Setlist Paskah", nil
 		}
 		return "", domain.ErrEventNotFound
 	})
@@ -1718,27 +1719,27 @@ func (s *EventFeatureSuite) TestDaftarLaguLinkage() {
 	start := time.Date(2031, 4, 1, 9, 0, 0, 0, time.UTC)
 	end := start.Add(2 * time.Hour)
 
-	// 1. Unknown daftarLaguId returns 422 VALIDATION_ERROR.
+	// 1. Unknown setlistId returns 422 VALIDATION_ERROR.
 	unknownID := uuid.New()
 	s.Request("/api/events", http.MethodPost, domain.CreateEventRequest{
-		OrgID:        &orgID,
-		Title:        "Latihan Paskah",
-		StartAt:      start,
-		EndAt:        end,
-		Visibility:   "public",
-		DaftarLaguID: &unknownID,
+		OrgID:      &orgID,
+		Title:      "Latihan Paskah",
+		StartAt:    start,
+		EndAt:      end,
+		Visibility: "public",
+		SetlistID:  &unknownID,
 	})
 	s.UnprocessableEntity()
 
-	// 2. Valid daftarLaguId on recurring series populates daftarLaguId & daftarLaguTitle.
+	// 2. Valid setlistId on recurring series populates setlistId & setlistTitle.
 	count2 := 2
 	s.Request("/api/events", http.MethodPost, domain.CreateEventRequest{
-		OrgID:        &orgID,
-		Title:        "Latihan Paskah",
-		StartAt:      start,
-		EndAt:        end,
-		Visibility:   "public",
-		DaftarLaguID: &daftarLaguID,
+		OrgID:      &orgID,
+		Title:      "Latihan Paskah",
+		StartAt:    start,
+		EndAt:      end,
+		Visibility: "public",
+		SetlistID:  &setlistID,
 		Recurrence: &domain.EventRecurrenceInput{
 			Freq:     "weekly",
 			Interval: 1,
@@ -1747,28 +1748,46 @@ func (s *EventFeatureSuite) TestDaftarLaguLinkage() {
 	})
 	s.Created()
 	created := testutil.DecodeAs[domain.EventResponse](s).Data
-	s.Require().NotNil(created.DaftarLaguID)
-	s.Equal(daftarLaguID, *created.DaftarLaguID)
-	s.Require().NotNil(created.DaftarLaguTitle)
-	s.Equal("Daftar Lagu Paskah", *created.DaftarLaguTitle)
+	s.Require().NotNil(created.SetlistID)
+	s.Equal(setlistID, *created.SetlistID)
+	s.Require().NotNil(created.SetlistTitle)
+	s.Equal("Setlist Paskah", *created.SetlistTitle)
 
-	// GetEvent & SearchEvents resolve daftarLaguTitle.
+	// IsSetlistInUse returns true while linked to upcoming scheduled event.
+	inUse, err := s.eventFeature.IsSetlistInUse(context.Background(), parokiID, setlistID)
+	s.Require().NoError(err)
+	s.True(inUse)
+
+	// GetEvent & SearchEvents resolve setlistTitle.
 	s.Request("/api/events/"+created.ID.String(), http.MethodGet, nil)
 	s.OK()
 	fetched := testutil.DecodeAs[domain.EventResponse](s).Data
-	s.Require().NotNil(fetched.DaftarLaguTitle)
-	s.Equal("Daftar Lagu Paskah", *fetched.DaftarLaguTitle)
+	s.Require().NotNil(fetched.SetlistTitle)
+	s.Equal("Setlist Paskah", *fetched.SetlistTitle)
 
-	// ClearDaftarLaguID with scope: "future" clears across all future occurrences.
-	clearDL := true
+	// TOCTOU fallback: if setlistReader returns not found, GetEvent still succeeds with nil SetlistTitle.
+	setlistMissing = true
+	s.Request("/api/events/"+created.ID.String(), http.MethodGet, nil)
+	s.OK()
+	toctouFetched := testutil.DecodeAs[domain.EventResponse](s).Data
+	s.Require().NotNil(toctouFetched.SetlistID)
+	s.Nil(toctouFetched.SetlistTitle)
+	setlistMissing = false
+
+	// ClearSetlistID with scope: "future" clears across all future occurrences.
+	clearSL := true
 	s.Request("/api/events/"+created.ID.String(), http.MethodPatch, domain.UpdateEventRequest{
-		ClearDaftarLaguID: &clearDL,
-		Scope:             "future",
+		ClearSetlistID: &clearSL,
+		Scope:          "future",
 	})
 	s.OK()
 	updated := testutil.DecodeAs[domain.EventResponse](s).Data
-	s.Nil(updated.DaftarLaguID)
-	s.Nil(updated.DaftarLaguTitle)
+	s.Nil(updated.SetlistID)
+	s.Nil(updated.SetlistTitle)
+
+	inUseAfterClear, err := s.eventFeature.IsSetlistInUse(context.Background(), parokiID, setlistID)
+	s.Require().NoError(err)
+	s.False(inUseAfterClear)
 
 	s.Request("/api/events/search", http.MethodPost, domain.SearchEventsRequest{
 		Filter: &domain.EventSearchFilter{SeriesID: created.SeriesID},
@@ -1778,9 +1797,45 @@ func (s *EventFeatureSuite) TestDaftarLaguLinkage() {
 	seriesRows := testutil.DecodeAs[[]domain.EventResponse](s).Data
 	s.Require().Len(seriesRows, 2)
 	for _, row := range seriesRows {
-		s.Nil(row.DaftarLaguID)
-		s.Nil(row.DaftarLaguTitle)
+		s.Nil(row.SetlistID)
+		s.Nil(row.SetlistTitle)
 	}
+
+	// 3. MusicLeaderChecker allows setlist-only PATCH on parish-wide Mass, rejects other fields.
+	s.loginViaOTP("padmin@paroki.org")
+	s.SetHeader("X-Paroki-Id", parokiID.String())
+	misa := "misa"
+	s.Request("/api/events", http.MethodPost, domain.CreateEventRequest{
+		Title:      "Misa Minggu",
+		Jenis:      &misa,
+		StartAt:    start,
+		EndAt:      end,
+		Visibility: "public",
+	})
+	s.Created()
+	misaID := testutil.DecodeAs[domain.EventResponse](s).Data.ID
+
+	s.eventFeature.SetMusicLeaderChecker(func(_ context.Context, p authx.Principal) (bool, error) {
+		return p.ParokiID == parokiID, nil
+	})
+	s.loginViaOTP("outsider@paroki.org")
+	s.SetHeader("X-Paroki-Id", parokiID.String())
+
+	// Non-setlist field mutation is still forbidden.
+	s.Request("/api/events/"+misaID.String(), http.MethodPatch, domain.UpdateEventRequest{
+		Title:     new("Hijacked Title"),
+		SetlistID: &setlistID,
+	})
+	s.Forbidden()
+
+	// Setlist-only mutation succeeds for MusicLeaderChecker.
+	s.Request("/api/events/"+misaID.String(), http.MethodPatch, domain.UpdateEventRequest{
+		SetlistID: &setlistID,
+	})
+	s.OK()
+	misaUpdated := testutil.DecodeAs[domain.EventResponse](s).Data
+	s.Require().NotNil(misaUpdated.SetlistID)
+	s.Equal(setlistID, *misaUpdated.SetlistID)
 }
 
 func (s *EventFeatureSuite) TestPlaceIntegration() {
