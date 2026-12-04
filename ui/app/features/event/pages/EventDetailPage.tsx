@@ -8,6 +8,7 @@ import {
   type LucideIcon,
   MapPin,
   Pencil,
+  Repeat,
   Trash2,
   Users,
   X,
@@ -65,6 +66,7 @@ import {
   formatEventRange,
   formatParokiTimezoneShort,
   formatRecurrenceBadge,
+  formatRecurrenceSummary,
   fromLocalDatetimeInputValue,
   isParishMassEvent,
   lifecycleMeta,
@@ -343,6 +345,7 @@ export default function EventDetailPage({
   const visMeta = visibilityMeta(ev.visibility ?? "public");
   const isCancelled = ev.status === "cancelled";
   const recurrenceBadge = formatRecurrenceBadge(ev);
+  const recurrenceSummary = formatRecurrenceSummary(ev, parokiTimezone);
 
   const routeState = locationRouter.state as {
     feedback?: { tone: "success" | "error"; message: string };
@@ -643,6 +646,15 @@ export default function EventDetailPage({
                 {t("event.downloadIcs")}
               </a>
             )}
+            {ev.seriesId && canManage && !editing && (
+              <Link
+                to={`/event/${ev.id}/extend`}
+                className={`${buttonClass("outline")} w-full sm:w-auto`}
+              >
+                <Repeat aria-hidden className="size-4" />
+                Perpanjang Seri
+              </Link>
+            )}
             {canManage && !editing && (
               <Button
                 type="button"
@@ -742,6 +754,14 @@ export default function EventDetailPage({
                   : t("event.rsvpDisabled")}
               </dd>
             </div>
+            {recurrenceSummary && (
+              <div>
+                <dt className="text-xs font-medium text-muted">
+                  Pola Pengulangan
+                </dt>
+                <dd className="mt-1 text-sm text-fg">{recurrenceSummary}</dd>
+              </div>
+            )}
             {ev.description && (
               <div className="sm:col-span-2">
                 <dt className="text-xs font-medium text-muted">

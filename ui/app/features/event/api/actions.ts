@@ -3,6 +3,7 @@ import { api, unwrap, unwrapVoid } from "~/shared/api/client";
 import { eventKeys } from "./keys";
 import type {
   CreateEventRequest,
+  ExtendEventSeriesRequest,
   UpdateEventRequest,
   UpsertEventRSVPRequest,
 } from "./types";
@@ -26,6 +27,24 @@ export function useUpdateEvent(eventId: string) {
     mutationFn: (body: UpdateEventRequest) =>
       unwrap(
         api.PATCH("/events/{id}", { params: { path: { id: eventId } }, body }),
+      ),
+    onSuccess: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: eventKeys.all }),
+        qc.invalidateQueries({ queryKey: ["liturgi"] }),
+      ]),
+  });
+}
+
+export function useExtendEventSeries(eventId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: ExtendEventSeriesRequest) =>
+      unwrap(
+        api.POST("/events/{id}/extend", {
+          params: { path: { id: eventId } },
+          body,
+        }),
       ),
     onSuccess: () =>
       Promise.all([

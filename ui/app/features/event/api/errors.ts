@@ -9,6 +9,11 @@ export const EVENT_ERRORS: Record<string, string> = {
     "Waktu selesai harus setelah waktu mulai, dan batas RSVP tidak boleh melewati waktu selesai.",
   EVENT_RSVP_CLOSED:
     "Konfirmasi kehadiran (RSVP) untuk kegiatan ini sudah ditutup.",
+  EVENT_NOT_RECURRING: "Kegiatan ini bukan bagian dari seri berulang.",
+  SERIES_CHANGED:
+    "Seri kegiatan telah berubah oleh pengguna lain. Muat ulang halaman lalu coba lagi.",
+  RECURRENCE_LIMIT_EXCEEDED:
+    "Jumlah pertemuan melebihi batas maksimal seri (maksimal 52 per perpanjangan atau 260 pertemuan mendatang).",
   EVENT_STORAGE_UNCONFIGURED:
     "Penyimpanan S3 belum dikonfigurasi di Pengaturan Sistem.",
   PLACE_NOT_FOUND: "Tempat yang dipilih tidak ditemukan.",
@@ -19,6 +24,12 @@ export const EVENT_ERRORS: Record<string, string> = {
 
 export function resolveEventError(err: unknown, fallback?: string): string {
   if (err instanceof ApiError) {
+    for (const detail of err.details) {
+      const mapped = detail.code ? EVENT_ERRORS[detail.code] : undefined;
+      if (mapped) {
+        return mapped;
+      }
+    }
     return resolveErrorMessage(err.code, err.message, EVENT_ERRORS);
   }
   return fallback ?? "Terjadi kesalahan yang tidak terduga.";

@@ -14,6 +14,10 @@ export type EventRecurrenceInput =
   components["schemas"]["domain.EventRecurrenceInput"];
 export type UpdateEventRequest =
   components["schemas"]["domain.UpdateEventRequest"];
+export type ExtendEventSeriesRequest =
+  components["schemas"]["domain.ExtendEventSeriesRequest"];
+export type ExtendEventSeriesResponse =
+  components["schemas"]["domain.ExtendEventSeriesResponse"];
 
 export type EventRSVPResponse =
   components["schemas"]["domain.EventRSVPResponse"];

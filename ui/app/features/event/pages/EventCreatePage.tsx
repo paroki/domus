@@ -1,5 +1,5 @@
 import { CalendarDays, Trash2 } from "lucide-react";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { useMe } from "~/shared/api/session";
@@ -28,12 +28,20 @@ import { PlacePicker, type PlaceSearchItem } from "../components/PlacePicker";
 import {
   canCreateParishMisa,
   DEFAULT_PAROKI_TIMEZONE,
+  deriveRecurrenceDefaultsFromLocalDatetime,
   type EventVisibility,
   formatParokiTimezoneShort,
   fromLocalDatetimeInputValue,
   MAX_RECURRENCE_OCCURRENCES,
   mergeEventTypeOptions,
   type RecurrenceFreq,
+  WEEK_OF_MONTH_LABELS,
+  WEEK_OF_MONTH_OPTIONS,
+  WEEKDAY_CODES,
+  WEEKDAY_LABELS,
+  WEEKDAY_SHORT_LABELS,
+  type WeekdayCode,
+  type WeekOfMonth,
 } from "../model";
 import type { Route } from "./+types/EventCreatePage";
 
@@ -96,10 +104,29 @@ export default function EventCreatePage() {
   const [isRecurring, setIsRecurring] = useState(false);
   const [recFreq, setRecFreq] = useState<RecurrenceFreq>("weekly");
   const [recInterval, setRecInterval] = useState(1);
+  const [recByWeekday, setRecByWeekday] = useState<WeekdayCode[]>([]);
+  const [monthlyMode, setMonthlyMode] = useState<
+    "day-of-month" | "nth-weekday"
+  >("day-of-month");
+  const [recMonthlyWeekday, setRecMonthlyWeekday] =
+    useState<WeekdayCode | null>(null);
+  const [recWeekOfMonth, setRecWeekOfMonth] = useState<WeekOfMonth | null>(
+    null,
+  );
   const [recEndMode, setRecEndMode] = useState<"count" | "until">("count");
   const [recCount, setRecCount] = useState(4);
   const [recUntil, setRecUntil] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const defaults = deriveRecurrenceDefaultsFromLocalDatetime(startAt);
+    if (!defaults) return;
+    setRecByWeekday((prev) => (prev.length === 0 ? [defaults.weekday] : prev));
+    if (monthlyMode === "nth-weekday") {
+      setRecMonthlyWeekday((prev) => prev ?? defaults.weekday);
+      setRecWeekOfMonth((prev) => prev ?? defaults.weekOfMonth);
+    }
+  }, [startAt, monthlyMode]);
 
   const createEvent = useCreateEvent();
 
@@ -142,6 +169,20 @@ export default function EventCreatePage() {
           ? {
               freq: recFreq,
               interval: recInterval,
+              byWeekday:
+                recFreq === "weekly" && recByWeekday.length > 0
+                  ? recByWeekday
+                  : recFreq === "monthly" &&
+                      monthlyMode === "nth-weekday" &&
+                      recMonthlyWeekday
+                    ? [recMonthlyWeekday]
+                    : undefined,
+              weekOfMonth:
+                recFreq === "monthly" &&
+                monthlyMode === "nth-weekday" &&
+                recWeekOfMonth != null
+                  ? recWeekOfMonth
+                  : undefined,
               count: recEndMode === "count" ? recCount : undefined,
               until:
                 recEndMode === "until" && recUntil
@@ -591,6 +632,118 @@ export default function EventCreatePage() {
                   className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg"
                 />
               </label>
+
+              {recFreq === "weekly" && (
+                <div className="flex flex-col gap-2 sm:col-span-2">
+                  <span className="text-sm font-medium text-fg">
+                    Hari Pengulangan
+                  </span>
+                  <div className="flex flex-wrap gap-2">
+                    {WEEKDAY_CODES.map((code) => {
+                      const selected = recByWeekday.includes(code);
+                      return (
+                        <button
+                          key={code}
+                          type="button"
+                          aria-pressed={selected}
+                          onClick={() => {
+                            if (selected) {
+                              if (recByWeekday.length <= 1) return;
+                              setRecByWeekday((prev) =>
+                                prev.filter((c) => c !== code),
+                              );
+                            } else {
+                              setRecByWeekday((prev) =>
+                                WEEKDAY_CODES.filter(
+                                  (c) => c === code || prev.includes(c),
+                                ),
+                              );
+                            }
+                          }}
+                          className={`min-h-11 rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors sm:min-h-9 ${
+                            selected
+                              ? "border-accent bg-accent text-accent-fg"
+                              : "border-line bg-canvas text-fg hover:bg-surface-2"
+                          }`}
+                        >
+                          {WEEKDAY_SHORT_LABELS[code]}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {recFreq === "monthly" && (
+                <div className="flex flex-col gap-3 sm:col-span-2">
+                  <div className="flex flex-wrap gap-4">
+                    <label className="flex cursor-pointer items-center gap-2 text-sm text-fg">
+                      <input
+                        type="radio"
+                        name="monthlyMode"
+                        checked={monthlyMode === "day-of-month"}
+                        onChange={() => setMonthlyMode("day-of-month")}
+                      />
+                      Tanggal sama setiap bulan
+                    </label>
+                    <label className="flex cursor-pointer items-center gap-2 text-sm text-fg">
+                      <input
+                        type="radio"
+                        name="monthlyMode"
+                        checked={monthlyMode === "nth-weekday"}
+                        onChange={() => setMonthlyMode("nth-weekday")}
+                      />
+                      Hari tertentu setiap bulan
+                    </label>
+                  </div>
+
+                  {monthlyMode === "nth-weekday" && (
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
+                        Minggu ke-
+                        <select
+                          value={recWeekOfMonth ?? ""}
+                          onChange={(e) => {
+                            const val = Number(e.target.value);
+                            setRecWeekOfMonth(
+                              e.target.value ? (val as WeekOfMonth) : null,
+                            );
+                          }}
+                          required
+                          className="h-11 w-full rounded-lg border border-line bg-canvas px-3 text-base text-fg sm:text-sm"
+                        >
+                          <option value="">Pilih minggu…</option>
+                          {WEEK_OF_MONTH_OPTIONS.map((wom) => (
+                            <option key={wom} value={wom}>
+                              {WEEK_OF_MONTH_LABELS[wom]}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
+                        Hari
+                        <select
+                          value={recMonthlyWeekday ?? ""}
+                          onChange={(e) =>
+                            setRecMonthlyWeekday(
+                              (e.target.value || null) as WeekdayCode | null,
+                            )
+                          }
+                          required
+                          className="h-11 w-full rounded-lg border border-line bg-canvas px-3 text-base text-fg sm:text-sm"
+                        >
+                          <option value="">Pilih hari…</option>
+                          {WEEKDAY_CODES.map((code) => (
+                            <option key={code} value={code}>
+                              {WEEKDAY_LABELS[code]}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    </div>
+                  )}
+                </div>
+              )}
 
               <div className="flex flex-col gap-2 sm:col-span-2">
                 <div className="flex flex-wrap gap-4">

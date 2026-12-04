@@ -6,8 +6,90 @@ export type EventStatus = "scheduled" | "cancelled";
 export type RSVPStatus = "going" | "maybe" | "not_going";
 export type RecurrenceFreq = "daily" | "weekly" | "monthly";
 export type EventScope = "single" | "future";
+export type WeekdayCode = "MO" | "TU" | "WE" | "TH" | "FR" | "SA" | "SU";
+export type WeekOfMonth = 1 | 2 | 3 | 4 | -1;
 
 export const MAX_RECURRENCE_OCCURRENCES = 52;
+export const EXTEND_COUNT_PRESETS = [4, 12, 26, 52] as const;
+
+export const WEEKDAY_CODES: readonly WeekdayCode[] = [
+  "MO",
+  "TU",
+  "WE",
+  "TH",
+  "FR",
+  "SA",
+  "SU",
+];
+
+export const WEEKDAY_SHORT_LABELS: Record<WeekdayCode, string> = {
+  MO: "Sen",
+  TU: "Sel",
+  WE: "Rab",
+  TH: "Kam",
+  FR: "Jum",
+  SA: "Sab",
+  SU: "Min",
+};
+
+export const WEEKDAY_LABELS: Record<WeekdayCode, string> = {
+  MO: "Senin",
+  TU: "Selasa",
+  WE: "Rabu",
+  TH: "Kamis",
+  FR: "Jumat",
+  SA: "Sabtu",
+  SU: "Minggu",
+};
+
+export const WEEK_OF_MONTH_OPTIONS: readonly WeekOfMonth[] = [1, 2, 3, 4, -1];
+
+export const WEEK_OF_MONTH_LABELS: Record<WeekOfMonth, string> = {
+  1: "Pertama",
+  2: "Kedua",
+  3: "Ketiga",
+  4: "Keempat",
+  [-1]: "Terakhir",
+};
+
+const JS_DAY_TO_WEEKDAY_CODE: readonly WeekdayCode[] = [
+  "SU",
+  "MO",
+  "TU",
+  "WE",
+  "TH",
+  "FR",
+  "SA",
+];
+
+/**
+ * Derives default weekly weekday and monthly nth-weekday position from a
+ * YYYY-MM-DD(THH:mm) local datetime input string.
+ */
+export function deriveRecurrenceDefaultsFromLocalDatetime(localVal: string): {
+  weekday: WeekdayCode;
+  weekOfMonth: WeekOfMonth;
+} | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(localVal.trim());
+  if (!match) return null;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const d = new Date(year, month - 1, day);
+  if (
+    Number.isNaN(d.getTime()) ||
+    d.getFullYear() !== year ||
+    d.getMonth() !== month - 1 ||
+    d.getDate() !== day
+  ) {
+    return null;
+  }
+  const weekday = JS_DAY_TO_WEEKDAY_CODE[d.getDay()] ?? "MO";
+  const nth = Math.ceil(day / 7);
+  const weekOfMonth: WeekOfMonth =
+    nth >= 1 && nth <= 4 ? (nth as 1 | 2 | 3 | 4) : -1;
+  return { weekday, weekOfMonth };
+}
 
 export function recurrenceFreqLabel(freq?: string): string {
   switch (freq) {
@@ -34,6 +116,77 @@ export function formatRecurrenceBadge(event: {
     return `${label} · #${event.seriesIndex}/${event.seriesCount}`;
   }
   return label;
+}
+
+export function formatRecurrenceSummary(
+  event: {
+    recurrenceFreq?: string;
+    recurrenceInterval?: number;
+    recurrenceByWeekday?: string[];
+    recurrenceWeekOfMonth?: number;
+    recurrenceUntil?: string;
+    startAt?: string;
+  },
+  timeZone = DEFAULT_PAROKI_TIMEZONE,
+): string | null {
+  const freq = event.recurrenceFreq;
+  if (!freq) return null;
+
+  const interval =
+    event.recurrenceInterval && event.recurrenceInterval > 1
+      ? event.recurrenceInterval
+      : 1;
+
+  let base: string;
+  if (freq === "daily") {
+    base = interval === 1 ? "Setiap hari" : `Setiap ${interval} hari`;
+  } else if (freq === "weekly") {
+    const prefix =
+      interval === 1 ? "Setiap minggu" : `Setiap ${interval} minggu`;
+    const days = (event.recurrenceByWeekday ?? [])
+      .map((code) => WEEKDAY_LABELS[code as WeekdayCode] ?? code)
+      .filter(Boolean);
+    base = days.length > 0 ? `${prefix} (${days.join(", ")})` : prefix;
+  } else if (freq === "monthly") {
+    const prefix = interval === 1 ? "Setiap bulan" : `Setiap ${interval} bulan`;
+    const wom = event.recurrenceWeekOfMonth;
+    const firstDayCode = event.recurrenceByWeekday?.[0];
+    if (wom != null && firstDayCode) {
+      const ordinal = WEEK_OF_MONTH_LABELS[wom as WeekOfMonth]?.toLowerCase();
+      const dayLabel =
+        WEEKDAY_LABELS[firstDayCode as WeekdayCode] ?? firstDayCode;
+      base = ordinal
+        ? `${prefix} (${dayLabel} ${ordinal})`
+        : `${prefix} (${dayLabel})`;
+    } else if (event.startAt) {
+      const start = new Date(event.startAt);
+      if (!Number.isNaN(start.getTime())) {
+        const dayNum = Number(getTimeZoneParts(start, timeZone).day);
+        base = `${prefix} (tanggal ${dayNum})`;
+      } else {
+        base = `${prefix} (tanggal yang sama)`;
+      }
+    } else {
+      base = `${prefix} (tanggal yang sama)`;
+    }
+  } else {
+    base = recurrenceFreqLabel(freq);
+  }
+
+  if (event.recurrenceUntil) {
+    const until = new Date(event.recurrenceUntil);
+    if (!Number.isNaN(until.getTime())) {
+      const untilLabel = new Intl.DateTimeFormat("id-ID", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+        timeZone,
+      }).format(until);
+      return `${base} · sampai ${untilLabel}`;
+    }
+  }
+
+  return base;
 }
 
 export interface EventTypeOption {

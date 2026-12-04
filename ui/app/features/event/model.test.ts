@@ -7,10 +7,13 @@ import {
   computeEventLifecycle,
   DEFAULT_EVENT_TYPES,
   DEFAULT_PAROKI_TIMEZONE,
+  deriveRecurrenceDefaultsFromLocalDatetime,
+  EXTEND_COUNT_PRESETS,
   eventTypeLabel,
   formatEventRange,
   formatParokiTimezoneShort,
   formatRecurrenceBadge,
+  formatRecurrenceSummary,
   fromLocalDatetimeInputValue,
   isParishMassEvent,
   lifecycleMeta,
@@ -150,6 +153,28 @@ test("resolveEventError maps known event error codes and falls back safely", () 
     resolveEventError(new ApiError(403, "EVENT_FORBIDDEN", "forbidden")),
     "Anda tidak memiliki izin untuk mengakses atau mengelola kegiatan ini.",
   );
+  assert.equal(
+    resolveEventError(
+      new ApiError(422, "EVENT_NOT_RECURRING", "not recurring"),
+    ),
+    "Kegiatan ini bukan bagian dari seri berulang.",
+  );
+  assert.equal(
+    resolveEventError(new ApiError(409, "SERIES_CHANGED", "changed")),
+    "Seri kegiatan telah berubah oleh pengguna lain. Muat ulang halaman lalu coba lagi.",
+  );
+  assert.equal(
+    resolveEventError(
+      new ApiError(422, "VALIDATION_ERROR", "validation failed", undefined, [
+        {
+          field: "count",
+          code: "RECURRENCE_LIMIT_EXCEEDED",
+          message: "too many occurrences",
+        },
+      ]),
+    ),
+    "Jumlah pertemuan melebihi batas maksimal seri (maksimal 52 per perpanjangan atau 260 pertemuan mendatang).",
+  );
   assert.equal(resolveEventError(new Error("boom"), "Fallback"), "Fallback");
 });
 
@@ -172,15 +197,21 @@ test("event type helpers merge built-in defaults and custom lookups", () => {
   assert.equal(eventTypeLabel("custom_code"), "custom_code");
 });
 
-test("event routes register /event/new before /event/:eventId/rsvp", () => {
+test("event routes register /event/new before /event/:eventId/extend and /event/:eventId/rsvp", () => {
   const paths = eventRoutes.map((r) => r.path);
-  assert.deepEqual(paths, ["event", "event/new", "event/:eventId/rsvp"]);
+  assert.deepEqual(paths, [
+    "event",
+    "event/new",
+    "event/:eventId/extend",
+    "event/:eventId/rsvp",
+  ]);
 });
 
 test("recurrence helpers format Indonesian frequency labels and series badges", () => {
   assert.equal(recurrenceFreqLabel("daily"), "Harian");
   assert.equal(recurrenceFreqLabel("weekly"), "Mingguan");
   assert.equal(recurrenceFreqLabel("monthly"), "Bulanan");
+  assert.deepEqual([...EXTEND_COUNT_PRESETS], [4, 12, 26, 52]);
   assert.equal(
     formatRecurrenceBadge({
       seriesId: "s-1",
@@ -191,6 +222,84 @@ test("recurrence helpers format Indonesian frequency labels and series badges", 
     "Mingguan · #2/12",
   );
   assert.equal(formatRecurrenceBadge({ recurrenceFreq: "weekly" }), null);
+});
+
+test("formatRecurrenceSummary formats daily, weekly, monthly, and recurrenceUntil patterns", () => {
+  assert.equal(formatRecurrenceSummary({}), null);
+
+  assert.equal(
+    formatRecurrenceSummary({ recurrenceFreq: "daily", recurrenceInterval: 1 }),
+    "Setiap hari",
+  );
+  assert.equal(
+    formatRecurrenceSummary({ recurrenceFreq: "daily", recurrenceInterval: 3 }),
+    "Setiap 3 hari",
+  );
+
+  assert.equal(
+    formatRecurrenceSummary({
+      recurrenceFreq: "weekly",
+      recurrenceByWeekday: ["FR"],
+    }),
+    "Setiap minggu (Jumat)",
+  );
+  assert.equal(
+    formatRecurrenceSummary({
+      recurrenceFreq: "weekly",
+      recurrenceInterval: 2,
+      recurrenceByWeekday: ["TU", "TH"],
+    }),
+    "Setiap 2 minggu (Selasa, Kamis)",
+  );
+
+  assert.equal(
+    formatRecurrenceSummary(
+      {
+        recurrenceFreq: "monthly",
+        startAt: "2026-05-15T10:00:00Z",
+      },
+      "Asia/Makassar",
+    ),
+    "Setiap bulan (tanggal 15)",
+  );
+  assert.equal(
+    formatRecurrenceSummary({
+      recurrenceFreq: "monthly",
+      recurrenceWeekOfMonth: 1,
+      recurrenceByWeekday: ["FR"],
+    }),
+    "Setiap bulan (Jumat pertama)",
+  );
+  assert.equal(
+    formatRecurrenceSummary({
+      recurrenceFreq: "monthly",
+      recurrenceInterval: 2,
+      recurrenceWeekOfMonth: 4,
+      recurrenceByWeekday: ["WE"],
+    }),
+    "Setiap 2 bulan (Rabu keempat)",
+  );
+  assert.equal(
+    formatRecurrenceSummary({
+      recurrenceFreq: "monthly",
+      recurrenceWeekOfMonth: -1,
+      recurrenceByWeekday: ["SU"],
+      recurrenceUntil: "2026-12-31T15:59:59Z",
+    }),
+    "Setiap bulan (Minggu terakhir) · sampai 31 Des 2026",
+  );
+});
+
+test("deriveRecurrenceDefaultsFromLocalDatetime derives weekday and weekOfMonth", () => {
+  assert.equal(deriveRecurrenceDefaultsFromLocalDatetime(""), null);
+  assert.deepEqual(
+    deriveRecurrenceDefaultsFromLocalDatetime("2026-05-01T18:00"),
+    { weekday: "FR", weekOfMonth: 1 },
+  );
+  assert.deepEqual(
+    deriveRecurrenceDefaultsFromLocalDatetime("2026-05-29T18:00"),
+    { weekday: "FR", weekOfMonth: -1 },
+  );
 });
 
 test("unified event detail helpers identify parish mass, creation role, and tab parsing", () => {
