@@ -4,7 +4,6 @@ import {
   Building2,
   Cpu,
   Database,
-  HardDrive,
   type LucideIcon,
   MapPin,
   Send,
@@ -78,7 +77,7 @@ export function getVisibleSettingsHubs(
 }
 
 export interface SettingsLauncherItem {
-  id: "telegram" | "aiProvider" | "aiAgent" | "s3" | "seed";
+  id: "telegram" | "aiProvider" | "aiAgent" | "seed";
   path: string;
   description: string;
   plate: 1 | 2 | 3 | 4 | 5 | 6;
@@ -106,14 +105,6 @@ export const SETTINGS_LAUNCHERS: SettingsLauncherItem[] = [
     description: "Atur routing model dan persona untuk setiap agen AI.",
     plate: 4,
     icon: Bot,
-  },
-  {
-    id: "s3",
-    path: "/settings/system/s3",
-    description:
-      "Konfigurasi penyimpanan objek S3 untuk unggahan media Cantus.",
-    plate: 5,
-    icon: HardDrive,
   },
   {
     id: "seed",
@@ -148,7 +139,6 @@ export const AGENT_PROMPT_KEYS = [
 
 export const CHANNEL_GROUP_NAMES = {
   telegram: "Telegram Bot",
-  s3: "S3 Storage",
 } as const;
 
 export type LLMProviderType = "gemini" | "anthropic" | "openai" | "openrouter";

@@ -53,9 +53,9 @@ test("groupSettings and findChannelGroup group channel settings", () => {
       configured: true,
     },
     {
-      key: "cantus.s3.bucket",
-      group: "S3 Storage",
-      label: "Bucket",
+      key: "user.push.fcm_project_id",
+      group: "Push Notification",
+      label: "FCM Project ID",
       secret: false,
       value: "",
       configured: false,
@@ -66,7 +66,7 @@ test("groupSettings and findChannelGroup group channel settings", () => {
   assert.equal(groups.length, 2);
   assert.equal(groups[0]?.name, "Telegram Bot");
   assert.equal(groups[0]?.configured, true);
-  assert.equal(groups[1]?.name, "S3 Storage");
+  assert.equal(groups[1]?.name, "Push Notification");
   assert.equal(groups[1]?.configured, false);
   assert.equal(
     findChannelGroup(items, CHANNEL_GROUP_NAMES.telegram)?.name,
@@ -128,7 +128,7 @@ test("parseProviderModels and filterModelsByCapability handle valid and malforme
 test("SETTINGS_LAUNCHERS, indexSettingsByKey, and buildSettingsDraft work", () => {
   assert.deepEqual(
     SETTINGS_LAUNCHERS.map((item) => item.id),
-    ["telegram", "aiProvider", "aiAgent", "s3", "seed"],
+    ["telegram", "aiProvider", "aiAgent", "seed"],
   );
   const descriptions = SETTINGS_LAUNCHERS.map((item) => item.description);
   assert.ok(descriptions.every((d) => d.trim().length > 0));
@@ -200,12 +200,4 @@ test("AGENT_MODEL_KEYS and AGENT_PROMPT_KEYS include yosef, gregorius, and sesil
     "agent.prompt.sesilia",
     "agent.prompt.memory_extractor",
   ]);
-});
-
-test("SETTINGS_LAUNCHERS and CHANNEL_GROUP_NAMES include s3", () => {
-  const s3Launcher = SETTINGS_LAUNCHERS.find((l) => l.id === "s3");
-  assert.ok(s3Launcher);
-  assert.equal(s3Launcher.path, "/settings/system/s3");
-  assert.equal(s3Launcher.plate, 5);
-  assert.equal(CHANNEL_GROUP_NAMES.s3, "S3 Storage");
 });
