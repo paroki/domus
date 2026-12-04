@@ -615,7 +615,7 @@ export default function EventDetailPage({
     !canManage && (ev.canRsvp || ev.rsvpEnabled) && activeTab !== "rsvp";
 
   return (
-    <div className="mx-auto flex w-full min-w-0 max-w-5xl flex-col gap-5 px-4 pt-6 pb-24 sm:gap-6 sm:px-6 sm:py-8">
+    <div className="mx-auto flex w-full min-w-0 max-w-5xl flex-col gap-5 px-4 pt-6 pb-28 sm:gap-6 sm:px-6 sm:py-8">
       <InductivePageHeader
         breadcrumbs={[
           { label: t("event.breadcrumbHome"), to: "/" },
@@ -638,7 +638,7 @@ export default function EventDetailPage({
                 {activeParoki?.nama ?? t("event.parishBadge")}
               </span>
             )}
-            {(ev.location || ev.place?.name) && (
+            {activeTab !== "info" && (ev.location || ev.place?.name) && (
               <span className="inline-flex items-center gap-1 text-fg">
                 <MapPin aria-hidden className="size-3.5 text-muted" />
                 {ev.location || ev.place?.name}
@@ -654,7 +654,7 @@ export default function EventDetailPage({
               {canManage && (
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="primary"
                   onClick={() => {
                     setEditSaved(false);
                     setEditError(null);
@@ -684,7 +684,8 @@ export default function EventDetailPage({
                     variant="outline"
                     aria-haspopup="menu"
                     aria-expanded={moreMenuOpen}
-                    aria-label="Aksi lainnya"
+                    aria-label={t("event.moreActions")}
+                    title={t("event.moreActions")}
                     onClick={() => setMoreMenuOpen((prev) => !prev)}
                     className="min-h-11 min-w-11 px-0 sm:px-3"
                   >
@@ -707,7 +708,7 @@ export default function EventDetailPage({
                             aria-hidden
                             className="size-4 text-muted"
                           />
-                          <span>Simpan ke Kalender</span>
+                          <span>{t("event.saveToCalendar")}</span>
                         </a>
                       )}
                       {ev.seriesId && canManage && (
@@ -718,7 +719,7 @@ export default function EventDetailPage({
                           className="flex min-h-11 items-center gap-2.5 px-3.5 py-2 text-sm text-fg no-underline hover:bg-surface-2"
                         >
                           <Repeat aria-hidden className="size-4 text-muted" />
-                          <span>Perpanjang Seri</span>
+                          <span>{t("event.extendSeries")}</span>
                         </Link>
                       )}
                     </div>
@@ -957,30 +958,37 @@ export default function EventDetailPage({
                 />
               </label>
 
-              <div className="grid gap-4 sm:grid-cols-2">
-                <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-                  {t("event.locationUrlLabel")}
+              <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
+                {t("event.locationUrlLabel")}
+                <div className="relative flex items-center">
                   <input
                     type="url"
                     value={locationUrl}
-                    disabled={clearLocationUrl}
-                    onChange={(e) => setLocationUrl(e.target.value)}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setLocationUrl(val);
+                      setClearLocationUrl(
+                        !val.trim() && Boolean(ev.locationUrl),
+                      );
+                    }}
                     placeholder="https://maps.google.com/..."
-                    className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-base text-fg disabled:opacity-50 sm:text-sm"
+                    className="h-11 w-full rounded-lg border border-line bg-canvas pl-3.5 pr-11 text-base text-fg sm:text-sm"
                   />
-                </label>
-                <div className="flex items-end">
-                  <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-fg">
-                    <input
-                      type="checkbox"
-                      checked={clearLocationUrl}
-                      onChange={(e) => setClearLocationUrl(e.target.checked)}
-                      className="size-4 rounded border-line"
-                    />
-                    {t("event.clearLocationUrl")}
-                  </label>
+                  {locationUrl && (
+                    <button
+                      type="button"
+                      aria-label={t("event.clearLocationUrl")}
+                      onClick={() => {
+                        setLocationUrl("");
+                        setClearLocationUrl(Boolean(ev.locationUrl));
+                      }}
+                      className="absolute right-1 flex size-9 items-center justify-center rounded-md text-muted hover:bg-surface-2 hover:text-fg"
+                    >
+                      <X aria-hidden className="size-4" />
+                    </button>
+                  )}
                 </div>
-              </div>
+              </label>
             </fieldset>
 
             <fieldset className="space-y-4 border-t border-line pt-5">
@@ -995,7 +1003,6 @@ export default function EventDetailPage({
                   <EventMediaUploadButton
                     accept={EVENT_COVER_ACCEPT}
                     label={t("event.coverUploadAction")}
-                    disabled={clearCover}
                     onUploaded={(res) => {
                       setCoverUrl(res.viewUrl ?? "");
                       setCoverS3Key(res.s3Key ?? "");
@@ -1005,7 +1012,7 @@ export default function EventDetailPage({
                     onError={(msg) => setEditError(msg)}
                   />
                 </div>
-                {coverUrl && !clearCover && (
+                {coverUrl && (
                   <div className="aspect-[16/9] max-h-40 overflow-hidden rounded-lg bg-surface-2">
                     <img
                       src={coverUrl}
@@ -1015,27 +1022,35 @@ export default function EventDetailPage({
                     />
                   </div>
                 )}
-                <input
-                  type="url"
-                  aria-label={t("event.coverUrlLabel")}
-                  value={coverUrl}
-                  disabled={clearCover}
-                  onChange={(e) => {
-                    setCoverUrl(e.target.value);
-                    setCoverS3Key("");
-                  }}
-                  placeholder="https://..."
-                  className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-base text-fg disabled:opacity-50 sm:text-sm"
-                />
-                <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-fg">
+                <div className="relative flex items-center">
                   <input
-                    type="checkbox"
-                    checked={clearCover}
-                    onChange={(e) => setClearCover(e.target.checked)}
-                    className="size-4 rounded border-line"
+                    type="url"
+                    aria-label={t("event.coverUrlLabel")}
+                    value={coverUrl}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setCoverUrl(val);
+                      setCoverS3Key("");
+                      setClearCover(!val.trim() && Boolean(ev.coverUrl));
+                    }}
+                    placeholder="https://..."
+                    className="h-11 w-full rounded-lg border border-line bg-canvas pl-3.5 pr-11 text-base text-fg sm:text-sm"
                   />
-                  {t("event.clearCover")}
-                </label>
+                  {coverUrl && (
+                    <button
+                      type="button"
+                      aria-label={t("event.clearCover")}
+                      onClick={() => {
+                        setCoverUrl("");
+                        setCoverS3Key("");
+                        setClearCover(Boolean(ev.coverUrl));
+                      }}
+                      className="absolute right-1 flex size-9 items-center justify-center rounded-md text-muted hover:bg-surface-2 hover:text-fg"
+                    >
+                      <X aria-hidden className="size-4" />
+                    </button>
+                  )}
+                </div>
               </div>
 
               <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-fg">
@@ -1048,30 +1063,36 @@ export default function EventDetailPage({
                 {t("event.enableRsvpLabel")}
               </label>
 
-              <div className="grid gap-4 sm:grid-cols-2">
-                <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-                  {t("event.rsvpDeadlineWithTz", { tz: tzShort })}
+              <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
+                {t("event.rsvpDeadlineWithTz", { tz: tzShort })}
+                <div className="flex items-center gap-2">
                   <input
                     type="datetime-local"
                     value={rsvpDeadline}
-                    disabled={!rsvpEnabled || clearRsvpDeadline}
-                    onChange={(e) => setRsvpDeadline(e.target.value)}
+                    disabled={!rsvpEnabled}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setRsvpDeadline(val);
+                      setClearRsvpDeadline(!val && Boolean(ev.rsvpDeadline));
+                    }}
                     className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-base text-fg disabled:opacity-50 sm:text-sm"
                   />
-                </label>
-                <div className="flex items-end">
-                  <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-fg">
-                    <input
-                      type="checkbox"
-                      checked={clearRsvpDeadline}
-                      disabled={!rsvpEnabled}
-                      onChange={(e) => setClearRsvpDeadline(e.target.checked)}
-                      className="size-4 rounded border-line disabled:opacity-50"
-                    />
-                    {t("event.clearRsvpDeadline")}
-                  </label>
+                  {rsvpEnabled && rsvpDeadline && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      aria-label={t("event.clearRsvpDeadline")}
+                      onClick={() => {
+                        setRsvpDeadline("");
+                        setClearRsvpDeadline(Boolean(ev.rsvpDeadline));
+                      }}
+                      className="shrink-0 px-3"
+                    >
+                      <X aria-hidden className="size-4" />
+                    </Button>
+                  )}
                 </div>
-              </div>
+              </label>
             </fieldset>
 
             {Boolean(ev.seriesId) && (
@@ -1110,7 +1131,7 @@ export default function EventDetailPage({
         </Card>
       )}
 
-      {tabs.length > 1 && (
+      {!editing && tabs.length > 1 && (
         <div
           role="tablist"
           aria-label={t("event.detailTabsLabel")}
@@ -1158,7 +1179,7 @@ export default function EventDetailPage({
         </div>
       )}
 
-      {activeTab === "rsvp" && (
+      {!editing && activeTab === "rsvp" && (
         <div
           role="tabpanel"
           id="event-tabpanel-rsvp"
@@ -1174,7 +1195,7 @@ export default function EventDetailPage({
         </div>
       )}
 
-      {activeExtraTab && (
+      {!editing && activeExtraTab && (
         <div
           role="tabpanel"
           id={`event-tabpanel-${activeExtraTab.id}`}
@@ -1185,7 +1206,7 @@ export default function EventDetailPage({
         </div>
       )}
 
-      {activeTab === "info" && (
+      {!editing && activeTab === "info" && (
         <div
           {...(tabs.length > 1
             ? { role: "tabpanel" as const, "aria-labelledby": "event-tab-info" }
@@ -1278,7 +1299,7 @@ export default function EventDetailPage({
               </div>
               <div>
                 <dt className="text-xs font-medium text-muted">
-                  Kategori &amp; Visibilitas
+                  {t("event.categoryVisibilityLabel")}
                 </dt>
                 <dd className="mt-1.5 flex flex-wrap items-center gap-2">
                   {ev.jenis && (
@@ -1292,7 +1313,7 @@ export default function EventDetailPage({
               {recurrenceSummary && (
                 <div>
                   <dt className="text-xs font-medium text-muted">
-                    Pola Pengulangan
+                    {t("event.recurrencePatternLabel")}
                   </dt>
                   <dd className="mt-1 text-sm text-fg">{recurrenceSummary}</dd>
                 </div>
@@ -1327,7 +1348,7 @@ export default function EventDetailPage({
                     className="w-full sm:w-auto"
                   >
                     <Pencil aria-hidden className="size-4" />
-                    Tambah Notulensi
+                    {t("event.addNoteAction")}
                   </Button>
                 )}
                 {(ev.attachments?.length ?? 0) === 0 && !attachmentsError && (
@@ -1592,10 +1613,10 @@ export default function EventDetailPage({
               )}
               <Button
                 type="button"
-                variant="danger"
+                variant="outline"
                 disabled={deleteEvent.isPending}
                 onClick={() => setPendingDeleteEvent(true)}
-                className="w-full sm:w-auto"
+                className="w-full !border-danger-fg/30 !text-danger-fg hover:!bg-danger-bg sm:w-auto"
               >
                 <Trash2 aria-hidden className="size-4" />
                 {t("event.deleteEvent")}
