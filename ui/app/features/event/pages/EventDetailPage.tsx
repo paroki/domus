@@ -7,6 +7,7 @@ import {
   Info,
   type LucideIcon,
   MapPin,
+  MoreHorizontal,
   Pencil,
   Repeat,
   Trash2,
@@ -208,6 +209,8 @@ export default function EventDetailPage({
   >(null);
   const previewCloseBtnRef = useRef<HTMLButtonElement | null>(null);
   const previewTriggerRef = useRef<HTMLElement | null>(null);
+  const [moreMenuOpen, setMoreMenuOpen] = useState(false);
+  const moreMenuRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (previewAttachmentIndex === null) return;
@@ -287,6 +290,27 @@ export default function EventDetailPage({
       );
     }
   }, [ev, canManage, searchParams, setSearchParams, locationRouter.state]);
+
+  useEffect(() => {
+    if (!moreMenuOpen) return;
+    function handleOutsideClick(e: MouseEvent) {
+      if (
+        moreMenuRef.current &&
+        !moreMenuRef.current.contains(e.target as Node)
+      ) {
+        setMoreMenuOpen(false);
+      }
+    }
+    function handleEscape(e: KeyboardEvent) {
+      if (e.key === "Escape") setMoreMenuOpen(false);
+    }
+    document.addEventListener("mousedown", handleOutsideClick);
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, [moreMenuOpen]);
 
   if (!hasParish) {
     return (
@@ -562,8 +586,12 @@ export default function EventDetailPage({
     }
   }
 
+  const hasMoreMenuItems = !isCancelled || Boolean(ev.seriesId && canManage);
+  const showRsvpQuickAction =
+    !canManage && (ev.canRsvp || ev.rsvpEnabled) && activeTab !== "rsvp";
+
   return (
-    <div className="mx-auto flex w-full min-w-0 max-w-5xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8">
+    <div className="mx-auto flex w-full min-w-0 max-w-5xl flex-col gap-5 px-4 pt-6 pb-24 sm:gap-6 sm:px-6 sm:py-8">
       <InductivePageHeader
         breadcrumbs={[
           { label: t("event.breadcrumbHome"), to: "/" },
@@ -572,6 +600,110 @@ export default function EventDetailPage({
         ]}
         title={ev.title ?? ""}
         subtitle={formatEventRange(ev.startAt, ev.endAt, parokiTimezone)}
+        meta={
+          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-muted">
+            {ev.orgId ? (
+              <Link
+                to={`/org/${ev.orgId}`}
+                className="font-semibold text-primary hover:underline"
+              >
+                {ev.orgName}
+              </Link>
+            ) : (
+              <span className="font-medium text-fg">
+                {activeParoki?.nama ?? t("event.parishBadge")}
+              </span>
+            )}
+            {(ev.location || ev.place?.name) && (
+              <span className="inline-flex items-center gap-1 text-fg">
+                <MapPin aria-hidden className="size-3.5 text-muted" />
+                {ev.location || ev.place?.name}
+              </span>
+            )}
+            <Badge tone={lcMeta.tone}>{lcMeta.label}</Badge>
+            {recurrenceBadge && <Badge tone="neutral">{recurrenceBadge}</Badge>}
+          </div>
+        }
+        action={
+          !editing && (canManage || showRsvpQuickAction || hasMoreMenuItems) ? (
+            <div className="flex items-center gap-2">
+              {canManage && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    setEditSaved(false);
+                    setEditError(null);
+                    setEditing(true);
+                  }}
+                  className="flex-1 sm:flex-initial"
+                >
+                  <Pencil aria-hidden className="size-4" />
+                  {t("event.editAction")}
+                </Button>
+              )}
+              {showRsvpQuickAction && (
+                <Button
+                  type="button"
+                  variant="primary"
+                  onClick={() => selectTab("rsvp")}
+                  className="flex-1 sm:flex-initial"
+                >
+                  <Users aria-hidden className="size-4" />
+                  {t("event.tabRsvp")}
+                </Button>
+              )}
+              {hasMoreMenuItems && (
+                <div ref={moreMenuRef} className="relative shrink-0">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    aria-haspopup="menu"
+                    aria-expanded={moreMenuOpen}
+                    aria-label="Aksi lainnya"
+                    onClick={() => setMoreMenuOpen((prev) => !prev)}
+                    className="min-h-11 min-w-11 px-0 sm:px-3"
+                  >
+                    <MoreHorizontal aria-hidden className="size-4" />
+                  </Button>
+                  {moreMenuOpen && (
+                    <div
+                      role="menu"
+                      className="absolute right-0 z-30 mt-1.5 w-56 rounded-xl border border-line bg-surface py-1 shadow-lg"
+                    >
+                      {!isCancelled && (
+                        <a
+                          href={`/api/events/${ev.id}/ics`}
+                          download={`event-${ev.id}.ics`}
+                          role="menuitem"
+                          onClick={() => setMoreMenuOpen(false)}
+                          className="flex min-h-11 items-center gap-2.5 px-3.5 py-2 text-sm text-fg no-underline hover:bg-surface-2"
+                        >
+                          <CalendarPlus
+                            aria-hidden
+                            className="size-4 text-muted"
+                          />
+                          <span>Simpan ke Kalender</span>
+                        </a>
+                      )}
+                      {ev.seriesId && canManage && (
+                        <Link
+                          to={`/event/${ev.id}/extend`}
+                          role="menuitem"
+                          onClick={() => setMoreMenuOpen(false)}
+                          className="flex min-h-11 items-center gap-2.5 px-3.5 py-2 text-sm text-fg no-underline hover:bg-surface-2"
+                        >
+                          <Repeat aria-hidden className="size-4 text-muted" />
+                          <span>Perpanjang Seri</span>
+                        </Link>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          ) : undefined
+        }
       />
 
       {activeFeedback && (
@@ -614,182 +746,19 @@ export default function EventDetailPage({
         </div>
       )}
 
-      <Card className="overflow-hidden p-4 sm:p-6">
-        {ev.coverUrl && !editing && (
-          <div className="-mx-4 -mt-4 mb-4 aspect-[16/9] max-h-72 overflow-hidden bg-surface-2 sm:-mx-6 sm:-mt-6">
-            <img
-              src={ev.coverUrl}
-              alt={ev.title ?? t("event.coverAlt")}
-              decoding="async"
-              className="h-full w-full object-cover"
-            />
-          </div>
-        )}
+      {editSaved && !editing && (
+        <p
+          role="status"
+          aria-live="polite"
+          className="rounded-lg border border-success-fg/30 bg-success-bg px-3.5 py-2 text-sm font-medium text-success-fg"
+        >
+          {t("event.editSavedFeedback")}
+        </p>
+      )}
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
-          <div className="flex flex-wrap items-center gap-2">
-            {ev.orgId ? (
-              <Link
-                to={`/org/${ev.orgId}`}
-                className="inline-flex min-h-11 items-center rounded-full bg-neutral-bg px-3 py-1 text-xs font-semibold text-neutral-fg hover:underline sm:min-h-0"
-              >
-                {ev.orgName}
-              </Link>
-            ) : (
-              <Badge tone="neutral">
-                {activeParoki?.nama ?? t("event.parishBadge")}
-              </Badge>
-            )}
-            {ev.jenis && (
-              <Badge tone="neutral">
-                {eventTypeLabel(ev.jenis, typeLookups)}
-              </Badge>
-            )}
-            <Badge tone={visMeta.tone}>{visMeta.label}</Badge>
-            <Badge tone={lcMeta.tone}>{lcMeta.label}</Badge>
-            {recurrenceBadge && <Badge tone="neutral">{recurrenceBadge}</Badge>}
-          </div>
-
-          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-            {!isCancelled && (
-              <a
-                href={`/api/events/${ev.id}/ics`}
-                download={`event-${ev.id}.ics`}
-                className={`${buttonClass("outline")} w-full sm:w-auto`}
-              >
-                <CalendarPlus aria-hidden className="size-4" />
-                {t("event.downloadIcs")}
-              </a>
-            )}
-            {ev.seriesId && canManage && !editing && (
-              <Link
-                to={`/event/${ev.id}/extend`}
-                className={`${buttonClass("outline")} w-full sm:w-auto`}
-              >
-                <Repeat aria-hidden className="size-4" />
-                Perpanjang Seri
-              </Link>
-            )}
-            {canManage && !editing && (
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => {
-                  setEditSaved(false);
-                  setEditError(null);
-                  setEditing(true);
-                }}
-                className="w-full sm:w-auto"
-              >
-                <Pencil aria-hidden className="size-4" />
-                {t("event.editAction")}
-              </Button>
-            )}
-          </div>
-        </div>
-
-        {editSaved && !editing && (
-          <p
-            role="status"
-            aria-live="polite"
-            className="mt-4 rounded-lg border border-success-fg/30 bg-success-bg px-3.5 py-2 text-sm font-medium text-success-fg"
-          >
-            {t("event.editSavedFeedback")}
-          </p>
-        )}
-
-        {!editing ? (
-          <dl className="mt-4 grid gap-4 sm:grid-cols-2">
-            <div>
-              <dt className="text-xs font-medium text-muted">
-                {t("event.locationLabel")}
-              </dt>
-              <dd className="mt-1 space-y-1.5 text-sm text-fg">
-                <p>{ev.location || ev.place?.name || "—"}</p>
-                {ev.place && (
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Badge tone="success" className="gap-1">
-                      <MapPin aria-hidden className="size-3" />
-                      {ev.place.name}
-                    </Badge>
-                    {ev.place.deleted && (
-                      <Badge tone="warning">
-                        {t("event.placeDeletedBadge")}
-                      </Badge>
-                    )}
-                    {(() => {
-                      const hasPlaceCoords =
-                        ev.place.latitude != null && ev.place.longitude != null;
-                      const placeMapsHref = hasPlaceCoords
-                        ? `https://www.google.com/maps/search/?api=1&query=${ev.place.latitude},${ev.place.longitude}`
-                        : ev.place.mapUrl;
-                      if (!placeMapsHref) return null;
-                      return (
-                        <a
-                          href={placeMapsHref}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex min-h-11 items-center gap-1 text-xs font-medium text-accent hover:underline sm:min-h-0"
-                        >
-                          <ExternalLink aria-hidden className="size-3.5" />
-                          {t("event.placeOpenMaps")}
-                        </a>
-                      );
-                    })()}
-                  </div>
-                )}
-                {ev.locationUrl && (
-                  <a
-                    href={ev.locationUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex min-h-11 items-center gap-1 text-xs font-medium text-accent hover:underline sm:min-h-0"
-                  >
-                    <ExternalLink aria-hidden className="size-3.5" />
-                    {t("event.locationUrlLabel")}
-                  </a>
-                )}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs font-medium text-muted">
-                {t("event.rsvpLabel")}
-              </dt>
-              <dd className="mt-1 text-sm text-fg">
-                {ev.rsvpEnabled
-                  ? ev.rsvpDeadline
-                    ? t("event.rsvpDeadlinePrefix", {
-                        range: formatEventRange(
-                          ev.rsvpDeadline,
-                          undefined,
-                          parokiTimezone,
-                        ),
-                      })
-                    : t("event.rsvpDefaultWindow")
-                  : t("event.rsvpDisabled")}
-              </dd>
-            </div>
-            {recurrenceSummary && (
-              <div>
-                <dt className="text-xs font-medium text-muted">
-                  Pola Pengulangan
-                </dt>
-                <dd className="mt-1 text-sm text-fg">{recurrenceSummary}</dd>
-              </div>
-            )}
-            {ev.description && (
-              <div className="sm:col-span-2">
-                <dt className="text-xs font-medium text-muted">
-                  {t("event.descriptionLabel")}
-                </dt>
-                <dd className="mt-1 whitespace-pre-line text-sm text-fg">
-                  {ev.description}
-                </dd>
-              </div>
-            )}
-          </dl>
-        ) : (
-          <form onSubmit={handleSaveEdit} className="mt-4 space-y-6">
+      {editing && (
+        <Card className="overflow-hidden p-4 sm:p-6">
+          <form onSubmit={handleSaveEdit} className="space-y-6">
             {editError && (
               <div
                 ref={editErrorRef}
@@ -1114,60 +1083,54 @@ export default function EventDetailPage({
               </Button>
             </div>
           </form>
-        )}
-      </Card>
+        </Card>
+      )}
 
       {tabs.length > 1 && (
-        <div className="relative">
-          <div
-            role="tablist"
-            aria-label={t("event.detailTabsLabel")}
-            className="flex gap-1 overflow-x-auto overflow-y-hidden border-b border-line pr-6 [scrollbar-width:none] sm:pr-0 [&::-webkit-scrollbar]:hidden"
-          >
-            {tabs.map((tab, index) => {
-              const Icon = tab.icon;
-              const selected = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  ref={(el) => {
-                    tabRefs.current[tab.id] = el;
-                  }}
-                  type="button"
-                  role="tab"
-                  id={`event-tab-${tab.id}`}
-                  tabIndex={selected ? 0 : -1}
-                  aria-selected={selected}
-                  aria-controls={`event-tabpanel-${tab.id}`}
-                  onClick={() => selectTab(tab.id)}
-                  onKeyDown={(e) => handleTabKeyDown(e, index)}
-                  className={`inline-flex min-h-11 shrink-0 items-center gap-2 border-b-2 px-3 py-2.5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary sm:px-4 ${
-                    selected
-                      ? "border-primary text-primary"
-                      : "border-transparent text-muted hover:border-line hover:text-fg"
-                  }`}
-                >
-                  <Icon aria-hidden className="size-4" />
-                  <span>{tab.label}</span>
-                  {tab.count !== undefined && (
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums ${
-                        selected
-                          ? "bg-primary/15 text-primary"
-                          : "bg-surface-2 text-muted"
-                      }`}
-                    >
-                      {tab.count}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-canvas to-transparent sm:hidden"
-          />
+        <div
+          role="tablist"
+          aria-label={t("event.detailTabsLabel")}
+          className="flex gap-1 overflow-x-auto overflow-y-hidden border-b border-line [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
+          {tabs.map((tab, index) => {
+            const Icon = tab.icon;
+            const selected = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                ref={(el) => {
+                  tabRefs.current[tab.id] = el;
+                }}
+                type="button"
+                role="tab"
+                id={`event-tab-${tab.id}`}
+                tabIndex={selected ? 0 : -1}
+                aria-selected={selected}
+                aria-controls={`event-tabpanel-${tab.id}`}
+                onClick={() => selectTab(tab.id)}
+                onKeyDown={(e) => handleTabKeyDown(e, index)}
+                className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 border-b-2 px-2.5 py-2.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary sm:gap-2 sm:px-4 sm:text-sm ${
+                  selected
+                    ? "border-primary text-primary"
+                    : "border-transparent text-muted hover:border-line hover:text-fg"
+                }`}
+              >
+                <Icon aria-hidden className="size-4" />
+                <span>{tab.label}</span>
+                {tab.count !== undefined && (
+                  <span
+                    className={`rounded-full px-1.5 py-0.5 text-xs font-semibold tabular-nums sm:px-2 ${
+                      selected
+                        ? "bg-primary/15 text-primary"
+                        : "bg-surface-2 text-muted"
+                    }`}
+                  >
+                    {tab.count}
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </div>
       )}
 
@@ -1206,6 +1169,123 @@ export default function EventDetailPage({
           id="event-tabpanel-info"
           className="flex flex-col gap-6"
         >
+          <Card className="overflow-hidden p-4 sm:p-6">
+            {ev.coverUrl && (
+              <div className="-mx-4 -mt-4 mb-4 aspect-[16/9] max-h-72 overflow-hidden bg-surface-2 sm:-mx-6 sm:-mt-6">
+                <img
+                  src={ev.coverUrl}
+                  alt={ev.title ?? t("event.coverAlt")}
+                  decoding="async"
+                  className="h-full w-full object-cover"
+                />
+              </div>
+            )}
+
+            <dl className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <dt className="text-xs font-medium text-muted">
+                  {t("event.locationLabel")}
+                </dt>
+                <dd className="mt-1 space-y-1.5 text-sm text-fg">
+                  <p>{ev.location || ev.place?.name || "—"}</p>
+                  {ev.place && (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge tone="success" className="gap-1">
+                        <MapPin aria-hidden className="size-3" />
+                        {ev.place.name}
+                      </Badge>
+                      {ev.place.deleted && (
+                        <Badge tone="warning">
+                          {t("event.placeDeletedBadge")}
+                        </Badge>
+                      )}
+                      {(() => {
+                        const hasPlaceCoords =
+                          ev.place.latitude != null &&
+                          ev.place.longitude != null;
+                        const placeMapsHref = hasPlaceCoords
+                          ? `https://www.google.com/maps/search/?api=1&query=${ev.place.latitude},${ev.place.longitude}`
+                          : ev.place.mapUrl;
+                        if (!placeMapsHref) return null;
+                        return (
+                          <a
+                            href={placeMapsHref}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex min-h-11 items-center gap-1 text-xs font-medium text-accent hover:underline sm:min-h-0"
+                          >
+                            <ExternalLink aria-hidden className="size-3.5" />
+                            {t("event.placeOpenMaps")}
+                          </a>
+                        );
+                      })()}
+                    </div>
+                  )}
+                  {ev.locationUrl && (
+                    <a
+                      href={ev.locationUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-11 items-center gap-1 text-xs font-medium text-accent hover:underline sm:min-h-0"
+                    >
+                      <ExternalLink aria-hidden className="size-3.5" />
+                      {t("event.locationUrlLabel")}
+                    </a>
+                  )}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs font-medium text-muted">
+                  {t("event.rsvpLabel")}
+                </dt>
+                <dd className="mt-1 text-sm text-fg">
+                  {ev.rsvpEnabled
+                    ? ev.rsvpDeadline
+                      ? t("event.rsvpDeadlinePrefix", {
+                          range: formatEventRange(
+                            ev.rsvpDeadline,
+                            undefined,
+                            parokiTimezone,
+                          ),
+                        })
+                      : t("event.rsvpDefaultWindow")
+                    : t("event.rsvpDisabled")}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs font-medium text-muted">
+                  Kategori &amp; Visibilitas
+                </dt>
+                <dd className="mt-1.5 flex flex-wrap items-center gap-2">
+                  {ev.jenis && (
+                    <Badge tone="neutral">
+                      {eventTypeLabel(ev.jenis, typeLookups)}
+                    </Badge>
+                  )}
+                  <Badge tone={visMeta.tone}>{visMeta.label}</Badge>
+                </dd>
+              </div>
+              {recurrenceSummary && (
+                <div>
+                  <dt className="text-xs font-medium text-muted">
+                    Pola Pengulangan
+                  </dt>
+                  <dd className="mt-1 text-sm text-fg">{recurrenceSummary}</dd>
+                </div>
+              )}
+              {ev.description && (
+                <div className="sm:col-span-2">
+                  <dt className="text-xs font-medium text-muted">
+                    {t("event.descriptionLabel")}
+                  </dt>
+                  <dd className="mt-1 whitespace-pre-line text-sm text-fg">
+                    {ev.description}
+                  </dd>
+                </div>
+              )}
+            </dl>
+          </Card>
+
           {(canManage || Boolean(ev.note)) && (
             <Card className="space-y-4 p-4 sm:p-6">
               <div className="flex flex-wrap items-center justify-between gap-3">
