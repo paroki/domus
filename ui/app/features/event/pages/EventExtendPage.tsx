@@ -99,7 +99,7 @@ export default function EventExtendPage() {
       <div
         role="status"
         aria-label="Memuat detail seri kegiatan"
-        className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8"
+        className="mx-auto flex w-full min-w-0 max-w-3xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8"
       >
         <div className="space-y-3 rounded-xl border border-line bg-surface p-4 sm:p-6">
           <div className="h-4 w-40 animate-pulse rounded bg-surface-2 motion-reduce:animate-none" />
@@ -112,7 +112,7 @@ export default function EventExtendPage() {
 
   if (eventQuery.isError || !ev) {
     return (
-      <div className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8">
+      <div className="mx-auto flex w-full min-w-0 max-w-3xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8">
         <InductivePageHeader
           breadcrumbs={[
             { label: "Beranda", to: "/" },
@@ -183,7 +183,7 @@ export default function EventExtendPage() {
   const recurrenceSummary = formatRecurrenceSummary(ev, parokiTimezone);
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8">
+    <div className="mx-auto flex w-full min-w-0 max-w-3xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8">
       <InductivePageHeader
         breadcrumbs={[
           { label: "Beranda", to: "/" },
