@@ -122,9 +122,26 @@ Then(
   },
 );
 
+const FIXTURE_PNG_BUFFER = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
+  "base64",
+);
+
 When(
   "I create a lagu entry via cantus wizard titled {string}",
   async function (this: DomusWorld, judul: string) {
+    await this.page.route("https://cdn.example.com/**", async (route) => {
+      const url = route.request().url();
+      if (url.endsWith(".png")) {
+        await route.fulfill({
+          status: 200,
+          contentType: "image/png",
+          body: FIXTURE_PNG_BUFFER,
+        });
+        return;
+      }
+      await route.fulfill({ status: 200, body: "" });
+    });
     await this.pages.cantus.createLaguViaWizard({
       judul,
       sumber: "PS",
