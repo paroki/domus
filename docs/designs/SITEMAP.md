@@ -22,6 +22,7 @@ This directory contains the canonical Elephant-Goldfish Model (EGM) design speci
 | [klerus.md](klerus.md) | 2026-12-01 | Anthonius Munthi | `internal/klerus/`, `ui/app/features/klerus/` | Catholic clergy directory (`klerus`) and parish/diocese assignment history (`klerus_penugasan`) with auto-sync to `ref` |
 | [liturgi.md](liturgi.md) | 2026-12-02 | Anthonius Munthi | `internal/liturgi/`, `ui/app/features/liturgi/` | Liturgical ministry divisions (`liturgi_bidang`), minister scheduling (`liturgi_petugas`), song lineups, and reminders |
 | [org.md](org.md) | 2026-12-01 | Anthonius Munthi | `internal/org/`, `ui/app/features/org/` | Parish organizations, term periods (`org_periode`), hierarchical positions (`org_jabatan`), memberships, and invite codes |
+| [place.md](place.md) | 2026-12-04 | Anthonius | `internal/place/`, `internal/event/`, `ui/app/features/place/`, `ui/app/features/event/` | Parish-scoped reusable venues with address, GPS coordinates, geofence radius, short-link resolver, and optional `event` integration |
 | [ref.md](ref.md) | 2026-12-01 | Anthonius Munthi | `internal/ref/`, `ui/app/features/ref/` | Ecclesiastical macro directory (`keuskupan`, `kevikepan`, `paroki`), civil divisions, and hybrid reference lookups |
 | [tenant.md](tenant.md) | 2026-12-01 | Anthonius Munthi | `internal/tenant/`, `ui/app/features/tenant/` | Multi-tenant diocese and parish workspaces, membership delegation, and parish territorial hierarchy (`wilayah`, `lingkungan`) |
 | [umat.md](umat.md) | 2026-12-01 | Anthonius Munthi | `internal/umat/`, `ui/app/features/umat/` | Per-parish parishioner census (*Buku Induk Data Umat*), households (`keluarga`), sacraments, and AES-256-GCM encrypted PII |
@@ -43,10 +44,14 @@ flowchart LR
   user --> org["org (/orgs)"]
   ref --> org
   tenant --> org
+  user --> place["place (/places)"]
+  tenant --> place
+  org --> place
   user --> event["event (/events)"]
   ref --> event
   tenant --> event
   org --> event
+  place -.-> event
   user --> cantus["cantus (/cantus)"]
   user --> liturgi["liturgi (/liturgi)"]
   ref --> liturgi
