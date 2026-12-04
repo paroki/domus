@@ -66,9 +66,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
         {children}
         <ScrollRestoration />
         <Scripts />
-        {/* impeccable-live-start */}
-        <script src="http://localhost:8400/live.js?token=93e5a230-675c-438b-ae24-f921e4ecc5f3"></script>
-        {/* impeccable-live-end */}
       </body>
     </html>
   );
