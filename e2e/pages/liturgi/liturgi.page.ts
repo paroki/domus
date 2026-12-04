@@ -315,13 +315,13 @@ export class LiturgiPage extends BasePage {
     await btn.waitFor({ state: "detached", timeout: 10_000 });
   }
 
-  async createDaftarLagu(title: string): Promise<void> {
+  async createSetlist(title: string): Promise<void> {
     await this.page
-      .getByRole("heading", { name: "Buat Daftar Lagu Baru", level: 1 })
+      .getByRole("heading", { name: "Buat Setlist Baru", level: 1 })
       .waitFor({ state: "visible", timeout: 10_000 });
-    await this.page.getByLabel("Judul Daftar Lagu").fill(title);
-    await this.page.getByRole("button", { name: "Simpan Daftar Lagu" }).click();
-    await this.page.waitForURL(/\/daftar-lagu\/(?!new$)[^/?]+$/, {
+    await this.page.getByLabel("Judul Setlist").fill(title);
+    await this.page.getByRole("button", { name: "Simpan Setlist" }).click();
+    await this.page.waitForURL(/\/cantus\/setlists\/(?!new$)[^/?]+$/, {
       timeout: 10_000,
     });
     await this.page
@@ -330,9 +330,9 @@ export class LiturgiPage extends BasePage {
   }
 
   async openAddLagu(): Promise<void> {
-    await this.page.getByRole("button", { name: "Tambah Lagu" }).click();
+    await this.page.getByRole("link", { name: "Tambah Lagu" }).click();
     await this.page
-      .getByRole("heading", { name: "Tambah Lagu ke Daftar Lagu" })
+      .getByRole("heading", { name: "Tambah Lagu ke Setlist" })
       .waitFor({ state: "visible", timeout: 10_000 });
   }
 
@@ -355,7 +355,7 @@ export class LiturgiPage extends BasePage {
     await resultBtn.click();
 
     await this.page
-      .getByText("Terhubung ke Cantus:", { exact: false })
+      .getByText("Terhubung ke Katalog:", { exact: false })
       .waitFor({ state: "visible", timeout: 10_000 });
 
     assert.equal(
@@ -377,9 +377,9 @@ export class LiturgiPage extends BasePage {
 
     await this.page.getByLabel("Bagian Liturgi").selectOption(input.bagian);
     await this.page.getByRole("button", { name: "Simpan Lagu" }).click();
-    await this.page
-      .getByText("Lagu berhasil disimpan ke Daftar Lagu.", { exact: true })
-      .waitFor({ state: "visible", timeout: 10_000 });
+    await this.page.waitForURL(/\/cantus\/setlists\/[^/?]+$/, {
+      timeout: 10_000,
+    });
   }
 
   async addLaguManual(input: {
@@ -405,28 +405,46 @@ export class LiturgiPage extends BasePage {
       await this.page.getByLabel("Catatan (opsional)").fill(input.note);
     }
     await this.page.getByRole("button", { name: "Simpan Lagu" }).click();
+    await this.page.waitForURL(/\/cantus\/setlists\/[^/?]+$/, {
+      timeout: 10_000,
+    });
+  }
+
+  async attachSetlistToEvent(setlistTitle: string): Promise<void> {
+    const setlistTab = this.page.locator("#event-tab-setlist");
+    await setlistTab.waitFor({ state: "visible", timeout: 10_000 });
+    if ((await setlistTab.getAttribute("aria-selected")) !== "true") {
+      await setlistTab.click();
+    }
+    await this.page.waitForURL(/\/event\/[^/?]+\?tab=setlist/, {
+      timeout: 10_000,
+    });
+    const select = this.page.getByLabel("Pilih Setlist");
+    const opt = select.locator("option", { hasText: setlistTitle }).first();
+    await opt.waitFor({ state: "attached", timeout: 10_000 });
+    const val = await opt.getAttribute("value");
+    assert.ok(val, `Expected setlist option for ${setlistTitle}`);
+    await select.selectOption(val);
+    await this.page.getByRole("button", { name: "Tautkan Setlist" }).click();
     await this.page
-      .getByText("Lagu berhasil disimpan ke Daftar Lagu.", { exact: true })
+      .getByText("Setlist berhasil ditautkan ke kegiatan.", { exact: true })
       .waitFor({ state: "visible", timeout: 10_000 });
   }
 
-  async attachDaftarLaguToEvent(daftarLaguTitle: string): Promise<void> {
-    const daftarLaguTab = this.page.locator("#event-tab-daftar-lagu");
-    await daftarLaguTab.waitFor({ state: "visible", timeout: 10_000 });
-    if ((await daftarLaguTab.getAttribute("aria-selected")) !== "true") {
-      await daftarLaguTab.click();
-    }
-    const select = this.page.getByLabel("Pilih Daftar Lagu");
-    const opt = select.locator("option", { hasText: daftarLaguTitle }).first();
-    await opt.waitFor({ state: "attached", timeout: 10_000 });
-    const val = await opt.getAttribute("value");
-    assert.ok(val, `Expected daftar lagu option for ${daftarLaguTitle}`);
-    await select.selectOption(val);
+  async openSingMode(setlistTitle: string, songTitle: string): Promise<void> {
+    await this.page.getByRole("link", { name: "Mode Nyanyi" }).click();
+    await this.page.waitForURL(/\/cantus\/setlists\/[^/?]+\/sing$/, {
+      timeout: 10_000,
+    });
     await this.page
-      .getByRole("button", { name: "Tautkan Daftar Lagu" })
-      .click();
+      .getByRole("heading", { name: setlistTitle, level: 1 })
+      .waitFor({ state: "visible", timeout: 10_000 });
     await this.page
-      .getByText("Daftar Lagu berhasil ditautkan ke kegiatan.", { exact: true })
+      .getByRole("heading", { name: "Susunan Lagu" })
+      .waitFor({ state: "visible", timeout: 10_000 });
+    await this.page
+      .getByText(songTitle, { exact: false })
+      .first()
       .waitFor({ state: "visible", timeout: 10_000 });
   }
 
@@ -434,14 +452,13 @@ export class LiturgiPage extends BasePage {
     judul: string,
     opts?: { catalogLinked?: boolean },
   ): Promise<void> {
+    await this.page
+      .getByText(judul, { exact: true })
+      .waitFor({ state: "visible", timeout: 10_000 });
     if (opts?.catalogLinked) {
-      const link = this.page
-        .locator('a[href^="/cantus/"]')
-        .filter({ hasText: judul });
-      await link.waitFor({ state: "visible", timeout: 10_000 });
-    } else {
       await this.page
-        .getByText(judul, { exact: true })
+        .locator("li", { hasText: judul })
+        .locator('a[href^="/cantus/"]')
         .waitFor({ state: "visible", timeout: 10_000 });
     }
   }

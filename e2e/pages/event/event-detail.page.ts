@@ -199,9 +199,7 @@ export class EventDetailPage extends BasePage {
     await dialog.getByRole("button", { name: "Hapus Kegiatan" }).click();
   }
 
-  async openTab(
-    tabId: "info" | "petugas" | "daftar-lagu" | "lagu" | "rsvp",
-  ): Promise<void> {
+  async openTab(tabId: "info" | "petugas" | "setlist" | "rsvp"): Promise<void> {
     const tab = this.page.locator(`#event-tab-${tabId}`);
     await tab.waitFor({ state: "visible", timeout: 10_000 });
     if ((await tab.getAttribute("aria-selected")) !== "true") {
@@ -352,7 +350,7 @@ export class EventDetailPage extends BasePage {
       .locator("#event-tab-petugas")
       .waitFor({ state: "visible", timeout: 10_000 });
     await this.page
-      .locator("#event-tab-daftar-lagu")
+      .locator("#event-tab-setlist")
       .waitFor({ state: "visible", timeout: 10_000 });
   }
 
