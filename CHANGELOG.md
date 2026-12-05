@@ -2,6 +2,67 @@
 
 All notable changes to this project will be documented in this file.
 
+## [v1.0.0-alpha.8](https://github.com/paroki/domus/compare/v1.0.0-alpha.7...v1.0.0-alpha.8) (2026-12-05)
+
+### ⚙️ API
+
+#### ✨ Features
+
+- implement event check-in, public guest, and capacity API ([53f3120](https://github.com/paroki/domus/commit/53f31206fa57c5193495de2126960cece95fd111))
+- add event check-in schemas, crypt signing, and scope cutover ([d85cd1c](https://github.com/paroki/domus/commit/d85cd1c9df5ef9fe51005addf6fa848408a7e6a4))
+- add S3 logo and cover support for org and ref paroki ([b9b1a75](https://github.com/paroki/domus/commit/b9b1a75ac50cd17fafe155ec6edb5ab6a60c4087))
+- add event recurrence engine, extend endpoint, and MCP tools ([007abf8](https://github.com/paroki/domus/commit/007abf8a61b53c88c8d0385edb45ae976ee55455))
+- cut over to cantus setlist and remove daftarlagu and liturgi_lagu ([f5eba1f](https://github.com/paroki/domus/commit/f5eba1f3f2f935e61176e47bc9a3fb27680d6318))
+- add cantus setlist schemas, endpoints, and mcp tools ([6d3bb38](https://github.com/paroki/domus/commit/6d3bb38f96219aebceb470f2c8777a769897e50f))
+- integrate place with event, ref, and app wiring ([9980493](https://github.com/paroki/domus/commit/9980493b3b407d7408acec3be87052e812b90b6c))
+- add place feature with map url resolver and mcp tools ([3f66d2b](https://github.com/paroki/domus/commit/3f66d2b424a5195755961cd527392d69415e731f))
+- add Place Ent schema and place_id on Event ([f2a0572](https://github.com/paroki/domus/commit/f2a0572b0bbaccbc7dc5bd105e88b5f145e91ef3))
+
+#### 🐛 Bug Fixes
+
+- rename recurring scope to applyTo and harden extend watermark ([760e9cc](https://github.com/paroki/domus/commit/760e9cc7f50e06002df27a5b98033464d5e6299a))
+- update event and liturgi petugas service ([a9c9153](https://github.com/paroki/domus/commit/a9c9153bfb59e0bd3c27f0d9302f3e4016903afb))
+- handle duplicate oauth callback requests from mobile pwa ([9132e4f](https://github.com/paroki/domus/commit/9132e4ff4be3c9776c58c4a1ee0053d2a4f0b4b7))
+
+### 🖥️ UI
+
+#### ✨ Features
+
+- cut over event UI from visibility to scope ([57446c7](https://github.com/paroki/domus/commit/57446c7fca6840c14a5e6ea6d3c178a531ab8e05))
+- add S3 logo and cover upload and previews for org and paroki ([28f2333](https://github.com/paroki/domus/commit/28f23331572b75774d8ea20e50bcf52ded75c5ee))
+- split home page into kegiatan, tugas, and layanan tabs ([3c56a7d](https://github.com/paroki/domus/commit/3c56a7d46f3f881ca85ce80a5ca59b15626d9d58))
+- add Dokumen tab for event notes and attachments ([b05a2c7](https://github.com/paroki/domus/commit/b05a2c7ad31d364d4875e4b8d28bae498c544a50))
+- add event recurrence selector and extend series page ([42a85ca](https://github.com/paroki/domus/commit/42a85ca5afb933f28ca867631c33772f4517bd6b))
+- add cantus setlist pages, sing view, and MediaViewer onRetry ([13e4df0](https://github.com/paroki/domus/commit/13e4df08bc49eb29303f9c52ae32917da1edb8f1))
+- add place feature, gps input, event place picker, and i18n ([e69f148](https://github.com/paroki/domus/commit/e69f14895feeedba725acccaf7d26951df75dd56))
+
+#### 🐛 Bug Fixes
+
+- clarify duty capacity and polish home duties tab ([5262b98](https://github.com/paroki/domus/commit/5262b98c5b57073328c0594ef89c31030a5f80ec))
+- add CROSSES_MIDNIGHT Indonesian error message ([5af0a95](https://github.com/paroki/domus/commit/5af0a95f9ef9d5b3707c6857efbe4fbb0cf19e35))
+- rename recurring mutation scope to applyTo ([358fde8](https://github.com/paroki/domus/commit/358fde894b5d3a2a0c865ceba62e3f9a407a35f4))
+- remove impeccable-live script from root layout ([a98546d](https://github.com/paroki/domus/commit/a98546dfa829cfadc69e7998e1a47026313b35fe))
+- add Badge variants and liturgi petugas UI updates ([57da805](https://github.com/paroki/domus/commit/57da80560276fa92edaebc7cfb6a026121ec9a1f))
+- use event.removeRsvp i18n key in EventRsvpPage ([1be2394](https://github.com/paroki/domus/commit/1be2394bf26c77499e8a3a8d4a9dcf4ae75d996a))
+- fix sticky edit bar, fieldset legends, mobile tabs, and empty state ([c815c76](https://github.com/paroki/domus/commit/c815c76056cfe50cf027400f772972cd8e20493d))
+- harden event detail edit, modal, and danger actions ([090b0df](https://github.com/paroki/domus/commit/090b0df9d3badd9e78280e6c4f03c20b6bb75a2f))
+- polish EventDetailPage hierarchy, layout, i18n, and clearance ([353e4ff](https://github.com/paroki/domus/commit/353e4ff235fa5eacf28e2bce59583065c73c2d68))
+- keep event cancel and delete buttons without danger zone card ([da9913e](https://github.com/paroki/domus/commit/da9913e3979038a3c335e028d85ecf9ed3282cd4))
+- move event cancel and delete actions into overflow menu ([dd0e0d8](https://github.com/paroki/domus/commit/dd0e0d819df0560a5e3efd458fd926584c4dcbd8))
+- show compact buttons when event note or attachments are empty ([f730f21](https://github.com/paroki/domus/commit/f730f211149f094a40eea51bb4d21e3300433735))
+- move event summary into Info tab and streamline header ([694afe1](https://github.com/paroki/domus/commit/694afe1dcae91df1e74bbf51e20fe5f80dd1d72a))
+- constrain event page containers to w-full min-w-0 on mobile ([9076525](https://github.com/paroki/domus/commit/90765252b2a95cfad5a5caf2797cd2504aef0edf))
+- compact Gabriel dock to 46px avatar FAB on mobile ([e015223](https://github.com/paroki/domus/commit/e015223a5c945aff9bacbc6f2e814a805d01f570))
+- harden event attachment modal keyboard and close target ([9b6f7fe](https://github.com/paroki/domus/commit/9b6f7fe46315b288e8bdd011b501549e16d94483))
+- remove parish switcher from header ([f15460f](https://github.com/paroki/domus/commit/f15460f3f0d986922db1742dfc55a636cf65e201))
+- remove header home badge for single-row mobile layout ([dc28fce](https://github.com/paroki/domus/commit/dc28fceaeba26abb2db58424b13886f8ca846110))
+
+### 📦 Dependencies
+
+- **deps:** update module github.com/anthropics/anthropic-sdk-go to v2 (#307) ([511b3c4](https://github.com/paroki/domus/commit/511b3c455a1ce82cecaaf605d6d5773b9c2083a3))
+- **deps:** update github.com/cloudwego/eino-ext/components/embedding/openai digest to 03db0f5 (#306) ([3f2e819](https://github.com/paroki/domus/commit/3f2e819db02afe9b02f5759ce6bb4521e864587f))
+- **deps:** update github.com/cloudwego/eino-ext/components/embedding/gemini digest to 03db0f5 (#305) ([ed071fd](https://github.com/paroki/domus/commit/ed071fd4688223d278e4db46508c9e98fe7ba1a8))
+
 ## [v1.0.0-alpha.7](https://github.com/paroki/domus/compare/v1.0.0-alpha.6...v1.0.0-alpha.7) (2026-12-03)
 
 ### ⚙️ API
