@@ -180,6 +180,30 @@ test("resolveEventError maps known event error codes and falls back safely", () 
     "Jumlah pertemuan melebihi batas maksimal seri (maksimal 52 per perpanjangan atau 260 pertemuan mendatang).",
   );
   assert.equal(resolveEventError(new Error("boom"), "Fallback"), "Fallback");
+
+  const newCodes = [
+    "EVENT_CAPACITY_FULL",
+    "EVENT_CHECKIN_CLOSED",
+    "EVENT_REGISTRATION_CLOSED",
+    "EVENT_RSVP_NOT_GOING",
+    "EVENT_ALREADY_CHECKED_IN",
+    "EVENT_GUEST_NOT_FOUND",
+    "EVENT_GUEST_NOT_APPROVED",
+    "EVENT_GUEST_REJECTED",
+    "EVENT_GUEST_CONFLICT",
+    "EVENT_INVALID_TICKET",
+    "EVENT_PUBLIC_GUEST_DISABLED",
+    "EVENT_VENUE_QR_PRIVATE",
+  ];
+  for (const code of newCodes) {
+    const msg = resolveEventError(new ApiError(400, code, "raw"));
+    assert.notEqual(
+      msg,
+      "raw",
+      `Expected mapped Indonesian message for ${code}`,
+    );
+    assert.ok(msg.length > 0);
+  }
 });
 
 test("event type helpers merge built-in defaults and custom lookups", () => {
@@ -208,6 +232,8 @@ test("event routes register /event/new before /event/:eventId/extend and /event/
     "event/new",
     "event/:eventId/extend",
     "event/:eventId/rsvp",
+    "event/:eventId/checkin",
+    "event/:eventId/checkin/poster",
   ]);
 });
 

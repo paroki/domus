@@ -6,7 +6,12 @@ import {
 } from "@tanstack/react-query";
 import { api, unwrap, unwrapMeta } from "~/shared/api/client";
 import { eventKeys } from "./keys";
-import type { SearchEventRSVPsRequest, SearchEventsRequest } from "./types";
+import type {
+  CheckinSearchRequest,
+  GuestSearchRequest,
+  SearchEventRSVPsRequest,
+  SearchEventsRequest,
+} from "./types";
 
 export function eventsInfiniteOptions(
   params: Omit<SearchEventsRequest, "cursor"> = {},
@@ -195,6 +200,117 @@ export function useOrgMembersForEvent(orgId: string, enabled = true) {
         api.POST("/orgs/{id}/members/search", {
           params: { path: { id: orgId } },
           body: { filter: { status: "active" }, limit: 100 },
+        }),
+      ),
+  });
+}
+
+export function useEventTicket(eventId: string, enabled = true) {
+  return useQuery({
+    queryKey: eventKeys.ticket(eventId),
+    enabled: Boolean(eventId) && enabled,
+    queryFn: () =>
+      unwrap(
+        api.GET("/events/{id}/ticket", {
+          params: { path: { id: eventId } },
+        }),
+      ),
+  });
+}
+
+export function useEventCheckinSummary(eventId: string, enabled = true) {
+  return useQuery({
+    queryKey: eventKeys.checkinSummary(eventId),
+    enabled: Boolean(eventId) && enabled,
+    queryFn: () =>
+      unwrap(
+        api.GET("/events/{id}/checkins/summary", {
+          params: { path: { id: eventId } },
+        }),
+      ),
+  });
+}
+
+export function useEventGuests(
+  eventId: string,
+  params: Omit<GuestSearchRequest, "cursor"> = {},
+  enabled = true,
+) {
+  return useInfiniteQuery({
+    queryKey: eventKeys.guests(eventId, params),
+    initialPageParam: undefined as string | undefined,
+    enabled: Boolean(eventId) && enabled,
+    queryFn: ({ pageParam }) =>
+      unwrapMeta(
+        api.POST("/events/{id}/guests/search", {
+          params: { path: { id: eventId } },
+          body: { ...params, cursor: pageParam, limit: params.limit ?? 30 },
+        }),
+      ),
+    getNextPageParam: (last) =>
+      last.meta?.hasMore ? last.meta.nextCursor : undefined,
+  });
+}
+
+export function useEventCheckins(
+  eventId: string,
+  params: Omit<CheckinSearchRequest, "cursor"> = {},
+  enabled = true,
+) {
+  return useInfiniteQuery({
+    queryKey: eventKeys.checkins(eventId, params),
+    initialPageParam: undefined as string | undefined,
+    enabled: Boolean(eventId) && enabled,
+    queryFn: ({ pageParam }) =>
+      unwrapMeta(
+        api.POST("/events/{id}/checkins/search", {
+          params: { path: { id: eventId } },
+          body: { ...params, cursor: pageParam, limit: params.limit ?? 30 },
+        }),
+      ),
+    getNextPageParam: (last) =>
+      last.meta?.hasMore ? last.meta.nextCursor : undefined,
+  });
+}
+
+export function useVenueQR(eventId: string, enabled = true) {
+  return useQuery({
+    queryKey: eventKeys.venueQR(eventId),
+    enabled: Boolean(eventId) && enabled,
+    queryFn: () =>
+      unwrap(
+        api.GET("/events/{id}/venue-qr", {
+          params: { path: { id: eventId } },
+        }),
+      ),
+  });
+}
+
+export function usePublicEvent(shareToken: string, enabled = true) {
+  return useQuery({
+    queryKey: eventKeys.publicEvent(shareToken),
+    enabled: Boolean(shareToken) && enabled,
+    queryFn: () =>
+      unwrap(
+        api.GET("/public/events/{shareToken}", {
+          params: { path: { shareToken } },
+        }),
+      ),
+  });
+}
+
+export function usePublicGuestStatus(
+  shareToken: string,
+  statusToken: string,
+  enabled = true,
+) {
+  return useQuery({
+    queryKey: eventKeys.publicGuestStatus(shareToken, statusToken),
+    enabled: Boolean(shareToken) && Boolean(statusToken) && enabled,
+    queryFn: () =>
+      unwrap(
+        api.GET("/public/events/{shareToken}/status/{statusToken}", {
+          params: { path: { shareToken, statusToken } },
         }),
       ),
   });

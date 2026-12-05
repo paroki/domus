@@ -4,8 +4,13 @@ import { eventKeys } from "./keys";
 import type {
   CreateEventRequest,
   ExtendEventSeriesRequest,
+  PublicRegisterRequest,
+  PublicSelfCheckinRequest,
+  RejectGuestRequest,
+  ScanCheckinRequest,
   UpdateEventRequest,
   UpsertEventRSVPRequest,
+  WalkInCheckinRequest,
 } from "./types";
 
 export function useCreateEvent() {
@@ -154,5 +159,150 @@ export function useUploadEventMedia() {
         }),
       );
     },
+  });
+}
+
+export function useApproveGuest(eventId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (guestId: string) =>
+      unwrap(
+        api.POST("/events/{id}/guests/{guestId}/approve", {
+          params: { path: { id: eventId, guestId } },
+        }),
+      ),
+    onSuccess: () =>
+      Promise.all([
+        qc.invalidateQueries({
+          queryKey: [...eventKeys.all, "guests", eventId],
+        }),
+        qc.invalidateQueries({ queryKey: eventKeys.checkinSummary(eventId) }),
+        qc.invalidateQueries({ queryKey: eventKeys.event(eventId) }),
+      ]),
+  });
+}
+
+export function useRejectGuest(eventId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      guestId,
+      body,
+    }: {
+      guestId: string;
+      body?: RejectGuestRequest;
+    }) =>
+      unwrap(
+        api.POST("/events/{id}/guests/{guestId}/reject", {
+          params: { path: { id: eventId, guestId } },
+          body: body ?? {},
+        }),
+      ),
+    onSuccess: () =>
+      Promise.all([
+        qc.invalidateQueries({
+          queryKey: [...eventKeys.all, "guests", eventId],
+        }),
+        qc.invalidateQueries({ queryKey: eventKeys.checkinSummary(eventId) }),
+        qc.invalidateQueries({ queryKey: eventKeys.event(eventId) }),
+      ]),
+  });
+}
+
+export function useWalkInCheckin(eventId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: WalkInCheckinRequest) =>
+      unwrap(
+        api.POST("/events/{id}/guests/walk-in", {
+          params: { path: { id: eventId } },
+          body,
+        }),
+      ),
+    onSuccess: () =>
+      Promise.all([
+        qc.invalidateQueries({
+          queryKey: [...eventKeys.all, "guests", eventId],
+        }),
+        qc.invalidateQueries({
+          queryKey: [...eventKeys.all, "checkins", eventId],
+        }),
+        qc.invalidateQueries({ queryKey: eventKeys.checkinSummary(eventId) }),
+        qc.invalidateQueries({ queryKey: eventKeys.event(eventId) }),
+      ]),
+  });
+}
+
+export function useScanCheckin(eventId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: ScanCheckinRequest) =>
+      unwrap(
+        api.POST("/events/{id}/checkins/scan", {
+          params: { path: { id: eventId } },
+          body,
+        }),
+      ),
+    onSuccess: () =>
+      Promise.all([
+        qc.invalidateQueries({
+          queryKey: [...eventKeys.all, "guests", eventId],
+        }),
+        qc.invalidateQueries({
+          queryKey: [...eventKeys.all, "checkins", eventId],
+        }),
+        qc.invalidateQueries({ queryKey: eventKeys.checkinSummary(eventId) }),
+        qc.invalidateQueries({ queryKey: eventKeys.event(eventId) }),
+      ]),
+  });
+}
+
+export function useRotateVenueQR(eventId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      unwrap(
+        api.POST("/events/{id}/venue-qr/rotate", {
+          params: { path: { id: eventId } },
+        }),
+      ),
+    onSuccess: () =>
+      qc.invalidateQueries({ queryKey: eventKeys.venueQR(eventId) }),
+  });
+}
+
+export function usePublicRegister(shareToken: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: PublicRegisterRequest) =>
+      unwrap(
+        api.POST("/public/events/{shareToken}/register", {
+          params: { path: { shareToken } },
+          body,
+        }),
+      ),
+    onSuccess: () =>
+      qc.invalidateQueries({ queryKey: eventKeys.publicEvent(shareToken) }),
+  });
+}
+
+export function usePublicSelfCheckin(shareToken: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: PublicSelfCheckinRequest) =>
+      unwrap(
+        api.POST("/public/events/{shareToken}/self-checkin", {
+          params: { path: { shareToken } },
+          body,
+        }),
+      ),
+    onSuccess: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: eventKeys.publicEvent(shareToken) }),
+        qc.invalidateQueries({
+          queryKey: [...eventKeys.all, "public-guest-status", shareToken],
+        }),
+        qc.invalidateQueries({ queryKey: [...eventKeys.all, "ticket"] }),
+      ]),
   });
 }

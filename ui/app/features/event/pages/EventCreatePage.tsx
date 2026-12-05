@@ -101,6 +101,9 @@ export default function EventCreatePage() {
   const [scope, setScope] = useState<EventScope>("paroki");
   const [rsvpEnabled, setRsvpEnabled] = useState(true);
   const [rsvpDeadline, setRsvpDeadline] = useState("");
+  const [checkinEnabled, setCheckinEnabled] = useState(false);
+  const [requireApproval, setRequireApproval] = useState(false);
+  const [maxCapacity, setMaxCapacity] = useState("");
   const [isRecurring, setIsRecurring] = useState(false);
   const [recFreq, setRecFreq] = useState<RecurrenceFreq>("weekly");
   const [recInterval, setRecInterval] = useState(1);
@@ -147,6 +150,9 @@ export default function EventCreatePage() {
       return;
     }
     try {
+      const parsedMaxCapacity = maxCapacity.trim()
+        ? Number.parseInt(maxCapacity.trim(), 10)
+        : undefined;
       const created = await createEvent.mutateAsync({
         orgId: isCreatingParokiEvent ? undefined : selectedOrgId,
         title: title.trim(),
@@ -167,6 +173,17 @@ export default function EventCreatePage() {
         rsvpDeadline: rsvpDeadline
           ? fromLocalDatetimeInputValue(rsvpDeadline, parokiTimezone)
           : undefined,
+        checkinEnabled,
+        requireApproval:
+          checkinEnabled && effectiveScope === "terbuka"
+            ? requireApproval
+            : undefined,
+        maxCapacity:
+          parsedMaxCapacity &&
+          !Number.isNaN(parsedMaxCapacity) &&
+          parsedMaxCapacity > 0
+            ? parsedMaxCapacity
+            : undefined,
         recurrence: isRecurring
           ? {
               freq: recFreq,
@@ -468,6 +485,40 @@ export default function EventCreatePage() {
             {isCreatingParokiEvent
               ? "Aktifkan konfirmasi kehadiran (RSVP) umat paroki"
               : "Aktifkan konfirmasi kehadiran (RSVP) anggota organisasi"}
+          </label>
+
+          <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-fg">
+            <input
+              type="checkbox"
+              checked={checkinEnabled}
+              onChange={(e) => setCheckinEnabled(e.target.checked)}
+              className="size-4 rounded border-line"
+            />
+            {t("event.checkinEnabledLabel")}
+          </label>
+
+          {checkinEnabled && effectiveScope === "terbuka" && (
+            <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-fg">
+              <input
+                type="checkbox"
+                checked={requireApproval}
+                onChange={(e) => setRequireApproval(e.target.checked)}
+                className="size-4 rounded border-line"
+              />
+              {t("event.requireApprovalLabel")}
+            </label>
+          )}
+
+          <label className="flex flex-col gap-1.5 text-sm font-medium text-fg sm:max-w-xs">
+            {t("event.maxCapacityLabel")}
+            <input
+              type="number"
+              min={1}
+              value={maxCapacity}
+              onChange={(e) => setMaxCapacity(e.target.value)}
+              placeholder={t("event.maxCapacityPlaceholder")}
+              className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-base sm:text-sm text-fg placeholder:text-muted"
+            />
           </label>
         </InductiveFormSection>
 

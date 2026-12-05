@@ -19,6 +19,15 @@ export default [
     id: "org-join-index",
   }),
   route("org/join/:code", "./features/org/pages/OrgJoinPage.tsx"),
+  route("e/:shareToken", "./features/event/pages/PublicEventPage.tsx"),
+  route(
+    "e/:shareToken/status/:statusToken",
+    "./features/event/pages/PublicGuestStatusPage.tsx",
+  ),
+  route(
+    "e/:shareToken/checkin",
+    "./features/event/pages/PublicSelfCheckinPage.tsx",
+  ),
   layout("./features/user/components/RequireAuth.tsx", [
     route("onboarding", "./features/user/pages/OnboardingPage.tsx"),
     layout("./shell/AppShell.tsx", [

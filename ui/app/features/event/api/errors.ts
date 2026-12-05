@@ -22,6 +22,22 @@ export const EVENT_ERRORS: Record<string, string> = {
   PLACE_FORBIDDEN:
     "Anda tidak memiliki izin untuk menggunakan tempat ini pada kegiatan tersebut.",
   TENANT_REQUIRED: "Pilih paroki aktif terlebih dahulu.",
+  EVENT_CAPACITY_FULL: "Kapasitas peserta kegiatan sudah penuh.",
+  EVENT_CHECKIN_CLOSED: "Check-in untuk kegiatan ini sedang ditutup.",
+  EVENT_REGISTRATION_CLOSED: "Pendaftaran untuk kegiatan ini sudah ditutup.",
+  EVENT_RSVP_NOT_GOING:
+    "Anda harus mengonfirmasi kehadiran (Hadir) terlebih dahulu untuk check-in.",
+  EVENT_ALREADY_CHECKED_IN: "Peserta sudah tercatat check-in.",
+  EVENT_GUEST_NOT_FOUND: "Data pendaftaran tamu tidak ditemukan.",
+  EVENT_GUEST_NOT_APPROVED: "Pendaftaran tamu belum disetujui oleh panitia.",
+  EVENT_GUEST_REJECTED: "Pendaftaran tamu telah ditolak.",
+  EVENT_GUEST_CONFLICT:
+    "Nomor telepon dan email terdaftar pada data tamu yang berbeda.",
+  EVENT_INVALID_TICKET: "Kode tiket atau QR tidak valid.",
+  EVENT_PUBLIC_GUEST_DISABLED:
+    "Pendaftaran tamu publik tidak diaktifkan untuk kegiatan ini.",
+  EVENT_VENUE_QR_PRIVATE:
+    "Poster QR lokasi tidak tersedia untuk kegiatan internal organisasi.",
 };
 
 export function resolveEventError(err: unknown, fallback?: string): string {
