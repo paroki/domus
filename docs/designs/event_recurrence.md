@@ -30,7 +30,7 @@ The solution extends the existing pre-materialized `events` model with two struc
 *   Support `weekly` multi-day recurrence (`byWeekday` subset of `MO..SU`, defaulting to `start_at`'s local weekday when omitted).
 *   Snap occurrence 1 forward to the first date `>= start_at` matching the pattern in `tenants.timezone`, and clamp day-of-month `29..31` to the target month's last day using the original base day.
 *   Provide on-demand series extension via `POST /api/events/:id/extend` (`count` `1..52` or `until`), the `event_extend` MCP tool, and an Extend Series page at `/event/:eventId/extend` with count presets (`+4`, `+12`, `+26`, `+52` occurrences) plus custom `count` or `until` input; the backend `422 VALIDATION_ERROR` with field detail code `RECURRENCE_LIMIT_EXCEEDED` covers any overflow.
-*   Maintain existing `PATCH /api/events/:id` (`scope: "single" | "future"`) and `DELETE /api/events/:id?scope=single|future` semantics, plus concurrency-safe monotonic `series_index`, `series_count` recomputation, and soft-delete date protection across extensions.
+*   Maintain existing `PATCH /api/events/:id` (`scope: "single" | "future"`) and `DELETE /api/events/:id?scope=single|future` semantics (renamed to `applyTo: "single" | "future"` in [Event Check-In (`event_checkin`)](./event_checkin.md) when `events.scope` is introduced), plus concurrency-safe monotonic `series_index`, `series_count` recomputation, and soft-delete date protection across extensions.
 *   Update `event_create` MCP tool inputs to accept `byWeekday` and `weekOfMonth`, and reuse `parseMCPTimestampInLocation(..., true)` so date-only `until` (`YYYY-MM-DD`) resolves to end-of-day in parish local time.
 
 ## Non-Goals

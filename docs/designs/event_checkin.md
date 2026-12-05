@@ -16,15 +16,15 @@ Today, [Event (`event`)](./event.md) requires an authenticated user with an acti
 
 ## Goals
 
-*   Support per-event toggles (`checkin_enabled`, `allow_public_guest`, `require_approval`, `max_capacity`, `checkin_open_minutes_before`, and manual `checkin_override` status `auto | force_open | force_closed`).
-*   Allow anonymous non-parishioners to view `visibility = "public"` event details and register via a shareable link (`/e/:shareToken`), deduplicated by normalized phone or email.
+*   Support per-event toggles (`scope`: `organisasi` | `paroki` | `terbuka`, `checkin_enabled`, `require_approval`, `max_capacity`, `checkin_open_minutes_before`, and manual `checkin_override` status `auto | force_open | force_closed`).
+*   Allow anonymous non-parishioners to view `scope = "terbuka"` event details and register via a shareable link (`/e/:shareToken`), deduplicated by normalized phone or email.
 *   Provide an admin approval queue (`pending` -> `approved` | `rejected`) and auto-approval mode (`require_approval = false`) that activate the guest's QR ticket and dispatch the status/ticket URL via WhatsApp (`gowa`) and plain-text email (`mailx`).
 *   Unify check-in across internal `going` RSVPs, approved public guests, and desk walk-ins via both panitia QR scanning and printable, HMAC-signed static venue QR self check-in.
 *   Provide live attendance counts, cursor-paginated attendee/guest search (with PII redacted for non-admin scanners), and admin-only CSV export with spreadsheet formula-injection escaping.
 
 ## Non-Goals
 
-*   Public guest registration on `visibility = "private"` organization events (rejected with `422 VALIDATION_ERROR`).
+*   Public guest registration on `scope = "organisasi"` or `scope = "paroki"` events (`organisasi` returns `404 EVENT_NOT_FOUND` on public routes; `paroki` returns `403 EVENT_PUBLIC_GUEST_DISABLED` on `/register`).
 *   Backend PNG QR image generation or rich HTML/MIME email attachments (QR codes render client-side in React via `uqr`).
 *   Paid ticketing, payment gateways, or assigned seat numbers.
 *   Offline-first multi-device check-in sync (requires conflict resolution; deferred).
@@ -37,7 +37,7 @@ None.
 
 ### CUJ 1: Public Guest Registration, Approval, and Ticket Delivery
 
-*   **Given**: A `public` event has `allow_public_guest = true`, `status = "scheduled"`, `end_at > now`, and an active share link `/e/:shareToken`.
+*   **Given**: An event with `scope = "terbuka"`, `status = "scheduled"`, `end_at > now`, and an active share link `/e/:shareToken`.
 *   **When**: An unauthenticated non-parishioner submits their name, phone, and optional email on `/e/:shareToken`. If `require_approval = true`, an `org:admin` (for org events) or `tenant:paroki-admin` / `liturgi:admin` (for parish events, `liturgi:admin` only when `jenis == "misa"`) later approves the registration.
 *   **Then**: On submit, the guest receives a status link (`/e/:shareToken/status/:statusToken`) and their `statusToken` is saved in `localStorage`. When `require_approval = false` (or upon manual approval), `event_guests.status` becomes `approved` inside a transactional `max_capacity` lock, and Domus dispatches the active status/ticket URL via `gowa` and `mailx`, where the guest's QR ticket renders in-browser.
 
@@ -78,13 +78,16 @@ internal/event/handler/handler.go (/api/events)            internal/event/handle
 
 #### 1. `events` (`ent/schema/event.go` extensions)
 
+*   `scope` (`enum`: `organisasi` | `paroki` | `terbuka`, default `paroki`; replaces `visibility` (`public | private`) and `allow_public_guest`):
+    *   `organisasi`: requires `org_id != nil` (returns `422 VALIDATION_ERROR` if `org_id == nil`); visible and accessible only to members of `org_id`.
+    *   `paroki`: parish-wide (`org_id == nil`) or org-hosted (`org_id != nil`) event visible to all authenticated `paroki` members; anonymous guest registration is disabled.
+    *   `terbuka`: parish-wide or org-hosted event visible to all authenticated `paroki` members and open to unauthenticated public guests via `/e/:shareToken`.
 *   `checkin_enabled` (`bool`, default `false`)
-*   `allow_public_guest` (`bool`, default `false`; rejected with `422 VALIDATION_ERROR` (`FieldError.Code: "EVENT_PUBLIC_GUEST_PRIVATE"`) if `visibility == "private"`)
 *   `require_approval` (`bool`, default `true`)
 *   `max_capacity` (`*int`, nullable; validated `>= 1` when set; enforced across `going` RSVPs + `approved` `event_guests`)
 *   `checkin_open_minutes_before` (`int`, default `120`, validated `0..1440`)
 *   `checkin_override` (`enum`: `auto` | `force_open` | `force_closed`, default `auto`)
-*   `share_token` (`*string`, 22-char URL-safe random token; partial unique index on `share_token` where `deleted_at IS NULL`; generated only when `visibility == "public"` and (`allow_public_guest = true` or `checkin_enabled = true`), freshly per occurrence on recurring series creation/extension, and backfilled on `UpdateEvent` whenever `visibility == "public" && (allow_public_guest || checkin_enabled) && share_token == nil`; cleared to `nil` when transitioning to `private`, while `UpdateEvent` setting `visibility == "private"` with `allow_public_guest == true` returns `422 VALIDATION_ERROR`)
+*   `share_token` (`*string`, 22-char URL-safe random token; partial unique index on `share_token` where `deleted_at IS NULL`; generated when `scope == "terbuka"` or (`scope == "paroki"` and `checkin_enabled = true`), freshly per occurrence on recurring series creation/extension, and backfilled on `UpdateEvent` whenever `(scope == "terbuka" || (scope == "paroki" && checkin_enabled)) && share_token == nil`; cleared to `nil` when transitioning to `organisasi` or when `paroki` disables `checkin_enabled`)
 *   `venue_secret_version` (`int`, default `1`; incremented to invalidate printed venue QR posters)
 
 #### 2. `event_guests` (`ent/schema/event_guest.go` new)
@@ -122,7 +125,7 @@ Mixins: `IDMixin`, `AuditMixin`.
 *   **Check-In Window & Registration Guards**:
     *   Check-in window is open when `checkin_enabled == true && status == "scheduled"` and (`checkin_override == "force_open"` or (`checkin_override == "auto"` and `now >= start_at - checkin_open_minutes_before` and `now <= end_at`)).
     *   `RegisterGuest` and `ApproveGuest` reject `status == "cancelled"` or `now > end_at` with `409 EVENT_REGISTRATION_CLOSED`.
-*   **Recurring Series**: `scope: "future"` updates propagate check-in configuration toggles (`checkin_enabled`, `allow_public_guest`, `require_approval`, `max_capacity` including `clearMaxCapacity: true`, `checkin_open_minutes_before`, `checkin_override`) without touching `venue_secret_version`, `event_guests`, or `event_checkins`; existing non-nil `share_token` values are preserved, `share_token == nil` is backfilled per occurrence when `visibility == "public" && (allow_public_guest || checkin_enabled)`, and `share_token` is cleared to `nil` when transitioning `visibility` to `"private"`.
+*   **Recurring Series**: Existing recurring mutation `scope` (`single | future`) is renamed to `applyTo` (`single | future`, query `?applyTo=` / body `applyTo`) to avoid collision with `events.scope`. `applyTo: "future"` updates propagate `scope` (`organisasi` | `paroki` | `terbuka`) and check-in configuration toggles (`checkin_enabled`, `require_approval`, `max_capacity` including `clearMaxCapacity: true`, `checkin_open_minutes_before`, `checkin_override`) without touching `venue_secret_version`, `event_guests`, or `event_checkins`; existing non-nil `share_token` values are preserved, `share_token == nil` is backfilled per occurrence when `scope == "terbuka" || (scope == "paroki" && checkin_enabled)`, and `share_token` is cleared to `nil` when transitioning to `organisasi` (or `paroki` with `checkin_enabled = false`).
 *   **Notification Dispatch**: On approval (manual or `require_approval = false`), `gowa.SendMessage` and `mailx.Mailer.Send` dispatch the clickable `/e/:shareToken/status/:statusToken` URL asynchronously/non-blocking so messaging outages do not roll back DB state.
 *   **Rate Limiting & CSV Escaping**: Public endpoints `/register`, `/self-checkin`, and `/status/:statusToken` use Fiber `limiter` (10 requests/minute per `c.IP() + ":" + shareToken`). CSV export prefixes cells starting with `=`, `+`, `-`, `@`, `\t`, or `\r` with `'`.
 
@@ -130,8 +133,8 @@ Mixins: `IDMixin`, `AuditMixin`.
 
 #### Event DTO Extensions (`internal/event/domain/dto.go`)
 
-*   `CreateEventRequest` / `UpdateEventRequest`: add `CheckinEnabled *bool`, `AllowPublicGuest *bool`, `RequireApproval *bool`, `MaxCapacity *int` (`validate:"omitempty,min=1"`), `ClearMaxCapacity *bool` (update only), `CheckinOpenMinutesBefore *int` (`validate:"omitempty,min=0,max=1440"`), `CheckinOverride *string` (`validate:"omitempty,oneof=auto force_open force_closed"`).
-*   `EventResponse`: add `CheckinEnabled bool`, `AllowPublicGuest bool`, `RequireApproval bool`, `MaxCapacity *int`, `CheckinOpenMinutesBefore int`, `CheckinOverride string`, `ShareToken *string` (when `visibility == "public" && (checkin_enabled || allow_public_guest)`), `CommittedCount int`, `CheckedInCount int`. Both `GetEvent` and `SearchEvents` populate `CommittedCount` and `CheckedInCount` (`SearchEvents` batches counts via `GROUP BY event_id` to avoid N+1 queries).
+*   `CreateEventRequest` / `UpdateEventRequest`: replace `Visibility` (`public | private`) and `AllowPublicGuest` with `Scope *string` (`validate:"omitempty,oneof=organisasi paroki terbuka"`); rename recurring `Scope` (`single | future`) to `ApplyTo string` (`validate:"omitempty,oneof=single future"`); add `CheckinEnabled *bool`, `RequireApproval *bool`, `MaxCapacity *int` (`validate:"omitempty,min=1"`), `ClearMaxCapacity *bool` (update only), `CheckinOpenMinutesBefore *int` (`validate:"omitempty,min=0,max=1440"`), `CheckinOverride *string` (`validate:"omitempty,oneof=auto force_open force_closed"`).
+*   `EventResponse`: replace `Visibility` with `Scope string` (`organisasi | paroki | terbuka`); add `CheckinEnabled bool`, `RequireApproval bool`, `MaxCapacity *int`, `CheckinOpenMinutesBefore int`, `CheckinOverride string`, `ShareToken *string` (when `scope == "terbuka" || (scope == "paroki" && checkin_enabled)`), `CommittedCount int`, `CheckedInCount int`. Both `GetEvent` and `SearchEvents` populate `CommittedCount` and `CheckedInCount` (`SearchEvents` batches counts via `GROUP BY event_id` to avoid N+1 queries).
 
 #### Check-In & Guest DTOs (`internal/event/domain/dto.go`)
 
@@ -151,15 +154,15 @@ Mixins: `IDMixin`, `AuditMixin`.
 *   `POST /api/events/:id/checkins/scan` -> body `ScanCheckinRequest { qrPayload?: string, ticketCode?: string, userId?: *uuid.UUID, guestId?: *uuid.UUID }` (precedence: `qrPayload` -> `ticketCode` -> `userId`/`guestId`; at least one required) -> `200 { data: ScanCheckinResponse { checkin: EventCheckinResponse, alreadyCheckedIn: bool } }`.
 *   `POST /api/events/:id/checkins/search` -> body `CheckinSearchRequest { method?: string (omitempty,oneof=panitia_scan self_venue_qr desk_walk_in), search?: string (omitempty,max=120), cursor?: string, limit?: int (omitempty,min=1,max=100) }` (sorted `(checked_in_at DESC, id DESC)` mapped to `httpx.Cursor.CreatedAt`) -> `200` `httpx.Envelope[CheckinSearchResponse]` with `Meta: &httpx.Meta{...}`.
 *   `GET /api/events/:id/checkins/export.csv` -> admin-only (`canManage`) `text/csv; charset=utf-8`, `Content-Disposition: attachment; filename="event-<id>-checkins.csv"`. Columns: `Type,Name,Phone,Email,Source,Method,TicketCode,CheckedInAt` (timestamps formatted in `tenants.timezone` RFC3339).
-*   `GET /api/events/:id/venue-qr` (`canManage` or `canScanCheckin`) -> `200 { data: VenueQRResponse { checkinUrl: string, venueSecretVersion: int } }` (`checkinUrl` is `s.publicURL + "/e/" + shareToken + "/checkin?v=" + sig`, or relative `/e/...` if `s.publicURL` is empty; returns `409 EVENT_CHECKIN_CLOSED` if `checkin_enabled == false` or `status == "cancelled"`, `422 EVENT_VENUE_QR_PRIVATE` if `visibility != "public"`).
+*   `GET /api/events/:id/venue-qr` (`canManage` or `canScanCheckin`) -> `200 { data: VenueQRResponse { checkinUrl: string, venueSecretVersion: int } }` (`checkinUrl` is `s.publicURL + "/e/" + shareToken + "/checkin?v=" + sig`, or relative `/e/...` if `s.publicURL` is empty; returns `409 EVENT_CHECKIN_CLOSED` if `checkin_enabled == false` or `status == "cancelled"`, `422 EVENT_VENUE_QR_PRIVATE` if `scope == "organisasi"`).
 *   `POST /api/events/:id/venue-qr/rotate` (`canManage` only) -> `200 { data: VenueQRResponse { checkinUrl: string, venueSecretVersion: int } }` (same `409`/`422` guards as `GET /venue-qr`).
 
 #### Public (`/api/public/events/:shareToken/...`, Optional `AuthenticateMiddleware`, No `RequireAuth`, No `requireTenantMiddleware`)
 
-All `/api/public/events/:shareToken/*` routes return `404 EVENT_NOT_FOUND` if the event is missing, soft-deleted, `visibility != "public"`, or `(!allow_public_guest && !checkin_enabled)`. Optional `AuthenticateMiddleware` ignores expired or invalid credentials and falls back to anonymous access rather than returning `401`.
+All `/api/public/events/:shareToken/*` routes return `404 EVENT_NOT_FOUND` if the event is missing, soft-deleted, `scope == "organisasi"`, or `(scope == "paroki" && !checkin_enabled)`. Optional `AuthenticateMiddleware` ignores expired or invalid credentials and falls back to anonymous access rather than returning `401`.
 
-*   `GET /api/public/events/:shareToken` -> `200 { data: PublicEventResponse }` (`id`, `title`, `description`, `location`, `locationUrl`, `coverUrl`, `startAt`, `endAt`, `timezone`, `status`, `allowPublicGuest`, `requireApproval`, `checkinEnabled`, `checkinOpen`, `maxCapacity`, `remainingSlots` (`*int`, `nil` if `maxCapacity == nil`, else `max(0, maxCapacity - committed)`); omits `note`, org members, and internal attachments).
-*   `POST /api/public/events/:shareToken/register` -> body `PublicRegisterRequest { name: string (required,min=2,max=120), phone: string (required; invalid E.164 returns 422 VALIDATION_ERROR), email?: *string (omitempty,email) }` -> `201` or `200 { data: PublicRegisterResponse { alreadyRegistered: bool, status: "pending"|"approved"|"rejected", statusToken?: *string, ticketCode?: *string, qrPayload?: *string } }` (`statusToken`, `ticketCode`, and `qrPayload` populated on `201`, omitted on `200`). Rejects with `403 EVENT_PUBLIC_GUEST_DISABLED` when `allow_public_guest == false`.
+*   `GET /api/public/events/:shareToken` -> `200 { data: PublicEventResponse }` (`id`, `title`, `description`, `location`, `locationUrl`, `coverUrl`, `startAt`, `endAt`, `timezone`, `scope`, `status`, `requireApproval`, `checkinEnabled`, `checkinOpen`, `maxCapacity`, `remainingSlots` (`*int`, `nil` if `maxCapacity == nil`, else `max(0, maxCapacity - committed)`); omits `note`, org members, and internal attachments).
+*   `POST /api/public/events/:shareToken/register` -> body `PublicRegisterRequest { name: string (required,min=2,max=120), phone: string (required; invalid E.164 returns 422 VALIDATION_ERROR), email?: *string (omitempty,email) }` -> `201` or `200 { data: PublicRegisterResponse { alreadyRegistered: bool, status: "pending"|"approved"|"rejected", statusToken?: *string, ticketCode?: *string, qrPayload?: *string } }` (`statusToken`, `ticketCode`, and `qrPayload` populated on `201`, omitted on `200`). Rejects with `403 EVENT_PUBLIC_GUEST_DISABLED` when `scope != "terbuka"`.
 *   `GET /api/public/events/:shareToken/status/:statusToken` -> `200 { data: PublicGuestStatusResponse { name: string, status: string, ticketCode: string, qrPayload?: *string, checkedInAt?: *time.Time } }`.
 *   `POST /api/public/events/:shareToken/self-checkin` -> body `PublicSelfCheckinRequest { v: string (required), statusToken?: string, ticketCode?: string }`. Verifies `v` HMAC against `(event.id, event.venue_secret_version)` and open window. If `authx.Principal` is present in context and no `statusToken`/`ticketCode` is given, verifies active `tenant_members` membership via `Repository.IsParokiTenantMember(ctx, event.ParokiID, principal.UserID)` (`403 EVENT_FORBIDDEN` if not a member) and checks in caller's `going` RSVP (`409 EVENT_RSVP_NOT_GOING` if absent/not `going`); if `authx.Principal` is absent and both `statusToken` and `ticketCode` are omitted, returns `422 VALIDATION_ERROR`; otherwise requires `statusToken` or `ticketCode` for an `approved` guest. Returns `200 { data: PublicSelfCheckinResponse { attendeeName: string, checkedInAt: time.Time, alreadyCheckedIn: bool } }`.
 
@@ -175,9 +178,8 @@ All `/api/public/events/:shareToken/*` routes return `404 EVENT_NOT_FOUND` if th
 | `EVENT_GUEST_NOT_FOUND` | `errx.KindNotFound` | `404` | Invalid `guestId`, `statusToken`, or `ticketCode` |
 | `EVENT_GUEST_REJECTED` | `errx.KindForbidden` | `403` | Scan, walk-in, or self check-in attempted for a `rejected` or `pending` guest |
 | `EVENT_INVALID_TICKET` | `errx.KindValidation` | `422` | Invalid/tampered `qrPayload` or venue `v` HMAC signature, or mismatched `event_id` |
-| `EVENT_PUBLIC_GUEST_DISABLED` | `errx.KindForbidden` | `403` | Public registration attempted when `allow_public_guest=false` |
-| `EVENT_PUBLIC_GUEST_PRIVATE` | `errx.KindValidation` (`FieldError.Code`) | `422` | `allow_public_guest=true` set on `visibility="private"` event (`VALIDATION_ERROR`) |
-| `EVENT_VENUE_QR_PRIVATE` | `errx.KindValidation` | `422` | `GET /venue-qr` or `POST /venue-qr/rotate` called on `visibility="private"` event |
+| `EVENT_PUBLIC_GUEST_DISABLED` | `errx.KindForbidden` | `403` | Public registration attempted when `scope != "terbuka"` |
+| `EVENT_VENUE_QR_PRIVATE` | `errx.KindValidation` | `422` | `GET /venue-qr` or `POST /venue-qr/rotate` called on `scope = "organisasi"` event |
 
 ### Dependencies
 
@@ -251,7 +253,7 @@ All `/api/public/events/:shareToken/*` routes return `404 EVENT_NOT_FOUND` if th
 #### 1. `ent/schema/event.go` (Modify)
 
 *   **Type / Scope**: Entgo Schema
-*   **Proposed Changes**: Add `checkin_enabled`, `allow_public_guest`, `require_approval`, `max_capacity`, `checkin_open_minutes_before`, `checkin_override`, `share_token`, `venue_secret_version` fields and partial unique index on `share_token` (`deleted_at IS NULL`), plus edges to `EventGuest` and `EventCheckin`.
+*   **Proposed Changes**: Replace `visibility` (`public | private`) with `scope` (`organisasi | paroki | terbuka`, default `paroki`), update `(paroki_id, visibility, status, start_at)` index to `(paroki_id, scope, status, start_at)`, add `checkin_enabled`, `require_approval`, `max_capacity`, `checkin_open_minutes_before`, `checkin_override`, `share_token`, `venue_secret_version` fields and partial unique index on `share_token` (`deleted_at IS NULL`), plus edges to `EventGuest` and `EventCheckin`.
 
 #### 2. `ent/schema/event_guest.go` (Create)
 
@@ -271,7 +273,7 @@ All `/api/public/events/:shareToken/*` routes return `404 EVENT_NOT_FOUND` if th
 #### 5. `internal/event/domain/dto.go` & `internal/event/domain/errors.go` (Modify)
 
 *   **Type / Scope**: Go Domain DTOs & Sentinel Errors
-*   **Proposed Changes**: Add check-in/public-guest fields to `CreateEventRequest`, `UpdateEventRequest` (`ClearMaxCapacity *bool`), `EventResponse`; add `EventTicketResponse`, `EventGuestResponse`, `EventCheckinResponse`, `CheckinSummaryResponse`, `CheckinSearchResponse`, `WalkInCheckinResponse`, `ScanCheckinResponse`, `VenueQRResponse`, `PublicEventResponse`, `PublicRegisterResponse` (shared `200`/`201` struct with optional `*string` fields), `PublicGuestStatusResponse`, `PublicSelfCheckinResponse`, and named request DTOs (`GuestSearchRequest`, `RejectGuestRequest`, `WalkInCheckinRequest`, `ScanCheckinRequest`, `CheckinSearchRequest`, `PublicRegisterRequest`, `PublicSelfCheckinRequest`); add sentinel errors (`ErrCapacityFull`, `ErrCheckinClosed`, `ErrRegistrationClosed`, `ErrRSVPNotGoing`, `ErrAlreadyCheckedIn`, `ErrGuestNotFound`, `ErrGuestRejected`, `ErrInvalidTicket`, `ErrPublicGuestDisabled`, `ErrVenueQRPrivate`) plus `domain.ValidationError("allowPublicGuest", "EVENT_PUBLIC_GUEST_PRIVATE", ...)`.
+*   **Proposed Changes**: Replace `Visibility` with `Scope` (`organisasi | paroki | terbuka`) and rename recurring `Scope` (`single | future`) to `ApplyTo` on `CreateEventRequest`, `UpdateEventRequest` (`ClearMaxCapacity *bool`), `EventResponse`, and `EventSearchFilter`; add check-in fields, `EventTicketResponse`, `EventGuestResponse`, `EventCheckinResponse`, `CheckinSummaryResponse`, `CheckinSearchResponse`, `WalkInCheckinResponse`, `ScanCheckinResponse`, `VenueQRResponse`, `PublicEventResponse`, `PublicRegisterResponse` (shared `200`/`201` struct with optional `*string` fields), `PublicGuestStatusResponse`, `PublicSelfCheckinResponse`, and named request DTOs (`GuestSearchRequest`, `RejectGuestRequest`, `WalkInCheckinRequest`, `ScanCheckinRequest`, `CheckinSearchRequest`, `PublicRegisterRequest`, `PublicSelfCheckinRequest`); add sentinel errors (`ErrCapacityFull`, `ErrCheckinClosed`, `ErrRegistrationClosed`, `ErrRSVPNotGoing`, `ErrAlreadyCheckedIn`, `ErrGuestNotFound`, `ErrGuestRejected`, `ErrInvalidTicket`, `ErrPublicGuestDisabled`, `ErrVenueQRPrivate`).
 
 #### 6. `internal/event/repo/checkin.go`, `internal/event/repo/event.go`, & `internal/event/repo/rsvp.go` (Create / Modify)
 
@@ -281,12 +283,12 @@ All `/api/public/events/:shareToken/*` routes return `404 EVENT_NOT_FOUND` if th
 #### 7. `internal/event/service/checkin.go`, `internal/event/service/event.go`, `internal/event/service/rsvp.go` (Create / Modify)
 
 *   **Type / Scope**: Go Business Logic
-*   **Proposed Changes**: Implement `allow_public_guest` vs `visibility == "private"` validation, per-occurrence `share_token` generation (`visibility == "public"`), `scope: "future"` config propagation + `share_token` backfill/clearing, stdlib `crypto/hkdf` + `crypto/hmac` + `crypto/sha256` QR signing/verification, fail-closed runtime guard if HMAC key is empty or `crypt.Cipher == nil`, `crypt.Cipher` encryption/decryption for `status_token_enc`, `venue_secret_version` rotation, `canScanCheckin` vs `canManage` (with PII redaction on search), active `going` RSVP verification on scan/self-checkin, window checks, shared capacity enforcement on `UpsertRSVP` (`going`) / `RegisterGuest` (`require_approval=false`) / `ApproveGuest` (idempotent) / `WalkInCheckin`, and non-blocking `gowa.SendMessage`/`mailx.Mailer.Send` dispatch.
+*   **Proposed Changes**: Implement `scope == "organisasi"` `org_id != nil` validation, `scope` visibility filtering (`paroki` & `terbuka` visible to parish members; `organisasi` restricted to `org_id`), per-occurrence `share_token` generation (`terbuka`, or `paroki` with `checkin_enabled = true`), `applyTo: "future"` config propagation + `share_token` backfill/clearing, stdlib `crypto/hkdf` + `crypto/hmac` + `crypto/sha256` QR signing/verification, fail-closed runtime guard if HMAC key is empty or `crypt.Cipher == nil`, `crypt.Cipher` encryption/decryption for `status_token_enc`, `venue_secret_version` rotation, `canScanCheckin` vs `canManage` (with PII redaction on search), active `going` RSVP verification on scan/self-checkin, window checks, shared capacity enforcement on `UpsertRSVP` (`going`) / `RegisterGuest` (`require_approval=false`) / `ApproveGuest` (idempotent) / `WalkInCheckin`, and non-blocking `gowa.SendMessage`/`mailx.Mailer.Send` dispatch.
 
 #### 8. `internal/event/handler/checkin.go`, `internal/event/handler/public_handler.go`, `internal/event/handler/handler.go` (Create / Modify)
 
 *   **Type / Scope**: Go Fiber v3 Handlers & Swag Annotations
-*   **Proposed Changes**: Mount authenticated check-in/guest/search/CSV endpoints under `/api/events/:id/...` and public endpoints under `/api/public/events/:shareToken/...` (with optional `AuthenticateMiddleware`, Fiber `limiter` 10 req/min per `c.IP():shareToken`, and CSV formula-injection escaping).
+*   **Proposed Changes**: Mount authenticated check-in/guest/search/CSV endpoints under `/api/events/:id/...` (updating `PATCH`/`DELETE` recurring parameter from `scope` to `applyTo`) and public endpoints under `/api/public/events/:shareToken/...` (with optional `AuthenticateMiddleware`, Fiber `limiter` 10 req/min per `c.IP():shareToken`, and CSV formula-injection escaping).
 
 #### 9. `internal/event/event.go` & `internal/app/domus.go` (Modify)
 
@@ -306,7 +308,7 @@ All `/api/public/events/:shareToken/*` routes return `404 EVENT_NOT_FOUND` if th
 #### 12. `ui/app/features/event/api/{keys,types,errors,queries,actions}.ts` (Modify)
 
 *   **Type / Scope**: Frontend TanStack Query & `openapi-fetch` Layer
-*   **Proposed Changes**: Add typed queries and mutations for check-in settings, ticket QR, guest search/approval, walk-in, scan, attendance search, venue QR rotation, and public guest endpoints, plus `EVENT_ERRORS` mappings for all 11 error codes (`EVENT_CAPACITY_FULL`, `EVENT_CHECKIN_CLOSED`, `EVENT_REGISTRATION_CLOSED`, `EVENT_RSVP_NOT_GOING`, `EVENT_ALREADY_CHECKED_IN`, `EVENT_GUEST_NOT_FOUND`, `EVENT_GUEST_REJECTED`, `EVENT_INVALID_TICKET`, `EVENT_PUBLIC_GUEST_DISABLED`, `EVENT_PUBLIC_GUEST_PRIVATE`, `EVENT_VENUE_QR_PRIVATE`).
+*   **Proposed Changes**: Add typed queries and mutations for `scope` (`organisasi | paroki | terbuka`), recurring `applyTo`, check-in settings, ticket QR, guest search/approval, walk-in, scan, attendance search, venue QR rotation, and public guest endpoints, plus `EVENT_ERRORS` mappings for all 10 error codes (`EVENT_CAPACITY_FULL`, `EVENT_CHECKIN_CLOSED`, `EVENT_REGISTRATION_CLOSED`, `EVENT_RSVP_NOT_GOING`, `EVENT_ALREADY_CHECKED_IN`, `EVENT_GUEST_NOT_FOUND`, `EVENT_GUEST_REJECTED`, `EVENT_INVALID_TICKET`, `EVENT_PUBLIC_GUEST_DISABLED`, `EVENT_VENUE_QR_PRIVATE`).
 
 #### 13. `ui/app/features/event/pages/{EventCheckinPage,EventCheckinPosterPage,PublicEventPage,PublicGuestStatusPage,PublicSelfCheckinPage}.tsx` & `EventCreatePage.tsx` / `EventDetailPage.tsx` (Create / Modify)
 
@@ -318,10 +320,10 @@ All `/api/public/events/:shareToken/*` routes return `404 EVENT_NOT_FOUND` if th
 *   **Type / Scope**: React Router Route Config
 *   **Proposed Changes**: Register `/event/:eventId/checkin*` in `ui/app/features/event/routes.ts` and unauthenticated `/e/:shareToken*` routes in `ui/app/routes.ts` outside `RequireAuth`.
 
-#### 15. `docs/designs/event.md` (Modify)
+#### 15. `docs/designs/event.md` & `docs/designs/event_recurrence.md` (Modify)
 
 *   **Type / Scope**: Documentation
-*   **Proposed Changes**: Update `event.md` Non-Goals to cross-reference `event_checkin.md`.
+*   **Proposed Changes**: Update `event.md` Non-Goals and `visibility` / recurring `scope` references to cross-reference `event_checkin.md` (`scope: organisasi | paroki | terbuka` and `applyTo: single | future`).
 
 #### 16. Co-located Feature `EGM.md` Contracts (Modify)
 

@@ -26,7 +26,7 @@ Parishes and their internal organizations (youth groups (OMK), choirs, territori
 
 *   Private parish-wide events (`org_id IS NULL` is always `public`).
 *   RSVP by non-members on organization-owned events.
-*   `max_capacity`, `guests_count`, or QR check-in workflows.
+*   `max_capacity`, `guests_count`, or QR check-in workflows (extended in [Event Check-In (`event_checkin`)](./event_checkin.md), which also evolves `visibility` into `scope: "organisasi" | "paroki" | "terbuka"` and renames recurring `scope` to `applyTo`).
 *   Stored `"completed"` status (derived dynamically from `status == "scheduled" && now > end_at`).
 *   Liturgy officer and song tables (extracted to [Liturgi (`liturgi`)](./liturgi.md) and [Cantus Setlist (`cantus_setlist`)](./cantus_setlist.md)).
 
