@@ -25,6 +25,8 @@
   --color-warning-fg: var(--warning-fg);
   --color-danger-bg: var(--danger-bg);
   --color-danger-fg: var(--danger-fg);
+  --color-info-bg: var(--info-bg);
+  --color-info-fg: var(--info-fg);
   --color-neutral-bg: var(--neutral-bg);
   --color-neutral-fg: var(--neutral-fg);
   --color-plate-1: var(--plate-1);
@@ -77,6 +79,8 @@
   --warning-fg: #6b4a0b;
   --danger-bg: #f3d8d4;
   --danger-fg: #8a2a22;
+  --info-bg: #dceaf4;
+  --info-fg: #1b4b6b;
   --neutral-bg: #e3e7e4;
   --neutral-fg: #3d4a43;
   --plate-1: #1f4d3a;
@@ -127,6 +131,8 @@
   --warning-fg: #f0c46a;
   --danger-bg: #3f1e1a;
   --danger-fg: #f0a59c;
+  --info-bg: #1c3442;
+  --info-fg: #9fd0eb;
   --neutral-bg: #26382f;
   --neutral-fg: #c3d0c8;
   --plate-1: #2e7d5b;

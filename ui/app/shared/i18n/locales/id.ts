@@ -36,6 +36,11 @@ const id = {
       declinedToggle: "Berhalangan ({{count}})",
       declinedToggleCapped: "Berhalangan ({{visible}} dari {{total}})",
       viewAllSchedule: "Lihat semua jadwal liturgi",
+      capacityPersonal: "Petugas pribadi",
+      capacityOrgLead: "Penanggung jawab organisasi",
+      capacityOrgLeadNamed: "Penanggung jawab · {{org}}",
+      capacityOrgMember: "Anggota organisasi",
+      capacityOrgMemberNamed: "Anggota · {{org}}",
     },
     feeds: {
       loading: "Memuat kegiatan…",

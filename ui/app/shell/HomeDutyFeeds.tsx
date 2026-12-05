@@ -181,7 +181,9 @@ export function useMyLiturgiDuties({
   enabled: boolean;
 }) {
   const [nowMs, setNowMs] = useState(() => Date.now());
-  const nowIso = new Date(Math.floor(nowMs / 60_000) * 60_000).toISOString();
+  const [queryEndFrom] = useState(() =>
+    new Date(Math.floor(Date.now() / 60_000) * 60_000).toISOString(),
+  );
 
   useEffect(() => {
     const id = window.setInterval(() => setNowMs(Date.now()), 60_000);
@@ -203,7 +205,7 @@ export function useMyLiturgiDuties({
     {
       filter: {
         assignedToMe: true,
-        endFrom: nowIso,
+        endFrom: queryEndFrom,
         status: "scheduled",
       },
       limit: 50,
@@ -313,9 +315,18 @@ export function HomeDutyFeeds({
     const substituteLabel = formatSubstituteLabel(petugas);
     const memberSummary = summarizeMemberConfirmations(petugas);
     const settled = isDutySettled(petugas);
-    const isAnsweredStatus =
-      petugas.status === "confirmed" || petugas.status === "declined";
+    const orgName = petugas.name?.trim();
+    const capacityLabel = petugas.orgId
+      ? petugas.canRespond
+        ? orgName
+          ? t("home.duties.capacityOrgLeadNamed", { org: orgName })
+          : t("home.duties.capacityOrgLead")
+        : orgName
+          ? t("home.duties.capacityOrgMemberNamed", { org: orgName })
+          : t("home.duties.capacityOrgMember")
+      : t("home.duties.capacityPersonal");
     const metaParts = [
+      capacityLabel,
       substituteLabel || undefined,
       petugas.orgId &&
       (memberSummary.confirmed > 0 || memberSummary.declined > 0)
@@ -328,37 +339,39 @@ export function HomeDutyFeeds({
         key={`${eventId}-${petugasId}`}
         className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2.5"
       >
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-          <Badge
-            tone={statusMeta.tone}
-            variant={isAnsweredStatus ? "solid" : "soft"}
-            className="px-2 py-0.5 text-xs"
-          >
-            {statusMeta.label}
-          </Badge>
-          <Badge tone="info" variant="solid" className="px-2 py-0.5 text-xs">
-            {dutyLabel}
-          </Badge>
-          {petugas.myMemberConfirmation &&
-            !(
-              petugas.status === "confirmed" &&
-              petugas.myMemberConfirmation.status === "confirmed"
-            ) && (
-              <Badge
-                tone={
-                  petugas.myMemberConfirmation.status === "confirmed"
-                    ? "success"
-                    : "danger"
-                }
-                className="px-2 py-0.5 text-xs"
-              >
-                {petugas.myMemberConfirmation.status === "confirmed"
-                  ? t("liturgi.petugasMemberConfirmedBadge")
-                  : t("liturgi.petugasMemberDeclinedBadge")}
-              </Badge>
-            )}
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <Badge
+              tone={statusMeta.tone}
+              variant="soft"
+              className="px-2 py-0.5 text-xs"
+            >
+              {statusMeta.label}
+            </Badge>
+            <Badge tone="info" variant="soft" className="px-2 py-0.5 text-xs">
+              {dutyLabel}
+            </Badge>
+            {petugas.myMemberConfirmation &&
+              !(
+                petugas.status === "confirmed" &&
+                petugas.myMemberConfirmation.status === "confirmed"
+              ) && (
+                <Badge
+                  tone={
+                    petugas.myMemberConfirmation.status === "confirmed"
+                      ? "success"
+                      : "danger"
+                  }
+                  className="px-2 py-0.5 text-xs"
+                >
+                  {petugas.myMemberConfirmation.status === "confirmed"
+                    ? t("liturgi.petugasMemberConfirmedBadge")
+                    : t("liturgi.petugasMemberDeclinedBadge")}
+                </Badge>
+              )}
+          </div>
           {metaParts.length > 0 && (
-            <span className="text-sm text-fg">{metaParts.join(" · ")}</span>
+            <p className="text-sm text-muted">{metaParts.join(" · ")}</p>
           )}
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -489,7 +502,7 @@ export function HomeDutyFeeds({
           {pendingGroups.length > 0 ? (
             <div className="flex flex-col gap-3">
               <div className="flex items-center justify-between gap-2">
-                <h2 className="text-sm font-semibold text-fg">
+                <h2 className="text-lg font-semibold text-fg">
                   {t("home.duties.pendingHeading")}
                 </h2>
                 <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-primary">
@@ -507,7 +520,7 @@ export function HomeDutyFeeds({
 
           {confirmedHorizons.length > 0 ? (
             <div className="flex flex-col gap-5">
-              <h2 className="text-sm font-semibold text-fg">
+              <h2 className="text-lg font-semibold text-fg">
                 {t("home.duties.confirmedHeading")}
               </h2>
               {confirmedHorizons.map((horizonGroup) => (

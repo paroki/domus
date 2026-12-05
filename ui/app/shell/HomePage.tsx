@@ -192,6 +192,7 @@ export default function HomePage() {
 
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-8 px-4 pt-8 pb-12 sm:px-6 sm:pt-12">
+      <h1 className="sr-only">{t("app.name")}</h1>
       {meError || parokiQuery.isError ? (
         <div
           role="alert"
@@ -315,7 +316,7 @@ export default function HomePage() {
             role="tablist"
             aria-label={t("home.tabsLabel")}
             onKeyDown={handleTabKeyDown}
-            className="flex gap-1 overflow-x-auto border-b border-line"
+            className="flex gap-1 overflow-x-auto overflow-y-hidden border-b border-line"
           >
             {(
               [

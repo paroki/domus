@@ -8,7 +8,7 @@ const tones: Record<BadgeVariant, Record<BadgeTone, string>> = {
     success: "bg-success-bg text-success-fg",
     warning: "bg-warning-bg text-warning-fg",
     danger: "bg-danger-bg text-danger-fg",
-    info: "bg-blue-100 text-blue-800",
+    info: "bg-info-bg text-info-fg",
     neutral: "bg-neutral-bg text-neutral-fg",
   },
   solid: {
