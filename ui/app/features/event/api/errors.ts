@@ -14,6 +14,8 @@ export const EVENT_ERRORS: Record<string, string> = {
     "Seri kegiatan telah berubah oleh pengguna lain. Muat ulang halaman lalu coba lagi.",
   RECURRENCE_LIMIT_EXCEEDED:
     "Jumlah pertemuan melebihi batas maksimal seri (maksimal 52 per perpanjangan atau 260 pertemuan mendatang).",
+  CROSSES_MIDNIGHT:
+    "Perubahan jadwal seri ke depan tidak boleh melewati tengah malam ke hari kalender lain.",
   EVENT_STORAGE_UNCONFIGURED:
     "Penyimpanan S3 belum dikonfigurasi di Pengaturan Sistem.",
   PLACE_NOT_FOUND: "Tempat yang dipilih tidak ditemukan.",
