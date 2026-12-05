@@ -28,6 +28,7 @@ const (
 	hkdfSalt       = "domus:crypt:hkdf-salt:v1"
 	hkdfInfoAESGCM = "domus:crypt:aes-gcm:v1"
 	hkdfInfoBlind  = "domus:crypt:blind-index:v1"
+	hkdfInfoSign   = "domus:crypt:sign:v1"
 	subkeyLen      = 32
 )
 
@@ -48,6 +49,7 @@ var (
 type Cipher struct {
 	aead     cipher.AEAD
 	blindKey []byte
+	signKey  []byte
 }
 
 // New derives isolated AES-256-GCM and HMAC-SHA256 subkeys from secret via HKDF-SHA256.
@@ -66,6 +68,10 @@ func New(secret string) (*Cipher, error) {
 	if err != nil {
 		return nil, fmt.Errorf("crypt: derive blind index key: %w", err)
 	}
+	signKey, err := hkdf.Key(sha256.New, []byte(trimmed), salt, hkdfInfoSign, subkeyLen)
+	if err != nil {
+		return nil, fmt.Errorf("crypt: derive signing key: %w", err)
+	}
 
 	block, err := aes.NewCipher(encKey)
 	if err != nil {
@@ -79,6 +85,7 @@ func New(secret string) (*Cipher, error) {
 	return &Cipher{
 		aead:     aead,
 		blindKey: blindKey,
+		signKey:  signKey,
 	}, nil
 }
 
@@ -154,4 +161,20 @@ func (c *Cipher) BlindIndex(value string) string {
 	mac := hmac.New(sha256.New, c.blindKey)
 	mac.Write([]byte(normalized))
 	return hex.EncodeToString(mac.Sum(nil))
+}
+
+// Sign computes a domain-separated HMAC-SHA256 signature over domain || 0x00 || msg,
+// encoded with base64.RawURLEncoding.
+func (c *Cipher) Sign(domain, msg string) string {
+	mac := hmac.New(sha256.New, c.signKey)
+	mac.Write([]byte(domain))
+	mac.Write([]byte{0x00})
+	mac.Write([]byte(msg))
+	return base64.RawURLEncoding.EncodeToString(mac.Sum(nil))
+}
+
+// Verify checks sig against the domain-separated HMAC-SHA256 signature of msg in constant time.
+func (c *Cipher) Verify(domain, msg, sig string) bool {
+	expected := c.Sign(domain, msg)
+	return hmac.Equal([]byte(expected), []byte(sig))
 }

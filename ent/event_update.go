@@ -14,6 +14,8 @@ import (
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
 	"github.com/paroki/domus/ent/event"
+	"github.com/paroki/domus/ent/eventcheckin"
+	"github.com/paroki/domus/ent/eventguest"
 	"github.com/paroki/domus/ent/eventrsvp"
 	"github.com/paroki/domus/ent/predicate"
 	"github.com/paroki/domus/ent/schema"
@@ -332,17 +334,113 @@ func (_u *EventUpdate) SetNillableEndAt(v *time.Time) *EventUpdate {
 	return _u
 }
 
-// SetVisibility sets the "visibility" field.
-func (_u *EventUpdate) SetVisibility(v event.Visibility) *EventUpdate {
-	_u.mutation.SetVisibility(v)
+// SetScope sets the "scope" field.
+func (_u *EventUpdate) SetScope(v event.Scope) *EventUpdate {
+	_u.mutation.SetScope(v)
 	return _u
 }
 
-// SetNillableVisibility sets the "visibility" field if the given value is not nil.
-func (_u *EventUpdate) SetNillableVisibility(v *event.Visibility) *EventUpdate {
+// SetNillableScope sets the "scope" field if the given value is not nil.
+func (_u *EventUpdate) SetNillableScope(v *event.Scope) *EventUpdate {
 	if v != nil {
-		_u.SetVisibility(*v)
+		_u.SetScope(*v)
 	}
+	return _u
+}
+
+// SetCheckinEnabled sets the "checkin_enabled" field.
+func (_u *EventUpdate) SetCheckinEnabled(v bool) *EventUpdate {
+	_u.mutation.SetCheckinEnabled(v)
+	return _u
+}
+
+// SetNillableCheckinEnabled sets the "checkin_enabled" field if the given value is not nil.
+func (_u *EventUpdate) SetNillableCheckinEnabled(v *bool) *EventUpdate {
+	if v != nil {
+		_u.SetCheckinEnabled(*v)
+	}
+	return _u
+}
+
+// SetRequireApproval sets the "require_approval" field.
+func (_u *EventUpdate) SetRequireApproval(v bool) *EventUpdate {
+	_u.mutation.SetRequireApproval(v)
+	return _u
+}
+
+// SetNillableRequireApproval sets the "require_approval" field if the given value is not nil.
+func (_u *EventUpdate) SetNillableRequireApproval(v *bool) *EventUpdate {
+	if v != nil {
+		_u.SetRequireApproval(*v)
+	}
+	return _u
+}
+
+// SetMaxCapacity sets the "max_capacity" field.
+func (_u *EventUpdate) SetMaxCapacity(v int) *EventUpdate {
+	_u.mutation.ResetMaxCapacity()
+	_u.mutation.SetMaxCapacity(v)
+	return _u
+}
+
+// SetNillableMaxCapacity sets the "max_capacity" field if the given value is not nil.
+func (_u *EventUpdate) SetNillableMaxCapacity(v *int) *EventUpdate {
+	if v != nil {
+		_u.SetMaxCapacity(*v)
+	}
+	return _u
+}
+
+// AddMaxCapacity adds value to the "max_capacity" field.
+func (_u *EventUpdate) AddMaxCapacity(v int) *EventUpdate {
+	_u.mutation.AddMaxCapacity(v)
+	return _u
+}
+
+// ClearMaxCapacity clears the value of the "max_capacity" field.
+func (_u *EventUpdate) ClearMaxCapacity() *EventUpdate {
+	_u.mutation.ClearMaxCapacity()
+	return _u
+}
+
+// SetShareToken sets the "share_token" field.
+func (_u *EventUpdate) SetShareToken(v string) *EventUpdate {
+	_u.mutation.SetShareToken(v)
+	return _u
+}
+
+// SetNillableShareToken sets the "share_token" field if the given value is not nil.
+func (_u *EventUpdate) SetNillableShareToken(v *string) *EventUpdate {
+	if v != nil {
+		_u.SetShareToken(*v)
+	}
+	return _u
+}
+
+// ClearShareToken clears the value of the "share_token" field.
+func (_u *EventUpdate) ClearShareToken() *EventUpdate {
+	_u.mutation.ClearShareToken()
+	return _u
+}
+
+// SetVenueSecretVersion sets the "venue_secret_version" field.
+func (_u *EventUpdate) SetVenueSecretVersion(v int) *EventUpdate {
+	_u.mutation.ResetVenueSecretVersion()
+	_u.mutation.SetVenueSecretVersion(v)
+	return _u
+}
+
+// SetNillableVenueSecretVersion sets the "venue_secret_version" field if the given value is not nil.
+func (_u *EventUpdate) SetNillableVenueSecretVersion(v *int) *EventUpdate {
+	if v != nil {
+		_u.SetVenueSecretVersion(*v)
+	}
+	return _u
+}
+
+// AddVenueSecretVersion adds value to the "venue_secret_version" field.
+func (_u *EventUpdate) AddVenueSecretVersion(v int) *EventUpdate {
+	_u.mutation.AddVenueSecretVersion(v)
 	return _u
 }
 
@@ -635,6 +733,36 @@ func (_u *EventUpdate) AddRsvps(v ...*EventRSVP) *EventUpdate {
 	return _u.AddRsvpIDs(ids...)
 }
 
+// AddGuestIDs adds the "guests" edge to the EventGuest entity by IDs.
+func (_u *EventUpdate) AddGuestIDs(ids ...uuid.UUID) *EventUpdate {
+	_u.mutation.AddGuestIDs(ids...)
+	return _u
+}
+
+// AddGuests adds the "guests" edges to the EventGuest entity.
+func (_u *EventUpdate) AddGuests(v ...*EventGuest) *EventUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddGuestIDs(ids...)
+}
+
+// AddCheckinIDs adds the "checkins" edge to the EventCheckin entity by IDs.
+func (_u *EventUpdate) AddCheckinIDs(ids ...uuid.UUID) *EventUpdate {
+	_u.mutation.AddCheckinIDs(ids...)
+	return _u
+}
+
+// AddCheckins adds the "checkins" edges to the EventCheckin entity.
+func (_u *EventUpdate) AddCheckins(v ...*EventCheckin) *EventUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddCheckinIDs(ids...)
+}
+
 // Mutation returns the EventMutation object of the builder.
 func (_u *EventUpdate) Mutation() *EventMutation {
 	return _u.mutation
@@ -659,6 +787,48 @@ func (_u *EventUpdate) RemoveRsvps(v ...*EventRSVP) *EventUpdate {
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveRsvpIDs(ids...)
+}
+
+// ClearGuests clears all "guests" edges to the EventGuest entity.
+func (_u *EventUpdate) ClearGuests() *EventUpdate {
+	_u.mutation.ClearGuests()
+	return _u
+}
+
+// RemoveGuestIDs removes the "guests" edge to EventGuest entities by IDs.
+func (_u *EventUpdate) RemoveGuestIDs(ids ...uuid.UUID) *EventUpdate {
+	_u.mutation.RemoveGuestIDs(ids...)
+	return _u
+}
+
+// RemoveGuests removes "guests" edges to EventGuest entities.
+func (_u *EventUpdate) RemoveGuests(v ...*EventGuest) *EventUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveGuestIDs(ids...)
+}
+
+// ClearCheckins clears all "checkins" edges to the EventCheckin entity.
+func (_u *EventUpdate) ClearCheckins() *EventUpdate {
+	_u.mutation.ClearCheckins()
+	return _u
+}
+
+// RemoveCheckinIDs removes the "checkins" edge to EventCheckin entities by IDs.
+func (_u *EventUpdate) RemoveCheckinIDs(ids ...uuid.UUID) *EventUpdate {
+	_u.mutation.RemoveCheckinIDs(ids...)
+	return _u
+}
+
+// RemoveCheckins removes "checkins" edges to EventCheckin entities.
+func (_u *EventUpdate) RemoveCheckins(v ...*EventCheckin) *EventUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveCheckinIDs(ids...)
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -710,9 +880,9 @@ func (_u *EventUpdate) check() error {
 			return &ValidationError{Name: "title", err: fmt.Errorf(`ent: validator failed for field "Event.title": %w`, err)}
 		}
 	}
-	if v, ok := _u.mutation.Visibility(); ok {
-		if err := event.VisibilityValidator(v); err != nil {
-			return &ValidationError{Name: "visibility", err: fmt.Errorf(`ent: validator failed for field "Event.visibility": %w`, err)}
+	if v, ok := _u.mutation.Scope(); ok {
+		if err := event.ScopeValidator(v); err != nil {
+			return &ValidationError{Name: "scope", err: fmt.Errorf(`ent: validator failed for field "Event.scope": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.Status(); ok {
@@ -832,8 +1002,35 @@ func (_u *EventUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if value, ok := _u.mutation.EndAt(); ok {
 		_spec.SetField(event.FieldEndAt, field.TypeTime, value)
 	}
-	if value, ok := _u.mutation.Visibility(); ok {
-		_spec.SetField(event.FieldVisibility, field.TypeEnum, value)
+	if value, ok := _u.mutation.Scope(); ok {
+		_spec.SetField(event.FieldScope, field.TypeEnum, value)
+	}
+	if value, ok := _u.mutation.CheckinEnabled(); ok {
+		_spec.SetField(event.FieldCheckinEnabled, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.RequireApproval(); ok {
+		_spec.SetField(event.FieldRequireApproval, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.MaxCapacity(); ok {
+		_spec.SetField(event.FieldMaxCapacity, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedMaxCapacity(); ok {
+		_spec.AddField(event.FieldMaxCapacity, field.TypeInt, value)
+	}
+	if _u.mutation.MaxCapacityCleared() {
+		_spec.ClearField(event.FieldMaxCapacity, field.TypeInt)
+	}
+	if value, ok := _u.mutation.ShareToken(); ok {
+		_spec.SetField(event.FieldShareToken, field.TypeString, value)
+	}
+	if _u.mutation.ShareTokenCleared() {
+		_spec.ClearField(event.FieldShareToken, field.TypeString)
+	}
+	if value, ok := _u.mutation.VenueSecretVersion(); ok {
+		_spec.SetField(event.FieldVenueSecretVersion, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedVenueSecretVersion(); ok {
+		_spec.AddField(event.FieldVenueSecretVersion, field.TypeInt, value)
 	}
 	if value, ok := _u.mutation.RsvpEnabled(); ok {
 		_spec.SetField(event.FieldRsvpEnabled, field.TypeBool, value)
@@ -962,6 +1159,96 @@ func (_u *EventUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(eventrsvp.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.GuestsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   event.GuestsTable,
+			Columns: []string{event.GuestsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(eventguest.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedGuestsIDs(); len(nodes) > 0 && !_u.mutation.GuestsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   event.GuestsTable,
+			Columns: []string{event.GuestsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(eventguest.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.GuestsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   event.GuestsTable,
+			Columns: []string{event.GuestsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(eventguest.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.CheckinsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   event.CheckinsTable,
+			Columns: []string{event.CheckinsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(eventcheckin.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedCheckinsIDs(); len(nodes) > 0 && !_u.mutation.CheckinsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   event.CheckinsTable,
+			Columns: []string{event.CheckinsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(eventcheckin.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.CheckinsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   event.CheckinsTable,
+			Columns: []string{event.CheckinsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(eventcheckin.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -1289,17 +1576,113 @@ func (_u *EventUpdateOne) SetNillableEndAt(v *time.Time) *EventUpdateOne {
 	return _u
 }
 
-// SetVisibility sets the "visibility" field.
-func (_u *EventUpdateOne) SetVisibility(v event.Visibility) *EventUpdateOne {
-	_u.mutation.SetVisibility(v)
+// SetScope sets the "scope" field.
+func (_u *EventUpdateOne) SetScope(v event.Scope) *EventUpdateOne {
+	_u.mutation.SetScope(v)
 	return _u
 }
 
-// SetNillableVisibility sets the "visibility" field if the given value is not nil.
-func (_u *EventUpdateOne) SetNillableVisibility(v *event.Visibility) *EventUpdateOne {
+// SetNillableScope sets the "scope" field if the given value is not nil.
+func (_u *EventUpdateOne) SetNillableScope(v *event.Scope) *EventUpdateOne {
 	if v != nil {
-		_u.SetVisibility(*v)
+		_u.SetScope(*v)
 	}
+	return _u
+}
+
+// SetCheckinEnabled sets the "checkin_enabled" field.
+func (_u *EventUpdateOne) SetCheckinEnabled(v bool) *EventUpdateOne {
+	_u.mutation.SetCheckinEnabled(v)
+	return _u
+}
+
+// SetNillableCheckinEnabled sets the "checkin_enabled" field if the given value is not nil.
+func (_u *EventUpdateOne) SetNillableCheckinEnabled(v *bool) *EventUpdateOne {
+	if v != nil {
+		_u.SetCheckinEnabled(*v)
+	}
+	return _u
+}
+
+// SetRequireApproval sets the "require_approval" field.
+func (_u *EventUpdateOne) SetRequireApproval(v bool) *EventUpdateOne {
+	_u.mutation.SetRequireApproval(v)
+	return _u
+}
+
+// SetNillableRequireApproval sets the "require_approval" field if the given value is not nil.
+func (_u *EventUpdateOne) SetNillableRequireApproval(v *bool) *EventUpdateOne {
+	if v != nil {
+		_u.SetRequireApproval(*v)
+	}
+	return _u
+}
+
+// SetMaxCapacity sets the "max_capacity" field.
+func (_u *EventUpdateOne) SetMaxCapacity(v int) *EventUpdateOne {
+	_u.mutation.ResetMaxCapacity()
+	_u.mutation.SetMaxCapacity(v)
+	return _u
+}
+
+// SetNillableMaxCapacity sets the "max_capacity" field if the given value is not nil.
+func (_u *EventUpdateOne) SetNillableMaxCapacity(v *int) *EventUpdateOne {
+	if v != nil {
+		_u.SetMaxCapacity(*v)
+	}
+	return _u
+}
+
+// AddMaxCapacity adds value to the "max_capacity" field.
+func (_u *EventUpdateOne) AddMaxCapacity(v int) *EventUpdateOne {
+	_u.mutation.AddMaxCapacity(v)
+	return _u
+}
+
+// ClearMaxCapacity clears the value of the "max_capacity" field.
+func (_u *EventUpdateOne) ClearMaxCapacity() *EventUpdateOne {
+	_u.mutation.ClearMaxCapacity()
+	return _u
+}
+
+// SetShareToken sets the "share_token" field.
+func (_u *EventUpdateOne) SetShareToken(v string) *EventUpdateOne {
+	_u.mutation.SetShareToken(v)
+	return _u
+}
+
+// SetNillableShareToken sets the "share_token" field if the given value is not nil.
+func (_u *EventUpdateOne) SetNillableShareToken(v *string) *EventUpdateOne {
+	if v != nil {
+		_u.SetShareToken(*v)
+	}
+	return _u
+}
+
+// ClearShareToken clears the value of the "share_token" field.
+func (_u *EventUpdateOne) ClearShareToken() *EventUpdateOne {
+	_u.mutation.ClearShareToken()
+	return _u
+}
+
+// SetVenueSecretVersion sets the "venue_secret_version" field.
+func (_u *EventUpdateOne) SetVenueSecretVersion(v int) *EventUpdateOne {
+	_u.mutation.ResetVenueSecretVersion()
+	_u.mutation.SetVenueSecretVersion(v)
+	return _u
+}
+
+// SetNillableVenueSecretVersion sets the "venue_secret_version" field if the given value is not nil.
+func (_u *EventUpdateOne) SetNillableVenueSecretVersion(v *int) *EventUpdateOne {
+	if v != nil {
+		_u.SetVenueSecretVersion(*v)
+	}
+	return _u
+}
+
+// AddVenueSecretVersion adds value to the "venue_secret_version" field.
+func (_u *EventUpdateOne) AddVenueSecretVersion(v int) *EventUpdateOne {
+	_u.mutation.AddVenueSecretVersion(v)
 	return _u
 }
 
@@ -1592,6 +1975,36 @@ func (_u *EventUpdateOne) AddRsvps(v ...*EventRSVP) *EventUpdateOne {
 	return _u.AddRsvpIDs(ids...)
 }
 
+// AddGuestIDs adds the "guests" edge to the EventGuest entity by IDs.
+func (_u *EventUpdateOne) AddGuestIDs(ids ...uuid.UUID) *EventUpdateOne {
+	_u.mutation.AddGuestIDs(ids...)
+	return _u
+}
+
+// AddGuests adds the "guests" edges to the EventGuest entity.
+func (_u *EventUpdateOne) AddGuests(v ...*EventGuest) *EventUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddGuestIDs(ids...)
+}
+
+// AddCheckinIDs adds the "checkins" edge to the EventCheckin entity by IDs.
+func (_u *EventUpdateOne) AddCheckinIDs(ids ...uuid.UUID) *EventUpdateOne {
+	_u.mutation.AddCheckinIDs(ids...)
+	return _u
+}
+
+// AddCheckins adds the "checkins" edges to the EventCheckin entity.
+func (_u *EventUpdateOne) AddCheckins(v ...*EventCheckin) *EventUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddCheckinIDs(ids...)
+}
+
 // Mutation returns the EventMutation object of the builder.
 func (_u *EventUpdateOne) Mutation() *EventMutation {
 	return _u.mutation
@@ -1616,6 +2029,48 @@ func (_u *EventUpdateOne) RemoveRsvps(v ...*EventRSVP) *EventUpdateOne {
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveRsvpIDs(ids...)
+}
+
+// ClearGuests clears all "guests" edges to the EventGuest entity.
+func (_u *EventUpdateOne) ClearGuests() *EventUpdateOne {
+	_u.mutation.ClearGuests()
+	return _u
+}
+
+// RemoveGuestIDs removes the "guests" edge to EventGuest entities by IDs.
+func (_u *EventUpdateOne) RemoveGuestIDs(ids ...uuid.UUID) *EventUpdateOne {
+	_u.mutation.RemoveGuestIDs(ids...)
+	return _u
+}
+
+// RemoveGuests removes "guests" edges to EventGuest entities.
+func (_u *EventUpdateOne) RemoveGuests(v ...*EventGuest) *EventUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveGuestIDs(ids...)
+}
+
+// ClearCheckins clears all "checkins" edges to the EventCheckin entity.
+func (_u *EventUpdateOne) ClearCheckins() *EventUpdateOne {
+	_u.mutation.ClearCheckins()
+	return _u
+}
+
+// RemoveCheckinIDs removes the "checkins" edge to EventCheckin entities by IDs.
+func (_u *EventUpdateOne) RemoveCheckinIDs(ids ...uuid.UUID) *EventUpdateOne {
+	_u.mutation.RemoveCheckinIDs(ids...)
+	return _u
+}
+
+// RemoveCheckins removes "checkins" edges to EventCheckin entities.
+func (_u *EventUpdateOne) RemoveCheckins(v ...*EventCheckin) *EventUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveCheckinIDs(ids...)
 }
 
 // Where appends a list predicates to the EventUpdate builder.
@@ -1680,9 +2135,9 @@ func (_u *EventUpdateOne) check() error {
 			return &ValidationError{Name: "title", err: fmt.Errorf(`ent: validator failed for field "Event.title": %w`, err)}
 		}
 	}
-	if v, ok := _u.mutation.Visibility(); ok {
-		if err := event.VisibilityValidator(v); err != nil {
-			return &ValidationError{Name: "visibility", err: fmt.Errorf(`ent: validator failed for field "Event.visibility": %w`, err)}
+	if v, ok := _u.mutation.Scope(); ok {
+		if err := event.ScopeValidator(v); err != nil {
+			return &ValidationError{Name: "scope", err: fmt.Errorf(`ent: validator failed for field "Event.scope": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.Status(); ok {
@@ -1819,8 +2274,35 @@ func (_u *EventUpdateOne) sqlSave(ctx context.Context) (_node *Event, err error)
 	if value, ok := _u.mutation.EndAt(); ok {
 		_spec.SetField(event.FieldEndAt, field.TypeTime, value)
 	}
-	if value, ok := _u.mutation.Visibility(); ok {
-		_spec.SetField(event.FieldVisibility, field.TypeEnum, value)
+	if value, ok := _u.mutation.Scope(); ok {
+		_spec.SetField(event.FieldScope, field.TypeEnum, value)
+	}
+	if value, ok := _u.mutation.CheckinEnabled(); ok {
+		_spec.SetField(event.FieldCheckinEnabled, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.RequireApproval(); ok {
+		_spec.SetField(event.FieldRequireApproval, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.MaxCapacity(); ok {
+		_spec.SetField(event.FieldMaxCapacity, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedMaxCapacity(); ok {
+		_spec.AddField(event.FieldMaxCapacity, field.TypeInt, value)
+	}
+	if _u.mutation.MaxCapacityCleared() {
+		_spec.ClearField(event.FieldMaxCapacity, field.TypeInt)
+	}
+	if value, ok := _u.mutation.ShareToken(); ok {
+		_spec.SetField(event.FieldShareToken, field.TypeString, value)
+	}
+	if _u.mutation.ShareTokenCleared() {
+		_spec.ClearField(event.FieldShareToken, field.TypeString)
+	}
+	if value, ok := _u.mutation.VenueSecretVersion(); ok {
+		_spec.SetField(event.FieldVenueSecretVersion, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedVenueSecretVersion(); ok {
+		_spec.AddField(event.FieldVenueSecretVersion, field.TypeInt, value)
 	}
 	if value, ok := _u.mutation.RsvpEnabled(); ok {
 		_spec.SetField(event.FieldRsvpEnabled, field.TypeBool, value)
@@ -1949,6 +2431,96 @@ func (_u *EventUpdateOne) sqlSave(ctx context.Context) (_node *Event, err error)
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(eventrsvp.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.GuestsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   event.GuestsTable,
+			Columns: []string{event.GuestsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(eventguest.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedGuestsIDs(); len(nodes) > 0 && !_u.mutation.GuestsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   event.GuestsTable,
+			Columns: []string{event.GuestsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(eventguest.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.GuestsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   event.GuestsTable,
+			Columns: []string{event.GuestsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(eventguest.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.CheckinsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   event.CheckinsTable,
+			Columns: []string{event.CheckinsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(eventcheckin.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedCheckinsIDs(); len(nodes) > 0 && !_u.mutation.CheckinsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   event.CheckinsTable,
+			Columns: []string{event.CheckinsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(eventcheckin.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.CheckinsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   event.CheckinsTable,
+			Columns: []string{event.CheckinsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(eventcheckin.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {

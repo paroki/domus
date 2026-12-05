@@ -53,8 +53,18 @@ const (
 	FieldStartAt = "start_at"
 	// FieldEndAt holds the string denoting the end_at field in the database.
 	FieldEndAt = "end_at"
-	// FieldVisibility holds the string denoting the visibility field in the database.
-	FieldVisibility = "visibility"
+	// FieldScope holds the string denoting the scope field in the database.
+	FieldScope = "scope"
+	// FieldCheckinEnabled holds the string denoting the checkin_enabled field in the database.
+	FieldCheckinEnabled = "checkin_enabled"
+	// FieldRequireApproval holds the string denoting the require_approval field in the database.
+	FieldRequireApproval = "require_approval"
+	// FieldMaxCapacity holds the string denoting the max_capacity field in the database.
+	FieldMaxCapacity = "max_capacity"
+	// FieldShareToken holds the string denoting the share_token field in the database.
+	FieldShareToken = "share_token"
+	// FieldVenueSecretVersion holds the string denoting the venue_secret_version field in the database.
+	FieldVenueSecretVersion = "venue_secret_version"
 	// FieldRsvpEnabled holds the string denoting the rsvp_enabled field in the database.
 	FieldRsvpEnabled = "rsvp_enabled"
 	// FieldRsvpDeadline holds the string denoting the rsvp_deadline field in the database.
@@ -83,6 +93,10 @@ const (
 	FieldPlaceID = "place_id"
 	// EdgeRsvps holds the string denoting the rsvps edge name in mutations.
 	EdgeRsvps = "rsvps"
+	// EdgeGuests holds the string denoting the guests edge name in mutations.
+	EdgeGuests = "guests"
+	// EdgeCheckins holds the string denoting the checkins edge name in mutations.
+	EdgeCheckins = "checkins"
 	// Table holds the table name of the event in the database.
 	Table = "events"
 	// RsvpsTable is the table that holds the rsvps relation/edge.
@@ -92,6 +106,20 @@ const (
 	RsvpsInverseTable = "event_rsvps"
 	// RsvpsColumn is the table column denoting the rsvps relation/edge.
 	RsvpsColumn = "event_id"
+	// GuestsTable is the table that holds the guests relation/edge.
+	GuestsTable = "event_guests"
+	// GuestsInverseTable is the table name for the EventGuest entity.
+	// It exists in this package in order to avoid circular dependency with the "eventguest" package.
+	GuestsInverseTable = "event_guests"
+	// GuestsColumn is the table column denoting the guests relation/edge.
+	GuestsColumn = "event_id"
+	// CheckinsTable is the table that holds the checkins relation/edge.
+	CheckinsTable = "event_checkins"
+	// CheckinsInverseTable is the table name for the EventCheckin entity.
+	// It exists in this package in order to avoid circular dependency with the "eventcheckin" package.
+	CheckinsInverseTable = "event_checkins"
+	// CheckinsColumn is the table column denoting the checkins relation/edge.
+	CheckinsColumn = "event_id"
 )
 
 // Columns holds all SQL columns for event fields.
@@ -115,7 +143,12 @@ var Columns = []string{
 	FieldAttachments,
 	FieldStartAt,
 	FieldEndAt,
-	FieldVisibility,
+	FieldScope,
+	FieldCheckinEnabled,
+	FieldRequireApproval,
+	FieldMaxCapacity,
+	FieldShareToken,
+	FieldVenueSecretVersion,
 	FieldRsvpEnabled,
 	FieldRsvpDeadline,
 	FieldStatus,
@@ -156,35 +189,42 @@ var (
 	UpdateDefaultUpdatedAt func() time.Time
 	// TitleValidator is a validator for the "title" field. It is called by the builders before save.
 	TitleValidator func(string) error
+	// DefaultCheckinEnabled holds the default value on creation for the "checkin_enabled" field.
+	DefaultCheckinEnabled bool
+	// DefaultRequireApproval holds the default value on creation for the "require_approval" field.
+	DefaultRequireApproval bool
+	// DefaultVenueSecretVersion holds the default value on creation for the "venue_secret_version" field.
+	DefaultVenueSecretVersion int
 	// DefaultRsvpEnabled holds the default value on creation for the "rsvp_enabled" field.
 	DefaultRsvpEnabled bool
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() uuid.UUID
 )
 
-// Visibility defines the type for the "visibility" enum field.
-type Visibility string
+// Scope defines the type for the "scope" enum field.
+type Scope string
 
-// VisibilityPublic is the default value of the Visibility enum.
-const DefaultVisibility = VisibilityPublic
+// ScopeParoki is the default value of the Scope enum.
+const DefaultScope = ScopeParoki
 
-// Visibility values.
+// Scope values.
 const (
-	VisibilityPublic  Visibility = "public"
-	VisibilityPrivate Visibility = "private"
+	ScopeOrganisasi Scope = "organisasi"
+	ScopeParoki     Scope = "paroki"
+	ScopeTerbuka    Scope = "terbuka"
 )
 
-func (v Visibility) String() string {
-	return string(v)
+func (s Scope) String() string {
+	return string(s)
 }
 
-// VisibilityValidator is a validator for the "visibility" field enum values. It is called by the builders before save.
-func VisibilityValidator(v Visibility) error {
-	switch v {
-	case VisibilityPublic, VisibilityPrivate:
+// ScopeValidator is a validator for the "scope" field enum values. It is called by the builders before save.
+func ScopeValidator(s Scope) error {
+	switch s {
+	case ScopeOrganisasi, ScopeParoki, ScopeTerbuka:
 		return nil
 	default:
-		return fmt.Errorf("event: invalid enum value for visibility field: %q", v)
+		return fmt.Errorf("event: invalid enum value for scope field: %q", s)
 	}
 }
 
@@ -331,9 +371,34 @@ func ByEndAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldEndAt, opts...).ToFunc()
 }
 
-// ByVisibility orders the results by the visibility field.
-func ByVisibility(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldVisibility, opts...).ToFunc()
+// ByScope orders the results by the scope field.
+func ByScope(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldScope, opts...).ToFunc()
+}
+
+// ByCheckinEnabled orders the results by the checkin_enabled field.
+func ByCheckinEnabled(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldCheckinEnabled, opts...).ToFunc()
+}
+
+// ByRequireApproval orders the results by the require_approval field.
+func ByRequireApproval(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldRequireApproval, opts...).ToFunc()
+}
+
+// ByMaxCapacity orders the results by the max_capacity field.
+func ByMaxCapacity(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldMaxCapacity, opts...).ToFunc()
+}
+
+// ByShareToken orders the results by the share_token field.
+func ByShareToken(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldShareToken, opts...).ToFunc()
+}
+
+// ByVenueSecretVersion orders the results by the venue_secret_version field.
+func ByVenueSecretVersion(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldVenueSecretVersion, opts...).ToFunc()
 }
 
 // ByRsvpEnabled orders the results by the rsvp_enabled field.
@@ -409,10 +474,52 @@ func ByRsvps(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 		sqlgraph.OrderByNeighborTerms(s, newRsvpsStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
+
+// ByGuestsCount orders the results by guests count.
+func ByGuestsCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newGuestsStep(), opts...)
+	}
+}
+
+// ByGuests orders the results by guests terms.
+func ByGuests(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newGuestsStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
+
+// ByCheckinsCount orders the results by checkins count.
+func ByCheckinsCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newCheckinsStep(), opts...)
+	}
+}
+
+// ByCheckins orders the results by checkins terms.
+func ByCheckins(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newCheckinsStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
 func newRsvpsStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(RsvpsInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.O2M, false, RsvpsTable, RsvpsColumn),
+	)
+}
+func newGuestsStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(GuestsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, GuestsTable, GuestsColumn),
+	)
+}
+func newCheckinsStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(CheckinsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, CheckinsTable, CheckinsColumn),
 	)
 }

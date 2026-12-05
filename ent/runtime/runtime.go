@@ -15,6 +15,8 @@ import (
 	"github.com/paroki/domus/ent/cantussetlistitem"
 	"github.com/paroki/domus/ent/casbinrule"
 	"github.com/paroki/domus/ent/event"
+	"github.com/paroki/domus/ent/eventcheckin"
+	"github.com/paroki/domus/ent/eventguest"
 	"github.com/paroki/domus/ent/eventrsvp"
 	"github.com/paroki/domus/ent/kecamatan"
 	"github.com/paroki/domus/ent/keluarga"
@@ -351,14 +353,80 @@ func init() {
 	eventDescTitle := eventFields[2].Descriptor()
 	// event.TitleValidator is a validator for the "title" field. It is called by the builders before save.
 	event.TitleValidator = eventDescTitle.Validators[0].(func(string) error)
+	// eventDescCheckinEnabled is the schema descriptor for checkin_enabled field.
+	eventDescCheckinEnabled := eventFields[14].Descriptor()
+	// event.DefaultCheckinEnabled holds the default value on creation for the checkin_enabled field.
+	event.DefaultCheckinEnabled = eventDescCheckinEnabled.Default.(bool)
+	// eventDescRequireApproval is the schema descriptor for require_approval field.
+	eventDescRequireApproval := eventFields[15].Descriptor()
+	// event.DefaultRequireApproval holds the default value on creation for the require_approval field.
+	event.DefaultRequireApproval = eventDescRequireApproval.Default.(bool)
+	// eventDescVenueSecretVersion is the schema descriptor for venue_secret_version field.
+	eventDescVenueSecretVersion := eventFields[18].Descriptor()
+	// event.DefaultVenueSecretVersion holds the default value on creation for the venue_secret_version field.
+	event.DefaultVenueSecretVersion = eventDescVenueSecretVersion.Default.(int)
 	// eventDescRsvpEnabled is the schema descriptor for rsvp_enabled field.
-	eventDescRsvpEnabled := eventFields[14].Descriptor()
+	eventDescRsvpEnabled := eventFields[19].Descriptor()
 	// event.DefaultRsvpEnabled holds the default value on creation for the rsvp_enabled field.
 	event.DefaultRsvpEnabled = eventDescRsvpEnabled.Default.(bool)
 	// eventDescID is the schema descriptor for id field.
 	eventDescID := eventMixinFields0[0].Descriptor()
 	// event.DefaultID holds the default value on creation for the id field.
 	event.DefaultID = eventDescID.Default.(func() uuid.UUID)
+	eventcheckinMixin := schema.EventCheckin{}.Mixin()
+	eventcheckinMixinHooks1 := eventcheckinMixin[1].Hooks()
+	eventcheckin.Hooks[0] = eventcheckinMixinHooks1[0]
+	eventcheckinMixinFields0 := eventcheckinMixin[0].Fields()
+	_ = eventcheckinMixinFields0
+	eventcheckinMixinFields1 := eventcheckinMixin[1].Fields()
+	_ = eventcheckinMixinFields1
+	eventcheckinFields := schema.EventCheckin{}.Fields()
+	_ = eventcheckinFields
+	// eventcheckinDescCreatedAt is the schema descriptor for created_at field.
+	eventcheckinDescCreatedAt := eventcheckinMixinFields1[0].Descriptor()
+	// eventcheckin.DefaultCreatedAt holds the default value on creation for the created_at field.
+	eventcheckin.DefaultCreatedAt = eventcheckinDescCreatedAt.Default.(func() time.Time)
+	// eventcheckinDescUpdatedAt is the schema descriptor for updated_at field.
+	eventcheckinDescUpdatedAt := eventcheckinMixinFields1[1].Descriptor()
+	// eventcheckin.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	eventcheckin.DefaultUpdatedAt = eventcheckinDescUpdatedAt.Default.(func() time.Time)
+	// eventcheckin.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	eventcheckin.UpdateDefaultUpdatedAt = eventcheckinDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// eventcheckinDescID is the schema descriptor for id field.
+	eventcheckinDescID := eventcheckinMixinFields0[0].Descriptor()
+	// eventcheckin.DefaultID holds the default value on creation for the id field.
+	eventcheckin.DefaultID = eventcheckinDescID.Default.(func() uuid.UUID)
+	eventguestMixin := schema.EventGuest{}.Mixin()
+	eventguestMixinHooks1 := eventguestMixin[1].Hooks()
+	eventguest.Hooks[0] = eventguestMixinHooks1[0]
+	eventguestMixinFields0 := eventguestMixin[0].Fields()
+	_ = eventguestMixinFields0
+	eventguestMixinFields1 := eventguestMixin[1].Fields()
+	_ = eventguestMixinFields1
+	eventguestFields := schema.EventGuest{}.Fields()
+	_ = eventguestFields
+	// eventguestDescCreatedAt is the schema descriptor for created_at field.
+	eventguestDescCreatedAt := eventguestMixinFields1[0].Descriptor()
+	// eventguest.DefaultCreatedAt holds the default value on creation for the created_at field.
+	eventguest.DefaultCreatedAt = eventguestDescCreatedAt.Default.(func() time.Time)
+	// eventguestDescUpdatedAt is the schema descriptor for updated_at field.
+	eventguestDescUpdatedAt := eventguestMixinFields1[1].Descriptor()
+	// eventguest.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	eventguest.DefaultUpdatedAt = eventguestDescUpdatedAt.Default.(func() time.Time)
+	// eventguest.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	eventguest.UpdateDefaultUpdatedAt = eventguestDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// eventguestDescName is the schema descriptor for name field.
+	eventguestDescName := eventguestFields[2].Descriptor()
+	// eventguest.NameValidator is a validator for the "name" field. It is called by the builders before save.
+	eventguest.NameValidator = eventguestDescName.Validators[0].(func(string) error)
+	// eventguestDescTicketCode is the schema descriptor for ticket_code field.
+	eventguestDescTicketCode := eventguestFields[7].Descriptor()
+	// eventguest.TicketCodeValidator is a validator for the "ticket_code" field. It is called by the builders before save.
+	eventguest.TicketCodeValidator = eventguestDescTicketCode.Validators[0].(func(string) error)
+	// eventguestDescID is the schema descriptor for id field.
+	eventguestDescID := eventguestMixinFields0[0].Descriptor()
+	// eventguest.DefaultID holds the default value on creation for the id field.
+	eventguest.DefaultID = eventguestDescID.Default.(func() uuid.UUID)
 	eventrsvpMixin := schema.EventRSVP{}.Mixin()
 	eventrsvpMixinHooks1 := eventrsvpMixin[1].Hooks()
 	eventrsvp.Hooks[0] = eventrsvpMixinHooks1[0]

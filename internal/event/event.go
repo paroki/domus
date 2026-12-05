@@ -248,8 +248,8 @@ func New(db *ent.Client, enforcer *authz.Enforcer, users *user.Feature, orgs *or
 		parokiReader = parokiReaderAdapter{refs: o.refs, tenants: o.tenants}
 	}
 	svc := service.New(r, enforcer, orgReader, parokiReader, service.Config{
-		DefaultVisibility: cfg.DefaultVisibility,
-		RSVPGracePeriod:   cfg.RSVPGracePeriod,
+		DefaultScope:    cfg.DefaultScope,
+		RSVPGracePeriod: cfg.RSVPGracePeriod,
 	})
 	if o.publicURL != "" {
 		svc.SetPublicURL(o.publicURL)

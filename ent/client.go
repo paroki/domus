@@ -25,6 +25,8 @@ import (
 	"github.com/paroki/domus/ent/cantussetlistitem"
 	"github.com/paroki/domus/ent/casbinrule"
 	"github.com/paroki/domus/ent/event"
+	"github.com/paroki/domus/ent/eventcheckin"
+	"github.com/paroki/domus/ent/eventguest"
 	"github.com/paroki/domus/ent/eventrsvp"
 	"github.com/paroki/domus/ent/kecamatan"
 	"github.com/paroki/domus/ent/keluarga"
@@ -88,6 +90,10 @@ type Client struct {
 	CasbinRule *CasbinRuleClient
 	// Event is the client for interacting with the Event builders.
 	Event *EventClient
+	// EventCheckin is the client for interacting with the EventCheckin builders.
+	EventCheckin *EventCheckinClient
+	// EventGuest is the client for interacting with the EventGuest builders.
+	EventGuest *EventGuestClient
 	// EventRSVP is the client for interacting with the EventRSVP builders.
 	EventRSVP *EventRSVPClient
 	// Kecamatan is the client for interacting with the Kecamatan builders.
@@ -180,6 +186,8 @@ func (c *Client) init() {
 	c.CantusSetlistItem = NewCantusSetlistItemClient(c.config)
 	c.CasbinRule = NewCasbinRuleClient(c.config)
 	c.Event = NewEventClient(c.config)
+	c.EventCheckin = NewEventCheckinClient(c.config)
+	c.EventGuest = NewEventGuestClient(c.config)
 	c.EventRSVP = NewEventRSVPClient(c.config)
 	c.Kecamatan = NewKecamatanClient(c.config)
 	c.Keluarga = NewKeluargaClient(c.config)
@@ -317,6 +325,8 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		CantusSetlistItem:                NewCantusSetlistItemClient(cfg),
 		CasbinRule:                       NewCasbinRuleClient(cfg),
 		Event:                            NewEventClient(cfg),
+		EventCheckin:                     NewEventCheckinClient(cfg),
+		EventGuest:                       NewEventGuestClient(cfg),
 		EventRSVP:                        NewEventRSVPClient(cfg),
 		Kecamatan:                        NewKecamatanClient(cfg),
 		Keluarga:                         NewKeluargaClient(cfg),
@@ -381,6 +391,8 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		CantusSetlistItem:                NewCantusSetlistItemClient(cfg),
 		CasbinRule:                       NewCasbinRuleClient(cfg),
 		Event:                            NewEventClient(cfg),
+		EventCheckin:                     NewEventCheckinClient(cfg),
+		EventGuest:                       NewEventGuestClient(cfg),
 		EventRSVP:                        NewEventRSVPClient(cfg),
 		Kecamatan:                        NewKecamatanClient(cfg),
 		Keluarga:                         NewKeluargaClient(cfg),
@@ -447,14 +459,15 @@ func (c *Client) Close() error {
 func (c *Client) Use(hooks ...Hook) {
 	for _, n := range []interface{ Use(...Hook) }{
 		c.AgentMemory, c.AgentMessage, c.AgentProvider, c.AgentSession, c.Cantus,
-		c.CantusSetlist, c.CantusSetlistItem, c.CasbinRule, c.Event, c.EventRSVP,
-		c.Kecamatan, c.Keluarga, c.Kelurahan, c.Keuskupan, c.Kevikepan, c.Klerus,
-		c.KlerusPenugasan, c.Kota, c.Lingkungan, c.LiturgiBidang, c.LiturgiPetugas,
-		c.LiturgiPetugasMemberConfirmation, c.Lookup, c.OrgInvite, c.OrgJabatan,
-		c.OrgMember, c.OrgNotificationLog, c.OrgPeriode, c.Organization, c.Paroki,
-		c.Place, c.Setting, c.Tenant, c.TenantMember, c.Umat, c.UmatDokumen,
-		c.UmatSakramen, c.User, c.UserAccount, c.UserDeviceToken,
-		c.UserNotificationLog, c.UserOTP, c.UserSession, c.UserToken, c.Wilayah,
+		c.CantusSetlist, c.CantusSetlistItem, c.CasbinRule, c.Event, c.EventCheckin,
+		c.EventGuest, c.EventRSVP, c.Kecamatan, c.Keluarga, c.Kelurahan, c.Keuskupan,
+		c.Kevikepan, c.Klerus, c.KlerusPenugasan, c.Kota, c.Lingkungan,
+		c.LiturgiBidang, c.LiturgiPetugas, c.LiturgiPetugasMemberConfirmation,
+		c.Lookup, c.OrgInvite, c.OrgJabatan, c.OrgMember, c.OrgNotificationLog,
+		c.OrgPeriode, c.Organization, c.Paroki, c.Place, c.Setting, c.Tenant,
+		c.TenantMember, c.Umat, c.UmatDokumen, c.UmatSakramen, c.User, c.UserAccount,
+		c.UserDeviceToken, c.UserNotificationLog, c.UserOTP, c.UserSession,
+		c.UserToken, c.Wilayah,
 	} {
 		n.Use(hooks...)
 	}
@@ -465,14 +478,15 @@ func (c *Client) Use(hooks ...Hook) {
 func (c *Client) Intercept(interceptors ...Interceptor) {
 	for _, n := range []interface{ Intercept(...Interceptor) }{
 		c.AgentMemory, c.AgentMessage, c.AgentProvider, c.AgentSession, c.Cantus,
-		c.CantusSetlist, c.CantusSetlistItem, c.CasbinRule, c.Event, c.EventRSVP,
-		c.Kecamatan, c.Keluarga, c.Kelurahan, c.Keuskupan, c.Kevikepan, c.Klerus,
-		c.KlerusPenugasan, c.Kota, c.Lingkungan, c.LiturgiBidang, c.LiturgiPetugas,
-		c.LiturgiPetugasMemberConfirmation, c.Lookup, c.OrgInvite, c.OrgJabatan,
-		c.OrgMember, c.OrgNotificationLog, c.OrgPeriode, c.Organization, c.Paroki,
-		c.Place, c.Setting, c.Tenant, c.TenantMember, c.Umat, c.UmatDokumen,
-		c.UmatSakramen, c.User, c.UserAccount, c.UserDeviceToken,
-		c.UserNotificationLog, c.UserOTP, c.UserSession, c.UserToken, c.Wilayah,
+		c.CantusSetlist, c.CantusSetlistItem, c.CasbinRule, c.Event, c.EventCheckin,
+		c.EventGuest, c.EventRSVP, c.Kecamatan, c.Keluarga, c.Kelurahan, c.Keuskupan,
+		c.Kevikepan, c.Klerus, c.KlerusPenugasan, c.Kota, c.Lingkungan,
+		c.LiturgiBidang, c.LiturgiPetugas, c.LiturgiPetugasMemberConfirmation,
+		c.Lookup, c.OrgInvite, c.OrgJabatan, c.OrgMember, c.OrgNotificationLog,
+		c.OrgPeriode, c.Organization, c.Paroki, c.Place, c.Setting, c.Tenant,
+		c.TenantMember, c.Umat, c.UmatDokumen, c.UmatSakramen, c.User, c.UserAccount,
+		c.UserDeviceToken, c.UserNotificationLog, c.UserOTP, c.UserSession,
+		c.UserToken, c.Wilayah,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -499,6 +513,10 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.CasbinRule.mutate(ctx, m)
 	case *EventMutation:
 		return c.Event.mutate(ctx, m)
+	case *EventCheckinMutation:
+		return c.EventCheckin.mutate(ctx, m)
+	case *EventGuestMutation:
+		return c.EventGuest.mutate(ctx, m)
 	case *EventRSVPMutation:
 		return c.EventRSVP.mutate(ctx, m)
 	case *KecamatanMutation:
@@ -1899,6 +1917,38 @@ func (c *EventClient) QueryRsvps(_m *Event) *EventRSVPQuery {
 	return query
 }
 
+// QueryGuests queries the guests edge of a Event.
+func (c *EventClient) QueryGuests(_m *Event) *EventGuestQuery {
+	query := (&EventGuestClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(event.Table, event.FieldID, id),
+			sqlgraph.To(eventguest.Table, eventguest.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, event.GuestsTable, event.GuestsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryCheckins queries the checkins edge of a Event.
+func (c *EventClient) QueryCheckins(_m *Event) *EventCheckinQuery {
+	query := (&EventCheckinClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(event.Table, event.FieldID, id),
+			sqlgraph.To(eventcheckin.Table, eventcheckin.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, event.CheckinsTable, event.CheckinsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // Hooks returns the client hooks.
 func (c *EventClient) Hooks() []Hook {
 	hooks := c.hooks.Event
@@ -1922,6 +1972,306 @@ func (c *EventClient) mutate(ctx context.Context, m *EventMutation) (Value, erro
 		return (&EventDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown Event mutation op: %q", m.Op())
+	}
+}
+
+// EventCheckinClient is a client for the EventCheckin schema.
+type EventCheckinClient struct {
+	config
+}
+
+// NewEventCheckinClient returns a client for the EventCheckin from the given config.
+func NewEventCheckinClient(c config) *EventCheckinClient {
+	return &EventCheckinClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `eventcheckin.Hooks(f(g(h())))`.
+func (c *EventCheckinClient) Use(hooks ...Hook) {
+	c.hooks.EventCheckin = append(c.hooks.EventCheckin, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `eventcheckin.Intercept(f(g(h())))`.
+func (c *EventCheckinClient) Intercept(interceptors ...Interceptor) {
+	c.inters.EventCheckin = append(c.inters.EventCheckin, interceptors...)
+}
+
+// Create returns a builder for creating a EventCheckin entity.
+func (c *EventCheckinClient) Create() *EventCheckinCreate {
+	mutation := newEventCheckinMutation(c.config, OpCreate)
+	return &EventCheckinCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of EventCheckin entities.
+func (c *EventCheckinClient) CreateBulk(builders ...*EventCheckinCreate) *EventCheckinCreateBulk {
+	return &EventCheckinCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *EventCheckinClient) MapCreateBulk(slice any, setFunc func(*EventCheckinCreate, int)) *EventCheckinCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &EventCheckinCreateBulk{err: fmt.Errorf("calling to EventCheckinClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*EventCheckinCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &EventCheckinCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for EventCheckin.
+func (c *EventCheckinClient) Update() *EventCheckinUpdate {
+	mutation := newEventCheckinMutation(c.config, OpUpdate)
+	return &EventCheckinUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *EventCheckinClient) UpdateOne(_m *EventCheckin) *EventCheckinUpdateOne {
+	mutation := newEventCheckinMutation(c.config, OpUpdateOne, withEventCheckin(_m))
+	return &EventCheckinUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *EventCheckinClient) UpdateOneID(id uuid.UUID) *EventCheckinUpdateOne {
+	mutation := newEventCheckinMutation(c.config, OpUpdateOne, withEventCheckinID(id))
+	return &EventCheckinUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for EventCheckin.
+func (c *EventCheckinClient) Delete() *EventCheckinDelete {
+	mutation := newEventCheckinMutation(c.config, OpDelete)
+	return &EventCheckinDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *EventCheckinClient) DeleteOne(_m *EventCheckin) *EventCheckinDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *EventCheckinClient) DeleteOneID(id uuid.UUID) *EventCheckinDeleteOne {
+	builder := c.Delete().Where(eventcheckin.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &EventCheckinDeleteOne{builder}
+}
+
+// Query returns a query builder for EventCheckin.
+func (c *EventCheckinClient) Query() *EventCheckinQuery {
+	return &EventCheckinQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeEventCheckin},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a EventCheckin entity by its id.
+func (c *EventCheckinClient) Get(ctx context.Context, id uuid.UUID) (*EventCheckin, error) {
+	return c.Query().Where(eventcheckin.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *EventCheckinClient) GetX(ctx context.Context, id uuid.UUID) *EventCheckin {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryEvent queries the event edge of a EventCheckin.
+func (c *EventCheckinClient) QueryEvent(_m *EventCheckin) *EventQuery {
+	query := (&EventClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(eventcheckin.Table, eventcheckin.FieldID, id),
+			sqlgraph.To(event.Table, event.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, eventcheckin.EventTable, eventcheckin.EventColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *EventCheckinClient) Hooks() []Hook {
+	hooks := c.hooks.EventCheckin
+	return append(hooks[:len(hooks):len(hooks)], eventcheckin.Hooks[:]...)
+}
+
+// Interceptors returns the client interceptors.
+func (c *EventCheckinClient) Interceptors() []Interceptor {
+	return c.inters.EventCheckin
+}
+
+func (c *EventCheckinClient) mutate(ctx context.Context, m *EventCheckinMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&EventCheckinCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&EventCheckinUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&EventCheckinUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&EventCheckinDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown EventCheckin mutation op: %q", m.Op())
+	}
+}
+
+// EventGuestClient is a client for the EventGuest schema.
+type EventGuestClient struct {
+	config
+}
+
+// NewEventGuestClient returns a client for the EventGuest from the given config.
+func NewEventGuestClient(c config) *EventGuestClient {
+	return &EventGuestClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `eventguest.Hooks(f(g(h())))`.
+func (c *EventGuestClient) Use(hooks ...Hook) {
+	c.hooks.EventGuest = append(c.hooks.EventGuest, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `eventguest.Intercept(f(g(h())))`.
+func (c *EventGuestClient) Intercept(interceptors ...Interceptor) {
+	c.inters.EventGuest = append(c.inters.EventGuest, interceptors...)
+}
+
+// Create returns a builder for creating a EventGuest entity.
+func (c *EventGuestClient) Create() *EventGuestCreate {
+	mutation := newEventGuestMutation(c.config, OpCreate)
+	return &EventGuestCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of EventGuest entities.
+func (c *EventGuestClient) CreateBulk(builders ...*EventGuestCreate) *EventGuestCreateBulk {
+	return &EventGuestCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *EventGuestClient) MapCreateBulk(slice any, setFunc func(*EventGuestCreate, int)) *EventGuestCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &EventGuestCreateBulk{err: fmt.Errorf("calling to EventGuestClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*EventGuestCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &EventGuestCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for EventGuest.
+func (c *EventGuestClient) Update() *EventGuestUpdate {
+	mutation := newEventGuestMutation(c.config, OpUpdate)
+	return &EventGuestUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *EventGuestClient) UpdateOne(_m *EventGuest) *EventGuestUpdateOne {
+	mutation := newEventGuestMutation(c.config, OpUpdateOne, withEventGuest(_m))
+	return &EventGuestUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *EventGuestClient) UpdateOneID(id uuid.UUID) *EventGuestUpdateOne {
+	mutation := newEventGuestMutation(c.config, OpUpdateOne, withEventGuestID(id))
+	return &EventGuestUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for EventGuest.
+func (c *EventGuestClient) Delete() *EventGuestDelete {
+	mutation := newEventGuestMutation(c.config, OpDelete)
+	return &EventGuestDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *EventGuestClient) DeleteOne(_m *EventGuest) *EventGuestDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *EventGuestClient) DeleteOneID(id uuid.UUID) *EventGuestDeleteOne {
+	builder := c.Delete().Where(eventguest.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &EventGuestDeleteOne{builder}
+}
+
+// Query returns a query builder for EventGuest.
+func (c *EventGuestClient) Query() *EventGuestQuery {
+	return &EventGuestQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeEventGuest},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a EventGuest entity by its id.
+func (c *EventGuestClient) Get(ctx context.Context, id uuid.UUID) (*EventGuest, error) {
+	return c.Query().Where(eventguest.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *EventGuestClient) GetX(ctx context.Context, id uuid.UUID) *EventGuest {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryEvent queries the event edge of a EventGuest.
+func (c *EventGuestClient) QueryEvent(_m *EventGuest) *EventQuery {
+	query := (&EventClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(eventguest.Table, eventguest.FieldID, id),
+			sqlgraph.To(event.Table, event.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, eventguest.EventTable, eventguest.EventColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *EventGuestClient) Hooks() []Hook {
+	hooks := c.hooks.EventGuest
+	return append(hooks[:len(hooks):len(hooks)], eventguest.Hooks[:]...)
+}
+
+// Interceptors returns the client interceptors.
+func (c *EventGuestClient) Interceptors() []Interceptor {
+	return c.inters.EventGuest
+}
+
+func (c *EventGuestClient) mutate(ctx context.Context, m *EventGuestMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&EventGuestCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&EventGuestUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&EventGuestUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&EventGuestDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown EventGuest mutation op: %q", m.Op())
 	}
 }
 
@@ -7825,23 +8175,25 @@ func (c *WilayahClient) mutate(ctx context.Context, m *WilayahMutation) (Value, 
 type (
 	hooks struct {
 		AgentMemory, AgentMessage, AgentProvider, AgentSession, Cantus, CantusSetlist,
-		CantusSetlistItem, CasbinRule, Event, EventRSVP, Kecamatan, Keluarga,
-		Kelurahan, Keuskupan, Kevikepan, Klerus, KlerusPenugasan, Kota, Lingkungan,
-		LiturgiBidang, LiturgiPetugas, LiturgiPetugasMemberConfirmation, Lookup,
-		OrgInvite, OrgJabatan, OrgMember, OrgNotificationLog, OrgPeriode, Organization,
-		Paroki, Place, Setting, Tenant, TenantMember, Umat, UmatDokumen, UmatSakramen,
-		User, UserAccount, UserDeviceToken, UserNotificationLog, UserOTP, UserSession,
-		UserToken, Wilayah []ent.Hook
+		CantusSetlistItem, CasbinRule, Event, EventCheckin, EventGuest, EventRSVP,
+		Kecamatan, Keluarga, Kelurahan, Keuskupan, Kevikepan, Klerus, KlerusPenugasan,
+		Kota, Lingkungan, LiturgiBidang, LiturgiPetugas,
+		LiturgiPetugasMemberConfirmation, Lookup, OrgInvite, OrgJabatan, OrgMember,
+		OrgNotificationLog, OrgPeriode, Organization, Paroki, Place, Setting, Tenant,
+		TenantMember, Umat, UmatDokumen, UmatSakramen, User, UserAccount,
+		UserDeviceToken, UserNotificationLog, UserOTP, UserSession, UserToken,
+		Wilayah []ent.Hook
 	}
 	inters struct {
 		AgentMemory, AgentMessage, AgentProvider, AgentSession, Cantus, CantusSetlist,
-		CantusSetlistItem, CasbinRule, Event, EventRSVP, Kecamatan, Keluarga,
-		Kelurahan, Keuskupan, Kevikepan, Klerus, KlerusPenugasan, Kota, Lingkungan,
-		LiturgiBidang, LiturgiPetugas, LiturgiPetugasMemberConfirmation, Lookup,
-		OrgInvite, OrgJabatan, OrgMember, OrgNotificationLog, OrgPeriode, Organization,
-		Paroki, Place, Setting, Tenant, TenantMember, Umat, UmatDokumen, UmatSakramen,
-		User, UserAccount, UserDeviceToken, UserNotificationLog, UserOTP, UserSession,
-		UserToken, Wilayah []ent.Interceptor
+		CantusSetlistItem, CasbinRule, Event, EventCheckin, EventGuest, EventRSVP,
+		Kecamatan, Keluarga, Kelurahan, Keuskupan, Kevikepan, Klerus, KlerusPenugasan,
+		Kota, Lingkungan, LiturgiBidang, LiturgiPetugas,
+		LiturgiPetugasMemberConfirmation, Lookup, OrgInvite, OrgJabatan, OrgMember,
+		OrgNotificationLog, OrgPeriode, Organization, Paroki, Place, Setting, Tenant,
+		TenantMember, Umat, UmatDokumen, UmatSakramen, User, UserAccount,
+		UserDeviceToken, UserNotificationLog, UserOTP, UserSession, UserToken,
+		Wilayah []ent.Interceptor
 	}
 )
 

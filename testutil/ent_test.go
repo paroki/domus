@@ -510,7 +510,7 @@ func TestNewEntClient_EventAndRSVPSchemas(t *testing.T) {
 	assert.False(t, ev.CreatedAt.IsZero())
 	assert.False(t, ev.UpdatedAt.IsZero())
 	assert.Nil(t, ev.DeletedAt)
-	assert.Equal(t, event.VisibilityPublic, ev.Visibility)
+	assert.Equal(t, event.ScopeParoki, ev.Scope)
 	assert.True(t, ev.RsvpEnabled)
 	assert.Equal(t, event.StatusScheduled, ev.Status)
 

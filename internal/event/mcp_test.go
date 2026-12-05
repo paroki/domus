@@ -68,8 +68,8 @@ func (s *EventMCPSuite) SetupTest() {
 		InviteMaxTTL:     168 * time.Hour,
 	}
 	eventCfg := event.Config{
-		DefaultVisibility: "public",
-		RSVPGracePeriod:   30 * time.Minute,
+		DefaultScope:    "paroki",
+		RSVPGracePeriod: 30 * time.Minute,
 	}
 
 	s.userFeature = user.New(s.client, s.enforcer, userCfg, slog.New(slog.DiscardHandler), user.WithOTPSender(s.sender))
@@ -308,11 +308,11 @@ func (s *EventMCPSuite) TestEventMCP_DiscoveryToolsAndRBAC() {
 		"params": map[string]any{
 			"name": "event_create",
 			"arguments": map[string]any{
-				"orgId":      orgID,
-				"title":      "Rapat Internal OMK",
-				"startAt":    startAt.Add(24 * time.Hour).Format(time.RFC3339),
-				"endAt":      endAt.Add(24 * time.Hour).Format(time.RFC3339),
-				"visibility": "private",
+				"orgId":   orgID,
+				"title":   "Rapat Internal OMK",
+				"startAt": startAt.Add(24 * time.Hour).Format(time.RFC3339),
+				"endAt":   endAt.Add(24 * time.Hour).Format(time.RFC3339),
+				"scope":   "organisasi",
 			},
 		},
 	})
@@ -339,6 +339,11 @@ func (s *EventMCPSuite) TestEventMCP_DiscoveryToolsAndRBAC() {
 	s.Equal(http.StatusOK, s.apiJSON(http.MethodPost, "/api/events/search", map[string]any{"q": "Misa OMK"}, orgAdminCookies, parokiID, &evSearchEnv))
 	s.Require().Len(evSearchEnv.Data, 1)
 	pubEventID := evSearchEnv.Data[0].ID.String()
+
+	var privSearchEnv struct{ Data []event.Event }
+	s.Equal(http.StatusOK, s.apiJSON(http.MethodPost, "/api/events/search", map[string]any{"q": "Rapat Internal OMK"}, orgAdminCookies, parokiID, &privSearchEnv))
+	s.Require().Len(privSearchEnv.Data, 1)
+	privEventID := privSearchEnv.Data[0].ID.String()
 
 	// Create a parish-wide event as paroki admin to verify user-scoped event_list.
 	s.Equal(http.StatusCreated, s.apiJSON(http.MethodPost, "/api/events", map[string]any{
@@ -369,7 +374,7 @@ func (s *EventMCPSuite) TestEventMCP_DiscoveryToolsAndRBAC() {
 		"method":  "tools/call",
 		"params": map[string]any{
 			"name":      "event_rsvp",
-			"arguments": map[string]any{"eventId": pubEventID, "status": "going"},
+			"arguments": map[string]any{"eventId": privEventID, "status": "going"},
 		},
 	})
 	s.Contains(outsiderRSVPBody, `"isError":true`)

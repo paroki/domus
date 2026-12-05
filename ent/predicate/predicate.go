@@ -33,6 +33,12 @@ type CasbinRule func(*sql.Selector)
 // Event is the predicate function for event builders.
 type Event func(*sql.Selector)
 
+// EventCheckin is the predicate function for eventcheckin builders.
+type EventCheckin func(*sql.Selector)
+
+// EventGuest is the predicate function for eventguest builders.
+type EventGuest func(*sql.Selector)
+
 // EventRSVP is the predicate function for eventrsvp builders.
 type EventRSVP func(*sql.Selector)
 

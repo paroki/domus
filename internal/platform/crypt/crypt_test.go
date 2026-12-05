@@ -221,6 +221,45 @@ func TestBlindIndex(t *testing.T) {
 	}
 }
 
+func TestSignVerify(t *testing.T) {
+	c1, err := crypt.New(testSecret)
+	if err != nil {
+		t.Fatalf("New(c1) err = %v", err)
+	}
+	c2, err := crypt.New("fedcba9876543210fedcba9876543210")
+	if err != nil {
+		t.Fatalf("New(c2) err = %v", err)
+	}
+
+	sig := c1.Sign("event:qr:v1", "u:evt-1:usr-1")
+	if sig == "" {
+		t.Fatalf("Sign() returned empty string")
+	}
+	if _, err := base64.RawURLEncoding.DecodeString(sig); err != nil {
+		t.Fatalf("Sign() not valid base64.RawURLEncoding: %v", err)
+	}
+
+	if !c1.Verify("event:qr:v1", "u:evt-1:usr-1", sig) {
+		t.Fatalf("Verify() = false, want true")
+	}
+	if c1.Verify("event:status:v1", "u:evt-1:usr-1", sig) {
+		t.Fatalf("Verify() accepted wrong domain")
+	}
+	if c1.Verify("event:qr:v1", "u:evt-1:usr-2", sig) {
+		t.Fatalf("Verify() accepted tampered msg")
+	}
+	if c1.Verify("event:qr:v1", "u:evt-1:usr-1", sig+"A") {
+		t.Fatalf("Verify() accepted wrong length signature")
+	}
+	if c2.Verify("event:qr:v1", "u:evt-1:usr-1", sig) {
+		t.Fatalf("Verify() accepted signature from different APP_SECRET")
+	}
+	// Ensure domain || 0x00 || msg framing prevents boundary ambiguity ("ab" + "c" vs "a" + "bc").
+	if c1.Sign("a", "bc") == c1.Sign("ab", "c") {
+		t.Fatalf("Sign() domain boundary collision")
+	}
+}
+
 func BenchmarkEncryptBytes_1MB(b *testing.B) {
 	c, err := crypt.New(testSecret)
 	if err != nil {

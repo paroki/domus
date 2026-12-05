@@ -8,9 +8,13 @@ import (
 	"github.com/google/uuid"
 	"github.com/paroki/domus/ent"
 	"github.com/paroki/domus/ent/event"
+	"github.com/paroki/domus/ent/eventcheckin"
+	"github.com/paroki/domus/ent/eventguest"
+	"github.com/paroki/domus/ent/eventrsvp"
 	"github.com/paroki/domus/ent/orgmember"
 	"github.com/paroki/domus/ent/predicate"
 	"github.com/paroki/domus/ent/schema"
+	"github.com/paroki/domus/ent/tenant"
 )
 
 // advisoryLockNamespaceEvent namespaces pg_advisory_xact_lock keys for the event feature.
@@ -33,7 +37,12 @@ type CreateEventInput struct {
 	Attachments           []schema.EventAttachmentItem
 	StartAt               time.Time
 	EndAt                 time.Time
-	Visibility            event.Visibility
+	Scope                 event.Scope
+	CheckinEnabled        bool
+	RequireApproval       bool
+	MaxCapacity           *int
+	ShareToken            *string
+	VenueSecretVersion    int
 	RsvpEnabled           bool
 	RsvpDeadline          *time.Time
 	SeriesID              *uuid.UUID
@@ -54,7 +63,7 @@ type SearchEventsInput struct {
 	OrgID          *uuid.UUID
 	ParokiWideOnly bool
 	Jenis          string
-	Visibility     string
+	Scope          string
 	Status         string
 	MyOrgsOnly     bool
 	UserScope      bool
@@ -110,7 +119,7 @@ func (r *Repository) SearchEvents(ctx context.Context, in SearchEventsInput) ([]
 		query = query.Where(event.OrgIDIn(in.MemberOrgIDs...))
 	} else if in.UserScope {
 		visPreds := []predicate.Event{
-			event.And(event.OrgIDIsNil(), event.VisibilityEQ(event.VisibilityPublic)),
+			event.And(event.OrgIDIsNil(), event.ScopeIn(event.ScopeParoki, event.ScopeTerbuka)),
 		}
 		if len(in.MemberOrgIDs) > 0 {
 			visPreds = append(visPreds, event.OrgIDIn(in.MemberOrgIDs...))
@@ -118,7 +127,7 @@ func (r *Repository) SearchEvents(ctx context.Context, in SearchEventsInput) ([]
 		query = query.Where(event.Or(visPreds...))
 	} else {
 		var visPreds []predicate.Event
-		visPreds = append(visPreds, event.VisibilityEQ(event.VisibilityPublic))
+		visPreds = append(visPreds, event.ScopeIn(event.ScopeParoki, event.ScopeTerbuka))
 		if len(in.MemberOrgIDs) > 0 {
 			visPreds = append(visPreds, event.OrgIDIn(in.MemberOrgIDs...))
 		}
@@ -140,8 +149,8 @@ func (r *Repository) SearchEvents(ctx context.Context, in SearchEventsInput) ([]
 		}
 		query = query.Where(event.IDIn(in.EventIDs...))
 	}
-	if in.Visibility != "" {
-		query = query.Where(event.VisibilityEQ(event.Visibility(in.Visibility)))
+	if in.Scope != "" {
+		query = query.Where(event.ScopeEQ(event.Scope(in.Scope)))
 	}
 	if in.Status != "" {
 		query = query.Where(event.StatusEQ(event.Status(in.Status)))
@@ -196,9 +205,21 @@ func (r *Repository) buildEventCreate(in CreateEventInput) *ent.EventCreate {
 		SetTitle(in.Title).
 		SetStartAt(in.StartAt.UTC()).
 		SetEndAt(in.EndAt.UTC()).
-		SetVisibility(in.Visibility).
+		SetScope(in.Scope).
+		SetCheckinEnabled(in.CheckinEnabled).
+		SetRequireApproval(in.RequireApproval).
 		SetRsvpEnabled(in.RsvpEnabled).
 		SetStatus(event.StatusScheduled)
+
+	if in.MaxCapacity != nil {
+		q.SetMaxCapacity(*in.MaxCapacity)
+	}
+	if in.ShareToken != nil && *in.ShareToken != "" {
+		q.SetShareToken(*in.ShareToken)
+	}
+	if in.VenueSecretVersion > 0 {
+		q.SetVenueSecretVersion(in.VenueSecretVersion)
+	}
 
 	if in.OrgID != nil {
 		q.SetOrgID(*in.OrgID)
@@ -476,7 +497,12 @@ type UpdateEventInput struct {
 	SetAttachments    bool
 	StartAt           *time.Time
 	EndAt             *time.Time
-	Visibility        *event.Visibility
+	Scope             *event.Scope
+	CheckinEnabled    *bool
+	RequireApproval   *bool
+	MaxCapacity       *int
+	ClearMaxCapacity  bool
+	ShareToken        *string
 	RsvpEnabled       *bool
 	RsvpDeadline      *time.Time
 	ClearRsvpDeadline bool
@@ -563,8 +589,22 @@ func (r *Repository) UpdateEvent(ctx context.Context, eventID uuid.UUID, in Upda
 	if in.EndAt != nil {
 		q.SetEndAt(in.EndAt.UTC())
 	}
-	if in.Visibility != nil {
-		q.SetVisibility(*in.Visibility)
+	if in.Scope != nil {
+		q.SetScope(*in.Scope)
+	}
+	if in.CheckinEnabled != nil {
+		q.SetCheckinEnabled(*in.CheckinEnabled)
+	}
+	if in.RequireApproval != nil {
+		q.SetRequireApproval(*in.RequireApproval)
+	}
+	if in.ClearMaxCapacity {
+		q.ClearMaxCapacity()
+	} else if in.MaxCapacity != nil {
+		q.SetMaxCapacity(*in.MaxCapacity)
+	}
+	if in.ShareToken != nil && *in.ShareToken != "" {
+		q.SetShareToken(*in.ShareToken)
 	}
 	if in.RsvpEnabled != nil {
 		q.SetRsvpEnabled(*in.RsvpEnabled)
@@ -653,16 +693,63 @@ func (r *Repository) SoftDeleteFutureSeriesEvents(ctx context.Context, parokiID,
 	return r.recomputeSeriesCount(ctx, parokiID, seriesID)
 }
 
-// HasPublicEventUsingPlace reports whether any non-deleted public Event in parokiID references placeID.
+// HasPublicEventUsingPlace reports whether any non-deleted non-organisasi Event in parokiID references placeID.
 func (r *Repository) HasPublicEventUsingPlace(ctx context.Context, parokiID, placeID uuid.UUID) (bool, error) {
 	return r.client.Event.Query().
 		Where(
 			event.ParokiIDEQ(parokiID),
 			event.PlaceIDEQ(placeID),
-			event.VisibilityEQ(event.VisibilityPublic),
+			event.ScopeIn(event.ScopeParoki, event.ScopeTerbuka),
 			event.DeletedAtIsNil(),
 		).
 		Exist(ctx)
+}
+
+// GetEventByShareToken returns a non-deleted Event matching shareToken whose owning paroki tenant is active and non-deleted.
+func (r *Repository) GetEventByShareToken(ctx context.Context, shareToken string) (*ent.Event, error) {
+	return r.client.Event.Query().
+		Where(
+			event.ShareTokenEQ(shareToken),
+			event.DeletedAtIsNil(),
+			func(s *sql.Selector) {
+				t := sql.Table(tenant.Table)
+				s.Where(sql.Exists(
+					sql.Select(t.C(tenant.FieldID)).
+						From(t).
+						Where(sql.And(
+							sql.ColumnsEQ(t.C(tenant.FieldParokiID), s.C(event.FieldParokiID)),
+							sql.EQ(t.C(tenant.FieldScopeType), tenant.ScopeTypeParoki.String()),
+							sql.EQ(t.C(tenant.FieldStatus), tenant.StatusActive.String()),
+							sql.IsNull(t.C(tenant.FieldDeletedAt)),
+						)),
+				))
+			},
+		).
+		Only(ctx)
+}
+
+// CountCommitted returns the total committed attendees (going RSVPs + approved guests) for eventID.
+func (r *Repository) CountCommitted(ctx context.Context, eventID uuid.UUID) (int, error) {
+	goingCount, err := r.client.EventRSVP.Query().
+		Where(eventrsvp.EventIDEQ(eventID), eventrsvp.StatusEQ(eventrsvp.StatusGoing)).
+		Count(ctx)
+	if err != nil {
+		return 0, err
+	}
+	approvedGuests, err := r.client.EventGuest.Query().
+		Where(eventguest.EventIDEQ(eventID), eventguest.StatusEQ(eventguest.StatusApproved)).
+		Count(ctx)
+	if err != nil {
+		return 0, err
+	}
+	return goingCount + approvedGuests, nil
+}
+
+// CountCheckins returns the total number of check-in records for eventID.
+func (r *Repository) CountCheckins(ctx context.Context, eventID uuid.UUID) (int, error) {
+	return r.client.EventCheckin.Query().
+		Where(eventcheckin.EventIDEQ(eventID)).
+		Count(ctx)
 }
 
 // IsSetlistInUse reports whether any non-deleted upcoming or ongoing scheduled Event in parokiID references setlistID.

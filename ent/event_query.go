@@ -14,6 +14,8 @@ import (
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
 	"github.com/paroki/domus/ent/event"
+	"github.com/paroki/domus/ent/eventcheckin"
+	"github.com/paroki/domus/ent/eventguest"
 	"github.com/paroki/domus/ent/eventrsvp"
 	"github.com/paroki/domus/ent/predicate"
 )
@@ -21,11 +23,13 @@ import (
 // EventQuery is the builder for querying Event entities.
 type EventQuery struct {
 	config
-	ctx        *QueryContext
-	order      []event.OrderOption
-	inters     []Interceptor
-	predicates []predicate.Event
-	withRsvps  *EventRSVPQuery
+	ctx          *QueryContext
+	order        []event.OrderOption
+	inters       []Interceptor
+	predicates   []predicate.Event
+	withRsvps    *EventRSVPQuery
+	withGuests   *EventGuestQuery
+	withCheckins *EventCheckinQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -77,6 +81,50 @@ func (_q *EventQuery) QueryRsvps() *EventRSVPQuery {
 			sqlgraph.From(event.Table, event.FieldID, selector),
 			sqlgraph.To(eventrsvp.Table, eventrsvp.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, false, event.RsvpsTable, event.RsvpsColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryGuests chains the current query on the "guests" edge.
+func (_q *EventQuery) QueryGuests() *EventGuestQuery {
+	query := (&EventGuestClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(event.Table, event.FieldID, selector),
+			sqlgraph.To(eventguest.Table, eventguest.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, event.GuestsTable, event.GuestsColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryCheckins chains the current query on the "checkins" edge.
+func (_q *EventQuery) QueryCheckins() *EventCheckinQuery {
+	query := (&EventCheckinClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(event.Table, event.FieldID, selector),
+			sqlgraph.To(eventcheckin.Table, eventcheckin.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, event.CheckinsTable, event.CheckinsColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -271,12 +319,14 @@ func (_q *EventQuery) Clone() *EventQuery {
 		return nil
 	}
 	return &EventQuery{
-		config:     _q.config,
-		ctx:        _q.ctx.Clone(),
-		order:      append([]event.OrderOption{}, _q.order...),
-		inters:     append([]Interceptor{}, _q.inters...),
-		predicates: append([]predicate.Event{}, _q.predicates...),
-		withRsvps:  _q.withRsvps.Clone(),
+		config:       _q.config,
+		ctx:          _q.ctx.Clone(),
+		order:        append([]event.OrderOption{}, _q.order...),
+		inters:       append([]Interceptor{}, _q.inters...),
+		predicates:   append([]predicate.Event{}, _q.predicates...),
+		withRsvps:    _q.withRsvps.Clone(),
+		withGuests:   _q.withGuests.Clone(),
+		withCheckins: _q.withCheckins.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
@@ -291,6 +341,28 @@ func (_q *EventQuery) WithRsvps(opts ...func(*EventRSVPQuery)) *EventQuery {
 		opt(query)
 	}
 	_q.withRsvps = query
+	return _q
+}
+
+// WithGuests tells the query-builder to eager-load the nodes that are connected to
+// the "guests" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *EventQuery) WithGuests(opts ...func(*EventGuestQuery)) *EventQuery {
+	query := (&EventGuestClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withGuests = query
+	return _q
+}
+
+// WithCheckins tells the query-builder to eager-load the nodes that are connected to
+// the "checkins" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *EventQuery) WithCheckins(opts ...func(*EventCheckinQuery)) *EventQuery {
+	query := (&EventCheckinClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withCheckins = query
 	return _q
 }
 
@@ -372,8 +444,10 @@ func (_q *EventQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Event,
 	var (
 		nodes       = []*Event{}
 		_spec       = _q.querySpec()
-		loadedTypes = [1]bool{
+		loadedTypes = [3]bool{
 			_q.withRsvps != nil,
+			_q.withGuests != nil,
+			_q.withCheckins != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -401,6 +475,20 @@ func (_q *EventQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Event,
 			return nil, err
 		}
 	}
+	if query := _q.withGuests; query != nil {
+		if err := _q.loadGuests(ctx, query, nodes,
+			func(n *Event) { n.Edges.Guests = []*EventGuest{} },
+			func(n *Event, e *EventGuest) { n.Edges.Guests = append(n.Edges.Guests, e) }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withCheckins; query != nil {
+		if err := _q.loadCheckins(ctx, query, nodes,
+			func(n *Event) { n.Edges.Checkins = []*EventCheckin{} },
+			func(n *Event, e *EventCheckin) { n.Edges.Checkins = append(n.Edges.Checkins, e) }); err != nil {
+			return nil, err
+		}
+	}
 	return nodes, nil
 }
 
@@ -419,6 +507,66 @@ func (_q *EventQuery) loadRsvps(ctx context.Context, query *EventRSVPQuery, node
 	}
 	query.Where(predicate.EventRSVP(func(s *sql.Selector) {
 		s.Where(sql.InValues(s.C(event.RsvpsColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.EventID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "event_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *EventQuery) loadGuests(ctx context.Context, query *EventGuestQuery, nodes []*Event, init func(*Event), assign func(*Event, *EventGuest)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[uuid.UUID]*Event)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(eventguest.FieldEventID)
+	}
+	query.Where(predicate.EventGuest(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(event.GuestsColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.EventID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "event_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *EventQuery) loadCheckins(ctx context.Context, query *EventCheckinQuery, nodes []*Event, init func(*Event), assign func(*Event, *EventCheckin)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[uuid.UUID]*Event)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(eventcheckin.FieldEventID)
+	}
+	query.Where(predicate.EventCheckin(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(event.CheckinsColumn), fks...))
 	}))
 	neighbors, err := query.All(ctx)
 	if err != nil {

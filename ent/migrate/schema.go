@@ -359,7 +359,12 @@ var (
 		{Name: "attachments", Type: field.TypeJSON, Nullable: true},
 		{Name: "start_at", Type: field.TypeTime},
 		{Name: "end_at", Type: field.TypeTime},
-		{Name: "visibility", Type: field.TypeEnum, Enums: []string{"public", "private"}, Default: "public"},
+		{Name: "scope", Type: field.TypeEnum, Enums: []string{"organisasi", "paroki", "terbuka"}, Default: "paroki"},
+		{Name: "checkin_enabled", Type: field.TypeBool, Default: false},
+		{Name: "require_approval", Type: field.TypeBool, Default: true},
+		{Name: "max_capacity", Type: field.TypeInt, Nullable: true},
+		{Name: "share_token", Type: field.TypeString, Nullable: true},
+		{Name: "venue_secret_version", Type: field.TypeInt, Default: 1},
 		{Name: "rsvp_enabled", Type: field.TypeBool, Default: true},
 		{Name: "rsvp_deadline", Type: field.TypeTime, Nullable: true},
 		{Name: "status", Type: field.TypeEnum, Enums: []string{"scheduled", "cancelled"}, Default: "scheduled"},
@@ -396,19 +401,27 @@ var (
 				Columns: []*schema.Column{EventsColumns[6], EventsColumns[7], EventsColumns[17]},
 			},
 			{
-				Name:    "event_paroki_id_visibility_status_start_at",
+				Name:    "event_paroki_id_scope_status_start_at",
 				Unique:  false,
-				Columns: []*schema.Column{EventsColumns[6], EventsColumns[19], EventsColumns[22], EventsColumns[17]},
+				Columns: []*schema.Column{EventsColumns[6], EventsColumns[19], EventsColumns[27], EventsColumns[17]},
+			},
+			{
+				Name:    "event_share_token",
+				Unique:  true,
+				Columns: []*schema.Column{EventsColumns[23]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "share_token IS NOT NULL AND deleted_at IS NULL",
+				},
 			},
 			{
 				Name:    "event_paroki_id_series_id_start_at",
 				Unique:  false,
-				Columns: []*schema.Column{EventsColumns[6], EventsColumns[23], EventsColumns[17]},
+				Columns: []*schema.Column{EventsColumns[6], EventsColumns[28], EventsColumns[17]},
 			},
 			{
 				Name:    "event_status_start_at",
 				Unique:  false,
-				Columns: []*schema.Column{EventsColumns[22], EventsColumns[17]},
+				Columns: []*schema.Column{EventsColumns[27], EventsColumns[17]},
 			},
 			{
 				Name:    "event_org_id",
@@ -418,17 +431,141 @@ var (
 			{
 				Name:    "event_paroki_id_setlist_id",
 				Unique:  false,
-				Columns: []*schema.Column{EventsColumns[6], EventsColumns[31]},
+				Columns: []*schema.Column{EventsColumns[6], EventsColumns[36]},
 			},
 			{
 				Name:    "event_paroki_id_place_id",
 				Unique:  false,
-				Columns: []*schema.Column{EventsColumns[6], EventsColumns[32]},
+				Columns: []*schema.Column{EventsColumns[6], EventsColumns[37]},
 			},
 			{
 				Name:    "event_paroki_id_created_at_id",
 				Unique:  false,
 				Columns: []*schema.Column{EventsColumns[6], EventsColumns[1], EventsColumns[0]},
+			},
+		},
+	}
+	// EventCheckinsColumns holds the columns for the "event_checkins" table.
+	EventCheckinsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "paroki_id", Type: field.TypeUUID},
+		{Name: "user_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "guest_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "method", Type: field.TypeEnum, Enums: []string{"panitia_scan", "self_venue_qr", "desk_walk_in"}},
+		{Name: "checked_in_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "checked_in_at", Type: field.TypeTime},
+		{Name: "event_id", Type: field.TypeUUID},
+	}
+	// EventCheckinsTable holds the schema information for the "event_checkins" table.
+	EventCheckinsTable = &schema.Table{
+		Name:       "event_checkins",
+		Columns:    EventCheckinsColumns,
+		PrimaryKey: []*schema.Column{EventCheckinsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "event_checkins_events_checkins",
+				Columns:    []*schema.Column{EventCheckinsColumns[11]},
+				RefColumns: []*schema.Column{EventsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "eventcheckin_paroki_id_event_id",
+				Unique:  false,
+				Columns: []*schema.Column{EventCheckinsColumns[5], EventCheckinsColumns[11]},
+			},
+			{
+				Name:    "eventcheckin_event_id_user_id",
+				Unique:  true,
+				Columns: []*schema.Column{EventCheckinsColumns[11], EventCheckinsColumns[6]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "user_id IS NOT NULL",
+				},
+			},
+			{
+				Name:    "eventcheckin_event_id_guest_id",
+				Unique:  true,
+				Columns: []*schema.Column{EventCheckinsColumns[11], EventCheckinsColumns[7]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "guest_id IS NOT NULL",
+				},
+			},
+			{
+				Name:    "eventcheckin_event_id_checked_in_at_id",
+				Unique:  false,
+				Columns: []*schema.Column{EventCheckinsColumns[11], EventCheckinsColumns[10], EventCheckinsColumns[0]},
+			},
+		},
+	}
+	// EventGuestsColumns holds the columns for the "event_guests" table.
+	EventGuestsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "paroki_id", Type: field.TypeUUID},
+		{Name: "name", Type: field.TypeString},
+		{Name: "phone", Type: field.TypeString, Nullable: true},
+		{Name: "email", Type: field.TypeString, Nullable: true},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"pending", "approved", "rejected"}, Default: "pending"},
+		{Name: "source", Type: field.TypeEnum, Enums: []string{"public", "walk_in"}},
+		{Name: "ticket_code", Type: field.TypeString},
+		{Name: "approved_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "approved_at", Type: field.TypeTime, Nullable: true},
+		{Name: "last_notified_at", Type: field.TypeTime, Nullable: true},
+		{Name: "rejection_reason", Type: field.TypeString, Nullable: true},
+		{Name: "event_id", Type: field.TypeUUID},
+	}
+	// EventGuestsTable holds the schema information for the "event_guests" table.
+	EventGuestsTable = &schema.Table{
+		Name:       "event_guests",
+		Columns:    EventGuestsColumns,
+		PrimaryKey: []*schema.Column{EventGuestsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "event_guests_events_guests",
+				Columns:    []*schema.Column{EventGuestsColumns[16]},
+				RefColumns: []*schema.Column{EventsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "eventguest_paroki_id_event_id",
+				Unique:  false,
+				Columns: []*schema.Column{EventGuestsColumns[5], EventGuestsColumns[16]},
+			},
+			{
+				Name:    "eventguest_event_id_phone",
+				Unique:  true,
+				Columns: []*schema.Column{EventGuestsColumns[16], EventGuestsColumns[7]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "phone IS NOT NULL",
+				},
+			},
+			{
+				Name:    "eventguest_event_id_email",
+				Unique:  true,
+				Columns: []*schema.Column{EventGuestsColumns[16], EventGuestsColumns[8]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "email IS NOT NULL",
+				},
+			},
+			{
+				Name:    "eventguest_event_id_status_created_at_id",
+				Unique:  false,
+				Columns: []*schema.Column{EventGuestsColumns[16], EventGuestsColumns[9], EventGuestsColumns[1], EventGuestsColumns[0]},
+			},
+			{
+				Name:    "eventguest_event_id_ticket_code",
+				Unique:  true,
+				Columns: []*schema.Column{EventGuestsColumns[16], EventGuestsColumns[11]},
 			},
 		},
 	}
@@ -2456,6 +2593,8 @@ var (
 		CantusSetlistItemsTable,
 		AppCasbinRulesTable,
 		EventsTable,
+		EventCheckinsTable,
+		EventGuestsTable,
 		EventRsvpsTable,
 		RefKecamatanTable,
 		UmatKeluargaTable,
@@ -2529,6 +2668,14 @@ func init() {
 	}
 	EventsTable.Annotation.Checks = map[string]string{
 		"events_time_order_chk": "end_at >= start_at",
+	}
+	EventCheckinsTable.ForeignKeys[0].RefTable = EventsTable
+	EventCheckinsTable.Annotation = &entsql.Annotation{
+		Table: "event_checkins",
+	}
+	EventGuestsTable.ForeignKeys[0].RefTable = EventsTable
+	EventGuestsTable.Annotation = &entsql.Annotation{
+		Table: "event_guests",
 	}
 	EventRsvpsTable.ForeignKeys[0].RefTable = EventsTable
 	EventRsvpsTable.Annotation = &entsql.Annotation{

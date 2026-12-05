@@ -87,8 +87,8 @@ func (s *EventFeatureSuite) SetupTest() {
 		InviteMaxTTL:     168 * time.Hour,
 	}
 	eventCfg := event.Config{
-		DefaultVisibility: "public",
-		RSVPGracePeriod:   30 * time.Minute,
+		DefaultScope:    "paroki",
+		RSVPGracePeriod: 30 * time.Minute,
 	}
 
 	s.userFeature = user.New(s.client, s.enforcer, userCfg, slog.New(slog.DiscardHandler), user.WithOTPSender(s.sender), user.WithChannelNotification("whatsapp", s.waStub))
@@ -276,7 +276,7 @@ func (s *EventFeatureSuite) TestEventCRUD_VisibilityAndRBAC() {
 	})
 	s.Created()
 	pubEv := testutil.DecodeAs[domain.EventResponse](s).Data
-	s.Equal("public", pubEv.Visibility)
+	s.Equal("paroki", pubEv.Scope)
 	s.Equal("scheduled", pubEv.Status)
 	s.True(pubEv.RsvpEnabled)
 	s.True(pubEv.RsvpOpen)
@@ -285,15 +285,15 @@ func (s *EventFeatureSuite) TestEventCRUD_VisibilityAndRBAC() {
 	s.Equal("admin", *pubEv.MyOrgRole)
 
 	s.Request("/api/events", http.MethodPost, domain.CreateEventRequest{
-		OrgID:      &orgID,
-		Title:      "Rapat Internal OMK",
-		StartAt:    startAt.Add(24 * time.Hour),
-		EndAt:      endAt.Add(24 * time.Hour),
-		Visibility: "private",
+		OrgID:   &orgID,
+		Title:   "Rapat Internal OMK",
+		StartAt: startAt.Add(24 * time.Hour),
+		EndAt:   endAt.Add(24 * time.Hour),
+		Scope:   "organisasi",
 	})
 	s.Created()
 	privEv := testutil.DecodeAs[domain.EventResponse](s).Data
-	s.Equal("private", privEv.Visibility)
+	s.Equal("organisasi", privEv.Scope)
 
 	// Non-member parish user sees ONLY public event in search, and gets 403 on private GET.
 	s.loginViaOTP("outsider@paroki.org")
@@ -379,6 +379,7 @@ func (s *EventFeatureSuite) TestEventRSVP_UpsertDeleteCutoffSummaryAndRoster() {
 		Title:   "Latihan Koor",
 		StartAt: startAt,
 		EndAt:   endAt,
+		Scope:   "organisasi",
 	})
 	s.Created()
 	ev := testutil.DecodeAs[domain.EventResponse](s).Data
@@ -610,10 +611,10 @@ func (s *EventFeatureSuite) TestParishLevelEventsAndOpenRSVP() {
 	s.loginViaOTP("padmin@paroki.org")
 	s.SetHeader("X-Paroki-Id", parokiID.String())
 	s.Request("/api/events", http.MethodPost, domain.CreateEventRequest{
-		Title:      "Private Parish Event",
-		StartAt:    startAt,
-		EndAt:      endAt,
-		Visibility: "private",
+		Title:   "Private Parish Event",
+		StartAt: startAt,
+		EndAt:   endAt,
+		Scope:   "organisasi",
 	})
 	s.UnprocessableEntity()
 	s.Equal("VALIDATION_ERROR", s.GetErrorResponse().Error.Code)
@@ -627,14 +628,14 @@ func (s *EventFeatureSuite) TestParishLevelEventsAndOpenRSVP() {
 	s.Created()
 	parishEv := testutil.DecodeAs[domain.EventResponse](s).Data
 	s.Nil(parishEv.OrgID)
-	s.Equal("public", parishEv.Visibility)
+	s.Equal("paroki", parishEv.Scope)
 	s.True(parishEv.CanManage)
 	s.True(parishEv.CanRsvp)
 
-	// 4. Cannot update parish-level event to private -> 422 VALIDATION_ERROR.
-	privVis := "private"
+	// 4. Cannot update parish-level event to organisasi -> 422 VALIDATION_ERROR.
+	orgScope := "organisasi"
 	s.Request(fmt.Sprintf("/api/events/%s", parishEv.ID), http.MethodPatch, domain.UpdateEventRequest{
-		Visibility: &privVis,
+		Scope: &orgScope,
 	})
 	s.UnprocessableEntity()
 	s.Equal("VALIDATION_ERROR", s.GetErrorResponse().Error.Code)
@@ -891,7 +892,7 @@ func (s *EventFeatureSuite) TestNotifications_InstantTriggersAndQuietHourReminde
 		SetTitle("Misa Tengah Malam").
 		SetStartAt(quietStartLocal.UTC()).
 		SetEndAt(quietStartLocal.Add(time.Hour).UTC()).
-		SetVisibility("public").
+		SetScope("paroki").
 		SetStatus("scheduled").
 		Save(ctx)
 	s.Require().NoError(err)
@@ -934,10 +935,10 @@ func (s *EventFeatureSuite) TestSearchEventsSortedByStartAtAsc() {
 		{"Event Akhir", base.Add(3 * time.Hour)},
 	} {
 		s.Request("/api/events", http.MethodPost, domain.CreateEventRequest{
-			Title:      tc.title,
-			StartAt:    tc.start,
-			EndAt:      tc.start.Add(time.Hour),
-			Visibility: "public",
+			Title:   tc.title,
+			StartAt: tc.start,
+			EndAt:   tc.start.Add(time.Hour),
+			Scope:   "paroki",
 		})
 		s.Created()
 	}
@@ -999,7 +1000,7 @@ func (s *EventFeatureSuite) TestRecurringEventsCreationAndValidation() {
 		Title:        "Latihan Koor Mingguan",
 		StartAt:      start1,
 		EndAt:        end1,
-		Visibility:   "public",
+		Scope:        "paroki",
 		RsvpDeadline: &deadline1,
 		Recurrence: &domain.EventRecurrenceInput{
 			Freq:     "weekly",
@@ -1044,11 +1045,11 @@ func (s *EventFeatureSuite) TestRecurringEventsCreationAndValidation() {
 	startMonthly := time.Date(2030, 7, 15, 18, 0, 0, 0, loc)
 	untilMonthly := time.Date(2030, 9, 15, 18, 0, 0, 0, loc)
 	s.Request("/api/events", http.MethodPost, domain.CreateEventRequest{
-		OrgID:      &orgID,
-		Title:      "Rapat Bulanan",
-		StartAt:    startMonthly,
-		EndAt:      startMonthly.Add(90 * time.Minute),
-		Visibility: "public",
+		OrgID:   &orgID,
+		Title:   "Rapat Bulanan",
+		StartAt: startMonthly,
+		EndAt:   startMonthly.Add(90 * time.Minute),
+		Scope:   "paroki",
 		Recurrence: &domain.EventRecurrenceInput{
 			Freq:     "monthly",
 			Interval: 1,
@@ -1081,7 +1082,7 @@ func (s *EventFeatureSuite) TestRecurringEventsCreationAndValidation() {
 			Title:      "Invalid Series",
 			StartAt:    start1,
 			EndAt:      end1,
-			Visibility: "public",
+			Scope:      "paroki",
 			Recurrence: &rc,
 		})
 		s.UnprocessableEntity()
@@ -1101,11 +1102,11 @@ func (s *EventFeatureSuite) TestRecurringEventsScopeSingleAndFuture() {
 	count4 := 4
 
 	s.Request("/api/events", http.MethodPost, domain.CreateEventRequest{
-		OrgID:      &orgID,
-		Title:      "Doa Rosario",
-		StartAt:    start1,
-		EndAt:      end1,
-		Visibility: "public",
+		OrgID:   &orgID,
+		Title:   "Doa Rosario",
+		StartAt: start1,
+		EndAt:   end1,
+		Scope:   "paroki",
 		Recurrence: &domain.EventRecurrenceInput{
 			Freq:     "daily",
 			Interval: 1,
@@ -1335,9 +1336,9 @@ func (s *EventFeatureSuite) TestEventCoverNoteLocationURLAttachmentsAndClearing(
 				SizeBytes:   1234,
 			},
 		},
-		StartAt:    start,
-		EndAt:      end,
-		Visibility: "public",
+		StartAt: start,
+		EndAt:   end,
+		Scope:   "paroki",
 	})
 	s.Created()
 	created := testutil.DecodeAs[domain.EventResponse](s).Data
@@ -1448,7 +1449,7 @@ func (s *EventFeatureSuite) TestEventICSExportAndVisibility() {
 		LocationURL: &locURL,
 		StartAt:     start,
 		EndAt:       end,
-		Visibility:  "private",
+		Scope:       "organisasi",
 	})
 	s.Created()
 	privEvent := testutil.DecodeAs[domain.EventResponse](s).Data
@@ -1577,7 +1578,7 @@ func (s *EventFeatureSuite) TestOrgWhatsAppGroupReminders_NotifierNilEmptyRecipi
 		SetLocation("Aula Paroki").
 		SetStartAt(ev1Start.UTC()).
 		SetEndAt(ev1Start.Add(2 * time.Hour).UTC()).
-		SetVisibility("public").
+		SetScope("paroki").
 		SetStatus("scheduled").
 		Save(ctx)
 	s.Require().NoError(err)
@@ -1587,7 +1588,7 @@ func (s *EventFeatureSuite) TestOrgWhatsAppGroupReminders_NotifierNilEmptyRecipi
 		s.enforcer,
 		nil,
 		s.orgFeature,
-		event.Config{DefaultVisibility: "public", RSVPGracePeriod: 30 * time.Minute},
+		event.Config{DefaultScope: "paroki", RSVPGracePeriod: 30 * time.Minute},
 		event.WithRef(s.refFeature),
 		event.WithTenant(s.tenantFeature),
 		event.WithPublicURL("https://domus.example/"),
@@ -1627,7 +1628,7 @@ func (s *EventFeatureSuite) TestOrgWhatsAppGroupReminders_NotifierNilEmptyRecipi
 		SetTitle("Latihan Koor").
 		SetStartAt(ev2Start.UTC()).
 		SetEndAt(ev2Start.Add(time.Hour).UTC()).
-		SetVisibility("public").
+		SetScope("paroki").
 		SetStatus("scheduled").
 		Save(ctx)
 	s.Require().NoError(err)
@@ -1666,7 +1667,7 @@ func (s *EventFeatureSuite) TestOrgWhatsAppGroupReminders_NotifierNilEmptyRecipi
 		s.enforcer,
 		nil,
 		s.orgFeature,
-		event.Config{DefaultVisibility: "public", RSVPGracePeriod: 30 * time.Minute},
+		event.Config{DefaultScope: "paroki", RSVPGracePeriod: 30 * time.Minute},
 		event.WithRef(s.refFeature),
 		event.WithTenant(s.tenantFeature),
 	)
@@ -1723,24 +1724,24 @@ func (s *EventFeatureSuite) TestSetlistLinkage() {
 	// 1. Unknown setlistId returns 422 VALIDATION_ERROR.
 	unknownID := uuid.New()
 	s.Request("/api/events", http.MethodPost, domain.CreateEventRequest{
-		OrgID:      &orgID,
-		Title:      "Latihan Paskah",
-		StartAt:    start,
-		EndAt:      end,
-		Visibility: "public",
-		SetlistID:  &unknownID,
+		OrgID:     &orgID,
+		Title:     "Latihan Paskah",
+		StartAt:   start,
+		EndAt:     end,
+		Scope:     "paroki",
+		SetlistID: &unknownID,
 	})
 	s.UnprocessableEntity()
 
 	// 2. Valid setlistId on recurring series populates setlistId & setlistTitle.
 	count2 := 2
 	s.Request("/api/events", http.MethodPost, domain.CreateEventRequest{
-		OrgID:      &orgID,
-		Title:      "Latihan Paskah",
-		StartAt:    start,
-		EndAt:      end,
-		Visibility: "public",
-		SetlistID:  &setlistID,
+		OrgID:     &orgID,
+		Title:     "Latihan Paskah",
+		StartAt:   start,
+		EndAt:     end,
+		Scope:     "paroki",
+		SetlistID: &setlistID,
 		Recurrence: &domain.EventRecurrenceInput{
 			Freq:     "weekly",
 			Interval: 1,
@@ -1807,11 +1808,11 @@ func (s *EventFeatureSuite) TestSetlistLinkage() {
 	s.SetHeader("X-Paroki-Id", parokiID.String())
 	misa := "misa"
 	s.Request("/api/events", http.MethodPost, domain.CreateEventRequest{
-		Title:      "Misa Minggu",
-		Jenis:      &misa,
-		StartAt:    start,
-		EndAt:      end,
-		Visibility: "public",
+		Title:   "Misa Minggu",
+		Jenis:   &misa,
+		StartAt: start,
+		EndAt:   end,
+		Scope:   "paroki",
 	})
 	s.Created()
 	misaID := testutil.DecodeAs[domain.EventResponse](s).Data.ID
@@ -1914,21 +1915,21 @@ func (s *EventFeatureSuite) TestPlaceIntegration() {
 	s.loginViaOTP("padmin@paroki.org")
 	s.SetHeader("X-Paroki-Id", parokiID.String())
 	s.Request("/api/events", http.MethodPost, domain.CreateEventRequest{
-		Title:      "Misa Paroki Bad Place",
-		StartAt:    start,
-		EndAt:      end,
-		Visibility: "public",
-		PlaceID:    &orgPublicPlace.ID,
+		Title:   "Misa Paroki Bad Place",
+		StartAt: start,
+		EndAt:   end,
+		Scope:   "paroki",
+		PlaceID: &orgPublicPlace.ID,
 	})
 	s.UnprocessableEntity()
 
 	// Parish-wide event attaches parish-wide place -> auto-fills location & Google Maps URL.
 	s.Request("/api/events", http.MethodPost, domain.CreateEventRequest{
-		Title:      "Misa Paroki",
-		StartAt:    start,
-		EndAt:      end,
-		Visibility: "public",
-		PlaceID:    &parishPlace.ID,
+		Title:   "Misa Paroki",
+		StartAt: start,
+		EndAt:   end,
+		Scope:   "paroki",
+		PlaceID: &parishPlace.ID,
 	})
 	s.Created()
 	parishEv := testutil.DecodeAs[domain.EventResponse](s).Data
@@ -1945,23 +1946,23 @@ func (s *EventFeatureSuite) TestPlaceIntegration() {
 
 	// Org X event cannot attach Org B place (422).
 	s.Request("/api/events", http.MethodPost, domain.CreateEventRequest{
-		OrgID:      &orgID,
-		Title:      "Cross Org Event",
-		StartAt:    start,
-		EndAt:      end,
-		Visibility: "public",
-		PlaceID:    &orgBPlace.ID,
+		OrgID:   &orgID,
+		Title:   "Cross Org Event",
+		StartAt: start,
+		EndAt:   end,
+		Scope:   "paroki",
+		PlaceID: &orgBPlace.ID,
 	})
 	s.UnprocessableEntity()
 
 	// Public org X event cannot attach private place (422).
 	s.Request("/api/events", http.MethodPost, domain.CreateEventRequest{
-		OrgID:      &orgID,
-		Title:      "Public Event Private Place",
-		StartAt:    start,
-		EndAt:      end,
-		Visibility: "public",
-		PlaceID:    &orgPrivatePlace.ID,
+		OrgID:   &orgID,
+		Title:   "Public Event Private Place",
+		StartAt: start,
+		EndAt:   end,
+		Scope:   "paroki",
+		PlaceID: &orgPrivatePlace.ID,
 	})
 	s.UnprocessableEntity()
 
@@ -1975,7 +1976,7 @@ func (s *EventFeatureSuite) TestPlaceIntegration() {
 		LocationURL: &customURL,
 		StartAt:     start,
 		EndAt:       end,
-		Visibility:  "public",
+		Scope:       "paroki",
 		PlaceID:     &orgPublicPlace.ID,
 	})
 	s.Created()
@@ -1995,12 +1996,12 @@ func (s *EventFeatureSuite) TestPlaceIntegration() {
 	// Private org X event CAN attach private place.
 	count2 := 2
 	s.Request("/api/events", http.MethodPost, domain.CreateEventRequest{
-		OrgID:      &orgID,
-		Title:      "Rapat Internal OMK",
-		StartAt:    start,
-		EndAt:      end,
-		Visibility: "private",
-		PlaceID:    &orgPrivatePlace.ID,
+		OrgID:   &orgID,
+		Title:   "Rapat Internal OMK",
+		StartAt: start,
+		EndAt:   end,
+		Scope:   "organisasi",
+		PlaceID: &orgPrivatePlace.ID,
 		Recurrence: &domain.EventRecurrenceInput{
 			Freq:     "weekly",
 			Interval: 1,
@@ -2032,19 +2033,19 @@ func (s *EventFeatureSuite) TestPlaceIntegration() {
 	})
 	s.UnprocessableEntity()
 
-	// PATCH validation: private -> public with private place -> 422 (also with applyTo: future).
-	pubVis := "public"
+	// PATCH validation: organisasi -> paroki with private place -> 422 (also with applyTo: future).
+	pubScope := "paroki"
 	s.Request("/api/events/"+privSeries.ID.String(), http.MethodPatch, domain.UpdateEventRequest{
-		Visibility: &pubVis,
-		ApplyTo:    "future",
+		Scope:   &pubScope,
+		ApplyTo: "future",
 	})
 	s.UnprocessableEntity()
 
 	// PATCH switching placeId with applyTo: future overwrites location/locationUrl from new place.
 	s.Request("/api/events/"+privSeries.ID.String(), http.MethodPatch, domain.UpdateEventRequest{
-		PlaceID:    &orgPublicPlace.ID,
-		Visibility: &pubVis,
-		ApplyTo:    "future",
+		PlaceID: &orgPublicPlace.ID,
+		Scope:   &pubScope,
+		ApplyTo: "future",
 	})
 	s.OK()
 	switched := testutil.DecodeAs[domain.EventResponse](s).Data

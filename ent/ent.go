@@ -21,6 +21,8 @@ import (
 	"github.com/paroki/domus/ent/cantussetlistitem"
 	"github.com/paroki/domus/ent/casbinrule"
 	"github.com/paroki/domus/ent/event"
+	"github.com/paroki/domus/ent/eventcheckin"
+	"github.com/paroki/domus/ent/eventguest"
 	"github.com/paroki/domus/ent/eventrsvp"
 	"github.com/paroki/domus/ent/kecamatan"
 	"github.com/paroki/domus/ent/keluarga"
@@ -126,6 +128,8 @@ func checkColumn(t, c string) error {
 			cantussetlistitem.Table:                cantussetlistitem.ValidColumn,
 			casbinrule.Table:                       casbinrule.ValidColumn,
 			event.Table:                            event.ValidColumn,
+			eventcheckin.Table:                     eventcheckin.ValidColumn,
+			eventguest.Table:                       eventguest.ValidColumn,
 			eventrsvp.Table:                        eventrsvp.ValidColumn,
 			kecamatan.Table:                        kecamatan.ValidColumn,
 			keluarga.Table:                         keluarga.ValidColumn,

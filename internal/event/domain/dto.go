@@ -109,7 +109,11 @@ type EventResponse struct {
 	Attachments           []EventAttachment         `json:"attachments,omitempty"`
 	StartAt               time.Time                 `json:"startAt"`
 	EndAt                 time.Time                 `json:"endAt"`
-	Visibility            string                    `json:"visibility"`
+	Scope                 string                    `json:"scope"`
+	CheckinEnabled        bool                      `json:"checkinEnabled"`
+	RequireApproval       bool                      `json:"requireApproval"`
+	MaxCapacity           *int                      `json:"maxCapacity,omitempty"`
+	ShareToken            *string                   `json:"shareToken,omitempty"`
 	RsvpEnabled           bool                      `json:"rsvpEnabled"`
 	RsvpDeadline          *time.Time                `json:"rsvpDeadline,omitempty"`
 	Status                string                    `json:"status"`
@@ -125,7 +129,10 @@ type EventResponse struct {
 	SetlistTitle          *string                   `json:"setlistTitle,omitempty"`
 	RsvpOpen              bool                      `json:"rsvpOpen"`
 	CanManage             bool                      `json:"canManage"`
+	CanScanCheckin        bool                      `json:"canScanCheckin"`
 	CanRsvp               bool                      `json:"canRsvp"`
+	CommittedCount        int                       `json:"committedCount"`
+	CheckedInCount        int                       `json:"checkedInCount"`
 	MyOrgRole             *string                   `json:"myOrgRole,omitempty"`
 	MyRsvp                *EventRSVPResponse        `json:"myRsvp,omitempty"`
 	RsvpSummary           *EventRSVPSummaryResponse `json:"rsvpSummary,omitempty"`
@@ -138,7 +145,7 @@ type EventSearchFilter struct {
 	OrgID          *uuid.UUID  `json:"orgId,omitempty"`
 	ParokiWideOnly *bool       `json:"parokiWideOnly,omitempty"`
 	Jenis          string      `json:"jenis,omitempty"`
-	Visibility     string      `json:"visibility,omitempty" validate:"omitempty,oneof=public private"`
+	Scope          string      `json:"scope,omitempty" validate:"omitempty,oneof=organisasi paroki terbuka"`
 	Status         string      `json:"status,omitempty" validate:"omitempty,oneof=scheduled cancelled"`
 	MyOrgsOnly     *bool       `json:"myOrgsOnly,omitempty"`
 	From           *time.Time  `json:"from,omitempty"`
@@ -159,24 +166,27 @@ type SearchEventsRequest struct {
 
 // CreateEventRequest creates a new Event owned by an organization or the active paroki.
 type CreateEventRequest struct {
-	OrgID        *uuid.UUID            `json:"orgId,omitempty"`
-	Title        string                `json:"title" validate:"required,min=1"`
-	Jenis        *string               `json:"jenis,omitempty"`
-	Description  *string               `json:"description,omitempty"`
-	Note         *string               `json:"note,omitempty"`
-	Location     *string               `json:"location,omitempty"`
-	LocationURL  *string               `json:"locationUrl,omitempty"`
-	PlaceID      *uuid.UUID            `json:"placeId,omitempty"`
-	CoverURL     *string               `json:"coverUrl,omitempty"`
-	CoverS3Key   *string               `json:"coverS3Key,omitempty"`
-	Attachments  []EventAttachment     `json:"attachments,omitempty"`
-	StartAt      time.Time             `json:"startAt" validate:"required"`
-	EndAt        time.Time             `json:"endAt" validate:"required"`
-	Visibility   string                `json:"visibility,omitempty" validate:"omitempty,oneof=public private"`
-	RsvpEnabled  *bool                 `json:"rsvpEnabled,omitempty"`
-	RsvpDeadline *time.Time            `json:"rsvpDeadline,omitempty"`
-	Recurrence   *EventRecurrenceInput `json:"recurrence,omitempty"`
-	SetlistID    *uuid.UUID            `json:"setlistId,omitempty"`
+	OrgID           *uuid.UUID            `json:"orgId,omitempty"`
+	Title           string                `json:"title" validate:"required,min=1"`
+	Jenis           *string               `json:"jenis,omitempty"`
+	Description     *string               `json:"description,omitempty"`
+	Note            *string               `json:"note,omitempty"`
+	Location        *string               `json:"location,omitempty"`
+	LocationURL     *string               `json:"locationUrl,omitempty"`
+	PlaceID         *uuid.UUID            `json:"placeId,omitempty"`
+	CoverURL        *string               `json:"coverUrl,omitempty"`
+	CoverS3Key      *string               `json:"coverS3Key,omitempty"`
+	Attachments     []EventAttachment     `json:"attachments,omitempty"`
+	StartAt         time.Time             `json:"startAt" validate:"required"`
+	EndAt           time.Time             `json:"endAt" validate:"required"`
+	Scope           string                `json:"scope,omitempty" validate:"omitempty,oneof=organisasi paroki terbuka"`
+	CheckinEnabled  *bool                 `json:"checkinEnabled,omitempty"`
+	RequireApproval *bool                 `json:"requireApproval,omitempty"`
+	MaxCapacity     *int                  `json:"maxCapacity,omitempty" validate:"omitempty,gte=1"`
+	RsvpEnabled     *bool                 `json:"rsvpEnabled,omitempty"`
+	RsvpDeadline    *time.Time            `json:"rsvpDeadline,omitempty"`
+	Recurrence      *EventRecurrenceInput `json:"recurrence,omitempty"`
+	SetlistID       *uuid.UUID            `json:"setlistId,omitempty"`
 }
 
 // UpdateEventRequest updates an existing Event.
@@ -197,7 +207,11 @@ type UpdateEventRequest struct {
 	Attachments       *[]EventAttachment `json:"attachments,omitempty"`
 	StartAt           *time.Time         `json:"startAt,omitempty"`
 	EndAt             *time.Time         `json:"endAt,omitempty"`
-	Visibility        *string            `json:"visibility,omitempty" validate:"omitempty,oneof=public private"`
+	Scope             *string            `json:"scope,omitempty" validate:"omitempty,oneof=organisasi paroki terbuka"`
+	CheckinEnabled    *bool              `json:"checkinEnabled,omitempty"`
+	RequireApproval   *bool              `json:"requireApproval,omitempty"`
+	MaxCapacity       *int               `json:"maxCapacity,omitempty" validate:"omitempty,gte=1"`
+	ClearMaxCapacity  *bool              `json:"clearMaxCapacity,omitempty"`
 	RsvpEnabled       *bool              `json:"rsvpEnabled,omitempty"`
 	RsvpDeadline      *time.Time         `json:"rsvpDeadline,omitempty"`
 	ClearRsvpDeadline *bool              `json:"clearRsvpDeadline,omitempty"`
@@ -251,4 +265,172 @@ type SearchEventRSVPsRequest struct {
 	Filter *EventRSVPSearchFilter `json:"filter,omitempty"`
 	Cursor string                 `json:"cursor,omitempty"`
 	Limit  int                    `json:"limit,omitempty" validate:"omitempty,min=1,max=100"`
+}
+
+// EventTicketResponse returns the caller's check-in QR payload and attendance status.
+type EventTicketResponse struct {
+	QRPayload   string     `json:"qrPayload"`
+	Status      string     `json:"status"`
+	CheckedInAt *time.Time `json:"checkedInAt,omitempty"`
+}
+
+// GuestSearchFilter filters guest search results.
+type GuestSearchFilter struct {
+	Status string `json:"status,omitempty" validate:"omitempty,oneof=pending approved rejected"`
+}
+
+// GuestSearchRequest searches event guests.
+type GuestSearchRequest struct {
+	Q      string             `json:"q,omitempty"`
+	Filter *GuestSearchFilter `json:"filter,omitempty"`
+	Cursor string             `json:"cursor,omitempty"`
+	Limit  int                `json:"limit,omitempty" validate:"omitempty,min=1,max=100"`
+}
+
+// EventGuestResponse is the authenticated API representation of an EventGuest.
+type EventGuestResponse struct {
+	ID              uuid.UUID  `json:"id"`
+	EventID         uuid.UUID  `json:"eventId"`
+	Name            string     `json:"name"`
+	Phone           *string    `json:"phone,omitempty"`
+	Email           *string    `json:"email,omitempty"`
+	Status          string     `json:"status"`
+	Source          string     `json:"source"`
+	TicketCode      string     `json:"ticketCode"`
+	ApprovedAt      *time.Time `json:"approvedAt,omitempty"`
+	RejectionReason *string    `json:"rejectionReason,omitempty"`
+	CheckedInAt     *time.Time `json:"checkedInAt,omitempty"`
+	CreatedAt       time.Time  `json:"createdAt"`
+}
+
+// RejectGuestRequest rejects a guest registration with an optional reason.
+type RejectGuestRequest struct {
+	Reason *string `json:"reason,omitempty"`
+}
+
+// WalkInCheckinRequest registers and checks in a walk-in guest at the desk.
+type WalkInCheckinRequest struct {
+	Name  string  `json:"name" validate:"required,min=1"`
+	Phone *string `json:"phone,omitempty"`
+	Email *string `json:"email,omitempty" validate:"omitempty,email"`
+}
+
+// WalkInCheckinResponse returns the walk-in guest and check-in record.
+type WalkInCheckinResponse struct {
+	Guest            EventGuestResponse   `json:"guest"`
+	Checkin          EventCheckinResponse `json:"checkin"`
+	AlreadyCheckedIn bool                 `json:"alreadyCheckedIn"`
+}
+
+// ScanCheckinRequest checks in an attendee via QR payload or 6-char ticket code.
+type ScanCheckinRequest struct {
+	QRPayload  *string `json:"qrPayload,omitempty"`
+	TicketCode *string `json:"ticketCode,omitempty"`
+}
+
+// ScanCheckinResponse returns the scanned check-in record.
+type ScanCheckinResponse struct {
+	Checkin          EventCheckinResponse `json:"checkin"`
+	AlreadyCheckedIn bool                 `json:"alreadyCheckedIn"`
+}
+
+// CheckinSummaryResponse summarizes event capacity and attendance counts.
+type CheckinSummaryResponse struct {
+	TotalCommitted int  `json:"totalCommitted"`
+	TotalCheckedIn int  `json:"totalCheckedIn"`
+	MaxCapacity    *int `json:"maxCapacity,omitempty"`
+	RemainingSlots *int `json:"remainingSlots,omitempty"`
+	PendingGuests  int  `json:"pendingGuests"`
+}
+
+// CheckinSearchRequest searches event check-ins.
+type CheckinSearchRequest struct {
+	Q      string `json:"q,omitempty"`
+	Cursor string `json:"cursor,omitempty"`
+	Limit  int    `json:"limit,omitempty" validate:"omitempty,min=1,max=100"`
+}
+
+// EventCheckinResponse is the authenticated API representation of an EventCheckin.
+type EventCheckinResponse struct {
+	ID           uuid.UUID  `json:"id"`
+	EventID      uuid.UUID  `json:"eventId"`
+	AttendeeType string     `json:"attendeeType"`
+	UserID       *uuid.UUID `json:"userId,omitempty"`
+	GuestID      *uuid.UUID `json:"guestId,omitempty"`
+	Name         string     `json:"name"`
+	Phone        *string    `json:"phone,omitempty"`
+	Email        *string    `json:"email,omitempty"`
+	Source       *string    `json:"source,omitempty"`
+	Method       string     `json:"method"`
+	TicketCode   *string    `json:"ticketCode,omitempty"`
+	CheckedInBy  *uuid.UUID `json:"checkedInBy,omitempty"`
+	CheckedInAt  time.Time  `json:"checkedInAt"`
+}
+
+// VenueQRResponse returns the signed venue self check-in URL and secret version.
+type VenueQRResponse struct {
+	CheckinURL         string `json:"checkinUrl"`
+	VenueSecretVersion int    `json:"venueSecretVersion"`
+}
+
+// PublicEventResponse is the public API representation of a shareable Event.
+type PublicEventResponse struct {
+	ID              uuid.UUID  `json:"id"`
+	Title           string     `json:"title"`
+	Description     *string    `json:"description,omitempty"`
+	Location        *string    `json:"location,omitempty"`
+	LocationURL     *string    `json:"locationUrl,omitempty"`
+	CoverURL        *string    `json:"coverUrl,omitempty"`
+	StartAt         time.Time  `json:"startAt"`
+	EndAt           time.Time  `json:"endAt"`
+	Timezone        string     `json:"timezone"`
+	Scope           string     `json:"scope"`
+	Status          string     `json:"status"`
+	RequireApproval bool       `json:"requireApproval"`
+	CheckinEnabled  bool       `json:"checkinEnabled"`
+	CheckinOpen     bool       `json:"checkinOpen"`
+	MaxCapacity     *int       `json:"maxCapacity,omitempty"`
+	RemainingSlots  *int       `json:"remainingSlots,omitempty"`
+	IsAuthenticated bool       `json:"isAuthenticated"`
+	IsParokiMember  *bool      `json:"isParokiMember,omitempty"`
+	MyRsvpStatus    *string    `json:"myRsvpStatus,omitempty"`
+	MyCheckedInAt   *time.Time `json:"myCheckedInAt,omitempty"`
+}
+
+// PublicRegisterRequest registers an anonymous public guest for a terbuka event.
+type PublicRegisterRequest struct {
+	Name  string  `json:"name" validate:"required,min=1"`
+	Phone string  `json:"phone" validate:"required,min=1"`
+	Email *string `json:"email,omitempty" validate:"omitempty,email"`
+}
+
+// PublicRegisterResponse returns the public guest registration result.
+type PublicRegisterResponse struct {
+	AlreadyRegistered bool    `json:"alreadyRegistered"`
+	Status            string  `json:"status"`
+	StatusToken       *string `json:"statusToken,omitempty"`
+	TicketCode        *string `json:"ticketCode,omitempty"`
+	QRPayload         *string `json:"qrPayload,omitempty"`
+}
+
+// PublicGuestStatusResponse returns the guest's registration status and ticket QR.
+type PublicGuestStatusResponse struct {
+	Name        string     `json:"name"`
+	Status      string     `json:"status"`
+	TicketCode  string     `json:"ticketCode"`
+	QRPayload   *string    `json:"qrPayload,omitempty"`
+	CheckedInAt *time.Time `json:"checkedInAt,omitempty"`
+}
+
+// PublicSelfCheckinRequest performs self check-in via printed venue QR.
+type PublicSelfCheckinRequest struct {
+	V          string  `json:"v" validate:"required,min=1"`
+	TicketCode *string `json:"ticketCode,omitempty"`
+}
+
+// PublicSelfCheckinResponse returns the self check-in result.
+type PublicSelfCheckinResponse struct {
+	AttendeeName     string    `json:"attendeeName"`
+	CheckedInAt      time.Time `json:"checkedInAt"`
+	AlreadyCheckedIn bool      `json:"alreadyCheckedIn"`
 }

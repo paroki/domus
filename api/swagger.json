@@ -779,6 +779,9 @@
                         "type": "array",
                         "uniqueItems": false
                     },
+                    "checkinEnabled": {
+                        "type": "boolean"
+                    },
                     "coverS3Key": {
                         "type": "string"
                     },
@@ -800,6 +803,10 @@
                     "locationUrl": {
                         "type": "string"
                     },
+                    "maxCapacity": {
+                        "minimum": 1,
+                        "type": "integer"
+                    },
                     "note": {
                         "type": "string"
                     },
@@ -812,11 +819,22 @@
                     "recurrence": {
                         "$ref": "#/components/schemas/domain.EventRecurrenceInput"
                     },
+                    "requireApproval": {
+                        "type": "boolean"
+                    },
                     "rsvpDeadline": {
                         "type": "string"
                     },
                     "rsvpEnabled": {
                         "type": "boolean"
+                    },
+                    "scope": {
+                        "enum": [
+                            "organisasi",
+                            "paroki",
+                            "terbuka"
+                        ],
+                        "type": "string"
                     },
                     "setlistId": {
                         "type": "string"
@@ -826,13 +844,6 @@
                     },
                     "title": {
                         "minLength": 1,
-                        "type": "string"
-                    },
-                    "visibility": {
-                        "enum": [
-                            "public",
-                            "private"
-                        ],
                         "type": "string"
                     }
                 },
@@ -1939,6 +1950,18 @@
                     "canRsvp": {
                         "type": "boolean"
                     },
+                    "canScanCheckin": {
+                        "type": "boolean"
+                    },
+                    "checkedInCount": {
+                        "type": "integer"
+                    },
+                    "checkinEnabled": {
+                        "type": "boolean"
+                    },
+                    "committedCount": {
+                        "type": "integer"
+                    },
                     "coverS3Key": {
                         "type": "string"
                     },
@@ -1968,6 +1991,9 @@
                     },
                     "locationUrl": {
                         "type": "string"
+                    },
+                    "maxCapacity": {
+                        "type": "integer"
                     },
                     "myOrgRole": {
                         "type": "string"
@@ -2018,6 +2044,9 @@
                     "recurrenceWeekOfMonth": {
                         "type": "integer"
                     },
+                    "requireApproval": {
+                        "type": "boolean"
+                    },
                     "rsvpDeadline": {
                         "type": "string"
                     },
@@ -2029,6 +2058,9 @@
                     },
                     "rsvpSummary": {
                         "$ref": "#/components/schemas/domain.EventRSVPSummaryResponse"
+                    },
+                    "scope": {
+                        "type": "string"
                     },
                     "seriesCount": {
                         "type": "integer"
@@ -2045,6 +2077,9 @@
                     "setlistTitle": {
                         "type": "string"
                     },
+                    "shareToken": {
+                        "type": "string"
+                    },
                     "startAt": {
                         "type": "string"
                     },
@@ -2055,9 +2090,6 @@
                         "type": "string"
                     },
                     "updatedAt": {
-                        "type": "string"
-                    },
-                    "visibility": {
                         "type": "string"
                     }
                 },
@@ -2083,6 +2115,14 @@
                     "parokiWideOnly": {
                         "type": "boolean"
                     },
+                    "scope": {
+                        "enum": [
+                            "organisasi",
+                            "paroki",
+                            "terbuka"
+                        ],
+                        "type": "string"
+                    },
                     "seriesId": {
                         "type": "string"
                     },
@@ -2094,13 +2134,6 @@
                         "type": "string"
                     },
                     "to": {
-                        "type": "string"
-                    },
-                    "visibility": {
-                        "enum": [
-                            "public",
-                            "private"
-                        ],
                         "type": "string"
                     }
                 },
@@ -5816,10 +5849,16 @@
                         "type": "array",
                         "uniqueItems": false
                     },
+                    "checkinEnabled": {
+                        "type": "boolean"
+                    },
                     "clearCover": {
                         "type": "boolean"
                     },
                     "clearLocationUrl": {
+                        "type": "boolean"
+                    },
+                    "clearMaxCapacity": {
                         "type": "boolean"
                     },
                     "clearNote": {
@@ -5855,17 +5894,32 @@
                     "locationUrl": {
                         "type": "string"
                     },
+                    "maxCapacity": {
+                        "minimum": 1,
+                        "type": "integer"
+                    },
                     "note": {
                         "type": "string"
                     },
                     "placeId": {
                         "type": "string"
                     },
+                    "requireApproval": {
+                        "type": "boolean"
+                    },
                     "rsvpDeadline": {
                         "type": "string"
                     },
                     "rsvpEnabled": {
                         "type": "boolean"
+                    },
+                    "scope": {
+                        "enum": [
+                            "organisasi",
+                            "paroki",
+                            "terbuka"
+                        ],
+                        "type": "string"
                     },
                     "setlistId": {
                         "type": "string"
@@ -5882,13 +5936,6 @@
                     },
                     "title": {
                         "minLength": 1,
-                        "type": "string"
-                    },
-                    "visibility": {
-                        "enum": [
-                            "public",
-                            "private"
-                        ],
                         "type": "string"
                     }
                 },

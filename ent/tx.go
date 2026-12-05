@@ -32,6 +32,10 @@ type Tx struct {
 	CasbinRule *CasbinRuleClient
 	// Event is the client for interacting with the Event builders.
 	Event *EventClient
+	// EventCheckin is the client for interacting with the EventCheckin builders.
+	EventCheckin *EventCheckinClient
+	// EventGuest is the client for interacting with the EventGuest builders.
+	EventGuest *EventGuestClient
 	// EventRSVP is the client for interacting with the EventRSVP builders.
 	EventRSVP *EventRSVPClient
 	// Kecamatan is the client for interacting with the Kecamatan builders.
@@ -244,6 +248,8 @@ func (tx *Tx) init() {
 	tx.CantusSetlistItem = NewCantusSetlistItemClient(tx.config)
 	tx.CasbinRule = NewCasbinRuleClient(tx.config)
 	tx.Event = NewEventClient(tx.config)
+	tx.EventCheckin = NewEventCheckinClient(tx.config)
+	tx.EventGuest = NewEventGuestClient(tx.config)
 	tx.EventRSVP = NewEventRSVPClient(tx.config)
 	tx.Kecamatan = NewKecamatanClient(tx.config)
 	tx.Keluarga = NewKeluargaClient(tx.config)

@@ -581,7 +581,7 @@ func (s *Service) GetJadwal(ctx context.Context, p authx.Principal, eventID uuid
 	return items[0], nil
 }
 
-// CreateJadwal creates a new parish-level Mass schedule in events (org_id = NULL, jenis = "misa", visibility = "public").
+// CreateJadwal creates a new parish-level Mass schedule in events (org_id = NULL, jenis = "misa", scope = "paroki").
 func (s *Service) CreateJadwal(ctx context.Context, p authx.Principal, req domain.CreateLiturgiJadwalRequest) (domain.LiturgiJadwalResponse, error) {
 	isAdmin, err := s.isLiturgiOrParokiAdmin(p)
 	if err != nil {
@@ -599,7 +599,7 @@ func (s *Service) CreateJadwal(ctx context.Context, p authx.Principal, req domai
 		Location:     req.Location,
 		StartAt:      req.StartAt,
 		EndAt:        req.EndAt,
-		Visibility:   "public",
+		Scope:        "paroki",
 		RsvpEnabled:  req.RsvpEnabled,
 		RsvpDeadline: req.RsvpDeadline,
 		SetlistID:    req.SetlistID,
@@ -820,7 +820,7 @@ func (s *Service) enrichJadwal(ctx context.Context, p authx.Principal, events []
 			Location:          ev.Location,
 			StartAt:           ev.StartAt,
 			EndAt:             ev.EndAt,
-			Visibility:        ev.Visibility,
+			Visibility:        ev.Scope,
 			RsvpEnabled:       ev.RsvpEnabled,
 			RsvpDeadline:      ev.RsvpDeadline,
 			Status:            ev.Status,

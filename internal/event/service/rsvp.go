@@ -15,7 +15,10 @@ import (
 )
 
 func (s *Service) canCallerRSVP(ctx context.Context, p authx.Principal, ev *ent.Event) (bool, error) {
-	if ev.OrgID != nil {
+	if ev.Scope == event.ScopeOrganisasi {
+		if ev.OrgID == nil {
+			return false, nil
+		}
 		myRole, err := s.resolveMemberRole(ctx, p.UserID, *ev.OrgID)
 		if err != nil {
 			return false, err
@@ -137,7 +140,11 @@ func (s *Service) GetRSVPSummary(ctx context.Context, p authx.Principal, eventID
 		return domain.EventRSVPSummaryResponse{}, domain.ErrForbidden
 	}
 
-	counts, err := s.repo.GetRSVPSummary(ctx, p.ParokiID, eventID, ev.OrgID)
+	var summaryOrgID *uuid.UUID
+	if ev.Scope == event.ScopeOrganisasi {
+		summaryOrgID = ev.OrgID
+	}
+	counts, err := s.repo.GetRSVPSummary(ctx, p.ParokiID, eventID, summaryOrgID)
 	if err != nil {
 		return domain.EventRSVPSummaryResponse{}, err
 	}
@@ -170,8 +177,14 @@ func (s *Service) SearchRSVPs(
 		return nil, false, domain.ErrForbidden
 	}
 
-	canManage := ev.OrgID != nil
-	if ev.OrgID == nil {
+	var canManage bool
+	if ev.OrgID != nil {
+		var err error
+		canManage, err = s.isOrgAdmin(ctx, p, *ev.OrgID)
+		if err != nil {
+			return nil, false, err
+		}
+	} else {
 		isAdm, err := s.isParokiAdmin(ctx, p)
 		if err != nil {
 			return nil, false, err

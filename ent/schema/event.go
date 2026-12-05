@@ -61,7 +61,12 @@ func (Event) Fields() []ent.Field {
 		field.JSON("attachments", []EventAttachmentItem{}).Optional(),
 		field.Time("start_at"),
 		field.Time("end_at"),
-		field.Enum("visibility").Values("public", "private").Default("public"),
+		field.Enum("scope").Values("organisasi", "paroki", "terbuka").Default("paroki"),
+		field.Bool("checkin_enabled").Default(false),
+		field.Bool("require_approval").Default(true),
+		field.Int("max_capacity").Optional().Nillable(),
+		field.String("share_token").Optional().Nillable(),
+		field.Int("venue_secret_version").Default(1),
 		field.Bool("rsvp_enabled").Default(true),
 		field.Time("rsvp_deadline").Optional().Nillable(),
 		field.Enum("status").Values("scheduled", "cancelled").Default("scheduled"),
@@ -83,6 +88,10 @@ func (Event) Edges() []ent.Edge {
 	return []ent.Edge{
 		edge.To("rsvps", EventRSVP.Type).
 			Annotations(entsql.OnDelete(entsql.Cascade)),
+		edge.To("guests", EventGuest.Type).
+			Annotations(entsql.OnDelete(entsql.Cascade)),
+		edge.To("checkins", EventCheckin.Type).
+			Annotations(entsql.OnDelete(entsql.Cascade)),
 	}
 }
 
@@ -92,7 +101,8 @@ func (Event) Indexes() []ent.Index {
 		index.Fields("paroki_id", "start_at"),
 		index.Fields("paroki_id", "jenis", "start_at"),
 		index.Fields("paroki_id", "org_id", "start_at"),
-		index.Fields("paroki_id", "visibility", "status", "start_at"),
+		index.Fields("paroki_id", "scope", "status", "start_at"),
+		index.Fields("share_token").Unique().Annotations(entsql.IndexWhere("share_token IS NOT NULL AND deleted_at IS NULL")),
 		index.Fields("paroki_id", "series_id", "start_at"),
 		index.Fields("status", "start_at"),
 		index.Fields("org_id"),

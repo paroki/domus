@@ -21,6 +21,8 @@ import (
 	"github.com/paroki/domus/ent/cantussetlistitem"
 	"github.com/paroki/domus/ent/casbinrule"
 	"github.com/paroki/domus/ent/event"
+	"github.com/paroki/domus/ent/eventcheckin"
+	"github.com/paroki/domus/ent/eventguest"
 	"github.com/paroki/domus/ent/eventrsvp"
 	"github.com/paroki/domus/ent/kecamatan"
 	"github.com/paroki/domus/ent/keluarga"
@@ -79,6 +81,8 @@ const (
 	TypeCantusSetlistItem                = "CantusSetlistItem"
 	TypeCasbinRule                       = "CasbinRule"
 	TypeEvent                            = "Event"
+	TypeEventCheckin                     = "EventCheckin"
+	TypeEventGuest                       = "EventGuest"
 	TypeEventRSVP                        = "EventRSVP"
 	TypeKecamatan                        = "Kecamatan"
 	TypeKeluarga                         = "Keluarga"
@@ -8987,7 +8991,14 @@ type EventMutation struct {
 	appendattachments           []schema.EventAttachmentItem
 	start_at                    *time.Time
 	end_at                      *time.Time
-	visibility                  *event.Visibility
+	scope                       *event.Scope
+	checkin_enabled             *bool
+	require_approval            *bool
+	max_capacity                *int
+	addmax_capacity             *int
+	share_token                 *string
+	venue_secret_version        *int
+	addvenue_secret_version     *int
 	rsvp_enabled                *bool
 	rsvp_deadline               *time.Time
 	status                      *event.Status
@@ -9010,6 +9021,12 @@ type EventMutation struct {
 	rsvps                       map[uuid.UUID]struct{}
 	removedrsvps                map[uuid.UUID]struct{}
 	clearedrsvps                bool
+	guests                      map[uuid.UUID]struct{}
+	removedguests               map[uuid.UUID]struct{}
+	clearedguests               bool
+	checkins                    map[uuid.UUID]struct{}
+	removedcheckins             map[uuid.UUID]struct{}
+	clearedcheckins             bool
 	done                        bool
 	oldValue                    func(context.Context) (*Event, error)
 	predicates                  []predicate.Event
@@ -9939,40 +9956,287 @@ func (m *EventMutation) ResetEndAt() {
 	m.end_at = nil
 }
 
-// SetVisibility sets the "visibility" field.
-func (m *EventMutation) SetVisibility(e event.Visibility) {
-	m.visibility = &e
+// SetScope sets the "scope" field.
+func (m *EventMutation) SetScope(e event.Scope) {
+	m.scope = &e
 }
 
-// Visibility returns the value of the "visibility" field in the mutation.
-func (m *EventMutation) Visibility() (r event.Visibility, exists bool) {
-	v := m.visibility
+// Scope returns the value of the "scope" field in the mutation.
+func (m *EventMutation) Scope() (r event.Scope, exists bool) {
+	v := m.scope
 	if v == nil {
 		return
 	}
 	return *v, true
 }
 
-// OldVisibility returns the old "visibility" field's value of the Event entity.
+// OldScope returns the old "scope" field's value of the Event entity.
 // If the Event object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *EventMutation) OldVisibility(ctx context.Context) (v event.Visibility, err error) {
+func (m *EventMutation) OldScope(ctx context.Context) (v event.Scope, err error) {
 	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldVisibility is only allowed on UpdateOne operations")
+		return v, errors.New("OldScope is only allowed on UpdateOne operations")
 	}
 	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldVisibility requires an ID field in the mutation")
+		return v, errors.New("OldScope requires an ID field in the mutation")
 	}
 	oldValue, err := m.oldValue(ctx)
 	if err != nil {
-		return v, fmt.Errorf("querying old value for OldVisibility: %w", err)
+		return v, fmt.Errorf("querying old value for OldScope: %w", err)
 	}
-	return oldValue.Visibility, nil
+	return oldValue.Scope, nil
 }
 
-// ResetVisibility resets all changes to the "visibility" field.
-func (m *EventMutation) ResetVisibility() {
-	m.visibility = nil
+// ResetScope resets all changes to the "scope" field.
+func (m *EventMutation) ResetScope() {
+	m.scope = nil
+}
+
+// SetCheckinEnabled sets the "checkin_enabled" field.
+func (m *EventMutation) SetCheckinEnabled(b bool) {
+	m.checkin_enabled = &b
+}
+
+// CheckinEnabled returns the value of the "checkin_enabled" field in the mutation.
+func (m *EventMutation) CheckinEnabled() (r bool, exists bool) {
+	v := m.checkin_enabled
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCheckinEnabled returns the old "checkin_enabled" field's value of the Event entity.
+// If the Event object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EventMutation) OldCheckinEnabled(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCheckinEnabled is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCheckinEnabled requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCheckinEnabled: %w", err)
+	}
+	return oldValue.CheckinEnabled, nil
+}
+
+// ResetCheckinEnabled resets all changes to the "checkin_enabled" field.
+func (m *EventMutation) ResetCheckinEnabled() {
+	m.checkin_enabled = nil
+}
+
+// SetRequireApproval sets the "require_approval" field.
+func (m *EventMutation) SetRequireApproval(b bool) {
+	m.require_approval = &b
+}
+
+// RequireApproval returns the value of the "require_approval" field in the mutation.
+func (m *EventMutation) RequireApproval() (r bool, exists bool) {
+	v := m.require_approval
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRequireApproval returns the old "require_approval" field's value of the Event entity.
+// If the Event object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EventMutation) OldRequireApproval(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRequireApproval is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRequireApproval requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRequireApproval: %w", err)
+	}
+	return oldValue.RequireApproval, nil
+}
+
+// ResetRequireApproval resets all changes to the "require_approval" field.
+func (m *EventMutation) ResetRequireApproval() {
+	m.require_approval = nil
+}
+
+// SetMaxCapacity sets the "max_capacity" field.
+func (m *EventMutation) SetMaxCapacity(i int) {
+	m.max_capacity = &i
+	m.addmax_capacity = nil
+}
+
+// MaxCapacity returns the value of the "max_capacity" field in the mutation.
+func (m *EventMutation) MaxCapacity() (r int, exists bool) {
+	v := m.max_capacity
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldMaxCapacity returns the old "max_capacity" field's value of the Event entity.
+// If the Event object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EventMutation) OldMaxCapacity(ctx context.Context) (v *int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldMaxCapacity is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldMaxCapacity requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldMaxCapacity: %w", err)
+	}
+	return oldValue.MaxCapacity, nil
+}
+
+// AddMaxCapacity adds i to the "max_capacity" field.
+func (m *EventMutation) AddMaxCapacity(i int) {
+	if m.addmax_capacity != nil {
+		*m.addmax_capacity += i
+	} else {
+		m.addmax_capacity = &i
+	}
+}
+
+// AddedMaxCapacity returns the value that was added to the "max_capacity" field in this mutation.
+func (m *EventMutation) AddedMaxCapacity() (r int, exists bool) {
+	v := m.addmax_capacity
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearMaxCapacity clears the value of the "max_capacity" field.
+func (m *EventMutation) ClearMaxCapacity() {
+	m.max_capacity = nil
+	m.addmax_capacity = nil
+	m.clearedFields[event.FieldMaxCapacity] = struct{}{}
+}
+
+// MaxCapacityCleared returns if the "max_capacity" field was cleared in this mutation.
+func (m *EventMutation) MaxCapacityCleared() bool {
+	_, ok := m.clearedFields[event.FieldMaxCapacity]
+	return ok
+}
+
+// ResetMaxCapacity resets all changes to the "max_capacity" field.
+func (m *EventMutation) ResetMaxCapacity() {
+	m.max_capacity = nil
+	m.addmax_capacity = nil
+	delete(m.clearedFields, event.FieldMaxCapacity)
+}
+
+// SetShareToken sets the "share_token" field.
+func (m *EventMutation) SetShareToken(s string) {
+	m.share_token = &s
+}
+
+// ShareToken returns the value of the "share_token" field in the mutation.
+func (m *EventMutation) ShareToken() (r string, exists bool) {
+	v := m.share_token
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldShareToken returns the old "share_token" field's value of the Event entity.
+// If the Event object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EventMutation) OldShareToken(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldShareToken is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldShareToken requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldShareToken: %w", err)
+	}
+	return oldValue.ShareToken, nil
+}
+
+// ClearShareToken clears the value of the "share_token" field.
+func (m *EventMutation) ClearShareToken() {
+	m.share_token = nil
+	m.clearedFields[event.FieldShareToken] = struct{}{}
+}
+
+// ShareTokenCleared returns if the "share_token" field was cleared in this mutation.
+func (m *EventMutation) ShareTokenCleared() bool {
+	_, ok := m.clearedFields[event.FieldShareToken]
+	return ok
+}
+
+// ResetShareToken resets all changes to the "share_token" field.
+func (m *EventMutation) ResetShareToken() {
+	m.share_token = nil
+	delete(m.clearedFields, event.FieldShareToken)
+}
+
+// SetVenueSecretVersion sets the "venue_secret_version" field.
+func (m *EventMutation) SetVenueSecretVersion(i int) {
+	m.venue_secret_version = &i
+	m.addvenue_secret_version = nil
+}
+
+// VenueSecretVersion returns the value of the "venue_secret_version" field in the mutation.
+func (m *EventMutation) VenueSecretVersion() (r int, exists bool) {
+	v := m.venue_secret_version
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldVenueSecretVersion returns the old "venue_secret_version" field's value of the Event entity.
+// If the Event object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EventMutation) OldVenueSecretVersion(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldVenueSecretVersion is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldVenueSecretVersion requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldVenueSecretVersion: %w", err)
+	}
+	return oldValue.VenueSecretVersion, nil
+}
+
+// AddVenueSecretVersion adds i to the "venue_secret_version" field.
+func (m *EventMutation) AddVenueSecretVersion(i int) {
+	if m.addvenue_secret_version != nil {
+		*m.addvenue_secret_version += i
+	} else {
+		m.addvenue_secret_version = &i
+	}
+}
+
+// AddedVenueSecretVersion returns the value that was added to the "venue_secret_version" field in this mutation.
+func (m *EventMutation) AddedVenueSecretVersion() (r int, exists bool) {
+	v := m.addvenue_secret_version
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetVenueSecretVersion resets all changes to the "venue_secret_version" field.
+func (m *EventMutation) ResetVenueSecretVersion() {
+	m.venue_secret_version = nil
+	m.addvenue_secret_version = nil
 }
 
 // SetRsvpEnabled sets the "rsvp_enabled" field.
@@ -10740,6 +11004,114 @@ func (m *EventMutation) ResetRsvps() {
 	m.removedrsvps = nil
 }
 
+// AddGuestIDs adds the "guests" edge to the EventGuest entity by ids.
+func (m *EventMutation) AddGuestIDs(ids ...uuid.UUID) {
+	if m.guests == nil {
+		m.guests = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		m.guests[ids[i]] = struct{}{}
+	}
+}
+
+// ClearGuests clears the "guests" edge to the EventGuest entity.
+func (m *EventMutation) ClearGuests() {
+	m.clearedguests = true
+}
+
+// GuestsCleared reports if the "guests" edge to the EventGuest entity was cleared.
+func (m *EventMutation) GuestsCleared() bool {
+	return m.clearedguests
+}
+
+// RemoveGuestIDs removes the "guests" edge to the EventGuest entity by IDs.
+func (m *EventMutation) RemoveGuestIDs(ids ...uuid.UUID) {
+	if m.removedguests == nil {
+		m.removedguests = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		delete(m.guests, ids[i])
+		m.removedguests[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedGuests returns the removed IDs of the "guests" edge to the EventGuest entity.
+func (m *EventMutation) RemovedGuestsIDs() (ids []uuid.UUID) {
+	for id := range m.removedguests {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// GuestsIDs returns the "guests" edge IDs in the mutation.
+func (m *EventMutation) GuestsIDs() (ids []uuid.UUID) {
+	for id := range m.guests {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetGuests resets all changes to the "guests" edge.
+func (m *EventMutation) ResetGuests() {
+	m.guests = nil
+	m.clearedguests = false
+	m.removedguests = nil
+}
+
+// AddCheckinIDs adds the "checkins" edge to the EventCheckin entity by ids.
+func (m *EventMutation) AddCheckinIDs(ids ...uuid.UUID) {
+	if m.checkins == nil {
+		m.checkins = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		m.checkins[ids[i]] = struct{}{}
+	}
+}
+
+// ClearCheckins clears the "checkins" edge to the EventCheckin entity.
+func (m *EventMutation) ClearCheckins() {
+	m.clearedcheckins = true
+}
+
+// CheckinsCleared reports if the "checkins" edge to the EventCheckin entity was cleared.
+func (m *EventMutation) CheckinsCleared() bool {
+	return m.clearedcheckins
+}
+
+// RemoveCheckinIDs removes the "checkins" edge to the EventCheckin entity by IDs.
+func (m *EventMutation) RemoveCheckinIDs(ids ...uuid.UUID) {
+	if m.removedcheckins == nil {
+		m.removedcheckins = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		delete(m.checkins, ids[i])
+		m.removedcheckins[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedCheckins returns the removed IDs of the "checkins" edge to the EventCheckin entity.
+func (m *EventMutation) RemovedCheckinsIDs() (ids []uuid.UUID) {
+	for id := range m.removedcheckins {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// CheckinsIDs returns the "checkins" edge IDs in the mutation.
+func (m *EventMutation) CheckinsIDs() (ids []uuid.UUID) {
+	for id := range m.checkins {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetCheckins resets all changes to the "checkins" edge.
+func (m *EventMutation) ResetCheckins() {
+	m.checkins = nil
+	m.clearedcheckins = false
+	m.removedcheckins = nil
+}
+
 // Where appends a list predicates to the EventMutation builder.
 func (m *EventMutation) Where(ps ...predicate.Event) {
 	m.predicates = append(m.predicates, ps...)
@@ -10774,7 +11146,7 @@ func (m *EventMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *EventMutation) Fields() []string {
-	fields := make([]string, 0, 32)
+	fields := make([]string, 0, 37)
 	if m.created_at != nil {
 		fields = append(fields, event.FieldCreatedAt)
 	}
@@ -10829,8 +11201,23 @@ func (m *EventMutation) Fields() []string {
 	if m.end_at != nil {
 		fields = append(fields, event.FieldEndAt)
 	}
-	if m.visibility != nil {
-		fields = append(fields, event.FieldVisibility)
+	if m.scope != nil {
+		fields = append(fields, event.FieldScope)
+	}
+	if m.checkin_enabled != nil {
+		fields = append(fields, event.FieldCheckinEnabled)
+	}
+	if m.require_approval != nil {
+		fields = append(fields, event.FieldRequireApproval)
+	}
+	if m.max_capacity != nil {
+		fields = append(fields, event.FieldMaxCapacity)
+	}
+	if m.share_token != nil {
+		fields = append(fields, event.FieldShareToken)
+	}
+	if m.venue_secret_version != nil {
+		fields = append(fields, event.FieldVenueSecretVersion)
 	}
 	if m.rsvp_enabled != nil {
 		fields = append(fields, event.FieldRsvpEnabled)
@@ -10915,8 +11302,18 @@ func (m *EventMutation) Field(name string) (ent.Value, bool) {
 		return m.StartAt()
 	case event.FieldEndAt:
 		return m.EndAt()
-	case event.FieldVisibility:
-		return m.Visibility()
+	case event.FieldScope:
+		return m.Scope()
+	case event.FieldCheckinEnabled:
+		return m.CheckinEnabled()
+	case event.FieldRequireApproval:
+		return m.RequireApproval()
+	case event.FieldMaxCapacity:
+		return m.MaxCapacity()
+	case event.FieldShareToken:
+		return m.ShareToken()
+	case event.FieldVenueSecretVersion:
+		return m.VenueSecretVersion()
 	case event.FieldRsvpEnabled:
 		return m.RsvpEnabled()
 	case event.FieldRsvpDeadline:
@@ -10988,8 +11385,18 @@ func (m *EventMutation) OldField(ctx context.Context, name string) (ent.Value, e
 		return m.OldStartAt(ctx)
 	case event.FieldEndAt:
 		return m.OldEndAt(ctx)
-	case event.FieldVisibility:
-		return m.OldVisibility(ctx)
+	case event.FieldScope:
+		return m.OldScope(ctx)
+	case event.FieldCheckinEnabled:
+		return m.OldCheckinEnabled(ctx)
+	case event.FieldRequireApproval:
+		return m.OldRequireApproval(ctx)
+	case event.FieldMaxCapacity:
+		return m.OldMaxCapacity(ctx)
+	case event.FieldShareToken:
+		return m.OldShareToken(ctx)
+	case event.FieldVenueSecretVersion:
+		return m.OldVenueSecretVersion(ctx)
 	case event.FieldRsvpEnabled:
 		return m.OldRsvpEnabled(ctx)
 	case event.FieldRsvpDeadline:
@@ -11151,12 +11558,47 @@ func (m *EventMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetEndAt(v)
 		return nil
-	case event.FieldVisibility:
-		v, ok := value.(event.Visibility)
+	case event.FieldScope:
+		v, ok := value.(event.Scope)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
-		m.SetVisibility(v)
+		m.SetScope(v)
+		return nil
+	case event.FieldCheckinEnabled:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCheckinEnabled(v)
+		return nil
+	case event.FieldRequireApproval:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRequireApproval(v)
+		return nil
+	case event.FieldMaxCapacity:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetMaxCapacity(v)
+		return nil
+	case event.FieldShareToken:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetShareToken(v)
+		return nil
+	case event.FieldVenueSecretVersion:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetVenueSecretVersion(v)
 		return nil
 	case event.FieldRsvpEnabled:
 		v, ok := value.(bool)
@@ -11257,6 +11699,12 @@ func (m *EventMutation) SetField(name string, value ent.Value) error {
 // this mutation.
 func (m *EventMutation) AddedFields() []string {
 	var fields []string
+	if m.addmax_capacity != nil {
+		fields = append(fields, event.FieldMaxCapacity)
+	}
+	if m.addvenue_secret_version != nil {
+		fields = append(fields, event.FieldVenueSecretVersion)
+	}
 	if m.addrecurrence_interval != nil {
 		fields = append(fields, event.FieldRecurrenceInterval)
 	}
@@ -11277,6 +11725,10 @@ func (m *EventMutation) AddedFields() []string {
 // was not set, or was not defined in the schema.
 func (m *EventMutation) AddedField(name string) (ent.Value, bool) {
 	switch name {
+	case event.FieldMaxCapacity:
+		return m.AddedMaxCapacity()
+	case event.FieldVenueSecretVersion:
+		return m.AddedVenueSecretVersion()
 	case event.FieldRecurrenceInterval:
 		return m.AddedRecurrenceInterval()
 	case event.FieldRecurrenceWeekOfMonth:
@@ -11294,6 +11746,20 @@ func (m *EventMutation) AddedField(name string) (ent.Value, bool) {
 // type.
 func (m *EventMutation) AddField(name string, value ent.Value) error {
 	switch name {
+	case event.FieldMaxCapacity:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddMaxCapacity(v)
+		return nil
+	case event.FieldVenueSecretVersion:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddVenueSecretVersion(v)
+		return nil
 	case event.FieldRecurrenceInterval:
 		v, ok := value.(int)
 		if !ok {
@@ -11365,6 +11831,12 @@ func (m *EventMutation) ClearedFields() []string {
 	}
 	if m.FieldCleared(event.FieldAttachments) {
 		fields = append(fields, event.FieldAttachments)
+	}
+	if m.FieldCleared(event.FieldMaxCapacity) {
+		fields = append(fields, event.FieldMaxCapacity)
+	}
+	if m.FieldCleared(event.FieldShareToken) {
+		fields = append(fields, event.FieldShareToken)
 	}
 	if m.FieldCleared(event.FieldRsvpDeadline) {
 		fields = append(fields, event.FieldRsvpDeadline)
@@ -11448,6 +11920,12 @@ func (m *EventMutation) ClearField(name string) error {
 		return nil
 	case event.FieldAttachments:
 		m.ClearAttachments()
+		return nil
+	case event.FieldMaxCapacity:
+		m.ClearMaxCapacity()
+		return nil
+	case event.FieldShareToken:
+		m.ClearShareToken()
 		return nil
 	case event.FieldRsvpDeadline:
 		m.ClearRsvpDeadline()
@@ -11544,8 +12022,23 @@ func (m *EventMutation) ResetField(name string) error {
 	case event.FieldEndAt:
 		m.ResetEndAt()
 		return nil
-	case event.FieldVisibility:
-		m.ResetVisibility()
+	case event.FieldScope:
+		m.ResetScope()
+		return nil
+	case event.FieldCheckinEnabled:
+		m.ResetCheckinEnabled()
+		return nil
+	case event.FieldRequireApproval:
+		m.ResetRequireApproval()
+		return nil
+	case event.FieldMaxCapacity:
+		m.ResetMaxCapacity()
+		return nil
+	case event.FieldShareToken:
+		m.ResetShareToken()
+		return nil
+	case event.FieldVenueSecretVersion:
+		m.ResetVenueSecretVersion()
 		return nil
 	case event.FieldRsvpEnabled:
 		m.ResetRsvpEnabled()
@@ -11592,9 +12085,15 @@ func (m *EventMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *EventMutation) AddedEdges() []string {
-	edges := make([]string, 0, 1)
+	edges := make([]string, 0, 3)
 	if m.rsvps != nil {
 		edges = append(edges, event.EdgeRsvps)
+	}
+	if m.guests != nil {
+		edges = append(edges, event.EdgeGuests)
+	}
+	if m.checkins != nil {
+		edges = append(edges, event.EdgeCheckins)
 	}
 	return edges
 }
@@ -11609,15 +12108,33 @@ func (m *EventMutation) AddedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case event.EdgeGuests:
+		ids := make([]ent.Value, 0, len(m.guests))
+		for id := range m.guests {
+			ids = append(ids, id)
+		}
+		return ids
+	case event.EdgeCheckins:
+		ids := make([]ent.Value, 0, len(m.checkins))
+		for id := range m.checkins {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *EventMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 1)
+	edges := make([]string, 0, 3)
 	if m.removedrsvps != nil {
 		edges = append(edges, event.EdgeRsvps)
+	}
+	if m.removedguests != nil {
+		edges = append(edges, event.EdgeGuests)
+	}
+	if m.removedcheckins != nil {
+		edges = append(edges, event.EdgeCheckins)
 	}
 	return edges
 }
@@ -11632,15 +12149,33 @@ func (m *EventMutation) RemovedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case event.EdgeGuests:
+		ids := make([]ent.Value, 0, len(m.removedguests))
+		for id := range m.removedguests {
+			ids = append(ids, id)
+		}
+		return ids
+	case event.EdgeCheckins:
+		ids := make([]ent.Value, 0, len(m.removedcheckins))
+		for id := range m.removedcheckins {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *EventMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 1)
+	edges := make([]string, 0, 3)
 	if m.clearedrsvps {
 		edges = append(edges, event.EdgeRsvps)
+	}
+	if m.clearedguests {
+		edges = append(edges, event.EdgeGuests)
+	}
+	if m.clearedcheckins {
+		edges = append(edges, event.EdgeCheckins)
 	}
 	return edges
 }
@@ -11651,6 +12186,10 @@ func (m *EventMutation) EdgeCleared(name string) bool {
 	switch name {
 	case event.EdgeRsvps:
 		return m.clearedrsvps
+	case event.EdgeGuests:
+		return m.clearedguests
+	case event.EdgeCheckins:
+		return m.clearedcheckins
 	}
 	return false
 }
@@ -11670,8 +12209,2389 @@ func (m *EventMutation) ResetEdge(name string) error {
 	case event.EdgeRsvps:
 		m.ResetRsvps()
 		return nil
+	case event.EdgeGuests:
+		m.ResetGuests()
+		return nil
+	case event.EdgeCheckins:
+		m.ResetCheckins()
+		return nil
 	}
 	return fmt.Errorf("unknown Event edge %s", name)
+}
+
+// EventCheckinMutation represents an operation that mutates the EventCheckin nodes in the graph.
+type EventCheckinMutation struct {
+	config
+	op            Op
+	typ           string
+	id            *uuid.UUID
+	created_at    *time.Time
+	updated_at    *time.Time
+	created_by    *uuid.UUID
+	updated_by    *uuid.UUID
+	paroki_id     *uuid.UUID
+	user_id       *uuid.UUID
+	guest_id      *uuid.UUID
+	method        *eventcheckin.Method
+	checked_in_by *uuid.UUID
+	checked_in_at *time.Time
+	clearedFields map[string]struct{}
+	event         *uuid.UUID
+	clearedevent  bool
+	done          bool
+	oldValue      func(context.Context) (*EventCheckin, error)
+	predicates    []predicate.EventCheckin
+}
+
+var _ ent.Mutation = (*EventCheckinMutation)(nil)
+
+// eventcheckinOption allows management of the mutation configuration using functional options.
+type eventcheckinOption func(*EventCheckinMutation)
+
+// newEventCheckinMutation creates new mutation for the EventCheckin entity.
+func newEventCheckinMutation(c config, op Op, opts ...eventcheckinOption) *EventCheckinMutation {
+	m := &EventCheckinMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeEventCheckin,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withEventCheckinID sets the ID field of the mutation.
+func withEventCheckinID(id uuid.UUID) eventcheckinOption {
+	return func(m *EventCheckinMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *EventCheckin
+		)
+		m.oldValue = func(ctx context.Context) (*EventCheckin, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().EventCheckin.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withEventCheckin sets the old EventCheckin of the mutation.
+func withEventCheckin(node *EventCheckin) eventcheckinOption {
+	return func(m *EventCheckinMutation) {
+		m.oldValue = func(context.Context) (*EventCheckin, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m EventCheckinMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m EventCheckinMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of EventCheckin entities.
+func (m *EventCheckinMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *EventCheckinMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *EventCheckinMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().EventCheckin.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *EventCheckinMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *EventCheckinMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the EventCheckin entity.
+// If the EventCheckin object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EventCheckinMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *EventCheckinMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *EventCheckinMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *EventCheckinMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the EventCheckin entity.
+// If the EventCheckin object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EventCheckinMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *EventCheckinMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (m *EventCheckinMutation) SetCreatedBy(u uuid.UUID) {
+	m.created_by = &u
+}
+
+// CreatedBy returns the value of the "created_by" field in the mutation.
+func (m *EventCheckinMutation) CreatedBy() (r uuid.UUID, exists bool) {
+	v := m.created_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedBy returns the old "created_by" field's value of the EventCheckin entity.
+// If the EventCheckin object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EventCheckinMutation) OldCreatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedBy: %w", err)
+	}
+	return oldValue.CreatedBy, nil
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (m *EventCheckinMutation) ClearCreatedBy() {
+	m.created_by = nil
+	m.clearedFields[eventcheckin.FieldCreatedBy] = struct{}{}
+}
+
+// CreatedByCleared returns if the "created_by" field was cleared in this mutation.
+func (m *EventCheckinMutation) CreatedByCleared() bool {
+	_, ok := m.clearedFields[eventcheckin.FieldCreatedBy]
+	return ok
+}
+
+// ResetCreatedBy resets all changes to the "created_by" field.
+func (m *EventCheckinMutation) ResetCreatedBy() {
+	m.created_by = nil
+	delete(m.clearedFields, eventcheckin.FieldCreatedBy)
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (m *EventCheckinMutation) SetUpdatedBy(u uuid.UUID) {
+	m.updated_by = &u
+}
+
+// UpdatedBy returns the value of the "updated_by" field in the mutation.
+func (m *EventCheckinMutation) UpdatedBy() (r uuid.UUID, exists bool) {
+	v := m.updated_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedBy returns the old "updated_by" field's value of the EventCheckin entity.
+// If the EventCheckin object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EventCheckinMutation) OldUpdatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedBy: %w", err)
+	}
+	return oldValue.UpdatedBy, nil
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (m *EventCheckinMutation) ClearUpdatedBy() {
+	m.updated_by = nil
+	m.clearedFields[eventcheckin.FieldUpdatedBy] = struct{}{}
+}
+
+// UpdatedByCleared returns if the "updated_by" field was cleared in this mutation.
+func (m *EventCheckinMutation) UpdatedByCleared() bool {
+	_, ok := m.clearedFields[eventcheckin.FieldUpdatedBy]
+	return ok
+}
+
+// ResetUpdatedBy resets all changes to the "updated_by" field.
+func (m *EventCheckinMutation) ResetUpdatedBy() {
+	m.updated_by = nil
+	delete(m.clearedFields, eventcheckin.FieldUpdatedBy)
+}
+
+// SetParokiID sets the "paroki_id" field.
+func (m *EventCheckinMutation) SetParokiID(u uuid.UUID) {
+	m.paroki_id = &u
+}
+
+// ParokiID returns the value of the "paroki_id" field in the mutation.
+func (m *EventCheckinMutation) ParokiID() (r uuid.UUID, exists bool) {
+	v := m.paroki_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldParokiID returns the old "paroki_id" field's value of the EventCheckin entity.
+// If the EventCheckin object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EventCheckinMutation) OldParokiID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldParokiID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldParokiID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldParokiID: %w", err)
+	}
+	return oldValue.ParokiID, nil
+}
+
+// ResetParokiID resets all changes to the "paroki_id" field.
+func (m *EventCheckinMutation) ResetParokiID() {
+	m.paroki_id = nil
+}
+
+// SetEventID sets the "event_id" field.
+func (m *EventCheckinMutation) SetEventID(u uuid.UUID) {
+	m.event = &u
+}
+
+// EventID returns the value of the "event_id" field in the mutation.
+func (m *EventCheckinMutation) EventID() (r uuid.UUID, exists bool) {
+	v := m.event
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEventID returns the old "event_id" field's value of the EventCheckin entity.
+// If the EventCheckin object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EventCheckinMutation) OldEventID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEventID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEventID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEventID: %w", err)
+	}
+	return oldValue.EventID, nil
+}
+
+// ResetEventID resets all changes to the "event_id" field.
+func (m *EventCheckinMutation) ResetEventID() {
+	m.event = nil
+}
+
+// SetUserID sets the "user_id" field.
+func (m *EventCheckinMutation) SetUserID(u uuid.UUID) {
+	m.user_id = &u
+}
+
+// UserID returns the value of the "user_id" field in the mutation.
+func (m *EventCheckinMutation) UserID() (r uuid.UUID, exists bool) {
+	v := m.user_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUserID returns the old "user_id" field's value of the EventCheckin entity.
+// If the EventCheckin object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EventCheckinMutation) OldUserID(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUserID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUserID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUserID: %w", err)
+	}
+	return oldValue.UserID, nil
+}
+
+// ClearUserID clears the value of the "user_id" field.
+func (m *EventCheckinMutation) ClearUserID() {
+	m.user_id = nil
+	m.clearedFields[eventcheckin.FieldUserID] = struct{}{}
+}
+
+// UserIDCleared returns if the "user_id" field was cleared in this mutation.
+func (m *EventCheckinMutation) UserIDCleared() bool {
+	_, ok := m.clearedFields[eventcheckin.FieldUserID]
+	return ok
+}
+
+// ResetUserID resets all changes to the "user_id" field.
+func (m *EventCheckinMutation) ResetUserID() {
+	m.user_id = nil
+	delete(m.clearedFields, eventcheckin.FieldUserID)
+}
+
+// SetGuestID sets the "guest_id" field.
+func (m *EventCheckinMutation) SetGuestID(u uuid.UUID) {
+	m.guest_id = &u
+}
+
+// GuestID returns the value of the "guest_id" field in the mutation.
+func (m *EventCheckinMutation) GuestID() (r uuid.UUID, exists bool) {
+	v := m.guest_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldGuestID returns the old "guest_id" field's value of the EventCheckin entity.
+// If the EventCheckin object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EventCheckinMutation) OldGuestID(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldGuestID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldGuestID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldGuestID: %w", err)
+	}
+	return oldValue.GuestID, nil
+}
+
+// ClearGuestID clears the value of the "guest_id" field.
+func (m *EventCheckinMutation) ClearGuestID() {
+	m.guest_id = nil
+	m.clearedFields[eventcheckin.FieldGuestID] = struct{}{}
+}
+
+// GuestIDCleared returns if the "guest_id" field was cleared in this mutation.
+func (m *EventCheckinMutation) GuestIDCleared() bool {
+	_, ok := m.clearedFields[eventcheckin.FieldGuestID]
+	return ok
+}
+
+// ResetGuestID resets all changes to the "guest_id" field.
+func (m *EventCheckinMutation) ResetGuestID() {
+	m.guest_id = nil
+	delete(m.clearedFields, eventcheckin.FieldGuestID)
+}
+
+// SetMethod sets the "method" field.
+func (m *EventCheckinMutation) SetMethod(e eventcheckin.Method) {
+	m.method = &e
+}
+
+// Method returns the value of the "method" field in the mutation.
+func (m *EventCheckinMutation) Method() (r eventcheckin.Method, exists bool) {
+	v := m.method
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldMethod returns the old "method" field's value of the EventCheckin entity.
+// If the EventCheckin object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EventCheckinMutation) OldMethod(ctx context.Context) (v eventcheckin.Method, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldMethod is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldMethod requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldMethod: %w", err)
+	}
+	return oldValue.Method, nil
+}
+
+// ResetMethod resets all changes to the "method" field.
+func (m *EventCheckinMutation) ResetMethod() {
+	m.method = nil
+}
+
+// SetCheckedInBy sets the "checked_in_by" field.
+func (m *EventCheckinMutation) SetCheckedInBy(u uuid.UUID) {
+	m.checked_in_by = &u
+}
+
+// CheckedInBy returns the value of the "checked_in_by" field in the mutation.
+func (m *EventCheckinMutation) CheckedInBy() (r uuid.UUID, exists bool) {
+	v := m.checked_in_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCheckedInBy returns the old "checked_in_by" field's value of the EventCheckin entity.
+// If the EventCheckin object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EventCheckinMutation) OldCheckedInBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCheckedInBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCheckedInBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCheckedInBy: %w", err)
+	}
+	return oldValue.CheckedInBy, nil
+}
+
+// ClearCheckedInBy clears the value of the "checked_in_by" field.
+func (m *EventCheckinMutation) ClearCheckedInBy() {
+	m.checked_in_by = nil
+	m.clearedFields[eventcheckin.FieldCheckedInBy] = struct{}{}
+}
+
+// CheckedInByCleared returns if the "checked_in_by" field was cleared in this mutation.
+func (m *EventCheckinMutation) CheckedInByCleared() bool {
+	_, ok := m.clearedFields[eventcheckin.FieldCheckedInBy]
+	return ok
+}
+
+// ResetCheckedInBy resets all changes to the "checked_in_by" field.
+func (m *EventCheckinMutation) ResetCheckedInBy() {
+	m.checked_in_by = nil
+	delete(m.clearedFields, eventcheckin.FieldCheckedInBy)
+}
+
+// SetCheckedInAt sets the "checked_in_at" field.
+func (m *EventCheckinMutation) SetCheckedInAt(t time.Time) {
+	m.checked_in_at = &t
+}
+
+// CheckedInAt returns the value of the "checked_in_at" field in the mutation.
+func (m *EventCheckinMutation) CheckedInAt() (r time.Time, exists bool) {
+	v := m.checked_in_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCheckedInAt returns the old "checked_in_at" field's value of the EventCheckin entity.
+// If the EventCheckin object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EventCheckinMutation) OldCheckedInAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCheckedInAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCheckedInAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCheckedInAt: %w", err)
+	}
+	return oldValue.CheckedInAt, nil
+}
+
+// ResetCheckedInAt resets all changes to the "checked_in_at" field.
+func (m *EventCheckinMutation) ResetCheckedInAt() {
+	m.checked_in_at = nil
+}
+
+// ClearEvent clears the "event" edge to the Event entity.
+func (m *EventCheckinMutation) ClearEvent() {
+	m.clearedevent = true
+	m.clearedFields[eventcheckin.FieldEventID] = struct{}{}
+}
+
+// EventCleared reports if the "event" edge to the Event entity was cleared.
+func (m *EventCheckinMutation) EventCleared() bool {
+	return m.clearedevent
+}
+
+// EventIDs returns the "event" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// EventID instead. It exists only for internal usage by the builders.
+func (m *EventCheckinMutation) EventIDs() (ids []uuid.UUID) {
+	if id := m.event; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetEvent resets all changes to the "event" edge.
+func (m *EventCheckinMutation) ResetEvent() {
+	m.event = nil
+	m.clearedevent = false
+}
+
+// Where appends a list predicates to the EventCheckinMutation builder.
+func (m *EventCheckinMutation) Where(ps ...predicate.EventCheckin) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the EventCheckinMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *EventCheckinMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.EventCheckin, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *EventCheckinMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *EventCheckinMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (EventCheckin).
+func (m *EventCheckinMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *EventCheckinMutation) Fields() []string {
+	fields := make([]string, 0, 11)
+	if m.created_at != nil {
+		fields = append(fields, eventcheckin.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, eventcheckin.FieldUpdatedAt)
+	}
+	if m.created_by != nil {
+		fields = append(fields, eventcheckin.FieldCreatedBy)
+	}
+	if m.updated_by != nil {
+		fields = append(fields, eventcheckin.FieldUpdatedBy)
+	}
+	if m.paroki_id != nil {
+		fields = append(fields, eventcheckin.FieldParokiID)
+	}
+	if m.event != nil {
+		fields = append(fields, eventcheckin.FieldEventID)
+	}
+	if m.user_id != nil {
+		fields = append(fields, eventcheckin.FieldUserID)
+	}
+	if m.guest_id != nil {
+		fields = append(fields, eventcheckin.FieldGuestID)
+	}
+	if m.method != nil {
+		fields = append(fields, eventcheckin.FieldMethod)
+	}
+	if m.checked_in_by != nil {
+		fields = append(fields, eventcheckin.FieldCheckedInBy)
+	}
+	if m.checked_in_at != nil {
+		fields = append(fields, eventcheckin.FieldCheckedInAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *EventCheckinMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case eventcheckin.FieldCreatedAt:
+		return m.CreatedAt()
+	case eventcheckin.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case eventcheckin.FieldCreatedBy:
+		return m.CreatedBy()
+	case eventcheckin.FieldUpdatedBy:
+		return m.UpdatedBy()
+	case eventcheckin.FieldParokiID:
+		return m.ParokiID()
+	case eventcheckin.FieldEventID:
+		return m.EventID()
+	case eventcheckin.FieldUserID:
+		return m.UserID()
+	case eventcheckin.FieldGuestID:
+		return m.GuestID()
+	case eventcheckin.FieldMethod:
+		return m.Method()
+	case eventcheckin.FieldCheckedInBy:
+		return m.CheckedInBy()
+	case eventcheckin.FieldCheckedInAt:
+		return m.CheckedInAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *EventCheckinMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case eventcheckin.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case eventcheckin.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case eventcheckin.FieldCreatedBy:
+		return m.OldCreatedBy(ctx)
+	case eventcheckin.FieldUpdatedBy:
+		return m.OldUpdatedBy(ctx)
+	case eventcheckin.FieldParokiID:
+		return m.OldParokiID(ctx)
+	case eventcheckin.FieldEventID:
+		return m.OldEventID(ctx)
+	case eventcheckin.FieldUserID:
+		return m.OldUserID(ctx)
+	case eventcheckin.FieldGuestID:
+		return m.OldGuestID(ctx)
+	case eventcheckin.FieldMethod:
+		return m.OldMethod(ctx)
+	case eventcheckin.FieldCheckedInBy:
+		return m.OldCheckedInBy(ctx)
+	case eventcheckin.FieldCheckedInAt:
+		return m.OldCheckedInAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown EventCheckin field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *EventCheckinMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case eventcheckin.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case eventcheckin.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case eventcheckin.FieldCreatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedBy(v)
+		return nil
+	case eventcheckin.FieldUpdatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedBy(v)
+		return nil
+	case eventcheckin.FieldParokiID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetParokiID(v)
+		return nil
+	case eventcheckin.FieldEventID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEventID(v)
+		return nil
+	case eventcheckin.FieldUserID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUserID(v)
+		return nil
+	case eventcheckin.FieldGuestID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetGuestID(v)
+		return nil
+	case eventcheckin.FieldMethod:
+		v, ok := value.(eventcheckin.Method)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetMethod(v)
+		return nil
+	case eventcheckin.FieldCheckedInBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCheckedInBy(v)
+		return nil
+	case eventcheckin.FieldCheckedInAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCheckedInAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown EventCheckin field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *EventCheckinMutation) AddedFields() []string {
+	return nil
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *EventCheckinMutation) AddedField(name string) (ent.Value, bool) {
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *EventCheckinMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown EventCheckin numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *EventCheckinMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(eventcheckin.FieldCreatedBy) {
+		fields = append(fields, eventcheckin.FieldCreatedBy)
+	}
+	if m.FieldCleared(eventcheckin.FieldUpdatedBy) {
+		fields = append(fields, eventcheckin.FieldUpdatedBy)
+	}
+	if m.FieldCleared(eventcheckin.FieldUserID) {
+		fields = append(fields, eventcheckin.FieldUserID)
+	}
+	if m.FieldCleared(eventcheckin.FieldGuestID) {
+		fields = append(fields, eventcheckin.FieldGuestID)
+	}
+	if m.FieldCleared(eventcheckin.FieldCheckedInBy) {
+		fields = append(fields, eventcheckin.FieldCheckedInBy)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *EventCheckinMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *EventCheckinMutation) ClearField(name string) error {
+	switch name {
+	case eventcheckin.FieldCreatedBy:
+		m.ClearCreatedBy()
+		return nil
+	case eventcheckin.FieldUpdatedBy:
+		m.ClearUpdatedBy()
+		return nil
+	case eventcheckin.FieldUserID:
+		m.ClearUserID()
+		return nil
+	case eventcheckin.FieldGuestID:
+		m.ClearGuestID()
+		return nil
+	case eventcheckin.FieldCheckedInBy:
+		m.ClearCheckedInBy()
+		return nil
+	}
+	return fmt.Errorf("unknown EventCheckin nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *EventCheckinMutation) ResetField(name string) error {
+	switch name {
+	case eventcheckin.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case eventcheckin.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case eventcheckin.FieldCreatedBy:
+		m.ResetCreatedBy()
+		return nil
+	case eventcheckin.FieldUpdatedBy:
+		m.ResetUpdatedBy()
+		return nil
+	case eventcheckin.FieldParokiID:
+		m.ResetParokiID()
+		return nil
+	case eventcheckin.FieldEventID:
+		m.ResetEventID()
+		return nil
+	case eventcheckin.FieldUserID:
+		m.ResetUserID()
+		return nil
+	case eventcheckin.FieldGuestID:
+		m.ResetGuestID()
+		return nil
+	case eventcheckin.FieldMethod:
+		m.ResetMethod()
+		return nil
+	case eventcheckin.FieldCheckedInBy:
+		m.ResetCheckedInBy()
+		return nil
+	case eventcheckin.FieldCheckedInAt:
+		m.ResetCheckedInAt()
+		return nil
+	}
+	return fmt.Errorf("unknown EventCheckin field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *EventCheckinMutation) AddedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.event != nil {
+		edges = append(edges, eventcheckin.EdgeEvent)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *EventCheckinMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case eventcheckin.EdgeEvent:
+		if id := m.event; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *EventCheckinMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 1)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *EventCheckinMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *EventCheckinMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.clearedevent {
+		edges = append(edges, eventcheckin.EdgeEvent)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *EventCheckinMutation) EdgeCleared(name string) bool {
+	switch name {
+	case eventcheckin.EdgeEvent:
+		return m.clearedevent
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *EventCheckinMutation) ClearEdge(name string) error {
+	switch name {
+	case eventcheckin.EdgeEvent:
+		m.ClearEvent()
+		return nil
+	}
+	return fmt.Errorf("unknown EventCheckin unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *EventCheckinMutation) ResetEdge(name string) error {
+	switch name {
+	case eventcheckin.EdgeEvent:
+		m.ResetEvent()
+		return nil
+	}
+	return fmt.Errorf("unknown EventCheckin edge %s", name)
+}
+
+// EventGuestMutation represents an operation that mutates the EventGuest nodes in the graph.
+type EventGuestMutation struct {
+	config
+	op               Op
+	typ              string
+	id               *uuid.UUID
+	created_at       *time.Time
+	updated_at       *time.Time
+	created_by       *uuid.UUID
+	updated_by       *uuid.UUID
+	paroki_id        *uuid.UUID
+	name             *string
+	phone            *string
+	email            *string
+	status           *eventguest.Status
+	source           *eventguest.Source
+	ticket_code      *string
+	approved_by      *uuid.UUID
+	approved_at      *time.Time
+	last_notified_at *time.Time
+	rejection_reason *string
+	clearedFields    map[string]struct{}
+	event            *uuid.UUID
+	clearedevent     bool
+	done             bool
+	oldValue         func(context.Context) (*EventGuest, error)
+	predicates       []predicate.EventGuest
+}
+
+var _ ent.Mutation = (*EventGuestMutation)(nil)
+
+// eventguestOption allows management of the mutation configuration using functional options.
+type eventguestOption func(*EventGuestMutation)
+
+// newEventGuestMutation creates new mutation for the EventGuest entity.
+func newEventGuestMutation(c config, op Op, opts ...eventguestOption) *EventGuestMutation {
+	m := &EventGuestMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeEventGuest,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withEventGuestID sets the ID field of the mutation.
+func withEventGuestID(id uuid.UUID) eventguestOption {
+	return func(m *EventGuestMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *EventGuest
+		)
+		m.oldValue = func(ctx context.Context) (*EventGuest, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().EventGuest.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withEventGuest sets the old EventGuest of the mutation.
+func withEventGuest(node *EventGuest) eventguestOption {
+	return func(m *EventGuestMutation) {
+		m.oldValue = func(context.Context) (*EventGuest, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m EventGuestMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m EventGuestMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of EventGuest entities.
+func (m *EventGuestMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *EventGuestMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *EventGuestMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().EventGuest.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *EventGuestMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *EventGuestMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the EventGuest entity.
+// If the EventGuest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EventGuestMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *EventGuestMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *EventGuestMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *EventGuestMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the EventGuest entity.
+// If the EventGuest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EventGuestMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *EventGuestMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (m *EventGuestMutation) SetCreatedBy(u uuid.UUID) {
+	m.created_by = &u
+}
+
+// CreatedBy returns the value of the "created_by" field in the mutation.
+func (m *EventGuestMutation) CreatedBy() (r uuid.UUID, exists bool) {
+	v := m.created_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedBy returns the old "created_by" field's value of the EventGuest entity.
+// If the EventGuest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EventGuestMutation) OldCreatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedBy: %w", err)
+	}
+	return oldValue.CreatedBy, nil
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (m *EventGuestMutation) ClearCreatedBy() {
+	m.created_by = nil
+	m.clearedFields[eventguest.FieldCreatedBy] = struct{}{}
+}
+
+// CreatedByCleared returns if the "created_by" field was cleared in this mutation.
+func (m *EventGuestMutation) CreatedByCleared() bool {
+	_, ok := m.clearedFields[eventguest.FieldCreatedBy]
+	return ok
+}
+
+// ResetCreatedBy resets all changes to the "created_by" field.
+func (m *EventGuestMutation) ResetCreatedBy() {
+	m.created_by = nil
+	delete(m.clearedFields, eventguest.FieldCreatedBy)
+}
+
+// SetUpdatedBy sets the "updated_by" field.
+func (m *EventGuestMutation) SetUpdatedBy(u uuid.UUID) {
+	m.updated_by = &u
+}
+
+// UpdatedBy returns the value of the "updated_by" field in the mutation.
+func (m *EventGuestMutation) UpdatedBy() (r uuid.UUID, exists bool) {
+	v := m.updated_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedBy returns the old "updated_by" field's value of the EventGuest entity.
+// If the EventGuest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EventGuestMutation) OldUpdatedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedBy: %w", err)
+	}
+	return oldValue.UpdatedBy, nil
+}
+
+// ClearUpdatedBy clears the value of the "updated_by" field.
+func (m *EventGuestMutation) ClearUpdatedBy() {
+	m.updated_by = nil
+	m.clearedFields[eventguest.FieldUpdatedBy] = struct{}{}
+}
+
+// UpdatedByCleared returns if the "updated_by" field was cleared in this mutation.
+func (m *EventGuestMutation) UpdatedByCleared() bool {
+	_, ok := m.clearedFields[eventguest.FieldUpdatedBy]
+	return ok
+}
+
+// ResetUpdatedBy resets all changes to the "updated_by" field.
+func (m *EventGuestMutation) ResetUpdatedBy() {
+	m.updated_by = nil
+	delete(m.clearedFields, eventguest.FieldUpdatedBy)
+}
+
+// SetParokiID sets the "paroki_id" field.
+func (m *EventGuestMutation) SetParokiID(u uuid.UUID) {
+	m.paroki_id = &u
+}
+
+// ParokiID returns the value of the "paroki_id" field in the mutation.
+func (m *EventGuestMutation) ParokiID() (r uuid.UUID, exists bool) {
+	v := m.paroki_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldParokiID returns the old "paroki_id" field's value of the EventGuest entity.
+// If the EventGuest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EventGuestMutation) OldParokiID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldParokiID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldParokiID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldParokiID: %w", err)
+	}
+	return oldValue.ParokiID, nil
+}
+
+// ResetParokiID resets all changes to the "paroki_id" field.
+func (m *EventGuestMutation) ResetParokiID() {
+	m.paroki_id = nil
+}
+
+// SetEventID sets the "event_id" field.
+func (m *EventGuestMutation) SetEventID(u uuid.UUID) {
+	m.event = &u
+}
+
+// EventID returns the value of the "event_id" field in the mutation.
+func (m *EventGuestMutation) EventID() (r uuid.UUID, exists bool) {
+	v := m.event
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEventID returns the old "event_id" field's value of the EventGuest entity.
+// If the EventGuest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EventGuestMutation) OldEventID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEventID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEventID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEventID: %w", err)
+	}
+	return oldValue.EventID, nil
+}
+
+// ResetEventID resets all changes to the "event_id" field.
+func (m *EventGuestMutation) ResetEventID() {
+	m.event = nil
+}
+
+// SetName sets the "name" field.
+func (m *EventGuestMutation) SetName(s string) {
+	m.name = &s
+}
+
+// Name returns the value of the "name" field in the mutation.
+func (m *EventGuestMutation) Name() (r string, exists bool) {
+	v := m.name
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldName returns the old "name" field's value of the EventGuest entity.
+// If the EventGuest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EventGuestMutation) OldName(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldName is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldName requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldName: %w", err)
+	}
+	return oldValue.Name, nil
+}
+
+// ResetName resets all changes to the "name" field.
+func (m *EventGuestMutation) ResetName() {
+	m.name = nil
+}
+
+// SetPhone sets the "phone" field.
+func (m *EventGuestMutation) SetPhone(s string) {
+	m.phone = &s
+}
+
+// Phone returns the value of the "phone" field in the mutation.
+func (m *EventGuestMutation) Phone() (r string, exists bool) {
+	v := m.phone
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPhone returns the old "phone" field's value of the EventGuest entity.
+// If the EventGuest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EventGuestMutation) OldPhone(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPhone is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPhone requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPhone: %w", err)
+	}
+	return oldValue.Phone, nil
+}
+
+// ClearPhone clears the value of the "phone" field.
+func (m *EventGuestMutation) ClearPhone() {
+	m.phone = nil
+	m.clearedFields[eventguest.FieldPhone] = struct{}{}
+}
+
+// PhoneCleared returns if the "phone" field was cleared in this mutation.
+func (m *EventGuestMutation) PhoneCleared() bool {
+	_, ok := m.clearedFields[eventguest.FieldPhone]
+	return ok
+}
+
+// ResetPhone resets all changes to the "phone" field.
+func (m *EventGuestMutation) ResetPhone() {
+	m.phone = nil
+	delete(m.clearedFields, eventguest.FieldPhone)
+}
+
+// SetEmail sets the "email" field.
+func (m *EventGuestMutation) SetEmail(s string) {
+	m.email = &s
+}
+
+// Email returns the value of the "email" field in the mutation.
+func (m *EventGuestMutation) Email() (r string, exists bool) {
+	v := m.email
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEmail returns the old "email" field's value of the EventGuest entity.
+// If the EventGuest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EventGuestMutation) OldEmail(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEmail is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEmail requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEmail: %w", err)
+	}
+	return oldValue.Email, nil
+}
+
+// ClearEmail clears the value of the "email" field.
+func (m *EventGuestMutation) ClearEmail() {
+	m.email = nil
+	m.clearedFields[eventguest.FieldEmail] = struct{}{}
+}
+
+// EmailCleared returns if the "email" field was cleared in this mutation.
+func (m *EventGuestMutation) EmailCleared() bool {
+	_, ok := m.clearedFields[eventguest.FieldEmail]
+	return ok
+}
+
+// ResetEmail resets all changes to the "email" field.
+func (m *EventGuestMutation) ResetEmail() {
+	m.email = nil
+	delete(m.clearedFields, eventguest.FieldEmail)
+}
+
+// SetStatus sets the "status" field.
+func (m *EventGuestMutation) SetStatus(e eventguest.Status) {
+	m.status = &e
+}
+
+// Status returns the value of the "status" field in the mutation.
+func (m *EventGuestMutation) Status() (r eventguest.Status, exists bool) {
+	v := m.status
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStatus returns the old "status" field's value of the EventGuest entity.
+// If the EventGuest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EventGuestMutation) OldStatus(ctx context.Context) (v eventguest.Status, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStatus is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStatus requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStatus: %w", err)
+	}
+	return oldValue.Status, nil
+}
+
+// ResetStatus resets all changes to the "status" field.
+func (m *EventGuestMutation) ResetStatus() {
+	m.status = nil
+}
+
+// SetSource sets the "source" field.
+func (m *EventGuestMutation) SetSource(e eventguest.Source) {
+	m.source = &e
+}
+
+// Source returns the value of the "source" field in the mutation.
+func (m *EventGuestMutation) Source() (r eventguest.Source, exists bool) {
+	v := m.source
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSource returns the old "source" field's value of the EventGuest entity.
+// If the EventGuest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EventGuestMutation) OldSource(ctx context.Context) (v eventguest.Source, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSource is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSource requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSource: %w", err)
+	}
+	return oldValue.Source, nil
+}
+
+// ResetSource resets all changes to the "source" field.
+func (m *EventGuestMutation) ResetSource() {
+	m.source = nil
+}
+
+// SetTicketCode sets the "ticket_code" field.
+func (m *EventGuestMutation) SetTicketCode(s string) {
+	m.ticket_code = &s
+}
+
+// TicketCode returns the value of the "ticket_code" field in the mutation.
+func (m *EventGuestMutation) TicketCode() (r string, exists bool) {
+	v := m.ticket_code
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTicketCode returns the old "ticket_code" field's value of the EventGuest entity.
+// If the EventGuest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EventGuestMutation) OldTicketCode(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTicketCode is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTicketCode requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTicketCode: %w", err)
+	}
+	return oldValue.TicketCode, nil
+}
+
+// ResetTicketCode resets all changes to the "ticket_code" field.
+func (m *EventGuestMutation) ResetTicketCode() {
+	m.ticket_code = nil
+}
+
+// SetApprovedBy sets the "approved_by" field.
+func (m *EventGuestMutation) SetApprovedBy(u uuid.UUID) {
+	m.approved_by = &u
+}
+
+// ApprovedBy returns the value of the "approved_by" field in the mutation.
+func (m *EventGuestMutation) ApprovedBy() (r uuid.UUID, exists bool) {
+	v := m.approved_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldApprovedBy returns the old "approved_by" field's value of the EventGuest entity.
+// If the EventGuest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EventGuestMutation) OldApprovedBy(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldApprovedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldApprovedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldApprovedBy: %w", err)
+	}
+	return oldValue.ApprovedBy, nil
+}
+
+// ClearApprovedBy clears the value of the "approved_by" field.
+func (m *EventGuestMutation) ClearApprovedBy() {
+	m.approved_by = nil
+	m.clearedFields[eventguest.FieldApprovedBy] = struct{}{}
+}
+
+// ApprovedByCleared returns if the "approved_by" field was cleared in this mutation.
+func (m *EventGuestMutation) ApprovedByCleared() bool {
+	_, ok := m.clearedFields[eventguest.FieldApprovedBy]
+	return ok
+}
+
+// ResetApprovedBy resets all changes to the "approved_by" field.
+func (m *EventGuestMutation) ResetApprovedBy() {
+	m.approved_by = nil
+	delete(m.clearedFields, eventguest.FieldApprovedBy)
+}
+
+// SetApprovedAt sets the "approved_at" field.
+func (m *EventGuestMutation) SetApprovedAt(t time.Time) {
+	m.approved_at = &t
+}
+
+// ApprovedAt returns the value of the "approved_at" field in the mutation.
+func (m *EventGuestMutation) ApprovedAt() (r time.Time, exists bool) {
+	v := m.approved_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldApprovedAt returns the old "approved_at" field's value of the EventGuest entity.
+// If the EventGuest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EventGuestMutation) OldApprovedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldApprovedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldApprovedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldApprovedAt: %w", err)
+	}
+	return oldValue.ApprovedAt, nil
+}
+
+// ClearApprovedAt clears the value of the "approved_at" field.
+func (m *EventGuestMutation) ClearApprovedAt() {
+	m.approved_at = nil
+	m.clearedFields[eventguest.FieldApprovedAt] = struct{}{}
+}
+
+// ApprovedAtCleared returns if the "approved_at" field was cleared in this mutation.
+func (m *EventGuestMutation) ApprovedAtCleared() bool {
+	_, ok := m.clearedFields[eventguest.FieldApprovedAt]
+	return ok
+}
+
+// ResetApprovedAt resets all changes to the "approved_at" field.
+func (m *EventGuestMutation) ResetApprovedAt() {
+	m.approved_at = nil
+	delete(m.clearedFields, eventguest.FieldApprovedAt)
+}
+
+// SetLastNotifiedAt sets the "last_notified_at" field.
+func (m *EventGuestMutation) SetLastNotifiedAt(t time.Time) {
+	m.last_notified_at = &t
+}
+
+// LastNotifiedAt returns the value of the "last_notified_at" field in the mutation.
+func (m *EventGuestMutation) LastNotifiedAt() (r time.Time, exists bool) {
+	v := m.last_notified_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLastNotifiedAt returns the old "last_notified_at" field's value of the EventGuest entity.
+// If the EventGuest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EventGuestMutation) OldLastNotifiedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLastNotifiedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLastNotifiedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLastNotifiedAt: %w", err)
+	}
+	return oldValue.LastNotifiedAt, nil
+}
+
+// ClearLastNotifiedAt clears the value of the "last_notified_at" field.
+func (m *EventGuestMutation) ClearLastNotifiedAt() {
+	m.last_notified_at = nil
+	m.clearedFields[eventguest.FieldLastNotifiedAt] = struct{}{}
+}
+
+// LastNotifiedAtCleared returns if the "last_notified_at" field was cleared in this mutation.
+func (m *EventGuestMutation) LastNotifiedAtCleared() bool {
+	_, ok := m.clearedFields[eventguest.FieldLastNotifiedAt]
+	return ok
+}
+
+// ResetLastNotifiedAt resets all changes to the "last_notified_at" field.
+func (m *EventGuestMutation) ResetLastNotifiedAt() {
+	m.last_notified_at = nil
+	delete(m.clearedFields, eventguest.FieldLastNotifiedAt)
+}
+
+// SetRejectionReason sets the "rejection_reason" field.
+func (m *EventGuestMutation) SetRejectionReason(s string) {
+	m.rejection_reason = &s
+}
+
+// RejectionReason returns the value of the "rejection_reason" field in the mutation.
+func (m *EventGuestMutation) RejectionReason() (r string, exists bool) {
+	v := m.rejection_reason
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRejectionReason returns the old "rejection_reason" field's value of the EventGuest entity.
+// If the EventGuest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EventGuestMutation) OldRejectionReason(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRejectionReason is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRejectionReason requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRejectionReason: %w", err)
+	}
+	return oldValue.RejectionReason, nil
+}
+
+// ClearRejectionReason clears the value of the "rejection_reason" field.
+func (m *EventGuestMutation) ClearRejectionReason() {
+	m.rejection_reason = nil
+	m.clearedFields[eventguest.FieldRejectionReason] = struct{}{}
+}
+
+// RejectionReasonCleared returns if the "rejection_reason" field was cleared in this mutation.
+func (m *EventGuestMutation) RejectionReasonCleared() bool {
+	_, ok := m.clearedFields[eventguest.FieldRejectionReason]
+	return ok
+}
+
+// ResetRejectionReason resets all changes to the "rejection_reason" field.
+func (m *EventGuestMutation) ResetRejectionReason() {
+	m.rejection_reason = nil
+	delete(m.clearedFields, eventguest.FieldRejectionReason)
+}
+
+// ClearEvent clears the "event" edge to the Event entity.
+func (m *EventGuestMutation) ClearEvent() {
+	m.clearedevent = true
+	m.clearedFields[eventguest.FieldEventID] = struct{}{}
+}
+
+// EventCleared reports if the "event" edge to the Event entity was cleared.
+func (m *EventGuestMutation) EventCleared() bool {
+	return m.clearedevent
+}
+
+// EventIDs returns the "event" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// EventID instead. It exists only for internal usage by the builders.
+func (m *EventGuestMutation) EventIDs() (ids []uuid.UUID) {
+	if id := m.event; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetEvent resets all changes to the "event" edge.
+func (m *EventGuestMutation) ResetEvent() {
+	m.event = nil
+	m.clearedevent = false
+}
+
+// Where appends a list predicates to the EventGuestMutation builder.
+func (m *EventGuestMutation) Where(ps ...predicate.EventGuest) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the EventGuestMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *EventGuestMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.EventGuest, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *EventGuestMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *EventGuestMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (EventGuest).
+func (m *EventGuestMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *EventGuestMutation) Fields() []string {
+	fields := make([]string, 0, 16)
+	if m.created_at != nil {
+		fields = append(fields, eventguest.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, eventguest.FieldUpdatedAt)
+	}
+	if m.created_by != nil {
+		fields = append(fields, eventguest.FieldCreatedBy)
+	}
+	if m.updated_by != nil {
+		fields = append(fields, eventguest.FieldUpdatedBy)
+	}
+	if m.paroki_id != nil {
+		fields = append(fields, eventguest.FieldParokiID)
+	}
+	if m.event != nil {
+		fields = append(fields, eventguest.FieldEventID)
+	}
+	if m.name != nil {
+		fields = append(fields, eventguest.FieldName)
+	}
+	if m.phone != nil {
+		fields = append(fields, eventguest.FieldPhone)
+	}
+	if m.email != nil {
+		fields = append(fields, eventguest.FieldEmail)
+	}
+	if m.status != nil {
+		fields = append(fields, eventguest.FieldStatus)
+	}
+	if m.source != nil {
+		fields = append(fields, eventguest.FieldSource)
+	}
+	if m.ticket_code != nil {
+		fields = append(fields, eventguest.FieldTicketCode)
+	}
+	if m.approved_by != nil {
+		fields = append(fields, eventguest.FieldApprovedBy)
+	}
+	if m.approved_at != nil {
+		fields = append(fields, eventguest.FieldApprovedAt)
+	}
+	if m.last_notified_at != nil {
+		fields = append(fields, eventguest.FieldLastNotifiedAt)
+	}
+	if m.rejection_reason != nil {
+		fields = append(fields, eventguest.FieldRejectionReason)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *EventGuestMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case eventguest.FieldCreatedAt:
+		return m.CreatedAt()
+	case eventguest.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case eventguest.FieldCreatedBy:
+		return m.CreatedBy()
+	case eventguest.FieldUpdatedBy:
+		return m.UpdatedBy()
+	case eventguest.FieldParokiID:
+		return m.ParokiID()
+	case eventguest.FieldEventID:
+		return m.EventID()
+	case eventguest.FieldName:
+		return m.Name()
+	case eventguest.FieldPhone:
+		return m.Phone()
+	case eventguest.FieldEmail:
+		return m.Email()
+	case eventguest.FieldStatus:
+		return m.Status()
+	case eventguest.FieldSource:
+		return m.Source()
+	case eventguest.FieldTicketCode:
+		return m.TicketCode()
+	case eventguest.FieldApprovedBy:
+		return m.ApprovedBy()
+	case eventguest.FieldApprovedAt:
+		return m.ApprovedAt()
+	case eventguest.FieldLastNotifiedAt:
+		return m.LastNotifiedAt()
+	case eventguest.FieldRejectionReason:
+		return m.RejectionReason()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *EventGuestMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case eventguest.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case eventguest.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case eventguest.FieldCreatedBy:
+		return m.OldCreatedBy(ctx)
+	case eventguest.FieldUpdatedBy:
+		return m.OldUpdatedBy(ctx)
+	case eventguest.FieldParokiID:
+		return m.OldParokiID(ctx)
+	case eventguest.FieldEventID:
+		return m.OldEventID(ctx)
+	case eventguest.FieldName:
+		return m.OldName(ctx)
+	case eventguest.FieldPhone:
+		return m.OldPhone(ctx)
+	case eventguest.FieldEmail:
+		return m.OldEmail(ctx)
+	case eventguest.FieldStatus:
+		return m.OldStatus(ctx)
+	case eventguest.FieldSource:
+		return m.OldSource(ctx)
+	case eventguest.FieldTicketCode:
+		return m.OldTicketCode(ctx)
+	case eventguest.FieldApprovedBy:
+		return m.OldApprovedBy(ctx)
+	case eventguest.FieldApprovedAt:
+		return m.OldApprovedAt(ctx)
+	case eventguest.FieldLastNotifiedAt:
+		return m.OldLastNotifiedAt(ctx)
+	case eventguest.FieldRejectionReason:
+		return m.OldRejectionReason(ctx)
+	}
+	return nil, fmt.Errorf("unknown EventGuest field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *EventGuestMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case eventguest.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case eventguest.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case eventguest.FieldCreatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedBy(v)
+		return nil
+	case eventguest.FieldUpdatedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedBy(v)
+		return nil
+	case eventguest.FieldParokiID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetParokiID(v)
+		return nil
+	case eventguest.FieldEventID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEventID(v)
+		return nil
+	case eventguest.FieldName:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetName(v)
+		return nil
+	case eventguest.FieldPhone:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPhone(v)
+		return nil
+	case eventguest.FieldEmail:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEmail(v)
+		return nil
+	case eventguest.FieldStatus:
+		v, ok := value.(eventguest.Status)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStatus(v)
+		return nil
+	case eventguest.FieldSource:
+		v, ok := value.(eventguest.Source)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSource(v)
+		return nil
+	case eventguest.FieldTicketCode:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTicketCode(v)
+		return nil
+	case eventguest.FieldApprovedBy:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetApprovedBy(v)
+		return nil
+	case eventguest.FieldApprovedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetApprovedAt(v)
+		return nil
+	case eventguest.FieldLastNotifiedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLastNotifiedAt(v)
+		return nil
+	case eventguest.FieldRejectionReason:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRejectionReason(v)
+		return nil
+	}
+	return fmt.Errorf("unknown EventGuest field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *EventGuestMutation) AddedFields() []string {
+	return nil
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *EventGuestMutation) AddedField(name string) (ent.Value, bool) {
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *EventGuestMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown EventGuest numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *EventGuestMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(eventguest.FieldCreatedBy) {
+		fields = append(fields, eventguest.FieldCreatedBy)
+	}
+	if m.FieldCleared(eventguest.FieldUpdatedBy) {
+		fields = append(fields, eventguest.FieldUpdatedBy)
+	}
+	if m.FieldCleared(eventguest.FieldPhone) {
+		fields = append(fields, eventguest.FieldPhone)
+	}
+	if m.FieldCleared(eventguest.FieldEmail) {
+		fields = append(fields, eventguest.FieldEmail)
+	}
+	if m.FieldCleared(eventguest.FieldApprovedBy) {
+		fields = append(fields, eventguest.FieldApprovedBy)
+	}
+	if m.FieldCleared(eventguest.FieldApprovedAt) {
+		fields = append(fields, eventguest.FieldApprovedAt)
+	}
+	if m.FieldCleared(eventguest.FieldLastNotifiedAt) {
+		fields = append(fields, eventguest.FieldLastNotifiedAt)
+	}
+	if m.FieldCleared(eventguest.FieldRejectionReason) {
+		fields = append(fields, eventguest.FieldRejectionReason)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *EventGuestMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *EventGuestMutation) ClearField(name string) error {
+	switch name {
+	case eventguest.FieldCreatedBy:
+		m.ClearCreatedBy()
+		return nil
+	case eventguest.FieldUpdatedBy:
+		m.ClearUpdatedBy()
+		return nil
+	case eventguest.FieldPhone:
+		m.ClearPhone()
+		return nil
+	case eventguest.FieldEmail:
+		m.ClearEmail()
+		return nil
+	case eventguest.FieldApprovedBy:
+		m.ClearApprovedBy()
+		return nil
+	case eventguest.FieldApprovedAt:
+		m.ClearApprovedAt()
+		return nil
+	case eventguest.FieldLastNotifiedAt:
+		m.ClearLastNotifiedAt()
+		return nil
+	case eventguest.FieldRejectionReason:
+		m.ClearRejectionReason()
+		return nil
+	}
+	return fmt.Errorf("unknown EventGuest nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *EventGuestMutation) ResetField(name string) error {
+	switch name {
+	case eventguest.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case eventguest.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case eventguest.FieldCreatedBy:
+		m.ResetCreatedBy()
+		return nil
+	case eventguest.FieldUpdatedBy:
+		m.ResetUpdatedBy()
+		return nil
+	case eventguest.FieldParokiID:
+		m.ResetParokiID()
+		return nil
+	case eventguest.FieldEventID:
+		m.ResetEventID()
+		return nil
+	case eventguest.FieldName:
+		m.ResetName()
+		return nil
+	case eventguest.FieldPhone:
+		m.ResetPhone()
+		return nil
+	case eventguest.FieldEmail:
+		m.ResetEmail()
+		return nil
+	case eventguest.FieldStatus:
+		m.ResetStatus()
+		return nil
+	case eventguest.FieldSource:
+		m.ResetSource()
+		return nil
+	case eventguest.FieldTicketCode:
+		m.ResetTicketCode()
+		return nil
+	case eventguest.FieldApprovedBy:
+		m.ResetApprovedBy()
+		return nil
+	case eventguest.FieldApprovedAt:
+		m.ResetApprovedAt()
+		return nil
+	case eventguest.FieldLastNotifiedAt:
+		m.ResetLastNotifiedAt()
+		return nil
+	case eventguest.FieldRejectionReason:
+		m.ResetRejectionReason()
+		return nil
+	}
+	return fmt.Errorf("unknown EventGuest field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *EventGuestMutation) AddedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.event != nil {
+		edges = append(edges, eventguest.EdgeEvent)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *EventGuestMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case eventguest.EdgeEvent:
+		if id := m.event; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *EventGuestMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 1)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *EventGuestMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *EventGuestMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.clearedevent {
+		edges = append(edges, eventguest.EdgeEvent)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *EventGuestMutation) EdgeCleared(name string) bool {
+	switch name {
+	case eventguest.EdgeEvent:
+		return m.clearedevent
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *EventGuestMutation) ClearEdge(name string) error {
+	switch name {
+	case eventguest.EdgeEvent:
+		m.ClearEvent()
+		return nil
+	}
+	return fmt.Errorf("unknown EventGuest unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *EventGuestMutation) ResetEdge(name string) error {
+	switch name {
+	case eventguest.EdgeEvent:
+		m.ResetEvent()
+		return nil
+	}
+	return fmt.Errorf("unknown EventGuest edge %s", name)
 }
 
 // EventRSVPMutation represents an operation that mutates the EventRSVP nodes in the graph.

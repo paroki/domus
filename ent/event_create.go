@@ -12,6 +12,8 @@ import (
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
 	"github.com/paroki/domus/ent/event"
+	"github.com/paroki/domus/ent/eventcheckin"
+	"github.com/paroki/domus/ent/eventguest"
 	"github.com/paroki/domus/ent/eventrsvp"
 	"github.com/paroki/domus/ent/schema"
 )
@@ -235,16 +237,86 @@ func (_c *EventCreate) SetEndAt(v time.Time) *EventCreate {
 	return _c
 }
 
-// SetVisibility sets the "visibility" field.
-func (_c *EventCreate) SetVisibility(v event.Visibility) *EventCreate {
-	_c.mutation.SetVisibility(v)
+// SetScope sets the "scope" field.
+func (_c *EventCreate) SetScope(v event.Scope) *EventCreate {
+	_c.mutation.SetScope(v)
 	return _c
 }
 
-// SetNillableVisibility sets the "visibility" field if the given value is not nil.
-func (_c *EventCreate) SetNillableVisibility(v *event.Visibility) *EventCreate {
+// SetNillableScope sets the "scope" field if the given value is not nil.
+func (_c *EventCreate) SetNillableScope(v *event.Scope) *EventCreate {
 	if v != nil {
-		_c.SetVisibility(*v)
+		_c.SetScope(*v)
+	}
+	return _c
+}
+
+// SetCheckinEnabled sets the "checkin_enabled" field.
+func (_c *EventCreate) SetCheckinEnabled(v bool) *EventCreate {
+	_c.mutation.SetCheckinEnabled(v)
+	return _c
+}
+
+// SetNillableCheckinEnabled sets the "checkin_enabled" field if the given value is not nil.
+func (_c *EventCreate) SetNillableCheckinEnabled(v *bool) *EventCreate {
+	if v != nil {
+		_c.SetCheckinEnabled(*v)
+	}
+	return _c
+}
+
+// SetRequireApproval sets the "require_approval" field.
+func (_c *EventCreate) SetRequireApproval(v bool) *EventCreate {
+	_c.mutation.SetRequireApproval(v)
+	return _c
+}
+
+// SetNillableRequireApproval sets the "require_approval" field if the given value is not nil.
+func (_c *EventCreate) SetNillableRequireApproval(v *bool) *EventCreate {
+	if v != nil {
+		_c.SetRequireApproval(*v)
+	}
+	return _c
+}
+
+// SetMaxCapacity sets the "max_capacity" field.
+func (_c *EventCreate) SetMaxCapacity(v int) *EventCreate {
+	_c.mutation.SetMaxCapacity(v)
+	return _c
+}
+
+// SetNillableMaxCapacity sets the "max_capacity" field if the given value is not nil.
+func (_c *EventCreate) SetNillableMaxCapacity(v *int) *EventCreate {
+	if v != nil {
+		_c.SetMaxCapacity(*v)
+	}
+	return _c
+}
+
+// SetShareToken sets the "share_token" field.
+func (_c *EventCreate) SetShareToken(v string) *EventCreate {
+	_c.mutation.SetShareToken(v)
+	return _c
+}
+
+// SetNillableShareToken sets the "share_token" field if the given value is not nil.
+func (_c *EventCreate) SetNillableShareToken(v *string) *EventCreate {
+	if v != nil {
+		_c.SetShareToken(*v)
+	}
+	return _c
+}
+
+// SetVenueSecretVersion sets the "venue_secret_version" field.
+func (_c *EventCreate) SetVenueSecretVersion(v int) *EventCreate {
+	_c.mutation.SetVenueSecretVersion(v)
+	return _c
+}
+
+// SetNillableVenueSecretVersion sets the "venue_secret_version" field if the given value is not nil.
+func (_c *EventCreate) SetNillableVenueSecretVersion(v *int) *EventCreate {
+	if v != nil {
+		_c.SetVenueSecretVersion(*v)
 	}
 	return _c
 }
@@ -452,6 +524,36 @@ func (_c *EventCreate) AddRsvps(v ...*EventRSVP) *EventCreate {
 	return _c.AddRsvpIDs(ids...)
 }
 
+// AddGuestIDs adds the "guests" edge to the EventGuest entity by IDs.
+func (_c *EventCreate) AddGuestIDs(ids ...uuid.UUID) *EventCreate {
+	_c.mutation.AddGuestIDs(ids...)
+	return _c
+}
+
+// AddGuests adds the "guests" edges to the EventGuest entity.
+func (_c *EventCreate) AddGuests(v ...*EventGuest) *EventCreate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddGuestIDs(ids...)
+}
+
+// AddCheckinIDs adds the "checkins" edge to the EventCheckin entity by IDs.
+func (_c *EventCreate) AddCheckinIDs(ids ...uuid.UUID) *EventCreate {
+	_c.mutation.AddCheckinIDs(ids...)
+	return _c
+}
+
+// AddCheckins adds the "checkins" edges to the EventCheckin entity.
+func (_c *EventCreate) AddCheckins(v ...*EventCheckin) *EventCreate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddCheckinIDs(ids...)
+}
+
 // Mutation returns the EventMutation object of the builder.
 func (_c *EventCreate) Mutation() *EventMutation {
 	return _c.mutation
@@ -503,9 +605,21 @@ func (_c *EventCreate) defaults() error {
 		v := event.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
 	}
-	if _, ok := _c.mutation.Visibility(); !ok {
-		v := event.DefaultVisibility
-		_c.mutation.SetVisibility(v)
+	if _, ok := _c.mutation.Scope(); !ok {
+		v := event.DefaultScope
+		_c.mutation.SetScope(v)
+	}
+	if _, ok := _c.mutation.CheckinEnabled(); !ok {
+		v := event.DefaultCheckinEnabled
+		_c.mutation.SetCheckinEnabled(v)
+	}
+	if _, ok := _c.mutation.RequireApproval(); !ok {
+		v := event.DefaultRequireApproval
+		_c.mutation.SetRequireApproval(v)
+	}
+	if _, ok := _c.mutation.VenueSecretVersion(); !ok {
+		v := event.DefaultVenueSecretVersion
+		_c.mutation.SetVenueSecretVersion(v)
 	}
 	if _, ok := _c.mutation.RsvpEnabled(); !ok {
 		v := event.DefaultRsvpEnabled
@@ -550,13 +664,22 @@ func (_c *EventCreate) check() error {
 	if _, ok := _c.mutation.EndAt(); !ok {
 		return &ValidationError{Name: "end_at", err: errors.New(`ent: missing required field "Event.end_at"`)}
 	}
-	if _, ok := _c.mutation.Visibility(); !ok {
-		return &ValidationError{Name: "visibility", err: errors.New(`ent: missing required field "Event.visibility"`)}
+	if _, ok := _c.mutation.Scope(); !ok {
+		return &ValidationError{Name: "scope", err: errors.New(`ent: missing required field "Event.scope"`)}
 	}
-	if v, ok := _c.mutation.Visibility(); ok {
-		if err := event.VisibilityValidator(v); err != nil {
-			return &ValidationError{Name: "visibility", err: fmt.Errorf(`ent: validator failed for field "Event.visibility": %w`, err)}
+	if v, ok := _c.mutation.Scope(); ok {
+		if err := event.ScopeValidator(v); err != nil {
+			return &ValidationError{Name: "scope", err: fmt.Errorf(`ent: validator failed for field "Event.scope": %w`, err)}
 		}
+	}
+	if _, ok := _c.mutation.CheckinEnabled(); !ok {
+		return &ValidationError{Name: "checkin_enabled", err: errors.New(`ent: missing required field "Event.checkin_enabled"`)}
+	}
+	if _, ok := _c.mutation.RequireApproval(); !ok {
+		return &ValidationError{Name: "require_approval", err: errors.New(`ent: missing required field "Event.require_approval"`)}
+	}
+	if _, ok := _c.mutation.VenueSecretVersion(); !ok {
+		return &ValidationError{Name: "venue_secret_version", err: errors.New(`ent: missing required field "Event.venue_secret_version"`)}
 	}
 	if _, ok := _c.mutation.RsvpEnabled(); !ok {
 		return &ValidationError{Name: "rsvp_enabled", err: errors.New(`ent: missing required field "Event.rsvp_enabled"`)}
@@ -681,9 +804,29 @@ func (_c *EventCreate) createSpec() (*Event, *sqlgraph.CreateSpec) {
 		_spec.SetField(event.FieldEndAt, field.TypeTime, value)
 		_node.EndAt = value
 	}
-	if value, ok := _c.mutation.Visibility(); ok {
-		_spec.SetField(event.FieldVisibility, field.TypeEnum, value)
-		_node.Visibility = value
+	if value, ok := _c.mutation.Scope(); ok {
+		_spec.SetField(event.FieldScope, field.TypeEnum, value)
+		_node.Scope = value
+	}
+	if value, ok := _c.mutation.CheckinEnabled(); ok {
+		_spec.SetField(event.FieldCheckinEnabled, field.TypeBool, value)
+		_node.CheckinEnabled = value
+	}
+	if value, ok := _c.mutation.RequireApproval(); ok {
+		_spec.SetField(event.FieldRequireApproval, field.TypeBool, value)
+		_node.RequireApproval = value
+	}
+	if value, ok := _c.mutation.MaxCapacity(); ok {
+		_spec.SetField(event.FieldMaxCapacity, field.TypeInt, value)
+		_node.MaxCapacity = &value
+	}
+	if value, ok := _c.mutation.ShareToken(); ok {
+		_spec.SetField(event.FieldShareToken, field.TypeString, value)
+		_node.ShareToken = &value
+	}
+	if value, ok := _c.mutation.VenueSecretVersion(); ok {
+		_spec.SetField(event.FieldVenueSecretVersion, field.TypeInt, value)
+		_node.VenueSecretVersion = value
 	}
 	if value, ok := _c.mutation.RsvpEnabled(); ok {
 		_spec.SetField(event.FieldRsvpEnabled, field.TypeBool, value)
@@ -746,6 +889,38 @@ func (_c *EventCreate) createSpec() (*Event, *sqlgraph.CreateSpec) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(eventrsvp.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.GuestsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   event.GuestsTable,
+			Columns: []string{event.GuestsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(eventguest.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.CheckinsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   event.CheckinsTable,
+			Columns: []string{event.CheckinsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(eventcheckin.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {

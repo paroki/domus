@@ -117,6 +117,30 @@ func (f EventFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.EventMutation", m)
 }
 
+// The EventCheckinFunc type is an adapter to allow the use of ordinary
+// function as EventCheckin mutator.
+type EventCheckinFunc func(context.Context, *ent.EventCheckinMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f EventCheckinFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.EventCheckinMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.EventCheckinMutation", m)
+}
+
+// The EventGuestFunc type is an adapter to allow the use of ordinary
+// function as EventGuest mutator.
+type EventGuestFunc func(context.Context, *ent.EventGuestMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f EventGuestFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.EventGuestMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.EventGuestMutation", m)
+}
+
 // The EventRSVPFunc type is an adapter to allow the use of ordinary
 // function as EventRSVP mutator.
 type EventRSVPFunc func(context.Context, *ent.EventRSVPMutation) (ent.Value, error)

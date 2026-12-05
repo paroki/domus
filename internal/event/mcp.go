@@ -74,7 +74,7 @@ type MCPEvent struct {
 	StartAt               string                   `json:"startAt"`
 	EndAt                 string                   `json:"endAt"`
 	Timezone              string                   `json:"timezone"`
-	Visibility            string                   `json:"visibility"`
+	Scope                 string                   `json:"scope"`
 	RsvpEnabled           bool                     `json:"rsvpEnabled"`
 	RsvpDeadline          *string                  `json:"rsvpDeadline,omitempty"`
 	Status                string                   `json:"status"`
@@ -106,7 +106,7 @@ type EventListInput struct {
 	Jenis          string `json:"jenis,omitempty" jsonschema:"Optional event type code filter (e.g. misa, ibadat, rapat, latihan, rekoleksi, katekese, bakti-sosial, lainnya, or active event_type lookup code)"`
 	From           string `json:"from,omitempty" jsonschema:"Optional inclusive start timestamp in local wall-clock YYYY-MM-DDTHH:MM:SS, YYYY-MM-DD, or RFC3339 with explicit offset (never append Z to a local wall-clock time)"`
 	To             string `json:"to,omitempty" jsonschema:"Optional inclusive end timestamp in local wall-clock YYYY-MM-DDTHH:MM:SS, YYYY-MM-DD, or RFC3339 with explicit offset (never append Z to a local wall-clock time)"`
-	Visibility     string `json:"visibility,omitempty" jsonschema:"Optional visibility filter: public or private"`
+	Scope          string `json:"scope,omitempty" jsonschema:"Optional scope filter: organisasi, paroki, or terbuka"`
 	Status         string `json:"status,omitempty" jsonschema:"Optional status filter: scheduled or cancelled"`
 	SeriesID       string `json:"seriesId,omitempty" jsonschema:"Optional recurring series UUID filter"`
 	MyOrgsOnly     bool   `json:"myOrgsOnly,omitempty" jsonschema:"If true, restrict results to events owned by caller's organizations"`
@@ -164,7 +164,7 @@ type EventCreateInput struct {
 	Attachments  []domain.EventAttachment `json:"attachments,omitempty" jsonschema:"Optional list of up to 10 file/media attachments"`
 	StartAt      string                   `json:"startAt" jsonschema:"Start timestamp in parish local wall-clock YYYY-MM-DDTHH:MM:SS or RFC3339 with explicit offset (never append Z to a local wall-clock time)"`
 	EndAt        string                   `json:"endAt" jsonschema:"End timestamp in parish local wall-clock YYYY-MM-DDTHH:MM:SS or RFC3339 with explicit offset (never append Z to a local wall-clock time)"`
-	Visibility   string                   `json:"visibility,omitempty"`
+	Scope        string                   `json:"scope,omitempty"`
 	RsvpEnabled  *bool                    `json:"rsvpEnabled,omitempty"`
 	RsvpDeadline *string                  `json:"rsvpDeadline,omitempty" jsonschema:"Optional RSVP deadline in parish local wall-clock YYYY-MM-DDTHH:MM:SS or RFC3339 with explicit offset (never append Z to a local wall-clock time)"`
 	SetlistID    *string                  `json:"setlistId,omitempty" jsonschema:"Optional Cantus setlist UUID to attach"`
@@ -190,7 +190,7 @@ type EventUpdateInput struct {
 	Attachments       *[]domain.EventAttachment `json:"attachments,omitempty"`
 	StartAt           *string                   `json:"startAt,omitempty" jsonschema:"Start timestamp in parish local wall-clock YYYY-MM-DDTHH:MM:SS or RFC3339 with explicit offset (never append Z to a local wall-clock time)"`
 	EndAt             *string                   `json:"endAt,omitempty" jsonschema:"End timestamp in parish local wall-clock YYYY-MM-DDTHH:MM:SS or RFC3339 with explicit offset (never append Z to a local wall-clock time)"`
-	Visibility        *string                   `json:"visibility,omitempty"`
+	Scope             *string                   `json:"scope,omitempty"`
 	RsvpEnabled       *bool                     `json:"rsvpEnabled,omitempty"`
 	RsvpDeadline      *string                   `json:"rsvpDeadline,omitempty" jsonschema:"RSVP deadline in parish local wall-clock YYYY-MM-DDTHH:MM:SS or RFC3339 with explicit offset (never append Z to a local wall-clock time)"`
 	ClearRsvpDeadline *bool                     `json:"clearRsvpDeadline,omitempty"`
@@ -267,10 +267,10 @@ func (f *Feature) mcpEventList(ctx context.Context, _ *mcp.CallToolRequest, in E
 	loc := f.service.ResolveParokiLocation(ctx, p.ParokiID)
 
 	filter := &domain.EventSearchFilter{
-		UserScope:  true,
-		Jenis:      in.Jenis,
-		Visibility: in.Visibility,
-		Status:     in.Status,
+		UserScope: true,
+		Jenis:     in.Jenis,
+		Scope:     in.Scope,
+		Status:    in.Status,
 	}
 	if in.SeriesID != "" {
 		parsed, err := uuid.Parse(in.SeriesID)
@@ -426,7 +426,7 @@ func (f *Feature) mcpEventCreate(ctx context.Context, _ *mcp.CallToolRequest, in
 		Attachments:  in.Attachments,
 		StartAt:      startAt,
 		EndAt:        endAt,
-		Visibility:   in.Visibility,
+		Scope:        in.Scope,
 		RsvpEnabled:  in.RsvpEnabled,
 		RsvpDeadline: rsvpDeadline,
 		SetlistID:    setlistID,
@@ -463,7 +463,7 @@ func (f *Feature) mcpEventUpdate(ctx context.Context, _ *mcp.CallToolRequest, in
 		CoverS3Key:        in.CoverS3Key,
 		ClearCover:        in.ClearCover,
 		Attachments:       in.Attachments,
-		Visibility:        in.Visibility,
+		Scope:             in.Scope,
 		RsvpEnabled:       in.RsvpEnabled,
 		ClearRsvpDeadline: in.ClearRsvpDeadline,
 		ClearSetlistID:    in.ClearSetlistID,
@@ -709,7 +709,7 @@ func toMCPEvent(e domain.EventResponse, loc *time.Location) MCPEvent {
 		StartAt:               e.StartAt.In(loc).Format(time.RFC3339),
 		EndAt:                 e.EndAt.In(loc).Format(time.RFC3339),
 		Timezone:              loc.String(),
-		Visibility:            e.Visibility,
+		Scope:                 e.Scope,
 		RsvpEnabled:           e.RsvpEnabled,
 		RsvpDeadline:          deadline,
 		Status:                e.Status,

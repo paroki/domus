@@ -56,8 +56,18 @@ type Event struct {
 	StartAt time.Time `json:"start_at,omitempty"`
 	// EndAt holds the value of the "end_at" field.
 	EndAt time.Time `json:"end_at,omitempty"`
-	// Visibility holds the value of the "visibility" field.
-	Visibility event.Visibility `json:"visibility,omitempty"`
+	// Scope holds the value of the "scope" field.
+	Scope event.Scope `json:"scope,omitempty"`
+	// CheckinEnabled holds the value of the "checkin_enabled" field.
+	CheckinEnabled bool `json:"checkin_enabled,omitempty"`
+	// RequireApproval holds the value of the "require_approval" field.
+	RequireApproval bool `json:"require_approval,omitempty"`
+	// MaxCapacity holds the value of the "max_capacity" field.
+	MaxCapacity *int `json:"max_capacity,omitempty"`
+	// ShareToken holds the value of the "share_token" field.
+	ShareToken *string `json:"share_token,omitempty"`
+	// VenueSecretVersion holds the value of the "venue_secret_version" field.
+	VenueSecretVersion int `json:"venue_secret_version,omitempty"`
 	// RsvpEnabled holds the value of the "rsvp_enabled" field.
 	RsvpEnabled bool `json:"rsvp_enabled,omitempty"`
 	// RsvpDeadline holds the value of the "rsvp_deadline" field.
@@ -94,9 +104,13 @@ type Event struct {
 type EventEdges struct {
 	// Rsvps holds the value of the rsvps edge.
 	Rsvps []*EventRSVP `json:"rsvps,omitempty"`
+	// Guests holds the value of the guests edge.
+	Guests []*EventGuest `json:"guests,omitempty"`
+	// Checkins holds the value of the checkins edge.
+	Checkins []*EventCheckin `json:"checkins,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [1]bool
+	loadedTypes [3]bool
 }
 
 // RsvpsOrErr returns the Rsvps value or an error if the edge
@@ -108,6 +122,24 @@ func (e EventEdges) RsvpsOrErr() ([]*EventRSVP, error) {
 	return nil, &NotLoadedError{edge: "rsvps"}
 }
 
+// GuestsOrErr returns the Guests value or an error if the edge
+// was not loaded in eager-loading.
+func (e EventEdges) GuestsOrErr() ([]*EventGuest, error) {
+	if e.loadedTypes[1] {
+		return e.Guests, nil
+	}
+	return nil, &NotLoadedError{edge: "guests"}
+}
+
+// CheckinsOrErr returns the Checkins value or an error if the edge
+// was not loaded in eager-loading.
+func (e EventEdges) CheckinsOrErr() ([]*EventCheckin, error) {
+	if e.loadedTypes[2] {
+		return e.Checkins, nil
+	}
+	return nil, &NotLoadedError{edge: "checkins"}
+}
+
 // scanValues returns the types for scanning values from sql.Rows.
 func (*Event) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
@@ -117,11 +149,11 @@ func (*Event) scanValues(columns []string) ([]any, error) {
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
 		case event.FieldAttachments, event.FieldRecurrenceByWeekday:
 			values[i] = new([]byte)
-		case event.FieldRsvpEnabled:
+		case event.FieldCheckinEnabled, event.FieldRequireApproval, event.FieldRsvpEnabled:
 			values[i] = new(sql.NullBool)
-		case event.FieldRecurrenceInterval, event.FieldRecurrenceWeekOfMonth, event.FieldSeriesIndex, event.FieldSeriesCount:
+		case event.FieldMaxCapacity, event.FieldVenueSecretVersion, event.FieldRecurrenceInterval, event.FieldRecurrenceWeekOfMonth, event.FieldSeriesIndex, event.FieldSeriesCount:
 			values[i] = new(sql.NullInt64)
-		case event.FieldTitle, event.FieldJenis, event.FieldDescription, event.FieldNote, event.FieldLocation, event.FieldLocationURL, event.FieldCoverURL, event.FieldCoverS3Key, event.FieldVisibility, event.FieldStatus, event.FieldRecurrenceFreq:
+		case event.FieldTitle, event.FieldJenis, event.FieldDescription, event.FieldNote, event.FieldLocation, event.FieldLocationURL, event.FieldCoverURL, event.FieldCoverS3Key, event.FieldScope, event.FieldShareToken, event.FieldStatus, event.FieldRecurrenceFreq:
 			values[i] = new(sql.NullString)
 		case event.FieldCreatedAt, event.FieldUpdatedAt, event.FieldDeletedAt, event.FieldStartAt, event.FieldEndAt, event.FieldRsvpDeadline, event.FieldRecurrenceUntil:
 			values[i] = new(sql.NullTime)
@@ -269,11 +301,43 @@ func (_m *Event) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.EndAt = value.Time
 			}
-		case event.FieldVisibility:
+		case event.FieldScope:
 			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field visibility", values[i])
+				return fmt.Errorf("unexpected type %T for field scope", values[i])
 			} else if value.Valid {
-				_m.Visibility = event.Visibility(value.String)
+				_m.Scope = event.Scope(value.String)
+			}
+		case event.FieldCheckinEnabled:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field checkin_enabled", values[i])
+			} else if value.Valid {
+				_m.CheckinEnabled = value.Bool
+			}
+		case event.FieldRequireApproval:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field require_approval", values[i])
+			} else if value.Valid {
+				_m.RequireApproval = value.Bool
+			}
+		case event.FieldMaxCapacity:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field max_capacity", values[i])
+			} else if value.Valid {
+				_m.MaxCapacity = new(int)
+				*_m.MaxCapacity = int(value.Int64)
+			}
+		case event.FieldShareToken:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field share_token", values[i])
+			} else if value.Valid {
+				_m.ShareToken = new(string)
+				*_m.ShareToken = value.String
+			}
+		case event.FieldVenueSecretVersion:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field venue_secret_version", values[i])
+			} else if value.Valid {
+				_m.VenueSecretVersion = int(value.Int64)
 			}
 		case event.FieldRsvpEnabled:
 			if value, ok := values[i].(*sql.NullBool); !ok {
@@ -383,6 +447,16 @@ func (_m *Event) QueryRsvps() *EventRSVPQuery {
 	return NewEventClient(_m.config).QueryRsvps(_m)
 }
 
+// QueryGuests queries the "guests" edge of the Event entity.
+func (_m *Event) QueryGuests() *EventGuestQuery {
+	return NewEventClient(_m.config).QueryGuests(_m)
+}
+
+// QueryCheckins queries the "checkins" edge of the Event entity.
+func (_m *Event) QueryCheckins() *EventCheckinQuery {
+	return NewEventClient(_m.config).QueryCheckins(_m)
+}
+
 // Update returns a builder for updating this Event.
 // Note that you need to call Event.Unwrap() before calling this method if this Event
 // was returned from a transaction, and the transaction was committed or rolled back.
@@ -482,8 +556,27 @@ func (_m *Event) String() string {
 	builder.WriteString("end_at=")
 	builder.WriteString(_m.EndAt.Format(time.ANSIC))
 	builder.WriteString(", ")
-	builder.WriteString("visibility=")
-	builder.WriteString(fmt.Sprintf("%v", _m.Visibility))
+	builder.WriteString("scope=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Scope))
+	builder.WriteString(", ")
+	builder.WriteString("checkin_enabled=")
+	builder.WriteString(fmt.Sprintf("%v", _m.CheckinEnabled))
+	builder.WriteString(", ")
+	builder.WriteString("require_approval=")
+	builder.WriteString(fmt.Sprintf("%v", _m.RequireApproval))
+	builder.WriteString(", ")
+	if v := _m.MaxCapacity; v != nil {
+		builder.WriteString("max_capacity=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.ShareToken; v != nil {
+		builder.WriteString("share_token=")
+		builder.WriteString(*v)
+	}
+	builder.WriteString(", ")
+	builder.WriteString("venue_secret_version=")
+	builder.WriteString(fmt.Sprintf("%v", _m.VenueSecretVersion))
 	builder.WriteString(", ")
 	builder.WriteString("rsvp_enabled=")
 	builder.WriteString(fmt.Sprintf("%v", _m.RsvpEnabled))

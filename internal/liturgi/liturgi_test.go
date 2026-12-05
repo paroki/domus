@@ -82,8 +82,8 @@ func (s *LiturgiFeatureSuite) SetupTest() {
 		InviteMaxTTL:     168 * time.Hour,
 	}
 	eventCfg := event.Config{
-		DefaultVisibility: "public",
-		RSVPGracePeriod:   30 * time.Minute,
+		DefaultScope:    "paroki",
+		RSVPGracePeriod: 30 * time.Minute,
 	}
 
 	s.userFeature = user.New(s.client, s.enforcer, userCfg, slog.New(slog.DiscardHandler), user.WithOTPSender(s.sender))
@@ -373,7 +373,7 @@ func (s *LiturgiFeatureSuite) TestSchedules_CRUD_SearchFilters_AndEventRSVPCompa
 	s.Created()
 	sched := testutil.DecodeAs[domain.LiturgiJadwalResponse](s).Data
 	s.Equal("Misa Minggu Pagi", sched.Title)
-	s.Equal("public", sched.Visibility)
+	s.Equal("paroki", sched.Visibility)
 	s.True(sched.RsvpEnabled)
 	s.Equal("scheduled", sched.Status)
 	s.True(sched.CanManageSchedule)

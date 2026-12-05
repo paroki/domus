@@ -2,6 +2,8 @@ package service
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/base64"
 	"errors"
 	"fmt"
 	"regexp"
@@ -63,7 +65,7 @@ func (s *Service) SearchEvents(
 	if req.Filter != nil {
 		in.OrgID = req.Filter.OrgID
 		in.Jenis = strings.ToLower(strings.TrimSpace(req.Filter.Jenis))
-		in.Visibility = req.Filter.Visibility
+		in.Scope = req.Filter.Scope
 		in.Status = req.Filter.Status
 		in.From = req.Filter.From
 		in.To = req.Filter.To
@@ -115,7 +117,7 @@ func (s *Service) SearchEvents(
 	for _, row := range rows {
 		var info OrgInfo
 		var myRole *string
-		var canManage, canRsvp bool
+		var canManage, canScanCheckin, canRsvp bool
 
 		if row.OrgID != nil {
 			orgID := *row.OrgID
@@ -140,18 +142,28 @@ func (s *Service) SearchEvents(
 				roleCache[orgID] = myRole
 			}
 			canManage = myRole != nil && *myRole == "admin"
-			canRsvp = myRole != nil
+			canScanCheckin = myRole != nil
+			if row.Scope == event.ScopeOrganisasi {
+				canRsvp = myRole != nil
+			} else {
+				canRsvp = isParokiMem || isParokiAdm
+			}
 		} else {
 			canManage = isParokiAdm || (isLiturgiAdm && isMisaJenis(row.Jenis))
+			canScanCheckin = canManage
 			canRsvp = isParokiMem || isParokiAdm
 		}
 
 		if canRsvp {
-			rsvpEventOrgMap[row.ID] = row.OrgID
+			if row.Scope == event.ScopeOrganisasi {
+				rsvpEventOrgMap[row.ID] = row.OrgID
+			} else {
+				rsvpEventOrgMap[row.ID] = nil
+			}
 			rsvpEventIDs = append(rsvpEventIDs, row.ID)
 		}
 
-		out = append(out, s.toEventResponse(row, info, myRole, canManage, canRsvp, now))
+		out = append(out, s.toEventResponse(row, info, myRole, canManage, canScanCheckin, canRsvp, now))
 	}
 
 	s.populateSetlistTitles(ctx, p.ParokiID, out)
@@ -207,7 +219,7 @@ func (s *Service) SearchEvents(
 	return out, hasMore, nil
 }
 
-// GetEvent returns a single non-deleted Event in the caller's active paroki, enforcing private visibility.
+// GetEvent returns a single non-deleted Event in the caller's active paroki, enforcing scope access.
 func (s *Service) GetEvent(ctx context.Context, p authx.Principal, eventID uuid.UUID) (domain.EventResponse, error) {
 	row, err := s.repo.FindEventInParoki(ctx, p.ParokiID, eventID)
 	if ent.IsNotFound(err) {
@@ -219,7 +231,7 @@ func (s *Service) GetEvent(ctx context.Context, p authx.Principal, eventID uuid.
 
 	var info OrgInfo
 	var myRole *string
-	var canManage, canRsvp bool
+	var canManage, canScanCheckin, canRsvp bool
 
 	if row.OrgID != nil {
 		orgID := *row.OrgID
@@ -227,7 +239,7 @@ func (s *Service) GetEvent(ctx context.Context, p authx.Principal, eventID uuid.
 		if err != nil {
 			return domain.EventResponse{}, err
 		}
-		if row.Visibility == event.VisibilityPrivate && myRole == nil {
+		if row.Scope == event.ScopeOrganisasi && myRole == nil {
 			return domain.EventResponse{}, domain.ErrForbidden
 		}
 		fetched, err := s.orgs.GetOrganization(ctx, p.ParokiID, orgID)
@@ -236,7 +248,15 @@ func (s *Service) GetEvent(ctx context.Context, p authx.Principal, eventID uuid.
 		}
 		info = *fetched
 		canManage = myRole != nil && *myRole == "admin"
-		canRsvp = myRole != nil
+		canScanCheckin = myRole != nil
+		if row.Scope == event.ScopeOrganisasi {
+			canRsvp = myRole != nil
+		} else {
+			canRsvp, err = s.isParokiMemberOrAdmin(ctx, p)
+			if err != nil {
+				return domain.EventResponse{}, err
+			}
+		}
 	} else {
 		isParokiAdm, err := s.isParokiAdmin(ctx, p)
 		if err != nil {
@@ -254,16 +274,31 @@ func (s *Service) GetEvent(ctx context.Context, p authx.Principal, eventID uuid.
 			}
 		}
 		canManage = isParokiAdm || (isLiturgiAdm && isMisaJenis(row.Jenis))
+		canScanCheckin = canManage
 		canRsvp = isParokiMem || isParokiAdm
 	}
 
-	res := s.toEventResponse(row, info, myRole, canManage, canRsvp, time.Now().UTC())
+	res := s.toEventResponse(row, info, myRole, canManage, canScanCheckin, canRsvp, time.Now().UTC())
+	committedCount, err := s.repo.CountCommitted(ctx, row.ID)
+	if err != nil {
+		return domain.EventResponse{}, err
+	}
+	checkedInCount, err := s.repo.CountCheckins(ctx, row.ID)
+	if err != nil {
+		return domain.EventResponse{}, err
+	}
+	res.CommittedCount = committedCount
+	res.CheckedInCount = checkedInCount
 	s.populateSetlistTitle(ctx, p.ParokiID, &res)
 	if err := s.populateEventPlace(ctx, p, &res); err != nil {
 		return domain.EventResponse{}, err
 	}
 	if canRsvp {
-		counts, err := s.repo.GetRSVPSummary(ctx, p.ParokiID, row.ID, row.OrgID)
+		var summaryOrgID *uuid.UUID
+		if row.Scope == event.ScopeOrganisasi {
+			summaryOrgID = row.OrgID
+		}
+		counts, err := s.repo.GetRSVPSummary(ctx, p.ParokiID, row.ID, summaryOrgID)
 		if err != nil {
 			return domain.EventResponse{}, err
 		}
@@ -360,14 +395,28 @@ func (s *Service) CreateEvent(ctx context.Context, p authx.Principal, req domain
 		return domain.EventResponse{}, err
 	}
 
-	vis := event.Visibility(s.cfg.DefaultVisibility)
-	if req.Visibility != "" {
-		vis = event.Visibility(req.Visibility)
+	scope := event.Scope(s.cfg.DefaultScope)
+	if req.Scope != "" {
+		scope = event.Scope(req.Scope)
 	}
-	if orgID == nil {
-		if req.Visibility == string(event.VisibilityPrivate) || vis != event.VisibilityPublic {
-			return domain.EventResponse{}, domain.ValidationError("visibility", "PAROKI_EVENT_PUBLIC_ONLY", "Parish-level events must have public visibility.")
+	if orgID == nil && scope == event.ScopeOrganisasi {
+		return domain.EventResponse{}, domain.ValidationError("scope", "ORG_REQUIRED_FOR_ORGANISASI_SCOPE", "Parish-level events cannot use organisasi scope.")
+	}
+
+	checkinEnabled := false
+	if req.CheckinEnabled != nil {
+		checkinEnabled = *req.CheckinEnabled
+	}
+	requireApproval := true
+	if req.RequireApproval != nil {
+		requireApproval = *req.RequireApproval
+	}
+	var maxCapacity *int
+	if req.MaxCapacity != nil {
+		if *req.MaxCapacity < 1 {
+			return domain.EventResponse{}, domain.ValidationError("maxCapacity", "MIN", "Max capacity must be at least 1.")
 		}
+		maxCapacity = req.MaxCapacity
 	}
 
 	rsvpEnabled := true
@@ -405,7 +454,7 @@ func (s *Service) CreateEvent(ctx context.Context, p authx.Principal, req domain
 	var placeID *uuid.UUID
 	var attachedPlace *PlaceInfo
 	if req.PlaceID != nil && *req.PlaceID != uuid.Nil {
-		attachedPlace, err = s.validateEventPlace(ctx, p, *req.PlaceID, orgID, vis, false)
+		attachedPlace, err = s.validateEventPlace(ctx, p, *req.PlaceID, orgID, scope, false)
 		if err != nil {
 			return domain.EventResponse{}, err
 		}
@@ -424,34 +473,45 @@ func (s *Service) CreateEvent(ctx context.Context, p authx.Principal, req domain
 	}
 
 	baseInput := repo.CreateEventInput{
-		ParokiID:     p.ParokiID,
-		OrgID:        orgID,
-		CreatedBy:    p.UserID,
-		Title:        title,
-		Jenis:        jenis,
-		Description:  trimOptString(req.Description),
-		Note:         trimOptString(req.Note),
-		Location:     location,
-		LocationURL:  locationURL,
-		PlaceID:      placeID,
-		CoverURL:     coverURL,
-		CoverS3Key:   coverS3Key,
-		Attachments:  attachments,
-		StartAt:      startAt,
-		EndAt:        endAt,
-		Visibility:   vis,
-		RsvpEnabled:  rsvpEnabled,
-		RsvpDeadline: rsvpDeadline,
-		SetlistID:    req.SetlistID,
+		ParokiID:           p.ParokiID,
+		OrgID:              orgID,
+		CreatedBy:          p.UserID,
+		Title:              title,
+		Jenis:              jenis,
+		Description:        trimOptString(req.Description),
+		Note:               trimOptString(req.Note),
+		Location:           location,
+		LocationURL:        locationURL,
+		PlaceID:            placeID,
+		CoverURL:           coverURL,
+		CoverS3Key:         coverS3Key,
+		Attachments:        attachments,
+		StartAt:            startAt,
+		EndAt:              endAt,
+		Scope:              scope,
+		CheckinEnabled:     checkinEnabled,
+		RequireApproval:    requireApproval,
+		MaxCapacity:        maxCapacity,
+		VenueSecretVersion: 1,
+		RsvpEnabled:        rsvpEnabled,
+		RsvpDeadline:       rsvpDeadline,
+		SetlistID:          req.SetlistID,
 	}
 
 	if req.Recurrence == nil {
+		if shouldHaveShareToken(scope, checkinEnabled) {
+			tok, err := generateShareToken()
+			if err != nil {
+				return domain.EventResponse{}, err
+			}
+			baseInput.ShareToken = &tok
+		}
 		created, err := s.repo.CreateEvent(ctx, baseInput)
 		if err != nil {
 			return domain.EventResponse{}, err
 		}
 		s.notifyEventCreated(ctx, p.UserID, created)
-		res := s.toEventResponse(created, info, myRole, true, canRsvp, time.Now().UTC())
+		res := s.toEventResponse(created, info, myRole, true, true, canRsvp, time.Now().UTC())
 		res.SetlistTitle = setlistTitle
 		if attachedPlace != nil {
 			res.Place = toEventPlaceSummary(attachedPlace)
@@ -464,13 +524,22 @@ func (s *Service) CreateEvent(ctx context.Context, p authx.Principal, req domain
 	if err != nil {
 		return domain.EventResponse{}, err
 	}
+	if shouldHaveShareToken(scope, checkinEnabled) {
+		for i := range inputs {
+			tok, err := generateShareToken()
+			if err != nil {
+				return domain.EventResponse{}, err
+			}
+			inputs[i].ShareToken = &tok
+		}
+	}
 	createdRows, err := s.repo.CreateEventsBulk(ctx, inputs)
 	if err != nil {
 		return domain.EventResponse{}, err
 	}
 	s.notifyEventCreated(ctx, p.UserID, createdRows[0])
 
-	res := s.toEventResponse(createdRows[0], info, myRole, true, canRsvp, time.Now().UTC())
+	res := s.toEventResponse(createdRows[0], info, myRole, true, true, canRsvp, time.Now().UTC())
 	res.SetlistTitle = setlistTitle
 	if attachedPlace != nil {
 		res.Place = toEventPlaceSummary(attachedPlace)
@@ -520,19 +589,32 @@ func (s *Service) UpdateEvent(ctx context.Context, p authx.Principal, eventID uu
 				return domain.EventResponse{}, domain.ErrForbidden
 			}
 		}
-		if req.Visibility != nil && *req.Visibility != string(event.VisibilityPublic) {
-			return domain.EventResponse{}, domain.ValidationError("visibility", "PAROKI_EVENT_PUBLIC_ONLY", "Parish-level events must have public visibility.")
+		if existing.OrgID == nil && req.Scope != nil && *req.Scope == string(event.ScopeOrganisasi) {
+			return domain.EventResponse{}, domain.ValidationError("scope", "ORG_REQUIRED_FOR_ORGANISASI_SCOPE", "Parish-level events cannot use organisasi scope.")
 		}
 	}
 
 	if req.PlaceID != nil && req.ClearPlaceID != nil && *req.ClearPlaceID {
 		return domain.EventResponse{}, domain.ValidationError("placeId", "CONFLICTING_PLACE_UPDATE", "Cannot specify both placeId and clearPlaceId.")
 	}
+	if req.MaxCapacity != nil && req.ClearMaxCapacity != nil && *req.ClearMaxCapacity {
+		return domain.EventResponse{}, domain.ValidationError("maxCapacity", "CONFLICTING_CAPACITY_UPDATE", "Cannot specify both maxCapacity and clearMaxCapacity.")
+	}
+	if req.MaxCapacity != nil && *req.MaxCapacity < 1 {
+		return domain.EventResponse{}, domain.ValidationError("maxCapacity", "MIN", "Max capacity must be at least 1.")
+	}
 
 	in := repo.UpdateEventInput{
-		Description: trimOptString(req.Description),
-		Location:    trimOptString(req.Location),
-		RsvpEnabled: req.RsvpEnabled,
+		Description:     trimOptString(req.Description),
+		Location:        trimOptString(req.Location),
+		CheckinEnabled:  req.CheckinEnabled,
+		RequireApproval: req.RequireApproval,
+		RsvpEnabled:     req.RsvpEnabled,
+	}
+	if req.ClearMaxCapacity != nil && *req.ClearMaxCapacity {
+		in.ClearMaxCapacity = true
+	} else if req.MaxCapacity != nil {
+		in.MaxCapacity = req.MaxCapacity
 	}
 	if req.ClearNote != nil && *req.ClearNote {
 		in.ClearNote = true
@@ -589,9 +671,9 @@ func (s *Service) UpdateEvent(ctx context.Context, p authx.Principal, eventID uu
 		}
 		in.Title = &title
 	}
-	if req.Visibility != nil {
-		v := event.Visibility(*req.Visibility)
-		in.Visibility = &v
+	if req.Scope != nil {
+		sc := event.Scope(*req.Scope)
+		in.Scope = &sc
 	}
 	if req.Status != nil {
 		st := event.Status(*req.Status)
@@ -638,9 +720,13 @@ func (s *Service) UpdateEvent(ctx context.Context, p authx.Principal, eventID uu
 		return domain.EventResponse{}, err
 	}
 
-	effVis := existing.Visibility
-	if in.Visibility != nil {
-		effVis = *in.Visibility
+	effScope := existing.Scope
+	if in.Scope != nil {
+		effScope = *in.Scope
+	}
+	effCheckinEnabled := existing.CheckinEnabled
+	if in.CheckinEnabled != nil {
+		effCheckinEnabled = *in.CheckinEnabled
 	}
 
 	clearPlaceID := req.ClearPlaceID != nil && *req.ClearPlaceID
@@ -649,7 +735,7 @@ func (s *Service) UpdateEvent(ctx context.Context, p authx.Principal, eventID uu
 		in.ClearPlaceID = true
 	} else if req.PlaceID != nil && *req.PlaceID != uuid.Nil {
 		samePlace := existing.PlaceID != nil && *existing.PlaceID == *req.PlaceID
-		attachedPlace, err = s.validateEventPlace(ctx, p, *req.PlaceID, existing.OrgID, effVis, samePlace)
+		attachedPlace, err = s.validateEventPlace(ctx, p, *req.PlaceID, existing.OrgID, effScope, samePlace)
 		if err != nil {
 			return domain.EventResponse{}, err
 		}
@@ -665,7 +751,14 @@ func (s *Service) UpdateEvent(ctx context.Context, p authx.Principal, eventID uu
 			return domain.EventResponse{}, err
 		}
 	} else {
-		if !clearPlaceID && in.PlaceID == nil && effVis == event.VisibilityPublic && existing.PlaceID != nil && *existing.PlaceID != uuid.Nil {
+		if existing.ShareToken == nil && shouldHaveShareToken(effScope, effCheckinEnabled) {
+			tok, err := generateShareToken()
+			if err != nil {
+				return domain.EventResponse{}, err
+			}
+			in.ShareToken = &tok
+		}
+		if !clearPlaceID && in.PlaceID == nil && effScope != event.ScopeOrganisasi && existing.PlaceID != nil && *existing.PlaceID != uuid.Nil {
 			if err := s.validateExistingPlaceForPublicVisibility(ctx, p, *existing.PlaceID); err != nil {
 				return domain.EventResponse{}, err
 			}
@@ -704,7 +797,7 @@ func (s *Service) UpdateEvent(ctx context.Context, p authx.Principal, eventID uu
 		info = *fetched
 	}
 
-	res := s.toEventResponse(updated, info, myRole, true, true, time.Now().UTC())
+	res := s.toEventResponse(updated, info, myRole, true, true, true, time.Now().UTC())
 	s.populateSetlistTitle(ctx, p.ParokiID, &res)
 	if err := s.populateEventPlace(ctx, p, &res); err != nil {
 		return domain.EventResponse{}, err
@@ -814,7 +907,7 @@ func (s *Service) resolveMemberRole(ctx context.Context, userID, orgID uuid.UUID
 	return nil, nil
 }
 
-func (s *Service) toEventResponse(row *ent.Event, info OrgInfo, myRole *string, canManage, canRsvp bool, now time.Time) domain.EventResponse {
+func (s *Service) toEventResponse(row *ent.Event, info OrgInfo, myRole *string, canManage, canScanCheckin, canRsvp bool, now time.Time) domain.EventResponse {
 	cutoff := row.StartAt.UTC().Add(s.cfg.RSVPGracePeriod)
 	if row.RsvpDeadline != nil {
 		cutoff = row.RsvpDeadline.UTC()
@@ -875,6 +968,11 @@ func (s *Service) toEventResponse(row *ent.Event, info OrgInfo, myRole *string, 
 		}
 	}
 
+	var shareToken *string
+	if shouldHaveShareToken(row.Scope, row.CheckinEnabled) {
+		shareToken = row.ShareToken
+	}
+
 	return domain.EventResponse{
 		ID:                    row.ID,
 		ParokiID:              row.ParokiID,
@@ -895,7 +993,11 @@ func (s *Service) toEventResponse(row *ent.Event, info OrgInfo, myRole *string, 
 		Attachments:           attachments,
 		StartAt:               row.StartAt.UTC(),
 		EndAt:                 row.EndAt.UTC(),
-		Visibility:            string(row.Visibility),
+		Scope:                 string(row.Scope),
+		CheckinEnabled:        row.CheckinEnabled,
+		RequireApproval:       row.RequireApproval,
+		MaxCapacity:           row.MaxCapacity,
+		ShareToken:            shareToken,
 		RsvpEnabled:           row.RsvpEnabled,
 		RsvpDeadline:          deadline,
 		Status:                string(row.Status),
@@ -910,6 +1012,7 @@ func (s *Service) toEventResponse(row *ent.Event, info OrgInfo, myRole *string, 
 		SetlistID:             row.SetlistID,
 		RsvpOpen:              rsvpOpen,
 		CanManage:             canManage,
+		CanScanCheckin:        canScanCheckin,
 		CanRsvp:               canRsvp,
 		MyOrgRole:             myRole,
 		CreatedAt:             row.CreatedAt,
@@ -1490,7 +1593,11 @@ func (s *Service) ExtendEventSeries(ctx context.Context, p authx.Principal, even
 				Attachments:           template.Attachments,
 				StartAt:               occStartLocal.UTC(),
 				EndAt:                 occStartLocal.Add(duration).UTC(),
-				Visibility:            template.Visibility,
+				Scope:                 template.Scope,
+				CheckinEnabled:        template.CheckinEnabled,
+				RequireApproval:       template.RequireApproval,
+				MaxCapacity:           template.MaxCapacity,
+				VenueSecretVersion:    1,
 				RsvpEnabled:           template.RsvpEnabled,
 				SeriesID:              &seriesID,
 				RecurrenceFreq:        template.RecurrenceFreq,
@@ -1503,6 +1610,13 @@ func (s *Service) ExtendEventSeries(ctx context.Context, p authx.Principal, even
 			if rsvpOffset != nil {
 				d := occStartLocal.Add(*rsvpOffset).UTC()
 				in.RsvpDeadline = &d
+			}
+			if shouldHaveShareToken(template.Scope, template.CheckinEnabled) {
+				tok, err := generateShareToken()
+				if err != nil {
+					return err
+				}
+				in.ShareToken = &tok
 			}
 			inputs = append(inputs, in)
 		}
@@ -1525,7 +1639,7 @@ func (s *Service) ExtendEventSeries(ctx context.Context, p authx.Principal, even
 
 	events := make([]domain.EventResponse, 0, len(createdRows))
 	for _, row := range createdRows {
-		res := s.toEventResponse(row, info, myRole, true, true, now)
+		res := s.toEventResponse(row, info, myRole, true, true, true, now)
 		if err := s.populateEventPlace(ctx, p, &res); err != nil {
 			return domain.ExtendEventSeriesResponse{}, err
 		}
@@ -1634,11 +1748,22 @@ func (s *Service) updateFutureSeries(
 				return err
 			}
 
-			rowEffVis := row.Visibility
-			if rowIn.Visibility != nil {
-				rowEffVis = *rowIn.Visibility
+			rowEffScope := row.Scope
+			if rowIn.Scope != nil {
+				rowEffScope = *rowIn.Scope
 			}
-			if !rowIn.ClearPlaceID && rowIn.PlaceID == nil && rowEffVis == event.VisibilityPublic && row.PlaceID != nil && *row.PlaceID != uuid.Nil {
+			rowEffCheckinEnabled := row.CheckinEnabled
+			if rowIn.CheckinEnabled != nil {
+				rowEffCheckinEnabled = *rowIn.CheckinEnabled
+			}
+			if row.ShareToken == nil && shouldHaveShareToken(rowEffScope, rowEffCheckinEnabled) {
+				tok, err := generateShareToken()
+				if err != nil {
+					return err
+				}
+				rowIn.ShareToken = &tok
+			}
+			if !rowIn.ClearPlaceID && rowIn.PlaceID == nil && rowEffScope != event.ScopeOrganisasi && row.PlaceID != nil && *row.PlaceID != uuid.Nil {
 				if err := s.validateExistingPlaceForPublicVisibility(ctx, p, *row.PlaceID); err != nil {
 					return err
 				}
@@ -1697,7 +1822,11 @@ func isSetlistOnlyUpdate(req domain.UpdateEventRequest) bool {
 		req.Attachments == nil &&
 		req.StartAt == nil &&
 		req.EndAt == nil &&
-		req.Visibility == nil &&
+		req.Scope == nil &&
+		req.CheckinEnabled == nil &&
+		req.RequireApproval == nil &&
+		req.MaxCapacity == nil &&
+		req.ClearMaxCapacity == nil &&
 		req.RsvpEnabled == nil &&
 		req.RsvpDeadline == nil &&
 		req.ClearRsvpDeadline == nil &&
@@ -1756,7 +1885,7 @@ func (s *Service) validateEventPlace(
 	p authx.Principal,
 	placeID uuid.UUID,
 	eventOrgID *uuid.UUID,
-	vis event.Visibility,
+	scope event.Scope,
 	includeDeleted bool,
 ) (*PlaceInfo, error) {
 	if s.places == nil || placeID == uuid.Nil {
@@ -1782,7 +1911,7 @@ func (s *Service) validateEventPlace(
 	} else if placeInfo.OrgID != nil && *placeInfo.OrgID != *eventOrgID {
 		return nil, domain.ValidationError("placeId", "PLACE_SCOPE_MISMATCH", "Organization events can only attach parish-wide places or places owned by the same organization.")
 	}
-	if vis == event.VisibilityPublic && placeInfo.Visibility == "private" {
+	if scope != event.ScopeOrganisasi && placeInfo.Visibility == "private" {
 		return nil, domain.ValidationError("placeId", "PRIVATE_PLACE_ON_PUBLIC_EVENT", "Public events cannot attach a private place.")
 	}
 	return placeInfo, nil
@@ -1798,14 +1927,44 @@ func (s *Service) validateExistingPlaceForPublicVisibility(ctx context.Context, 
 			return nil
 		}
 		if isForbidden(err) {
-			return domain.ValidationError("visibility", "PRIVATE_PLACE_ON_PUBLIC_EVENT", "Public events cannot attach a private place.")
+			return domain.ValidationError("scope", "PRIVATE_PLACE_ON_PUBLIC_EVENT", "Public events cannot attach a private place.")
 		}
 		return err
 	}
 	if placeInfo != nil && placeInfo.Visibility == "private" {
-		return domain.ValidationError("visibility", "PRIVATE_PLACE_ON_PUBLIC_EVENT", "Public events cannot attach a private place.")
+		return domain.ValidationError("scope", "PRIVATE_PLACE_ON_PUBLIC_EVENT", "Public events cannot attach a private place.")
 	}
 	return nil
+}
+
+func shouldHaveShareToken(scope event.Scope, checkinEnabled bool) bool {
+	return scope == event.ScopeTerbuka || (scope == event.ScopeParoki && checkinEnabled)
+}
+
+func generateShareToken() (string, error) {
+	var b [16]byte
+	if _, err := rand.Read(b[:]); err != nil {
+		return "", err
+	}
+	return base64.RawURLEncoding.EncodeToString(b[:]), nil
+}
+
+func (s *Service) isParokiMemberOrAdmin(ctx context.Context, p authx.Principal) (bool, error) {
+	isAdm, err := s.isParokiAdmin(ctx, p)
+	if err != nil {
+		return false, err
+	}
+	if isAdm {
+		return true, nil
+	}
+	isLit, err := s.isLiturgiAdmin(ctx, p)
+	if err != nil {
+		return false, err
+	}
+	if isLit {
+		return true, nil
+	}
+	return s.repo.IsParokiTenantMember(ctx, p.ParokiID, p.UserID)
 }
 
 func (s *Service) populateEventPlace(ctx context.Context, p authx.Principal, ev *domain.EventResponse) error {

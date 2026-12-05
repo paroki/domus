@@ -141,6 +141,31 @@ func EndAt(v time.Time) predicate.Event {
 	return predicate.Event(sql.FieldEQ(FieldEndAt, v))
 }
 
+// CheckinEnabled applies equality check predicate on the "checkin_enabled" field. It's identical to CheckinEnabledEQ.
+func CheckinEnabled(v bool) predicate.Event {
+	return predicate.Event(sql.FieldEQ(FieldCheckinEnabled, v))
+}
+
+// RequireApproval applies equality check predicate on the "require_approval" field. It's identical to RequireApprovalEQ.
+func RequireApproval(v bool) predicate.Event {
+	return predicate.Event(sql.FieldEQ(FieldRequireApproval, v))
+}
+
+// MaxCapacity applies equality check predicate on the "max_capacity" field. It's identical to MaxCapacityEQ.
+func MaxCapacity(v int) predicate.Event {
+	return predicate.Event(sql.FieldEQ(FieldMaxCapacity, v))
+}
+
+// ShareToken applies equality check predicate on the "share_token" field. It's identical to ShareTokenEQ.
+func ShareToken(v string) predicate.Event {
+	return predicate.Event(sql.FieldEQ(FieldShareToken, v))
+}
+
+// VenueSecretVersion applies equality check predicate on the "venue_secret_version" field. It's identical to VenueSecretVersionEQ.
+func VenueSecretVersion(v int) predicate.Event {
+	return predicate.Event(sql.FieldEQ(FieldVenueSecretVersion, v))
+}
+
 // RsvpEnabled applies equality check predicate on the "rsvp_enabled" field. It's identical to RsvpEnabledEQ.
 func RsvpEnabled(v bool) predicate.Event {
 	return predicate.Event(sql.FieldEQ(FieldRsvpEnabled, v))
@@ -1191,24 +1216,209 @@ func EndAtLTE(v time.Time) predicate.Event {
 	return predicate.Event(sql.FieldLTE(FieldEndAt, v))
 }
 
-// VisibilityEQ applies the EQ predicate on the "visibility" field.
-func VisibilityEQ(v Visibility) predicate.Event {
-	return predicate.Event(sql.FieldEQ(FieldVisibility, v))
+// ScopeEQ applies the EQ predicate on the "scope" field.
+func ScopeEQ(v Scope) predicate.Event {
+	return predicate.Event(sql.FieldEQ(FieldScope, v))
 }
 
-// VisibilityNEQ applies the NEQ predicate on the "visibility" field.
-func VisibilityNEQ(v Visibility) predicate.Event {
-	return predicate.Event(sql.FieldNEQ(FieldVisibility, v))
+// ScopeNEQ applies the NEQ predicate on the "scope" field.
+func ScopeNEQ(v Scope) predicate.Event {
+	return predicate.Event(sql.FieldNEQ(FieldScope, v))
 }
 
-// VisibilityIn applies the In predicate on the "visibility" field.
-func VisibilityIn(vs ...Visibility) predicate.Event {
-	return predicate.Event(sql.FieldIn(FieldVisibility, vs...))
+// ScopeIn applies the In predicate on the "scope" field.
+func ScopeIn(vs ...Scope) predicate.Event {
+	return predicate.Event(sql.FieldIn(FieldScope, vs...))
 }
 
-// VisibilityNotIn applies the NotIn predicate on the "visibility" field.
-func VisibilityNotIn(vs ...Visibility) predicate.Event {
-	return predicate.Event(sql.FieldNotIn(FieldVisibility, vs...))
+// ScopeNotIn applies the NotIn predicate on the "scope" field.
+func ScopeNotIn(vs ...Scope) predicate.Event {
+	return predicate.Event(sql.FieldNotIn(FieldScope, vs...))
+}
+
+// CheckinEnabledEQ applies the EQ predicate on the "checkin_enabled" field.
+func CheckinEnabledEQ(v bool) predicate.Event {
+	return predicate.Event(sql.FieldEQ(FieldCheckinEnabled, v))
+}
+
+// CheckinEnabledNEQ applies the NEQ predicate on the "checkin_enabled" field.
+func CheckinEnabledNEQ(v bool) predicate.Event {
+	return predicate.Event(sql.FieldNEQ(FieldCheckinEnabled, v))
+}
+
+// RequireApprovalEQ applies the EQ predicate on the "require_approval" field.
+func RequireApprovalEQ(v bool) predicate.Event {
+	return predicate.Event(sql.FieldEQ(FieldRequireApproval, v))
+}
+
+// RequireApprovalNEQ applies the NEQ predicate on the "require_approval" field.
+func RequireApprovalNEQ(v bool) predicate.Event {
+	return predicate.Event(sql.FieldNEQ(FieldRequireApproval, v))
+}
+
+// MaxCapacityEQ applies the EQ predicate on the "max_capacity" field.
+func MaxCapacityEQ(v int) predicate.Event {
+	return predicate.Event(sql.FieldEQ(FieldMaxCapacity, v))
+}
+
+// MaxCapacityNEQ applies the NEQ predicate on the "max_capacity" field.
+func MaxCapacityNEQ(v int) predicate.Event {
+	return predicate.Event(sql.FieldNEQ(FieldMaxCapacity, v))
+}
+
+// MaxCapacityIn applies the In predicate on the "max_capacity" field.
+func MaxCapacityIn(vs ...int) predicate.Event {
+	return predicate.Event(sql.FieldIn(FieldMaxCapacity, vs...))
+}
+
+// MaxCapacityNotIn applies the NotIn predicate on the "max_capacity" field.
+func MaxCapacityNotIn(vs ...int) predicate.Event {
+	return predicate.Event(sql.FieldNotIn(FieldMaxCapacity, vs...))
+}
+
+// MaxCapacityGT applies the GT predicate on the "max_capacity" field.
+func MaxCapacityGT(v int) predicate.Event {
+	return predicate.Event(sql.FieldGT(FieldMaxCapacity, v))
+}
+
+// MaxCapacityGTE applies the GTE predicate on the "max_capacity" field.
+func MaxCapacityGTE(v int) predicate.Event {
+	return predicate.Event(sql.FieldGTE(FieldMaxCapacity, v))
+}
+
+// MaxCapacityLT applies the LT predicate on the "max_capacity" field.
+func MaxCapacityLT(v int) predicate.Event {
+	return predicate.Event(sql.FieldLT(FieldMaxCapacity, v))
+}
+
+// MaxCapacityLTE applies the LTE predicate on the "max_capacity" field.
+func MaxCapacityLTE(v int) predicate.Event {
+	return predicate.Event(sql.FieldLTE(FieldMaxCapacity, v))
+}
+
+// MaxCapacityIsNil applies the IsNil predicate on the "max_capacity" field.
+func MaxCapacityIsNil() predicate.Event {
+	return predicate.Event(sql.FieldIsNull(FieldMaxCapacity))
+}
+
+// MaxCapacityNotNil applies the NotNil predicate on the "max_capacity" field.
+func MaxCapacityNotNil() predicate.Event {
+	return predicate.Event(sql.FieldNotNull(FieldMaxCapacity))
+}
+
+// ShareTokenEQ applies the EQ predicate on the "share_token" field.
+func ShareTokenEQ(v string) predicate.Event {
+	return predicate.Event(sql.FieldEQ(FieldShareToken, v))
+}
+
+// ShareTokenNEQ applies the NEQ predicate on the "share_token" field.
+func ShareTokenNEQ(v string) predicate.Event {
+	return predicate.Event(sql.FieldNEQ(FieldShareToken, v))
+}
+
+// ShareTokenIn applies the In predicate on the "share_token" field.
+func ShareTokenIn(vs ...string) predicate.Event {
+	return predicate.Event(sql.FieldIn(FieldShareToken, vs...))
+}
+
+// ShareTokenNotIn applies the NotIn predicate on the "share_token" field.
+func ShareTokenNotIn(vs ...string) predicate.Event {
+	return predicate.Event(sql.FieldNotIn(FieldShareToken, vs...))
+}
+
+// ShareTokenGT applies the GT predicate on the "share_token" field.
+func ShareTokenGT(v string) predicate.Event {
+	return predicate.Event(sql.FieldGT(FieldShareToken, v))
+}
+
+// ShareTokenGTE applies the GTE predicate on the "share_token" field.
+func ShareTokenGTE(v string) predicate.Event {
+	return predicate.Event(sql.FieldGTE(FieldShareToken, v))
+}
+
+// ShareTokenLT applies the LT predicate on the "share_token" field.
+func ShareTokenLT(v string) predicate.Event {
+	return predicate.Event(sql.FieldLT(FieldShareToken, v))
+}
+
+// ShareTokenLTE applies the LTE predicate on the "share_token" field.
+func ShareTokenLTE(v string) predicate.Event {
+	return predicate.Event(sql.FieldLTE(FieldShareToken, v))
+}
+
+// ShareTokenContains applies the Contains predicate on the "share_token" field.
+func ShareTokenContains(v string) predicate.Event {
+	return predicate.Event(sql.FieldContains(FieldShareToken, v))
+}
+
+// ShareTokenHasPrefix applies the HasPrefix predicate on the "share_token" field.
+func ShareTokenHasPrefix(v string) predicate.Event {
+	return predicate.Event(sql.FieldHasPrefix(FieldShareToken, v))
+}
+
+// ShareTokenHasSuffix applies the HasSuffix predicate on the "share_token" field.
+func ShareTokenHasSuffix(v string) predicate.Event {
+	return predicate.Event(sql.FieldHasSuffix(FieldShareToken, v))
+}
+
+// ShareTokenIsNil applies the IsNil predicate on the "share_token" field.
+func ShareTokenIsNil() predicate.Event {
+	return predicate.Event(sql.FieldIsNull(FieldShareToken))
+}
+
+// ShareTokenNotNil applies the NotNil predicate on the "share_token" field.
+func ShareTokenNotNil() predicate.Event {
+	return predicate.Event(sql.FieldNotNull(FieldShareToken))
+}
+
+// ShareTokenEqualFold applies the EqualFold predicate on the "share_token" field.
+func ShareTokenEqualFold(v string) predicate.Event {
+	return predicate.Event(sql.FieldEqualFold(FieldShareToken, v))
+}
+
+// ShareTokenContainsFold applies the ContainsFold predicate on the "share_token" field.
+func ShareTokenContainsFold(v string) predicate.Event {
+	return predicate.Event(sql.FieldContainsFold(FieldShareToken, v))
+}
+
+// VenueSecretVersionEQ applies the EQ predicate on the "venue_secret_version" field.
+func VenueSecretVersionEQ(v int) predicate.Event {
+	return predicate.Event(sql.FieldEQ(FieldVenueSecretVersion, v))
+}
+
+// VenueSecretVersionNEQ applies the NEQ predicate on the "venue_secret_version" field.
+func VenueSecretVersionNEQ(v int) predicate.Event {
+	return predicate.Event(sql.FieldNEQ(FieldVenueSecretVersion, v))
+}
+
+// VenueSecretVersionIn applies the In predicate on the "venue_secret_version" field.
+func VenueSecretVersionIn(vs ...int) predicate.Event {
+	return predicate.Event(sql.FieldIn(FieldVenueSecretVersion, vs...))
+}
+
+// VenueSecretVersionNotIn applies the NotIn predicate on the "venue_secret_version" field.
+func VenueSecretVersionNotIn(vs ...int) predicate.Event {
+	return predicate.Event(sql.FieldNotIn(FieldVenueSecretVersion, vs...))
+}
+
+// VenueSecretVersionGT applies the GT predicate on the "venue_secret_version" field.
+func VenueSecretVersionGT(v int) predicate.Event {
+	return predicate.Event(sql.FieldGT(FieldVenueSecretVersion, v))
+}
+
+// VenueSecretVersionGTE applies the GTE predicate on the "venue_secret_version" field.
+func VenueSecretVersionGTE(v int) predicate.Event {
+	return predicate.Event(sql.FieldGTE(FieldVenueSecretVersion, v))
+}
+
+// VenueSecretVersionLT applies the LT predicate on the "venue_secret_version" field.
+func VenueSecretVersionLT(v int) predicate.Event {
+	return predicate.Event(sql.FieldLT(FieldVenueSecretVersion, v))
+}
+
+// VenueSecretVersionLTE applies the LTE predicate on the "venue_secret_version" field.
+func VenueSecretVersionLTE(v int) predicate.Event {
+	return predicate.Event(sql.FieldLTE(FieldVenueSecretVersion, v))
 }
 
 // RsvpEnabledEQ applies the EQ predicate on the "rsvp_enabled" field.
@@ -1746,6 +1956,52 @@ func HasRsvps() predicate.Event {
 func HasRsvpsWith(preds ...predicate.EventRSVP) predicate.Event {
 	return predicate.Event(func(s *sql.Selector) {
 		step := newRsvpsStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasGuests applies the HasEdge predicate on the "guests" edge.
+func HasGuests() predicate.Event {
+	return predicate.Event(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, GuestsTable, GuestsColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasGuestsWith applies the HasEdge predicate on the "guests" edge with a given conditions (other predicates).
+func HasGuestsWith(preds ...predicate.EventGuest) predicate.Event {
+	return predicate.Event(func(s *sql.Selector) {
+		step := newGuestsStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasCheckins applies the HasEdge predicate on the "checkins" edge.
+func HasCheckins() predicate.Event {
+	return predicate.Event(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, CheckinsTable, CheckinsColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasCheckinsWith applies the HasEdge predicate on the "checkins" edge with a given conditions (other predicates).
+func HasCheckinsWith(preds ...predicate.EventCheckin) predicate.Event {
+	return predicate.Event(func(s *sql.Selector) {
+		step := newCheckinsStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)

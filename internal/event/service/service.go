@@ -92,8 +92,8 @@ type Notifier interface {
 
 // Config holds runtime configuration for the event service.
 type Config struct {
-	DefaultVisibility string
-	RSVPGracePeriod   time.Duration
+	DefaultScope    string
+	RSVPGracePeriod time.Duration
 }
 
 // Service implements business logic for parish and organizational events.
@@ -166,8 +166,8 @@ func (s *Service) getS3Client() *s3x.Client {
 
 // New constructs an event Service.
 func New(r *repo.Repository, enforcer *authz.Enforcer, orgs OrgReader, parokis ParokiReader, cfg Config) *Service {
-	if cfg.DefaultVisibility == "" {
-		cfg.DefaultVisibility = "public"
+	if cfg.DefaultScope == "" {
+		cfg.DefaultScope = "paroki"
 	}
 	if cfg.RSVPGracePeriod <= 0 {
 		cfg.RSVPGracePeriod = 30 * time.Minute
