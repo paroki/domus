@@ -22,6 +22,8 @@ export const config = {
   apiBaseUrl: process.env.E2E_API_URL ?? `http://localhost:${appPort}/api`,
   uiBaseUrl: process.env.E2E_UI_URL ?? `http://localhost:${uiPort}`,
   autoStart: process.env.E2E_AUTO_START !== "false",
+  coverageEnabled:
+    process.env.CI === "true" || process.env.E2E_COVERAGE === "true",
   appDbUrl:
     process.env.APP_DB_URL ??
     "postgres://domus:domus@localhost:5432/domus_test?sslmode=disable",

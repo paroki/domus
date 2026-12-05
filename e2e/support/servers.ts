@@ -80,7 +80,9 @@ export async function startServers(opts?: {
 
   mkdirSync(config.logsDir, { recursive: true });
   rmSync(config.apiRawCoverageDir, { recursive: true, force: true });
-  mkdirSync(config.apiRawCoverageDir, { recursive: true });
+  if (config.coverageEnabled) {
+    mkdirSync(config.apiRawCoverageDir, { recursive: true });
+  }
 
   const db = new SQL(config.appDbUrl);
   try {
@@ -97,8 +99,12 @@ export async function startServers(opts?: {
     "go",
     [
       "run",
-      "-cover",
-      "-coverpkg=github.com/paroki/domus/internal/...,github.com/paroki/domus/cmd/...",
+      ...(config.coverageEnabled
+        ? [
+            "-cover",
+            "-coverpkg=github.com/paroki/domus/internal/...,github.com/paroki/domus/cmd/...",
+          ]
+        : []),
       "./cmd/domus",
       "serve",
     ],
@@ -108,7 +114,9 @@ export async function startServers(opts?: {
       APP_DB_URL: config.appDbUrl,
       APP_AUTO_MIGRATE: "true",
       APP_SECRET: config.appSecret,
-      GOCOVERDIR: config.apiRawCoverageDir,
+      ...(config.coverageEnabled
+        ? { GOCOVERDIR: config.apiRawCoverageDir }
+        : {}),
       USER_SUPER_ADMIN_EMAIL: config.superAdminEmail,
       USER_SUPER_ADMIN_NAME: config.superAdminName,
       ...(opts?.smtpPort
@@ -153,7 +161,7 @@ export async function startServers(opts?: {
     ],
     path.join(config.repoRoot, "ui"),
     {
-      VITE_COVERAGE: "true",
+      ...(config.coverageEnabled ? { VITE_COVERAGE: "true" } : {}),
       VITE_API_TARGET: `http://127.0.0.1:${config.appPort}`,
     },
     path.join(config.logsDir, "ui.log"),

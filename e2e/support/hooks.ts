@@ -108,16 +108,19 @@ Before({ tags: "@org-member" }, async function (this: DomusWorld) {
 });
 
 After(async function (this: DomusWorld) {
-  try {
-    const cov = await this.page.evaluate(
-      () =>
-        (window as unknown as { __coverage__?: CoverageMapData }).__coverage__,
-    );
-    if (cov) {
-      coverageMap.merge(cov);
+  if (config.coverageEnabled) {
+    try {
+      const cov = await this.page.evaluate(
+        () =>
+          (window as unknown as { __coverage__?: CoverageMapData })
+            .__coverage__,
+      );
+      if (cov) {
+        coverageMap.merge(cov);
+      }
+    } catch {
+      // Page may have closed or navigated away
     }
-  } catch {
-    // Page may have closed or navigated away
   }
   await this.page?.close();
   await this.context?.close();
@@ -131,7 +134,7 @@ AfterAll(async () => {
   await stopMockSMTPServer();
   await stopMockLLMServer();
 
-  if (Object.keys(coverageMap.data).length > 0) {
+  if (config.coverageEnabled && Object.keys(coverageMap.data).length > 0) {
     mkdirSync(config.coverageDir, { recursive: true });
     mkdirSync(config.uiCoverageDir, { recursive: true });
 
@@ -150,6 +153,7 @@ AfterAll(async () => {
   }
 
   if (
+    config.coverageEnabled &&
     config.autoStart &&
     existsSync(config.apiRawCoverageDir) &&
     readdirSync(config.apiRawCoverageDir).length > 0
