@@ -588,7 +588,7 @@ export default function EventDetailPage({
           !clearRsvpDeadline && rsvpDeadline
             ? fromLocalDatetimeInputValue(rsvpDeadline, parokiTimezone)
             : undefined,
-        scope: ev?.seriesId ? editScope : undefined,
+        applyTo: ev?.seriesId ? editScope : undefined,
       });
       setEditing(false);
       setEditSaved(true);
@@ -604,7 +604,7 @@ export default function EventDetailPage({
     try {
       await updateEvent.mutateAsync({
         status: nextStatus,
-        scope: ev.seriesId ? cancelScope : undefined,
+        applyTo: ev.seriesId ? cancelScope : undefined,
       });
       setPendingCancelToggle(false);
     } catch (err) {
@@ -619,7 +619,7 @@ export default function EventDetailPage({
     try {
       await deleteEvent.mutateAsync({
         eventId,
-        scope: ev.seriesId ? deleteScope : undefined,
+        applyTo: ev.seriesId ? deleteScope : undefined,
       });
       navigate("/event", { replace: true });
     } catch (err) {

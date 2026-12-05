@@ -5069,6 +5069,8 @@ export interface components {
       title?: string;
     };
     "domain.UpdateEventRequest": {
+      /** @enum {string} */
+      applyTo?: "single" | "future";
       attachments?: components["schemas"]["domain.EventAttachment"][];
       clearCover?: boolean;
       clearLocationUrl?: boolean;
@@ -5087,8 +5089,6 @@ export interface components {
       placeId?: string;
       rsvpDeadline?: string;
       rsvpEnabled?: boolean;
-      /** @enum {string} */
-      scope?: "single" | "future";
       setlistId?: string;
       startAt?: string;
       /** @enum {string} */
@@ -8791,8 +8791,8 @@ export interface operations {
   deleteEvent: {
     parameters: {
       query?: {
-        /** @description Delete scope: single (default) or future */
-        scope?: string;
+        /** @description Apply delete to: single (default) or future */
+        applyTo?: string;
       };
       header?: never;
       path: {
@@ -8860,8 +8860,8 @@ export interface operations {
   updateEvent: {
     parameters: {
       query?: {
-        /** @description Update scope: single (default) or future */
-        scope?: string;
+        /** @description Apply update to: single (default) or future */
+        applyTo?: string;
       };
       header?: never;
       path: {

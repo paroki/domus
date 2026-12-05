@@ -59,16 +59,16 @@ export function useDeleteEvent() {
   return useMutation({
     mutationFn: ({
       eventId,
-      scope,
+      applyTo,
     }: {
       eventId: string;
-      scope?: "single" | "future";
+      applyTo?: "single" | "future";
     }) =>
       unwrapVoid(
         api.DELETE("/events/{id}", {
           params: {
             path: { id: eventId },
-            query: scope ? { scope } : undefined,
+            query: applyTo ? { applyTo } : undefined,
           },
         }),
       ),
