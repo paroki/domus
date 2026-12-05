@@ -7,4 +7,12 @@ export default [
   route("event/:eventId/rsvp", "./features/event/pages/EventRsvpPage.tsx", {
     id: "event-rsvp",
   }),
+  route(
+    "event/:eventId/checkin",
+    "./features/event/pages/EventCheckinPage.tsx",
+  ),
+  route(
+    "event/:eventId/checkin/poster",
+    "./features/event/pages/EventCheckinPosterPage.tsx",
+  ),
 ] satisfies RouteConfig;

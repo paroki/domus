@@ -1,6 +1,8 @@
 import {
   CalendarDays,
   CalendarPlus,
+  Check,
+  Copy,
   Download,
   ExternalLink,
   FileText,
@@ -9,6 +11,7 @@ import {
   MapPin,
   MoreHorizontal,
   Pencil,
+  QrCode,
   Repeat,
   Trash2,
   X,
@@ -43,6 +46,7 @@ import {
   useActiveParoki,
   useEvent,
   useEventSetlistOptions,
+  useEventTicket,
   useEventTypeLookups,
 } from "../api/queries";
 import type { UploadEventMediaResponse } from "../api/types";
@@ -51,6 +55,7 @@ import {
   EVENT_COVER_ACCEPT,
   EventMediaUploadButton,
 } from "../components/EventMediaUploadButton";
+import { EventQrSvg } from "../components/EventQrSvg";
 import { type EventPlaceSummary, PlacePicker } from "../components/PlacePicker";
 import { RecurrenceScopeField } from "../components/RecurrenceScopeField";
 import {
@@ -130,6 +135,14 @@ export default function EventDetailPage({
   const eventQuery = useEvent(eventId, hasParish);
   const ev = eventQuery.data;
   const canManage = Boolean(ev?.canManage);
+  const canScanCheckin = Boolean(ev?.canScanCheckin);
+  const showTicketCard = Boolean(
+    ev?.checkinEnabled &&
+      ev.status === "scheduled" &&
+      ev.myRsvp?.status === "going",
+  );
+  const ticketQuery = useEventTicket(eventId, hasParish && showTicketCard);
+  const [shareCopied, setShareCopied] = useState(false);
   const isParishMass = isParishMassEvent(ev);
   const isParokiAdmin = Boolean(
     me?.roles?.includes("tenant:paroki-admin") ||
@@ -187,6 +200,10 @@ export default function EventDetailPage({
   const [rsvpEnabled, setRsvpEnabled] = useState(true);
   const [rsvpDeadline, setRsvpDeadline] = useState("");
   const [clearRsvpDeadline, setClearRsvpDeadline] = useState(false);
+  const [checkinEnabled, setCheckinEnabled] = useState(false);
+  const [requireApproval, setRequireApproval] = useState(false);
+  const [maxCapacity, setMaxCapacity] = useState("");
+  const [clearMaxCapacity, setClearMaxCapacity] = useState(false);
 
   const [editError, setEditError] = useState<string | null>(null);
   const [editSaved, setEditSaved] = useState(false);
@@ -275,6 +292,10 @@ export default function EventDetailPage({
     setRsvpEnabled(ev.rsvpEnabled ?? true);
     setRsvpDeadline(toLocalDatetimeInputValue(ev.rsvpDeadline, parokiTimezone));
     setClearRsvpDeadline(false);
+    setCheckinEnabled(ev.checkinEnabled ?? false);
+    setRequireApproval(ev.requireApproval ?? false);
+    setMaxCapacity(ev.maxCapacity != null ? String(ev.maxCapacity) : "");
+    setClearMaxCapacity(false);
     setEditScope("single");
     setCancelScope("single");
     setDeleteScope("single");
@@ -306,7 +327,12 @@ export default function EventDetailPage({
         rsvpEnabled !== (ev.rsvpEnabled ?? true) ||
         rsvpDeadline !==
           toLocalDatetimeInputValue(ev.rsvpDeadline, parokiTimezone) ||
-        clearRsvpDeadline),
+        clearRsvpDeadline ||
+        checkinEnabled !== (ev.checkinEnabled ?? false) ||
+        requireApproval !== (ev.requireApproval ?? false) ||
+        maxCapacity !==
+          (ev.maxCapacity != null ? String(ev.maxCapacity) : "") ||
+        clearMaxCapacity),
   );
 
   const blocker = useBlocker(
@@ -561,6 +587,11 @@ export default function EventDetailPage({
       return;
     }
     try {
+      const effectiveEditScope: EventScope =
+        !ev?.orgId && eventScope === "organisasi" ? "paroki" : eventScope;
+      const parsedMaxCapacity = maxCapacity.trim()
+        ? Number.parseInt(maxCapacity.trim(), 10)
+        : undefined;
       await updateEvent.mutateAsync({
         title: title.trim(),
         jenis,
@@ -581,13 +612,25 @@ export default function EventDetailPage({
         coverS3Key:
           !clearCover && coverS3Key.trim() ? coverS3Key.trim() : undefined,
         description,
-        scope:
-          !ev?.orgId && eventScope === "organisasi" ? "paroki" : eventScope,
+        scope: effectiveEditScope,
         rsvpEnabled,
         clearRsvpDeadline: clearRsvpDeadline || undefined,
         rsvpDeadline:
           !clearRsvpDeadline && rsvpDeadline
             ? fromLocalDatetimeInputValue(rsvpDeadline, parokiTimezone)
+            : undefined,
+        checkinEnabled,
+        requireApproval:
+          checkinEnabled && effectiveEditScope === "terbuka"
+            ? requireApproval
+            : undefined,
+        clearMaxCapacity: clearMaxCapacity || undefined,
+        maxCapacity:
+          !clearMaxCapacity &&
+          parsedMaxCapacity &&
+          !Number.isNaN(parsedMaxCapacity) &&
+          parsedMaxCapacity > 0
+            ? parsedMaxCapacity
             : undefined,
         applyTo: ev?.seriesId ? editScope : undefined,
       });
@@ -739,8 +782,17 @@ export default function EventDetailPage({
           </div>
         }
         action={
-          !editing && (canManage || hasMoreMenuItems) ? (
-            <div className="flex items-center gap-2">
+          !editing && (canManage || canScanCheckin || hasMoreMenuItems) ? (
+            <div className="flex flex-wrap items-center gap-2">
+              {(canScanCheckin || canManage) && (
+                <Link
+                  to={`/event/${ev.id}/checkin`}
+                  className={buttonClass("outline")}
+                >
+                  <QrCode aria-hidden className="size-4" />
+                  {t("event.checkinDashboardAction")}
+                </Link>
+              )}
               {canManage && (
                 <Button
                   type="button"
@@ -1188,6 +1240,63 @@ export default function EventDetailPage({
                     )}
                   </div>
                 </label>
+
+                <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-fg">
+                  <input
+                    type="checkbox"
+                    checked={checkinEnabled}
+                    onChange={(e) => setCheckinEnabled(e.target.checked)}
+                    className="size-4 rounded border-line"
+                  />
+                  {t("event.checkinEnabledLabel")}
+                </label>
+
+                {checkinEnabled &&
+                  (!ev?.orgId && eventScope === "organisasi"
+                    ? "paroki"
+                    : eventScope) === "terbuka" && (
+                    <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-fg">
+                      <input
+                        type="checkbox"
+                        checked={requireApproval}
+                        onChange={(e) => setRequireApproval(e.target.checked)}
+                        className="size-4 rounded border-line"
+                      />
+                      {t("event.requireApprovalLabel")}
+                    </label>
+                  )}
+
+                <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
+                  {t("event.maxCapacityLabel")}
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="number"
+                      min={1}
+                      value={maxCapacity}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setMaxCapacity(val);
+                        setClearMaxCapacity(!val && Boolean(ev.maxCapacity));
+                      }}
+                      placeholder={t("event.maxCapacityPlaceholder")}
+                      className="h-11 w-full rounded-lg border border-line bg-canvas px-3.5 text-base text-fg placeholder:text-muted sm:text-sm"
+                    />
+                    {maxCapacity && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        aria-label={t("event.clearMaxCapacity")}
+                        onClick={() => {
+                          setMaxCapacity("");
+                          setClearMaxCapacity(Boolean(ev.maxCapacity));
+                        }}
+                        className="shrink-0 px-3"
+                      >
+                        <X aria-hidden className="size-4" />
+                      </Button>
+                    )}
+                  </div>
+                </label>
               </fieldset>
             </div>
 
@@ -1423,8 +1532,103 @@ export default function EventDetailPage({
                   </dd>
                 </div>
               )}
+              {ev.shareToken && (
+                <div className="sm:col-span-2">
+                  <dt className="text-xs font-medium text-muted">
+                    {t("event.shareLinkLabel")}
+                  </dt>
+                  <dd className="mt-1.5 flex flex-wrap items-center gap-2">
+                    <code className="min-w-0 flex-1 truncate rounded-lg border border-line bg-surface-2 px-3 py-2 text-xs text-fg">
+                      {typeof window !== "undefined"
+                        ? `${window.location.origin}/e/${ev.shareToken}`
+                        : `/e/${ev.shareToken}`}
+                    </code>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={async () => {
+                        const url =
+                          typeof window !== "undefined"
+                            ? `${window.location.origin}/e/${ev.shareToken}`
+                            : `/e/${ev.shareToken}`;
+                        try {
+                          await navigator.clipboard.writeText(url);
+                          setShareCopied(true);
+                          window.setTimeout(() => setShareCopied(false), 2000);
+                        } catch {
+                          // fallback ignored if clipboard blocked
+                        }
+                      }}
+                      className="min-h-11 shrink-0"
+                    >
+                      {shareCopied ? (
+                        <Check aria-hidden className="size-4 text-success-fg" />
+                      ) : (
+                        <Copy aria-hidden className="size-4" />
+                      )}
+                      {shareCopied
+                        ? t("event.shareLinkCopied")
+                        : t("event.shareLinkCopyAction")}
+                    </Button>
+                  </dd>
+                </div>
+              )}
             </dl>
           </Card>
+
+          {showTicketCard && (
+            <Card className="p-4 sm:p-6">
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="space-y-1.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="text-base font-semibold text-fg">
+                      {t("event.ticketCardTitle")}
+                    </h2>
+                    {ticketQuery.data && (
+                      <Badge
+                        tone={ticketQuery.data.checkedInAt ? "success" : "info"}
+                      >
+                        {ticketQuery.data.checkedInAt
+                          ? t("event.ticketStatusCheckedIn")
+                          : t("event.ticketStatusReady")}
+                      </Badge>
+                    )}
+                  </div>
+                  <p className="text-sm text-muted">
+                    {t("event.ticketCardSubtitle")}
+                  </p>
+                  {ticketQuery.data?.checkedInAt && (
+                    <p className="text-xs font-medium text-success-fg">
+                      {t("event.ticketCheckedInAt", {
+                        time: formatEventRange(
+                          ticketQuery.data.checkedInAt,
+                          undefined,
+                          parokiTimezone,
+                        ),
+                      })}
+                    </p>
+                  )}
+                </div>
+                {ticketQuery.isLoading ? (
+                  <p className="text-sm text-muted">{t("event.loading")}</p>
+                ) : ticketQuery.isError ? (
+                  <p className="text-sm text-danger-fg">
+                    {resolveEventError(ticketQuery.error)}
+                  </p>
+                ) : (
+                  ticketQuery.data?.qrPayload && (
+                    <div className="shrink-0 self-center rounded-xl border border-line bg-white p-3">
+                      <EventQrSvg
+                        value={ticketQuery.data.qrPayload}
+                        size={168}
+                        label={t("event.ticketCardTitle")}
+                      />
+                    </div>
+                  )
+                )}
+              </div>
+            </Card>
+          )}
 
           {canManage && dangerError && (
             <div
