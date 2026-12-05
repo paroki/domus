@@ -6,7 +6,7 @@ Application bootstrap and infrastructure wiring package for Domus. Loads and val
 ## Interface
 - Configuration and startup validation: `Config`, `StartupOAuthConfig`, `GetConfig(ctx) (Config, error)`, and `ValidateStartupEnv(cfg, oauth, logger) error` `[config.go:Config,config.go:StartupOAuthConfig,config.go:GetConfig,config.go:ValidateStartupEnv]`
 - Database pool initialization: `OpenDB(ctx, cfg) (*ent.Client, error)` and `OpenDBPool(ctx, cfg) (*ent.Client, *sql.DB, string, error)` `[db.go:OpenDB,db.go:OpenDBPool]`
-- Server lifecycle: `Domus`, `New(cfg, fiber, logger) *Domus`, and `(*Domus).Serve(ctx) error` `[domus.go:Domus,domus.go:New,domus.go:Domus.Serve]`
+- Server lifecycle and feature wiring: `Domus`, `New(cfg, fiber, logger) *Domus`, `(*Domus).Serve(ctx) error`, and `wireFeatures(...)` (wires `event.Feature` with `WithPublicURL`, `WithCrypt`, `WithGowa`, `WithMailer`, `SetPlaceReader`, and `placeFeature.SetEventInUseChecker(eventFeature.HasPublicEventUsingPlace)`) `[domus.go:Domus,domus.go:New,domus.go:Domus.Serve,domus.go:wireFeatures]`
 - Feature mounting contract: `Feature` interface (`Register(api fiber.Router)`) `[feature.go:Feature]`
 - Fiber HTTP/MCP/SPA assembly: `GetFiber(cfg, logger, features...) *fiber.App` `[fiber.go:GetFiber]`
 - Logging and telemetry: `GetLogger(cfg) *slog.Logger` and `InitSentry(cfg) (func(), error)` `[logger.go:GetLogger,sentry.go:InitSentry]`
@@ -17,7 +17,7 @@ Application bootstrap and infrastructure wiring package for Domus. Loads and val
 - `OpenDBPool` and `openRawDB` accept only `postgres://` or `postgresql://` URLs and enforce that both `vector` and `pg_search` PostgreSQL extensions are installed `[db.go:OpenDBPool,db.go:requiredPostgresExtensions,db.go:checkPostgresExtensions,migrate.go:openRawDB]`
 - `RunMigrations` uses non-destructive `client.Schema.Create` plus `SchemaHook` callbacks when `cfg.AutoMigrate` is `true`, and otherwise applies embedded `migrations.FS` `*.sql` files in sorted order inside per-file transactions with SHA-256 checksum verification against `schema_migrations` `[migrate.go:RunMigrations,migrate.go:runMigrationsFromFS]`
 - `GetFiber` sets `WriteTimeout: 0` (to allow long-lived SSE streams), `BodyLimit: 25 MiB`, strict JSON field-name struct validation (`newStructValidator`), CORS allowlist with Tauri origins plus `APP_CORS_ORIGINS`, mounts `/api/health`, feature routes, `/mcp` + `/mcp/*`, and SPA fallback bypassing `/api` and `/mcp` `[fiber.go:GetFiber,fiber.go:mountSPA,fiber.go:allowedCORSOrigins,validator.go:newStructValidator]`
-- `(*Domus).Serve` binds `0.0.0.0:<Port>` with a 10-second graceful shutdown timeout `[domus.go:Domus.Serve]`
+- `(*Domus).Serve` binds `0.0.0.0:<Port>` with a 10-second graceful shutdown timeout and drains `waCoordinator.Shutdown` and `eventFeature.Shutdown` before closing HTTP `[domus.go:Domus.Serve]`
 
 ## Side Effects
 - Reads process environment variables via `envconfig.Process` `[config.go:GetConfig]`

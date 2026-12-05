@@ -16,7 +16,7 @@ Parishes and their internal organizations (youth groups (OMK), choirs, territori
 
 ## Goals
 
-*   Support parish-wide events (`org_id IS NULL`, always `public`) managed by `tenant:paroki-admin` (or `liturgi:admin` when `jenis == "misa"`) and organization-owned events (`org_id IS NOT NULL`, `public` or `private`) managed by active `org:admin` of `org_id`.
+*   Support parish-wide events (`org_id IS NULL`, `scope: "paroki" | "terbuka"`) managed by `tenant:paroki-admin` (or `liturgi:admin` when `jenis == "misa"`) and organization-owned events (`org_id IS NOT NULL`, `scope: "organisasi" | "paroki" | "terbuka"`) managed by active `org:admin` of `org_id`.
 *   Delegate recurring series generation, `applyTo: "single" | "future"` mutations, and on-demand extension to [Event Recurrence (`event_recurrence`)](./event_recurrence.md).
 *   Provide idempotent RSVP tracking (`going`, `maybe`, `not_going`) with grace-period cutoff enforcement (`409 EVENT_RSVP_CLOSED`), summary aggregation, and cursor-paginated RSVP search.
 *   Support S3 cover/attachment uploads (`POST /api/events/media/upload` with hot-reloaded `storage.s3.*` settings), meeting notes (`note`), `location_url`, and RFC 5545 `.ics` calendar export (`GET /api/events/:id/ics`).
@@ -24,9 +24,9 @@ Parishes and their internal organizations (youth groups (OMK), choirs, territori
 
 ## Non-Goals
 
-*   Private parish-wide events (`org_id IS NULL` is always `public`).
-*   RSVP by non-members on organization-owned events.
-*   `max_capacity`, `guests_count`, or QR check-in workflows (extended in [Event Check-In (`event_checkin`)](./event_checkin.md), which also evolves `visibility` into `scope: "organisasi" | "paroki" | "terbuka"` and renames recurring `scope` to `applyTo`).
+*   Organization-only parish-wide events (`org_id IS NULL` cannot use `scope: "organisasi"`; must be `"paroki"` or `"terbuka"`).
+*   RSVP by non-members on `scope: "organisasi"` events.
+*   Check-in, `max_capacity`, public guest registration, and QR check-in workflows are specified in [Event Check-In (`event_checkin`)](./event_checkin.md) (which also evolves `visibility` into `scope: "organisasi" | "paroki" | "terbuka"` and renames recurring `scope` to `applyTo`).
 *   Stored `"completed"` status (derived dynamically from `status == "scheduled" && now > end_at`).
 *   Liturgy officer and song tables (extracted to [Liturgi (`liturgi`)](./liturgi.md) and [Cantus Setlist (`cantus_setlist`)](./cantus_setlist.md)).
 
@@ -39,14 +39,14 @@ None.
 ### CUJ 1: Organization Admin Creates an Event with Media
 
 *   **Given**: An authenticated active `org:admin` of `org_id` within an active `paroki` navigates to `/event/new`.
-*   **When**: The admin uploads a cover/attachment via `POST /api/events/media/upload` and submits `POST /api/events` with `orgId` and `visibility` (`public` or `private`).
+*   **When**: The admin uploads a cover/attachment via `POST /api/events/media/upload` and submits `POST /api/events` with `orgId` and `scope` (`organisasi`, `paroki`, or `terbuka`).
 *   **Then**: The server validates time range (`end_at > start_at`) and parish-scoped `s3Key` prefix (`events/<paroki_id>/`), persists the event in UTC, and notifies active organization members (`notifyEventCreated`). For recurring creation journeys, see [Event Recurrence (`event_recurrence`)](./event_recurrence.md).
 
 ### CUJ 2: Parishioner Views Visible Events, Exports `.ics`, and Submits RSVP
 
 *   **Given**: An authenticated `user:user` with an active `paroki` searches `/event` (`POST /api/events/search`) and opens `/event/:eventId` (`GET /api/events/:id`).
 *   **When**: The user downloads `GET /api/events/:id/ics` and submits `POST /api/events/:id/rsvp` (`{ status, note? }`) or `DELETE /api/events/:id/rsvp`.
-*   **Then**: Private organization events return `403 EVENT_FORBIDDEN` to non-members on both read and `.ics` export; parish-wide RSVPs are open to all active parish `tenant_members`; org event RSVPs are restricted to active org members; and RSVP mutations after cutoff (`rsvp_enabled == false`, `status == "cancelled"`, or `now > effectiveDeadline`) return `409 EVENT_RSVP_CLOSED`.
+*   **Then**: Organization-only (`scope: "organisasi"`) events return `403 EVENT_FORBIDDEN` to non-members on both read and `.ics` export; `scope: "paroki"` and `"terbuka"` RSVPs are open to all active parish `tenant_members`; `scope: "organisasi"` event RSVPs are restricted to active org members; and RSVP mutations after cutoff (`rsvp_enabled == false`, `status == "cancelled"`, or `now > effectiveDeadline`) return `409 EVENT_RSVP_CLOSED`.
 
 ### CUJ 3: Admin Reschedules or Cancels an Event and Triggers Reminders
 
@@ -99,12 +99,12 @@ Mixins (defined in [Global Conventions](./conventions.md)): `IDMixin` (UUID prim
     *   `attachments` (`[]EventAttachment` JSONB: `{ type: "image"|"pdf"|"document", title, s3Key?, viewUrl, downloadUrl?, mimeType?, sizeBytes? }`)
     *   `start_at` (`time.Time`, UTC)
     *   `end_at` (`time.Time`, UTC)
-    *   `visibility` (`enum`: `public` | `private`, default `public`)
+    *   `scope` (`enum`: `organisasi` | `paroki` | `terbuka`, default `paroki`; see [Event Check-In (`event_checkin`)](./event_checkin.md) for check-in, capacity, and `share_token` fields)
     *   `rsvp_enabled` (`bool`, default `true`)
     *   `rsvp_deadline` (`*time.Time`, UTC)
     *   `status` (`enum`: `scheduled` | `cancelled`, default `scheduled`)
 *   **Edge:** `rsvps` -> `EventRSVP`.
-*   **Indexes:** `(paroki_id, start_at)`, `(paroki_id, org_id, start_at)`, `(paroki_id, place_id)`, `(paroki_id, setlist_id)`, `(paroki_id, jenis, start_at)`, `(paroki_id, series_id, start_at)`, `(paroki_id, visibility, status, start_at)`, `(status, start_at)`, `(org_id)`.
+*   **Indexes:** `(paroki_id, start_at)`, `(paroki_id, org_id, start_at)`, `(paroki_id, place_id)`, `(paroki_id, setlist_id)`, `(paroki_id, jenis, start_at)`, `(paroki_id, series_id, start_at)`, `(paroki_id, scope, status, start_at)`, `(status, start_at)`, `(org_id)`.
 
 #### `event_rsvps` (`ent/schema/event_rsvp.go`)
 
@@ -118,9 +118,9 @@ Mixins: `IDMixin`, `AuditMixin` (hard-delete).
 
 All endpoints require `RequireAuth` + `RequireTenant` (from [API Response Standard](./api.md)):
 
-*   `POST /api/events/search` (`200`) — search visible events with `q` (matches `title`, `description`, `location`, `note`) and `EventSearchFilter` (`orgId`, `parokiWideOnly`, `jenis`, `seriesId`, `from`, `to`, `endFrom`, `visibility`, `status`, `myOrgsOnly`), cursor pagination.
+*   `POST /api/events/search` (`200`) — search visible events with `q` (matches `title`, `description`, `location`, `note`) and `EventSearchFilter` (`orgId`, `parokiWideOnly`, `jenis`, `seriesId`, `from`, `to`, `endFrom`, `scope`, `status`, `myOrgsOnly`), cursor pagination.
 *   `POST /api/events/media/upload` (`201`) — `multipart/form-data` (`file` max `20 MiB`, optional `title`) stored at `events/<paroki_id>/<yyyy>/<mm>/<uuid>-<sanitized_filename>`; returns `{ type, title, s3Key, viewUrl, downloadUrl, mimeType, sizeBytes }`.
-*   `GET /api/events/:id` (`200`) — full event detail + `place` (if `place_id` is set and visible to caller), `myOrgRole`, `canManage`, `canRsvp`, `myRsvp`, `rsvpSummary`, `rsvpOpen`.
+*   `GET /api/events/:id` (`200`) — full event detail + `place` (if `place_id` is set and visible to caller), `myOrgRole`, `canManage`, `canScanCheckin`, `canRsvp`, `myRsvp`, `rsvpSummary`, `rsvpOpen` (plus check-in/guest fields in [Event Check-In (`event_checkin`)](./event_checkin.md)).
 *   `GET /api/events/:id/ics` (`200`, `text/calendar; charset=utf-8`) — RFC 5545 `VCALENDAR`/`VEVENT` download; emits `GEO:<latitude>;<longitude>` (`%.6f;%.6f`) when the resolved `place` has non-nil coordinates.
 *   `POST /api/events` (`201`) — create single event (or recurring series per [Event Recurrence (`event_recurrence`)](./event_recurrence.md)).
 *   `PATCH /api/events/:id` (`200`) — update metadata, `clearLocationUrl`, `clearCover`, `clearNote`, `clearRsvpDeadline`, `status` (series `scope` defined in [Event Recurrence (`event_recurrence`)](./event_recurrence.md)).
@@ -138,7 +138,7 @@ All endpoints require `RequireAuth` + `RequireTenant` (from [API Response Standa
 *   **MCP Tools (`internal/event/mcp.go`, `RegisterMCP`):**
     *   `event_list` (sets `UserScope: true`), `event_get`, `event_create`, `event_update`, `event_rsvp`, `event_list_rsvps` (plus recurrence inputs and `event_extend` in [Event Recurrence (`event_recurrence`)](./event_recurrence.md)).
     *   Deterministic timezone conversion: resolves `*time.Location` from active parish `tenants.timezone` (fallback `"Asia/Makassar"`), parses wall-clock (`YYYY-MM-DDTHH:MM:SS`, `YYYY-MM-DDTHH:MM`, `YYYY-MM-DD`) and RFC 3339 inputs to UTC, and formats output `MCPEvent` timestamps in local offset with a `timezone` field.
-*   **Go Config & Constants:** `Config` (`DefaultVisibility = "public"`, `RSVPGracePeriod = 30m`), `MaxEventAttachments = 10`, `MaxEventMediaBytes = 20 MiB`.
+*   **Go Config & Constants:** `Config` (`DefaultScope = "paroki"`, `RSVPGracePeriod = 30m`), `MaxEventAttachments = 10`, `MaxEventMediaBytes = 20 MiB`.
 
 ### UI Routes (`ui/app/features/event/routes.ts`)
 
@@ -147,14 +147,14 @@ All endpoints require `RequireAuth` + `RequireTenant` (from [API Response Standa
 
 ### Behavior, Invariants & Side Effects
 
-*   **Ownership & Visibility:**
-    *   Org events (`org_id != nil`): write/delete restricted to active `org:admin` of `org_id` (no `tenant:paroki-admin` or `user:super-admin` bypass). `private` events are visible and `.ics`-exportable only to active members of `org_id`.
-    *   Parish-wide events (`org_id == nil`): write/delete restricted to `tenant:paroki-admin` (or `liturgi:admin` when `jenis == "misa"`). Always `public`; RSVP open to all active parish `tenant_members`.
+*   **Ownership, Scope & `canRsvp` Matrix:**
+    *   Org events (`org_id != nil`): write/delete restricted to active `org:admin` of `org_id` (no `tenant:paroki-admin` or `user:super-admin` bypass). `scope: "organisasi"` events are visible and `.ics`-exportable only to active members of `org_id`, with `canRsvp` restricted to active org members (`totalActiveMembers` counts active org members). Org-hosted `scope: "paroki"` and `"terbuka"` events are visible to the parish and open `canRsvp` to all active parish `tenant_members` (`totalActiveMembers` counts active `tenant_members`).
+    *   Parish-wide events (`org_id == nil`): write/delete restricted to `tenant:paroki-admin` (or `liturgi:admin` when `jenis == "misa"`). Must use `scope: "paroki"` or `"terbuka"` (never `"organisasi"`); `canRsvp` is open to all active parish `tenant_members`.
 *   **Recurrence:** See [Event Recurrence (`event_recurrence`)](./event_recurrence.md) for recurrence creation, validation, clamping, `scope: "single" | "future"` mutations, and on-demand series extension.
 *   **RSVP Cutoff & Concurrency:** Closed (`409 EVENT_RSVP_CLOSED`) when `rsvp_enabled == false`, `status == "cancelled"`, or `now > effectiveDeadline` (`rsvp_deadline` if set, else `start_at + 30m`). Concurrent `UpsertRSVP` calls recover from unique-index races cleanly.
 *   **S3 Key Validation & Retention:** `CoverS3Key` and `Attachments[].S3Key` must start with `events/<paroki_id>/`. S3 objects are retained when covers/attachments are cleared or events are soft-deleted (so sibling series occurrences remain valid without S3 GC).
 *   **Place Attachment, Redaction & `.ics` `GEO:`:**
-    *   Optional `place_id` is validated via `PlaceReader` (`SetPlaceReader`): parish-wide events (`org_id == nil`) may only attach parish-wide places (`place.org_id == nil`, else `422 PLACE_SCOPE_MISMATCH`); organization events may attach parish-wide places or places owned by the same `org_id`. Public events (`visibility == "public"`) cannot attach a `private` place (`422 PRIVATE_PLACE_ON_PUBLIC_EVENT`).
+    *   Optional `place_id` is validated via `PlaceReader` (`SetPlaceReader`): parish-wide events (`org_id == nil`) may only attach parish-wide places (`place.org_id == nil`, else `422 PLACE_SCOPE_MISMATCH`); organization events may attach parish-wide places or places owned by the same `org_id`. Public-facing events (`scope != "organisasi"`, i.e. `"paroki"` or `"terbuka"`) cannot attach a `private` place (`422 PRIVATE_PLACE_ON_PUBLIC_EVENT`).
     *   Attaching a place snapshots `location` and `location_url` from the place unless explicitly overridden; `clearPlaceId` unlinks `place_id`.
     *   On read (`populateEventPlace`), `PlaceReader.GetPlaceForEvent(..., includeDeleted: true)` preserves historical metadata (`deleted: true`) for soft-deleted places, while `private` org places are redacted (`place = nil`) for non-members of the place's organization.
     *   `GET /api/events/:id/ics` emits `GEO:<latitude>;<longitude>` (`%.6f;%.6f`) when `ev.Place` is populated with non-nil `Latitude` and `Longitude` (omitted if redacted or coordinates are absent).
@@ -170,7 +170,7 @@ All endpoints require `RequireAuth` + `RequireTenant` (from [API Response Standa
 *   `404 EVENT_NOT_FOUND` — missing or soft-deleted event in active parish.
 *   `409 EVENT_RSVP_CLOSED` — RSVP mutation when disabled, cancelled, or past cutoff.
 *   `422 EVENT_STORAGE_UNCONFIGURED` (`ErrStorageUnconfigured`) — S3 media upload attempted without configured S3 settings.
-*   `422 VALIDATION_ERROR` — `private` parish-wide event, non-`http(s)` URL, `> 10` attachments, `> 20 MiB` upload, disallowed MIME type, or `INVALID_S3_KEY` (non-parish S3 key). Recurrence validation errors are documented in [Event Recurrence (`event_recurrence`)](./event_recurrence.md).
+*   `422 VALIDATION_ERROR` — `scope: "organisasi"` on a parish-wide event, non-`http(s)` URL, `> 10` attachments, `> 20 MiB` upload, disallowed MIME type, or `INVALID_S3_KEY` (non-parish S3 key). Recurrence and check-in validation errors are documented in [Event Recurrence (`event_recurrence`)](./event_recurrence.md) and [Event Check-In (`event_checkin`)](./event_checkin.md).
 
 ### Dependencies
 
@@ -188,12 +188,12 @@ All endpoints require `RequireAuth` + `RequireTenant` (from [API Response Standa
 
 *   **Pros**: Allows per-deployment tuning without recompilation.
 *   **Cons**: Adds unnecessary configuration keys for fixed product defaults.
-*   **Reason for Rejection**: Defaults (`DefaultVisibility = "public"`, `RSVPGracePeriod = 30m`, `MaxEventAttachments = 10`, `MaxEventMediaBytes = 20 MiB`) are fixed in Go without extra env vars.
+*   **Reason for Rejection**: Defaults (`DefaultScope = "paroki"`, `RSVPGracePeriod = 30m`, `MaxEventAttachments = 10`, `MaxEventMediaBytes = 20 MiB`) are fixed in Go without extra env vars.
 
 ## Non-Functional Requirements
 
 *   **Security & Privacy**:
-    *   Tenant (`paroki_id`) and organization (`org_id`) isolation; `org:admin` write authority has no `tenant:paroki-admin` or `user:super-admin` bypass. Private org events block non-member reads and `.ics` downloads with `403 EVENT_FORBIDDEN`. Parish-wide RSVP search redacts `email`/`phone` for non-managers.
+    *   Tenant (`paroki_id`) and organization (`org_id`) isolation; `org:admin` write authority has no `tenant:paroki-admin` or `user:super-admin` bypass. Organization-only (`scope: "organisasi"`) events block non-member reads and `.ics` downloads with `403 EVENT_FORBIDDEN`. Parish-wide RSVP search redacts `email`/`phone` for non-managers.
     *   Upload validation enforces `20 MiB` max file size, MIME whitelist, max `10` attachments, `events/<paroki_id>/` S3 key prefix, and `http(s)` URL schemes.
 *   **Performance & Latency**:
     *   Event and RSVP search endpoints use keyset cursor pagination.
@@ -210,6 +210,7 @@ All endpoints require `RequireAuth` + `RequireTenant` (from [API Response Standa
 ## Additional Resources
 
 *   [Event Recurrence (`event_recurrence`)](./event_recurrence.md)
+*   [Event Check-In (`event_checkin`)](./event_checkin.md)
 *   [Engineering Governance Manual](../../EGM.md)
 *   [Design Sitemap](./SITEMAP.md)
 *   [Global Conventions](./conventions.md)
@@ -247,7 +248,7 @@ All endpoints require `RequireAuth` + `RequireTenant` (from [API Response Standa
 ### Verification Plan
 
 *   **Compilation/Build**: `go build ./...` and `cd ui && bun run typecheck`
-*   **Unit & API Integration Tests**: `go test -race ./internal/event/... ./internal/liturgi/... ./internal/app/...` (covers RBAC, visibility/`.ics`, recurrence `applyTo: "future"`, RSVP cutoff `409 EVENT_RSVP_CLOSED`, `409 ORG_IN_USE`, and Quiet Hours reminders via `internal/event/event_test.go` and `internal/event/mcp_test.go`) and `bun test --cwd ui --pass-with-no-tests`
+*   **Unit & API Integration Tests**: `go test -race ./internal/event/... ./internal/liturgi/... ./internal/app/...` (covers RBAC, `scope`/`.ics`, recurrence `applyTo: "future"`, RSVP cutoff `409 EVENT_RSVP_CLOSED`, `409 ORG_IN_USE`, and Quiet Hours reminders via `internal/event/event_test.go` and `internal/event/mcp_test.go`) and `bun test --cwd ui --pass-with-no-tests`
 *   **Full QC**: `mise run qc`
 
 --------------------------------------------------------------------------------

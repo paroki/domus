@@ -9,7 +9,7 @@ React Router v8 SPA application root wiring Sentry client telemetry, feature lau
 - `apps` [apps.ts:apps] — Eagerly globbed and order-sorted array of launcher `AppDef` entries from `./features/*/app.ts`.
 - Client entrypoint [entry.client.tsx:Sentry.init] — Initializes `@sentry/react-router` (tracing & session replay) and hydrates `<HydratedRouter onError={Sentry.sentryOnError} />` inside `<StrictMode>`.
 - `links`, `Layout`, `default` (`App`), `ErrorBoundary` [root.tsx:App] — Document shell (`<html lang="id">` with inline `themeInitScript`), `QueryClientProvider` + `ThemeProvider` root, Tauri auth-token hydration & `domus://auth?code=...` deep-link handler, and route error boundary.
-- `default` [routes.ts:default] — React Router `RouteConfig` mounting public routes (`/login`, `/org/join`, `/org/join/:code`), `RequireAuth` layout (`/onboarding`), and `AppShell` layout (`/` + all `./features/*/routes.ts`).
+- `default` [routes.ts:default] — React Router `RouteConfig` mounting public routes (`/login`, `/org/join`, `/org/join/:code`, `/e/:shareToken`, `/e/:shareToken/status/:statusToken`, `/e/:shareToken/checkin`), `RequireAuth` layout (`/onboarding`), and `AppShell` layout (`/` + `/event/:eventId` + all `./features/*/routes.ts`).
 - `features`: [./features/EGM.md](./features/EGM.md) — Vertical domain feature modules (`agent`, `cantus`, `event`, `klerus`, `liturgi`, `org`, `ref`, `settings`, `tenant`, `umat`, `user`).
 - `shared`: [./shared/EGM.md](./shared/EGM.md) — Shared API client, i18n, Tauri platform adapters, theme provider, UI primitives, and utilities.
 - `shell`: [./shell/EGM.md](./shell/EGM.md) — Authenticated `AppShell`, `Header`, `ThemeToggle`, `HomePage`, and `HomeEventFeeds`.
