@@ -25,6 +25,7 @@ import (
 	placedomain "github.com/paroki/domus/internal/place/domain"
 	"github.com/paroki/domus/internal/platform/authx"
 	"github.com/paroki/domus/internal/platform/authz"
+	"github.com/paroki/domus/internal/platform/crypt"
 	"github.com/paroki/domus/internal/platform/gowa"
 	"github.com/paroki/domus/internal/platform/s3x"
 	"github.com/paroki/domus/internal/ref"
@@ -96,7 +97,18 @@ func (s *EventFeatureSuite) SetupTest() {
 	s.tenantFeature = tenant.New(s.client, s.enforcer, s.userFeature, s.refFeature)
 	s.orgFeature = org.New(s.client, s.enforcer, s.userFeature, s.refFeature, orgCfg, org.WithTenant(s.tenantFeature))
 	s.userFeature.SetInviteJoiner(s.orgFeature)
-	s.eventFeature = event.New(s.client, s.enforcer, s.userFeature, s.orgFeature, eventCfg, event.WithRef(s.refFeature), event.WithTenant(s.tenantFeature))
+	cipher, err := crypt.New("test-secret-key-at-least-32-bytes!!")
+	s.Require().NoError(err)
+	s.eventFeature = event.New(
+		s.client,
+		s.enforcer,
+		s.userFeature,
+		s.orgFeature,
+		eventCfg,
+		event.WithRef(s.refFeature),
+		event.WithTenant(s.tenantFeature),
+		event.WithCrypt(cipher),
+	)
 	s.placeFeature = place.New(s.client, s.enforcer, s.userFeature, s.orgFeature)
 	s.placeFeature.SetEventInUseChecker(s.eventFeature.HasPublicEventUsingPlace)
 	s.eventFeature.SetPlaceReader(testEventPlaceAdapter{places: s.placeFeature})

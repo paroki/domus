@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/gofiber/fiber/v3"
+	"github.com/gofiber/fiber/v3/middleware/limiter"
 	"github.com/google/uuid"
 	"github.com/paroki/domus/internal/event/service"
 	"github.com/paroki/domus/internal/platform/httpx"
@@ -14,12 +15,16 @@ import (
 
 // Handler exposes HTTP endpoints for parish and organizational events.
 type Handler struct {
-	service *service.Service
+	service            *service.Service
+	selfCheckinLimiter *failureLimiter
 }
 
 // New constructs an event Handler backed by svc.
 func New(svc *service.Service) *Handler {
-	return &Handler{service: svc}
+	return &Handler{
+		service:            svc,
+		selfCheckinLimiter: newFailureLimiter(),
+	}
 }
 
 // Register mounts /events routes onto api (/api).
@@ -44,6 +49,31 @@ func (h *Handler) Register(
 	events.Delete("/:id/rsvp", h.DeleteEventRSVP)
 	events.Get("/:id/rsvps/summary", h.GetEventRSVPSummary)
 	events.Post("/:id/rsvps/search", h.SearchEventRSVPs)
+
+	events.Get("/:id/ticket", h.GetEventTicket)
+	events.Post("/:id/guests/search", h.SearchEventGuests)
+	events.Post("/:id/guests/:guestId/approve", h.ApproveEventGuest)
+	events.Post("/:id/guests/:guestId/reject", h.RejectEventGuest)
+	events.Post("/:id/guests/walk-in", h.WalkInEventCheckin)
+	events.Post("/:id/checkins/scan", h.ScanEventCheckin)
+	events.Get("/:id/checkins/summary", h.GetEventCheckinSummary)
+	events.Post("/:id/checkins/search", h.SearchEventCheckins)
+	events.Get("/:id/checkins/export.csv", h.ExportEventCheckinsCSV)
+	events.Get("/:id/venue-qr", h.GetEventVenueQR)
+	events.Post("/:id/venue-qr/rotate", h.RotateEventVenueQR)
+
+	registerLimiter := limiter.New(limiter.Config{
+		Max:        60,
+		Expiration: time.Minute,
+		LimitReached: func(c fiber.Ctx) error {
+			return httpx.RateLimited("Terlalu banyak permintaan. Coba lagi nanti.")
+		},
+	})
+	publicEvents := api.Group("/public/events/:shareToken", stripTenantHeaders, authMW)
+	publicEvents.Get("", h.GetPublicEvent)
+	publicEvents.Post("/register", registerLimiter, h.RegisterPublicGuest)
+	publicEvents.Get("/status/:statusToken", h.GetPublicGuestStatus)
+	publicEvents.Post("/self-checkin", h.SelfCheckinPublicEvent)
 }
 
 func decodeStrictJSON(c fiber.Ctx, dst any) error {

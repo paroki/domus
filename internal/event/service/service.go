@@ -9,6 +9,9 @@ import (
 	"github.com/paroki/domus/internal/event/repo"
 	"github.com/paroki/domus/internal/platform/authx"
 	"github.com/paroki/domus/internal/platform/authz"
+	"github.com/paroki/domus/internal/platform/crypt"
+	"github.com/paroki/domus/internal/platform/gowa"
+	"github.com/paroki/domus/internal/platform/mailx"
 	"github.com/paroki/domus/internal/platform/s3x"
 )
 
@@ -20,6 +23,9 @@ const (
 
 // DefaultParokiTimezone is the fallback IANA timezone when a paroki has none configured.
 const DefaultParokiTimezone = "Asia/Makassar"
+
+// CheckinOpenBefore defines how early before start_at the event check-in window opens.
+const CheckinOpenBefore = 2 * time.Hour
 
 // OrgInfo holds read-only organization metadata needed by the event service.
 type OrgInfo struct {
@@ -109,6 +115,11 @@ type Service struct {
 	musicLeaderChecker func(ctx context.Context, p authx.Principal) (bool, error)
 	s3Mu               sync.RWMutex
 	s3Client           *s3x.Client
+	cipher             *crypt.Cipher
+	gowa               *gowa.Client
+	mailer             *mailx.Mailer
+	notifySem          chan struct{}
+	bgWG               sync.WaitGroup
 	cfg                Config
 	publicURL          string
 	orgSendDelay       time.Duration
@@ -158,6 +169,36 @@ func (s *Service) SetS3Client(c *s3x.Client) {
 	s.s3Client = c
 }
 
+// SetCipher wires the cryptographic cipher used for HMAC-signed check-in and status tokens.
+func (s *Service) SetCipher(c *crypt.Cipher) {
+	s.cipher = c
+}
+
+// SetGowa wires the WhatsApp client used for async guest ticket notifications.
+func (s *Service) SetGowa(c *gowa.Client) {
+	s.gowa = c
+}
+
+// SetMailer wires the SMTP mailer used for async guest ticket notifications.
+func (s *Service) SetMailer(m *mailx.Mailer) {
+	s.mailer = m
+}
+
+// Shutdown waits for in-flight async guest notification goroutines until ctx expires.
+func (s *Service) Shutdown(ctx context.Context) error {
+	done := make(chan struct{})
+	go func() {
+		s.bgWG.Wait()
+		close(done)
+	}()
+	select {
+	case <-done:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+}
+
 func (s *Service) getS3Client() *s3x.Client {
 	s.s3Mu.RLock()
 	defer s.s3Mu.RUnlock()
@@ -177,6 +218,7 @@ func New(r *repo.Repository, enforcer *authz.Enforcer, orgs OrgReader, parokis P
 		enforcer:     enforcer,
 		orgs:         orgs,
 		parokis:      parokis,
+		notifySem:    make(chan struct{}, 8),
 		cfg:          cfg,
 		orgSendDelay: 1500 * time.Millisecond,
 	}

@@ -161,11 +161,18 @@ func Serve(ctx context.Context) error {
 	var wg sync.WaitGroup
 	defer func() {
 		cancelSchedulers()
-		if waCoordinator != nil {
+		if waCoordinator != nil || eventFeature != nil {
 			drainCtx, drainCancel := context.WithTimeout(context.Background(), 25*time.Second)
 			defer drainCancel()
-			if err := waCoordinator.Shutdown(drainCtx); err != nil && rc.logger != nil {
-				rc.logger.WarnContext(ctx, "whatsapp coordinator shutdown timed out", "error", err)
+			if waCoordinator != nil {
+				if err := waCoordinator.Shutdown(drainCtx); err != nil && rc.logger != nil {
+					rc.logger.WarnContext(ctx, "whatsapp coordinator shutdown timed out", "error", err)
+				}
+			}
+			if eventFeature != nil {
+				if err := eventFeature.Shutdown(drainCtx); err != nil && rc.logger != nil {
+					rc.logger.WarnContext(ctx, "event feature shutdown timed out", "error", err)
+				}
 			}
 		}
 		wg.Wait()
@@ -187,8 +194,10 @@ func wireFeatures(
 	enforcer *authz.Enforcer,
 ) ([]Feature, *event.Feature, *liturgi.Feature, *whatsapp.Coordinator, error) {
 	var userOpts []user.Option
+	var mailer *mailx.Mailer
 	if strings.TrimSpace(rc.cfg.SMTPHost) != "" {
-		mailer, err := mailx.New(mailx.Config{
+		var err error
+		mailer, err = mailx.New(mailx.Config{
 			Host: rc.cfg.SMTPHost,
 			Port: rc.cfg.SMTPPort,
 			User: rc.cfg.SMTPUser,
@@ -233,7 +242,19 @@ func wireFeatures(
 	cantusFeature := cantus.New(db, enforcer, userFeature, orgFeature)
 	umatFeature.SetOrgInUseChecker(orgFeature.HasActiveJabatanByUmat)
 	userFeature.SetInviteJoiner(orgFeature)
-	eventFeature := event.New(db, enforcer, userFeature, orgFeature, rc.eventCfg, event.WithRef(refFeature), event.WithTenant(tenantFeature), event.WithPublicURL(rc.cfg.PublicURL))
+	eventFeature := event.New(
+		db,
+		enforcer,
+		userFeature,
+		orgFeature,
+		rc.eventCfg,
+		event.WithRef(refFeature),
+		event.WithTenant(tenantFeature),
+		event.WithPublicURL(rc.cfg.PublicURL),
+		event.WithCrypt(rc.cipher),
+		event.WithGowa(gowaClient),
+		event.WithMailer(mailer),
+	)
 	placeFeature := place.New(db, enforcer, userFeature, orgFeature)
 	placeFeature.SetEventInUseChecker(eventFeature.HasPublicEventUsingPlace)
 	eventFeature.SetPlaceReader(eventPlaceAdapter{places: placeFeature})

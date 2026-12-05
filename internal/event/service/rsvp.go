@@ -70,6 +70,35 @@ func (s *Service) UpsertRSVP(
 
 	var saved *ent.EventRSVP
 	if err := s.repo.WithTx(ctx, func(txRepo *repo.Repository) error {
+		if err := txRepo.AcquireCapacityLock(ctx, eventID); err != nil {
+			return err
+		}
+		existing, err := txRepo.FindUserRSVP(ctx, eventID, p.UserID)
+		if err != nil && !ent.IsNotFound(err) {
+			return err
+		}
+		wasGoing := existing != nil && existing.Status == eventrsvp.StatusGoing
+		willGo := req.Status == string(eventrsvp.StatusGoing)
+
+		if wasGoing && !willGo {
+			checkedIn, err := txRepo.HasUserCheckin(ctx, eventID, p.UserID)
+			if err != nil {
+				return err
+			}
+			if checkedIn {
+				return domain.ErrAlreadyCheckedIn
+			}
+		}
+		if !wasGoing && willGo && ev.MaxCapacity != nil {
+			committed, err := txRepo.CountCommitted(ctx, eventID)
+			if err != nil {
+				return err
+			}
+			if committed >= *ev.MaxCapacity {
+				return domain.ErrCapacityFull
+			}
+		}
+
 		var txErr error
 		saved, txErr = txRepo.UpsertRSVP(ctx, p.ParokiID, eventID, p.UserID, eventrsvp.Status(req.Status), note)
 		return txErr
@@ -119,7 +148,19 @@ func (s *Service) DeleteRSVP(ctx context.Context, p authx.Principal, eventID uui
 		return domain.ErrRSVPClosed
 	}
 
-	return s.repo.DeleteRSVP(ctx, eventID, p.UserID)
+	return s.repo.WithTx(ctx, func(txRepo *repo.Repository) error {
+		if err := txRepo.AcquireCapacityLock(ctx, eventID); err != nil {
+			return err
+		}
+		checkedIn, err := txRepo.HasUserCheckin(ctx, eventID, p.UserID)
+		if err != nil {
+			return err
+		}
+		if checkedIn {
+			return domain.ErrAlreadyCheckedIn
+		}
+		return txRepo.DeleteRSVP(ctx, eventID, p.UserID)
+	})
 }
 
 // GetRSVPSummary returns RSVP attendance summary counts for eventID.

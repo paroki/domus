@@ -16,6 +16,9 @@ import (
 	"github.com/paroki/domus/internal/org"
 	"github.com/paroki/domus/internal/platform/authx"
 	"github.com/paroki/domus/internal/platform/authz"
+	"github.com/paroki/domus/internal/platform/crypt"
+	"github.com/paroki/domus/internal/platform/gowa"
+	"github.com/paroki/domus/internal/platform/mailx"
 	"github.com/paroki/domus/internal/platform/s3x"
 	"github.com/paroki/domus/internal/ref"
 	"github.com/paroki/domus/internal/tenant"
@@ -199,6 +202,9 @@ type options struct {
 	refs      *ref.Feature
 	tenants   *tenant.Feature
 	publicURL string
+	cipher    *crypt.Cipher
+	gowa      *gowa.Client
+	mailer    *mailx.Mailer
 }
 
 // WithRef wires the ref.Feature for reading parish metadata and lookups.
@@ -219,6 +225,27 @@ func WithTenant(tenants *tenant.Feature) Option {
 func WithPublicURL(url string) Option {
 	return func(o *options) {
 		o.publicURL = strings.TrimRight(strings.TrimSpace(url), "/")
+	}
+}
+
+// WithCrypt wires the cryptographic cipher used for HMAC-signed check-in and status tokens.
+func WithCrypt(c *crypt.Cipher) Option {
+	return func(o *options) {
+		o.cipher = c
+	}
+}
+
+// WithGowa wires the WhatsApp client used for async guest ticket notifications.
+func WithGowa(c *gowa.Client) Option {
+	return func(o *options) {
+		o.gowa = c
+	}
+}
+
+// WithMailer wires the SMTP mailer used for async guest ticket notifications.
+func WithMailer(m *mailx.Mailer) Option {
+	return func(o *options) {
+		o.mailer = m
 	}
 }
 
@@ -254,6 +281,15 @@ func New(db *ent.Client, enforcer *authz.Enforcer, users *user.Feature, orgs *or
 	if o.publicURL != "" {
 		svc.SetPublicURL(o.publicURL)
 	}
+	if o.cipher != nil {
+		svc.SetCipher(o.cipher)
+	}
+	if o.gowa != nil {
+		svc.SetGowa(o.gowa)
+	}
+	if o.mailer != nil {
+		svc.SetMailer(o.mailer)
+	}
 	if users != nil {
 		svc.SetNotifier(userNotifierAdapter{users: users})
 	}
@@ -264,6 +300,11 @@ func New(db *ent.Client, enforcer *authz.Enforcer, users *user.Feature, orgs *or
 		users:   users,
 		cfg:     cfg,
 	}
+}
+
+// Shutdown waits for in-flight async guest notification goroutines until ctx expires.
+func (f *Feature) Shutdown(ctx context.Context) error {
+	return f.service.Shutdown(ctx)
 }
 
 // SetOrgSendDelay overrides the spacing delay between outbound org WhatsApp group sends.

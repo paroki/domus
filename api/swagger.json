@@ -591,6 +591,42 @@
                 },
                 "type": "object"
             },
+            "domain.CheckinSearchRequest": {
+                "properties": {
+                    "cursor": {
+                        "type": "string"
+                    },
+                    "limit": {
+                        "maximum": 100,
+                        "minimum": 1,
+                        "type": "integer"
+                    },
+                    "q": {
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
+            "domain.CheckinSummaryResponse": {
+                "properties": {
+                    "maxCapacity": {
+                        "type": "integer"
+                    },
+                    "pendingGuests": {
+                        "type": "integer"
+                    },
+                    "remainingSlots": {
+                        "type": "integer"
+                    },
+                    "totalCheckedIn": {
+                        "type": "integer"
+                    },
+                    "totalCommitted": {
+                        "type": "integer"
+                    }
+                },
+                "type": "object"
+            },
             "domain.CloneCantusSetlistRequest": {
                 "properties": {
                     "clearOrgId": {
@@ -1799,6 +1835,91 @@
                 },
                 "type": "object"
             },
+            "domain.EventCheckinResponse": {
+                "properties": {
+                    "attendeeType": {
+                        "type": "string"
+                    },
+                    "checkedInAt": {
+                        "type": "string"
+                    },
+                    "checkedInBy": {
+                        "type": "string"
+                    },
+                    "email": {
+                        "type": "string"
+                    },
+                    "eventId": {
+                        "type": "string"
+                    },
+                    "guestId": {
+                        "type": "string"
+                    },
+                    "id": {
+                        "type": "string"
+                    },
+                    "method": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "phone": {
+                        "type": "string"
+                    },
+                    "source": {
+                        "type": "string"
+                    },
+                    "ticketCode": {
+                        "type": "string"
+                    },
+                    "userId": {
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
+            "domain.EventGuestResponse": {
+                "properties": {
+                    "approvedAt": {
+                        "type": "string"
+                    },
+                    "checkedInAt": {
+                        "type": "string"
+                    },
+                    "createdAt": {
+                        "type": "string"
+                    },
+                    "email": {
+                        "type": "string"
+                    },
+                    "eventId": {
+                        "type": "string"
+                    },
+                    "id": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "phone": {
+                        "type": "string"
+                    },
+                    "rejectionReason": {
+                        "type": "string"
+                    },
+                    "source": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "type": "string"
+                    },
+                    "ticketCode": {
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
             "domain.EventPlaceSummary": {
                 "properties": {
                     "address": {
@@ -2139,6 +2260,20 @@
                 },
                 "type": "object"
             },
+            "domain.EventTicketResponse": {
+                "properties": {
+                    "checkedInAt": {
+                        "type": "string"
+                    },
+                    "qrPayload": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
             "domain.ExtendEventSeriesRequest": {
                 "properties": {
                     "count": {
@@ -2260,6 +2395,38 @@
                         "type": "string"
                     },
                     "tempatLahir": {
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
+            "domain.GuestSearchFilter": {
+                "properties": {
+                    "status": {
+                        "enum": [
+                            "pending",
+                            "approved",
+                            "rejected"
+                        ],
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
+            "domain.GuestSearchRequest": {
+                "properties": {
+                    "cursor": {
+                        "type": "string"
+                    },
+                    "filter": {
+                        "$ref": "#/components/schemas/domain.GuestSearchFilter"
+                    },
+                    "limit": {
+                        "maximum": 100,
+                        "minimum": 1,
+                        "type": "integer"
+                    },
+                    "q": {
                         "type": "string"
                     }
                 },
@@ -3979,6 +4146,160 @@
                 },
                 "type": "object"
             },
+            "domain.PublicEventResponse": {
+                "properties": {
+                    "checkinEnabled": {
+                        "type": "boolean"
+                    },
+                    "checkinOpen": {
+                        "type": "boolean"
+                    },
+                    "coverUrl": {
+                        "type": "string"
+                    },
+                    "description": {
+                        "type": "string"
+                    },
+                    "endAt": {
+                        "type": "string"
+                    },
+                    "id": {
+                        "type": "string"
+                    },
+                    "isAuthenticated": {
+                        "type": "boolean"
+                    },
+                    "isParokiMember": {
+                        "type": "boolean"
+                    },
+                    "location": {
+                        "type": "string"
+                    },
+                    "locationUrl": {
+                        "type": "string"
+                    },
+                    "maxCapacity": {
+                        "type": "integer"
+                    },
+                    "myCheckedInAt": {
+                        "type": "string"
+                    },
+                    "myRsvpStatus": {
+                        "type": "string"
+                    },
+                    "remainingSlots": {
+                        "type": "integer"
+                    },
+                    "requireApproval": {
+                        "type": "boolean"
+                    },
+                    "scope": {
+                        "type": "string"
+                    },
+                    "startAt": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "type": "string"
+                    },
+                    "timezone": {
+                        "type": "string"
+                    },
+                    "title": {
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
+            "domain.PublicGuestStatusResponse": {
+                "properties": {
+                    "checkedInAt": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "qrPayload": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "type": "string"
+                    },
+                    "ticketCode": {
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
+            "domain.PublicRegisterRequest": {
+                "properties": {
+                    "email": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "minLength": 1,
+                        "type": "string"
+                    },
+                    "phone": {
+                        "minLength": 1,
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "name",
+                    "phone"
+                ],
+                "type": "object"
+            },
+            "domain.PublicRegisterResponse": {
+                "properties": {
+                    "alreadyRegistered": {
+                        "type": "boolean"
+                    },
+                    "qrPayload": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "type": "string"
+                    },
+                    "statusToken": {
+                        "type": "string"
+                    },
+                    "ticketCode": {
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
+            "domain.PublicSelfCheckinRequest": {
+                "properties": {
+                    "ticketCode": {
+                        "type": "string"
+                    },
+                    "v": {
+                        "minLength": 1,
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "v"
+                ],
+                "type": "object"
+            },
+            "domain.PublicSelfCheckinResponse": {
+                "properties": {
+                    "alreadyCheckedIn": {
+                        "type": "boolean"
+                    },
+                    "attendeeName": {
+                        "type": "string"
+                    },
+                    "checkedInAt": {
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
             "domain.RedeemOrgInviteResponse": {
                 "properties": {
                     "membership": {
@@ -4015,6 +4336,14 @@
                     "platform",
                     "token"
                 ],
+                "type": "object"
+            },
+            "domain.RejectGuestRequest": {
+                "properties": {
+                    "reason": {
+                        "type": "string"
+                    }
+                },
                 "type": "object"
             },
             "domain.ReorderCantusSetlistItemsRequest": {
@@ -4096,6 +4425,28 @@
                 "required": [
                     "status"
                 ],
+                "type": "object"
+            },
+            "domain.ScanCheckinRequest": {
+                "properties": {
+                    "qrPayload": {
+                        "type": "string"
+                    },
+                    "ticketCode": {
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
+            "domain.ScanCheckinResponse": {
+                "properties": {
+                    "alreadyCheckedIn": {
+                        "type": "boolean"
+                    },
+                    "checkin": {
+                        "$ref": "#/components/schemas/domain.EventCheckinResponse"
+                    }
+                },
                 "type": "object"
             },
             "domain.SearchAccountsRequest": {
@@ -7281,6 +7632,17 @@
                 },
                 "type": "object"
             },
+            "domain.VenueQRResponse": {
+                "properties": {
+                    "checkinUrl": {
+                        "type": "string"
+                    },
+                    "venueSecretVersion": {
+                        "type": "integer"
+                    }
+                },
+                "type": "object"
+            },
             "domain.VerifyConfirmResult": {
                 "properties": {
                     "jenisKelamin": {
@@ -7370,6 +7732,38 @@
                 "required": [
                     "code"
                 ],
+                "type": "object"
+            },
+            "domain.WalkInCheckinRequest": {
+                "properties": {
+                    "email": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "minLength": 1,
+                        "type": "string"
+                    },
+                    "phone": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "name"
+                ],
+                "type": "object"
+            },
+            "domain.WalkInCheckinResponse": {
+                "properties": {
+                    "alreadyCheckedIn": {
+                        "type": "boolean"
+                    },
+                    "checkin": {
+                        "$ref": "#/components/schemas/domain.EventCheckinResponse"
+                    },
+                    "guest": {
+                        "$ref": "#/components/schemas/domain.EventGuestResponse"
+                    }
+                },
                 "type": "object"
             },
             "domain.WhatsAppBindCodeResponse": {
@@ -7518,6 +7912,42 @@
                     "data": {
                         "items": {
                             "$ref": "#/components/schemas/domain.CantusSetlistResponse"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    },
+                    "error": {
+                        "$ref": "#/components/schemas/httpx.ErrorPayload"
+                    },
+                    "meta": {
+                        "$ref": "#/components/schemas/httpx.Meta"
+                    }
+                },
+                "type": "object"
+            },
+            "httpx.Envelope-array_domain_EventCheckinResponse": {
+                "properties": {
+                    "data": {
+                        "items": {
+                            "$ref": "#/components/schemas/domain.EventCheckinResponse"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    },
+                    "error": {
+                        "$ref": "#/components/schemas/httpx.ErrorPayload"
+                    },
+                    "meta": {
+                        "$ref": "#/components/schemas/httpx.Meta"
+                    }
+                },
+                "type": "object"
+            },
+            "httpx.Envelope-array_domain_EventGuestResponse": {
+                "properties": {
+                    "data": {
+                        "items": {
+                            "$ref": "#/components/schemas/domain.EventGuestResponse"
                         },
                         "type": "array",
                         "uniqueItems": false
@@ -8219,6 +8649,20 @@
                 },
                 "type": "object"
             },
+            "httpx.Envelope-domain_CheckinSummaryResponse": {
+                "properties": {
+                    "data": {
+                        "$ref": "#/components/schemas/domain.CheckinSummaryResponse"
+                    },
+                    "error": {
+                        "$ref": "#/components/schemas/httpx.ErrorPayload"
+                    },
+                    "meta": {
+                        "$ref": "#/components/schemas/httpx.Meta"
+                    }
+                },
+                "type": "object"
+            },
             "httpx.Envelope-domain_CreateUserTokenResponse": {
                 "properties": {
                     "data": {
@@ -8237,6 +8681,20 @@
                 "properties": {
                     "data": {
                         "$ref": "#/components/schemas/domain.DeviceTokenResponse"
+                    },
+                    "error": {
+                        "$ref": "#/components/schemas/httpx.ErrorPayload"
+                    },
+                    "meta": {
+                        "$ref": "#/components/schemas/httpx.Meta"
+                    }
+                },
+                "type": "object"
+            },
+            "httpx.Envelope-domain_EventGuestResponse": {
+                "properties": {
+                    "data": {
+                        "$ref": "#/components/schemas/domain.EventGuestResponse"
                     },
                     "error": {
                         "$ref": "#/components/schemas/httpx.ErrorPayload"
@@ -8279,6 +8737,20 @@
                 "properties": {
                     "data": {
                         "$ref": "#/components/schemas/domain.EventResponse"
+                    },
+                    "error": {
+                        "$ref": "#/components/schemas/httpx.ErrorPayload"
+                    },
+                    "meta": {
+                        "$ref": "#/components/schemas/httpx.Meta"
+                    }
+                },
+                "type": "object"
+            },
+            "httpx.Envelope-domain_EventTicketResponse": {
+                "properties": {
+                    "data": {
+                        "$ref": "#/components/schemas/domain.EventTicketResponse"
                     },
                     "error": {
                         "$ref": "#/components/schemas/httpx.ErrorPayload"
@@ -8597,6 +9069,62 @@
                 },
                 "type": "object"
             },
+            "httpx.Envelope-domain_PublicEventResponse": {
+                "properties": {
+                    "data": {
+                        "$ref": "#/components/schemas/domain.PublicEventResponse"
+                    },
+                    "error": {
+                        "$ref": "#/components/schemas/httpx.ErrorPayload"
+                    },
+                    "meta": {
+                        "$ref": "#/components/schemas/httpx.Meta"
+                    }
+                },
+                "type": "object"
+            },
+            "httpx.Envelope-domain_PublicGuestStatusResponse": {
+                "properties": {
+                    "data": {
+                        "$ref": "#/components/schemas/domain.PublicGuestStatusResponse"
+                    },
+                    "error": {
+                        "$ref": "#/components/schemas/httpx.ErrorPayload"
+                    },
+                    "meta": {
+                        "$ref": "#/components/schemas/httpx.Meta"
+                    }
+                },
+                "type": "object"
+            },
+            "httpx.Envelope-domain_PublicRegisterResponse": {
+                "properties": {
+                    "data": {
+                        "$ref": "#/components/schemas/domain.PublicRegisterResponse"
+                    },
+                    "error": {
+                        "$ref": "#/components/schemas/httpx.ErrorPayload"
+                    },
+                    "meta": {
+                        "$ref": "#/components/schemas/httpx.Meta"
+                    }
+                },
+                "type": "object"
+            },
+            "httpx.Envelope-domain_PublicSelfCheckinResponse": {
+                "properties": {
+                    "data": {
+                        "$ref": "#/components/schemas/domain.PublicSelfCheckinResponse"
+                    },
+                    "error": {
+                        "$ref": "#/components/schemas/httpx.ErrorPayload"
+                    },
+                    "meta": {
+                        "$ref": "#/components/schemas/httpx.Meta"
+                    }
+                },
+                "type": "object"
+            },
             "httpx.Envelope-domain_RedeemOrgInviteResponse": {
                 "properties": {
                     "data": {
@@ -8615,6 +9143,20 @@
                 "properties": {
                     "data": {
                         "$ref": "#/components/schemas/domain.RequestOTPResponse"
+                    },
+                    "error": {
+                        "$ref": "#/components/schemas/httpx.ErrorPayload"
+                    },
+                    "meta": {
+                        "$ref": "#/components/schemas/httpx.Meta"
+                    }
+                },
+                "type": "object"
+            },
+            "httpx.Envelope-domain_ScanCheckinResponse": {
+                "properties": {
+                    "data": {
+                        "$ref": "#/components/schemas/domain.ScanCheckinResponse"
                     },
                     "error": {
                         "$ref": "#/components/schemas/httpx.ErrorPayload"
@@ -8891,6 +9433,20 @@
                 },
                 "type": "object"
             },
+            "httpx.Envelope-domain_VenueQRResponse": {
+                "properties": {
+                    "data": {
+                        "$ref": "#/components/schemas/domain.VenueQRResponse"
+                    },
+                    "error": {
+                        "$ref": "#/components/schemas/httpx.ErrorPayload"
+                    },
+                    "meta": {
+                        "$ref": "#/components/schemas/httpx.Meta"
+                    }
+                },
+                "type": "object"
+            },
             "httpx.Envelope-domain_VerifyConfirmResult": {
                 "properties": {
                     "data": {
@@ -8909,6 +9465,20 @@
                 "properties": {
                     "data": {
                         "$ref": "#/components/schemas/domain.VerifyExtractResponse"
+                    },
+                    "error": {
+                        "$ref": "#/components/schemas/httpx.ErrorPayload"
+                    },
+                    "meta": {
+                        "$ref": "#/components/schemas/httpx.Meta"
+                    }
+                },
+                "type": "object"
+            },
+            "httpx.Envelope-domain_WalkInCheckinResponse": {
+                "properties": {
+                    "data": {
+                        "$ref": "#/components/schemas/domain.WalkInCheckinResponse"
                     },
                     "error": {
                         "$ref": "#/components/schemas/httpx.ErrorPayload"
@@ -12613,6 +13183,343 @@
                 ]
             }
         },
+        "/events/{id}/checkins/export.csv": {
+            "get": {
+                "description": "Streams all check-in attendance records for an event as CSV with parish timezone timestamps (managers only).",
+                "operationId": "exportEventCheckinsCSV",
+                "parameters": [
+                    {
+                        "description": "Event UUID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "text/csv": {
+                                "schema": {
+                                    "type": "file"
+                                }
+                            }
+                        },
+                        "description": "OK"
+                    },
+                    "400": {
+                        "content": {
+                            "text/csv": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Bad Request"
+                    },
+                    "401": {
+                        "content": {
+                            "text/csv": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "content": {
+                            "text/csv": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Forbidden"
+                    },
+                    "404": {
+                        "content": {
+                            "text/csv": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Not Found"
+                    }
+                },
+                "summary": "Export event check-ins CSV",
+                "tags": [
+                    "Event"
+                ]
+            }
+        },
+        "/events/{id}/checkins/scan": {
+            "post": {
+                "description": "Records check-in for a user or approved guest via signed QR payload or 6-character ticket code.",
+                "operationId": "scanEventCheckin",
+                "parameters": [
+                    {
+                        "description": "Event UUID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/domain.ScanCheckinRequest",
+                                "summary": "body",
+                                "description": "Scan check-in payload"
+                            }
+                        }
+                    },
+                    "description": "Scan check-in payload",
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-domain_ScanCheckinResponse"
+                                }
+                            }
+                        },
+                        "description": "OK"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Bad Request"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Forbidden"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Not Found"
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Conflict"
+                    },
+                    "422": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Unprocessable Entity"
+                    }
+                },
+                "summary": "Scan event check-in",
+                "tags": [
+                    "Event"
+                ]
+            }
+        },
+        "/events/{id}/checkins/search": {
+            "post": {
+                "description": "Searches check-in attendance records for an event with cursor pagination (redacts PII for non-managers).",
+                "operationId": "searchEventCheckins",
+                "parameters": [
+                    {
+                        "description": "Event UUID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/domain.CheckinSearchRequest",
+                                "summary": "body",
+                                "description": "Search parameters"
+                            }
+                        }
+                    },
+                    "description": "Search parameters"
+                },
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-array_domain_EventCheckinResponse"
+                                }
+                            }
+                        },
+                        "description": "OK"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Bad Request"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Forbidden"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Not Found"
+                    }
+                },
+                "summary": "Search event check-ins",
+                "tags": [
+                    "Event"
+                ]
+            }
+        },
+        "/events/{id}/checkins/summary": {
+            "get": {
+                "description": "Returns committed count, checked-in count, remaining capacity slots, and pending guest count.",
+                "operationId": "getEventCheckinSummary",
+                "parameters": [
+                    {
+                        "description": "Event UUID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-domain_CheckinSummaryResponse"
+                                }
+                            }
+                        },
+                        "description": "OK"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Bad Request"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Forbidden"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Not Found"
+                    }
+                },
+                "summary": "Get event check-in summary",
+                "tags": [
+                    "Event"
+                ]
+            }
+        },
         "/events/{id}/extend": {
             "post": {
                 "description": "Appends new occurrences to an existing recurring event series in the active parish.",
@@ -12714,6 +13621,403 @@
                     }
                 },
                 "summary": "Extend recurring event series",
+                "tags": [
+                    "Event"
+                ]
+            }
+        },
+        "/events/{id}/guests/search": {
+            "post": {
+                "description": "Searches public and walk-in guest registrations for an event with cursor pagination (redacts PII for non-managers).",
+                "operationId": "searchEventGuests",
+                "parameters": [
+                    {
+                        "description": "Event UUID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/domain.GuestSearchRequest",
+                                "summary": "body",
+                                "description": "Search parameters"
+                            }
+                        }
+                    },
+                    "description": "Search parameters"
+                },
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-array_domain_EventGuestResponse"
+                                }
+                            }
+                        },
+                        "description": "OK"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Bad Request"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Forbidden"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Not Found"
+                    }
+                },
+                "summary": "Search event guests",
+                "tags": [
+                    "Event"
+                ]
+            }
+        },
+        "/events/{id}/guests/walk-in": {
+            "post": {
+                "description": "Registers (or matches) an approved walk-in guest and records check-in during the open check-in window.",
+                "operationId": "walkInEventCheckin",
+                "parameters": [
+                    {
+                        "description": "Event UUID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/domain.WalkInCheckinRequest",
+                                "summary": "body",
+                                "description": "Walk-in guest payload"
+                            }
+                        }
+                    },
+                    "description": "Walk-in guest payload",
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-domain_WalkInCheckinResponse"
+                                }
+                            }
+                        },
+                        "description": "OK"
+                    },
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-domain_WalkInCheckinResponse"
+                                }
+                            }
+                        },
+                        "description": "Created"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Bad Request"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Forbidden"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Not Found"
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Conflict"
+                    },
+                    "422": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Unprocessable Entity"
+                    }
+                },
+                "summary": "Walk-in guest check-in",
+                "tags": [
+                    "Event"
+                ]
+            }
+        },
+        "/events/{id}/guests/{guestId}/approve": {
+            "post": {
+                "description": "Approves a guest registration (enforcing max capacity) and dispatches a ticket status notification.",
+                "operationId": "approveEventGuest",
+                "parameters": [
+                    {
+                        "description": "Event UUID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Guest UUID",
+                        "in": "path",
+                        "name": "guestId",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-domain_EventGuestResponse"
+                                }
+                            }
+                        },
+                        "description": "OK"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Bad Request"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Forbidden"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Not Found"
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Conflict"
+                    }
+                },
+                "summary": "Approve event guest",
+                "tags": [
+                    "Event"
+                ]
+            }
+        },
+        "/events/{id}/guests/{guestId}/reject": {
+            "post": {
+                "description": "Rejects a guest registration that has not yet checked in.",
+                "operationId": "rejectEventGuest",
+                "parameters": [
+                    {
+                        "description": "Event UUID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Guest UUID",
+                        "in": "path",
+                        "name": "guestId",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/domain.RejectGuestRequest",
+                                "summary": "body",
+                                "description": "Rejection reason"
+                            }
+                        }
+                    },
+                    "description": "Rejection reason"
+                },
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-domain_EventGuestResponse"
+                                }
+                            }
+                        },
+                        "description": "OK"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Bad Request"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Forbidden"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Not Found"
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Conflict"
+                    }
+                },
+                "summary": "Reject event guest",
                 "tags": [
                     "Event"
                 ]
@@ -13125,6 +14429,275 @@
                     }
                 },
                 "summary": "Get event RSVP summary",
+                "tags": [
+                    "Event"
+                ]
+            }
+        },
+        "/events/{id}/ticket": {
+            "get": {
+                "description": "Returns the caller's signed check-in QR payload and attendance status for an event with an active going RSVP.",
+                "operationId": "getEventTicket",
+                "parameters": [
+                    {
+                        "description": "Event UUID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-domain_EventTicketResponse"
+                                }
+                            }
+                        },
+                        "description": "OK"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Bad Request"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Forbidden"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Not Found"
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Conflict"
+                    }
+                },
+                "summary": "Get my event ticket",
+                "tags": [
+                    "Event"
+                ]
+            }
+        },
+        "/events/{id}/venue-qr": {
+            "get": {
+                "description": "Returns the signed venue self-check-in URL and current secret version for printable posters.",
+                "operationId": "getEventVenueQR",
+                "parameters": [
+                    {
+                        "description": "Event UUID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-domain_VenueQRResponse"
+                                }
+                            }
+                        },
+                        "description": "OK"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Bad Request"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Forbidden"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Not Found"
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Conflict"
+                    },
+                    "422": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Unprocessable Entity"
+                    }
+                },
+                "summary": "Get event venue QR",
+                "tags": [
+                    "Event"
+                ]
+            }
+        },
+        "/events/{id}/venue-qr/rotate": {
+            "post": {
+                "description": "Increments venue_secret_version (invalidating older printed posters) and returns the new signed URL.",
+                "operationId": "rotateEventVenueQR",
+                "parameters": [
+                    {
+                        "description": "Event UUID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-domain_VenueQRResponse"
+                                }
+                            }
+                        },
+                        "description": "OK"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Bad Request"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Forbidden"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Not Found"
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Conflict"
+                    },
+                    "422": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Unprocessable Entity"
+                    }
+                },
+                "summary": "Rotate event venue QR",
                 "tags": [
                     "Event"
                 ]
@@ -18501,6 +20074,343 @@
                 "summary": "Generate WhatsApp bind code",
                 "tags": [
                     "Org"
+                ]
+            }
+        },
+        "/public/events/{shareToken}": {
+            "get": {
+                "description": "Returns public event details by shareToken (redacting sensitive fields for unauthenticated callers on paroki events).",
+                "operationId": "getPublicEvent",
+                "parameters": [
+                    {
+                        "description": "Event Share Token",
+                        "in": "path",
+                        "name": "shareToken",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-domain_PublicEventResponse"
+                                }
+                            }
+                        },
+                        "description": "OK"
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Forbidden"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Not Found"
+                    }
+                },
+                "summary": "Get public event",
+                "tags": [
+                    "Event"
+                ]
+            }
+        },
+        "/public/events/{shareToken}/register": {
+            "post": {
+                "description": "Registers a guest for a terbuka event (or returns duplicate-safe status without leaking tokens).",
+                "operationId": "registerPublicGuest",
+                "parameters": [
+                    {
+                        "description": "Event Share Token",
+                        "in": "path",
+                        "name": "shareToken",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/domain.PublicRegisterRequest",
+                                "summary": "body",
+                                "description": "Guest registration payload"
+                            }
+                        }
+                    },
+                    "description": "Guest registration payload",
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-domain_PublicRegisterResponse"
+                                }
+                            }
+                        },
+                        "description": "OK"
+                    },
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-domain_PublicRegisterResponse"
+                                }
+                            }
+                        },
+                        "description": "Created"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Bad Request"
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Forbidden"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Not Found"
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Conflict"
+                    },
+                    "422": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Unprocessable Entity"
+                    },
+                    "429": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Too Many Requests"
+                    }
+                },
+                "summary": "Register public event guest",
+                "tags": [
+                    "Event"
+                ]
+            }
+        },
+        "/public/events/{shareToken}/self-checkin": {
+            "post": {
+                "description": "Performs self check-in via printed venue QR secret using an authenticated going RSVP or 6-character ticket code.",
+                "operationId": "selfCheckinPublicEvent",
+                "parameters": [
+                    {
+                        "description": "Event Share Token",
+                        "in": "path",
+                        "name": "shareToken",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/domain.PublicSelfCheckinRequest",
+                                "summary": "body",
+                                "description": "Self check-in payload"
+                            }
+                        }
+                    },
+                    "description": "Self check-in payload",
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-domain_PublicSelfCheckinResponse"
+                                }
+                            }
+                        },
+                        "description": "OK"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Bad Request"
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Forbidden"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Not Found"
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Conflict"
+                    },
+                    "422": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Unprocessable Entity"
+                    },
+                    "429": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Too Many Requests"
+                    }
+                },
+                "summary": "Public self check-in",
+                "tags": [
+                    "Event"
+                ]
+            }
+        },
+        "/public/events/{shareToken}/status/{statusToken}": {
+            "get": {
+                "description": "Verifies the HMAC statusToken and returns the guest's registration status and QR payload.",
+                "operationId": "getPublicGuestStatus",
+                "parameters": [
+                    {
+                        "description": "Event Share Token",
+                        "in": "path",
+                        "name": "shareToken",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Signed Status Token",
+                        "in": "path",
+                        "name": "statusToken",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-domain_PublicGuestStatusResponse"
+                                }
+                            }
+                        },
+                        "description": "OK"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Not Found"
+                    },
+                    "422": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/httpx.Envelope-any"
+                                }
+                            }
+                        },
+                        "description": "Unprocessable Entity"
+                    }
+                },
+                "summary": "Get public guest status",
+                "tags": [
+                    "Event"
                 ]
             }
         },
