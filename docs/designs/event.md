@@ -17,7 +17,7 @@ Parishes and their internal organizations (youth groups (OMK), choirs, territori
 ## Goals
 
 *   Support parish-wide events (`org_id IS NULL`, always `public`) managed by `tenant:paroki-admin` (or `liturgi:admin` when `jenis == "misa"`) and organization-owned events (`org_id IS NOT NULL`, `public` or `private`) managed by active `org:admin` of `org_id`.
-*   Delegate recurring series generation, `scope: "single" | "future"` mutations, and on-demand extension to [Event Recurrence (`event_recurrence`)](./event_recurrence.md).
+*   Delegate recurring series generation, `applyTo: "single" | "future"` mutations, and on-demand extension to [Event Recurrence (`event_recurrence`)](./event_recurrence.md).
 *   Provide idempotent RSVP tracking (`going`, `maybe`, `not_going`) with grace-period cutoff enforcement (`409 EVENT_RSVP_CLOSED`), summary aggregation, and cursor-paginated RSVP search.
 *   Support S3 cover/attachment uploads (`POST /api/events/media/upload` with hot-reloaded `storage.s3.*` settings), meeting notes (`note`), `location_url`, and RFC 5545 `.ics` calendar export (`GET /api/events/:id/ics`).
 *   Deliver creation/cancellation/reschedule notifications and background `h-24h`/`h-1h` (24-hour and 1-hour before start) reminders respecting user Quiet Hours (`22:00-06:00` in `users.timezone`), and expose 7 MCP tools (`event_*`) with deterministic timezone conversion.
@@ -52,7 +52,7 @@ None.
 
 *   **Given**: An existing scheduled event has `going`/`maybe` RSVP respondents and `internal/app` runs `RunReminderTick` every `1m` via `startTrackedScheduler`.
 *   **When**: An authorized admin calls `PATCH /api/events/:id` to reschedule `start_at` or cancel the event, or `RunReminderTick` evaluates upcoming events.
-*   **Then**: `PATCH` notifies `going`/`maybe` respondents (plus `liturgi_petugas` via injected callback for parish Mass). Separately, `RunReminderTick` dispatches `h-24h` and `h-1h` reminders outside user Quiet Hours (`22:00-06:00`) with `user_notification_logs` deduplication. For recurring `scope: "future"` update/delete behavior, see [Event Recurrence (`event_recurrence`)](./event_recurrence.md).
+*   **Then**: `PATCH` notifies `going`/`maybe` respondents (plus `liturgi_petugas` via injected callback for parish Mass). Separately, `RunReminderTick` dispatches `h-24h` and `h-1h` reminders outside user Quiet Hours (`22:00-06:00`) with `user_notification_logs` deduplication. For recurring `applyTo: "future"` update/delete behavior, see [Event Recurrence (`event_recurrence`)](./event_recurrence.md).
 
 ## Technical Plan (Architecture)
 
@@ -60,7 +60,7 @@ None.
 
 ```text
 Web UI (/event, /event/new, /event/:eventId)  &  Sub-Agent Mikael (MCP, agent.md)
-  │  HTTP JSON / Multipart / ICS (RequireAuth + RequireTenant)   │  6 MCP Tools
+  │  HTTP JSON / Multipart / ICS (RequireAuth + RequireTenant)   │  7 MCP Tools
   ▼                                                              ▼
 internal/event/handler/handler.go                    internal/event/mcp.go
   └──────────────────────────┬───────────────────────────────────┘
@@ -232,10 +232,10 @@ All endpoints require `RequireAuth` + `RequireTenant` (from [API Response Standa
     *   `ent/schema/event.go`, `ent/schema/event_rsvp.go` — `Event` (`SoftDeleteMixin`, recurrence fields, `attachments` JSONB, 7 indexes including `(status, start_at)`) and `EventRSVP` (hard-delete, unique `(event_id, user_id)`, 4 indexes including `(event_id, created_at, id)`).
     *   `ent/` (generated via `mise run ent`).
 2.  **Backend Event Feature & App Wiring**
-    *   `internal/event/config.go`, `internal/event/event.go`, `internal/event/mcp.go` — Feature facade, `PermEvents`/`PermRSVPs`, `SetS3Client`, `SetLiturgiRecipientReader`, `RegisterSettings`, `RunReminderTick`, `RegisterMCP` (6 `event_*` tools).
+    *   `internal/event/config.go`, `internal/event/event.go`, `internal/event/mcp.go` — Feature facade, `PermEvents`/`PermRSVPs`, `SetS3Client`, `SetLiturgiRecipientReader`, `RegisterSettings`, `RunReminderTick`, `RegisterMCP` (7 `event_*` tools).
     *   `internal/event/domain/dto.go`, `internal/event/domain/errors.go` — Request/response DTOs and sentinel errors.
     *   `internal/event/repo/repo.go`, `internal/event/repo/event.go`, `internal/event/repo/rsvp.go` — Ent persistence, concurrency-safe `UpsertRSVP`, `CountActiveParokiTenantMembers`, `LoadCallerOrgMembers`.
-    *   `internal/event/service/service.go`, `internal/event/service/event.go`, `internal/event/service/rsvp.go`, `internal/event/service/media_ics.go`, `internal/event/service/reminder.go` — RBAC, S3 prefix validation, `.ics` export, recurrence expansion (`scope: "single" | "future"`), RSVP PII redaction, and reminder scheduler.
+    *   `internal/event/service/service.go`, `internal/event/service/event.go`, `internal/event/service/rsvp.go`, `internal/event/service/media_ics.go`, `internal/event/service/reminder.go` — RBAC, S3 prefix validation, `.ics` export, recurrence expansion (`applyTo: "single" | "future"`), RSVP PII redaction, and reminder scheduler.
     *   `internal/event/handler/handler.go`, `internal/event/handler/event.go`, `internal/event/handler/rsvp.go` — Fiber v3 HTTP endpoints and Swag annotations.
     *   `internal/app/domus.go`, `internal/liturgi/liturgi.go`, `internal/liturgi/service/lagu.go` — `startTrackedScheduler` wiring and `SetLiturgiRecipientReader` callback.
 3.  **Frontend Event Feature**
@@ -247,7 +247,7 @@ All endpoints require `RequireAuth` + `RequireTenant` (from [API Response Standa
 ### Verification Plan
 
 *   **Compilation/Build**: `go build ./...` and `cd ui && bun run typecheck`
-*   **Unit & API Integration Tests**: `go test -race ./internal/event/... ./internal/liturgi/... ./internal/app/...` (covers RBAC, visibility/`.ics`, recurrence `scope: "future"`, RSVP cutoff `409 EVENT_RSVP_CLOSED`, `409 ORG_IN_USE`, and Quiet Hours reminders via `internal/event/event_test.go` and `internal/event/mcp_test.go`) and `bun test --cwd ui --pass-with-no-tests`
+*   **Unit & API Integration Tests**: `go test -race ./internal/event/... ./internal/liturgi/... ./internal/app/...` (covers RBAC, visibility/`.ics`, recurrence `applyTo: "future"`, RSVP cutoff `409 EVENT_RSVP_CLOSED`, `409 ORG_IN_USE`, and Quiet Hours reminders via `internal/event/event_test.go` and `internal/event/mcp_test.go`) and `bun test --cwd ui --pass-with-no-tests`
 *   **Full QC**: `mise run qc`
 
 --------------------------------------------------------------------------------

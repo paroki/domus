@@ -8,17 +8,17 @@
 
 ## Overview
 
-This document is the single source of truth for recurring event series in the Domus `event` feature (extracted from and referenced by [Event (`event`)](./event.md)). Domus stores recurring events as pre-materialized rows in the `events` table linked by a shared `series_id`, generated in the parish's local timezone (`tenants.timezone`, keyed by `paroki_id` on `events`) up to 52 occurrences per operation.
+This document defines recurring event series in the Domus `event` feature. Domus stores recurring events as concrete rows in `events` linked by a shared `series_id`, generated in the parish's local timezone (`tenants.timezone`, keyed by `paroki_id`) up to 52 occurrences per operation.
 
-It specifies the pre-materialized series model: series creation, `applyTo: "single" | "future"` mutation and soft-delete semantics, timezone stepping, and row-cap enforcement. It also specifies extended recurrence rules: monthly nth-weekday patterns (*Misa Jumat Pertama*, *Last Sunday*), multi-day weekly patterns (Tuesday/Thursday choir rehearsals), month-end day clamping (`29..31`), and on-demand series extension via `POST /api/events/:id/extend`, the `event_extend` MCP (Model Context Protocol) tool, and `/event/:eventId/extend`.
+It covers the pre-materialized series model, `applyTo: "single" | "future"` mutation and soft-delete behavior, monthly nth-weekday and multi-day weekly rules, month-end clamping (`29..31`), and on-demand series extension (`POST /api/events/:id/extend`, `event_extend` MCP tool, and `/event/:eventId/extend`).
 
 ## The Problem
 
 Parishes and their internal organizations (youth groups, choirs, territorial communities, liturgical ministries) run recurring schedules that fixed-interval stepping cannot express:
 
-1.  **Calendar-Relative Parish Schedules**: Liturgical and pastoral schedules frequently follow weekday-position rules (First Friday Mass, Second Sunday youth meeting, Last Saturday confession) or multiple weekdays per week (Tuesday and Thursday choir rehearsals). Fixed-interval stepping (`daily`, single-weekday `weekly`, or day-of-month `monthly`) cannot express these rules.
+1.  **Calendar-Relative Parish Schedules**: Liturgical and pastoral schedules often follow weekday-position rules (First Friday Mass, Second Sunday youth meeting, Last Saturday confession) or multiple weekdays per week (Tuesday and Thursday choir rehearsals). Fixed-interval stepping (`daily`, single-weekday `weekly`, or day-of-month `monthly`) cannot express these rules.
 2.  **Month-End Date Drift**: Stepping monthly events via Go's `time.AddDate(0, idx*interval, 0)` overflows short months (`Jan 31 + 1 month` becomes `Mar 3` instead of `Feb 28`/`29`).
-3.  **Year-Round Continuity Without Virtual `RRULE`s**: Domus pre-materializes each occurrence as a real row with its own UUID so `event_rsvps`, `liturgi_petugas` (liturgical minister assignments from [Liturgi (`liturgi`)](./liturgi.md)), per-occurrence `note`, `setlist_id` song assignments ([Cantus Setlist (`cantus`)](./cantus_setlist.md)), and reminder logs attach via foreign keys to concrete occurrences. Capping creation at 52 occurrences means a parish running a twice-weekly or multi-year schedule reaches the end of a series and must create a separate series unless on-demand extension exists.
+3.  **Year-Round Continuity Without Virtual `RRULE`s**: Domus pre-materializes each occurrence as a concrete row with its own UUID so `event_rsvps`, `liturgi_petugas` (liturgical minister assignments from [Liturgi (`liturgi`)](./liturgi.md)), per-occurrence `note`, `setlist_id` song assignments ([Cantus Setlist (`cantus`)](./cantus_setlist.md)), and reminder logs attach via foreign keys to concrete occurrences. Capping creation at 52 occurrences means a parish running a twice-weekly or multi-year schedule reaches the end of a series and must create a separate series unless on-demand extension exists.
 
 The solution extends the pre-materialized `events` model with two structured recurrence columns (`recurrence_by_weekday` and `recurrence_week_of_month`), deterministic local-timezone date stepping with forward snapping and month-end clamping, and an explicit on-demand `extend` action that appends up to 52 new occurrences to an existing `series_id` without a background generator cron or virtual `RRULE` parser.
 
@@ -65,10 +65,9 @@ None.
 *   **Given**: A choir weekly series has 8 occurrences ending `2026-05-28` (`series_index` `1..8`, where occurrence 8 was soft-deleted and occurrence 7 is the latest active row with a populated `note` and `setlist_id`).
 *   **When**: The admin opens any occurrence of the series on `/event/:eventId`, clicks "Perpanjang Seri", and selects the "+12" count preset (or calls `POST /api/events/:id/extend` / `event_extend` MCP with `count` or `until`).
 *   **Then**:
-    *   The backend clones series-shared metadata and settings (such as organization ownership, title, type, description, location, place, media, visibility/scope, and RSVP settings), time-of-day, duration, and relative `rsvp_deadline` offset from occurrence 7 (`template`), while `baseDay` and `interval` phase come from the earliest row.
-    *   It forces `status = "scheduled"` and omits per-occurrence artifacts (`note`, `setlist_id`, and any per-occurrence unique tokens such as `share_token` from [Event Check-In (`event_checkin`)](./event_checkin.md)).
-    *   It generates new dates strictly after `2026-05-28` (calendar-date watermark across all rows including soft-deleted ones so occurrence 8 is never resurrected) and strictly after `now` (timestamp guard so a lapsed series resumes at the next future slot, leaving an intentional gap), assigning `series_index` starting at `9`.
-    *   It updates `series_count` across active rows in the series and suppresses bulk series-creation notifications.
+    *   The backend creates 12 new scheduled occurrences copying series-shared metadata and settings (organization ownership, title, type, description, location, place, media, visibility/scope, RSVP settings, time-of-day, duration, and relative RSVP deadline offset) from occurrence 7.
+    *   Per-occurrence artifacts (`note`, `setlist_id`) from occurrence 7 are omitted on the new rows.
+    *   New dates start strictly after `2026-05-28` (so deleted occurrence 8 is never recreated) and strictly in the future, continuing the series numbering from `9` and updating the active series total without sending bulk creation notifications.
 
 ### CUJ 4: Admin Edits or Soft-Deletes a Single Occurrence vs. Future Occurrences
 
@@ -85,7 +84,7 @@ None.
 
 ```mermaid
 flowchart TD
-    UI["Web / Tauri UI (EventCreatePage, UnifiedEventDetailPage, EventExtendPage)"] --> API["Fiber Handler (/api/events, /api/events/:id/extend)"]
+    UI["Web / Tauri UI (EventCreatePage, EventDetailPage, EventExtendPage)"] --> API["Fiber Handler (/api/events, /api/events/:id/extend)"]
     MCP["MCP Tools (event_create, event_extend)"] --> SVC
     API --> SVC["Event Service (CreateEvent, ExtendEventSeries, UpdateEvent, DeleteEvent)"]
     SVC --> STEP["Recurrence Date Stepper (tenants.timezone wall-clock)"]
@@ -104,7 +103,7 @@ Recurring events are stored as concrete rows in `events` (scoped to a parish ten
 | `recurrence_interval` | `int` (nullable) | Step interval `1..12` (default `1`). |
 | `recurrence_by_weekday` | `JSONB []string` (nullable) | Canonical sorted uppercase weekday codes (`MO`, `TU`, `WE`, `TH`, `FR`, `SA`, `SU`). |
 | `recurrence_week_of_month` | `int` (nullable) | Ordinal weekday position in month: `1..4` (1st–4th) or `-1` (last). |
-| `recurrence_until` | `timestamptz` (nullable) | Inclusive UTC end bound if created or extended via `until` (`NULL` when created or extended by `count`; display-only for UI summary—`extend` does not read it, does not rewrite it on older rows, and `DELETE applyTo=future` may leave older values stale). |
+| `recurrence_until` | `timestamptz` (nullable) | Inclusive UTC end bound when created or extended via `until` (`NULL` for `count`). Display-only for UI summaries; `extend` ignores it, leaves older rows unchanged, and `DELETE applyTo=future` may leave prior values stale. |
 | `series_index` | `int` (nullable) | 1-based monotonic sequence index across the lifetime of `series_id` (reflects creation order, not chronological order after `applyTo: "single"` date edits). |
 | `series_count` | `int` (nullable) | Count of active (non-deleted) rows currently in `series_id`. UI shows `series_index` as position and `series_count` as total; gaps after deletes are allowed (e.g., `#5/11`). |
 
@@ -129,11 +128,11 @@ All field validation errors below return HTTP `422` with top-level `error.code =
 
 ### Deterministic Local-Timezone Stepper
 
-Both series creation and extension use a single pure stepper that constructs every occurrence in the parish's local timezone (`tenants.timezone`, defaulting to `"Asia/Makassar"` per [Conventions](./conventions.md), with `UTC` only as a defensive fallback if zone loading fails). Local wall-clock time-of-day is preserved across DST transitions (Indonesian zones WIB/WITA/WIT observe no DST; for DST zones Go's calendar constructor normalizes nonexistent local times). Date-only `YYYY-MM-DD` parsing belongs strictly at API and MCP boundaries, never inside the stepper.
+Both series creation and extension use a single pure stepper that constructs every occurrence in the parish's local timezone (`tenants.timezone`, defaulting to `"Asia/Makassar"` per [Conventions](./conventions.md), with `UTC` only as a defensive fallback if zone loading fails). Local wall-clock time-of-day is preserved across DST transitions where the local time exists; nonexistent spring-forward times are normalized by Go's `time.Date` (Indonesian zones WIB/WITA/WIT observe no DST). Date-only `YYYY-MM-DD` parsing belongs strictly at API and MCP boundaries, never inside the stepper.
 
 *   **Time-of-Day & Offsets**:
     *   **Create**: Occurrence 1 snaps forward to the first calendar date on or after `start_at` matching the rule. Every generated occurrence applies `end_at = occStart + duration` and (when `rsvp_deadline` is provided) `rsvp_deadline = occStart + rsvpOffset`, where `duration = base.end_at - base.start_at` and `rsvpOffset = base.rsvp_deadline - base.start_at`.
-    *   **Extend**: Wall-clock time-of-day, duration, and relative `rsvp_deadline` offset come from `template` (the latest active row, so `applyTo: "future"` time shifts carry forward), while `baseDay` and `interval > 1` phase come from the earliest row in the series (including soft-deleted rows).
+    *   **Extend**: Wall-clock time-of-day, duration, and relative `rsvp_deadline` offset come from `template` (the latest active row ordered by `start_at DESC, series_index DESC`), while `baseDay` and `interval > 1` phase come from the earliest row in the series (`anchor`, ordered by `series_index ASC, start_at ASC`, including soft-deleted rows).
 *   **Extend Dual Threshold Guard (Uniform Across All Modes)**:
     *   Every candidate occurrence in extend mode must satisfy **both**:
         1.  **Calendar-date watermark**: candidate local calendar date is strictly after the local calendar date of `max(start_at)` across all rows in `series_id` (including soft-deleted rows), preventing date resurrection even when `template` time-of-day is later than a deleted row's time-of-day.
@@ -144,7 +143,7 @@ Both series creation and extension use a single pure stepper that constructs eve
     *   **`weekly`**: Align to the Monday of the anchor's week, step week blocks by `7 * interval` days, and emit canonical Monday-first `byWeekday` dates matching the create/extend threshold.
     *   **`monthly` (Day-of-Month Clamping)**: Retain the anchor's day-of-month (`1..31`) and clamp each stepped month to `min(baseDay, daysInTargetMonth)` (`Jan 31` -> `Feb 28`/`29` -> `Mar 31`), eliminating `time.AddDate` overflow drift.
     *   **`monthly` (Nth-Weekday)**: For each stepped month, locate the 1st–4th (`weekOfMonth` `1..4`) or last (`-1`) occurrence of `byWeekday[0]` and emit dates matching the create/extend threshold.
-*   **Termination**: Stop after `count` dates, or at the first date after `until` in parish local time, never exceeding 52 dates per call.
+*   **Termination**: Stop after `count` dates, or at the first date after `until` in parish local time, probing up to 53 candidates so exceeding 52 occurrences triggers `422 RECURRENCE_LIMIT_EXCEEDED` rather than silently truncating.
 
 ### On-Demand Series Extension (`POST /api/events/:id/extend`)
 
@@ -165,10 +164,10 @@ Both series creation and extension use a single pure stepper that constructs eve
 *   **Transactional Execution**:
     1.  Look up `:id` in `paroki_id` to obtain `series_id` and validate non-nil recurrence metadata.
     2.  Open a single database transaction and acquire a transaction-scoped PostgreSQL advisory lock (`pg_advisory_xact_lock`) keyed on `series_id` before reading any mutable series state.
-    3.  Under the lock: re-read target row `:id` (`404 EVENT_NOT_FOUND` if concurrently soft-deleted), load `template` (latest active row), query earliest anchor row + `max(start_at)` + `max(series_index)` across all rows (including soft-deleted), and count `active`, `futureActive` (`start_at >= now`), and `total` rows.
+    3.  Under the lock: re-read target row `:id` (`404 EVENT_NOT_FOUND` if concurrently soft-deleted), load `template` (`ORDER BY start_at DESC, series_index DESC` across active rows), query `anchor` (`ORDER BY series_index ASC, start_at ASC`), `watermark` (`max(start_at)`), and `max(series_index)` across all rows (including soft-deleted), and count `active`, `futureActive` (`start_at >= now`), and `total` rows.
     4.  Verify `canManageEvent` on `:id` and `template`, enforce `expectedSeriesCount` (`409 SERIES_CHANGED`), compute `duration` and relative `rsvpOffset` from `template` (on a lapsed series a derived `rsvp_deadline` may fall in the past and is accepted as-is), and generate `1..52` new dates via the stepper.
     5.  Enforce `MaxSeriesActiveRows = 260` (against `futureActive + N`) and `MaxSeriesTotalRows = 1000` (against `total + N`).
-    6.  Build `N` new rows cloning series-shared metadata and settings by category (organization ownership, title, type, description, location, `place_id`, media, visibility/scope, RSVP/check-in toggles), forcing `status = "scheduled"`, setting `created_by` to the caller's user ID, applying `rsvpOffset`, and omitting per-occurrence artifacts (`note`, `setlist_id`, and generating fresh per-occurrence `share_token` once [Event Check-In (`event_checkin`)](./event_checkin.md) lands). Sharing S3 media keys is safe because event mutations never delete underlying S3 objects. `place_id` is cloned verbatim and relies on existing read-time redaction/soft-delete handling in [Event (`event`)](./event.md).
+    6.  Build `N` new rows cloning series-shared metadata and settings by category (organization ownership, title, type, description, location, `place_id`, media, visibility/scope, RSVP/check-in toggles), forcing `status = "scheduled"`, setting `created_by` to the caller's user ID, applying `rsvpOffset`, and omitting per-occurrence `note` and `setlist_id`. When [Event Check-In (`event_checkin`)](./event_checkin.md) extensions are active, `checkin_override` resets to `"auto"` and each new occurrence receives a fresh `share_token`. Sharing S3 media keys is safe because event mutations never delete underlying S3 objects. `place_id` is cloned verbatim and relies on existing read-time redaction/soft-delete handling in [Event (`event`)](./event.md).
     7.  Batch-insert new rows with `series_index` `maxIndex+1 .. maxIndex+N` (writing `recurrence_until` on the newly inserted rows only—not rewriting historical rows), update `series_count` across active rows in `series_id`, and skip bulk creation notifications.
 
 ### Series Mutation & Soft-Delete Semantics
@@ -190,8 +189,11 @@ Both series creation and extension use a single pure stepper that constructs eve
     *   Register `event_extend` (`eventId`, `count`, `until`, `expectedSeriesCount` -> `seriesId`, `addedCount`, `seriesCount`, `events`) with the same date-only `until` handling.
 *   **Frontend (`ui/app/features/event/` & `ui/app/shell/`)**:
     *   Event creation form: Show weekday multi-select pills (`MO..SU`) for `weekly` (preventing deselection of the last selected pill) and a day-of-month vs. nth-weekday mode toggle for `monthly`, deriving defaults from `startAt` once populated.
-    *   Event detail page (`UnifiedEventDetailPage.tsx`): Display formatted recurrence summary and, when `event.seriesId && event.canManage`, a "Perpanjang Seri" link to `/event/:eventId/extend`.
-    *   Extend series page (`/event/:eventId/extend`, `EventExtendPage.tsx`): Render inline empty-state guards on direct navigation when `!event.seriesId` or `!event.canManage`; offer `+4`, `+12`, `+26`, `+52` presets plus custom `count` (`1..52`) or `until` date input; submit with `expectedSeriesCount: event.seriesCount` while disabling submit controls during pending requests; surface backend errors (including field-detail `RECURRENCE_LIMIT_EXCEEDED` and `SERIES_CHANGED`) via `resolveEventError`.
+    *   Event detail page (`ui/app/features/event/pages/EventDetailPage.tsx`): Display formatted recurrence summary and, when `event.seriesId && event.canManage`, a "Perpanjang Seri" link to `/event/:eventId/extend`.
+    *   Extend series page (`/event/:eventId/extend`, `EventExtendPage.tsx`):
+        *   Render inline empty-state guards on direct navigation when `!event.seriesId` or `!event.canManage`.
+        *   Offer `+4`, `+12`, `+26`, `+52` presets plus custom `count` (`1..52`) or `until` date input.
+        *   Submit with `expectedSeriesCount: event.seriesCount` while disabling submit controls during pending requests, and surface backend errors (including field-detail `RECURRENCE_LIMIT_EXCEEDED` and `SERIES_CHANGED`) via `resolveEventError`.
 
 ## Alternatives Considered
 
@@ -229,7 +231,7 @@ Both series creation and extension use a single pure stepper that constructs eve
 
 *   **Pros**: `SELECT ... FOR UPDATE` on a series row or a unique `(series_id, series_index)` constraint needs no advisory-lock key convention.
 *   **Cons**: Without a series table there is no single row to lock; a unique constraint alone only fails after computing dates, forcing retries, and does not protect `series_count` recomputation.
-*   **Reason for Rejection**: `pg_advisory_xact_lock` serializes `extend`, `future` edits, time-changing `single` edits, and deletes on one key with no new schema. Using the 2-int `(namespace, hashtext(series_id::text))` form isolates the event feature from other advisory-lock users (namespace IDs should be registered centrally in `internal/platform/` or `conventions.md`, or replaced by a feature-prefixed 64-bit `hashtextextended` key); 32-bit `hashtext` collisions only cause benign contention with no deadlock.
+*   **Reason for Rejection**: `pg_advisory_xact_lock` serializes `extend`, `future` edits, time-changing `single` edits, and deletes on one key with no new schema. Using the 2-int `(namespace, hashtext(series_id::text))` form isolates the event feature (`advisoryLockNamespaceEvent = int32(1)` in `internal/event/repo/`) from other advisory-lock users; 32-bit `hashtext` collisions only cause benign contention with no deadlock.
 
 ## Non-Functional Requirements
 
@@ -240,11 +242,11 @@ Both series creation and extension use a single pure stepper that constructs eve
 ## Risks & Mitigations
 
 *   **Concurrent Series Mutations**: Concurrent requests against the same `series_id` under PostgreSQL `READ COMMITTED` could read identical `max(start_at)` / `max(series_index)` values and produce duplicate dates or stale `series_count`. *Mitigation*: Acquire `pg_advisory_xact_lock` keyed on `series_id` at the start of `extend`, `PATCH applyTo: "future"`, time-changing `PATCH applyTo: "single"`, and series `DELETE` transactions.
-*   **`baseDay` & Phase Drift vs. Single Edits**: Relying on the latest row's `start_at` for calendar math would clamp `31st`-of-month series to `28`/`30` or shift `interval > 1` phase. *Mitigation*: Query the earliest row (including soft-deleted rows) for `baseDay` and `interval` phase, while taking time-of-day, duration, `rsvpOffset`, and metadata from `template` (latest active row). Accepted trade-offs: an `applyTo: "single"` date edit on `series_index = 1` shifts `baseDay`/`interval` phase, and a single edit on the latest active row propagates to future extensions.
+*   **`baseDay`, Phase, Watermark & `applyTo: "single"` Edits**: Relying on the latest row's `start_at` for calendar math would clamp `31st`-of-month series to `28`/`30` or shift `interval > 1` phase. *Mitigation*: Query `anchor` (`ORDER BY series_index ASC, start_at ASC`) for `baseDay` and `interval` phase, `max(start_at)` for `watermark`, and `template` (`ORDER BY start_at DESC, series_index DESC`) for time-of-day, duration, `rsvpOffset`, and metadata. Accepted trade-offs: an `applyTo: "single"` date edit on `series_index = 1` shifts `baseDay`/`interval` phase; moving any row past the end via `applyTo: "single"` advances `max(start_at)` and skips intermediate dates on the next `extend`; and `PATCH`/`DELETE applyTo: "future"` (`start_at >= target.StartAt`) includes earlier-`series_index` rows moved forward via `applyTo: "single"`.
 *   **Write Fan-Out on `series_count`**: `extend` and `DELETE` rewrite `series_count` on every active row in the series (also bumping `AuditMixin` `updated_at`/`updated_by` on historical rows). *Mitigation*: `MaxSeriesTotalRows = 1000` bounds locked transaction size (`MaxSeriesActiveRows = 260` caps future active rows), and `recurrence_until` is no longer rewritten on older rows. Upgrade trigger (`ponytail:`): move `series_count` to read-time `COUNT(*)` if series commonly exceed ~500 rows.
 *   **Retried or Accidental `extend`**: A double-submit or agent retry without `expectedSeriesCount` appends another batch without notifying members. *Mitigation*: `expectedSeriesCount` optimistic check (`409 SERIES_CHANGED`), `MaxSeriesActiveRows` / `MaxSeriesTotalRows` caps, UI submit-disable while pending, and `seriesCount` returned in the response.
 *   **Soft-Deleted Watermark, 1,000-Row Ceiling & No Undelete**: Soft-deleted occurrences remain in `events` so `extend` never resurrects deleted dates, and a daily series reaches `MaxSeriesTotalRows = 1000` in ~2.7 years (after which admins start a new series). *Mitigation*: `(paroki_id, series_id, start_at)` keeps watermark queries fast while `MaxSeriesTotalRows = 1000` bounds per-series scan/write cost. Accepted risk: `DELETE applyTo=future` cannot be undone via `extend` (admin must create new events or a new series).
-*   **Notification Fan-Out & `place_id` Cloning**: `PATCH`/`DELETE applyTo: "future"` can update up to 260 future occurrences with per-occurrence notifications per [Event (`event`)](./event.md), and `extend` clones `place_id` verbatim. *Mitigation*: Accepted trade-off—parishioners rarely RSVP to dozens of future occurrences in advance, and read-time `populateEventPlace` ([Event (`event`)](./event.md)) already handles soft-deleted or private places safely.
+*   **Notification Fan-Out & `place_id` Cloning**: `PATCH`/`DELETE applyTo: "future"` can update up to 260 future occurrences with per-occurrence notifications per [Event (`event`)](./event.md), and `extend` clones `place_id` verbatim. *Mitigation*: Accepted for initial rollout (`ponytail:` upgrade path—coalesce `applyTo: "future"` updates/deletes into one series-level summary notification per recipient if fan-out becomes an issue); read-time `populateEventPlace` ([Event (`event`)](./event.md)) already omits or redacts soft-deleted and private places on read.
 
 ## Additional Resources
 
@@ -257,13 +259,13 @@ Both series creation and extension use a single pure stepper that constructs eve
 
 ## Detailed Implementation Plan
 
-Core recurrence creation, stepping, and `extend` flows are implemented across the codebase; the three phases below document both the implemented file contracts and the remaining alignment deltas (`scope` -> `applyTo` rename, `extend` dual threshold guard, removing `recurrence_until` historical fan-out, and `event.md` MCP tool count).
+Core recurrence creation, stepping, `extend`, dual threshold guards, non-fan-out `recurrence_until`, and `applyTo` renaming are implemented in the codebase (`ent/schema/event.go`, `internal/event/`, `ui/app/features/event/`). The phases below record the implemented file contracts alongside the two remaining alignment deltas: adding `CROSSES_MIDNIGHT` Indonesian copy in `ui/app/features/event/api/errors.ts`, and cleaning up stale `scope` / `6 MCP Tools` references in `docs/designs/event.md`.
 
 ### Phase 1: Schema, Backend Recurrence Engine, MCP & Go Tests
 
 #### 1. `ent/schema/event.go` & Generated `ent/*` (Modify / Generated)
 
-*   **Type / Scope**: Entgo Database Schema & Generated Client (do not manually edit `migrations/*.sql`).
+*   **Type / Scope**: Entgo Database Schema & Generated Client.
 *   **Proposed Changes**:
     *   Ensure nullable `recurrence_by_weekday` (`field.Strings("recurrence_by_weekday").Optional()`) and `recurrence_week_of_month` (`field.Int("recurrence_week_of_month").Optional().Nillable()`) are present on `Event.Fields()`.
     *   Run `mise run ent` to regenerate `ent/*`.
@@ -275,7 +277,7 @@ Core recurrence creation, stepping, and `extend` flows are implemented across th
     *   Define sentinel errors:
         *   `ErrNotRecurring = errx.New(errx.KindValidation, "EVENT_NOT_RECURRING", "Event is not part of a recurring series.")`
         *   `ErrSeriesChanged = errx.Conflict("SERIES_CHANGED", "Event series has changed; refresh and try again.")`
-        *   `ErrCrossesMidnight = errx.New(errx.KindValidation, "CROSSES_MIDNIGHT", ...)`
+        *   `ErrCrossesMidnight = errx.New(errx.KindValidation, "CROSSES_MIDNIGHT", "Rescheduling future series cannot cross midnight onto another calendar day.")`
     *   Keep field validation errors on `domain.ValidationError(field, code, message)`.
 
 #### 3. `internal/event/domain/dto.go` (Modify)
@@ -308,7 +310,7 @@ Core recurrence creation, stepping, and `extend` flows are implemented across th
 
 *   **Type / Scope**: Go Feature Service (Recurrence Engine & Business Logic).
 *   **Proposed Changes**:
-    *   Extract `canManageEvent(ctx context.Context, p authx.Principal, existing *ent.Event) (*string, error)` (returning `myRole` for `toEventResponse`; `UpdateEvent` retains its separate `req.Jenis` / `musicLeaderChecker` `isSetlistOnlyUpdate` path).
+    *   Extract `canManageEvent(ctx context.Context, p authx.Principal, existing *ent.Event) (*string, error)` (returning `myRole` for `toEventResponse`; `UpdateEvent` retains its existing `req.Jenis` / `musicLeaderChecker` `isSetlistOnlyUpdate` path from [Event (`event`)](./event.md)).
     *   Implement pure `generateRecurrenceDates(params, loc)` handling:
         *   `daily` interval stepping;
         *   `weekly` Monday-first sorted `MO..SU` multi-day blocks;
@@ -316,16 +318,16 @@ Core recurrence creation, stepping, and `extend` flows are implemented across th
         *   `monthly` nth-weekday (`weekOfMonth` `1..4, -1` + single `byWeekday`);
         *   create snapping (`>= anchorStartLocal` calendar date, preserving `duration` and `rsvpOffset`);
         *   extend dual threshold (`candidateDate > maxStartAtLocal.Date()` AND `candidateTimestamp > nowLocal` uniformly across all 4 modes).
-    *   Enforce the cross-field validation matrix via `domain.ValidationError(field, code, message)` using `field: "count"` when `count` hits `RECURRENCE_LIMIT_EXCEEDED` and `field: "recurrence.until"` / `"until"` when `until` overflows.
+    *   Enforce the cross-field validation matrix via `domain.ValidationError(field, code, message)`: use `field: "recurrence.count"` / `"recurrence.until"` on `POST /events` and `field: "count"` / `"until"` on `POST /events/:id/extend` for `RECURRENCE_LIMIT_EXCEEDED` (including `MaxSeriesActiveRows` and `MaxSeriesTotalRows` breaches).
     *   Implement `ExtendEventSeries(ctx, p authx.Principal, eventID uuid.UUID, req domain.ExtendEventSeriesRequest)`:
-        *   **Pre-lock lookup**: Load `:id` in `paroki_id` (`404 EVENT_NOT_FOUND` / `422 EVENT_NOT_RECURRING`) and validate `count` (`1..52`) vs `until` mutual exclusion.
+        *   **Pre-lock lookup**: Load `:id` in `paroki_id` (`404 EVENT_NOT_FOUND` / `422 ErrNotRecurring` when `series_id == nil` or legacy `recurrence_freq == nil`) and validate `count` (`1..52`) vs `until` mutual exclusion.
         *   **Single locked transaction**: Open `s.repo.WithTx`, call `txRepo.AcquireSeriesLock(ctx, seriesID)` first, then re-read `:id` (`txRepo.FindEventInParoki`), load `template` (`GetLatestActiveInSeries`), `anchor`/watermark (`GetSeriesAnchorAndWatermark`), and row counts (`CountSeriesRows`).
-        *   **Auth & preconditions**: Verify `canManageEvent` on `:id` and `template`, enforce `req.ExpectedSeriesCount` against `active` (`409 ErrSeriesChanged`), and enforce `futureActive + N <= MaxSeriesActiveRows` and `total + N <= MaxSeriesTotalRows`.
+        *   **Auth & preconditions**: Verify `canManageEvent` on `:id` and `template`, enforce `req.ExpectedSeriesCount` against `active` (`409 ErrSeriesChanged`), and enforce `futureActive + N <= MaxSeriesActiveRows` and `total + N <= MaxSeriesTotalRows` (returning `ValidationError(boundField, "RECURRENCE_LIMIT_EXCEEDED", ...)`).
         *   **Row cloning**: Clone series-shared fields from `template`, force `status = "scheduled"`, set `created_by = p.UserID`, apply `rsvpOffset`, omit `note` and `setlist_id`, write `recurrence_until` only on new rows, batch-insert with `series_index` `maxIndex+1..maxIndex+N`, update `series_count`, hydrate `Place` via `populateEventPlace`, and skip `notifyEventCreated`.
     *   In `UpdateEvent`:
         *   Use `req.ApplyTo` (`"single" | "future"`, default `"single"`).
         *   For `applyTo == "single"` on a series row with `start_at` or `end_at` changes, wrap the update in `s.repo.WithTx` and call `txRepo.AcquireSeriesLock(ctx, seriesID)`.
-        *   In `updateFutureSeries`, call `txRepo.AcquireSeriesLock(ctx, seriesID)` before `txRepo.ListFutureSeriesEvents` and evaluate per-row midnight/calendar-date crossing across the batch, aborting with `domain.ErrCrossesMidnight` (`422 CROSSES_MIDNIGHT`).
+        *   In `updateFutureSeries`, call `txRepo.AcquireSeriesLock(ctx, seriesID)` before `txRepo.ListFutureSeriesEvents`. Derive `effStart`/`effEnd` (defaulting omitted bound to `existing.StartAt`/`existing.EndAt`), `todDelta = wallClockOffset(effStart.In(loc)) - wallClockOffset(existing.StartAt.In(loc))`, and `newDuration = effEnd.Sub(effStart)`, and abort with `domain.ErrCrossesMidnight` (`422 CROSSES_MIDNIGHT`) if `!sameLocalDay(targetStartLocal, rowStartLocal) || !sameLocalDay(targetEndLocal, rowEndLocal)` on any row.
     *   In `DeleteEvent`: Accept `applyTo` (`"single" | "future"`), wrap series deletes in `s.repo.WithTx`, and pass `existing.SeriesID` to `SoftDeleteEvent` / `SoftDeleteFutureSeriesEvents`.
     *   Populate `RecurrenceByWeekday` and `RecurrenceWeekOfMonth` in `toEventResponse`.
 
@@ -334,7 +336,7 @@ Core recurrence creation, stepping, and `extend` flows are implemented across th
 *   **Type / Scope**: Go Fiber v3 HTTP Handler, Route Wiring & Swag v2 Annotations.
 *   **Proposed Changes**:
     *   In `handler/event.go`, add `ExtendEventSeries(c fiber.Ctx) error` parsing `:id` and JSON body via `decodeStrictJSON` into `domain.ExtendEventSeriesRequest`, delegating to `h.service.ExtendEventSeries`, and returning `201 Created` (`httpx.Created`) with `@ID extendEventSeries` and `@Router /events/{id}/extend [post]`.
-    *   Update `DeleteEvent` query param parsing and Swag annotations from `?scope=single|future` to `?applyTo=single|future`.
+    *   Update `UpdateEvent` (`PATCH /events/{id}`) and `DeleteEvent` (`DELETE /events/{id}`) query param fallback (`c.Query("applyTo")`) and Swag `@Param applyTo query` annotations from `scope` to `applyTo`.
     *   In `handler/handler.go`, mount `events.Post("/:id/extend", h.ExtendEventSeries)` directly on the `events` group with no extra middleware (matching `PATCH /:id`).
 
 #### 7. `internal/event/event.go` (Modify)
@@ -363,7 +365,7 @@ Core recurrence creation, stepping, and `extend` flows are implemented across th
     *   **Stepper & Validation**: Test `monthly` nth-weekday (`1st FR`, `-1 SU`), `weekly` multi-day (`["TU", "TH"]`) forward snapping with duration/`rsvpOffset`, `monthly` clamping (`Jan 31 -> Feb 28/29 -> Mar 31`), DST gap/overlap wall-clock times, and every `422 VALIDATION_ERROR` row (asserting exact `field` and `code`, including `count` vs `until` `RECURRENCE_LIMIT_EXCEEDED`).
     *   **Concurrency & Locking**: Test concurrent `extend` vs `applyTo: "future"` edit, concurrent `extend` vs `DELETE` on `:id` (`404`), and `expectedSeriesCount` mismatch (`409 SERIES_CHANGED`).
     *   **Caps, Watermarks & Phase**: Test `MaxSeriesActiveRows` / `MaxSeriesTotalRows` caps, `interval > 1` phase preservation, legacy `NULL` pattern series, `future` edit followed by `extend`, lapsed series (same-day future slot vs past slot), canonical `baseDay` preservation after short months, and soft-deleted tail date protection (even when `template` time-of-day is later than deleted row's time-of-day).
-    *   **Cloning, Metadata & Errors**: Test `count = 1` on `monthly`, `until` bound, shared field cloning, `note` and `setlist_id` omitted on new rows, monotonic `series_index`, `series_count` recomputation on `extend` and `DELETE`, no `recurrence_until` rewrite on historical rows, `422 EVENT_NOT_RECURRING`, `422 CROSSES_MIDNIGHT`, `403 EVENT_FORBIDDEN`, and suppressed `notifyEventCreated`.
+    *   **Cloning, Metadata & Errors**: Test `count = 1` on `monthly`, `until` bound, shared field cloning, `note` and `setlist_id` omitted on new rows, monotonic `series_index`, `series_count` recomputation on `extend` and `DELETE`, no `recurrence_until` rewrite on historical rows, `422 EVENT_NOT_RECURRING`, `422 CROSSES_MIDNIGHT`, `403 EVENT_FORBIDDEN`, and suppressed `notifyEventCreated` on `extend`.
     *   **MCP**: Test `event_create` with `byWeekday`/`weekOfMonth`, `event_update`/`event_delete` with `applyTo`, and `event_extend` with date-only `YYYY-MM-DD` `until` in `mcp_test.go`.
 
 #### Phase 1 Checkpoint
@@ -379,7 +381,7 @@ Run `mise run ent && mise run api && mise run qc:api`.
 *   **Type / Scope**: Frontend TanStack Query API Layer.
 *   **Proposed Changes**:
     *   Export `ExtendEventSeriesRequest` and `ExtendEventSeriesResponse` from `~/shared/api/schema` in `types.ts`.
-    *   In `errors.ts`, add `EVENT_NOT_RECURRING`, `SERIES_CHANGED`, `RECURRENCE_LIMIT_EXCEEDED`, and `CROSSES_MIDNIGHT` Indonesian messages to `EVENT_ERRORS`, and update `resolveEventError` to inspect `err.details[].code` against `EVENT_ERRORS` before falling back to `err.code`.
+    *   In `errors.ts`, add `EVENT_NOT_RECURRING`, `SERIES_CHANGED`, `RECURRENCE_LIMIT_EXCEEDED`, and `CROSSES_MIDNIGHT` (`"Perubahan jadwal seri ke depan tidak boleh melewati tengah malam ke hari kalender lain."`) to `EVENT_ERRORS`, and update `resolveEventError` to inspect `err.details[].code` against `EVENT_ERRORS` before falling back to `err.code`.
     *   In `actions.ts`, add `useExtendEventSeries(eventId: string)` calling `POST /events/{id}/extend` and invalidating `eventKeys.all` and `["liturgi"]`, and update `useUpdateEvent` / `useDeleteEvent` to send `applyTo` instead of `scope`.
 
 #### 12. `ui/app/features/event/model.ts` & `ui/app/features/event/model.test.ts` (Modify)
@@ -403,14 +405,14 @@ Run `mise run ent && mise run api && mise run qc:api`.
     *   Offer `EXTEND_COUNT_PRESETS` buttons plus custom `count` (`1..52`) or `until` date input (converted via `fromLocalDatetimeInputValue("<date>T23:59:59", parokiTimezone)` from `ui/app/features/event/model.ts`), disable submit controls while pending, surface errors via `resolveEventError`, and navigate back to `/event/:eventId` on success.
     *   Register the route in `ui/app/features/event/routes.ts`.
 
-#### 14. `ui/app/features/event/pages/EventCreatePage.tsx` & `ui/app/shell/UnifiedEventDetailPage.tsx` (Modify)
+#### 14. `ui/app/features/event/pages/EventCreatePage.tsx` & `ui/app/features/event/pages/EventDetailPage.tsx` (Implemented)
 
 *   **Type / Scope**: Frontend Route Pages.
 *   **Proposed Changes**:
     *   In `EventCreatePage.tsx`:
         *   When `freq === "weekly"`: render 7-day multi-select pills (`Sen..Min` -> `MO..SU`), defaulting to `startAt`'s weekday once `startAt` is set and preventing deselection of the last selected pill.
         *   When `freq === "monthly"`: render a mode toggle ("Tanggal sama setiap bulan" vs. "Hari tertentu setiap bulan"), defaulting `byWeekday` and `weekOfMonth` via `deriveRecurrenceDefaultsFromLocalDatetime(startAt)`.
-    *   In `ui/app/shell/UnifiedEventDetailPage.tsx`: display `formatRecurrenceSummary`, render a "Perpanjang Seri" link to `/event/:eventId/extend` when `event.seriesId && event.canManage`, and send `applyTo` on series edit/delete dialogs.
+    *   In `ui/app/features/event/pages/EventDetailPage.tsx`: display `formatRecurrenceSummary`, render a "Perpanjang Seri" link to `/event/:eventId/extend` when `event.seriesId && event.canManage`, and send `applyTo` on series edit/delete dialogs.
 
 #### Phase 2 Checkpoint
 
@@ -424,7 +426,7 @@ Run `mise run qc:ui`.
 
 *   **Type / Scope**: Design Specifications & Index.
 *   **Proposed Changes**:
-    *   In `docs/designs/event.md`, update the MCP tool count from `6` to `7` (`event_extend`) and confirm no duplicated recurrence rules remain.
+    *   In `docs/designs/event.md`, update the remaining `6 MCP Tools` / `6 event_* tools` references (lines 63, 235) to `7` and replace legacy `scope: "single" | "future"` references (lines 20, 55, 238, 250) with `applyTo: "single" | "future"`.
     *   Verify `docs/designs/SITEMAP.md` lists `event_recurrence.md`.
 
 #### 16. Co-located Feature `EGM.md` Contracts (Modify)
