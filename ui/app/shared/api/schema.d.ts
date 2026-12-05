@@ -732,6 +732,86 @@ export interface paths {
     patch: operations["updateEvent"];
     trace?: never;
   };
+  "/events/{id}/checkins/export.csv": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Export event check-ins CSV
+     * @description Streams all check-in attendance records for an event as CSV with parish timezone timestamps (managers only).
+     */
+    get: operations["exportEventCheckinsCSV"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/events/{id}/checkins/scan": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Scan event check-in
+     * @description Records check-in for a user or approved guest via signed QR payload or 6-character ticket code.
+     */
+    post: operations["scanEventCheckin"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/events/{id}/checkins/search": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Search event check-ins
+     * @description Searches check-in attendance records for an event with cursor pagination (redacts PII for non-managers).
+     */
+    post: operations["searchEventCheckins"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/events/{id}/checkins/summary": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get event check-in summary
+     * @description Returns committed count, checked-in count, remaining capacity slots, and pending guest count.
+     */
+    get: operations["getEventCheckinSummary"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/events/{id}/extend": {
     parameters: {
       query?: never;
@@ -746,6 +826,86 @@ export interface paths {
      * @description Appends new occurrences to an existing recurring event series in the active parish.
      */
     post: operations["extendEventSeries"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/events/{id}/guests/search": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Search event guests
+     * @description Searches public and walk-in guest registrations for an event with cursor pagination (redacts PII for non-managers).
+     */
+    post: operations["searchEventGuests"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/events/{id}/guests/walk-in": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Walk-in guest check-in
+     * @description Registers (or matches) an approved walk-in guest and records check-in during the open check-in window.
+     */
+    post: operations["walkInEventCheckin"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/events/{id}/guests/{guestId}/approve": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Approve event guest
+     * @description Approves a guest registration (enforcing max capacity) and dispatches a ticket status notification.
+     */
+    post: operations["approveEventGuest"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/events/{id}/guests/{guestId}/reject": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Reject event guest
+     * @description Rejects a guest registration that has not yet checked in.
+     */
+    post: operations["rejectEventGuest"];
     delete?: never;
     options?: never;
     head?: never;
@@ -830,6 +990,66 @@ export interface paths {
     get: operations["getEventRSVPSummary"];
     put?: never;
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/events/{id}/ticket": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get my event ticket
+     * @description Returns the caller's signed check-in QR payload and attendance status for an event with an active going RSVP.
+     */
+    get: operations["getEventTicket"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/events/{id}/venue-qr": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get event venue QR
+     * @description Returns the signed venue self-check-in URL and current secret version for printable posters.
+     */
+    get: operations["getEventVenueQR"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/events/{id}/venue-qr/rotate": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Rotate event venue QR
+     * @description Increments venue_secret_version (invalidating older printed posters) and returns the new signed URL.
+     */
+    post: operations["rotateEventVenueQR"];
     delete?: never;
     options?: never;
     head?: never;
@@ -2003,6 +2223,86 @@ export interface paths {
      * @description Generates a 10-minute single-use bind code to link a WhatsApp group to an organization (requires org:admin or tenant:paroki-admin).
      */
     post: operations["generateOrgWhatsAppBindCode"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/public/events/{shareToken}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get public event
+     * @description Returns public event details by shareToken (redacting sensitive fields for unauthenticated callers on paroki events).
+     */
+    get: operations["getPublicEvent"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/public/events/{shareToken}/register": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Register public event guest
+     * @description Registers a guest for a terbuka event (or returns duplicate-safe status without leaking tokens).
+     */
+    post: operations["registerPublicGuest"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/public/events/{shareToken}/self-checkin": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Public self check-in
+     * @description Performs self check-in via printed venue QR secret using an authenticated going RSVP or 6-character ticket code.
+     */
+    post: operations["selfCheckinPublicEvent"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/public/events/{shareToken}/status/{statusToken}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get public guest status
+     * @description Verifies the HMAC statusToken and returns the guest's registration status and QR payload.
+     */
+    get: operations["getPublicGuestStatus"];
+    put?: never;
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -3381,6 +3681,18 @@ export interface components {
       retry?: boolean;
       sessionId?: string;
     };
+    "domain.CheckinSearchRequest": {
+      cursor?: string;
+      limit?: number;
+      q?: string;
+    };
+    "domain.CheckinSummaryResponse": {
+      maxCapacity?: number;
+      pendingGuests?: number;
+      remainingSlots?: number;
+      totalCheckedIn?: number;
+      totalCommitted?: number;
+    };
     "domain.CloneCantusSetlistRequest": {
       clearOrgId?: boolean;
       description?: string;
@@ -3746,6 +4058,35 @@ export interface components {
       type?: string;
       viewUrl?: string;
     };
+    "domain.EventCheckinResponse": {
+      attendeeType?: string;
+      checkedInAt?: string;
+      checkedInBy?: string;
+      email?: string;
+      eventId?: string;
+      guestId?: string;
+      id?: string;
+      method?: string;
+      name?: string;
+      phone?: string;
+      source?: string;
+      ticketCode?: string;
+      userId?: string;
+    };
+    "domain.EventGuestResponse": {
+      approvedAt?: string;
+      checkedInAt?: string;
+      createdAt?: string;
+      email?: string;
+      eventId?: string;
+      id?: string;
+      name?: string;
+      phone?: string;
+      rejectionReason?: string;
+      source?: string;
+      status?: string;
+      ticketCode?: string;
+    };
     "domain.EventPlaceSummary": {
       address?: string;
       deleted?: boolean;
@@ -3856,6 +4197,11 @@ export interface components {
       status?: "scheduled" | "cancelled";
       to?: string;
     };
+    "domain.EventTicketResponse": {
+      checkedInAt?: string;
+      qrPayload?: string;
+      status?: string;
+    };
     "domain.ExtendEventSeriesRequest": {
       count?: number;
       expectedSeriesCount?: number;
@@ -3896,6 +4242,16 @@ export interface components {
       statusPernikahan?: string;
       tanggalLahir?: string;
       tempatLahir?: string;
+    };
+    "domain.GuestSearchFilter": {
+      /** @enum {string} */
+      status?: "pending" | "approved" | "rejected";
+    };
+    "domain.GuestSearchRequest": {
+      cursor?: string;
+      filter?: components["schemas"]["domain.GuestSearchFilter"];
+      limit?: number;
+      q?: string;
     };
     "domain.IdentityExtraction": {
       kk?: components["schemas"]["domain.ExtractedKK"];
@@ -4481,6 +4837,56 @@ export interface components {
       id?: string;
       name?: string;
     };
+    "domain.PublicEventResponse": {
+      checkinEnabled?: boolean;
+      checkinOpen?: boolean;
+      coverUrl?: string;
+      description?: string;
+      endAt?: string;
+      id?: string;
+      isAuthenticated?: boolean;
+      isParokiMember?: boolean;
+      location?: string;
+      locationUrl?: string;
+      maxCapacity?: number;
+      myCheckedInAt?: string;
+      myRsvpStatus?: string;
+      remainingSlots?: number;
+      requireApproval?: boolean;
+      scope?: string;
+      startAt?: string;
+      status?: string;
+      timezone?: string;
+      title?: string;
+    };
+    "domain.PublicGuestStatusResponse": {
+      checkedInAt?: string;
+      name?: string;
+      qrPayload?: string;
+      status?: string;
+      ticketCode?: string;
+    };
+    "domain.PublicRegisterRequest": {
+      email?: string;
+      name: string;
+      phone: string;
+    };
+    "domain.PublicRegisterResponse": {
+      alreadyRegistered?: boolean;
+      qrPayload?: string;
+      status?: string;
+      statusToken?: string;
+      ticketCode?: string;
+    };
+    "domain.PublicSelfCheckinRequest": {
+      ticketCode?: string;
+      v: string;
+    };
+    "domain.PublicSelfCheckinResponse": {
+      alreadyCheckedIn?: boolean;
+      attendeeName?: string;
+      checkedInAt?: string;
+    };
     "domain.RedeemOrgInviteResponse": {
       membership?: components["schemas"]["domain.OrgMemberResponse"];
       organization?: components["schemas"]["domain.OrganizationResponse"];
@@ -4491,6 +4897,9 @@ export interface components {
       /** @enum {string} */
       platform: "android" | "ios" | "web";
       token: string;
+    };
+    "domain.RejectGuestRequest": {
+      reason?: string;
     };
     "domain.ReorderCantusSetlistItemsRequest": {
       itemIds?: string[];
@@ -4516,6 +4925,14 @@ export interface components {
       substituteName?: string;
       substituteOrgId?: string;
       substituteUserId?: string;
+    };
+    "domain.ScanCheckinRequest": {
+      qrPayload?: string;
+      ticketCode?: string;
+    };
+    "domain.ScanCheckinResponse": {
+      alreadyCheckedIn?: boolean;
+      checkin?: components["schemas"]["domain.EventCheckinResponse"];
     };
     "domain.SearchAccountsRequest": {
       cursor?: string;
@@ -5567,6 +5984,10 @@ export interface components {
       enabled?: boolean;
       publicKey?: string;
     };
+    "domain.VenueQRResponse": {
+      checkinUrl?: string;
+      venueSecretVersion?: number;
+    };
     "domain.VerifyConfirmResult": {
       jenisKelamin?: string;
       keluargaId?: string;
@@ -5595,6 +6016,16 @@ export interface components {
       name?: string;
       phone?: string;
       target?: string;
+    };
+    "domain.WalkInCheckinRequest": {
+      email?: string;
+      name: string;
+      phone?: string;
+    };
+    "domain.WalkInCheckinResponse": {
+      alreadyCheckedIn?: boolean;
+      checkin?: components["schemas"]["domain.EventCheckinResponse"];
+      guest?: components["schemas"]["domain.EventGuestResponse"];
     };
     "domain.WhatsAppBindCodeResponse": {
       code?: string;
@@ -5642,6 +6073,16 @@ export interface components {
     };
     "httpx.Envelope-array_domain_CantusSetlistResponse": {
       data?: components["schemas"]["domain.CantusSetlistResponse"][];
+      error?: components["schemas"]["httpx.ErrorPayload"];
+      meta?: components["schemas"]["httpx.Meta"];
+    };
+    "httpx.Envelope-array_domain_EventCheckinResponse": {
+      data?: components["schemas"]["domain.EventCheckinResponse"][];
+      error?: components["schemas"]["httpx.ErrorPayload"];
+      meta?: components["schemas"]["httpx.Meta"];
+    };
+    "httpx.Envelope-array_domain_EventGuestResponse": {
+      data?: components["schemas"]["domain.EventGuestResponse"][];
       error?: components["schemas"]["httpx.ErrorPayload"];
       meta?: components["schemas"]["httpx.Meta"];
     };
@@ -5845,6 +6286,11 @@ export interface components {
       error?: components["schemas"]["httpx.ErrorPayload"];
       meta?: components["schemas"]["httpx.Meta"];
     };
+    "httpx.Envelope-domain_CheckinSummaryResponse": {
+      data?: components["schemas"]["domain.CheckinSummaryResponse"];
+      error?: components["schemas"]["httpx.ErrorPayload"];
+      meta?: components["schemas"]["httpx.Meta"];
+    };
     "httpx.Envelope-domain_CreateUserTokenResponse": {
       data?: components["schemas"]["domain.CreateUserTokenResponse"];
       error?: components["schemas"]["httpx.ErrorPayload"];
@@ -5852,6 +6298,11 @@ export interface components {
     };
     "httpx.Envelope-domain_DeviceTokenResponse": {
       data?: components["schemas"]["domain.DeviceTokenResponse"];
+      error?: components["schemas"]["httpx.ErrorPayload"];
+      meta?: components["schemas"]["httpx.Meta"];
+    };
+    "httpx.Envelope-domain_EventGuestResponse": {
+      data?: components["schemas"]["domain.EventGuestResponse"];
       error?: components["schemas"]["httpx.ErrorPayload"];
       meta?: components["schemas"]["httpx.Meta"];
     };
@@ -5867,6 +6318,11 @@ export interface components {
     };
     "httpx.Envelope-domain_EventResponse": {
       data?: components["schemas"]["domain.EventResponse"];
+      error?: components["schemas"]["httpx.ErrorPayload"];
+      meta?: components["schemas"]["httpx.Meta"];
+    };
+    "httpx.Envelope-domain_EventTicketResponse": {
+      data?: components["schemas"]["domain.EventTicketResponse"];
       error?: components["schemas"]["httpx.ErrorPayload"];
       meta?: components["schemas"]["httpx.Meta"];
     };
@@ -5980,6 +6436,26 @@ export interface components {
       error?: components["schemas"]["httpx.ErrorPayload"];
       meta?: components["schemas"]["httpx.Meta"];
     };
+    "httpx.Envelope-domain_PublicEventResponse": {
+      data?: components["schemas"]["domain.PublicEventResponse"];
+      error?: components["schemas"]["httpx.ErrorPayload"];
+      meta?: components["schemas"]["httpx.Meta"];
+    };
+    "httpx.Envelope-domain_PublicGuestStatusResponse": {
+      data?: components["schemas"]["domain.PublicGuestStatusResponse"];
+      error?: components["schemas"]["httpx.ErrorPayload"];
+      meta?: components["schemas"]["httpx.Meta"];
+    };
+    "httpx.Envelope-domain_PublicRegisterResponse": {
+      data?: components["schemas"]["domain.PublicRegisterResponse"];
+      error?: components["schemas"]["httpx.ErrorPayload"];
+      meta?: components["schemas"]["httpx.Meta"];
+    };
+    "httpx.Envelope-domain_PublicSelfCheckinResponse": {
+      data?: components["schemas"]["domain.PublicSelfCheckinResponse"];
+      error?: components["schemas"]["httpx.ErrorPayload"];
+      meta?: components["schemas"]["httpx.Meta"];
+    };
     "httpx.Envelope-domain_RedeemOrgInviteResponse": {
       data?: components["schemas"]["domain.RedeemOrgInviteResponse"];
       error?: components["schemas"]["httpx.ErrorPayload"];
@@ -5987,6 +6463,11 @@ export interface components {
     };
     "httpx.Envelope-domain_RequestOTPResponse": {
       data?: components["schemas"]["domain.RequestOTPResponse"];
+      error?: components["schemas"]["httpx.ErrorPayload"];
+      meta?: components["schemas"]["httpx.Meta"];
+    };
+    "httpx.Envelope-domain_ScanCheckinResponse": {
+      data?: components["schemas"]["domain.ScanCheckinResponse"];
       error?: components["schemas"]["httpx.ErrorPayload"];
       meta?: components["schemas"]["httpx.Meta"];
     };
@@ -6085,6 +6566,11 @@ export interface components {
       error?: components["schemas"]["httpx.ErrorPayload"];
       meta?: components["schemas"]["httpx.Meta"];
     };
+    "httpx.Envelope-domain_VenueQRResponse": {
+      data?: components["schemas"]["domain.VenueQRResponse"];
+      error?: components["schemas"]["httpx.ErrorPayload"];
+      meta?: components["schemas"]["httpx.Meta"];
+    };
     "httpx.Envelope-domain_VerifyConfirmResult": {
       data?: components["schemas"]["domain.VerifyConfirmResult"];
       error?: components["schemas"]["httpx.ErrorPayload"];
@@ -6092,6 +6578,11 @@ export interface components {
     };
     "httpx.Envelope-domain_VerifyExtractResponse": {
       data?: components["schemas"]["domain.VerifyExtractResponse"];
+      error?: components["schemas"]["httpx.ErrorPayload"];
+      meta?: components["schemas"]["httpx.Meta"];
+    };
+    "httpx.Envelope-domain_WalkInCheckinResponse": {
+      data?: components["schemas"]["domain.WalkInCheckinResponse"];
       error?: components["schemas"]["httpx.ErrorPayload"];
       meta?: components["schemas"]["httpx.Meta"];
     };
@@ -8947,6 +9438,270 @@ export interface operations {
       };
     };
   };
+  exportEventCheckinsCSV: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Event UUID */
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "text/csv": Record<string, never>;
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "text/csv": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "text/csv": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "text/csv": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "text/csv": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+    };
+  };
+  scanEventCheckin: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Event UUID */
+        id: string;
+      };
+      cookie?: never;
+    };
+    /** @description Scan check-in payload */
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["domain.ScanCheckinRequest"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-domain_ScanCheckinResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+    };
+  };
+  searchEventCheckins: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Event UUID */
+        id: string;
+      };
+      cookie?: never;
+    };
+    /** @description Search parameters */
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["domain.CheckinSearchRequest"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-array_domain_EventCheckinResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+    };
+  };
+  getEventCheckinSummary: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Event UUID */
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-domain_CheckinSummaryResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+    };
+  };
   extendEventSeries: {
     parameters: {
       query?: never;
@@ -9020,6 +9775,306 @@ export interface operations {
       };
       /** @description Unprocessable Entity */
       422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+    };
+  };
+  searchEventGuests: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Event UUID */
+        id: string;
+      };
+      cookie?: never;
+    };
+    /** @description Search parameters */
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["domain.GuestSearchRequest"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-array_domain_EventGuestResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+    };
+  };
+  walkInEventCheckin: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Event UUID */
+        id: string;
+      };
+      cookie?: never;
+    };
+    /** @description Walk-in guest payload */
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["domain.WalkInCheckinRequest"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-domain_WalkInCheckinResponse"];
+        };
+      };
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-domain_WalkInCheckinResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+    };
+  };
+  approveEventGuest: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Event UUID */
+        id: string;
+        /** @description Guest UUID */
+        guestId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-domain_EventGuestResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+    };
+  };
+  rejectEventGuest: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Event UUID */
+        id: string;
+        /** @description Guest UUID */
+        guestId: string;
+      };
+      cookie?: never;
+    };
+    /** @description Rejection reason */
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["domain.RejectGuestRequest"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-domain_EventGuestResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Conflict */
+      409: {
         headers: {
           [name: string]: unknown;
         };
@@ -9350,6 +10405,228 @@ export interface operations {
       };
       /** @description Not Found */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+    };
+  };
+  getEventTicket: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Event UUID */
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-domain_EventTicketResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+    };
+  };
+  getEventVenueQR: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Event UUID */
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-domain_VenueQRResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+    };
+  };
+  rotateEventVenueQR: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Event UUID */
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-domain_VenueQRResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
         headers: {
           [name: string]: unknown;
         };
@@ -13618,6 +14895,263 @@ export interface operations {
       };
       /** @description Conflict */
       409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+    };
+  };
+  getPublicEvent: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Event Share Token */
+        shareToken: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-domain_PublicEventResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+    };
+  };
+  registerPublicGuest: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Event Share Token */
+        shareToken: string;
+      };
+      cookie?: never;
+    };
+    /** @description Guest registration payload */
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["domain.PublicRegisterRequest"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-domain_PublicRegisterResponse"];
+        };
+      };
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-domain_PublicRegisterResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+    };
+  };
+  selfCheckinPublicEvent: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Event Share Token */
+        shareToken: string;
+      };
+      cookie?: never;
+    };
+    /** @description Self check-in payload */
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["domain.PublicSelfCheckinRequest"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-domain_PublicSelfCheckinResponse"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+    };
+  };
+  getPublicGuestStatus: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description Event Share Token */
+        shareToken: string;
+        /** @description Signed Status Token */
+        statusToken: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-domain_PublicGuestStatusResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["httpx.Envelope-any"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
         headers: {
           [name: string]: unknown;
         };
