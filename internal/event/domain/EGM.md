@@ -15,7 +15,7 @@ Defines domain limits, attachment type constants, request/response DTOs for even
 ## Invariants
 - `[dto.go:EventRecurrenceInput]`: `Freq` is constrained to `daily|weekly|monthly`, `Interval` to `1..12`, `Count` to `2..52`, `ByWeekday` to `MO..SU`, and `WeekOfMonth` to `1..4` or `-1` (persisted as `recurrence_by_weekday` and `recurrence_week_of_month`).
 - `[dto.go:ExtendEventSeriesRequest]`: `Count` is constrained to `1..52` (mutually exclusive with `Until`), with optional `ExpectedSeriesCount` precondition.
-- `[dto.go:EventSearchFilter]`, `[dto.go:CreateEventRequest]`, `[dto.go:UpdateEventRequest]`: `Visibility` is constrained to `public|private`, `Status` to `scheduled|cancelled`, and `Scope` to `single|future`; `EventSearchFilter.EventIDs` and `EventSearchFilter.UserScope` are excluded from JSON (`json:"-"`).
+- `[dto.go:EventSearchFilter]`, `[dto.go:CreateEventRequest]`, `[dto.go:UpdateEventRequest]`: `Visibility` is constrained to `public|private`, `Status` to `scheduled|cancelled`, and `ApplyTo` to `single|future`; `EventSearchFilter.EventIDs` and `EventSearchFilter.UserScope` are excluded from JSON (`json:"-"`).
 - `[dto.go:UpsertEventRSVPRequest]`, `[dto.go:EventRSVPSearchFilter]`: RSVP `Status` is constrained to `going|maybe|not_going`.
 - `[dto.go:SearchEventsRequest]`, `[dto.go:SearchEventRSVPsRequest]`: Pagination `Limit` is constrained to `1..100`.
 

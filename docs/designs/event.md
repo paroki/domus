@@ -20,7 +20,7 @@ Parishes and their internal organizations (youth groups (OMK), choirs, territori
 *   Delegate recurring series generation, `scope: "single" | "future"` mutations, and on-demand extension to [Event Recurrence (`event_recurrence`)](./event_recurrence.md).
 *   Provide idempotent RSVP tracking (`going`, `maybe`, `not_going`) with grace-period cutoff enforcement (`409 EVENT_RSVP_CLOSED`), summary aggregation, and cursor-paginated RSVP search.
 *   Support S3 cover/attachment uploads (`POST /api/events/media/upload` with hot-reloaded `storage.s3.*` settings), meeting notes (`note`), `location_url`, and RFC 5545 `.ics` calendar export (`GET /api/events/:id/ics`).
-*   Deliver creation/cancellation/reschedule notifications and background `h-24h`/`h-1h` (24-hour and 1-hour before start) reminders respecting user Quiet Hours (`22:00-06:00` in `users.timezone`), and expose 6 MCP tools (`event_*`) with deterministic timezone conversion.
+*   Deliver creation/cancellation/reschedule notifications and background `h-24h`/`h-1h` (24-hour and 1-hour before start) reminders respecting user Quiet Hours (`22:00-06:00` in `users.timezone`), and expose 7 MCP tools (`event_*`) with deterministic timezone conversion.
 
 ## Non-Goals
 

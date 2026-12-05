@@ -15,7 +15,7 @@ Exposes Fiber v3 HTTP endpoints under `/events` for tenant-scoped event search, 
 - `[handler.go:decodeStrictJSON]`, `[handler.go:decodeEmptyOrStrictJSON]`: Rejects unknown JSON fields and trailing tokens, then validates via Fiber `StructValidator` if configured.
 - `[handler.go:parseCursorAndLimit]`: Decodes `httpx.DecodeCursor` into `(time.Time, uuid.UUID)` and clamps `limit` to `[1, httpx.MaxLimit]` (default `httpx.DefaultLimit`).
 - `[event.go:Handler.SearchEvents]`, `[rsvp.go:Handler.SearchEventRSVPs]`: Encodes `nextCursor` using `(last.StartAt, last.ID)` for events and `(last.CreatedAt, last.ID)` for RSVPs.
-- `[event.go:Handler.UpdateEvent]`: Falls back to `?scope=` query parameter when `req.Scope` is empty in the JSON body.
+- `[event.go:Handler.UpdateEvent]`: Falls back to `?applyTo=` query parameter when `req.ApplyTo` is empty in the JSON body.
 - `[event.go:Handler.UploadMedia]`: Rejects empty files and files exceeding `domain.MaxEventMediaBytes` (20 MiB) using both header size and `io.LimitReader`.
 
 ## Side Effects

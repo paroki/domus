@@ -19,7 +19,7 @@ Provides Ent-based PostgreSQL persistence for events, recurring series bulk crea
 - `[event.go:Repository.SearchEvents]`: Always scopes by `ParokiIDEQ` and `DeletedAtIsNil`; enforces visibility (`MyOrgsOnly` restricts to `MemberOrgIDs`, `UserScope` restricts to `(OrgIDIsNil() AND VisibilityPublic) OR OrgIDIn(MemberOrgIDs)`, otherwise `VisibilityPublic` OR `OrgIDIn(MemberOrgIDs)`); orders by `(start_at ASC, id ASC)` to match keyset cursor predicates.
 - `[event.go:Repository.buildEventCreate]`, `[event.go:Repository.UpdateEvent]`, `[event.go:Repository.SoftDeleteEvent]`: Normalizes all stored timestamps (`StartAt`, `EndAt`, `RsvpDeadline`, `RecurrenceUntil`, `DeletedAt`) to UTC.
 - `[event.go:Repository.CreateEventsBulk]`: Inserts all recurring occurrences atomically inside `WithTx`.
-- `[event.go:Repository.ExtendSeriesTx]`, `[event.go:Repository.SoftDeleteEvent]`, `[event.go:Repository.SoftDeleteFutureSeriesEvents]`: Acquire `AcquireSeriesLock` (`pg_advisory_xact_lock`) inside the caller's transaction before mutating series rows and recomputing `series_count` (and `recurrence_until` on extend) across active rows.
+- `[event.go:Repository.ExtendSeriesTx]`, `[event.go:Repository.SoftDeleteEvent]`, `[event.go:Repository.SoftDeleteFutureSeriesEvents]`: Acquire `AcquireSeriesLock` (`pg_advisory_xact_lock`) inside the caller's transaction before mutating series rows and recomputing `series_count` across active rows (without rewriting `recurrence_until` on historical rows).
 - `[rsvp.go:Repository.SearchRSVPs]`: Orders by `(created_at DESC, id DESC)` matching keyset cursor predicates and hydrates matching `ent.User` and `ent.OrgMember` maps.
 - `[rsvp.go:Repository.DeleteRSVP]`: Hard-deletes `EventRSVP` rows idempotently by `(event_id, user_id)`.
 
