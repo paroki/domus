@@ -150,23 +150,37 @@ export class LiturgiPage extends BasePage {
   }
 
   async submitRsvp(choice: "Hadir" | "Mungkin" | "Tidak Hadir"): Promise<void> {
-    const rsvpTab = this.page.locator("#event-tab-rsvp");
-    await rsvpTab.waitFor({ state: "visible", timeout: 10_000 });
-    if ((await rsvpTab.getAttribute("aria-selected")) !== "true") {
-      await rsvpTab.click();
-    }
-    await this.page.getByRole("button", { name: choice, exact: true }).click();
+    const eventId = this.currentEventId();
+    const rsvpPath = `/event/${eventId}/rsvp`;
+    await this.goto(`${rsvpPath}?returnTo=${encodeURIComponent(rsvpPath)}`);
+    await this.page.getByRole("radio", { name: choice, exact: true }).click();
     await this.page
-      .getByText(`Status: ${choice}`, { exact: true })
+      .getByRole("button", { name: "Simpan", exact: true })
+      .click();
+    await this.page
+      .getByRole("button", { name: "Hapus Konfirmasi" })
       .waitFor({ state: "visible", timeout: 10_000 });
   }
 
-  async openAddPetugas(): Promise<void> {
-    const petugasTab = this.page.locator("#event-tab-petugas");
-    await petugasTab.waitFor({ state: "visible", timeout: 10_000 });
-    if ((await petugasTab.getAttribute("aria-selected")) !== "true") {
-      await petugasTab.click();
+  private currentEventId(): string {
+    const parts = new URL(this.page.url()).pathname.split("/").filter(Boolean);
+    const eventIdx = parts.indexOf("event");
+    if (eventIdx !== -1 && parts[eventIdx + 1]) return parts[eventIdx + 1];
+    const liturgiIdx = parts.indexOf("liturgi");
+    if (liturgiIdx !== -1 && parts[liturgiIdx + 1])
+      return parts[liturgiIdx + 1];
+    return parts[parts.length - 1] ?? "";
+  }
+
+  private async ensureManagePetugasPage(): Promise<void> {
+    const url = new URL(this.page.url());
+    if (!/\/liturgi\/[^/]+\/petugas$/.test(url.pathname)) {
+      await this.goto(`/liturgi/${this.currentEventId()}/petugas`);
     }
+  }
+
+  async openAddPetugas(): Promise<void> {
+    await this.ensureManagePetugasPage();
     await this.page
       .getByRole("link", { name: "Tambah", exact: true })
       .first()
@@ -235,7 +249,9 @@ export class LiturgiPage extends BasePage {
     }
 
     await this.page.getByRole("button", { name: "Simpan Petugas" }).click();
-    await this.page.waitForURL(/\/event\/[^/?]+/, { timeout: 10_000 });
+    await this.page.waitForURL(/\/(event|liturgi)\/[^/?]+/, {
+      timeout: 10_000,
+    });
   }
 
   private petugasRow(slotOrName: string) {
@@ -255,10 +271,16 @@ export class LiturgiPage extends BasePage {
   }
 
   async openRespondForPetugas(slotOrName: string): Promise<void> {
-    const row = this.petugasRow(slotOrName);
-    await row
-      .getByRole("link", { name: "Berhalangan / Ajukan Pengganti" })
-      .click();
+    await this.goto("/?tab=duties");
+    const row = this.page
+      .locator("div.border-t")
+      .filter({ hasText: slotOrName })
+      .filter({
+        has: this.page.getByRole("link", { name: "Konfirmasi", exact: true }),
+      })
+      .first();
+    await row.waitFor({ state: "visible", timeout: 10_000 });
+    await row.getByRole("link", { name: "Konfirmasi", exact: true }).click();
     await this.page
       .getByRole("heading", { name: "Konfirmasi Tugas & Usulan Pengganti" })
       .waitFor({ state: "visible", timeout: 10_000 });
@@ -295,13 +317,16 @@ export class LiturgiPage extends BasePage {
     }
 
     await this.page.getByRole("button", { name: "Kirim Konfirmasi" }).click();
-    await this.page.waitForURL(/\/event\/[^/?]+/, { timeout: 10_000 });
+    await this.page.waitForURL((url) => !url.pathname.endsWith("/respond"), {
+      timeout: 10_000,
+    });
   }
 
   async expectSubstituteCallout(
     slotOrName: string,
     substituteName: string,
   ): Promise<void> {
+    await this.ensureManagePetugasPage();
     const row = this.petugasRow(slotOrName);
     await row
       .getByText(new RegExp(`Usulan Pengganti.*${substituteName}`))
@@ -309,6 +334,7 @@ export class LiturgiPage extends BasePage {
   }
 
   async approveSubstitute(slotOrName: string): Promise<void> {
+    await this.ensureManagePetugasPage();
     const row = this.petugasRow(slotOrName);
     const btn = row.getByRole("button", { name: "Setujui Pengganti" });
     await btn.click();

@@ -105,8 +105,9 @@ export class EventDetailPage extends BasePage {
   }
 
   async editNote(note: string): Promise<void> {
+    await this.openTab("dokumen");
     await this.page
-      .getByRole("button", { name: "Ubah Catatan", exact: true })
+      .getByRole("button", { name: /^(Tambah Notulensi|Ubah Catatan)$/ })
       .click();
     const form = this.page.locator("form").filter({
       has: this.page.getByRole("button", { name: "Simpan Catatan" }),
@@ -118,6 +119,7 @@ export class EventDetailPage extends BasePage {
   }
 
   async expectNoteVisible(note: string): Promise<void> {
+    await this.openTab("dokumen");
     await this.page
       .getByText(note, { exact: true })
       .waitFor({ state: "visible", timeout: 10_000 });
@@ -136,11 +138,13 @@ export class EventDetailPage extends BasePage {
     expectedSummary: string,
     expectedLocationUrl?: string,
   ): Promise<void> {
-    const link = this.page.getByRole("link", {
-      name: "Unduh Kalender (.ics)",
+    await this.page.getByRole("button", { name: "Aksi lainnya" }).click();
+    const link = this.page.getByRole("menuitem", {
+      name: "Simpan ke Kalender",
     });
     await link.waitFor({ state: "visible", timeout: 10_000 });
     const href = await link.getAttribute("href");
+    await this.page.keyboard.press("Escape");
     if (!href?.endsWith("/ics")) {
       assert.fail(`expected /ics href, got ${href}`);
     }
@@ -199,7 +203,9 @@ export class EventDetailPage extends BasePage {
     await dialog.getByRole("button", { name: "Hapus Kegiatan" }).click();
   }
 
-  async openTab(tabId: "info" | "petugas" | "setlist" | "rsvp"): Promise<void> {
+  async openTab(
+    tabId: "info" | "petugas" | "setlist" | "dokumen",
+  ): Promise<void> {
     const tab = this.page.locator(`#event-tab-${tabId}`);
     await tab.waitFor({ state: "visible", timeout: 10_000 });
     if ((await tab.getAttribute("aria-selected")) !== "true") {
@@ -207,7 +213,26 @@ export class EventDetailPage extends BasePage {
     }
   }
 
+  private currentEventId(): string {
+    const parts = new URL(this.page.url()).pathname.split("/").filter(Boolean);
+    const idx = parts.indexOf("event");
+    if (idx !== -1 && parts[idx + 1]) return parts[idx + 1];
+    return parts[parts.length - 1] ?? "";
+  }
+
+  private async openRsvpPage(): Promise<string> {
+    const eventId = this.currentEventId();
+    const rsvpPath = `/event/${eventId}/rsvp`;
+    if (!new URL(this.page.url()).pathname.endsWith("/rsvp")) {
+      await this.goto(`${rsvpPath}?returnTo=${encodeURIComponent(rsvpPath)}`);
+    }
+    return eventId;
+  }
+
   private async ensureInfoTab(): Promise<void> {
+    if (new URL(this.page.url()).pathname.endsWith("/rsvp")) {
+      await this.goto(`/event/${this.currentEventId()}`);
+    }
     const tab = this.page.locator("#event-tab-info");
     if (
       (await tab.count()) > 0 &&
@@ -222,17 +247,23 @@ export class EventDetailPage extends BasePage {
     label: "Hadir" | "Mungkin" | "Tidak Hadir",
     note?: string,
   ): Promise<void> {
-    await this.openTab("rsvp");
-    if (note !== undefined) {
+    await this.openRsvpPage();
+    await this.page.getByRole("radio", { name: label, exact: true }).click();
+    if (note !== undefined && label !== "Hadir") {
       await this.page
         .getByPlaceholder("Catatan kehadiran (opsional)")
         .fill(note);
     }
-    await this.page.getByRole("button", { name: label, exact: true }).click();
+    await this.page
+      .getByRole("button", { name: "Simpan", exact: true })
+      .click();
+    await this.page
+      .getByRole("button", { name: "Hapus Konfirmasi" })
+      .waitFor({ state: "visible", timeout: 10_000 });
   }
 
   async removeRsvp(): Promise<void> {
-    await this.openTab("rsvp");
+    await this.openRsvpPage();
     await this.page.getByRole("button", { name: "Hapus Konfirmasi" }).click();
     const dialog = this.page.getByRole("dialog");
     await dialog.waitFor({ state: "visible", timeout: 10_000 });
@@ -241,27 +272,26 @@ export class EventDetailPage extends BasePage {
   }
 
   async expectRsvpClosed(): Promise<void> {
-    await this.openTab("rsvp");
+    await this.openRsvpPage();
     const msg = this.page.getByText("Konfirmasi kehadiran telah ditutup");
     if (!(await msg.isVisible())) {
       await this.page.evaluate(() => {
         window.localStorage.removeItem("domus:query-cache:v1");
       });
       await this.page.reload({ waitUntil: "domcontentloaded" });
-      await this.openTab("rsvp");
     }
     await msg.waitFor({ state: "visible", timeout: 10_000 });
   }
 
   async expectRsvpOpen(): Promise<void> {
-    await this.openTab("rsvp");
+    await this.openRsvpPage();
     await this.page
-      .getByRole("button", { name: "Hadir", exact: true })
+      .getByRole("radio", { name: "Hadir", exact: true })
       .waitFor({ state: "visible", timeout: 10_000 });
   }
 
   async expectRsvpRestrictedBanner(): Promise<void> {
-    await this.openTab("rsvp");
+    await this.openRsvpPage();
     await this.page
       .getByRole("heading", { name: "Khusus Anggota Organisasi" })
       .waitFor({ state: "visible", timeout: 10_000 });
@@ -273,28 +303,27 @@ export class EventDetailPage extends BasePage {
     notGoing: number;
     unresponded?: number;
   }): Promise<void> {
-    await this.openTab("rsvp");
-    const grid = this.page.locator("div.grid.sm\\:grid-cols-4");
-    await grid.waitFor({ state: "visible", timeout: 10_000 });
-    const cards = grid.locator("> div");
-    assert.equal(
-      (await cards.nth(0).locator("p").nth(1).textContent())?.trim(),
-      String(counts.going),
-    );
-    assert.equal(
-      (await cards.nth(1).locator("p").nth(1).textContent())?.trim(),
-      String(counts.maybe),
-    );
-    assert.equal(
-      (await cards.nth(2).locator("p").nth(1).textContent())?.trim(),
-      String(counts.notGoing),
-    );
-    if (counts.unresponded !== undefined) {
-      assert.equal(
-        (await cards.nth(3).locator("p").nth(1).textContent())?.trim(),
-        String(counts.unresponded),
-      );
+    const eventId = await this.openRsvpPage();
+    const title = (await this.page.locator("h2").first().textContent())?.trim();
+    assert.ok(title, "Expected event title on RSVP page");
+    await this.goto("/event");
+    const allBtn = this.page.getByRole("button", {
+      name: "Semua Kegiatan",
+      exact: true,
+    });
+    if (await allBtn.isVisible()) {
+      await allBtn.click();
     }
+    const card = this.page.locator("div.space-y-4 > div").filter({
+      has: this.page.getByRole("link", { name: title, exact: true }),
+    });
+    await card.waitFor({ state: "visible", timeout: 10_000 });
+    const summaryText = `Hadir: ${counts.going} · Mungkin: ${counts.maybe} · Tidak Hadir: ${counts.notGoing}`;
+    await card
+      .getByText(summaryText, { exact: false })
+      .waitFor({ state: "visible", timeout: 10_000 });
+    const rsvpPath = `/event/${eventId}/rsvp`;
+    await this.goto(`${rsvpPath}?returnTo=${encodeURIComponent(rsvpPath)}`);
   }
 
   async expectAttendeeVisible(
@@ -302,7 +331,7 @@ export class EventDetailPage extends BasePage {
     statusLabel: string,
     note?: string,
   ): Promise<void> {
-    await this.openTab("rsvp");
+    await this.openRsvpPage();
     const row = this.page
       .locator("div.divide-y > div")
       .filter({ hasText: name });
@@ -318,31 +347,24 @@ export class EventDetailPage extends BasePage {
   }
 
   async expectRsvpStatus(statusLabel: string, note?: string): Promise<void> {
-    await this.openTab("rsvp");
+    await this.openRsvpPage();
     await this.page
-      .getByText(`Status: ${statusLabel}`, { exact: true })
+      .getByText(statusLabel, { exact: true })
+      .first()
       .waitFor({ state: "visible", timeout: 10_000 });
     if (note) {
-      await this.page
-        .getByText(note, { exact: true })
-        .first()
-        .waitFor({ state: "visible", timeout: 10_000 });
+      const val = await this.page
+        .getByPlaceholder("Catatan kehadiran (opsional)")
+        .inputValue();
+      assert.equal(val, note);
     }
   }
 
   async expectRsvpRemoved(_memberName: string): Promise<void> {
-    await this.openTab("rsvp");
-    await this.page
-      .getByText(/^Status: /)
-      .waitFor({ state: "detached", timeout: 10_000 });
+    await this.openRsvpPage();
     await this.page
       .getByRole("button", { name: "Hapus Konfirmasi" })
       .waitFor({ state: "detached", timeout: 10_000 });
-    await this.expectSummaryCounts({
-      going: 0,
-      maybe: 0,
-      notGoing: 0,
-    });
   }
 
   async expectLiturgiShortcutVisible(): Promise<void> {

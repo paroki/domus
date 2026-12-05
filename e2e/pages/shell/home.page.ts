@@ -3,15 +3,27 @@ import { BasePage } from "../base.page";
 
 export class HomePage extends BasePage {
   async openFeedsTab(): Promise<void> {
-    const tab = this.page.getByRole("tab", { name: "Jadwal & Tugas" });
+    const tab = this.page.locator("#home-tab-feeds");
     await tab.waitFor({ state: "visible", timeout: 10_000 });
-    await tab.click();
+    if ((await tab.getAttribute("aria-selected")) !== "true") {
+      await tab.click();
+    }
+  }
+
+  async openDutiesTab(): Promise<void> {
+    const tab = this.page.locator("#home-tab-duties");
+    await tab.waitFor({ state: "visible", timeout: 10_000 });
+    if ((await tab.getAttribute("aria-selected")) !== "true") {
+      await tab.click();
+    }
   }
 
   async openMenuTab(): Promise<void> {
-    const tab = this.page.getByRole("tab", { name: "Layanan" });
+    const tab = this.page.locator("#home-tab-menu");
     await tab.waitFor({ state: "visible", timeout: 10_000 });
-    await tab.click();
+    if ((await tab.getAttribute("aria-selected")) !== "true") {
+      await tab.click();
+    }
   }
 
   async expectRendered(): Promise<void> {
@@ -50,24 +62,24 @@ export class HomePage extends BasePage {
   }
 
   async expectFeedEventVisible(title: string): Promise<void> {
+    await this.openFeedsTab();
     const section = this.page.getByRole("region", {
-      name: "Jadwal & Kegiatan",
+      name: "Kegiatan Mendatang",
     });
     await section.waitFor({ state: "visible", timeout: 10_000 });
     await section
       .locator("div.rounded-xl", {
         has: this.page.getByRole("link", { name: title }),
-        hasText: "Kegiatan",
       })
       .waitFor({ state: "visible", timeout: 10_000 });
   }
 
   async clickFeedRsvp(eventTitle: string, choiceLabel: string): Promise<void> {
+    await this.openFeedsTab();
     const card = this.page
-      .getByRole("region", { name: "Jadwal & Kegiatan" })
+      .getByRole("region", { name: "Kegiatan Mendatang" })
       .locator("div.rounded-xl", {
         has: this.page.getByRole("link", { name: eventTitle }),
-        hasText: "Kegiatan",
       });
     await card.getByRole("link", { name: "Isi RSVP", exact: true }).click();
     await this.page
@@ -83,12 +95,12 @@ export class HomePage extends BasePage {
     eventTitle: string,
     choiceLabel: string,
   ): Promise<void> {
+    await this.openFeedsTab();
     const section = this.page.getByRole("region", {
-      name: "Jadwal & Kegiatan",
+      name: "Kegiatan Mendatang",
     });
     const card = section.locator("div.rounded-xl", {
       has: this.page.getByRole("link", { name: eventTitle }),
-      hasText: "Kegiatan",
     });
     const settledToggle = section.locator('button[aria-expanded="false"]');
     await Promise.race([
@@ -106,24 +118,24 @@ export class HomePage extends BasePage {
   }
 
   async expectLiturgicalDutyVisible(massTitle: string): Promise<void> {
+    await this.openDutiesTab();
     const section = this.page.getByRole("region", {
-      name: "Jadwal & Kegiatan",
+      name: "Tugas Liturgi",
     });
     await section.waitFor({ state: "visible", timeout: 10_000 });
     await section
       .locator("div.rounded-xl", {
         has: this.page.getByRole("link", { name: massTitle }),
-        hasText: "Tugas Liturgi",
       })
       .waitFor({ state: "visible", timeout: 10_000 });
   }
 
   async confirmLiturgicalDuty(massTitle: string): Promise<void> {
+    await this.openDutiesTab();
     const card = this.page
-      .getByRole("region", { name: "Jadwal & Kegiatan" })
+      .getByRole("region", { name: "Tugas Liturgi" })
       .locator("div.rounded-xl", {
         has: this.page.getByRole("link", { name: massTitle }),
-        hasText: "Tugas Liturgi",
       });
     await card.getByRole("link", { name: "Konfirmasi", exact: true }).click();
     await this.page
@@ -137,12 +149,12 @@ export class HomePage extends BasePage {
     massTitle: string,
     statusLabel: string,
   ): Promise<void> {
+    await this.openDutiesTab();
     const section = this.page.getByRole("region", {
-      name: "Jadwal & Kegiatan",
+      name: "Tugas Liturgi",
     });
     const card = section.locator("div.rounded-xl", {
       has: this.page.getByRole("link", { name: massTitle }),
-      hasText: "Tugas Liturgi",
     });
     const settledToggle = section.locator('button[aria-expanded="false"]');
     await Promise.race([

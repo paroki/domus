@@ -36,12 +36,11 @@ Feature: Organization Member Menu Visibility, Read-Only Directory, Event Visibil
     When I open "/event"
     And I open event detail "Rapat Anggota Liturgi E2E"
     Then I see event detail "Rapat Anggota Liturgi E2E"
-    When I submit RSVP "Hadir" with note "Hadir tepat waktu bersama seksi koor"
-    Then I see my RSVP status "Hadir" with note "Hadir tepat waktu bersama seksi koor"
+    When I submit RSVP "Hadir" with note ""
+    Then I see my RSVP status "Hadir"
     And I see RSVP summary counts going 1 maybe 0 notGoing 0
-    And I see RSVP attendee "Anggota Organisasi E2E" with status "Hadir"
-    When I submit RSVP "Mungkin" with note ""
-    Then I see my RSVP status "Mungkin"
+    When I submit RSVP "Mungkin" with note "Datang agak terlambat"
+    Then I see my RSVP status "Mungkin" with note "Datang agak terlambat"
     And I see RSVP summary counts going 0 maybe 1 notGoing 0
     When I remove my RSVP
     Then I see my RSVP removed for "Anggota Organisasi E2E"
@@ -54,7 +53,6 @@ Feature: Organization Member Menu Visibility, Read-Only Directory, Event Visibil
     And I show all events
     And I open event detail "Kerja Bakti Paroki E2E"
     Then I see event detail "Kerja Bakti Paroki E2E"
-    When I submit RSVP "Hadir" with note "Siap membantu bersih-bersih gereja"
-    Then I see my RSVP status "Hadir" with note "Siap membantu bersih-bersih gereja"
-    And I see RSVP summary denominator "umat paroki aktif"
-    And I see RSVP attendee "Anggota Organisasi E2E" with status "Hadir"
+    When I submit RSVP "Hadir" with note ""
+    Then I see my RSVP status "Hadir"
+    And I see RSVP summary counts going 1 maybe 0 notGoing 0

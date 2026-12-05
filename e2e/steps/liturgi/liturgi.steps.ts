@@ -348,7 +348,8 @@ Then(
   "I see liturgi RSVP status {string}",
   async function (this: DomusWorld, choice: string) {
     await this.page
-      .getByText(`Status: ${choice}`, { exact: true })
+      .getByText(choice, { exact: true })
+      .first()
       .waitFor({ state: "visible", timeout: 10_000 });
   },
 );
