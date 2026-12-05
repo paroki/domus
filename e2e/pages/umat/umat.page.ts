@@ -392,6 +392,14 @@ export class UmatPage extends BasePage {
       .filter({ has: this.page.getByText(currentLabel, { exact: true }) })
       .first();
     await card.getByRole("link", { name: "Ubah" }).click();
+    await this.page.waitForFunction(
+      (expected: string) => {
+        const el = document.querySelector("#lookup-label");
+        return el instanceof HTMLInputElement && el.value === expected;
+      },
+      currentLabel,
+      { timeout: 10_000 },
+    );
     await this.page.locator("#lookup-label").fill(input.label);
     if (input.sortOrder !== undefined) {
       await this.page.locator("#lookup-sort").fill(String(input.sortOrder));
@@ -408,6 +416,14 @@ export class UmatPage extends BasePage {
       .filter({ has: this.page.getByText(label, { exact: true }) })
       .first();
     await card.getByRole("link", { name: "Ubah" }).click();
+    await this.page.waitForFunction(
+      (expected: string) => {
+        const el = document.querySelector("#lookup-label");
+        return el instanceof HTMLInputElement && el.value === expected;
+      },
+      label,
+      { timeout: 10_000 },
+    );
     await this.page.getByLabel("Item Aktif").click();
     await this.page.getByRole("button", { name: "Simpan Item" }).click();
     await this.page.waitForURL(/\/settings\/lookups\?category=/, {
