@@ -633,7 +633,7 @@ func (s *Service) UpdateEvent(ctx context.Context, p authx.Principal, eventID uu
 		return domain.EventResponse{}, err
 	}
 
-	scope, err := normalizeScope(req.Scope)
+	applyTo, err := normalizeApplyTo(req.ApplyTo)
 	if err != nil {
 		return domain.EventResponse{}, err
 	}
@@ -659,7 +659,7 @@ func (s *Service) UpdateEvent(ctx context.Context, p authx.Principal, eventID uu
 
 	var updated *ent.Event
 	var notifyPairs []seriesUpdatePair
-	if scope == "future" && existing.SeriesID != nil {
+	if applyTo == "future" && existing.SeriesID != nil {
 		updated, notifyPairs, err = s.updateFutureSeries(ctx, p, existing, req, in, effStart, effEnd, effDeadline, attachedPlace)
 		if err != nil {
 			return domain.EventResponse{}, err
@@ -740,9 +740,9 @@ func (s *Service) canManageEvent(ctx context.Context, p authx.Principal, existin
 	return nil, nil
 }
 
-// DeleteEvent soft-deletes an Event (or future series occurrences when scope == "future") in the active paroki.
-func (s *Service) DeleteEvent(ctx context.Context, p authx.Principal, eventID uuid.UUID, scope string) error {
-	normalizedScope, err := normalizeScope(scope)
+// DeleteEvent soft-deletes an Event (or future series occurrences when applyTo == "future") in the active paroki.
+func (s *Service) DeleteEvent(ctx context.Context, p authx.Principal, eventID uuid.UUID, applyTo string) error {
+	normalizedApplyTo, err := normalizeApplyTo(applyTo)
 	if err != nil {
 		return err
 	}
@@ -759,7 +759,7 @@ func (s *Service) DeleteEvent(ctx context.Context, p authx.Principal, eventID uu
 	}
 
 	now := time.Now().UTC()
-	if normalizedScope == "future" && existing.SeriesID != nil {
+	if normalizedApplyTo == "future" && existing.SeriesID != nil {
 		return s.repo.WithTx(ctx, func(txRepo *repo.Repository) error {
 			return txRepo.SoftDeleteFutureSeriesEvents(ctx, p.ParokiID, *existing.SeriesID, existing.StartAt, now)
 		})
@@ -965,15 +965,15 @@ func isMisaJenis(jenis *string) bool {
 	return jenis != nil && strings.EqualFold(strings.TrimSpace(*jenis), "misa")
 }
 
-func normalizeScope(raw string) (string, error) {
-	scope := strings.ToLower(strings.TrimSpace(raw))
-	if scope == "" {
+func normalizeApplyTo(raw string) (string, error) {
+	applyTo := strings.ToLower(strings.TrimSpace(raw))
+	if applyTo == "" {
 		return "single", nil
 	}
-	if scope != "single" && scope != "future" {
-		return "", domain.ValidationError("scope", "INVALID_SCOPE", "Scope must be 'single' or 'future'.")
+	if applyTo != "single" && applyTo != "future" {
+		return "", domain.ValidationError("applyTo", "INVALID_APPLY_TO", "applyTo must be 'single' or 'future'.")
 	}
-	return scope, nil
+	return applyTo, nil
 }
 
 var canonicalWeekdays = [7]string{"MO", "TU", "WE", "TH", "FR", "SA", "SU"}
@@ -1039,11 +1039,16 @@ type recurrenceParams struct {
 	WeekOfMonth      *int
 	AnchorStartLocal time.Time
 	TimeSourceLocal  time.Time
-	ThresholdLocal   *time.Time
+	WatermarkLocal   *time.Time
+	NowLocal         *time.Time
 	Count            *int
 	UntilLocal       *time.Time
 	UntilField       string
 	IsExtend         bool
+}
+
+func localDateKey(t time.Time) int {
+	return t.Year()*10000 + int(t.Month())*100 + t.Day()
 }
 
 func generateRecurrenceDates(params recurrenceParams, loc *time.Location) ([]time.Time, error) {
@@ -1054,9 +1059,30 @@ func generateRecurrenceDates(params recurrenceParams, loc *time.Location) ([]tim
 	hour, minute, sec := params.TimeSourceLocal.Clock()
 	nsec := params.TimeSourceLocal.Nanosecond()
 
+	var jumpRef *time.Time
+	if params.IsExtend {
+		if params.WatermarkLocal != nil && params.NowLocal != nil {
+			if params.NowLocal.After(*params.WatermarkLocal) {
+				jumpRef = params.NowLocal
+			} else {
+				jumpRef = params.WatermarkLocal
+			}
+		} else if params.WatermarkLocal != nil {
+			jumpRef = params.WatermarkLocal
+		} else if params.NowLocal != nil {
+			jumpRef = params.NowLocal
+		}
+	}
+
 	matchesThreshold := func(cand time.Time) bool {
-		if params.IsExtend && params.ThresholdLocal != nil {
-			return cand.After(*params.ThresholdLocal)
+		if params.IsExtend {
+			if params.WatermarkLocal != nil && localDateKey(cand) <= localDateKey(*params.WatermarkLocal) {
+				return false
+			}
+			if params.NowLocal != nil && !cand.After(*params.NowLocal) {
+				return false
+			}
+			return true
 		}
 		return !cand.Before(anchor)
 	}
@@ -1086,8 +1112,8 @@ func generateRecurrenceDates(params recurrenceParams, loc *time.Location) ([]tim
 	switch params.Freq {
 	case event.RecurrenceFreqDaily:
 		k := 0
-		if params.IsExtend && params.ThresholdLocal != nil {
-			thresh := *params.ThresholdLocal
+		if jumpRef != nil {
+			thresh := *jumpRef
 			anchorDayUTC := time.Date(anchor.Year(), anchor.Month(), anchor.Day(), 0, 0, 0, 0, time.UTC)
 			threshDayUTC := time.Date(thresh.Year(), thresh.Month(), thresh.Day(), 0, 0, 0, 0, time.UTC)
 			if daysDiff := int(threshDayUTC.Sub(anchorDayUTC) / (24 * time.Hour)); daysDiff > 0 {
@@ -1120,8 +1146,8 @@ func generateRecurrenceDates(params recurrenceParams, loc *time.Location) ([]tim
 		ay, am, ad := anchorMondayUTC.Date()
 
 		k := 0
-		if params.IsExtend && params.ThresholdLocal != nil {
-			thresh := *params.ThresholdLocal
+		if jumpRef != nil {
+			thresh := *jumpRef
 			threshOffset := indexFromWeekday(thresh.Weekday())
 			threshMondayUTC := time.Date(thresh.Year(), thresh.Month(), thresh.Day()-threshOffset, 0, 0, 0, 0, time.UTC)
 			if weeksDiff := int(threshMondayUTC.Sub(anchorMondayUTC) / (7 * 24 * time.Hour)); weeksDiff > 0 {
@@ -1145,8 +1171,8 @@ func generateRecurrenceDates(params recurrenceParams, loc *time.Location) ([]tim
 		anchorTotalMonths := anchor.Year()*12 + int(anchor.Month()) - 1
 		baseDay := anchor.Day()
 		k := 0
-		if params.IsExtend && params.ThresholdLocal != nil {
-			thresh := *params.ThresholdLocal
+		if jumpRef != nil {
+			thresh := *jumpRef
 			threshTotalMonths := thresh.Year()*12 + int(thresh.Month()) - 1
 			if monthsDiff := threshTotalMonths - anchorTotalMonths; monthsDiff > 0 {
 				k = monthsDiff / params.Interval
@@ -1391,11 +1417,8 @@ func (s *Service) ExtendEventSeries(ctx context.Context, p authx.Principal, even
 		if err != nil {
 			return err
 		}
-		threshold := aw.MaxStartAt
-		if now.After(threshold) {
-			threshold = now
-		}
-		thresholdLocal := threshold.In(loc)
+		watermarkLocal := aw.MaxStartAt.In(loc)
+		nowLocal := now.In(loc)
 
 		interval := 1
 		if template.RecurrenceInterval != nil && *template.RecurrenceInterval > 0 {
@@ -1420,7 +1443,8 @@ func (s *Service) ExtendEventSeries(ctx context.Context, p authx.Principal, even
 			WeekOfMonth:      template.RecurrenceWeekOfMonth,
 			AnchorStartLocal: aw.Anchor.StartAt.In(loc),
 			TimeSourceLocal:  template.StartAt.In(loc),
-			ThresholdLocal:   &thresholdLocal,
+			WatermarkLocal:   &watermarkLocal,
+			NowLocal:         &nowLocal,
 			Count:            req.Count,
 			UntilLocal:       untilLocal,
 			UntilField:       "until",
@@ -1483,8 +1507,7 @@ func (s *Service) ExtendEventSeries(ctx context.Context, p authx.Principal, even
 			inputs = append(inputs, in)
 		}
 
-		clearUntil := req.Count != nil
-		createdRows, activeCount, err = txRepo.ExtendSeriesTx(ctx, p.ParokiID, seriesID, inputs, untilUTC, clearUntil)
+		createdRows, activeCount, err = txRepo.ExtendSeriesTx(ctx, p.ParokiID, seriesID, inputs)
 		return err
 	})
 	if err != nil {

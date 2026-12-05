@@ -197,7 +197,7 @@ type EventUpdateInput struct {
 	SetlistID         *string                   `json:"setlistId,omitempty" jsonschema:"Optional Cantus setlist UUID to attach"`
 	ClearSetlistID    *bool                     `json:"clearSetlistId,omitempty" jsonschema:"If true, unlink any attached Cantus setlist"`
 	Status            *string                   `json:"status,omitempty"`
-	Scope             string                    `json:"scope,omitempty" jsonschema:"Update scope for recurring events: single (default) or future"`
+	ApplyTo           string                    `json:"applyTo,omitempty" jsonschema:"Apply update to recurring events: single (default) or future"`
 }
 
 // EventRSVPInput is the input schema for event_rsvp.
@@ -468,7 +468,7 @@ func (f *Feature) mcpEventUpdate(ctx context.Context, _ *mcp.CallToolRequest, in
 		ClearRsvpDeadline: in.ClearRsvpDeadline,
 		ClearSetlistID:    in.ClearSetlistID,
 		Status:            in.Status,
-		Scope:             in.Scope,
+		ApplyTo:           in.ApplyTo,
 	}
 	if in.SetlistID != nil && strings.TrimSpace(*in.SetlistID) != "" {
 		parsed, err := uuid.Parse(strings.TrimSpace(*in.SetlistID))

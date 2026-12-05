@@ -1123,11 +1123,11 @@ func (s *EventFeatureSuite) TestRecurringEventsScopeSingleAndFuture() {
 	occ := testutil.DecodeAs[[]domain.EventResponse](s).Data
 	s.Require().Len(occ, 4)
 
-	// 1. Update #2 with scope=single: only #2 changes.
+	// 1. Update #2 with applyTo=single: only #2 changes.
 	singleTitle := "Doa Rosario Khusus"
 	s.Request(fmt.Sprintf("/api/events/%s", occ[1].ID), http.MethodPatch, domain.UpdateEventRequest{
-		Title: &singleTitle,
-		Scope: "single",
+		Title:   &singleTitle,
+		ApplyTo: "single",
 	})
 	s.OK()
 
@@ -1141,11 +1141,11 @@ func (s *EventFeatureSuite) TestRecurringEventsScopeSingleAndFuture() {
 	s.Equal("Doa Rosario Khusus", afterSingle[1].Title)
 	s.Equal("Doa Rosario", afterSingle[2].Title)
 
-	// 2. Update #2 with ?scope=future: shift time-of-day by +30m and duration to 90m; #1 unchanged, #2..#4 keep their own dates.
+	// 2. Update #2 with ?applyTo=future: shift time-of-day by +30m and duration to 90m; #1 unchanged, #2..#4 keep their own dates.
 	futureTitle := "Doa Rosario Sore"
 	shiftedStart2 := time.Date(2030, 10, 2, 9, 30, 0, 0, loc)
 	shiftedEnd2 := time.Date(2030, 10, 2, 11, 0, 0, 0, loc)
-	s.Request(fmt.Sprintf("/api/events/%s?scope=future", occ[1].ID), http.MethodPatch, domain.UpdateEventRequest{
+	s.Request(fmt.Sprintf("/api/events/%s?applyTo=future", occ[1].ID), http.MethodPatch, domain.UpdateEventRequest{
 		Title:   &futureTitle,
 		StartAt: &shiftedStart2,
 		EndAt:   &shiftedEnd2,
@@ -1169,8 +1169,8 @@ func (s *EventFeatureSuite) TestRecurringEventsScopeSingleAndFuture() {
 		s.True(afterFuture[i].EndAt.Equal(expectedEnd), "occ %d end mismatch", i+1)
 	}
 
-	// 3. Delete #4 with scope=single, then #2 with scope=future -> only #1 remains.
-	s.Request(fmt.Sprintf("/api/events/%s?scope=single", occ[3].ID), http.MethodDelete, nil)
+	// 3. Delete #4 with applyTo=single, then #2 with applyTo=future -> only #1 remains.
+	s.Request(fmt.Sprintf("/api/events/%s?applyTo=single", occ[3].ID), http.MethodDelete, nil)
 	s.NoContent()
 
 	s.Request("/api/events/search", http.MethodPost, domain.SearchEventsRequest{
@@ -1180,7 +1180,7 @@ func (s *EventFeatureSuite) TestRecurringEventsScopeSingleAndFuture() {
 	s.OK()
 	s.Len(testutil.DecodeAs[[]domain.EventResponse](s).Data, 3)
 
-	s.Request(fmt.Sprintf("/api/events/%s?scope=future", occ[1].ID), http.MethodDelete, nil)
+	s.Request(fmt.Sprintf("/api/events/%s?applyTo=future", occ[1].ID), http.MethodDelete, nil)
 	s.NoContent()
 
 	s.Request("/api/events/search", http.MethodPost, domain.SearchEventsRequest{
@@ -1375,7 +1375,7 @@ func (s *EventFeatureSuite) TestEventCoverNoteLocationURLAttachmentsAndClearing(
 	s.Nil(cleared.LocationURL)
 	s.Empty(cleared.Attachments)
 
-	// Recurring scope=future copies locationUrl/coverUrl but keeps per-occurrence note when note is omitted.
+	// Recurring applyTo=future copies locationUrl/coverUrl but keeps per-occurrence note when note is omitted.
 	count2 := 2
 	note1 := "Catatan Pertemuan 1"
 	s.Request("/api/events", http.MethodPost, domain.CreateEventRequest{
@@ -1402,13 +1402,13 @@ func (s *EventFeatureSuite) TestEventCoverNoteLocationURLAttachmentsAndClearing(
 
 	note2 := "Catatan Pertemuan 2"
 	s.Request(fmt.Sprintf("/api/events/%s", occ[1].ID), http.MethodPatch, domain.UpdateEventRequest{
-		Note:  &note2,
-		Scope: "single",
+		Note:    &note2,
+		ApplyTo: "single",
 	})
 	s.OK()
 
 	newLocURL := "https://meet.example.com/koor"
-	s.Request(fmt.Sprintf("/api/events/%s?scope=future", occ[0].ID), http.MethodPatch, domain.UpdateEventRequest{
+	s.Request(fmt.Sprintf("/api/events/%s?applyTo=future", occ[0].ID), http.MethodPatch, domain.UpdateEventRequest{
 		LocationURL: &newLocURL,
 	})
 	s.OK()
@@ -1775,11 +1775,11 @@ func (s *EventFeatureSuite) TestSetlistLinkage() {
 	s.Nil(toctouFetched.SetlistTitle)
 	setlistMissing = false
 
-	// ClearSetlistID with scope: "future" clears across all future occurrences.
+	// ClearSetlistID with applyTo: "future" clears across all future occurrences.
 	clearSL := true
 	s.Request("/api/events/"+created.ID.String(), http.MethodPatch, domain.UpdateEventRequest{
 		ClearSetlistID: &clearSL,
-		Scope:          "future",
+		ApplyTo:        "future",
 	})
 	s.OK()
 	updated := testutil.DecodeAs[domain.EventResponse](s).Data
@@ -2032,19 +2032,19 @@ func (s *EventFeatureSuite) TestPlaceIntegration() {
 	})
 	s.UnprocessableEntity()
 
-	// PATCH validation: private -> public with private place -> 422 (also with scope: future).
+	// PATCH validation: private -> public with private place -> 422 (also with applyTo: future).
 	pubVis := "public"
 	s.Request("/api/events/"+privSeries.ID.String(), http.MethodPatch, domain.UpdateEventRequest{
 		Visibility: &pubVis,
-		Scope:      "future",
+		ApplyTo:    "future",
 	})
 	s.UnprocessableEntity()
 
-	// PATCH switching placeId with scope: future overwrites location/locationUrl from new place.
+	// PATCH switching placeId with applyTo: future overwrites location/locationUrl from new place.
 	s.Request("/api/events/"+privSeries.ID.String(), http.MethodPatch, domain.UpdateEventRequest{
 		PlaceID:    &orgPublicPlace.ID,
 		Visibility: &pubVis,
-		Scope:      "future",
+		ApplyTo:    "future",
 	})
 	s.OK()
 	switched := testutil.DecodeAs[domain.EventResponse](s).Data
@@ -2445,26 +2445,37 @@ func (s *EventFeatureSuite) TestExtendSeriesLifecycleAndConcurrency() {
 		Title:   &newTitle,
 		StartAt: &shiftedStart,
 		EndAt:   &shiftedEnd,
-		Scope:   "future",
+		ApplyTo: "future",
 	})
 	s.OK()
 
-	// Crosses midnight on scope=future -> 422 CROSSES_MIDNIGHT (top-level error.code) and atomic rollback.
+	// Crosses midnight on applyTo=future -> 422 CROSSES_MIDNIGHT (top-level error.code) and atomic rollback.
 	crossStart := time.Date(2030, 3, 31, 23, 30, 0, 0, wita)
 	crossEnd := time.Date(2030, 4, 1, 1, 0, 0, 0, wita)
 	s.Request("/api/events/"+initialRows[1].ID.String(), http.MethodPatch, domain.UpdateEventRequest{
 		StartAt: &crossStart,
 		EndAt:   &crossEnd,
-		Scope:   "future",
+		ApplyTo: "future",
 	})
 	s.UnprocessableEntity()
 	s.Equal("CROSSES_MIDNIGHT", s.GetErrorResponse().Error.Code)
 
-	// Soft-delete occurrence 3 (May 31) -> series_count becomes 2, watermark May 31 preserved.
-	s.Request("/api/events/"+initialRows[2].ID.String()+"?scope=single", http.MethodDelete, nil)
+	// Shift occurrence 3 (May 31) earlier to 09:00 via single edit before soft-deleting it:
+	// proves calendar-date watermark prevents resurrecting May 31 at template's 20:00.
+	earlyStart := time.Date(2030, 5, 31, 9, 0, 0, 0, wita)
+	earlyEnd := time.Date(2030, 5, 31, 10, 30, 0, 0, wita)
+	s.Request("/api/events/"+initialRows[2].ID.String(), http.MethodPatch, domain.UpdateEventRequest{
+		StartAt: &earlyStart,
+		EndAt:   &earlyEnd,
+		ApplyTo: "single",
+	})
+	s.OK()
+
+	// Soft-delete occurrence 3 (May 31 09:00) -> series_count becomes 2, calendar-date watermark May 31 preserved.
+	s.Request("/api/events/"+initialRows[2].ID.String()+"?applyTo=single", http.MethodDelete, nil)
 	s.NoContent()
 
-	// Extend by count=1 -> should clear recurrence_until, skip notifyEventCreated, inherit 20:00 & "Monthly Shifted", omit note, and produce Jul 31 (NOT May 31!).
+	// Extend by count=1 -> new row has nil recurrence_until, skips notifyEventCreated, inherits 20:00 & "Monthly Shifted", omits note, and produces Jul 31 (NOT May 31!).
 	notifBefore := len(s.waStub.calls)
 	c1 := 1
 	exp2 := 2
@@ -2486,11 +2497,11 @@ func (s *EventFeatureSuite) TestExtendSeriesLifecycleAndConcurrency() {
 	s.Equal(3, *extEv.SeriesCount)
 	s.Equal("2030-07-31 20:00", extEv.StartAt.In(wita).Format("2006-01-02 15:04"))
 
-	// Verify active row 1 also has recurrence_until cleared and series_count == 3.
+	// Verify active row 1 keeps its historical recurrence_until (no historical fan-out) and has series_count == 3.
 	s.Request("/api/events/"+initialRows[0].ID.String(), http.MethodGet, nil)
 	s.OK()
 	refreshedFirst := testutil.DecodeAs[domain.EventResponse](s).Data
-	s.Nil(refreshedFirst.RecurrenceUntil)
+	s.NotNil(refreshedFirst.RecurrenceUntil)
 	s.Equal(3, *refreshedFirst.SeriesCount)
 
 	// Concurrent extend calls -> advisory lock serializes without duplicate series_index or dates.

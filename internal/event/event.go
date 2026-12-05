@@ -313,13 +313,13 @@ func (f *Feature) UpdateEvent(ctx context.Context, p authx.Principal, eventID uu
 	return f.service.UpdateEvent(ctx, p, eventID, req)
 }
 
-// DeleteEvent soft-deletes an Event (or future series occurrences when scope == "future") in the active paroki.
-func (f *Feature) DeleteEvent(ctx context.Context, p authx.Principal, eventID uuid.UUID, scope ...string) error {
-	sc := ""
-	if len(scope) > 0 {
-		sc = scope[0]
+// DeleteEvent soft-deletes an Event (or future series occurrences when applyTo == "future") in the active paroki.
+func (f *Feature) DeleteEvent(ctx context.Context, p authx.Principal, eventID uuid.UUID, applyTo ...string) error {
+	target := ""
+	if len(applyTo) > 0 {
+		target = applyTo[0]
 	}
-	return f.service.DeleteEvent(ctx, p, eventID, sc)
+	return f.service.DeleteEvent(ctx, p, eventID, target)
 }
 
 // UpsertRSVP creates or updates the caller's RSVP for eventID.

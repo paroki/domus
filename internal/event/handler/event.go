@@ -163,7 +163,7 @@ func (h *Handler) ExtendEventSeries(c fiber.Ctx) error {
 //	@Accept			json
 //	@Produce		json
 //	@Param			id		path		string						true	"Event UUID"
-//	@Param			scope	query		string						false	"Update scope: single (default) or future"
+//	@Param			applyTo	query		string						false	"Apply update to: single (default) or future"
 //	@Param			body	body		domain.UpdateEventRequest	true	"Event update payload"
 //	@Success		200		{object}	httpx.Envelope[domain.EventResponse]
 //	@Failure		400		{object}	httpx.Envelope[any]
@@ -185,8 +185,8 @@ func (h *Handler) UpdateEvent(c fiber.Ctx) error {
 	if err := decodeStrictJSON(c, &req); err != nil {
 		return err
 	}
-	if req.Scope == "" {
-		req.Scope = c.Query("scope")
+	if req.ApplyTo == "" {
+		req.ApplyTo = c.Query("applyTo")
 	}
 	res, err := h.service.UpdateEvent(c.Context(), p, id, req)
 	if err != nil {
@@ -203,7 +203,7 @@ func (h *Handler) UpdateEvent(c fiber.Ctx) error {
 //	@Tags			Event
 //	@Produce		json
 //	@Param			id		path	string	true	"Event UUID"
-//	@Param			scope	query	string	false	"Delete scope: single (default) or future"
+//	@Param			applyTo	query	string	false	"Apply delete to: single (default) or future"
 //	@Success		204
 //	@Failure		400	{object}	httpx.Envelope[any]
 //	@Failure		401	{object}	httpx.Envelope[any]
@@ -220,7 +220,7 @@ func (h *Handler) DeleteEvent(c fiber.Ctx) error {
 	if err != nil {
 		return httpx.BadRequest("Invalid event ID.")
 	}
-	if err := h.service.DeleteEvent(c.Context(), p, id, c.Query("scope")); err != nil {
+	if err := h.service.DeleteEvent(c.Context(), p, id, c.Query("applyTo")); err != nil {
 		return err
 	}
 	return httpx.NoContent(c)

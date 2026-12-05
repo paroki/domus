@@ -5802,6 +5802,13 @@
             },
             "domain.UpdateEventRequest": {
                 "properties": {
+                    "applyTo": {
+                        "enum": [
+                            "single",
+                            "future"
+                        ],
+                        "type": "string"
+                    },
                     "attachments": {
                         "items": {
                             "$ref": "#/components/schemas/domain.EventAttachment"
@@ -5859,13 +5866,6 @@
                     },
                     "rsvpEnabled": {
                         "type": "boolean"
-                    },
-                    "scope": {
-                        "enum": [
-                            "single",
-                            "future"
-                        ],
-                        "type": "string"
                     },
                     "setlistId": {
                         "type": "string"
@@ -12324,9 +12324,9 @@
                         }
                     },
                     {
-                        "description": "Delete scope: single (default) or future",
+                        "description": "Apply delete to: single (default) or future",
                         "in": "query",
-                        "name": "scope",
+                        "name": "applyTo",
                         "schema": {
                             "type": "string"
                         }
@@ -12477,9 +12477,9 @@
                         }
                     },
                     {
-                        "description": "Update scope: single (default) or future",
+                        "description": "Apply update to: single (default) or future",
                         "in": "query",
-                        "name": "scope",
+                        "name": "applyTo",
                         "schema": {
                             "type": "string"
                         }

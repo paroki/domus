@@ -574,7 +574,7 @@ func (s *EventMCPSuite) TestEventMCPTools_ParishEventAndTimezone() {
 	})
 	s.NotContains(clearJenisBody, `"jenis":"ibadat"`)
 
-	// MCP recurring event_create + event_list(seriesId) + event_update(scope=future).
+	// MCP recurring event_create + event_list(seriesId) + event_update(applyTo=future).
 	day3 := baseDay.AddDate(0, 0, 10).Format("2006-01-02")
 	_, recCreateBody := s.mcpPost(padminSess, padminCookies, parokiID, map[string]any{
 		"jsonrpc": "2.0",
@@ -623,7 +623,7 @@ func (s *EventMCPSuite) TestEventMCPTools_ParishEventAndTimezone() {
 			"arguments": map[string]any{
 				"eventId": recSearch.Data[1].ID.String(),
 				"title":   "Misa Mingguan MCP Sore",
-				"scope":   "future",
+				"applyTo": "future",
 			},
 		},
 	})

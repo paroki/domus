@@ -394,13 +394,11 @@ func (r *Repository) CountSeriesRows(ctx context.Context, parokiID, seriesID uui
 	return active, futureActive, total, nil
 }
 
-// ExtendSeriesTx inserts new occurrences inside the caller's active transaction, recounts active rows, and updates series_count/recurrence_until across active rows.
+// ExtendSeriesTx inserts new occurrences inside the caller's active transaction, recounts active rows, and updates series_count across active rows (without rewriting recurrence_until on historical rows).
 func (r *Repository) ExtendSeriesTx(
 	ctx context.Context,
 	parokiID, seriesID uuid.UUID,
 	inputs []CreateEventInput,
-	newUntil *time.Time,
-	clearUntil bool,
 ) ([]*ent.Event, int, error) {
 	if err := r.AcquireSeriesLock(ctx, seriesID); err != nil {
 		return nil, 0, err
@@ -429,31 +427,20 @@ func (r *Repository) ExtendSeriesTx(
 		return nil, 0, err
 	}
 
-	upd := r.client.Event.Update().
+	if _, err := r.client.Event.Update().
 		Where(
 			event.ParokiIDEQ(parokiID),
 			event.SeriesIDEQ(seriesID),
 			event.DeletedAtIsNil(),
 		).
-		SetSeriesCount(activeCount)
-	if clearUntil {
-		upd.ClearRecurrenceUntil()
-	} else if newUntil != nil {
-		upd.SetRecurrenceUntil(newUntil.UTC())
-	}
-	if _, err := upd.Save(ctx); err != nil {
+		SetSeriesCount(activeCount).
+		Save(ctx); err != nil {
 		return nil, 0, err
 	}
 
 	for _, row := range rows {
 		c := activeCount
 		row.SeriesCount = &c
-		if clearUntil {
-			row.RecurrenceUntil = nil
-		} else if newUntil != nil {
-			u := newUntil.UTC()
-			row.RecurrenceUntil = &u
-		}
 	}
 	return rows, activeCount, nil
 }

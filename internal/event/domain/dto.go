@@ -204,7 +204,7 @@ type UpdateEventRequest struct {
 	Status            *string            `json:"status,omitempty" validate:"omitempty,oneof=scheduled cancelled"`
 	SetlistID         *uuid.UUID         `json:"setlistId,omitempty"`
 	ClearSetlistID    *bool              `json:"clearSetlistId,omitempty"`
-	Scope             string             `json:"scope,omitempty" validate:"omitempty,oneof=single future"`
+	ApplyTo           string             `json:"applyTo,omitempty" validate:"omitempty,oneof=single future"`
 }
 
 // EventRSVPResponse is the public API representation of an EventRSVP.
