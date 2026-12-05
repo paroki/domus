@@ -21,8 +21,8 @@ import {
   parseEventDetailTab,
   recurrenceFreqLabel,
   rsvpStatusMeta,
+  scopeMeta,
   toLocalDatetimeInputValue,
-  visibilityMeta,
 } from "./model";
 import eventRoutes from "./routes";
 
@@ -93,13 +93,17 @@ test("metadata helpers return expected Indonesian labels and Badge tones", () =>
     tone: "danger",
   });
 
-  assert.deepEqual(visibilityMeta("public"), {
-    label: "Publik Paroki",
-    tone: "success",
-  });
-  assert.deepEqual(visibilityMeta("private"), {
+  assert.deepEqual(scopeMeta("organisasi"), {
     label: "Internal Organisasi",
     tone: "warning",
+  });
+  assert.deepEqual(scopeMeta("paroki"), {
+    label: "Paroki",
+    tone: "info",
+  });
+  assert.deepEqual(scopeMeta("terbuka"), {
+    label: "Terbuka (Publik)",
+    tone: "success",
   });
 
   assert.deepEqual(rsvpStatusMeta("going"), {

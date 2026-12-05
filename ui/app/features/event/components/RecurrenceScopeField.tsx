@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import type { EventScope } from "../model";
+import type { EventApplyTo } from "../model";
 
 /** Radio group selecting whether a change applies to one or future recurring events. */
 export function RecurrenceScopeField({
@@ -9,8 +9,8 @@ export function RecurrenceScopeField({
   inline = false,
 }: {
   name: string;
-  value: EventScope;
-  onChange: (scope: EventScope) => void;
+  value: EventApplyTo;
+  onChange: (scope: EventApplyTo) => void;
   inline?: boolean;
 }) {
   const { t } = useTranslation();

@@ -264,7 +264,7 @@ export function EventRsvpSection({
               {summary.unresponded}
             </p>
             <p className="text-xs text-muted">
-              {ev.orgId
+              {ev.scope === "organisasi"
                 ? t("event.rsvpTotalOrgMembers", {
                     count: summary.totalActiveMembers,
                   })

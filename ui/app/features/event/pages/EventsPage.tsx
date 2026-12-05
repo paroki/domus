@@ -32,15 +32,15 @@ import {
 import {
   computeEventLifecycle,
   DEFAULT_PAROKI_TIMEZONE,
+  type EventScope,
   type EventStatus,
-  type EventVisibility,
   eventTypeLabel,
   formatEventRange,
   formatRecurrenceBadge,
   lifecycleMeta,
   mergeEventTypeOptions,
   type RSVPStatus,
-  visibilityMeta,
+  scopeMeta,
 } from "../model";
 import type { Route } from "./+types/EventsPage";
 
@@ -87,20 +87,20 @@ export default function EventsPage() {
 
   const orgSelectId = useId();
   const jenisSelectId = useId();
-  const visibilitySelectId = useId();
+  const scopeSelectId = useId();
   const statusSelectId = useId();
 
   const myOrgsOnly = searchParams.get("scope") === "mine";
   const orgFilter = searchParams.get("org") ?? "";
   const jenisFilter = searchParams.get("jenis") ?? "";
-  const visibilityFilter = searchParams.get("visibility") ?? "";
+  const eventScopeFilter = searchParams.get("eventScope") ?? "";
   const statusFilter = searchParams.get("status") ?? "";
   const q = searchParams.get("q") ?? "";
 
   const activeSelectCount = [
     orgFilter,
     jenisFilter,
-    visibilityFilter,
+    eventScopeFilter,
     statusFilter,
   ].filter(Boolean).length;
   const hasAnyFilter = Boolean(myOrgsOnly || activeSelectCount || q.trim());
@@ -143,7 +143,7 @@ export default function EventsPage() {
         orgId: orgFilter && orgFilter !== PAROKI_OPTION ? orgFilter : undefined,
         parokiWideOnly: orgFilter === PAROKI_OPTION ? true : undefined,
         jenis: jenisFilter || undefined,
-        visibility: (visibilityFilter as EventVisibility) || undefined,
+        scope: (eventScopeFilter as EventScope) || undefined,
         status: (statusFilter as EventStatus) || undefined,
         myOrgsOnly: myOrgsOnly || undefined,
       },
@@ -333,20 +333,23 @@ export default function EventsPage() {
 
           <div className="flex flex-col gap-1">
             <label
-              htmlFor={visibilitySelectId}
+              htmlFor={scopeSelectId}
               className="text-xs font-medium text-muted"
             >
-              {t("event.visibilityLabel")}
+              {t("event.eventScopeLabel")}
             </label>
             <select
-              id={visibilitySelectId}
-              value={visibilityFilter}
-              onChange={(e) => updateParam("visibility", e.target.value)}
+              id={scopeSelectId}
+              value={eventScopeFilter}
+              onChange={(e) => updateParam("eventScope", e.target.value)}
               className="h-11 w-full rounded-lg border border-line bg-canvas px-3 text-base text-fg sm:text-sm"
             >
-              <option value="">{t("event.allVisibility")}</option>
-              <option value="public">{t("event.visibilityPublic")}</option>
-              <option value="private">{t("event.visibilityPrivate")}</option>
+              <option value="">{t("event.allEventScope")}</option>
+              <option value="organisasi">
+                {t("event.eventScopeOrganisasi")}
+              </option>
+              <option value="paroki">{t("event.eventScopeParoki")}</option>
+              <option value="terbuka">{t("event.eventScopeTerbuka")}</option>
             </select>
           </div>
 
@@ -432,13 +435,13 @@ export default function EventsPage() {
           {items.map((ev) => {
             const lifecycle = computeEventLifecycle(ev);
             const lcMeta = lifecycleMeta(lifecycle);
-            const visMeta = visibilityMeta(ev.visibility ?? "public");
+            const scMeta = scopeMeta(ev.scope ?? "paroki");
             const recurrenceBadge = formatRecurrenceBadge(ev);
             const showLifecycleBadge =
               lifecycle === "ongoing" || lifecycle === "cancelled";
             const metaLine = [
               ev.jenis ? eventTypeLabel(ev.jenis, typeLookups) : null,
-              visMeta.label,
+              scMeta.label,
               recurrenceBadge,
             ]
               .filter(Boolean)

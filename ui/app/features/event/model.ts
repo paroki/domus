@@ -1,11 +1,11 @@
 import type { BadgeTone } from "~/shared/ui/Badge";
 
 export type EventLifecycle = "upcoming" | "ongoing" | "completed" | "cancelled";
-export type EventVisibility = "public" | "private";
+export type EventScope = "organisasi" | "paroki" | "terbuka";
 export type EventStatus = "scheduled" | "cancelled";
 export type RSVPStatus = "going" | "maybe" | "not_going";
 export type RecurrenceFreq = "daily" | "weekly" | "monthly";
-export type EventScope = "single" | "future";
+export type EventApplyTo = "single" | "future";
 export type WeekdayCode = "MO" | "TU" | "WE" | "TH" | "FR" | "SA" | "SU";
 export type WeekOfMonth = 1 | 2 | 3 | 4 | -1;
 
@@ -275,17 +275,19 @@ export function lifecycleMeta(lifecycle: EventLifecycle): {
   }
 }
 
-export function visibilityMeta(visibility: string): {
+export function scopeMeta(scope: string): {
   label: string;
   tone: BadgeTone;
 } {
-  switch (visibility) {
-    case "public":
-      return { label: "Publik Paroki", tone: "success" };
-    case "private":
+  switch (scope) {
+    case "organisasi":
       return { label: "Internal Organisasi", tone: "warning" };
+    case "paroki":
+      return { label: "Paroki", tone: "info" };
+    case "terbuka":
+      return { label: "Terbuka (Publik)", tone: "success" };
     default:
-      return { label: visibility, tone: "neutral" };
+      return { label: scope, tone: "neutral" };
   }
 }
 

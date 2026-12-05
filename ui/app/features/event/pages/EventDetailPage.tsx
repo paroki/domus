@@ -56,9 +56,9 @@ import { RecurrenceScopeField } from "../components/RecurrenceScopeField";
 import {
   computeEventLifecycle,
   DEFAULT_PAROKI_TIMEZONE,
+  type EventApplyTo,
   type EventDetailTab,
   type EventScope,
-  type EventVisibility,
   eventTypeLabel,
   formatEventRange,
   formatParokiTimezoneShort,
@@ -69,8 +69,8 @@ import {
   lifecycleMeta,
   mergeEventTypeOptions,
   parseEventDetailTab,
+  scopeMeta,
   toLocalDatetimeInputValue,
-  visibilityMeta,
 } from "../model";
 
 export interface EventDetailExtraTab {
@@ -183,7 +183,7 @@ export default function EventDetailPage({
   const [description, setDescription] = useState("");
   const [editingNote, setEditingNote] = useState(false);
   const [noteDraft, setNoteDraft] = useState("");
-  const [visibility, setVisibility] = useState<EventVisibility>("public");
+  const [eventScope, setEventScope] = useState<EventScope>("paroki");
   const [rsvpEnabled, setRsvpEnabled] = useState(true);
   const [rsvpDeadline, setRsvpDeadline] = useState("");
   const [clearRsvpDeadline, setClearRsvpDeadline] = useState(false);
@@ -246,9 +246,9 @@ export default function EventDetailPage({
       document.body.style.overflow = prevOverflow;
     };
   }, [previewAttachmentIndex]);
-  const [editScope, setEditScope] = useState<EventScope>("single");
-  const [cancelScope, setCancelScope] = useState<EventScope>("single");
-  const [deleteScope, setDeleteScope] = useState<EventScope>("single");
+  const [editScope, setEditScope] = useState<EventApplyTo>("single");
+  const [cancelScope, setCancelScope] = useState<EventApplyTo>("single");
+  const [deleteScope, setDeleteScope] = useState<EventApplyTo>("single");
 
   function resetEditFields() {
     if (!ev) return;
@@ -271,7 +271,7 @@ export default function EventDetailPage({
     setDescription(ev.description ?? "");
     setNoteDraft(ev.note ?? "");
     setEditingNote(false);
-    setVisibility((ev.visibility ?? "public") as EventVisibility);
+    setEventScope((ev.scope ?? "paroki") as EventScope);
     setRsvpEnabled(ev.rsvpEnabled ?? true);
     setRsvpDeadline(toLocalDatetimeInputValue(ev.rsvpDeadline, parokiTimezone));
     setClearRsvpDeadline(false);
@@ -302,7 +302,7 @@ export default function EventDetailPage({
         coverS3Key !== (ev.coverS3Key ?? "") ||
         clearCover ||
         description !== (ev.description ?? "") ||
-        visibility !== ((ev.visibility ?? "public") as EventVisibility) ||
+        eventScope !== ((ev.scope ?? "paroki") as EventScope) ||
         rsvpEnabled !== (ev.rsvpEnabled ?? true) ||
         rsvpDeadline !==
           toLocalDatetimeInputValue(ev.rsvpDeadline, parokiTimezone) ||
@@ -464,7 +464,7 @@ export default function EventDetailPage({
 
   const lifecycle = computeEventLifecycle(ev);
   const lcMeta = lifecycleMeta(lifecycle);
-  const visMeta = visibilityMeta(ev.visibility ?? "public");
+  const scMeta = scopeMeta(ev.scope ?? "paroki");
   const isCancelled = ev.status === "cancelled";
   const recurrenceBadge = formatRecurrenceBadge(ev);
   const recurrenceSummary = formatRecurrenceSummary(ev, parokiTimezone);
@@ -581,7 +581,8 @@ export default function EventDetailPage({
         coverS3Key:
           !clearCover && coverS3Key.trim() ? coverS3Key.trim() : undefined,
         description,
-        visibility: ev?.orgId ? visibility : "public",
+        scope:
+          !ev?.orgId && eventScope === "organisasi" ? "paroki" : eventScope,
         rsvpEnabled,
         clearRsvpDeadline: clearRsvpDeadline || undefined,
         rsvpDeadline:
@@ -908,14 +909,18 @@ export default function EventDetailPage({
               </div>
 
               <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-                {t("event.visibilityLabel")}
+                {t("event.eventScopeLabel")}
                 <select
-                  value={ev.orgId ? visibility : "public"}
+                  value={
+                    !ev.orgId && eventScope === "organisasi"
+                      ? "paroki"
+                      : eventScope
+                  }
                   onChange={(e) => {
-                    const next = e.target.value as EventVisibility;
+                    const next = e.target.value as EventScope;
                     if (
-                      visibility === "private" &&
-                      next === "public" &&
+                      eventScope === "organisasi" &&
+                      next !== "organisasi" &&
                       placeId &&
                       (selectedPlaceVisibility === "private" ||
                         (selectedPlaceVisibility === null &&
@@ -927,14 +932,16 @@ export default function EventDetailPage({
                       setClearPlaceId(true);
                       setPrivatePlaceNotice(true);
                     }
-                    setVisibility(next);
+                    setEventScope(next);
                   }}
-                  disabled={!ev.orgId}
-                  className="h-11 w-full rounded-lg border border-line bg-canvas px-3 text-base text-fg disabled:opacity-60 sm:text-sm"
+                  className="h-11 w-full rounded-lg border border-line bg-canvas px-3 text-base text-fg sm:text-sm"
                 >
-                  <option value="public">{t("event.visibilityPublic")}</option>
-                  <option value="private" disabled={!ev.orgId}>
-                    {t("event.visibilityPrivate")}
+                  <option value="organisasi" disabled={!ev.orgId}>
+                    {t("event.eventScopeOrganisasi")}
+                  </option>
+                  <option value="paroki">{t("event.eventScopeParoki")}</option>
+                  <option value="terbuka">
+                    {t("event.eventScopeTerbuka")}
                   </option>
                 </select>
               </label>
@@ -999,7 +1006,13 @@ export default function EventDetailPage({
                     value={placeId}
                     selectedPlace={selectedPlace}
                     orgId={ev.orgId ?? null}
-                    visibility={ev.orgId ? visibility : "public"}
+                    visibility={
+                      (!ev.orgId && eventScope === "organisasi"
+                        ? "paroki"
+                        : eventScope) === "organisasi"
+                        ? "private"
+                        : "public"
+                    }
                     onSelect={(place) => {
                       setPrivatePlaceNotice(false);
                       if (place) {
@@ -1389,7 +1402,7 @@ export default function EventDetailPage({
                       {eventTypeLabel(ev.jenis, typeLookups)}
                     </Badge>
                   )}
-                  <Badge tone={visMeta.tone}>{visMeta.label}</Badge>
+                  <Badge tone={scMeta.tone}>{scMeta.label}</Badge>
                 </dd>
               </div>
               {recurrenceSummary && (

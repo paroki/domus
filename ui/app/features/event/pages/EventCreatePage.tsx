@@ -29,7 +29,7 @@ import {
   canCreateParishMisa,
   DEFAULT_PAROKI_TIMEZONE,
   deriveRecurrenceDefaultsFromLocalDatetime,
-  type EventVisibility,
+  type EventScope,
   formatParokiTimezoneShort,
   fromLocalDatetimeInputValue,
   MAX_RECURRENCE_OCCURRENCES,
@@ -98,7 +98,7 @@ export default function EventCreatePage() {
   const [coverUrl, setCoverUrl] = useState("");
   const [coverS3Key, setCoverS3Key] = useState("");
   const [attachments, setAttachments] = useState<EventAttachment[]>([]);
-  const [visibility, setVisibility] = useState<EventVisibility>("public");
+  const [scope, setScope] = useState<EventScope>("paroki");
   const [rsvpEnabled, setRsvpEnabled] = useState(true);
   const [rsvpDeadline, setRsvpDeadline] = useState("");
   const [isRecurring, setIsRecurring] = useState(false);
@@ -136,6 +136,8 @@ export default function EventCreatePage() {
   const lockJenisToMisa =
     isCreatingParokiEvent && isLiturgiAdmin && !isParokiAdmin;
   const effectiveJenis = lockJenisToMisa ? "misa" : jenis;
+  const effectiveScope: EventScope =
+    isCreatingParokiEvent && scope === "organisasi" ? "paroki" : scope;
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -160,7 +162,7 @@ export default function EventCreatePage() {
         coverUrl: coverUrl.trim() || undefined,
         coverS3Key: coverS3Key.trim() || undefined,
         attachments: attachments.length > 0 ? attachments : undefined,
-        visibility: isCreatingParokiEvent ? "public" : visibility,
+        scope: effectiveScope,
         rsvpEnabled,
         rsvpDeadline: rsvpDeadline
           ? fromLocalDatetimeInputValue(rsvpDeadline, parokiTimezone)
@@ -257,7 +259,7 @@ export default function EventCreatePage() {
       <form onSubmit={handleSubmit} className="flex flex-col gap-6">
         <InductiveFormSection
           title="Informasi Dasar"
-          description="Tentukan penyelenggara, visibilitas, judul, dan jenis kegiatan."
+          description="Tentukan penyelenggara, jangkauan, judul, dan jenis kegiatan."
         >
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
@@ -267,8 +269,8 @@ export default function EventCreatePage() {
                 onChange={(e) => {
                   const next = e.target.value;
                   setOrgId(next);
-                  if (next === PAROKI_OPTION) {
-                    setVisibility("public");
+                  if (next === PAROKI_OPTION && scope === "organisasi") {
+                    setScope("paroki");
                   }
                 }}
                 className="h-11 w-full rounded-lg border border-line bg-canvas px-3 text-base sm:text-sm text-fg"
@@ -286,29 +288,29 @@ export default function EventCreatePage() {
             </label>
 
             <label className="flex flex-col gap-1.5 text-sm font-medium text-fg">
-              Visibilitas
+              {t("event.eventScopeLabel")}
               <select
-                value={isCreatingParokiEvent ? "public" : visibility}
+                value={effectiveScope}
                 onChange={(e) => {
-                  const next = e.target.value as EventVisibility;
+                  const next = e.target.value as EventScope;
                   if (
-                    visibility === "private" &&
-                    next === "public" &&
+                    scope === "organisasi" &&
+                    next !== "organisasi" &&
                     selectedPlace?.visibility === "private"
                   ) {
                     setPlaceId(null);
                     setSelectedPlace(null);
                     setPrivatePlaceNotice(true);
                   }
-                  setVisibility(next);
+                  setScope(next);
                 }}
-                disabled={isCreatingParokiEvent}
-                className="h-11 w-full rounded-lg border border-line bg-canvas px-3 text-base sm:text-sm text-fg disabled:opacity-60"
+                className="h-11 w-full rounded-lg border border-line bg-canvas px-3 text-base sm:text-sm text-fg"
               >
-                <option value="public">Publik Paroki</option>
-                <option value="private" disabled={isCreatingParokiEvent}>
-                  Internal Organisasi
+                <option value="organisasi" disabled={isCreatingParokiEvent}>
+                  {t("event.eventScopeOrganisasi")}
                 </option>
+                <option value="paroki">{t("event.eventScopeParoki")}</option>
+                <option value="terbuka">{t("event.eventScopeTerbuka")}</option>
               </select>
             </label>
 
@@ -401,7 +403,9 @@ export default function EventCreatePage() {
                 value={placeId}
                 selectedPlace={selectedPlace}
                 orgId={isCreatingParokiEvent ? null : selectedOrgId || null}
-                visibility={isCreatingParokiEvent ? "public" : visibility}
+                visibility={
+                  effectiveScope === "organisasi" ? "private" : "public"
+                }
                 onSelect={(place) => {
                   setPrivatePlaceNotice(false);
                   setPlaceId(place?.id ?? null);

@@ -3435,6 +3435,7 @@ export interface components {
     };
     "domain.CreateEventRequest": {
       attachments?: components["schemas"]["domain.EventAttachment"][];
+      checkinEnabled?: boolean;
       coverS3Key?: string;
       coverUrl?: string;
       description?: string;
@@ -3442,17 +3443,19 @@ export interface components {
       jenis?: string;
       location?: string;
       locationUrl?: string;
+      maxCapacity?: number;
       note?: string;
       orgId?: string;
       placeId?: string;
       recurrence?: components["schemas"]["domain.EventRecurrenceInput"];
+      requireApproval?: boolean;
       rsvpDeadline?: string;
       rsvpEnabled?: boolean;
+      /** @enum {string} */
+      scope?: "organisasi" | "paroki" | "terbuka";
       setlistId?: string;
       startAt: string;
       title: string;
-      /** @enum {string} */
-      visibility?: "public" | "private";
     };
     "domain.CreateKecamatanRequest": {
       active?: boolean;
@@ -3792,6 +3795,10 @@ export interface components {
       attachments?: components["schemas"]["domain.EventAttachment"][];
       canManage?: boolean;
       canRsvp?: boolean;
+      canScanCheckin?: boolean;
+      checkedInCount?: number;
+      checkinEnabled?: boolean;
+      committedCount?: number;
       coverS3Key?: string;
       coverUrl?: string;
       createdAt?: string;
@@ -3802,6 +3809,7 @@ export interface components {
       jenis?: string;
       location?: string;
       locationUrl?: string;
+      maxCapacity?: number;
       myOrgRole?: string;
       myRsvp?: components["schemas"]["domain.EventRSVPResponse"];
       note?: string;
@@ -3817,20 +3825,22 @@ export interface components {
       recurrenceInterval?: number;
       recurrenceUntil?: string;
       recurrenceWeekOfMonth?: number;
+      requireApproval?: boolean;
       rsvpDeadline?: string;
       rsvpEnabled?: boolean;
       rsvpOpen?: boolean;
       rsvpSummary?: components["schemas"]["domain.EventRSVPSummaryResponse"];
+      scope?: string;
       seriesCount?: number;
       seriesId?: string;
       seriesIndex?: number;
       setlistId?: string;
       setlistTitle?: string;
+      shareToken?: string;
       startAt?: string;
       status?: string;
       title?: string;
       updatedAt?: string;
-      visibility?: string;
     };
     "domain.EventSearchFilter": {
       endFrom?: string;
@@ -3839,12 +3849,12 @@ export interface components {
       myOrgsOnly?: boolean;
       orgId?: string;
       parokiWideOnly?: boolean;
+      /** @enum {string} */
+      scope?: "organisasi" | "paroki" | "terbuka";
       seriesId?: string;
       /** @enum {string} */
       status?: "scheduled" | "cancelled";
       to?: string;
-      /** @enum {string} */
-      visibility?: "public" | "private";
     };
     "domain.ExtendEventSeriesRequest": {
       count?: number;
@@ -5072,8 +5082,10 @@ export interface components {
       /** @enum {string} */
       applyTo?: "single" | "future";
       attachments?: components["schemas"]["domain.EventAttachment"][];
+      checkinEnabled?: boolean;
       clearCover?: boolean;
       clearLocationUrl?: boolean;
+      clearMaxCapacity?: boolean;
       clearNote?: boolean;
       clearPlaceId?: boolean;
       clearRsvpDeadline?: boolean;
@@ -5085,17 +5097,19 @@ export interface components {
       jenis?: string;
       location?: string;
       locationUrl?: string;
+      maxCapacity?: number;
       note?: string;
       placeId?: string;
+      requireApproval?: boolean;
       rsvpDeadline?: string;
       rsvpEnabled?: boolean;
+      /** @enum {string} */
+      scope?: "organisasi" | "paroki" | "terbuka";
       setlistId?: string;
       startAt?: string;
       /** @enum {string} */
       status?: "scheduled" | "cancelled";
       title?: string;
-      /** @enum {string} */
-      visibility?: "public" | "private";
     };
     "domain.UpdateKecamatanRequest": {
       active?: boolean;
