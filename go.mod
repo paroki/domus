@@ -6,7 +6,7 @@ require (
 	entgo.io/ent v0.14.6
 	github.com/SherClockHolmes/webpush-go v1.4.0
 	github.com/anthropics/anthropic-sdk-go v1.56.0
-	github.com/anthropics/anthropic-sdk-go/v2 v2.16.0
+	github.com/anthropics/anthropic-sdk-go/v2 v2.19.0
 	github.com/casbin/casbin/v3 v3.10.0
 	github.com/cloudwego/eino v0.9.23
 	github.com/cloudwego/eino-ext/components/embedding/gemini v0.0.0-20261130133737-03db0f5c5bdf
